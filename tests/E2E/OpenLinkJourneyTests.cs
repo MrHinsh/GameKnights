@@ -102,7 +102,7 @@ public class OpenLinkJourneyTests(RunningApp app)
         await WaitUntilLive(watcherPage);
         var picks = watcherPage.GetByRole(AriaRole.Table);
         await Assertions.Expect(picks).ToContainTextAsync("Frankie");
-        await Assertions.Expect(picks.GetByRole(AriaRole.Row).Filter(new() { HasText = "Alex" })).ToContainTextAsync("signed in");
+        await Assertions.Expect(picks.GetByRole(AriaRole.Row).Filter(new() { HasText = "Alex" })).ToContainTextAsync("(has an account)");
 
         var page = await (await app.Browser.NewContextAsync(new() { ViewportSize = new() { Width = 390, Height = 844 } })).NewPageAsync();
         var clock = Stopwatch.StartNew();
@@ -123,7 +123,7 @@ public class OpenLinkJourneyTests(RunningApp app)
 
         // The watcher's page updates without a reload, with Quinn's name next to their picks.
         var quinn = watcherPage.GetByRole(AriaRole.Row).Filter(new() { HasText = "Quinn" });
-        await Assertions.Expect(quinn).ToContainTextAsync("Wingspan · Azul", new() { Timeout = 10_000 });
+        await Assertions.Expect(quinn).ToContainTextAsync(new System.Text.RegularExpressions.Regex(@"1 Wingspan\s*2 Azul"), new() { Timeout = 10_000 });
         var wingspan = watcherPage.GetByRole(AriaRole.Listitem).Filter(new() { HasText = "Wingspan" }).Filter(new() { HasText = "Host Alex" });
         // Alex hosts Wingspan, so it is already Alex's default 1st (FR-016a); Quinn joins them.
         await Assertions.Expect(wingspan).ToContainTextAsync(new System.Text.RegularExpressions.Regex("1st [^·]*Quinn"));

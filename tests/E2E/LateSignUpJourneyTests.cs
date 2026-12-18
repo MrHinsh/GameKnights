@@ -32,8 +32,8 @@ public class LateSignUpJourneyTests(RunningApp app) : IClassFixture<RunningApp>
 
         await Assertions.Expect(page.GetByText("Robin added. Voting has closed, so you come with no picks")).ToBeAttachedAsync();
         await JoinStep.ShowPeopleAsync(page);
-        // Board 1c: on a phone each person coming is one row of the list, name and picks.
-        var robin = page.Locator(".gn-people > li").Filter(new() { HasText = "Robin" });
-        await Assertions.Expect(robin).ToContainTextAsync("no picks yet");
+        // NightPage.html: on a phone each person coming is a card, name and picks.
+        var robin = page.Locator(".np-person").Filter(new() { HasText = "Robin" });
+        await Assertions.Expect(robin).ToContainTextAsync("No picks yet");
     }
 }

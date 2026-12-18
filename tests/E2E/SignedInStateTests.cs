@@ -83,7 +83,7 @@ public class SignedInStateTests(RunningApp app)
 
         await page.GotoAsync(app.BaseUrl + app.NightPath);
 
-        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Who's coming and their picks" })).ToBeVisibleAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Who's coming" })).ToBeVisibleAsync();
         await Assertions.Expect(page.GetByRole(AriaRole.Status).Filter(new() { HasText = "Loading" })).Not.ToBeVisibleAsync();
 
         // A night that isn't coming up says so instead of loading for ever.

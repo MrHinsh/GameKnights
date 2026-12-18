@@ -37,26 +37,23 @@ public class NightPageBoardTests(RunningApp app)
         await page.GotoAsync(app.BaseUrl + app.NightPath);
         await Live(page);
 
-        // One pill per phase, each with its close time or "until an organiser closes it".
-        var phases = page.GetByRole(AriaRole.List, new() { Name = "Phases" }).GetByRole(AriaRole.Listitem);
-        await Assertions.Expect(phases).ToHaveCountAsync(2);
-        await Assertions.Expect(phases.First).ToHaveTextAsync(new Regex(@"^\s*Host call (closed|open ·|opens)"));
-        await Assertions.Expect(phases.First).Not.ToContainTextAsync("(");
-        await Assertions.Expect(phases.Nth(1)).ToContainTextAsync(new Regex("^\\s*Voting open · (closes|until an organiser closes it)"));
-        await Assertions.Expect(page.Locator(".gn-count .count")).ToContainTextAsync(new Regex(@"\d+ (/ \d+ places|coming)"));
+        // NightPage.html: one phase pill, with its close time or "until an organiser closes it", and "n coming".
+        await Assertions.Expect(page.Locator(".np-phase")).ToHaveCountAsync(1);
+        await Assertions.Expect(page.Locator(".np-phase")).ToHaveTextAsync(new Regex("^Voting open · (closes|until an organiser closes it)"));
+        await Assertions.Expect(page.Locator(".np-hero")).ToContainTextAsync(new Regex(@"\d+ coming"));
 
-        // Board 1c: "I'm coming" in the hero; the games, then Who's coming beside them on desktop or behind the switch on a phone.
-        await Assertions.Expect(page.Locator(".gn-hero").GetByRole(AriaRole.Button, new() { Name = "I'm coming" })).ToBeVisibleAsync();
-        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Coming along?" })).ToBeAttachedAsync();
-        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Games offered" })).ToBeVisibleAsync();
-        if (width < 768)
+        // "I'm coming" in the hero; Who's coming, then Games offered beside it on desktop or behind the switch on a phone.
+        await Assertions.Expect(page.Locator(".np-hero").GetByRole(AriaRole.Button, new() { Name = "I'm coming" })).ToBeVisibleAsync();
+        if (width >= 768)
         {
-            await page.GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^Who's coming \\(") }).ClickAsync();
+            await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Who's coming" })).ToBeVisibleAsync();
+            await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Games offered" })).ToBeVisibleAsync();
+        }
+        else
+        {
+            await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^Games offered \\(") })).ToBeVisibleAsync();
         }
 
-        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Who's coming and their picks" })).ToBeVisibleAsync();
-        await Assertions.Expect(page.Locator(".gn-foot a[href*='/n/']").Last).ToHaveAttributeAsync("href", new Regex("/n/[^/#]+$"));
-        await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Copy the club link" })).ToBeVisibleAsync();
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Game nights" })).ToHaveCountAsync(0);
         await Shot(page, $"night-{width}.png");
     }
@@ -79,7 +76,7 @@ public class NightPageBoardTests(RunningApp app)
         // A second host, hosting on the same page, sees the first host's game and who hosts it.
         var page = await PageAsync(width, height);
         await JoinAndHost(page, path, $"Hostsecond{width}");
-        var offered = page.Locator(".gn-games");
+        var offered = page.Locator(".np-games");
         await Assertions.Expect(offered.GetByRole(AriaRole.Listitem).Filter(new() { HasText = "Carcassonne" })).ToContainTextAsync($"Hostfirst{width}");
 
         // Expansions are never listed as games to host.
@@ -104,10 +101,9 @@ public class NightPageBoardTests(RunningApp app)
         await Shot(page, $"host-form-{width}.png");
         await form.GetByRole(AriaRole.Button, new() { Name = "Add and nominate" }).ClickAsync();
         var mine = page.GetByRole(AriaRole.List, new() { Name = "Your nominations" }).GetByRole(AriaRole.Listitem).Filter(new() { HasText = name });
-        await Assertions.Expect(mine).ToContainTextAsync("Not on BGG");
         await Assertions.Expect(mine).ToContainTextAsync("2–5 players");
-        await Assertions.Expect(mine.Locator(".placeholder")).ToHaveTextAsync("H");
-        await Assertions.Expect(offered.GetByRole(AriaRole.Listitem).Filter(new() { HasText = name })).ToContainTextAsync("Not on BGG");
+        await Assertions.Expect(page.Locator(".np-hero")).ToBeVisibleAsync();
+        await Assertions.Expect(offered.GetByRole(AriaRole.Listitem).Filter(new() { HasText = name })).ToContainTextAsync("2–5 players");
 
         // Its host changes its details.
         await mine.GetByRole(AriaRole.Button, new() { Name = $"Change the details of {name}" }).ClickAsync();
@@ -177,14 +173,10 @@ public class NightPageBoardTests(RunningApp app)
         await item.GetByRole(AriaRole.Button, new() { Name = "Save link" }).ClickAsync(new() { Timeout = 3000 });
         await Assertions.Expect(page.GetByText("Tutorial link saved for Carcassonne.")).ToBeAttachedAsync();
 
-        // After a reload the host's field still has it, and the game card on the night's page links to it.
+        // After a reload the host's field still has it.
         await page.GotoAsync(app.BaseUrl + path);
         await Live(page);
-        // Board 1d: the compact card opens its details from "who", on a desktop as on a phone.
-        await page.GetByRole(AriaRole.Button, new() { Name = "Who picked Carcassonne, and more about it" }).ClickAsync();
-        await Assertions.Expect(page.Locator(".gn-games").GetByRole(AriaRole.Listitem).Filter(new() { HasText = "Carcassonne" })
-            .GetByRole(AriaRole.Link, new() { Name = "Tutorial" })).ToHaveAttributeAsync("href", "https://example.test/carcassonne-howto");
-        await page.GetByRole(AriaRole.Button, new() { Name = "Host games" }).ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Hosting · 1 ✓" }).ClickAsync();
         await Assertions.Expect(page.GetByRole(AriaRole.List, new() { Name = "Your nominations" }).GetByRole(AriaRole.Listitem).Filter(new() { HasText = "Carcassonne" })
             .GetByLabel("Tutorial link")).ToHaveValueAsync("https://example.test/carcassonne-howto");
     }
@@ -210,18 +202,15 @@ public class NightPageBoardTests(RunningApp app)
         Assert.NotEqual("fixed", await page.Locator(".picks-panel").First.EvaluateAsync<string>("e => getComputedStyle(e).position"));
         await Shot(page, "vote-bar-375.png");
 
-        // The night's page (board 1): the same bar, and Who's coming reflowed to the width.
+        // The Night page: no picks bar; on a phone Who's coming is a list of cards, one a person, never a wide table.
         await page.GotoAsync(app.BaseUrl + app.NightPath);
         await Live(page);
-        // Board 1d: on a Democracy night "Your ranking" tops the Games tab in place of 1c's picks bar.
-        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { NameRegex = new Regex("^Your ranking") })).ToBeVisibleAsync();
         await Assertions.Expect(page.GetByRole(AriaRole.Complementary, new() { Name = "Your picks" })).ToHaveCountAsync(0);
-        await page.GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^Who's coming \\(") }).ClickAsync();
-        // Board 1c: on a phone Who's coming is a list, one row a person, never a wide table.
-        await Assertions.Expect(page.Locator(".gn-people")).ToBeVisibleAsync();
-        await Assertions.Expect(page.Locator(".gn-who table")).ToBeHiddenAsync();
+        var people = page.Locator(".np-who ul.np-list");
+        await Assertions.Expect(people).ToBeVisibleAsync();
+        await Assertions.Expect(page.Locator(".np-who table")).ToBeHiddenAsync();
         Assert.True(await page.EvaluateAsync<bool>("() => document.documentElement.scrollWidth <= window.innerWidth"), "The page scrolls sideways.");
-        Assert.True(await page.Locator(".gn-people").EvaluateAsync<bool>("t => t.scrollWidth <= t.parentElement.clientWidth + 1"), "Who's coming is wider than the screen.");
+        Assert.True(await people.EvaluateAsync<bool>("t => t.scrollWidth <= t.parentElement.clientWidth + 1"), "Who's coming is wider than the screen.");
         await Shot(page, "night-bar-375.png");
     }
 
@@ -229,32 +218,32 @@ public class NightPageBoardTests(RunningApp app)
     [MemberData(nameof(Sizes))]
     public async Task On_desktop_the_games_and_whos_coming_sit_side_by_side_and_on_a_phone_a_switch_shows_one(int width, int height)
     {
-        // Board 1c (FR-305-2): side by side on desktop; on a phone Games first, Who's coming one tap away.
+        // NightPage.html: side by side on desktop, Who's coming first; a phone opens on Who's coming, Games offered one tap away.
         var page = await PageAsync(width, height);
         await page.GotoAsync(app.BaseUrl + app.NightPath);
         await Live(page);
-        var games = page.Locator(".gn-games");
-        var who = page.Locator(".gn-who");
-        await Assertions.Expect(page.Locator(".gn-coming")).ToBeVisibleAsync();
+        var games = page.Locator(".np-games");
+        var who = page.Locator(".np-who");
+        await Assertions.Expect(page.Locator(".np-hero")).ToBeVisibleAsync();
         await Shot(page, $"whoscoming-{width}.png");
         if (width >= 768)
         {
-            await Assertions.Expect(page.Locator(".gn-switch")).ToBeHiddenAsync();
+            await Assertions.Expect(page.Locator(".np-seg")).ToBeHiddenAsync();
             await Assertions.Expect(games).ToBeVisibleAsync();
             await Assertions.Expect(who).ToBeVisibleAsync();
             var beside = await page.EvaluateAsync<bool>(
-                "() => { const a = document.querySelector('.gn-games').getBoundingClientRect(), b = document.querySelector('.gn-who').getBoundingClientRect(); return a.right <= b.left + 1 && a.top < b.bottom; }");
+                "() => { const a = document.querySelector('.np-who').getBoundingClientRect(), b = document.querySelector('.np-games').getBoundingClientRect(); return a.right <= b.left + 1 && a.top < b.bottom; }");
             Assert.True(beside, "The games and Who's coming are not side by side.");
         }
         else
         {
             var show = page.GetByRole(AriaRole.Group, new() { Name = "Show" });
-            await Assertions.Expect(show.GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^Games \\(") })).ToHaveAttributeAsync("aria-pressed", "true");
-            await Assertions.Expect(games).ToBeVisibleAsync();
-            await Assertions.Expect(who).ToBeHiddenAsync();
-            await show.GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^Who's coming \\(") }).ClickAsync();
+            await Assertions.Expect(show.GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^Who's coming \\(") })).ToHaveAttributeAsync("aria-pressed", "true");
             await Assertions.Expect(who).ToBeVisibleAsync();
             await Assertions.Expect(games).ToBeHiddenAsync();
+            await show.GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^Games offered \\(") }).ClickAsync();
+            await Assertions.Expect(games).ToBeVisibleAsync();
+            await Assertions.Expect(who).ToBeHiddenAsync();
         }
 
         Assert.True(await page.EvaluateAsync<bool>("() => document.documentElement.scrollWidth <= window.innerWidth"), "The page scrolls sideways.");
@@ -267,7 +256,7 @@ public class NightPageBoardTests(RunningApp app)
         var page = await PageAsync(390, 844);
         await page.GotoAsync(app.BaseUrl + app.NightPath);
         await Live(page);
-        var coming = page.Locator(".gn-hero").GetByRole(AriaRole.Button, new() { Name = "I'm coming" });
+        var coming = page.Locator(".np-hero").GetByRole(AriaRole.Button, new() { Name = "I'm coming" });
         await Assertions.Expect(coming).ToBeVisibleAsync();
         var bottom = await coming.EvaluateAsync<double>("e => e.getBoundingClientRect().bottom + window.scrollY");
         Assert.True(bottom <= 844, $"\"I'm coming\" ends {bottom}px down, below the first screen.");
@@ -276,48 +265,43 @@ public class NightPageBoardTests(RunningApp app)
     [Fact]
     public async Task The_switch_and_filters_are_remembered_after_a_reload_and_blocked_storage_shows_the_default()
     {
-        // FR-305-3, FR-101-3: remembered in this browser, per club and page; a filter hiding every game says
-        // "Nothing matches" with Clear filters; blocked storage gives the default view.
+        // FR-101-3: the filters are remembered in this browser, per club and page; a search hiding every game says
+        // "Nothing matches" with Clear filters; blocked storage gives the default view. A phone always opens on Who's coming.
         var page = await PageAsync(390, 844);
         await page.GotoAsync(app.BaseUrl + app.NightPath);
         await Live(page);
+        await page.GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^Games offered \\(") }).ClickAsync();
         await page.Locator("#gn-search").FillAsync("zzz-nothing");
         await Assertions.Expect(page.GetByText("Nothing matches.")).ToBeVisibleAsync();
         await page.GetByRole(AriaRole.Button, new() { Name = "Clear filters" }).ClickAsync();
-        await Assertions.Expect(page.Locator("ul.games > li").First).ToBeVisibleAsync();
-        var people = page.GetByRole(AriaRole.Group, new() { Name = "Show" }).GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^Who's coming \\(") });
-        await people.ClickAsync();
-        await Assertions.Expect(people).ToHaveAttributeAsync("aria-pressed", "true");
+        await Assertions.Expect(page.Locator("li.np-game").First).ToBeVisibleAsync();
         await page.ReloadAsync();
         await Live(page);
         await Assertions.Expect(page.GetByRole(AriaRole.Group, new() { Name = "Show" }).GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^Who's coming \\(") })).ToHaveAttributeAsync("aria-pressed", "true");
-        await Assertions.Expect(page.Locator(".gn-who")).ToBeVisibleAsync();
+        await Assertions.Expect(page.Locator(".np-who")).ToBeVisibleAsync();
 
         // A filter chosen on desktop stays chosen after a reload.
         var desk = await PageAsync(1280, 900);
         await desk.GotoAsync(app.BaseUrl + app.NightPath);
         await Live(desk);
-        var complexity = GameTypeJourneyTests.Field(desk.Locator(".finder").First, "Complexity").Locator("details.filter");
-        await complexity.Locator("summary").ClickAsync();
-        var choice = complexity.GetByRole(AriaRole.Button).First;
-        var name = (await choice.TextContentAsync())!.Trim();
-        name = name[..name.LastIndexOf(' ')].Trim();
-        await choice.ClickAsync();
-        await Assertions.Expect(desk.GetByRole(AriaRole.Button, new() { Name = $"Remove filter {name}" })).ToBeVisibleAsync();
+        await desk.GetByRole(AriaRole.Button, new() { Name = "Complexity ▾" }).ClickAsync();
+        await desk.GetByRole(AriaRole.Dialog, new() { Name = "Complexity" }).GetByLabel("Light (1–2)").CheckAsync();
+        await desk.GetByRole(AriaRole.Dialog, new() { Name = "Complexity" }).GetByRole(AriaRole.Button, new() { Name = "Close" }).ClickAsync();
+        await Assertions.Expect(desk.GetByRole(AriaRole.Button, new() { Name = "Remove Light" })).ToBeVisibleAsync();
         await desk.ReloadAsync();
         await Live(desk);
-        await Assertions.Expect(desk.GetByRole(AriaRole.Button, new() { Name = $"Remove filter {name}" })).ToBeVisibleAsync();
-        await desk.GetByRole(AriaRole.Button, new() { Name = $"Remove filter {name}" }).ClickAsync();
+        await Assertions.Expect(desk.GetByRole(AriaRole.Button, new() { Name = "Remove Light" })).ToBeVisibleAsync();
+        await desk.GetByRole(AriaRole.Button, new() { Name = "Remove Light" }).ClickAsync();
 
         var blocked = await app.Browser.NewContextAsync(new BrowserNewContextOptions { ViewportSize = new() { Width = 390, Height = 844 }, IsMobile = true, HasTouch = true });
         await blocked.AddInitScriptAsync("Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('blocked', 'SecurityError'); } });");
         var other = await blocked.NewPageAsync();
         await other.GotoAsync(app.BaseUrl + app.NightPath);
         await Live(other);
-        await Assertions.Expect(other.GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^Games \\(") })).ToHaveAttributeAsync("aria-pressed", "true");
-        await Assertions.Expect(other.Locator("ul.games > li").First).ToBeVisibleAsync();
-        await other.GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^Who's coming \\(") }).ClickAsync();
-        await Assertions.Expect(other.Locator(".gn-who")).ToBeVisibleAsync();
+        await Assertions.Expect(other.GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^Who's coming \\(") })).ToHaveAttributeAsync("aria-pressed", "true");
+        await Assertions.Expect(other.Locator(".np-who")).ToBeVisibleAsync();
+        await other.GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^Games offered \\(") }).ClickAsync();
+        await Assertions.Expect(other.Locator("li.np-game").First).ToBeVisibleAsync();
     }
     [Fact]
     public async Task A_host_turns_table_teach_on_for_their_table_and_back_to_the_clubs_policy()
@@ -351,7 +335,7 @@ public class NightPageBoardTests(RunningApp app)
 
     [Theory]
     [MemberData(nameof(Sizes))]
-    public async Task A_person_votes_from_the_night_page_on_the_vote_screen(int width, int height)
+    public async Task A_person_votes_from_the_night_page_on_my_picks(int width, int height)
     {
         var page = await PageAsync(width, height);
         await page.GotoAsync(app.BaseUrl + app.NightPath);
@@ -365,7 +349,7 @@ public class NightPageBoardTests(RunningApp app)
         await Shot(page, $"vote-{width}.png");
         await page.GetByRole(AriaRole.Button, new() { Name = "Save picks" }).ClickAsync();
         await Assertions.Expect(page.GetByText($"Voter{width}'s picks saved.")).ToBeAttachedAsync();
-        await Assertions.Expect(page.Locator("tr.me")).ToContainTextAsync("Azul");
+        await Assertions.Expect(page.Locator(width < 768 ? ".np-person.np-me" : "tr.np-me")).ToContainTextAsync("Azul");
     }
 
     [Theory]
@@ -404,7 +388,7 @@ public class NightPageBoardTests(RunningApp app)
         await page.GotoAsync(app.BaseUrl + path);
         await Live(page);
         await page.GetByRole(AriaRole.Button, new() { Name = "Host games" }).ClickAsync();
-        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { NameRegex = new Regex("^Host games for ") })).ToBeVisibleAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { NameRegex = new Regex("^Your games \\(") })).ToBeVisibleAsync();
     }
 
     private static Task Live(IPage page) => Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
@@ -419,7 +403,7 @@ public class NightPageBoardTests(RunningApp app)
     }
 }
 
-/// <summary>FR-101-2: on the seeded club (43 coming), Who's coming shows the first 25 people, then "Show all".</summary>
+/// <summary>The compact list: on the seeded club (43 coming), Who's coming shows 25 on a phone and 50 on desktop, then "Showing n of N" and "Show more".</summary>
 [Collection(AccessibilityAppCollection.Name)]
 public class NightPageLongListTests(AccessibilityApp app)
 {
@@ -437,13 +421,21 @@ public class NightPageLongListTests(AccessibilityApp app)
             await page.GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^Who's coming \\(") }).ClickAsync();
         }
 
-        var rows = page.Locator(".gn-who table.picks tbody tr");
-        await Assertions.Expect(rows).ToHaveCountAsync(25);
-        var all = page.GetByRole(AriaRole.Button, new() { NameRegex = new Regex(@"^Show all \d+$") });
-        var total = int.Parse((await all.TextContentAsync())!.Split(' ')[^1], CultureInfo.InvariantCulture);
+        var rows = page.Locator(phone ? ".np-who li.np-person" : ".np-who table.np-table tbody tr");
+        var total = int.Parse(Regex.Match((await (phone ? page.GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^Who's coming \\(") }) : page.Locator(".np-who .np-desk-only").First).TextContentAsync()) ?? "", @"\((\d+)\)").Groups[1].Value, CultureInfo.InvariantCulture);
         Assert.True(total > 25, $"Only {total} coming.");
-        await all.ClickAsync();
-        await Assertions.Expect(rows).ToHaveCountAsync(total);
-        await Assertions.Expect(all).ToHaveCountAsync(0);
+        var size = phone ? 25 : 50;
+        await Assertions.Expect(rows).ToHaveCountAsync(Math.Min(total, size));
+        var more = page.Locator(".np-who").GetByRole(AriaRole.Button, new() { Name = "Show more" });
+        if (total > size)
+        {
+            await Assertions.Expect(page.Locator(".np-who").GetByText($"Showing {size} of {total}")).ToBeVisibleAsync();
+            await more.ClickAsync();
+            await Assertions.Expect(rows).ToHaveCountAsync(Math.Min(total, size * 2));
+        }
+        else
+        {
+            await Assertions.Expect(page.Locator(".np-who").GetByRole(AriaRole.Button, new() { Name = "Show more" })).ToHaveCountAsync(0);
+        }
     }
 }

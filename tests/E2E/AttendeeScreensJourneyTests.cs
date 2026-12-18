@@ -16,6 +16,11 @@ public class AttendeeScreensJourneyTests(RunningApp app)
         await WaitUntilLive(page);
         await Assertions.Expect(page.GetByRole(AriaRole.Note).First).ToContainTextAsync("This is the club's page for this night.");
 
+        // Search, filters and BGG details are on My picks (the Night page's games list is the board's summary).
+        await JoinStep.AddNameAsync(page, "Searcher");
+        await page.WaitForURLAsync(new System.Text.RegularExpressions.Regex("/picks/"));
+        await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { NameRegex = new System.Text.RegularExpressions.Regex("^Pick: ") }).First).ToBeVisibleAsync();
+        await WaitUntilLive(page);
         var games = page.Locator("ul.games > li");
         // Wait for the offered games to render before counting them.
         await Assertions.Expect(games.Nth(1)).ToBeVisibleAsync();
@@ -82,10 +87,10 @@ public class AttendeeScreensJourneyTests(RunningApp app)
         await page.GetByRole(AriaRole.Button, new() { Name = "Save picks" }).ClickAsync();
         await Assertions.Expect(page.GetByText("Sky's picks saved.")).ToBeAttachedAsync();
 
-        // Who's coming on the night's page (FR-018, board 1): the viewer's row first, marked "(you)" for screen readers (the board draws no "You" pill), picks in order, hosts marked, searchable.
+        // Who's coming on the night's page (FR-018, board 1): the viewer's row first as "You · Sky", picks in order as rank pills, hosts marked, searchable.
         var rows = page.GetByRole(AriaRole.Table).GetByRole(AriaRole.Row);
-        await Assertions.Expect(rows.Nth(1)).ToContainTextAsync(new System.Text.RegularExpressions.Regex(@"^\s*Sky\s*\(you\)"));
-        await Assertions.Expect(rows.Nth(1)).ToContainTextAsync("Azul · Wingspan");
+        await Assertions.Expect(rows.Nth(1)).ToContainTextAsync(new System.Text.RegularExpressions.Regex(@"^\s*You · Sky"));
+        await Assertions.Expect(rows.Nth(1)).ToContainTextAsync(new System.Text.RegularExpressions.Regex(@"1 Azul\s*2 Wingspan"));
         await Assertions.Expect(page.GetByRole(AriaRole.Table)).ToContainTextAsync("Hosting");
         await WaitUntilLive(page);
         await page.GetByLabel("Find a person or game").FillAsync("Sky");

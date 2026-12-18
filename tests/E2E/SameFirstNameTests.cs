@@ -32,7 +32,7 @@ public class SameFirstNameTests(RunningApp app)
             await OpenTheNightAsync(viewer);
             await JoinStep.ShowPeopleAsync(viewer);
             // The table on a desktop, the list of people on a phone (board 1c).
-            var rows = viewer.Locator(".gn-who th[scope=row]:visible, .gn-person strong:visible").Filter(new() { HasTextRegex = new Regex("^Bellatrix") });
+            var rows = viewer.Locator(".np-who td > b:visible, .np-person b:visible").Filter(new() { HasTextRegex = new Regex("^Bellatrix") });
             await Assertions.Expect(rows).Not.ToHaveCountAsync(0);
             var shown = (await rows.AllInnerTextsAsync()).Select(t => t.Split('\n')[0].Trim()).ToList();
             // Each Bellatrix shows by the name they typed, so they are told apart (rules.md, Your name; #42).
@@ -43,16 +43,17 @@ public class SameFirstNameTests(RunningApp app)
             foreach (var page in pages)
             {
                 await OpenTheNightAsync(page);
-                // Wait for the "Coming along?" panel to show this browser's status before deciding: counting at once
-                // could find no button while the panel was still rendering, leave the name on the night, and the
-                // other size's run then sees two Bellatrix rows.
-                var leave = page.GetByRole(AriaRole.Button, new() { Name = "Can't make it" });
+                // Wait for the hero to show this browser's status before deciding: counting at once could find no
+                // button while it was still rendering, leave the name on the night, and the other size's run then
+                // sees two Bellatrix rows. "Change" opens the withdraw sheet.
+                var leave = page.Locator(".np-hero").GetByRole(AriaRole.Button, new() { Name = "Change" });
                 // "I'm coming" is a link to the picks page while Voting is open (T200), otherwise a button.
                 var coming = page.GetByRole(AriaRole.Link, new() { Name = "I'm coming" }).Or(page.GetByRole(AriaRole.Button, new() { Name = "I'm coming" }));
                 await Assertions.Expect(leave.Or(coming)).ToBeVisibleAsync();
                 if (await leave.IsVisibleAsync())
                 {
                     await leave.ClickAsync();
+                    await page.GetByRole(AriaRole.Button, new() { Name = "Can't come? Withdraw from this night" }).ClickAsync();
                     await Assertions.Expect(coming).ToBeVisibleAsync();
                 }
             }
@@ -66,7 +67,7 @@ public class SameFirstNameTests(RunningApp app)
         if (!page.Url.Contains("/nights/", StringComparison.Ordinal))
         {
             await page.Locator("a[href*='/nights/']").First.ClickAsync();
-            await Assertions.Expect(page.Locator("aside.gn-coming")).ToBeVisibleAsync();
+            await Assertions.Expect(page.Locator(".np-hero")).ToBeVisibleAsync();
         }
     }
 }

@@ -50,7 +50,7 @@
         @* On a phone each game is one row (board 1c): its name, the choice buttons (Pick shows the rank taken: Picked 1st,
            2nd, 3rd) and "more", which opens its card; on desktop the card shows as before. *@
         <li class="@($"pk-game{(at >= FirstGames ? " pk-later" : "")}{(open ? " open" : "")}{(rank >= 0 ? " ranked" : Ok.Contains(id) ? " ok" : No.Contains(id) ? " no" : "")}")">
-            <span class="pk-row-name">@g.Game.Name</span>
+            <span class="pk-row-name">@g.Game.Name@if (FromLast.Contains(id) && (Ok.Contains(id) || No.Contains(id))) {<span class="meta pk-last"> · <b>@(Ok.Contains(id) ? "OK" : "Not for me") from last time</b></span>}</span>
             <div class="pk-card" id="@($"pick-card-{id:N}")">
                 @if (Card is not null)
                 {
@@ -118,6 +118,8 @@
     private List<Guid> Ranks = [];
     private List<Guid> Ok = [];
     private List<Guid> No = [];
+    /// <summary>The marks carried from last time (FR-101-12), until the voter changes them.</summary>
+    private readonly HashSet<Guid> FromLast = [];
 
     /// <summary>The teach answers being edited (FR-016d), saved with the picks as one ballot.</summary>
     private Dictionary<Guid, string> Teach = [];
@@ -158,6 +160,16 @@
             {
                 Teach = new Dictionary<Guid, string>(r.Value.Teach ?? new Dictionary<Guid, string>());
                 _teachLoaded = true;
+                // FR-101-12: the voter's last OK or Not for me on a game with no mark tonight, shown as set "from last time"; saving keeps it.
+                FromLast.Clear();
+                foreach (var (marks, into) in new[] { (r.Value.RememberedOk, Ok), (View.ShowNoMarks ? r.Value.RememberedNo : null, No) })
+                {
+                    foreach (var game in (marks ?? []).Where(g => View.ShowOkMarks && !Ranks.Contains(g) && !Ok.Contains(g) && !No.Contains(g)).ToList())
+                    {
+                        into.Add(game);
+                        FromLast.Add(game);
+                    }
+                }
             }
         }
     }

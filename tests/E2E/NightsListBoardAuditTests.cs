@@ -129,7 +129,7 @@ public class NightsListBoardAuditTests(RunningApp app)
         await page.GotoAsync(app.BaseUrl + app.NightPath);
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
         await Assertions.Expect(page.GetByText("Already have an account?").GetByRole(AriaRole.Link, new() { Name = "Sign in" })).ToBeVisibleAsync();
-        await page.Locator(".gn-im-coming").ClickAsync();
+        await page.Locator(".np-hero").GetByRole(AriaRole.Button, new() { Name = "I'm coming" }).ClickAsync();
         var sheet = page.GetByRole(AriaRole.Dialog, new() { Name = "Join name" });
         await Assertions.Expect(sheet.GetByText("No account needed. Start typing your name; if you've been before, pick it.")).ToBeVisibleAsync();
         await Assertions.Expect(sheet.GetByRole(AriaRole.Button, new() { Name = "Close" })).ToBeVisibleAsync();

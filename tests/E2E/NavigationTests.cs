@@ -101,7 +101,7 @@ public class NavigationTests(RunningApp app)
 
             await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
             await JoinStep.ShowPeopleAsync(page);
-            await Assertions.Expect(page.Locator(".gn-switch button").Filter(new() { HasTextRegex = new System.Text.RegularExpressions.Regex(@"^Who's coming \(\d+\)$") })).ToBeAttachedAsync();
+            await Assertions.Expect(page.Locator(".np-seg button").Filter(new() { HasTextRegex = new System.Text.RegularExpressions.Regex(@"^Who's coming \(\d+\)$") })).ToBeAttachedAsync();
             await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Join name" })).ToHaveCountAsync(0);
             await Assertions.Expect(page.Locator("#newname")).ToHaveCountAsync(0);
             await Assertions.Expect(page.Locator("#known")).ToHaveCountAsync(0);
@@ -117,8 +117,8 @@ public class NavigationTests(RunningApp app)
         await Assertions.Expect(page.Locator("#newname")).ToHaveCountAsync(0);
         // T200: while Voting is open "I'm coming" is a link to the picks page (its Save signs up); outside
         // Voting a late sign-up is the "I'm coming" button (NM-8). Exactly one of the two is offered.
-        var pick = page.Locator(".gn-coming").GetByRole(AriaRole.Link, new() { Name = "I'm coming" });
-        var coming = page.Locator(".gn-coming").GetByRole(AriaRole.Button, new() { Name = "I'm coming" });
+        var pick = page.Locator(".np-hero").GetByRole(AriaRole.Link, new() { Name = "I'm coming" });
+        var coming = page.Locator(".np-hero").GetByRole(AriaRole.Button, new() { Name = "I'm coming" });
         await Assertions.Expect(pick.Or(coming)).ToBeVisibleAsync();
         if (await pick.IsVisibleAsync())
         {
@@ -140,7 +140,7 @@ public class NavigationTests(RunningApp app)
 
         await page.GotoAsync(app.BaseUrl + other);
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
-        await Assertions.Expect(page.Locator("tr.me")).ToContainTextAsync("(you)");
+        await Assertions.Expect(page.Locator(".np-me:visible").First).ToContainTextAsync("You · ");
         await Assertions.Expect(coming).ToHaveCountAsync(0);
         await Assertions.Expect(pick).ToHaveCountAsync(0);
     }

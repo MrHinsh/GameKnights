@@ -68,7 +68,7 @@ public class ClaimNameJourneyTests(RunningApp app)
         await Assertions.Expect(me.GetByRole(AriaRole.Dialog)).ToHaveCountAsync(0);
         await JoinStep.ShowPeopleAsync(me);
         var who = me.GetByRole(AriaRole.Region, new() { Name = "Who's coming" });
-        await Assertions.Expect(who).ToContainTextAsync(new Regex($"{account}.*You"));
+        await Assertions.Expect(who).ToContainTextAsync(new Regex($"You · {account}"));
         await Assertions.Expect(who).Not.ToContainTextAsync(name);
 
         // The step never shows again.

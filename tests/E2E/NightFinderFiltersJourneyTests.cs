@@ -20,7 +20,7 @@ public class NightFinderFiltersJourneyTests(RunningApp app)
         Assert.Equal(height, page.ViewportSize!.Height);
         await page.GotoAsync(app.BaseUrl + app.NightPath);
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
-        await EveryFilterNarrowsAsync(page);
+        await NightFiltersNarrowAsync(page);
 
         // The same as someone signed up (their picks bar showing), and on their vote screen.
         await JoinStep.AddNameAsync(page, $"Filterer{width}");
@@ -33,7 +33,35 @@ public class NightFinderFiltersJourneyTests(RunningApp app)
         await EveryFilterNarrowsAsync(page);
         await page.GotoAsync(app.BaseUrl + app.NightPath);
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
-        await EveryFilterNarrowsAsync(page);
+        await NightFiltersNarrowAsync(page);
+    }
+
+    /// <summary>The Night page: each of Game type, Complexity, Host and Mechanisms narrows the games and shows its chip, which takes it off again.</summary>
+    private static async Task NightFiltersNarrowAsync(IPage page)
+    {
+        await JoinStep.ShowGamesAsync(page);
+        var games = page.Locator("li.np-game");
+        await Assertions.Expect(games.Nth(1)).ToBeVisibleAsync();
+        var total = await games.CountAsync();
+        foreach (var group in new[] { "Game type", "Complexity", "Host", "Mechanisms" })
+        {
+            var dialog = await JoinStep.FiltersAsync(page, group);
+            var choice = page.ViewportSize is { Width: < 768 }
+                ? dialog.Locator("fieldset, details").Filter(new() { HasText = group == "Mechanisms" ? "Mechanisms" : group }).Last.GetByRole(AriaRole.Button).Last
+                : dialog.GetByRole(AriaRole.Checkbox).Last;
+            if (page.ViewportSize is { Width: < 768 } && group == "Mechanisms")
+            {
+                await dialog.Locator("summary").ClickAsync();
+            }
+
+            await choice.ClickAsync();
+            await JoinStep.DoneAsync(dialog);
+            await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { NameRegex = new System.Text.RegularExpressions.Regex("^Remove ") })).ToHaveCountAsync(1);
+            Assert.True(await games.CountAsync() <= total, $"{group} did not narrow the games.");
+            await MyPagesTests.NoSideScrollAsync(page);
+            await page.GetByRole(AriaRole.Button, new() { NameRegex = new System.Text.RegularExpressions.Regex("^Remove ") }).ClickAsync();
+            await Assertions.Expect(games).ToHaveCountAsync(total);
+        }
     }
 
     private static async Task EveryFilterNarrowsAsync(IPage page)
