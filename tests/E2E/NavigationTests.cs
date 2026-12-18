@@ -155,8 +155,7 @@ public class NavigationTests(RunningApp app)
         var nights = phone ? Tabs(page).GetByRole(AriaRole.Link, new() { Name = "Nights" }) : Header(page).GetByRole(AriaRole.Link, new() { Name = "Nights" });
         await nights.ClickAsync();
         await page.WaitForURLAsync(new System.Text.RegularExpressions.Regex("/n/[^/]+$"));
-        await Assertions.Expect(page.GetByRole(AriaRole.List, new() { Name = "Open now" }).GetByRole(AriaRole.Article)).ToHaveCountAsync(2);
-        await Assertions.Expect(page.Locator("[data-next-opens]")).ToHaveCountAsync(0);
+        await Assertions.Expect(page.GetByRole(AriaRole.List, new() { Name = "Nights" }).GetByRole(AriaRole.Article).Filter(new() { HasText = "Open now" })).ToHaveCountAsync(2);
 
         var options = phone
             ? new BrowserNewContextOptions { ViewportSize = new() { Width = 375, Height = 812 }, HasTouch = true, IsMobile = true }

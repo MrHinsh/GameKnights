@@ -14,8 +14,8 @@ namespace GameKnights.Host.Persistence;
 
 /// <summary>
 /// Seeds a sample club for local development and tests: two organisers, ten members, one game
-/// night with offered games, the host call closed and voting open, and a second night a week later with
-/// its host call open. Uses the real use cases.
+/// night with offered games, the host call closed and voting open until the evening before, a second night a week
+/// later with its host call open, and a third not open yet. Uses the real use cases.
 /// </summary>
 public static class SampleClub
 {
@@ -101,6 +101,9 @@ public static class SampleClub
 
         var phases = sp.GetRequiredService<IControlPhases>();
         await phases.CloseAsync(night.Id, Democracy.HostCall, a, ct);
+        // Voting closes the evening before, at 20:00, so the card reads "… · Voting closes Sun 20:00" (board 17c).
+        var eve = date.AddDays(-1).ToDateTime(new TimeOnly(20, 0));
+        await phases.ExtendAsync(night.Id, Democracy.Voting, new DateTimeOffset(eve, zone.GetUtcOffset(eve)), a, ct);
 
         var register = sp.GetRequiredService<IRegister>();
         foreach (var p in new[] { a, b }.Concat(members).Concat(nameOnly.Take(3)))
@@ -124,6 +127,14 @@ public static class SampleClub
         // A second night a week later, its host call open, so the link's list has more than one night.
         await sp.GetRequiredService<IScheduleGameNight>().ScheduleAsync(
             new ScheduleGameNight(date.AddDays(7), new TimeOnly(19, 0), new TimeOnly(23, 0), "The Library Room, 2 Church Lane", 6, null), a, ct);
+
+        // A third night whose host call opens on the Monday 21:00 before it, so it is not open yet: the list shows
+        // "Opens Mon …, 21:00" with the "Next night" tag and no button (board 17c). The club's schedule is set for it only.
+        var settingsChange = sp.GetRequiredService<IChangeClubSettings>();
+        await settingsChange.ChangeAsync(new ClubSettingsChange(PhaseSchedule: "HostCall=Mon 21:00/"), a, ct);
+        await sp.GetRequiredService<IScheduleGameNight>().ScheduleAsync(
+            new ScheduleGameNight(date.AddDays(14), new TimeOnly(19, 0), new TimeOnly(23, 0), "The Community Hall, 1 High Street", 6, null), a, ct);
+        await settingsChange.ChangeAsync(new ClubSettingsChange(PhaseSchedule: ""), a, ct);
 
         await dispatcher.DispatchPendingAsync(ct);
         var link = await sp.GetRequiredService<GameKnights.Membership.Contracts.IClubLink>().GetTokenAsync(ct);

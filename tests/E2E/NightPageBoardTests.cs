@@ -378,7 +378,8 @@ public class NightPageBoardTests(RunningApp app)
         await Live(page);
 
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Nights", Exact = true })).ToBeVisibleAsync();
-        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Open now" })).ToBeVisibleAsync();
+        // Board 17c: the h1 only, with no section headings.
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Open now" })).ToHaveCountAsync(0);
         var first = page.GetByRole(AriaRole.Article, new() { Name = When(nights[0]) });
         // Board 17c: a tag, the date, "[Venue], 19:00 · n coming", then "I'm coming" and "Open night"; no Help box or phase pills.
         await Assertions.Expect(first).ToContainTextAsync(new Regex("Open now|Next night"));

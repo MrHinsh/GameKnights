@@ -1551,7 +1551,14 @@ a.button.wl-ghost { background: transparent; color: var(--ink); box-shadow: inse
 .nl-tag.next { background: var(--surface-2); color: var(--ink); }
 .nl-card .meta { margin: .2rem 0 0; color: var(--ink-muted); font-size: .9rem; }
 .nl-open { flex: none; align-self: center; min-height: 44px; display: inline-flex; align-items: center; }
-.nl-toast { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; padding: .6rem .9rem; border-radius: var(--radius); background: var(--surface-2); color: var(--ink); }
+/* Board 17c: the undo message floats above the tabs, a dark bar with Undo on the accent. */
+.nl-toast { position: fixed; z-index: 60; left: 12px; right: 12px; bottom: 1rem; max-width: 36rem; margin: 0 auto; display: flex; align-items: center; gap: .5rem; padding: .6rem .75rem; border-radius: var(--radius); background: var(--bar); color: var(--bar-ink); font-size: .9rem; }
+.nl-toast > span { flex: 1; min-width: 0; }
+.nl-toast button { flex: none; min-height: 36px; padding: 0 .75rem; border: 0; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font-weight: 700; }
+@media (max-width: 767px) { body:has(.tabbar) .nl-toast { bottom: 68px; } }
+/* The "I'm coming" name sheet (board 17c): no line under its title, and Cancel is a filled neutral button. */
+dialog.sheet:has(.nl-sheet-actions) .sheet-head { border-bottom: 0; }
+.nl-sheet-actions .nl-cancel { background: var(--surface-2); color: var(--ink); border-color: var(--surface-2); font-weight: 700; }
 @media (max-width: 40rem) {
   .nl-card-actions { flex-basis: 100%; }
   .nl-card-actions .button, .nl-card-actions button { flex: 1 1 auto; justify-content: center; }

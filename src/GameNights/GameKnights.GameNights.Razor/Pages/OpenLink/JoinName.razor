@@ -5,7 +5,7 @@
    "I'm new: join as …". Picking a name asks once, "Join as Sam Pike?". A combobox for keyboard and screen readers.
    Used on the night page and in the "I'm coming" name sheet on Nights. *@
 <div class="join-name">
-    <label for="@($"{Id}-input")">Your name</label>
+    <label for="@($"{Id}-input")" class="@(HideLabel ? "sr-only" : null)">Your name</label>
     <input id="@($"{Id}-input")" type="text" role="combobox" autocomplete="off" maxlength="40" placeholder="e.g. Sam P"
            aria-autocomplete="list" aria-controls="@($"{Id}-list")" aria-expanded="@(Open ? "true" : "false")"
            aria-activedescendant="@(Active is { } a ? $"{Id}-opt-{a}" : null)"
@@ -52,6 +52,8 @@
     /// <summary>Keeps ids apart when a page has two fields.</summary>
     [Parameter] public string Id { get; set; } = "joinname";
     [Parameter] public bool Busy { get; set; }
+    /// <summary>The "I'm coming" sheet (board 17c) draws no visible label: "Your name" stays as the field's accessible name.</summary>
+    [Parameter] public bool HideLabel { get; set; }
     /// <summary>A club name was picked and confirmed: join as that person, by id.</summary>
     [Parameter] public EventCallback<NameSuggestion> OnExisting { get; set; }
     /// <summary>"I'm new": join with the typed name (names stay unique; the join operation says if it is taken).</summary>

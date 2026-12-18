@@ -28,7 +28,6 @@
 }
 else
 {
-    <p class="eyebrow">@Nights.ClubName</p>
     <h1 class="display">Nights</h1>
     @if (SignedIn is null && MyName is { } name)
     {
@@ -40,21 +39,21 @@ else
     }
     @if (JustCame is not null && Status is { } said)
     {
-        <p class="nl-toast">@said <button type="button" class="link" disabled="@Busy" @onclick="Undo">Undo</button></p>
+        <p class="nl-toast"><span>@said</span> <button type="button" disabled="@Busy" @onclick="Undo">Undo</button></p>
     }
 
     @* The Join name sheet (board 17c): a browser with no name is asked for one only here, after "I'm coming" on a card,
        with the shared Join name field (board 17d), then "I'm coming" and "Cancel". Nights has no "Join the club" card. *@
     <BottomSheet Title="What's your name?" @bind-Open="NameSheet" Closable="false">
         <p class="note">So the club knows who's coming. First name and surname initial is fine.</p>
-        <JoinName @ref="SheetField" Id="comingname" Link="@Link" Busy="Busy" OnExisting="JoinKnown" OnNew="Join" />
+        <JoinName @ref="SheetField" Id="comingname" HideLabel="true" Link="@Link" Busy="Busy" OnExisting="JoinKnown" OnNew="Join" />
         @if (Welcome is not null)
         {
             <p class="ok" role="status">@Welcome</p>
         }
         <div class="nl-sheet-actions">
             <button type="button" class="primary" disabled="@Busy" @onclick="() => SheetField!.SubmitAsync()">I'm coming</button>
-            <button type="button" disabled="@Busy" @onclick="CancelSheet">Cancel</button>
+            <button type="button" class="nl-cancel" disabled="@Busy" @onclick="CancelSheet">Cancel</button>
         </div>
     </BottomSheet>
 
@@ -73,30 +72,16 @@ else
     }
     else
     {
-        @if (active.Count > 0)
-        {
-            <section aria-labelledby="active" class="nl-cards">
-                <h2 id="active">Open now</h2>
-                <ul aria-label="Open now">
-                    @foreach (var n in active)
-                    {
-                        <li>@Card(n, n == Nights.Nights[0])</li>
-                    }
-                </ul>
-            </section>
-        }
-        @if (later.Count > 0)
-        {
-            <section aria-labelledby="later" class="nl-cards">
-                <h2 id="later">@(active.Count > 0 ? "Coming up" : "Next nights")</h2>
-                <ul aria-label="Coming up">
-                    @foreach (var n in later)
-                    {
-                        <li>@Card(n, n == Nights.Nights[0])</li>
-                    }
-                </ul>
-            </section>
-        }
+        @* Board 17c: one list under the h1, no section headings; "Next night" tags the first night not open yet. *@
+        var nextNight = Nights.Nights.FirstOrDefault(n => !n.Cancelled && n.NotOpenYet);
+        <section aria-label="Nights" class="nl-cards">
+            <ul aria-label="Nights">
+                @foreach (var n in active.Concat(later))
+                {
+                    <li>@Card(n, n == Nights.Nights[0], n == nextNight)</li>
+                }
+            </ul>
+        </section>
     }
 }
 
@@ -172,7 +157,7 @@ else
         _arrived = true;
     }
 
-    private RenderFragment Card(AttendeeNightView n, bool next) => __builder =>
+    private RenderFragment Card(AttendeeNightView n, bool next, bool nextNight) => __builder =>
     {
         var coming = Who is { } me && n.RegisteredIds.Contains(me);
         var href = $"/n/{Link}/nights/{n.GameNightId}";
@@ -184,7 +169,7 @@ else
                 {
                     <span class="nl-tag">Open now</span>
                 }
-                else if (next)
+                else if (nextNight)
                 {
                     <span class="nl-tag next">Next night</span>
                 }
