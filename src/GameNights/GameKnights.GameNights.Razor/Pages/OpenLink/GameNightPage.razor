@@ -209,14 +209,7 @@ else
                         var k = key;
                         <button type="button" class="np-chip np-desk-only" disabled="@(!Live)" @onclick="() => OpenFilter(k)">@label ▾</button>
                     }
-                    <label class="np-chip np-sort np-desk-only">
-                        <span class="sr-only">Sort</span>
-                        <select @onchange="e => SetFinder(Finder with { Sort = e.Value?.ToString() ?? OfferedGameFinder.MostWanted })">
-                            <option value="@OfferedGameFinder.MostWanted" selected="@(Finder.Sort == OfferedGameFinder.MostWanted)">Most wanted</option>
-                            <option value="@OfferedGameFinder.ByHost" selected="@(Finder.Sort == OfferedGameFinder.ByHost)">By host</option>
-                            <option value="@OfferedGameFinder.ByName" selected="@(Finder.Sort == OfferedGameFinder.ByName)">By name</option>
-                        </select>
-                    </label>
+                    <button type="button" class="np-chip np-sort np-desk-only" aria-label="@($"Sort: {OfferedGameFilters.SortLabel(Finder.Sort)}")" disabled="@(!Live)" @onclick="() => Open = SortSheet">@OfferedGameFilters.SortLabel(Finder.Sort) ▾</button>
                 </div>
                 <div class="np-line">
                     @foreach (var (filter, choice) in Chosen)
@@ -225,14 +218,7 @@ else
                         var c = choice;
                         <button type="button" class="np-chip np-on" aria-label="@($"Remove {ChoiceLabel(f, c)}")" @onclick="() => SetFinder(Flip(Finder, f, c))">@ChoiceLabel(f, c) ✕</button>
                     }
-                    <label class="np-chip np-sort np-phone-only np-end">
-                        <span class="sr-only">Sort</span>
-                        <select @onchange="e => SetFinder(Finder with { Sort = e.Value?.ToString() ?? OfferedGameFinder.MostWanted })">
-                            <option value="@OfferedGameFinder.MostWanted" selected="@(Finder.Sort == OfferedGameFinder.MostWanted)">Most wanted</option>
-                            <option value="@OfferedGameFinder.ByHost" selected="@(Finder.Sort == OfferedGameFinder.ByHost)">By host</option>
-                            <option value="@OfferedGameFinder.ByName" selected="@(Finder.Sort == OfferedGameFinder.ByName)">By name</option>
-                        </select>
-                    </label>
+                    <button type="button" class="np-chip np-sort np-phone-only np-end" aria-label="@($"Sort: {OfferedGameFilters.SortLabel(Finder.Sort)}")" disabled="@(!Live)" @onclick="() => Open = SortSheet">@OfferedGameFilters.SortLabel(Finder.Sort) ▾</button>
                     @if (Finder.AnyFilter)
                     {
                         <span class="np-muted np-small np-desk-only">@Matching.Count of @View.OfferedGames.Count games</span>
@@ -316,7 +302,23 @@ else
         </div>
     }
 
-    @if (Open is { } filterKey && filterKey != ChangeSheet && Draft is { } draft)
+    @* "Most wanted ▾" is a chip (NightPage.html); it opens the three orders the list can take. *@
+    @if (Open == SortSheet)
+    {
+        <div class="np-ov">
+            <div class="np-scrim" @onclick="() => Open = null"></div>
+            <div class="np-sheet" role="dialog" aria-label="Sort">
+                <div class="np-sheet-head"><strong>Sort</strong><button type="button" class="np-btn" @onclick="() => Open = null">Close</button></div>
+                @foreach (var (sort, label) in OfferedGameFilters.Sorts)
+                {
+                    var s = sort;
+                    <label class="np-check"><input type="radio" name="gn-sort" checked="@(Finder.Sort == s)" @onchange="() => { SetFinder(Finder with { Sort = s }); Open = null; }" /> @label</label>
+                }
+            </div>
+        </div>
+    }
+
+    @if (Open is { } filterKey && filterKey != ChangeSheet && filterKey != SortSheet && Draft is { } draft)
     {
         var count = draft.Apply(View.OfferedGames).Count;
         <div class="np-ov">
@@ -387,6 +389,7 @@ else
     private string Show = PeopleTab;
     private const string ChangeSheet = "change";
     private const string AllFilters = "all";
+    private const string SortSheet = "sort";
     private const string Mechanism = OfferedGameFilters.Mechanism;
     private string? Open;
     private OfferedGameFinder? Draft;

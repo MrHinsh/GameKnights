@@ -70,7 +70,7 @@ public class GameTypeJourneyTests(RunningApp app)
         // NightPage.html: the search, then the Filters button on a phone or the filter chips on desktop, and Most wanted.
         if (width >= 768)
         {
-            foreach (var label in new[] { "Game type", "Complexity", "Host", "Mechanisms" })
+            foreach (var label in new[] { "Game type", "Players", "Playing time", "Complexity", "Host", "Mechanisms" })
             {
                 await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = $"{label} ▾" })).ToBeVisibleAsync();
             }
@@ -80,12 +80,19 @@ public class GameTypeJourneyTests(RunningApp app)
             await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Filters", Exact = true })).ToBeVisibleAsync();
         }
 
-        var sort = page.Locator(".np-sort select:visible");
-        await Assertions.Expect(sort.Locator("option")).ToHaveTextAsync(["Most wanted", "By host", "By name"]);
+        // "Most wanted ▾" is a chip, not a select (NightPage.html); it opens the three orders.
+        var sort = page.Locator("button.np-sort:visible");
+        await Assertions.Expect(sort).ToHaveTextAsync("Most wanted ▾");
+        await Assertions.Expect(page.Locator(".np-sort select")).ToHaveCountAsync(0);
+        await sort.ClickAsync();
+        var orders = page.GetByRole(AriaRole.Dialog, new() { Name = "Sort" });
+        await Assertions.Expect(orders.GetByRole(AriaRole.Radio)).ToHaveCountAsync(3);
 
         // By name puts the offered games in name order.
         var headings = page.Locator("li.np-game strong");
-        await sort.SelectOptionAsync(new SelectOptionValue { Label = "By name" });
+        await orders.GetByRole(AriaRole.Radio, new() { Name = "By name" }).CheckAsync();
+        await Assertions.Expect(orders).ToHaveCountAsync(0);
+        await Assertions.Expect(sort).ToHaveTextAsync("By name ▾");
         await Assertions.Expect(headings.Nth(1)).ToBeVisibleAsync();
         var names = (await headings.AllTextContentsAsync()).Select(n => n.Trim()).ToList();
         Assert.True(names.Count > 1, "The sample night offers several games.");
