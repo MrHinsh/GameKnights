@@ -1,0 +1,16 @@
+{{ define "main" }}
+<h1>Design canvas</h1>
+<p>The one approved design: a board for every page, with phone and desktop side by side. Read <a href="{{ "design-canvas/README.html" | relURL }}">the rules and register</a> and <a href="{{ "design-canvas/pages.html" | relURL }}">the page hierarchy</a>.</p>
+{{ with site.Data.canvas }}
+  {{ range .pages }}
+    <h2>{{ .title }}</h2>
+    <ul>
+    {{ range .boards }}
+      <li><a href="{{ printf "design-canvas/%s" . | relURL }}">{{ path.Base . | strings.TrimSuffix ".html" | strings.TrimSuffix ".dc" }}</a> <small>({{ . }})</small></li>
+    {{ end }}
+    </ul>
+  {{ end }}
+{{ end }}
+<h2>Docs in this folder</h2>
+<ul>{{ range sort .RegularPagesRecursive "File.Path" }}<li><a href="{{ .RelPermalink }}">{{ .File.Path }}</a></li>{{ end }}</ul>
+{{ end }}
