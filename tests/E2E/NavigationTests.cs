@@ -265,7 +265,8 @@ public class NavigationTests(RunningApp app)
         {
             await Organise(page).GetByRole(AriaRole.Link, new() { Name = name, Exact = true }).ClickAsync();
             await page.WaitForURLAsync(app.BaseUrl + path);
-            await Assertions.Expect(page.Locator(".crumb")).ToHaveTextAsync("Organise › " + name);
+            // Organise itself draws only "← Back to Home"; the pages under it carry the crumb.
+            if (path == "/organiser") { await Assertions.Expect(page.Locator(".crumb")).ToHaveCountAsync(0); } else { await Assertions.Expect(page.Locator(".crumb")).ToHaveTextAsync("Organise › " + name); }
             await Assertions.Expect(Organise(page).GetByRole(AriaRole.Link, new() { Name = name, Exact = true })).ToHaveClassAsync(new System.Text.RegularExpressions.Regex("active"));
             if (heading != "")
             {

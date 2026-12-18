@@ -27,9 +27,16 @@ public class OrganiserBoardsTests(OwnClubApp app) : IClassFixture<OwnClubApp>
 
         await Assertions.Expect(page.GetByRole(AriaRole.Link, new() { Name = "← Back to Home" })).ToHaveAttributeAsync("href", "/");
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Level = 1 })).ToHaveTextAsync("Organise");
-        var next = page.GetByRole(AriaRole.Region, new() { Name = "Next night" });
+        var next = page.GetByRole(AriaRole.Region, new() { Name = "Next night", Exact = true });
         await Assertions.Expect(next.Locator(".eyebrow")).ToHaveTextAsync(new Regex(@"^Next: \w+day \d{1,2} \w+ \d{4}$"));
-        await Assertions.Expect(next).ToContainTextAsync(new Regex(@"\d+ coming · \d+ of \d+ have picked · \d+ games offered"));
+        await Assertions.Expect(page.Locator(".crumb")).ToHaveCountAsync(0);
+        await Assertions.Expect(next).ToContainTextAsync(new Regex(@"\d+ coming · \d+ of \d+ have picked · \d+ games offered · Table building: .+"));
+        await Assertions.Expect(next.Locator(".org-reminder")).ToHaveTextAsync(new Regex(@"^Voting is open for \w+day \d{1,2} \w+\. Open the club link to pick your games\.$"));
+        var members = page.GetByRole(AriaRole.Region, new() { Name = "Members", Exact = true });
+        await Assertions.Expect(members).ToContainTextAsync(new Regex(@"^Members\s*\d+ name-only members? match(es)? an account\."));
+        await Assertions.Expect(members.GetByRole(AriaRole.Link, new() { Name = "Open Members" })).ToHaveAttributeAsync("href", "/organiser/members");
+        var later = page.GetByRole(AriaRole.Region, new() { Name = "Next nights" });
+        await Assertions.Expect(later.GetByRole(AriaRole.Link, new() { Name = "Open Series" })).ToHaveAttributeAsync("href", "/organiser/series");
         await Assertions.Expect(next.GetByRole(AriaRole.Link, new() { Name = "Night control" })).ToHaveAttributeAsync("href", new Regex(@"^/organiser/nights\?night=[0-9a-f-]{36}$"));
         await Assertions.Expect(next.GetByRole(AriaRole.Link, new() { Name = "Build tables" })).ToHaveAttributeAsync("href", new Regex(@"^/organiser/build-tables\?night=[0-9a-f-]{36}$"));
         await Assertions.Expect(next.GetByRole(AriaRole.Heading, new() { Name = "WhatsApp reminder" })).ToBeVisibleAsync();

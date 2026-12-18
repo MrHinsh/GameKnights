@@ -786,7 +786,11 @@ input.mb-newname { flex: 0 1 320px; min-width: 0; }
 .panel.org-next { display: flex; flex-direction: column; gap: 10px; margin: 0 0 1rem; padding: 14px; border-radius: 12px; background: var(--surface); box-shadow: 0 0 0 2px var(--ink); }
 .org-next p, .org-next h2 { margin: 0; }
 .org-next h2 { font-size: 1.15rem; }
-.org-reminder { overflow-wrap: anywhere; white-space: pre-line; }
+.org-reminder { overflow-wrap: anywhere; }
+.panel.org-panel { display: flex; flex-direction: column; gap: 8px; margin: 0 0 1rem; padding: 14px; border-radius: 12px; background: var(--surface); box-shadow: 0 0 0 1px var(--line); }
+.org-panel h2, .org-panel p { margin: 0; }
+.org-panel h2 { font-size: 1.15rem; }
+.org-panel a { color: var(--link); text-decoration: underline; align-self: flex-start; min-height: 24px; }
 .org-pills .pill.org-phase { background: var(--ok); color: var(--surface); font-size: 12px; font-weight: 600; padding: 3px 10px; border: 0; white-space: normal; }
 .org-actions { flex-wrap: wrap; gap: 8px; }
 .org-next .button, .org-next button { min-height: 44px; padding: 0 14px; border-radius: 10px; font-weight: 600; white-space: nowrap; justify-content: center; }

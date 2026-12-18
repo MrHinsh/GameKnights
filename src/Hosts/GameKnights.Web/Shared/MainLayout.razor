@@ -172,6 +172,8 @@
     /// <summary>"Organise › Members": the area and the side menu item the page is under.</summary>
     private string? Crumb => Area switch
     {
+        // Organise itself draws only "← Back to Home" (Organise.html); the pages under it show "Organise › {page}".
+        "organise" when Path == "/organiser" => null,
         "organise" => OrganiseItems.Where(i => Under(i.Href)).Select(i => "Organise › " + i.Name).LastOrDefault(),
         "admin" => AdminItems.Where(i => Under(i.Href)).Select(i => "Admin › " + i.Name).LastOrDefault(),
         _ => null,

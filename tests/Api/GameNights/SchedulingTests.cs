@@ -188,6 +188,14 @@ public sealed class NightControlTests(ApiApp app) : IClassFixture<ApiApp>
         Assert.Equal(app.Night.Value, dashboard.GameNightId);
         Assert.Equal(8, dashboard.Registered);
         Assert.Equal(6, dashboard.Offered);
+        // Organise.html: the card's reminder without the link, where table building stands, and the two panels.
+        Assert.Matches(@"^(Voting is open|Nominations are open|Game night) .+\. Open the club link to .+\.$", dashboard.ReminderSummary);
+        Assert.DoesNotContain("/n/", dashboard.ReminderSummary, StringComparison.Ordinal);
+        Assert.Contains("/n/", dashboard.WhatsAppReminder, StringComparison.Ordinal);
+        Assert.Contains(dashboard.TableBuilding, new[] { "Not open yet · opens when voting closes", "Open now", "Tables published" });
+        Assert.True(dashboard.NameOnlyMatches >= 0);
+        Assert.NotNull(dashboard.NextNights);
+        Assert.All(dashboard.NextNights!, n => Assert.True(n.Date > dashboard.Date));
 
         var reminder = await app.Organiser.Get($"/api/game-nights/{app.Night.Value}/reminder/whatsapp").Ok<JsonElement>();
         Assert.Contains("/n/", reminder.GetRawText(), StringComparison.Ordinal);

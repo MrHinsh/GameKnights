@@ -105,7 +105,15 @@ public sealed record StageView(string Name, string State, string? When);
 public sealed record DashboardView(
     Guid GameNightId, string ClubName, DateOnly Date, TimeOnly StartTime, string Venue,
     IReadOnlyList<StageView> Stages, bool TablesPublished, int Registered, int? Capacity, int Offered, int Picked,
-    string WhatsAppReminder, int Hosts = 0);
+    string WhatsAppReminder, int Hosts = 0,
+    string ReminderSummary = "", string TableBuilding = "", int NameOnlyMatches = 0,
+    IReadOnlyList<NextNightView>? NextNights = null);
+
+/// <summary>
+/// A game night after the current one, on Organise's Next nights panel: its date, its venue and whether it is a
+/// one-off, and the series dates skipped before it ("Monday 21 December and Monday 4 January are skipped").
+/// </summary>
+public sealed record NextNightView(Guid GameNightId, DateOnly Date, string Venue, bool OneOff, IReadOnlyList<DateOnly> Skipped);
 
 /// <summary>
 /// The club link as the full attendee system (docs/archive/design.md, Club link): every upcoming game night and
