@@ -152,4 +152,65 @@ public sealed class NightSnapshotTests(ApiApp app) : IClassFixture<ApiApp>
         Assert.Equal("Borda", await StrategyAsync(night));
         Assert.Equal(before, await PoliciesAsync(night));
     }
+
+    /// <summary>
+    /// #117 review: a night keeps the club's strategy and points in force when it opened, even when GameNightOpened is
+    /// delivered only after the club changed them (the outbox held it meanwhile).
+    /// </summary>
+    [Fact]
+    public async Task A_night_opened_before_a_club_change_delivered_after_it_keeps_the_defaults_it_opened_with()
+    {
+        await UseAsync(async sp =>
+        {
+            var d = await sp.GetRequiredService<ISeatingQueries>().GetClubTableBuildingDefaultsAsync(Ct);
+            return (await sp.GetRequiredService<ISetClubTableBuildingDefaults>().SetAsync(d with { TableBuilding = "Borda", Points = new PointsPerRank(8, 4, 2, 1) }, app.Alex, Ct)).Value;
+        });
+        await DeliverAsync();
+        var night = await OpenOneOffAsync(70);
+        await Task.Delay(20, Ct);
+
+        // Changed before the night's GameNightOpened is delivered.
+        await UseAsync(async sp =>
+        {
+            var d = await sp.GetRequiredService<ISeatingQueries>().GetClubTableBuildingDefaultsAsync(Ct);
+            return (await sp.GetRequiredService<ISetClubTableBuildingDefaults>().SetAsync(d with { TableBuilding = "ByHand", Points = new PointsPerRank(1, 1, 1, 1) }, app.Alex, Ct)).Value;
+        });
+        await DeliverAsync();
+
+        var (strategy, points) = await UseAsync(async sp =>
+        {
+            var seating = sp.GetRequiredService<ISeatingQueries>();
+            return (await seating.GetNightTableBuildingAsync(night, Ct), await seating.GetNightOpeningPointsAsync(night, Ct));
+        });
+        Assert.Equal(("Borda", new PointsPerRank(8, 4, 2, 1)), (strategy, points));
+    }
+
+    /// <summary>
+    /// #117 review: the night's first read (as the POST answer does) and GameNightOpened's handler can fix the same night
+    /// at once; the first write wins and the other reads it back, never a duplicate-key failure.
+    /// </summary>
+    [Fact]
+    public async Task Fixing_a_nights_strategy_twice_at_once_keeps_one_and_never_fails()
+    {
+        var nights = new List<GameNightId>();
+        for (var i = 0; i < 12; i++)
+        {
+            nights.Add(await OpenOneOffAsync(80 + i));
+        }
+
+        var runs = nights.SelectMany(night => new Func<Task<string>>[]
+        {
+            () => UseAsync(sp => sp.GetRequiredService<ISeatingQueries>().GetNightTableBuildingAsync(night, Ct)),
+            () => UseAsync(async sp =>
+            {
+                var fix = sp.GetServices<GameKnights.SharedKernel.Events.IDomainEventHandler<GameNightOpened>>()
+                    .Single(h => h.GetType().FullName == "GameKnights.Seating.Application.FixNightTableBuilding");
+                await fix.HandleAsync(new GameNightOpened(night, new DateOnly(2027, 1, 1), new TimeOnly(19, 0), new TimeOnly(23, 0), "Hall", null, null), Ct);
+                return await sp.GetRequiredService<ISeatingQueries>().GetNightTableBuildingAsync(night, Ct);
+            }),
+        }).Select(run => Task.Run(run, Ct)).ToArray();
+
+        var answers = await Task.WhenAll(runs);
+        Assert.All(answers.Chunk(2), pair => Assert.Equal(pair[0], pair[1]));
+    }
 }

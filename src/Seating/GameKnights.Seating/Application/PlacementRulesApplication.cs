@@ -48,6 +48,22 @@ public interface IPlacementSettingsRepository
     Task SetAsync(string key, string? value, CancellationToken ct);
     IOutbox Outbox { get; }
     Task SaveAsync(CancellationToken ct);
+
+    /// <summary>
+    /// Stores <paramref name="value"/> under <paramref name="key"/> and saves at once, unless the key is already held;
+    /// answers the value kept. A store that can race overrides this to keep the first insert (#117).
+    /// </summary>
+    async Task<string> AddOnceAsync(string key, string value, CancellationToken ct)
+    {
+        if ((await GetAllAsync(ct)).GetValueOrDefault(key) is { } held)
+        {
+            return held;
+        }
+
+        await SetAsync(key, value, ct);
+        await SaveAsync(ct);
+        return value;
+    }
 }
 
 /// <summary>

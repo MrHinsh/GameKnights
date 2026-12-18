@@ -209,6 +209,30 @@ public sealed class PlacementSettingsRepository(SeatingDbContext db) : IPlacemen
         await db.PlacementSettings.LoadAsync(ct);
         return db.PlacementSettings.Local.ToDictionary(s => s.Key, s => s.Value);
     }
+    public async Task<string> AddOnceAsync(string key, string value, CancellationToken ct)
+    {
+        await db.PlacementSettings.LoadAsync(ct);
+        if (db.PlacementSettings.Local.FirstOrDefault(s => s.Key == key) is { } tracked)
+        {
+            return tracked.Value;
+        }
+
+        var row = new PlacementSetting(key, value);
+        db.PlacementSettings.Add(row);
+        try
+        {
+            await db.SaveChangesAsync(ct);
+            return value;
+        }
+        catch (DbUpdateException)
+        {
+            // Added meanwhile by another scope: keep that one; anything else is a real failure.
+            db.Entry(row).State = EntityState.Detached;
+            return (await db.PlacementSettings.AsNoTracking().FirstOrDefaultAsync(s => s.Key == key, ct))?.Value
+                ?? throw new InvalidOperationException("The night's table building could not be saved.");
+        }
+    }
+
     public async Task SetAsync(string key, string? value, CancellationToken ct)
     {
         await db.PlacementSettings.LoadAsync(ct);
