@@ -1563,6 +1563,8 @@ dialog.sheet:has(.nl-sheet-actions) .sheet-head { border-bottom: 0; }
   .nl-card-actions { flex-basis: 100%; }
   .nl-card-actions .button, .nl-card-actions button { flex: 1 1 auto; justify-content: center; }
   /* Board 17c: once coming, "You're coming ✓" and "Pick your games →" sit side by side, half the width each. */
-  .nl-card-actions:has(.nl-coming) { flex-wrap: nowrap; }
-  .nl-card-actions .nl-coming, .nl-card-actions:has(.nl-coming) a.button { flex: 1 1 0; width: auto; min-width: 0; padding: 0 .5rem; text-align: center; white-space: normal; }
+  /* Labels stay on one line; where both don't fit side by side they wrap to full width each. */
+  .nl-card-actions .nl-coming, .nl-card-actions:has(.nl-coming) a.button { flex: 1 1 0; width: auto; min-width: max-content; padding: 0 .75rem; text-align: center; }
 }
+/* Button labels on Nights and its name sheet never wrap (Martin, 2026-12-18). */
+.nl-card-actions button, .nl-card-actions .button, dialog.sheet:has(.nl-sheet-actions) button, .nl-toast button { white-space: nowrap; }
