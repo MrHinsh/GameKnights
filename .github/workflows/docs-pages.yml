@@ -1,0 +1,53 @@
+name: Docs site
+
+# Publishes docs/ to GitHub Pages: https://mrhinsh.github.io/GameKnights/ is docs/.
+# Files are served as they are, with no site generator; the design canvas boards get the
+# app's theme (app.css, fonts, themes, images) copied in at publish time only.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/**'
+      - 'src/Hosts/GameKnights.Web/wwwroot/**'
+      - '.github/workflows/docs-pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: docs-pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Stage docs and the app theme
+        shell: bash
+        run: |
+          mkdir -p _site_src
+          cp -r docs/. _site_src/
+          cp -r src/Hosts/GameKnights.Web/wwwroot _site_src/wwwroot
+          # Boards link the theme at ../../src/Hosts/GameKnights.Web/wwwroot/; point them at the copy.
+          find _site_src -name '*.html' -print0 | xargs -0 sed -i -E \
+            's#(\.\./)+src/Hosts/GameKnights\.Web/wwwroot/#/GameKnights/wwwroot/#g'
+      - uses: actions/configure-pages@v5
+      # No site generator: files are served as they are (Hugo is the approved one if ever needed).
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: ./_site_src
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
