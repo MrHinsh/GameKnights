@@ -31,9 +31,7 @@ four" (Feature issues #9, #11 and #15); a screen for the analyses (#22).
 | --- | --- | --- |
 | Tables | `/n/{link}/nights/{nightId}/tables`, and on the Night page | Anyone with the link |
 | Build tables | `/organiser/build-tables` (`/organiser/seating` redirects here) | Organisers |
-| Policies, the club's | `/organiser/placement-rules` | Organisers |
-| Policies, a series' | `/organiser/series/{seriesId}/policies` | Organisers |
-| Policies, a night's | `/organiser/nights/{nightId}/policies` | Organisers |
+| Policies (one page; Club, Series and This night scopes; Series and Night control open it at their scope) | `/organiser/policies` | Organisers |
 | Print the night | `/organiser/nights/{nightId}/print` | Organisers |
 
 ## API and MCP tools
