@@ -85,6 +85,7 @@ public class NightsListBoardAuditTests(RunningApp app)
         // Signed up: the card offers "You're coming ✓" and "Pick your games →", with the 17c message and Undo.
         await sheet.GetByRole(AriaRole.Button, new() { Name = "That's me" }).ClickAsync();
         await Assertions.Expect(page.Locator(".nl-toast")).ToContainTextAsync($"Quilla, you're coming on ");
+        await Assertions.Expect(page.GetByRole(AriaRole.Link, new() { NameRegex = new System.Text.RegularExpressions.Regex("^Change: ") }).First).ToHaveAttributeAsync("href", new System.Text.RegularExpressions.Regex("/nights/"));
         await Shot("Nights-coming", frame17c);
         await page.GetByRole(AriaRole.Button, new() { Name = "Undo" }).ClickAsync();
         await Assertions.Expect(page.GetByText("Undone: you're not signed up.")).ToBeVisibleAsync();

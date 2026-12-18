@@ -195,6 +195,8 @@ else
                     @if (coming)
                     {
                         <button type="button" class="nl-coming" disabled data-coming>You're coming ✓</button>
+                        @* Board 17c: "Change" beside the pill; withdrawing is only on the Night page, so it opens that night. *@
+                        <a class="link nl-change" href="@href" aria-label="@($"Change: {NightName(n)}")">Change</a>
                         <a class="button primary" href="@href" aria-label="@($"Pick your games: {NightName(n)}")">Pick your games →</a>
                     }
                     else if (n.Capacity is { } cap && n.Registered >= cap)

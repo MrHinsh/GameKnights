@@ -1565,6 +1565,7 @@ a.button.wl-ghost { background: transparent; color: var(--ink); box-shadow: inse
 .nl-coming { min-height: 48px; padding: 0 1.2rem; font-weight: 700; background: var(--ok); color: var(--accent-ink); border-color: var(--ok); opacity: 1; }
 .nl-tag { display: inline-block; align-self: flex-start; width: fit-content; padding: 2px 8px; border-radius: 999px; font-size: .75rem; font-weight: 700; background: var(--accent); color: var(--accent-ink); }
 .nl-card-actions .nl-coming[disabled] { opacity: 1; cursor: default; }
+.nl-change { color: var(--link); font-weight: 600; font-size: .8125rem; text-decoration: underline; min-height: 44px; display: inline-flex; align-items: center; white-space: nowrap; }
 .nl-tag.next { background: var(--surface-2); color: var(--ink); }
 .nl-card .meta { margin: .2rem 0 0; color: var(--ink-muted); font-size: .9rem; }
 .nl-open { flex: none; align-self: center; min-height: 44px; display: inline-flex; align-items: center; }
