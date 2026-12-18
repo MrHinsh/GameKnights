@@ -84,7 +84,7 @@ public class GameTypeJourneyTests(RunningApp app)
         await Assertions.Expect(bar.GetByLabel("Find a game, host or player")).ToBeVisibleAsync();
         var sort = bar.Locator("select[id$='-sort']");
         await Assertions.Expect(sort.Locator("option")).ToHaveTextAsync(["Most wanted", "By host", "A to Z"]);
-        foreach (var label in new[] { "Complexity", "Game type", "Host", "BGG mechanisms" })
+        foreach (var label in new[] { "Complexity", "Game type", "Host", "Mechanisms" })
         {
             await Assertions.Expect(Field(bar, label).Locator("details.filter summary")).ToHaveCountAsync(1);
         }

@@ -4,7 +4,7 @@ namespace GameKnights.Tests.E2E;
 
 /// <summary>
 /// The night page's "Games offered" filters (Martin, live 0.0.418: none of them could be chosen). Each of Complexity,
-/// Game type, Host and BGG mechanisms opens with one click on its "Any" button, a choice narrows the list to that
+/// Game type, Host and Mechanisms opens with one click on its "Any" button, a choice narrows the list to that
 /// choice's count and shows its chip. Desktop 1280×900 and phone 375×812.
 /// </summary>
 [Collection(AppCollection.Name)]
@@ -56,7 +56,7 @@ public class NightFinderFiltersJourneyTests(RunningApp app)
 
         var bar = root.Locator(".finder").First;
 
-        foreach (var label in new[] { "Complexity", "Game type", "Host", "BGG mechanisms" })
+        foreach (var label in new[] { "Complexity", "Game type", "Host", "Mechanisms" })
         {
             var filter = GameTypeJourneyTests.Field(bar, label).Locator("details.filter");
             var summary = filter.Locator("summary");

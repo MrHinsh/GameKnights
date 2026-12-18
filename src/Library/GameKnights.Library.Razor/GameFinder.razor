@@ -29,15 +29,15 @@
     /// <summary>Keeps ids apart when a page has two finders.</summary>
     [Parameter] public string Id { get; set; } = "find";
 
-    /// <summary>One line of chips, "Complexity: Any", "Type: Any", "Host: Any", "Mechanisms", and the sort (board 1d desktop).</summary>
+    /// <summary>One line of chips, "Complexity: Any", "Game type: Any", "Host: Any", "Mechanisms", and the sort (board 1d desktop).</summary>
     [Parameter] public bool Inline { get; set; }
 
     private IReadOnlyList<FilterBarField> Fields =>
     [
         Field("complexity", "Complexity", Finder.Complexity),
-        Field("gametype", Inline ? "Type" : "Game type", Finder.GameTypes),
+        Field("gametype", "Game type", Finder.GameTypes),
         Field("host", "Host", Finder.Hosts),
-        Field("mechanism", Inline ? "Mechanisms" : "BGG mechanisms", Finder.Mechanisms),
+        Field("mechanism", "Mechanisms", Finder.Mechanisms),
     ];
 
     private FilterBarField Field(string filter, string label, IReadOnlyCollection<string>? chosen) =>
