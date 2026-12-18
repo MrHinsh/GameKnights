@@ -14,7 +14,8 @@
   .ds-bar a:hover, .ds-bar a[aria-current] { color: var(--bar-accent); }
   .ds-brand { font-family: var(--font-head); font-size: 20px; margin-right: auto; }
   .ds-wrap { max-width: 1200px; margin: 0 auto; padding: 24px 20px 48px; display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 32px; }
-  .ds-wrap.ds-full { display: block; }
+  .ds-wrap.ds-full, .ds-wrap:not(:has(> .ds-side)) { display: block; max-width: 960px; }
+  .ds-wrap.ds-full { max-width: 1200px; }
   .ds-wrap > main { display: block; width: auto; max-width: none; margin: 0; padding: 0; min-width: 0; }
   .ds-side { font-size: 14px; position: sticky; top: 16px; align-self: start; max-height: calc(100vh - 32px); overflow: auto; }
   .ds-side h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-muted); margin: 0 0 8px; }
