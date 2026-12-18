@@ -156,6 +156,10 @@ window.GK = (function () {
   const phasePill = n => `<span class="gk-pill gk-phase">${(typeof n === 'string' ? D.night(n) : n).phase}</span>`;
   const fullPill = n => `<span class="gk-pill gk-full">${(typeof n === 'string' ? D.night(n) : n).fullLine}</span>`;
   const comingPill = () => `<span class="gk-pill gk-coming">You're coming ✓</span><a class="gk-change" href="#change" data-gk-open="change">Change</a>`;
+  /* Under the page heading wherever a name is remembered on this device (approved 2026-12-18). */
+  const rememberedLine = name => `<p class="gk-remembered">You're ${name} on this device. <a href="#forget">Not you? Forget me on this device</a></p>`;
+  /* Signed-out frames of Nights and Join name. */
+  const signInLine = () => `<p class="gk-signin-line">Already have an account? <a href="${href('Home (signed out)')}">Sign in</a></p>`;
   const rankPills = list => list.map((g, i) => `<span class="gk-pill gk-c${i + 1}">${i + 1} ${g}</span>`).join('');
   /* Status pill: its own class, never a rank colour. kind: ok | warn | no | muted */
   const statusPill = (text, kind) => `<span class="gk-pill gk-status${kind ? ' gk-s-' + kind : ''}">${text}</span>`;
@@ -216,7 +220,7 @@ window.GK = (function () {
   function joinBody(state) {
     const j = D.join;
     if (state === 'welcome') return `<div class="gk-confirm"><strong>${j.welcomeBack}</strong></div>`;
-    return `<p class="gk-muted gk-small" style="margin:0">No account needed. Start typing your name; if you've been before, pick it.</p><label class="gk-field">Your name<span class="gk-input">${j.typed}</span></label><ul class="gk-suggest">${j.suggestions.map(s => `<li>${s[0]}<small>${s[1]}</small></li>`).join('')}<li class="gk-newname">${j.newLine}</li></ul><div class="gk-confirm">${j.confirm.replace('Sam Pike', '<b>Sam Pike</b>')}<button type="button" class="gk-btn gk-wide" style="background:var(--ok);color:var(--paper);border-color:var(--ok)">That's me</button><button type="button" class="gk-link" style="align-self:flex-start;min-height:44px">Not me</button></div><p class="gk-muted gk-small" style="margin:0">Already have an account? ${a('Sign in')}</p>`;
+    return `<p class="gk-muted gk-small" style="margin:0">No account needed. Start typing your name; if you've been before, pick it.</p><label class="gk-field">Your name<span class="gk-input">${j.typed}</span></label><ul class="gk-suggest">${j.suggestions.map(s => `<li>${s[0]}<small>${s[1]}</small></li>`).join('')}<li class="gk-newname">${j.newLine}</li></ul><div class="gk-confirm">${j.confirm.replace('Sam Pike', '<b>Sam Pike</b>')}<button type="button" class="gk-btn gk-wide" style="background:var(--ok);color:var(--paper);border-color:var(--ok)">That's me</button><button type="button" class="gk-link" style="align-self:flex-start;min-height:44px">Not me</button></div>`;
   }
   const joinSheet = (state, open) => sheet('join', 'Join name', joinBody(state), '', open);
 
@@ -310,7 +314,7 @@ window.GK = (function () {
   }
 
   return { D, ROOT, PAGES, href, a, esc, roleOf, newTag, header, top, tabs, meMenu, organiseMenu, adminSelect, side, footer,
-    saveBar, changed, sheet, phone, desktop, phasePill, fullPill, comingPill, rankPills, hero, viewLine, joinBody, joinSheet,
+    saveBar, changed, sheet, phone, desktop, phasePill, fullPill, comingPill, rememberedLine, signInLine, rankPills, hero, viewLine, joinBody, joinSheet,
     chipGroup, filterSheet, gameFilterGroups, compactList, back, tableCard, gameCard, board,
     pageInfo, boardHead, parentEyebrow, backToParent, statusPill, signedOutTop, toast, helpCard, feedbackSheet,
     whoPickedBody, whoPicked, notifTypes };

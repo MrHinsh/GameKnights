@@ -53,7 +53,11 @@ Name-only members (Members "Name-only (12)", the only names an Audit trail "(nam
 (matches Sam's account, to merge), Robin (matches Robin's account), Kim, Gus Reid, Ivy Shaw, Kai Turner, Mia
 Owens, Owen Baker, Ruby Carter, Sue Norris, Zoe Palmer, Tom Lawson. A name-only person's Me menu is Past
 nights, Collection, Stats and Notifications, with no My account. The name-only example person (Notifications for
-someone with a name on this browser and no account) is **Kim**, never Sam.
+someone with a name on this browser and no account) is **Kim**, never Sam. Wherever a name is remembered on the
+device, a muted line under the page heading reads "You're Kim on this device. Not you? Forget me on this device".
+A visitor with no name sees "Already have an account? Sign in" there instead (Nights and Join name). Once Kim is
+coming, her card shows the green "You're coming ✓" with "Change" beside it, and the toast reads "Kim, you're coming
+on Mon 28 Dec."
 
 Every person in the club is one of the 46 accounts or the 12 name-only members (58). Every name-only member has
 a first name no account uses, so no two people share a first name except the accounts the dataset tells apart by

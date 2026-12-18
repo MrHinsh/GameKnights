@@ -14,14 +14,14 @@
 <script>
 {
 const D = GK.D, J = D.join;
-const before = c => GK.viewLine('Night page') + GK.hero({ phone: true, coming: c });
+/* Signed out with no name: "Already have an account? Sign in" under the heading. Once a name is given: the remembered-name line. */
+const before = c => GK.viewLine('Night page') + (c ? GK.rememberedLine(D.nameOnlyExample) : GK.signInLine()) + GK.hero({ phone: true, coming: c });
 /* The working field: type "am", "sam p" or a new name; arrows or tap. */
 const field = `<p class="gk-muted gk-small" style="margin:0">No account needed. Start typing your name; if you've been before, pick it.</p>
 <label class="gk-field" for="nm">Your name<input class="gk-input" id="nm" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="lb" autocomplete="off" maxlength="40" placeholder="e.g. ${J.typed}"></label>
 <ul class="gk-suggest" id="lb" role="listbox" aria-label="Names in the club" hidden></ul>
 <p class="gk-muted gk-small" id="hint" aria-live="polite" style="margin:0"></p>
-<div class="gk-confirm" id="ok" role="status" hidden></div>
-<p class="gk-muted gk-small" style="margin:0">Already have an account? ${GK.a('Sign in')}</p>`;
+<div class="gk-confirm" id="ok" role="status" hidden></div>`;
 GK.board({
   eyebrow: 'Page part of the Night page · a sheet on a phone, a dialog on desktop', isNew: true,
   title: 'Join name',
@@ -29,7 +29,7 @@ GK.board({
   rows: [{ frames: [
     { label: 'Night page · "I\'m coming" tapped with no name · club visitor · phone', html: GK.phone({ who: 'visitor', tab: 'Nights', before: before(false), body: '', overlay: GK.sheet('join', 'Join name', field, '', true) }) },
     { label: 'After "That\'s me" · what the sheet shows · phone', html: GK.phone({ who: 'visitor', tab: 'Nights', before: before(true), body: '', overlay: GK.joinSheet('welcome', true) }) },
-    { label: 'Night page · "I\'m coming" tapped with no name · club visitor · desktop', html: GK.desktop({ who: 'visitor', current: 'Nights', before: GK.viewLine('Night page') + GK.hero({ coming: false }), body: '', overlay: GK.joinSheet('typing', true) }) }
+    { label: 'Night page · "I\'m coming" tapped with no name · club visitor · desktop', html: GK.desktop({ who: 'visitor', current: 'Nights', before: GK.viewLine('Night page') + GK.signInLine() + GK.hero({ coming: false }), body: '', overlay: GK.joinSheet('typing', true) }) }
   ], notes: `<h3>How it works</h3><ul>
     <li><b>One field.</b> After 2 letters it lists up to 5 club names that start with what's typed (first name or surname), each with when that person last came, so two Sams can be told apart.</li>
     <li><b>The last line is always "I'm new: join as {what you typed}".</b> Choosing it, or Enter with no name highlighted, joins as a new person.</li>

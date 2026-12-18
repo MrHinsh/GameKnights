@@ -124,7 +124,10 @@ textarea.gk-input{padding:10px 12px;min-height:96px;resize:vertical}
 /* ---------- Pills: one colour each ---------- */
 .gk-pill{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap;background:var(--surface-2);color:var(--ink)}
 .gk-pill.gk-phase{background:var(--ok);color:var(--surface)}
-.gk-pill.gk-coming{background:var(--accent);color:var(--accent-ink);font-size:13px;padding:6px 10px}
+.gk-pill.gk-coming{background:var(--ok);color:var(--surface);font-size:14px;font-weight:700;padding:8px 14px}
+a.gk-change{color:var(--link);font-weight:600;font-size:13px;text-decoration:underline}
+.gk-remembered,.gk-signin-line{margin:0;font-size:14px;color:var(--ink-muted)}
+.gk-remembered a,.gk-signin-line a{color:var(--link);text-decoration:underline}
 .gk-pill.gk-full{background:var(--no);color:var(--paper)}
 .gk-pill.gk-ok{background:var(--ok);color:var(--paper)}
 .gk-pill.gk-warn{background:var(--warn-bg);color:var(--warn);box-shadow:inset 0 0 0 1px var(--warn)}
