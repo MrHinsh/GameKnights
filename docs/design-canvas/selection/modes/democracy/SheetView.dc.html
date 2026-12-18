@@ -80,7 +80,7 @@ function sheet(o) {
   for (let i = 1; i <= 3; i++) t += `<div class="sv-card">${r(`Table ${n2(i)}:`, '', 'sv-t')}${[1, 2, 3, 4, 5, 6].map(p => r(`Player ${p}:`, '', p > 4 ? 'sv-dim' : '')).join('')}</div>`;
   t += '</div>';
   const lk = (txt, desc, pg) => `<div class="sv-lk">${pg ? `<a href="${GK.href(pg)}">${txt} &gt;&gt;</a>` : `<b>${txt}</b>`}</div><p class="sv-ld">${desc}</p>`;
-  const u = `<div class="sv-col sv-links"><div class="sv-hd">Useful links<small>Resources</small></div><div class="sv-intro">Below are links to useful resources you might want to check out.</div>${lk('Nominated Games Info', 'This week\'s nominated games, from Board Game Geek: complexity, play time and rating.', 'Night page')}${lk('YouTube Tutorials', 'Tutorials to help you learn this week\'s tabled games: each game\'s tutorial is on its card on the Night page.', 'Night page')}${lk('I\'d Like to Play', 'Add games you\'d like to play in future.', 'Collection')}${lk('Club link - Copy Here', 'Share the club link with friends and family: it is the address of this page.')}</div>`;
+  const u = `<div class="sv-col sv-links"><div class="sv-hd">Useful links<small>Resources</small></div><div class="sv-intro">Below are links to useful resources you might want to check out.</div>${lk('Nominated Games Info', 'This week\'s nominated games, from Board Game Geek: complexity, play time and rating: on each game in the popups.')}${lk('YouTube Tutorials', 'Tutorials to help you learn this week\'s tabled games: each game\'s tutorial is on its card in the popups.')}${lk('I\'d Like to Play', 'Add games you\'d like to play in future.')}${lk('Club link - Copy Here', 'Share the club link with friends and family: it is the address of this page.')}</div>`;
   return `<div class="sv-sheet"><div class="sv-cols">${[h, v, t, u].join('')}</div></div>`;
 }
 
@@ -152,7 +152,7 @@ GK.board({
       <h3>Locked</h3><ul>
       <li>Everyone else's cards, the Tables column (filled when published) and Useful links.</li>
       <li>On Monday 28 December nominations are closed (Robin closed them on Wed 23 Dec), so the Nominations column has no "Host games" card.</li>
-      <li>Useful links: Nominated Games Info and YouTube Tutorials open the ${GK.a('Night page')}; I'd Like to Play opens ${GK.a('Collection')}; the club link is the address of this page.</li></ul>
+      <li>Useful links are text only: nothing on the sheet takes you off it.</li><li>The only way out of Sheet view is "Night page" on the switch at the top.</li></ul>
       <h3>Colours</h3><ul>
       <li>The sheet's colours are the theme roles: the gold Nominations column is --accent on --accent-ink, the blue Voting column --accent-2 on --accent-2-ink, Tables --surface and Useful links --bar.</li></ul>` },
     { frames: [{ label: 'Desktop · Sam, signed in · tapping your "Also happy to play"', html: d1 }] }
