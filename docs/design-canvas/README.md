@@ -25,7 +25,7 @@ Every board in it was approved by Martin, and it holds exactly one design for ea
 
    The design is not approved-and-done until all of these agree. Superseded wording is rewritten,
    not left beside the new.
-5. <a id="reconcile"></a>**Hard rule: no design is ever edited without a full reconcile.** There is one and only one uniform design for the site: no contradictions, no duplicates, no inconsistencies. Every approved change is reconciled across the whole canvas before it is shown: each page board draws the page as it is, with every approved part in place in every frame where it applies. No frame or board exists only to show a feature. A shared part's board draws the pattern only and lists the pages that use it. Before anything goes to Martin, every board is checked against pages.md and every other board, and each conflict is fixed first.
+5. Every approved change is reconciled across the whole canvas before it is shown: each page board draws the page as it is, with every approved part in place in every frame where it applies. No frame or board exists only to show a feature. A shared part's board draws the pattern only and lists the pages that use it. Before anything goes to Martin, every board is checked against pages.md and every other board, and each conflict is fixed first.
 6. **Tags.** **NEW** on a board means approved and not built yet. Anything untagged is built.
 
 ## Layout: core or extension
@@ -39,11 +39,21 @@ The folders follow the code's own layout (`src/<Capability>/<Slot>/<Name>/`, see
 | `<capability>/core/` | Core: a screen of that capability, used whatever strategies a club chooses |
 | `<capability>/<slot>/<name>/` | Extension: everything that strategy brings, together in one folder |
 
-`canvas.json` lays the boards out in the same sections. Boards marked `R..` came from the
-2026-12-13 review package; their originals and the unapproved candidates of that package are in the
-archive. `shared/review.css` and `shared/review.js` style those pages, and they load the live
-`app.css` from `src/Hosts/GameKnights.Web/wwwroot`. `support.js`, referenced by the `.dc.html`
-boards, is the design canvas runtime and is not in the repo.
+[`EXAMPLE-DATA.md`](EXAMPLE-DATA.md) is the one source of every example fact (club, people, nights, games and
+picks); every board uses its values and no others.
+
+`canvas.json` lays the boards out in the same sections, with the titles of this register. Boards
+marked `R..` came from the 2026-12-13 review package; their originals and the unapproved candidates
+of that package are in the archive.
+
+Every board is drawn on one shell: it loads the live `app.css` from `src/Hosts/GameKnights.Web/wwwroot`,
+then [`shared/shell.css`](shared/shell.css), [`shared/data.js`](shared/data.js) and
+[`shared/shell.js`](shared/shell.js), and draws only its own page content. The shell draws, once, the
+header, phone tabs, Me, Organise and Admin menus, side menus, footer, save bar, night hero, pills, Join
+name sheet, filter sheet, compact list, NEW tag, back link, table card and the frame sizes (phone 390×844,
+desktop 1280), using only `app.css` theme roles; frames are drawn in the light board look, whose role values are set once in `shell.css`. `data.js` holds
+every example fact, written from `EXAMPLE-DATA.md`. Every board draws its page's phone and desktop frames side
+by side. Build tables and Stats each keep their page drawing in one script (`seating/core/BuildTables.js`, `stats/core/stats-page.js`).
 
 ## Register
 
@@ -51,28 +61,27 @@ boards, is the design canvas runtime and is not in the repo.
 
 | Board | File | Approval |
 |---|---|---|
-| C · Navigation layout C | `Navigation.dc.html` | Approved 2026-12-10 |
+| Navigation: header, side menus, phone tabs | `Navigation.dc.html` | Approved by Martin 2026-12-16; the Past nights header link is NEW, tagged on every board |
 | Footer, with Discussions link | `Footer.dc.html` | Approved by Martin 2026-12-16 (#75) |
-| S1 · One save bar for every form | `SaveBar.dc.html` | Approved by Martin 2026-12-16: "Approve as drawn"; NEW |
-| S2 · One compact list for every long list | `CompactList.dc.html` | Approved by Martin 2026-12-16: "Approve as drawn"; NEW |
-| S3 · Organiser and admin on a phone | `OrganiserPhone.dc.html` | Organise, Admin and Stats approved by Martin 2026-12-16; its unapproved Build tables frame was removed; NEW |
-| S4 · Game list filters on a phone | `FilterSheet.dc.html` | Approved by Martin 2026-12-16: "Approve as drawn"; redrawn for the Night page and My picks, approved 2026-12-17; NEW |
+| S1 · One save bar for every form | `SaveBar.dc.html` | Approved by Martin 2026-12-16: "Approve as drawn"; the pattern only, with the pages that use it (Policies, Club settings, My account, Notifications, Theme, Email, Backups, Series); NEW |
+| S2 · One compact list for every long list | `CompactList.dc.html` | Approved by Martin 2026-12-16: "Approve as drawn"; the pattern only, with the pages that use it (Members, Audit trail, Past nights, Night control); NEW |
+| S3 · Organiser and admin on a phone | `OrganiserPhone.dc.html` | Approved by Martin 2026-12-16; the pattern only (the phone Organise menu and Admin menu), with the pages that use it; NEW |
+| S4 · Game list filters on a phone | `FilterSheet.dc.html` | Approved by Martin 2026-12-16: "Approve as drawn"; redrawn for the Night page and My picks, approved 2026-12-17; the pattern only, with the pages that use it (Night page, My picks, Collection), each drawing its filters in its own frames; NEW |
 
 ### Core · Game nights — `game-nights/core/`
 
 | Board | File | Approval |
 |---|---|---|
-| 23 / 23b · Home (signed out) | `Welcome.dc.html`, `WelcomePhone.dc.html` | Approved 2026-12-10 |
+| 23 / 23b · Home (signed out) | `Welcome.dc.html` (phone and desktop) | Approved 2026-12-10 |
 | 6b · Home (signed in) | `Home.dc.html` | Approved 2026-12-10 ("All approved"); replaced board 6 |
-| 17 · Nights | `NightsList.dc.html` | Approved 2026-12-10 |
-| 17c · "I'm coming" on Nights | `NightsListComing.dc.html` | Approved by Martin 2026-12-16; built in #101, build approved by Martin 2026-12-17: "Approve 17c" (on its branch, not yet on main) |
-| 17d · Join with one name field | `JoinName.dc.html` | Approved by Martin 2026-12-16; NEW |
-| Night page: Who's coming first, then Games offered; links to My picks | `NightPage.html` | Approved by Martin 2026-12-17 |
+| 17 · Nights, with "I'm coming" on its cards (17c folded in) | `NightsList.dc.html` | Approved 2026-12-10; 17c approved by Martin 2026-12-16, built in #101, build approved 2026-12-17 (on its branch, not yet on main) |
+| 17d · Join name: a sheet of the Night page, the one name step everywhere | `JoinName.dc.html` | Approved by Martin 2026-12-16; NEW |
+| Night page: Who's coming first, then Games offered; links to My picks. A Democracy night, so every frame has the Sheet view switcher; "I'm coming" opens Join name, "Host games" opens Host games | `NightPage.html` | Approved by Martin 2026-12-17 |
 | 4 · Tables | `Tables.dc.html` | Approved 2026-12-10 |
 | 20 v2 · Past nights | `PastNights.dc.html` | Approved by Martin 2026-12-11 |
-| 33 / 33b · Past night | `PastNight.dc.html`, `PastNightPhone.dc.html` | Approved by Martin 2026-12-11 |
+| 33 / 33b · Past night | `PastNight.dc.html` (phone and desktop) | Approved by Martin 2026-12-11 |
 | 8 · Organise (R03) | `Organise.html` | Approved by Martin 2026-12-15 |
-| 14 / 15 · Night control | `NightControl.dc.html`, `NightControlPhone.dc.html` | Approved 2026-12-10 |
+| 14 / 15 · Night control | `NightControl.dc.html` (phone and desktop) | Approved 2026-12-10 |
 | 12 · Series | `Series.dc.html` | Approved 2026-12-10 |
 | 13 · New night | `NewNight.dc.html` | Approved 2026-12-10 |
 | 11 · Club settings | `ClubSettings.dc.html` | Approved 2026-12-10 |
@@ -89,21 +98,24 @@ boards, is the design canvas runtime and is not in the repo.
 |---|---|---|
 | My picks: your stack-ranked picks, then Games offered with Pick, OK and Not for me | `MyPicks.html` | Approved by Martin 2026-12-17 |
 
+### Extension · Selection › Modes › Democracy — `selection/modes/democracy/`
+
+| Board | File | Approval |
+|---|---|---|
+| Sheet view: the Night page on a Democracy night, laid out as the sign-up sheet | `SheetView.dc.html` | Approved by Martin 2026-12-17: "Approve as drawn"; placed and renamed 2026-12-17; NEW |
 
 ### Core · Seating — `seating/core/`
 
 | Board | File | Approval |
 |---|---|---|
-| 16 v3 · Build tables | `BuildTables.dc.html` | Approved by Martin 2026-12-14 (v2 rejected) |
-| 16c · Build tables on a phone | `BuildTablesPhone.dc.html` | Approved by Martin 2026-12-16; NEW |
-| 18 · Policies (R09) | `Policies.html` | Approved by Martin 2026-12-15, with the Club → Series → This night trail |
+| 16 v3 / 16c · Build tables, desktop and phone | `BuildTables.dc.html` (phone and desktop) | Desktop approved by Martin 2026-12-14 (v2 rejected); phone approved by Martin 2026-12-16, NEW (the phone frame only) |
+| 18 · Policies (R09) | `Policies.html` | Approved by Martin 2026-12-15; draws all three scopes with the Club → Series → This night scope selector, and holds the one set of policy names |
 
 ### Core · Library — `library/core/`
 
 | Board | File | Approval |
 |---|---|---|
-| 21 v2 · Collection | `Collection.dc.html` | v2 approved 2026-12-10 (v3 and v4 were never approved) |
-| 32 / 32b · Game type | `GameType.dc.html`, `GameTypePhone.dc.html` | Approved by Martin 2026-12-11 |
+| 21 v2 · Collection, with the game type chips (32 / 32b folded in) | `Collection.dc.html` | v2 approved 2026-12-10 (v3 and v4 were never approved); game type approved by Martin 2026-12-11 |
 
 ### Core · Account, assistant and theme — `hosts/core/`
 
@@ -111,31 +123,29 @@ boards, is the design canvas runtime and is not in the repo.
 |---|---|---|
 | 22 v3 · My account | `MyAccount.dc.html` | Approved by Martin 2026-12-11 |
 | 31 · AI assistant | `AiAssistant.dc.html` | Approved 2026-12-10 |
-| 25 · Admin: Theme | `AdminTheme.dc.html` | Approved 2026-12-10 |
+| 25 · Theme | `AdminTheme.dc.html` | Approved 2026-12-10 |
 
 ### Core · Notifications — `notifications/core/`
 
 | Board | File | Approval |
 |---|---|---|
 | 19 · Notifications (R05), with the name-only page | `Notifications.html`, `NotificationsNameOnly.html` | Approved by Martin 2026-12-15 |
-| 26 · Admin: Email | `AdminEmail.dc.html` | Approved 2026-12-10 |
+| 26 · Email | `AdminEmail.dc.html` | Approved 2026-12-10 |
 
 ### Core · Membership and admin — `membership/core/`
 
 | Board | File | Approval |
 |---|---|---|
-| 10 · Members | `Members.dc.html` | Approved 2026-12-10 |
-| 10b · Members layout: search first | `MembersLayout.dc.html` | Approved by Martin 2026-12-16; NEW |
+| 10 · Members: search first (10b folded in) | `Members.dc.html` | Approved 2026-12-10; search-first layout approved by Martin 2026-12-16; NEW |
 | 24 · Audit trail | `AuditTrail.dc.html` | Approved 2026-12-10 |
-| 27 / 28 / 29 · Admin: Import, Export, Backups | `AdminImport.dc.html`, `AdminExport.dc.html`, `AdminBackups.dc.html` | Approved 2026-12-10 |
-| 30 · Admin: System admins (R02), with the last-admin state | `AdminSystemAdmins.html`, `AdminSystemAdminsLastAdmin.html` | Approved by Martin 2026-12-14 |
+| 27 / 28 / 29 · Import, Export, Backups | `AdminImport.dc.html`, `AdminExport.dc.html`, `AdminBackups.dc.html` | Approved 2026-12-10 |
+| 30 · System admins (R02), with the last-admin state | `AdminSystemAdmins.html`, `AdminSystemAdminsLastAdmin.html` | Approved by Martin 2026-12-14 |
 
 ### Core · Stats — `stats/core/`
 
 | Board | File | Approval |
 |---|---|---|
-| 34 · Stats | `Stats.dc.html` | Approved by Martin 2026-12-11 |
-| 34b · Stats on a phone | `StatsPhone.dc.html` | Approved by Martin 2026-12-17 (single-letter months at 360px and narrower) |
+| 34 / 34b · Stats, desktop and phone | `Stats.dc.html` (phone and desktop) | Desktop approved by Martin 2026-12-11; phone approved by Martin 2026-12-17 (single-letter months at 360px and narrower) |
 
 ## History
 

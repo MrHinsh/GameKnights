@@ -2,96 +2,46 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Welcome – South Side Board Games</title>
-<script src="./support.js"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Home (signed out) – South Side Board Games</title>
+<link rel="stylesheet" href="../../../../src/Hosts/GameKnights.Web/wwwroot/app.css">
+<link rel="stylesheet" href="../../shared/shell.css">
+<script src="../../shared/data.js"></script>
+<script src="../../shared/shell.js"></script>
 </head>
 <body>
-<x-dc>
-<helmet>
-<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;800;900&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
-<style>
-body{margin:0;background:#F5F3EE}
-a{color:#1767B5}a:hover{color:#0E4B86}
-.btn{font:600 15px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:10px;border:0;cursor:pointer;display:inline-flex;align-items:center;text-decoration:none}
-.pri{background:#FDB515;color:#111}
-.sm{min-height:36px;padding:0 12px;font-size:14px}
-.ghost{background:transparent;color:#141414;box-shadow:inset 0 0 0 2px #141414}
-.card{background:#fff;border-radius:16px;padding:24px;box-shadow:0 0 0 1px rgba(0,0,0,.06);display:flex;flex-direction:column;gap:16px}
-.fld{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600;flex:0 1 260px}
-.in{min-height:44px;border:2px solid #D8D3C6;border-radius:10px;padding:0 12px;font:15px Inter,sans-serif;background:#fff;color:#141414;box-sizing:border-box}
-.help{margin:0;font-size:13px;font-weight:400;color:#555}
-.pill{display:inline-flex;align-items:center;padding:4px 10px;border-radius:999px;font-size:13px;font-weight:600}
-.fact{font-size:13px;color:#3D3D3D;background:#F0EDE5;border-radius:6px;padding:3px 8px;white-space:nowrap}
-.tog{display:flex;gap:10px;align-items:center;min-height:44px;font-weight:600}
-.tog input{width:22px;height:22px}
-.side a{display:block;padding:10px 12px;color:#141414;text-decoration:none;font-size:15px}
-.lbl{margin:0;font:800 14px Outfit,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#1767B5}
-.tbd{background:#FFF4D6;border-radius:6px;padding:2px 6px;font-size:13px;color:#6B4E00}
-table{border-collapse:collapse;width:100%;font-size:14px}
-th{text-align:left;font-weight:600;color:#555;padding:10px 12px;border-bottom:2px solid #E7E3D9}
-td{padding:12px;border-bottom:1px solid #E7E3D9;vertical-align:top}
-.note{margin:0;background:#0B0B0B;color:#fff;border-radius:12px;padding:14px 18px;font-size:15px}
-.note strong{color:#FDB515}
-</style></helmet>
-<div style="font-family: Inter, system-ui, sans-serif; color: #141414; min-height: 100vh">
-  <header style="background: #0B0B0B; color: #fff">
-    <div style="max-width: 1160px; margin: 0 auto; padding: 14px 24px; display: flex; flex-wrap: nowrap; align-items: center; gap: 24px; box-sizing: border-box; width: 100%; overflow: hidden">
-      <a href="Welcome.dc.html" aria-label="South Side Board Games home" style="display: flex"><img src="/_blob/3bb0861738c36772c827dfde05537ed2" alt="South Side Board Games" style="width: 72px; height: 72px; display: block"></a>
-      <span style="flex: 1 1 auto; min-width: 0"></span>
-      <a href="#" class="btn pri" style="flex: none; white-space: nowrap">Sign in</a>
-    </div>
-  </header>
-  <div style="background: #0B0B0B; color: #fff">
-    <div style="max-width: 1160px; margin: 0 auto; padding: 48px 24px 56px; display: flex; flex-direction: column; gap: 16px">
-      <p class="lbl" style="color: #FDB515">Desktop · visitor · Home</p>
-      <h1 style="margin: 0; font: 900 56px/1.05 Outfit, sans-serif">South Side Board Games</h1>
-      <p style="margin: 0; font-size: 19px; max-width: 720px">A free board games night every Monday, 19:00–23:00, on Glasgow's south side. Everyone welcome, new or experienced.</p>
-      <p class="help" style="color: #ccc"><span class="tbd">[TBD] the banner image</span></p>
-    </div>
-  </div>
-  <main style="max-width: 1160px; margin: 0 auto; padding: 36px 24px 72px; display: flex; flex-direction: column; gap: 28px">
-    <section class="card" aria-labelledby="join" style="box-shadow: 0 0 0 3px #FDB515">
-      <h2 id="join" style="margin: 0; font: 800 28px Outfit, sans-serif">How to join<span data-review-only style="display: inline-block; background: #FDB515; color: #111; font: 800 11px Outfit, sans-serif; letter-spacing: .08em; padding: 2px 7px; border-radius: 999px; margin-left: 6px; vertical-align: middle; white-space: nowrap">NEW</span></h2>
-      <ol style="margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 16px">
-        <li>Ask to join the club's WhatsApp group. The link to each night is posted there.</li>
-        <li>Open that link, give your name, and sign up for the night.</li>
-        <li>Want to keep your picks and get reminders? Sign in with Google, Microsoft or an email code.</li>
-      </ol>
-      <div style="display: flex; gap: 10px; flex-wrap: wrap"><a href="#" class="btn pri">Ask to join on WhatsApp</a><a href="#" class="btn ghost">Sign in</a></div>
-    </section>
-    <div style="display: flex; flex-wrap: wrap; gap: 20px">
-      <section class="card" aria-labelledby="about" style="flex: 1 1 480px">
-        <h2 id="about" style="margin: 0; font: 800 24px Outfit, sans-serif">About<span data-review-only style="display: inline-block; background: #FDB515; color: #111; font: 800 11px Outfit, sans-serif; letter-spacing: .08em; padding: 2px 7px; border-radius: 999px; margin-left: 6px; vertical-align: middle; white-space: nowrap">NEW</span></h2>
-        <p style="margin: 0">We play mostly modern euros and party games, from quick fillers to a full evening of Brass. Hosts bring the games and teach them.</p>
-        <div style="display: flex; flex-wrap: wrap; gap: 8px"><span class="fact">Mondays 19:00–23:00</span><span class="fact">Free</span><span class="fact">[Venue name], [address], Glasgow</span></div>
-        <a href="#">Map</a>
-        <p class="help">"Free" and the Map link are the club's optional Cost and Map link fields in Club settings (T247).<span data-review-only style="display: inline-block; background: #FDB515; color: #111; font: 800 11px Outfit, sans-serif; letter-spacing: .08em; padding: 2px 7px; border-radius: 999px; margin-left: 6px; vertical-align: middle; white-space: nowrap">NEW</span></p>
-      </section>
-      <section class="card" aria-labelledby="how" style="flex: 1 1 480px">
-        <h2 id="how" style="margin: 0; font: 800 24px Outfit, sans-serif">How a night works<span data-review-only style="display: inline-block; background: #FDB515; color: #111; font: 800 11px Outfit, sans-serif; letter-spacing: .08em; padding: 2px 7px; border-radius: 999px; margin-left: 6px; vertical-align: middle; white-space: nowrap">NEW</span></h2>
-        <p style="margin: 0">Sign up and say which games you'd like to play, 1st, 2nd and 3rd. The games with the most points get tables, and you're seated at the one you wanted most where there's room.</p>
-        <p class="help">Written from the night's strategy; organisers can edit it.</p>
-      </section>
-    </div>
-    <section class="card" aria-labelledby="nights">
-      <p style="margin: 0; font: 800 20px Outfit, sans-serif">Next night: Monday 14 December 2026<span data-review-only style="display: inline-block; background: #FDB515; color: #111; font: 800 11px Outfit, sans-serif; letter-spacing: .08em; padding: 2px 7px; border-radius: 999px; margin-left: 6px; vertical-align: middle; white-space: nowrap">NEW</span></p>
-      <p class="help">One line, with no link: a visitor sees no nights or links (decided 2026-12-11; FR-001c).</p>
-    </section>
-    <section class="card" aria-labelledby="links">
-      <h2 id="links" style="margin: 0; font: 800 24px Outfit, sans-serif">Find us<span data-review-only style="display: inline-block; background: #FDB515; color: #111; font: 800 11px Outfit, sans-serif; letter-spacing: .08em; padding: 2px 7px; border-radius: 999px; margin-left: 6px; vertical-align: middle; white-space: nowrap">NEW</span></h2>
-      <div style="display: flex; flex-wrap: wrap; gap: 16px"><a href="#">WhatsApp group (by request)</a><a href="#">Facebook group</a><a href="#">BGG guild</a><a href="#">hello@southsideboardgames.example</a></div>
-    </section>
-  </main>
-  <footer style="background: #0B0B0B; color: #fff">
-    <div style="max-width: 1160px; margin: 0 auto; padding: 18px 24px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; font-size: 13px">
-      <span>Powered by BGG<span data-review-only style="display: inline-block; background: #FDB515; color: #111; font: 800 11px Outfit, sans-serif; letter-spacing: .08em; padding: 2px 7px; border-radius: 999px; margin-left: 6px; vertical-align: middle; white-space: nowrap">NEW</span></span>
-      <a href="https://github.com/" style="color: #FDB515">GameKnights on GitHub</a>
-    </div>
-  </footer></div>
-</x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1700}}'>
-class Component extends DCLogic {
-renderVals() { return {}; }
+<main id="board"></main>
+<script>
+{
+const D = GK.D, C = D.club, n = D.night('2026-12-28');
+/* Desktop */
+const hero = `<section class="gk-hero" style="padding:48px 32px 56px;gap:16px"><h1 class="gk-h1" style="font-size:56px">${C.name}</h1><p style="font-size:19px;max-width:720px;color:var(--bar-ink)">${C.welcome}</p></section>`;
+const body = `<section class="gk-card" style="box-shadow:0 0 0 3px var(--accent);padding:24px"><h2 class="gk-h1" style="font-size:28px">How to join</h2>
+<ol style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;font-size:16px"><li>Ask to join the club's WhatsApp group. The link to each night is posted there.</li><li>Open that link, give your name, and sign up for the night.</li><li>Want to keep your picks and get reminders? Sign in with Google, Microsoft or an email code.</li></ol>
+<div class="gk-line"><span class="gk-btn gk-primary" role="link">Ask to join on WhatsApp</span>${GK.a('Sign in', 'Sign in', ' class="gk-btn gk-ghost"')}</div></section>
+<div class="gk-grid2"><section class="gk-card" style="padding:24px"><h2 class="gk-h1" style="font-size:24px">About</h2><p style="margin:0">We play mostly modern euros and party games, from quick fillers to a full evening of Terraforming Mars. Hosts bring the games and teach them.</p><div class="gk-chips"><span class="gk-pill">Mondays 18:30–22:30</span><span class="gk-pill">Free</span><span class="gk-pill">${C.venueFull}</span></div><span class="gk-link" role="link">Map</span></section>
+<section class="gk-card" style="padding:24px"><h2 class="gk-h1" style="font-size:24px">How a night works</h2><p style="margin:0">Sign up and say which games you'd like to play, 1st, 2nd and 3rd. The games with the most points get tables, and you're seated at the one you wanted most where there's room.</p></section></div>
+<section class="gk-card" style="padding:24px"><p class="gk-h2" style="font-size:20px">Next night: ${n.day} ${n.date}</p></section>
+<section class="gk-card" style="padding:24px"><h2 class="gk-h1" style="font-size:24px">Find us</h2><div class="gk-line" style="gap:16px">${C.findUs.map(f => `<span class="gk-link" role="link">${f}</span>`).join('')}</div></section>`;
+/* Phone */
+const pTop = GK.signedOutTop();
+const pHero = `<section class="gk-hero" style="padding:20px 16px 28px;gap:10px"><h1 class="gk-h1" style="font-size:34px">${C.name}</h1><p style="font-size:16px;color:var(--bar-ink)">${C.welcome}</p></section>`;
+const pBody = `<section class="gk-card" style="box-shadow:0 0 0 3px var(--accent)"><h2 class="gk-h1" style="font-size:22px">How to join</h2>
+<ol style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px"><li>Ask to join the club's WhatsApp group; each night's link is posted there.</li><li>Open it, give your name, sign up.</li><li>Sign in to keep your picks and get reminders.</li></ol>
+<span class="gk-btn gk-primary" role="link">Ask to join on WhatsApp</span></section>
+<section class="gk-card"><strong class="gk-h2">Next night: ${n.day} ${n.date}</strong></section>
+<section class="gk-card"><h2 class="gk-h2" style="font-size:20px">About</h2><div class="gk-chips"><span class="gk-pill">Mondays 18:30–22:30</span><span class="gk-pill">Free</span><span class="gk-pill">${C.venueFull}</span></div><span class="gk-link" role="link">Map</span></section>
+<section class="gk-card"><h2 class="gk-h2" style="font-size:20px">How a night works</h2><p style="margin:0">Sign up and say which games you'd like to play, 1st, 2nd and 3rd. The games with the most points get tables, and you're seated at the one you wanted most where there's room.</p></section>
+<section class="gk-card"><h2 class="gk-h2" style="font-size:20px">Find us</h2>${C.findUs.map(f => `<span class="gk-link" role="link">${f}</span>`).join('')}</section>`;
+GK.board({
+  page: 'Home (signed out)',
+  title: 'Home (signed out)',
+  intro: 'What someone with neither the club link nor an account sees: the welcome, how to join, and one line naming the next night, with no link. On a phone: no tabs, only the club bar with Sign in.',
+  rows: [{ frames: [
+    { label: 'Phone · signed out (no club link, no account)', html: GK.phone({ who: 'signedOut', top: pTop, before: pHero, body: pBody, tall: true }) },
+    { label: 'Desktop · signed out (no club link, no account) · Home', html: GK.desktop({ who: 'signedOut', before: hero, body }) }
+  ] }]
+});
 }
 </script>
 </body>

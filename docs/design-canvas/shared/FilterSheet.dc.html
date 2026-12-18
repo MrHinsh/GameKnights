@@ -2,113 +2,56 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Game list filters on a phone – South Side Board Games</title>
-<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;800;900&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
-<style>
-body{margin:0;background:#F5F3EE;font-family:Inter,system-ui,sans-serif;color:#141414}
-.board{width:1900px;box-sizing:border-box;padding:36px 24px 72px;display:flex;flex-direction:column;gap:24px}
-.draft{display:inline-block;background:#FDB515;color:#111;font:800 11px Outfit,sans-serif;letter-spacing:.08em;padding:2px 7px;border-radius:999px;margin-left:6px}
-.lbl{margin:0 0 6px;font:800 12px Outfit,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#555}
-.help{margin:0;font-size:13px;color:#555}
-h1.b{margin:0;font:900 34px/1.1 Outfit,sans-serif}
-.row{display:flex;gap:24px;align-items:flex-start}
-.notes{width:400px;font-size:14px;display:flex;flex-direction:column;gap:12px}
-.notes h3{margin:0;font:900 18px Outfit}.notes ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px}
-.phone{width:390px;height:844px;background:#F5F3EE;border-radius:28px;box-shadow:0 0 0 2px #111;overflow:hidden;display:flex;flex-direction:column;position:relative}
-.top{background:#0B0B0B;color:#fff;display:flex;align-items:center;gap:10px;padding:10px 16px}
-.mark{width:32px;height:32px;border-radius:8px;background:#2B8FE0;color:#fff;font:800 13px Outfit;display:flex;align-items:center;justify-content:center}
-.bar{display:flex;gap:8px;padding:10px 16px;background:#F5F3EE;position:sticky;top:0;z-index:2}
-.in{font:inherit;font-size:16px;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid #BDBDBD;background:#fff;box-sizing:border-box;flex:1;min-width:0}
-.btn{font:600 14px Inter;min-height:44px;padding:0 14px;border-radius:10px;border:0;cursor:pointer;background:#F0EDE5;color:#111;white-space:nowrap}
-.k{background:#111;color:#fff}.y{background:#FDB515}
-.chips{display:flex;gap:6px;padding:0 16px 8px;flex-wrap:wrap}
-.chip{min-height:32px;padding:0 10px;border-radius:999px;background:#111;color:#fff;border:0;font:600 12px Inter;cursor:pointer}
-.sc{flex:1;overflow-y:auto}
-.count{font-size:13px;color:#555;padding:0 16px 6px}
-.list{padding:0 16px 16px;display:flex;flex-direction:column;gap:8px}
-.g{background:#fff;border-radius:12px;box-shadow:0 0 0 1px rgba(0,0,0,.06);padding:10px 12px;display:flex;gap:10px;align-items:center}
-.g{flex-wrap:wrap}.g .pick{margin-left:0}.g .pic{width:44px;height:44px;border-radius:8px;background:#D8E6F5;flex:none}
-.g b{display:block;font-size:15px}.g small{color:#555;font-size:12px}
-.pick{margin-left:auto;min-height:44px;border-radius:10px;border:1px solid #111;background:#fff;padding:0 12px;font:600 13px Inter;cursor:pointer}
-.tabs{height:56px;background:#fff;border-top:1px solid #E7E3D9;display:flex;flex:none}
-.tabs span{flex:1;display:flex;align-items:center;justify-content:center;font-size:14px}.tabs .on{color:#1F3E9E;font-weight:700;box-shadow:inset 0 3px 0 #1F3E9E}
-.sheet{position:absolute;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;z-index:5}.sheet.open{display:flex}
-.sheet>div{background:#fff;width:100%;max-height:88%;border-radius:18px 18px 0 0;display:flex;flex-direction:column}
-.sh{display:flex;align-items:center;padding:14px 16px 6px}.sh strong{flex:1;font:900 20px Outfit}
-.sb{overflow-y:auto;padding:0 16px 8px;display:flex;flex-direction:column;gap:12px}
-.sf{border-top:1px solid #EEE;padding:10px 16px;display:flex;gap:8px}
-fieldset{border:0;padding:0;margin:0}legend{font:800 12px Outfit;letter-spacing:.12em;text-transform:uppercase;color:#555;margin-bottom:6px}
-.opts{display:flex;gap:6px;flex-wrap:wrap}
-.o{min-height:44px;padding:0 12px;border-radius:999px;border:1px solid #BDBDBD;background:#fff;font:600 13px Inter;cursor:pointer}
-.o[aria-pressed=true]{background:#111;color:#fff;border-color:#111}
-.link{background:none;border:0;color:#1F3E9E;font:600 14px Inter;cursor:pointer;min-height:44px}
-details summary{min-height:44px;display:flex;align-items:center;font:600 14px Inter;cursor:pointer}
-</style>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>S4 · Game list filters on a phone – South Side Board Games</title>
+<link rel="stylesheet" href="../../../src/Hosts/GameKnights.Web/wwwroot/app.css">
+<link rel="stylesheet" href="shell.css">
+<script src="data.js"></script>
+<script src="shell.js"></script>
 </head>
 <body>
-<div class="board">
-  <div>
-    <p class="lbl">Game lists · phone · board S4, approved by Martin 2026-12-16; redrawn for the Night page and My picks, approved 2026-12-17</p>
-    <h1 class="b">One filter button and sheet for every game list</h1>
-    <p class="help" style="font-size:15px;max-width:1000px;margin-top:6px">The same pattern on every game list on a phone: the Night page's Games offered, My picks and Collection. Search stays inline, then a "Filters" button showing how many are on, which opens a sheet. Each filter that's on is a chip under the search, and tapping the chip removes it. The sheet's button shows how many games match ("Show 14 games"). The frames work: open Filters, pick some, Show, remove a chip, Clear.</p>
-  </div>
-  <div class="row">
-    <div><p class="lbl">Phone · Night page · Games offered</p><div class="phone" id="n"></div></div>
-    <div><p class="lbl">Phone · My picks</p><div class="phone" id="p"></div></div>
-    <div><p class="lbl">Phone · Collection</p><div class="phone" id="c"></div></div>
-    <div class="notes">
-      <h3>The pattern</h3>
-      <ul>
-        <li><b>Search inline</b>, always visible, sticky at the top of the list with the Filters button.</li>
-        <li><b>"Filters" shows how many are on</b> ("Filters · 2") and opens a sheet from the bottom.</li>
-        <li><b>The sheet</b> groups the page's own filters as large toggles (44 px). Less used ones (BGG mechanisms) sit under "More filters". Its main button says how many games match and closes it; Clear empties it.</li>
-        <li><b>Chips under the search</b> show each filter that's on; tapping one removes it.</li>
-        <li><b>A count</b>: "14 of 120 games".</li>
-        <li><b>Desktop</b> keeps the filters inline as chips, each opening its own list (as drawn on the Night page and My picks boards); only phones get the button and sheet.</li>
-      </ul>
-      <h3>Filters per page</h3><p class="help">Collection's API takes game types, complexities, owners and mechanisms today; players, playing time and the My picks filters are the Night page's (FR-018a). The exact list per page is confirmed when the task is written; any new filter then needs its API and MCP parameter.</p>
-      <ul>
-        <li><b>Night page (Games offered):</b> game type, players, playing time, complexity, host; mechanisms under More.</li>
-        <li><b>Collection:</b> game type, players, playing time, complexity, owner; mechanisms under More.</li>
-        <li><b>My picks:</b> game type, players, playing time, complexity, "Needs a teach" or "Everyone knows it", and "Hide what I've picked".</li>
-      </ul>
-      <h3>Decided with the approval</h3>
-      <ul>
-        <li>Filters are remembered per browser for each page.</li>
-        <li>My picks gains "Hide what I've picked".</li>
-      </ul>
-      <p class="help">Layout only: the same filters the pages and their API and MCP operations already take. "Hide what I've picked" filters on the page's own picks.</p>
-    </div>
-  </div>
-</div>
+<main id="board"></main>
 <script>
-const names=['Wingspan','Azul','Brass: Birmingham','Cascadia','Catan','Codenames','Dune: Imperium','Everdell','Heat','Ticket to Ride','Terraforming Mars','Root','The Crew','Spirit Island','Patchwork','Splendor','Carcassonne','7 Wonders','Flamecraft','Sky Team','Ark Nova','Harmonies','Kingdomino','Viticulture','Scythe','Quacks','Hanabi','Lost Ruins of Arnak','Luthier','Greenwood'];
-const games=names.map((n,i)=>({n,type:['Strategy','Family','Party','Co-op'][i%4],pl:[2,3,4,5][i%4],min:[20,45,90,120][i%4],w:['Light','Medium','Heavy'][i%3],own:['Hannah','Sam','Ravi','Club'][i%4],teach:i%2?'Needs a teach':'Everyone knows it',mech:['Worker placement','Deck building','Tile laying'][i%3]}));
-function build(root,title,groups,extra,head){
-  const st={};let q='',picked=new Set(),shown=null;
-  root.innerHTML=`<div class="top"><span class="mark">SS</span><strong>South Side Board Games</strong></div><div class="sc">${head||''}<div class="bar"><input class="in" type="search" placeholder="Search games" aria-label="Search games"><button class="btn k fb">Filters</button></div><div class="chips" aria-label="Filters on"></div><div class="count" aria-live="polite"></div><div class="list"></div></div><nav class="tabs"><span class="on">Nights</span><span>Organise</span><span>Me</span></nav>
-  <div class="sheet" role="dialog" aria-modal="true" aria-label="Filters"><div><div class="sh"><strong>Filters</strong><button class="link clr">Clear</button></div><div class="sb">${groups.map(([k,lab,vals,more])=>(more?`<details><summary>More filters</summary>`:'')+`<fieldset><legend>${lab}</legend><div class="opts">${vals.map(v=>`<button class="o" data-k="${k}" data-v="${v}" aria-pressed="false">${v}</button>`).join('')}</div></fieldset>`+(more?'</details>':'')).join('')}</div><div class="sf"><button class="btn" style="flex:none" data-x>Cancel</button><button class="btn y go" style="flex:1"></button></div></div></div>`;
-  const $=s=>root.querySelector(s);
-  const match=g=>(!q||g.n.toLowerCase().includes(q))&&Object.entries(st).every(([k,set])=>!set.size||(k==='hide'?!picked.has(g.n):k==='pl'?[...set].some(v=>g.pl>=parseInt(v)):k==='min'?[...set].some(v=>g.min<=parseInt(v.replace(/\D/g,''))||v==='Any'):set.has(String(g[k]))));
-  function on(){return Object.values(st).reduce((a,s)=>a+s.size,0)}
-  function draw(){const m=games.filter(match);$('.fb').textContent=on()?'Filters · '+on():'Filters';$('.count').textContent=m.length+' of '+games.length+' games';
-    $('.chips').innerHTML=Object.entries(st).flatMap(([k,s])=>[...s].map(v=>`<button class="chip" data-k="${k}" data-v="${v}" aria-label="Remove ${v}">${v} ✕</button>`)).join('');
-    $('.list').innerHTML=m.slice(0,12).map(g=>`<div class="g"><span class="pic"></span><span><b>${g.n}</b><small>${g.pl}+ players · ${g.min} min · ${g.w}${extra==='own'?' · '+g.own:''}</small></span>${extra==='pick'?`<span style="flex-basis:100%;display:flex;gap:6px;padding-left:54px"><button class="pick" data-n="${g.n}">${picked.has(g.n)?'Picked ✓':'Pick'}</button><button class="pick">OK</button><button class="pick">Not for me</button></span>`:extra==='night'?`<span style="margin-left:auto;font:600 12px Inter;color:#1767B5;text-decoration:underline">who (${g.pl})</span>`:''}</div>`).join('');
-    root.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{st[c.dataset.k].delete(c.dataset.v);sync();draw()});
-    root.querySelectorAll('.pick').forEach(b=>b.onclick=()=>{picked.has(b.dataset.n)?picked.delete(b.dataset.n):picked.add(b.dataset.n);draw()});
-    $('.go').textContent='Show '+m.length+' games';}
-  function sync(){root.querySelectorAll('.o').forEach(o=>o.setAttribute('aria-pressed',!!(st[o.dataset.k]&&st[o.dataset.k].has(o.dataset.v))))}
-  $('.in').oninput=e=>{q=e.target.value.toLowerCase();draw()};
-  $('.fb').onclick=()=>{shown=JSON.stringify(Object.fromEntries(Object.entries(st).map(([k,s])=>[k,[...s]])));$('.sheet').classList.add('open');$('.clr').focus()};
-  $('[data-x]').onclick=()=>{const o=JSON.parse(shown);for(const k in st)delete st[k];for(const k in o)st[k]=new Set(o[k]);sync();draw();$('.sheet').classList.remove('open')};
-  $('.go').onclick=()=>$('.sheet').classList.remove('open');
-  $('.clr').onclick=()=>{for(const k in st)st[k].clear();sync();draw()};
-  root.querySelectorAll('.o').forEach(o=>o.onclick=()=>{const s=st[o.dataset.k]||(st[o.dataset.k]=new Set());s.has(o.dataset.v)?s.delete(o.dataset.v):s.add(o.dataset.v);sync();draw()});
-  draw();
+{
+const D = GK.D;
+const on = ['Light', 'Medium'];
+const match = D.games.filter(g => on.includes(g.weight));
+const groups = GK.gameFilterGroups({ weight: on });
+const more = [['Mechanisms', ['Worker Placement', 'Tile Placement', 'Cooperative Game', 'Hand Management']]];
+const list = (fl) => {
+  const gs = fl ? match : D.games;
+  return `<h1 class="gk-h1">A game list</h1>
+  <div class="gk-line" style="flex-wrap:nowrap"><span class="gk-input gk-ph">Search games</span><button type="button" class="gk-btn gk-on" data-gk-open="fs">Filters${fl ? ' · 2' : ''}</button></div>
+  ${fl ? `<div class="gk-chips">${on.map(v => `<button type="button" class="gk-chip gk-on">${v} ✕</button>`).join('')}</div>` : ''}
+  <span class="gk-muted gk-small">${gs.length} of ${D.games.length} games</span>
+  <ul class="gk-games">${gs.slice(0, 6).map(g => `<li class="gk-game"><span class="gk-art"></span><strong>${g.name}</strong><span class="gk-meta">${g.players} players · ${g.time} · Complexity ${g.complexity.toFixed(1)}</span></li>`).join('')}</ul>`;
+};
+const fs = open => GK.filterSheet({ groups, more, count: `Show ${match.length} games`, open });
+GK.board({
+  eyebrow: 'Shared part · game lists on a phone',
+  isNew: true,
+  title: 'S4 · Game list filters on a phone',
+  intro: 'One filter button and sheet for every game list on a phone. Search stays inline, then "Filters" showing how many are on, which opens a sheet. Each filter that is on is a chip under the search; tapping it removes it.',
+  rows: [
+    { frames: [
+      { label: 'Pattern · phone · no filters on', html: GK.phone({ who: 'sam', tab: 'Nights', body: list(0), overlay: fs(0) }) },
+      { label: 'Pattern · phone · Light and Medium on', html: GK.phone({ who: 'sam', tab: 'Nights', body: list(1), overlay: fs(0) }) },
+      { label: 'Pattern · phone · the sheet open', html: GK.phone({ who: 'sam', tab: 'Nights', body: list(1), overlay: fs(1) }) }
+    ], notes: `<h3>The pattern</h3><ul>
+      <li><b>Search inline</b>, sticky at the top of the list with the Filters button.</li>
+      <li><b>"Filters · n"</b> shows how many are on and opens the sheet from the bottom.</li>
+      <li><b>The sheet</b> groups the page's filters as 44 px toggles; less used ones (BGG mechanisms, co-op as "Cooperative Game") sit under More filters. Game types are BGG's: ${D.gameTypes.join(', ')}. Its main button says how many games match ("Show ${match.length} games") and closes it; Cancel puts it back; Clear empties it.</li>
+      <li><b>A count</b>: "${match.length} of ${D.games.length} games".</li>
+      <li><b>Desktop</b> keeps the same filters inline as chips, each opening its own list; only phones get the button and sheet.</li>
+      <li>Filters are remembered per browser for each page.</li></ul>
+      <h3>Pages that use it</h3><ul>
+      <li>${GK.a('Night page')} (Games offered): game type, players, playing time, complexity, host; mechanisms under More filters; "Most wanted ▾" sort.</li>
+      <li>${GK.a('My picks')}: the Night page's filters (game type, players, playing time, complexity, host; mechanisms under More filters), plus teaching and "Hide what I've picked", which hides the page's own picks.</li>
+      <li>${GK.a('Host games')} (Find a game): game type, players, playing time, complexity, owner; mechanisms under More filters, as Collection.</li>
+      <li>${GK.a('Collection')}: game type, players, playing time, complexity, owner; mechanisms under More filters.</li></ul>` }
+  ]
+});
 }
-build(document.getElementById('c'),'Collection',[['type','Game type',['Strategy','Family','Party','Co-op']],['pl','Players',['2+','3+','4+','5+']],['min','Playing time',['Up to 30 min','Up to 60 min','Up to 120 min']],['w','Complexity',['Light','Medium','Heavy']],['own','Owner',['Hannah','Sam','Ravi','Club']],['mech','Mechanisms',['Worker placement','Deck building','Tile laying'],1]],'own','<p style="margin:10px 16px 0;font:900 22px Outfit">Collection</p>');
-build(document.getElementById('n'),'Night page',[['type','Game type',['Strategy','Family','Party','Co-op']],['pl','Players',['2+','3+','4+','5+']],['min','Playing time',['Up to 30 min','Up to 60 min','Up to 120 min']],['w','Complexity',['Light','Medium','Heavy']],['own','Host',['Hannah','Sam','Ravi','Club']],['mech','Mechanisms',['Worker placement','Deck building','Tile laying'],1]],'night','<div style="background:#0B0B0B;color:#fff;padding:6px 16px 12px"><b style="font:900 22px Outfit">Monday <span style="color:#FDB515">21 December</span></b></div><div style="display:flex;margin:10px 16px 0;border-radius:10px;box-shadow:inset 0 0 0 2px #111;overflow:hidden"><span style="flex:1;min-height:40px;display:flex;align-items:center;justify-content:center;font:600 13px Inter">Who\'s coming (43)</span><span style="flex:1;min-height:40px;display:flex;align-items:center;justify-content:center;font:600 13px Inter;background:#111;color:#fff">Games offered (33)</span></div>');
-build(document.getElementById('p'),'My picks',[['type','Game type',['Strategy','Family','Party','Co-op']],['pl','Players',['2+','3+','4+','5+']],['min','Playing time',['Up to 30 min','Up to 60 min','Up to 120 min']],['w','Complexity',['Light','Medium','Heavy']],['teach','Teaching',['Needs a teach','Everyone knows it']],['hide','Your picks',['Hide what I\'ve picked']]],'pick','<a style="display:block;padding:10px 16px 0;font:600 14px Inter;color:#1767B5;text-decoration:underline">← Back to Monday 21 December</a><p style="margin:6px 16px 0;font:900 22px Outfit">My picks <span style="font:500 12px Inter;color:#555">· 2 of 3</span></p><div style="margin:6px 16px;font-size:13px;display:flex;flex-direction:column;gap:4px"><span style="background:#fff;border-radius:8px;padding:8px 10px"><b>1st</b> Wingspan</span><span style="background:#fff;border-radius:8px;padding:8px 10px"><b>2nd</b> Azul</span><span style="border:2px dashed #BDBDBD;border-radius:8px;padding:6px 10px;color:#777"><b>3rd</b> Empty</span></div><p style="margin:6px 16px 0;font:900 17px Outfit">Games offered</p>');
 </script>
 </body>
 </html>

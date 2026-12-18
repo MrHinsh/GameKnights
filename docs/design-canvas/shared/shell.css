@@ -1,0 +1,242 @@
+/* GameKnights design canvas: the one shell. Every board loads app.css, then this file.
+   Only app.css theme roles (var(--…)) are used: no colour or font is named directly outside the one
+   role set below (the approved light board look). The board page around the frames uses app.css neutral. */
+
+/* ---------- Board ---------- */
+.gk-board{box-sizing:border-box;padding:32px 28px 72px;display:flex;flex-direction:column;gap:28px;font-family:var(--font-body);color:var(--ink);background:var(--paper);min-width:max-content}
+.gk-board *,.gk-board *::before,.gk-board *::after{box-sizing:border-box}
+.gk-board-head{display:flex;flex-direction:column;gap:6px;max-width:1100px}
+.gk-board-head h1{margin:0;font-family:var(--font-head);font-weight:var(--head-weight);font-size:2rem;line-height:1.1}
+.gk-board-head p{margin:0;color:var(--ink-muted);font-size:.95rem}
+.gk-eyebrow-b{margin:0;font-family:var(--font-head);font-weight:var(--head-weight);font-size:.8rem;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-muted)}
+.gk-row{display:flex;gap:28px;align-items:flex-start;flex-wrap:nowrap}
+.gk-frame-wrap{display:flex;flex-direction:column;gap:8px;flex:none}
+.gk-frame-label{margin:0;font-family:var(--font-head);font-weight:var(--head-weight);font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-muted);max-width:1280px}
+.gk-section-label{margin:0;font-family:var(--font-head);font-weight:var(--head-weight);font-size:1.25rem;border-top:3px solid var(--ink);padding-top:14px}
+.gk-notes{width:400px;flex:none;display:flex;flex-direction:column;gap:10px;font-size:.9rem}
+.gk-notes h3{margin:0;font-family:var(--font-head);font-weight:var(--head-weight);font-size:1.1rem}
+.gk-notes ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px}
+.gk-notes a{color:var(--link)}
+
+/* ---------- The board look: light page, dark bar, yellow accent ----------
+   app.css has no theme with this palette (neutral has a grey bar and blue accent; ssbg is dark), so the
+   approved board look is set here once, as the same app.css roles. Frames use only these roles. */
+.gk-frame[data-theme],.gk-frame{
+  --paper:#F5F3EE;--surface:#ffffff;--surface-2:#F0EDE5;--ink:#141414;--ink-muted:#555555;--line:#E7E3D9;
+  --bar:#0B0B0B;--bar-ink:#ffffff;--bar-accent:#FDB515;--accent:#FDB515;--accent-ink:#111111;
+  --accent-2:#2B8FE0;--accent-2-ink:#ffffff;--link:#1F3E9E;--focus:#1F3E9E;
+  --ok:#2a7339;--warn:#5A4500;--warn-bg:#FFF3C4;--no:#B00020;--no-bg:#fdecea;
+  --font-head:Outfit,"Segoe UI",system-ui,sans-serif;--font-body:Inter,"Segoe UI",system-ui,sans-serif;--head-weight:800}
+
+/* ---------- Frames: phone 390×844, desktop 1280 ---------- */
+.gk-frame{position:relative;overflow:hidden;display:flex;flex-direction:column;background:var(--paper);color:var(--ink);font-family:var(--font-body);font-size:15px;line-height:1.45;box-shadow:0 0 0 2px var(--ink)}
+.gk-frame a{color:var(--link)}
+.gk-phone{width:390px;height:844px;border-radius:28px}
+.gk-phone.gk-tall{height:auto;min-height:844px}
+.gk-desktop{width:1280px;border-radius:12px}
+.gk-scroll{flex:1;overflow-y:auto;display:flex;flex-direction:column;min-height:0}
+.gk-phone .gk-scroll{padding-bottom:56px}
+.gk-main{flex:1;display:flex;flex-direction:column;gap:14px;padding:16px;min-width:0}
+.gk-desktop .gk-main{padding:24px 32px 32px}
+.gk-body{display:flex;flex:1;min-height:0}
+
+/* ---------- Header (desktop) and top bar (phone) ---------- */
+.gk-header{background:var(--bar);color:var(--bar-ink);display:flex;align-items:center;gap:28px;height:64px;padding:0 24px;white-space:nowrap;overflow:hidden;flex:none}
+.gk-header a{color:var(--bar-ink);text-decoration:none}
+.gk-brand{display:flex;align-items:center;gap:10px;font-family:var(--font-head);font-weight:var(--head-weight);font-size:1rem}
+.gk-mark{width:32px;height:32px;border-radius:8px;background:var(--accent-2);color:var(--bar-ink);font-family:var(--font-head);font-weight:var(--head-weight);font-size:13px;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.gk-nav{display:flex;gap:22px;align-items:stretch;flex:1;height:100%;font-weight:600}
+.gk-nav a{display:flex;align-items:center;border-bottom:3px solid transparent;padding-top:3px}
+.gk-nav a[aria-current=page]{border-bottom-color:var(--bar-accent);color:var(--bar-accent);font-weight:700}
+.gk-who{font-weight:600}
+.gk-top{background:var(--bar);color:var(--bar-ink);display:flex;align-items:center;gap:10px;padding:10px 16px;flex:none}
+.gk-top a{color:var(--bar-ink);text-decoration:none}
+
+/* ---------- Side menus (desktop): Organise and Admin, one style ---------- */
+.gk-side{width:224px;flex:none;border-right:1px solid var(--line);padding:16px 10px;display:flex;flex-direction:column}
+.gk-side-title{padding:8px 12px;font-family:var(--font-head);font-weight:var(--head-weight);font-size:.8rem;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-muted)}
+.gk-side a{display:flex;align-items:center;min-height:44px;padding:0 12px;color:var(--ink);text-decoration:none;border-left:4px solid transparent}
+.gk-side a[aria-current=page]{border-left-color:var(--accent);font-weight:700}
+
+/* ---------- Phone tab bar: one active style ---------- */
+.gk-tabs{position:absolute;left:0;right:0;bottom:0;height:56px;background:var(--surface);border-top:1px solid var(--line);display:flex;z-index:4}
+.gk-frame .gk-tabs a,.gk-tabs button{flex:1;display:flex;align-items:center;justify-content:center;font:inherit;font-size:14px;color:var(--ink);text-decoration:none;background:none;border:0;border-radius:0;min-height:0;padding:0}
+.gk-frame .gk-tabs [aria-current=page]{color:var(--link);font-weight:700;box-shadow:inset 0 3px 0 var(--link)}
+
+/* ---------- Phone menus: Me menu, Organise menu, Admin selector ---------- */
+.gk-menu{background:var(--surface);border-radius:12px;box-shadow:0 0 0 1px var(--line);display:flex;flex-direction:column}
+.gk-menu a{display:flex;align-items:center;min-height:48px;padding:0 12px;border-top:1px solid var(--line);color:var(--ink);text-decoration:none}
+.gk-menu a:first-child{border-top:0}
+.gk-menu a::after{content:'›';margin-left:auto;color:var(--ink-muted)}
+.gk-menu a.gk-plain::after{content:none}
+.gk-menu a[aria-current=page]{font-weight:700;box-shadow:inset 3px 0 0 var(--accent)}
+.gk-select,.gk-input{width:100%;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:16px;display:flex;align-items:center}
+.gk-input.gk-ph{color:var(--ink-muted)}
+textarea.gk-input{padding:10px 12px;min-height:96px;resize:vertical}
+
+/* ---------- Footer ---------- */
+.gk-foot{background:var(--bar);color:var(--bar-ink);font-size:13px;flex:none;margin-top:auto}
+.gk-foot a{color:var(--bar-accent)}
+.gk-foot-in{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px 24px;padding:18px 24px}
+.gk-phone .gk-foot-in{flex-direction:column;align-items:flex-start;padding:18px 16px}
+.gk-foot p{margin:0}
+.gk-bgg{display:inline-flex;align-items:center;height:28px;padding:0 10px;border:1px solid var(--line);border-radius:6px;font-weight:600}
+.gk-talk{display:flex;flex-direction:column}
+.gk-talk a{display:inline-flex;align-items:center;min-height:44px;font-weight:600;text-decoration:underline}
+.gk-cue{color:color-mix(in srgb,var(--bar-ink) 75%,var(--bar));font-size:12px}
+.gk-bgg{border-color:color-mix(in srgb,var(--bar-ink) 25%,var(--bar))}
+
+/* ---------- Type, cards, buttons ---------- */
+.gk-h1{margin:0;font-family:var(--font-head);font-weight:var(--head-weight);font-size:1.6rem;line-height:1.15}
+.gk-desktop .gk-h1{font-size:2.1rem}
+.gk-h2{margin:0;font-family:var(--font-head);font-weight:var(--head-weight);font-size:1.15rem}
+.gk-eyebrow{margin:0;font-family:var(--font-head);font-weight:var(--head-weight);font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;color:var(--link)}
+.gk-muted{color:var(--ink-muted)}
+.gk-small{font-size:13px}
+.gk-card{background:var(--surface);border-radius:12px;box-shadow:0 0 0 1px var(--line);padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.gk-card h2,.gk-card h3{margin:0}
+.gk-grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.gk-grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.gk-stack{display:flex;flex-direction:column;gap:10px}
+.gk-line{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.gk-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);font:inherit;font-weight:600;white-space:nowrap;text-decoration:none;cursor:pointer}
+.gk-frame a.gk-btn{color:var(--ink);text-decoration:none}
+.gk-btn.gk-primary,.gk-frame a.gk-btn.gk-primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.gk-btn.gk-second,.gk-frame a.gk-btn.gk-second{background:var(--accent-2);border-color:var(--accent-2);color:var(--accent-2-ink)}
+.gk-btn.gk-ghost{background:transparent}
+.gk-btn.gk-danger{background:var(--no);border-color:var(--no);color:var(--paper)}
+.gk-btn.gk-on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.gk-btn.gk-wide{width:100%}
+.gk-link{color:var(--link);text-decoration:underline;font-weight:600;background:none;border:0;padding:0;font:inherit;cursor:pointer}
+.gk-chip{display:inline-flex;align-items:center;gap:4px;min-height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:13px;font-weight:600;white-space:nowrap;cursor:pointer}
+.gk-chip[aria-pressed=true],.gk-chip.gk-on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.gk-chips{display:flex;gap:6px;flex-wrap:wrap}
+.gk-chips.gk-scrollx{flex-wrap:nowrap;overflow-x:auto}
+.gk-table{width:100%;border-collapse:collapse;font-size:14px}
+.gk-table th,.gk-table td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.gk-table th{font-size:12px;color:var(--ink-muted);font-weight:600}
+.gk-check{display:flex;align-items:center;gap:10px;min-height:44px}
+.gk-check input{width:22px;height:22px;accent-color:var(--accent)}
+.gk-field{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:600}
+.gk-art{width:52px;height:52px;border-radius:8px;flex:none;background:var(--surface-2)}
+.gk-stat{font-family:var(--font-head);font-weight:900;font-size:2rem;line-height:1}
+
+/* ---------- Pills: one colour each ---------- */
+.gk-pill{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap;background:var(--surface-2);color:var(--ink)}
+.gk-pill.gk-phase{background:var(--ok);color:var(--surface)}
+.gk-pill.gk-coming{background:var(--accent);color:var(--accent-ink);font-size:13px;padding:6px 10px}
+.gk-pill.gk-full{background:var(--no);color:var(--paper)}
+.gk-pill.gk-ok{background:var(--ok);color:var(--paper)}
+.gk-pill.gk-warn{background:var(--warn-bg);color:var(--warn);box-shadow:inset 0 0 0 1px var(--warn)}
+.gk-pill.gk-dark{background:var(--bar);color:var(--bar-ink);box-shadow:inset 0 0 0 1px var(--line)}
+.gk-pill.gk-c1{background:var(--accent);color:var(--accent-ink)}
+.gk-pill.gk-c2{background:var(--accent-2);color:var(--accent-2-ink)}
+.gk-pill.gk-c3{background:var(--surface);color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
+.gk-tag{font-size:10px;font-weight:700;background:var(--ink);color:var(--paper);border-radius:6px;padding:2px 6px}
+/* NEW: approved, not built. The README register is the only record of what is NEW. */
+.gk-new{display:inline-block;background:var(--accent);color:var(--accent-ink);font-family:var(--font-head);font-weight:800;font-size:11px;letter-spacing:.08em;padding:2px 7px;border-radius:999px;margin-left:6px;vertical-align:middle;white-space:nowrap}
+
+/* ---------- Back link ---------- */
+/* Status pills: their own class, never rank colours. */
+.gk-pill.gk-status{background:var(--surface-2);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+.gk-pill.gk-status.gk-s-ok{background:var(--ok);color:var(--surface);box-shadow:none}
+.gk-pill.gk-status.gk-s-warn{background:var(--warn-bg);color:var(--warn);box-shadow:inset 0 0 0 1px var(--warn)}
+.gk-pill.gk-status.gk-s-no{background:var(--no-bg);color:var(--no);box-shadow:inset 0 0 0 1px var(--no)}
+.gk-pill.gk-status.gk-s-muted{background:transparent;color:var(--ink-muted)}
+/* Signed-out Sign in: one style everywhere. */
+.gk-signin,.gk-top a.gk-signin,.gk-header a.gk-who[href*="Welcome"]{margin-left:auto;display:inline-flex;align-items:center;min-height:36px;padding:0 14px;border-radius:999px;background:var(--accent);color:var(--accent-ink);font-weight:700;text-decoration:none}
+/* Toast. */
+.gk-toast-ov{position:absolute;left:0;right:0;bottom:72px;display:flex;justify-content:center;z-index:30;pointer-events:none}
+.gk-toast{pointer-events:auto;display:flex;align-items:center;gap:12px;background:var(--bar);color:var(--bar-ink);padding:10px 16px;border-radius:10px;font-weight:600}
+.gk-toast .gk-link{color:var(--bar-ink)}
+/* Help card: one style. */
+.gk-help{border-left:4px solid var(--accent-2);background:var(--surface)}
+/* Who-picked pop-over (desktop), beside its card. */
+.gk-popover{position:absolute;z-index:20;width:300px;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px color-mix(in srgb,var(--ink) 20%,transparent);padding:12px;display:flex;flex-direction:column;gap:8px}
+.gk-popover[hidden]{display:none}
+.gk-who-list{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px}
+.gk-back{display:inline-flex;align-items:center;gap:6px;min-height:44px;font-weight:600;color:var(--link);text-decoration:underline}
+
+/* ---------- Night hero ---------- */
+.gk-hero{background:var(--bar);color:var(--bar-ink);padding:8px 16px 16px;display:flex;flex-direction:column;gap:8px;flex:none}
+.gk-hero h2{margin:0;font-family:var(--font-head);font-weight:900;font-size:26px;line-height:1.05}
+.gk-hero h2 span{color:var(--bar-accent)}
+.gk-hero p,.gk-hero .gk-muted{margin:0;font-size:14px;color:color-mix(in srgb,var(--bar-ink) 80%,var(--bar))}
+.gk-hero a.gk-change{color:var(--bar-accent);font-weight:600;font-size:13px;text-decoration:underline}
+.gk-desktop .gk-hero{margin:16px 24px 0;border-radius:16px;padding:20px 24px;flex-direction:row;align-items:flex-end;gap:24px;box-shadow:0 0 0 1px var(--line)}
+.gk-desktop .gk-hero h2{font-size:40px;margin:4px 0}
+.gk-hero-side{display:flex;flex-direction:column;gap:8px;align-items:flex-end;text-align:right;margin-left:auto}
+
+/* ---------- View line (Democracy night) ---------- */
+.gk-viewline{display:flex;align-items:center;gap:8px;padding:6px 12px;font-size:13px;font-weight:600;background:var(--surface);border-bottom:1px solid var(--line);flex:none}
+.gk-seg2{display:inline-flex;gap:2px;padding:2px;border:1px solid var(--ink);border-radius:999px;margin-left:auto}
+.gk-seg2 a,.gk-seg2 span{padding:6px 12px;border-radius:999px;color:var(--ink);text-decoration:none;cursor:pointer}
+.gk-seg2 [aria-current=page]{background:var(--ink);color:var(--paper)}
+.gk-seg{display:flex;background:var(--surface);border-radius:10px;box-shadow:inset 0 0 0 2px var(--ink);overflow:hidden}
+.gk-seg span,.gk-seg a{flex:1;min-height:44px;display:flex;align-items:center;justify-content:center;font-weight:600;color:var(--ink);text-decoration:none}
+.gk-seg .gk-on,.gk-seg [aria-current=page]{background:var(--ink);color:var(--paper)}
+
+/* ---------- Table card ---------- */
+.gk-tablecard{background:var(--surface);border-radius:12px;box-shadow:0 0 0 1px var(--line);padding:12px;display:flex;flex-direction:column;gap:6px}
+.gk-tablecard.gk-mine{box-shadow:0 0 0 2px var(--accent)}
+.gk-tablecard .gk-tn{font-family:var(--font-head);font-weight:var(--head-weight);font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-muted)}
+.gk-tablecard strong{font-family:var(--font-head);font-size:1.05rem}
+
+/* ---------- Game card ---------- */
+.gk-game{background:var(--surface);border-radius:12px;box-shadow:0 0 0 1px var(--line);padding:10px;display:grid;grid-template-columns:52px minmax(0,1fr);gap:4px 10px}
+.gk-game .gk-art{grid-row:span 2}
+.gk-game strong{font-family:var(--font-head);font-weight:800;font-size:15px;line-height:1.2}
+.gk-game .gk-meta{font-size:12px;color:var(--ink-muted)}
+.gk-game .gk-act{grid-column:1/-1;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.gk-games{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.gk-desktop .gk-games.gk-cols{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+/* ---------- Compact list ---------- */
+.gk-cl{display:flex;flex-direction:column;gap:10px}
+.gk-cl-count{font-size:13px;color:var(--ink-muted)}
+.gk-cl-list{background:var(--surface);border-radius:12px;box-shadow:0 0 0 1px var(--line)}
+.gk-cl-item{border-top:1px solid var(--line)}
+.gk-cl-item:first-child{border-top:0}
+.gk-cl-sum{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;padding:8px 12px;background:none;border:0;border-radius:0;text-align:left;font:inherit;color:var(--ink);cursor:pointer}
+.gk-cl-sum .gk-t{flex:1;min-width:0}
+.gk-cl-sum b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gk-cl-sum small{display:block;color:var(--ink-muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gk-cl-sum .gk-ch{font-size:18px;color:var(--ink-muted);transition:transform .15s}
+.gk-cl-sum[aria-expanded=true] .gk-ch{transform:rotate(90deg)}
+.gk-cl-det{padding:0 12px 12px;font-size:13px}
+.gk-cl-foot{display:flex;align-items:center;gap:10px;justify-content:center}
+.gk-cl-size{font-size:13px;color:var(--ink-muted)}
+
+/* ---------- Save bar: hidden until a change ---------- */
+.gk-savebar{position:sticky;bottom:0;z-index:3;background:var(--bar);color:var(--bar-ink);display:flex;align-items:center;gap:8px;padding:10px 16px;box-shadow:0 0 0 1px var(--line);transform:translateY(110%);transition:transform .18s;margin-top:auto}
+.gk-phone .gk-savebar{bottom:56px}
+.gk-savebar.gk-show{transform:none}
+.gk-savebar .gk-msg{flex:1;min-width:0;font-size:14px}
+.gk-savebar.gk-done .gk-btn{display:none}
+.gk-changed{display:none;font-size:11px;font-weight:700;color:var(--warn);background:var(--warn-bg);border-radius:6px;padding:1px 6px;align-self:flex-start}
+.gk-dirty>.gk-changed,.gk-dirty .gk-changed{display:inline}
+@media (prefers-reduced-motion:reduce){.gk-savebar{transition:none}}
+
+/* ---------- Sheets, pop-overs and dialogs ---------- */
+.gk-ov[hidden]{display:none}
+.gk-scrim{position:absolute;inset:0;background:color-mix(in srgb,var(--bar) 60%,transparent);display:flex;align-items:flex-end;z-index:6}
+.gk-desktop .gk-scrim{align-items:center;justify-content:center}
+/* The way out: on a phone a sheet stops above the tab bar, and the tab bar stays on top, so Nights, Me and Organise always work. */
+.gk-phone:has(> .gk-tabs) > .gk-ov:not([data-gk-k="leave"]) .gk-scrim{bottom:56px}
+.gk-phone > .gk-tabs{z-index:7}
+.gk-desktop:has(> .gk-header) > .gk-ov:not([data-gk-k="leave"]) .gk-scrim{top:64px}
+.gk-sheet{background:var(--surface);color:var(--ink);width:100%;max-height:88%;border-radius:18px 18px 0 0;padding:16px;display:flex;flex-direction:column;gap:10px;overflow-y:auto}
+.gk-desktop .gk-sheet{width:480px;border-radius:14px;box-shadow:0 0 0 2px var(--line)}
+.gk-sheet-head{display:flex;align-items:center;gap:8px}
+.gk-sheet-head strong{font-family:var(--font-head);font-weight:900;font-size:20px;flex:1}
+.gk-sheet-foot{border-top:1px solid var(--line);padding-top:10px;display:flex;gap:8px}
+.gk-confirm{background:color-mix(in srgb,var(--ok) 14%,var(--surface));border-left:4px solid var(--ok);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:6px}
+.gk-suggest{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.gk-suggest li{min-height:52px;display:flex;align-items:center;padding:0 14px;border-top:1px solid var(--line)}
+.gk-suggest li:first-child{border-top:0}
+.gk-suggest small{margin-left:auto;color:var(--ink-muted);font-size:12px}
+.gk-suggest .gk-newname{font-weight:700;color:var(--link)}
+.gk-fgroup{border:0;padding:0;margin:0}
+.gk-fgroup legend{font-family:var(--font-head);font-weight:var(--head-weight);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-muted);margin-bottom:6px;padding:0}
+.gk-fgroup .gk-chip{min-height:44px}
+.gk-browser-prompt{background:var(--surface);color:var(--ink);border-radius:10px;padding:16px;width:340px;display:flex;flex-direction:column;gap:8px;box-shadow:0 0 0 1px var(--line)}
