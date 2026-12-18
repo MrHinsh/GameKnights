@@ -453,7 +453,7 @@ else
         </aside>
     }
     <footer class="gn-foot">
-        <p class="help" role="note">@(Ranking ? $"Pick up to {View.MaxRanks}, then put them in order." : $"Pick your top {View.MaxRanks}.") Tap "who" to see who else picked a game. <a href="@($"{Nav.Uri.Split('#')[0]}#how-this-night-works")" @onclick="() => HowOpen = true">How this night works</a></p>
+        <p class="help" role="note"><strong>Help:</strong> @(Ranking ? $"Pick up to {View.MaxRanks}, then put them in order." : $"Pick your top {View.MaxRanks}.") Tap "who" to see who else picked a game. <a href="@($"{Nav.Uri.Split('#')[0]}#how-this-night-works")" @onclick="() => HowOpen = true">How this night works</a></p>
         <p class="help">Club link: <a href="@ClubLink">@ClubLink</a> <button type="button" class="link" @onclick="CopyLink" aria-label="Copy the club link">@(Copied ? "Copied" : "Copy")</button></p>
     </footer>
 }
