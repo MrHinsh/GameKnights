@@ -178,6 +178,8 @@ else
         </section>
     }
 
+    <p class="help" role="note"><strong>Help:</strong> This is the club's page for this night. Tap I'm coming and give your name once; this browser remembers you. Pick your 1st, 2nd and 3rd games, offer to host one if you like, and come back when the tables are published to see where you're sitting. You don't need an account.</p>
+
     @* On a phone a Games / Who's coming switch, Games first, remembered per browser (board 1c, FR-305-2, FR-305-3); on desktop both show side by side. *@
     @* Off until the page is live: a tap on the server-drawn copy, before the circuit is up, has no handler and is lost. *@
     <div class="gn-switch" role="group" aria-label="Show">
@@ -453,12 +455,11 @@ else
         </aside>
     }
     <footer class="gn-foot">
-        <p class="help" role="note"><strong>Help:</strong> @(Ranking ? $"Pick up to {View.MaxRanks}, then put them in order." : $"Pick your top {View.MaxRanks}.") Tap "who" to see who else picked a game. <a href="@($"{Nav.Uri.Split('#')[0]}#how-this-night-works")" @onclick="() => HowOpen = true">How this night works</a></p>
         <p class="help">Club link: <a href="@ClubLink">@ClubLink</a> <button type="button" class="link" @onclick="CopyLink" aria-label="Copy the club link">@(Copied ? "Copied" : "Copy")</button></p>
     </footer>
 }
 
-<details id="how-this-night-works" class="gn-how" open="@HowOpen">
+<details id="how-this-night-works" class="gn-how">
     <summary>How this night works</summary>
     <p>This is the club's page for this game night. Tap "I'm coming" and give your name once; this browser remembers you. Then pick your games (saving them signs you up), host games, and come back when the tables are published to see where you're sitting. You don't need an account for any of it. Search the games or the people coming, narrow the games with Filters, and tap a game's "who" for who picked it, its BGG mechanisms, description and links.</p>
 </details>
@@ -618,7 +619,6 @@ else
     private readonly HashSet<Guid> Expanded = [];
     private readonly HashSet<Guid> OpenPeople = [];
     private bool BarOpen;
-    private bool HowOpen;
 
     private void TogglePerson(Guid id)
     {

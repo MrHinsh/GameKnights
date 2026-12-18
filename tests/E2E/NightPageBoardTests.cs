@@ -381,11 +381,11 @@ public class NightPageBoardTests(RunningApp app)
         // Board 17c: the h1 only, with no section headings.
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Open now" })).ToHaveCountAsync(0);
         var first = page.GetByRole(AriaRole.Article, new() { Name = When(nights[0]) });
-        // Board 17c: a tag, the date, "[Venue], 19:00 · n coming", then "I'm coming" and "Open night"; no Help box or phase pills.
+        // Board 17c: a tag, the date, "[Venue], 19:00 · n coming", then "I'm coming" and "Open night"; the one Help note under the heading, and no phase pills.
         await Assertions.Expect(first).ToContainTextAsync(new Regex("Open now|Next night"));
         await Assertions.Expect(first).ToContainTextAsync(new Regex(", \\d\\d:\\d\\d · \\d+ coming"));
         await Assertions.Expect(first.GetByRole(AriaRole.Button, new() { Name = $"I'm coming: {When(nights[0])}" })).ToBeVisibleAsync();
-        await Assertions.Expect(page.GetByRole(AriaRole.Note).Filter(new() { HasText = "Help:" })).ToHaveCountAsync(0);
+        await Assertions.Expect(page.GetByRole(AriaRole.Note).Filter(new() { HasText = "Help:" })).ToHaveTextAsync("Help: Every coming night of the club. Tap I'm coming to sign up, or open a night to pick your games and see who's coming. You don't need an account.");
         var second = page.GetByRole(AriaRole.Article, new() { Name = When(nights[1]) });
         await Assertions.Expect(second).Not.ToContainTextAsync("Host call open");
         await Shot(page, $"nights-{width}.png");

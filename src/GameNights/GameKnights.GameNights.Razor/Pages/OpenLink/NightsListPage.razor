@@ -65,11 +65,7 @@ else
     var now = Clock.GetLocalNow().DateTime;
     var active = Nights.Nights.Where(n => n.IsActive(now)).ToList();
     var later = Nights.Nights.Where(n => !n.IsActive(now)).ToList();
-    <p class="help" role="note"><strong>Help:</strong> @(active.Count > 1
-        ? "More than one night is open right now, so here they all are, the soonest first. Open a night to sign up, offer games or vote."
-        : active.Count == 0 && Nights.Nights.Count > 0
-            ? "No night is open right now. The next one is at the top, with when it opens."
-            : "Every scheduled night, the soonest first. Open a night to sign up, offer games or vote.")</p>
+    <p class="help" role="note"><strong>Help:</strong> Every coming night of the club. Tap I'm coming to sign up, or open a night to pick your games and see who's coming. You don't need an account.</p>
 
     @if (Nights.Nights.Count == 0)
     {

@@ -14,7 +14,7 @@ public class AttendeeScreensJourneyTests(RunningApp app)
         var page = await (await app.Browser.NewContextAsync()).NewPageAsync();
         await page.GotoAsync(app.BaseUrl + app.NightPath);
         await WaitUntilLive(page);
-        await Assertions.Expect(page.GetByRole(AriaRole.Note).First).ToContainTextAsync("Tap \"who\" to see who else picked a game.");
+        await Assertions.Expect(page.GetByRole(AriaRole.Note).First).ToContainTextAsync("This is the club's page for this night.");
 
         var games = page.Locator("ul.games > li");
         // Wait for the offered games to render before counting them.
