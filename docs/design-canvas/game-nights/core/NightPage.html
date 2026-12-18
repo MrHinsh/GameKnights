@@ -52,11 +52,11 @@ const ovs = s => GK.sheet('fb', 'How can we make the app better?', fbBody) + (s.
 const nightId = s => s.full ? '2026-12-31' : '2026-12-28';
 const phone = (s, tab, open) => GK.phone({ who: s.full ? 'visitor' : 'sam', tab: 'Nights', open,
   before: GK.viewLine('Night page') + GK.hero({ phone: true, night: nightId(s), coming: s.coming, actions: s.full ? reserves : null }),
-  body: `<div class="gk-seg"><span class="${tab === 'who' ? 'gk-on' : ''}">Who's coming (${comingN(s)})</span><span class="${tab === 'games' ? 'gk-on' : ''}">Games offered (${nGames(s)})</span></div>${tab === 'who' ? whoPhone(s) : gamesPhone(s)}`,
+  body: `${GK.helpCard('Help', D.help.nightPage)}<div class="gk-seg"><span class="${tab === 'who' ? 'gk-on' : ''}">Who's coming (${comingN(s)})</span><span class="${tab === 'games' ? 'gk-on' : ''}">Games offered (${nGames(s)})</span></div>${tab === 'who' ? whoPhone(s) : gamesPhone(s)}`,
   overlay: ovs(s) });
 const desk = (s, open) => GK.desktop({ who: s.full ? 'visitor' : 'sam', current: 'Nights', open,
   before: GK.viewLine('Night page') + GK.hero({ night: nightId(s), coming: s.coming, actions: s.full ? reserves : null }),
-  body: `<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:20px;align-items:start">${whoDesk(s)}${gamesDesk(Object.assign({ desk: 1 }, s))}</div>`,
+  body: `${GK.helpCard('Help', D.help.nightPage)}<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:20px;align-items:start">${whoDesk(s)}${gamesDesk(Object.assign({ desk: 1 }, s))}</div>`,
   overlay: ovs(Object.assign({ desk: 1 }, s)) });
 const pair = (label, ph, dk) => ({ label, frames: [{ label: 'Phone · 390', html: ph }, { label: 'Desktop · 1280', html: dk }] });
 

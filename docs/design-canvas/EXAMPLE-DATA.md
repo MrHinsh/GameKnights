@@ -102,6 +102,13 @@ the night they signed up; everyone here who last came 14 Dec is in 14 Dec's "Who
 | Zach Carter | 16 Nov |
 | Zoe Palmer (name-only) | 14 Dec |
 
+## Help notes
+
+Drawn with the one Help card in every frame of their page.
+
+- Night page: "This is the club's page for this night. Tap I'm coming and give your name once; this browser remembers you. Pick your 1st, 2nd and 3rd games, offer to host one if you like, and come back when the tables are published to see where you're sitting. You don't need an account."
+- Nights: "Every coming night of the club. Tap I'm coming to sign up, or open a night to pick your games and see who's coming. You don't need an account."
+
 ## Nights
 
 | Night | State |

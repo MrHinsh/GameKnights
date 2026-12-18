@@ -60,6 +60,11 @@ window.GKD = (function () {
   const nameOnlyMatching = ['Sam', 'Robin'];
   /* The name-only example person (Notifications for someone with a name and no account). */
   const nameOnlyExample = 'Kim';
+  /* Approved help notes, drawn with the shell's one Help card in every frame of their board. */
+  const help = {
+    nightPage: "This is the club's page for this night. Tap I'm coming and give your name once; this browser remembers you. Pick your 1st, 2nd and 3rd games, offer to host one if you like, and come back when the tables are published to see where you're sitting. You don't need an account.",
+    nights: "Every coming night of the club. Tap I'm coming to sign up, or open a night to pick your games and see who's coming. You don't need an account."
+  };
   /* Notifications: the 6 types, in this order, each with Email and Browser. */
   const notifyTypes = ['Nominations open', 'Voting open', 'When a phase opens or closes', 'Tables published', 'Your seat changed', 'Organiser announcements'];
 
@@ -446,7 +451,7 @@ window.GKD = (function () {
     const me = n => n === 'Sam' ? 'You · Sam' : n;
     whoPicked[g] = [].concat(p.firsts.map(n => [me(n), '1st']), (p.seconds || []).map(n => [me(n), '2nd']), (p.thirds || []).map(n => [me(n), '3rd'])); });
 
-  return { whoPicked, club, people, roles, organiseMenu, adminMenu, counts, nameOnly, nameOnlyMatching, nameOnlyExample, notifyTypes, oneOffs2025, join, series, nights, night,
+  return { whoPicked, club, people, roles, organiseMenu, adminMenu, counts, nameOnly, nameOnlyMatching, nameOnlyExample, help, notifyTypes, oneOffs2025, join, series, nights, night,
     games, games31, game, art, weight, picks, picksWithoutSam, coming28, notPicked, sam28, sheetOrder, hostCount, coming31,
     tables14, noTable14, sam14, pastNights, build, collection, gameTypes, admins, emails, stats, aiPrompts, audit, members,
     seats14, noTable14Hosts, pastList, pastWho, collectionCards, emailSetup, backups, files, sheet28, hostGames };
