@@ -43,6 +43,36 @@ public class OrganiserBoardsTests(OwnClubApp app) : IClassFixture<OwnClubApp>
         await Shot(page, $"dashboard-{width}.png");
     }
 
+    /// <summary>Board S3, B-09: on a phone the next action and Copy reminder come first; desktop is unchanged.</summary>
+    [Theory]
+    [InlineData(1280, 900)]
+    [InlineData(390, 844)]
+    [InlineData(320, 700)]
+    public async Task On_a_phone_the_dashboard_shows_the_next_action_and_Copy_reminder_first(int width, int height)
+    {
+        var page = await app.OrganiserAtAsync("/organiser", "/organiser");
+        await page.SetViewportSizeAsync(width, height);
+        var next = page.GetByRole(AriaRole.Region, new() { Name = "Next action" });
+        if (width >= 768)
+        {
+            await Assertions.Expect(next).ToBeHiddenAsync();
+            return;
+        }
+
+        await Assertions.Expect(next).ToBeVisibleAsync();
+        await Assertions.Expect(next.Locator(".org-next-line")).ToContainTextAsync(new Regex(@"^Next: \w{3} \d{1,2} \w{3}"));
+        await Assertions.Expect(next.GetByRole(AriaRole.Link, new() { Name = "Build tables" })).ToHaveAttributeAsync("href", new Regex(@"^/organiser/build-tables\?night=[0-9a-f-]{36}$"));
+        // First on the page after the title: above the stages.
+        var tops = await page.EvaluateAsync<double[]>("() => ['.org-next', '.dash-stages'].map(s => document.querySelector(s).getBoundingClientRect().top)");
+        Assert.True(tops[0] < tops[1]);
+
+        await page.Context.GrantPermissionsAsync(["clipboard-read", "clipboard-write"]);
+        await next.GetByRole(AriaRole.Button, new() { Name = "Copy reminder for WhatsApp" }).ClickAsync();
+        await Assertions.Expect(next).ToContainTextAsync("Copied. Paste it into WhatsApp.");
+        await NoSidewaysScrollAsync(page);
+        await Shot(page, $"dashboard-next-{width}.png");
+    }
+
     [Theory]
     [InlineData(1280, 900)]
     [InlineData(375, 812)]

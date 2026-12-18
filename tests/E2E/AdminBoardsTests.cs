@@ -19,7 +19,10 @@ public class AdminBoardsTests(OwnClubApp app) : IClassFixture<OwnClubApp>
         var page = await AdminAtAsync("/admin/theme", width, height);
 
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Level = 1 })).ToHaveTextAsync("Theme");
-        await Assertions.Expect(page.Locator(".crumb")).ToHaveTextAsync("Admin › Theme");
+        // Board S3, B-12: on a phone the Admin page selector names the page in place of the crumb.
+        await (width >= 768
+            ? Assertions.Expect(page.Locator(".crumb")).ToHaveTextAsync("Admin › Theme")
+            : Assertions.Expect(page.GetByLabel("Admin page")).ToHaveValueAsync("/admin/theme"));
         var pick = page.GetByRole(AriaRole.Region, new() { Name = "Club theme" });
         await Assertions.Expect(pick.Locator(".adm-theme")).ToHaveCountAsync(2);
         await Assertions.Expect(pick.Locator(".adm-preview")).ToHaveCountAsync(2);
@@ -36,6 +39,37 @@ public class AdminBoardsTests(OwnClubApp app) : IClassFixture<OwnClubApp>
 
         await NoSidewaysScrollAsync(page);
         await Shot(page, $"admin-theme-{width}.png");
+    }
+
+    /// <summary>Board S3, B-12: on a phone the Admin side menu is an "Admin page" selector that opens the page on change.</summary>
+    [Theory]
+    [InlineData(1280, 900)]
+    [InlineData(390, 844)]
+    [InlineData(320, 700)]
+    public async Task On_a_phone_the_Admin_side_menu_is_an_Admin_page_selector(int width, int height)
+    {
+        var page = await AdminAtAsync("/admin/theme", width, height);
+        var pick = page.GetByLabel("Admin page");
+        if (width >= 768)
+        {
+            await Assertions.Expect(pick).ToBeHiddenAsync();
+            await Assertions.Expect(page.GetByRole(AriaRole.Navigation, new() { Name = "Admin" })).ToBeVisibleAsync();
+            return;
+        }
+
+        await Assertions.Expect(page.GetByRole(AriaRole.Navigation, new() { Name = "Admin" })).ToBeHiddenAsync();
+        await Assertions.Expect(page.Locator(".crumb")).ToBeHiddenAsync();
+        await Assertions.Expect(pick).ToBeVisibleAsync();
+        await Assertions.Expect(pick.Locator("option")).ToHaveTextAsync(["Theme", "Email", "Import", "Export", "Backups", "System admins"]);
+        await Assertions.Expect(pick).ToHaveValueAsync("/admin/theme");
+        await Assertions.Expect(page.GetByRole(AriaRole.Navigation, new() { Name = "Tabs" }).GetByRole(AriaRole.Button, new() { Name = "Me" })).ToHaveClassAsync("active");
+        await NoSidewaysScrollAsync(page);
+        await Shot(page, $"admin-pick-{width}.png");
+
+        await pick.SelectOptionAsync(new SelectOptionValue { Label = "Backups" });
+        await page.WaitForURLAsync(new Regex("/admin/backups$"));
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Level = 1 })).ToHaveTextAsync("Backups");
+        await Assertions.Expect(page.GetByLabel("Admin page")).ToHaveValueAsync("/admin/backups");
     }
 
     [Theory]
@@ -126,7 +160,10 @@ public class AdminBoardsTests(OwnClubApp app) : IClassFixture<OwnClubApp>
         var page = await AdminAtAsync("/admin/people", width, height);
 
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Level = 1 })).ToHaveTextAsync("System admins");
-        await Assertions.Expect(page.Locator(".crumb")).ToHaveTextAsync("Admin › System admins");
+        // Board S3, B-12: on a phone the Admin page selector names the page in place of the crumb.
+        await (width >= 768
+            ? Assertions.Expect(page.Locator(".crumb")).ToHaveTextAsync("Admin › System admins")
+            : Assertions.Expect(page.GetByLabel("Admin page")).ToHaveValueAsync("/admin/people"));
         var now = page.Locator("section[aria-labelledby=now]");
         var cards = now.Locator("li.adm-person");
         await Assertions.Expect(cards.Filter(new() { HasText = "Alex Organiser" })).ToContainTextAsync("You");

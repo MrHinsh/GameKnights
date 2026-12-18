@@ -76,6 +76,14 @@
                         <NavLink href="@href">@name</NavLink>
                     }
                 </nav>
+                @* Board S3, B-12 (shared/OrganiserPhone.dc.html): on a phone the side menu is an "Admin page" selector;
+                   the page opens on change. *@
+                <label class="admin-pick">Admin page<select onchange="location.href=this.value">
+                    @foreach (var (name, href) in AdminItems)
+                    {
+                        <option value="@href" selected="@Under(href)">@name</option>
+                    }
+                </select></label>
             }
             <main id="main" tabindex="-1">
                 @if (Crumb is { } crumb)
@@ -92,7 +100,7 @@
             {
                 <button type="button" class="@(Area == "organise" ? "active" : null)" popovertarget="organise-menu">Organise</button>
             }
-            <button type="button" popovertarget="me-menu">Me</button>
+            <button type="button" class="@(Area == "admin" ? "active" : null)" popovertarget="me-menu">Me</button>
         </nav>
     </Authorized>
     <NotAuthorized>

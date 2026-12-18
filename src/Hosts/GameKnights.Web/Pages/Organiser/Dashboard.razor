@@ -55,6 +55,15 @@ else
             <h1 class="dash-title">@View.Date.ToString("dddd d MMMM"), <span class="dash-time">@View.StartTime.ToString("HH:mm")</span></h1>
         </div>
 
+        @* Board S3, B-09 (shared/OrganiserPhone.dc.html): on a phone the next action and Copy come first, everything
+           else below. Desktop is unchanged: this panel shows only on a phone. *@
+        <section class="panel org-next" aria-label="Next action">
+            <p class="org-next-line">Next: @View.Date.ToString("ddd d MMM")@NextStage</p>
+            <a class="button primary" href="@($"/organiser/build-tables?night={View.GameNightId}")">Build tables</a>
+            <button type="button" @onclick="CopyNext">Copy reminder for WhatsApp</button>
+            <p class="org-next-done" aria-live="polite">@Copied</p>
+        </section>
+
         <section aria-labelledby="stages">
             <h2 id="stages" class="dash-h2">Where the night stands</h2>
             <ol class="dash-stages" aria-label="Where the night stands">
@@ -178,5 +187,16 @@ else
     {
         await Js.InvokeVoidAsync("navigator.clipboard.writeText", View!.WhatsAppReminder);
         Status = "Reminder copied.";
+    }
+
+    private string? Copied;
+
+    // " · Voting closes Mon 21 Dec 19:00": the stage open now, if any.
+    private string NextStage => View!.Stages.FirstOrDefault(s => s.State == "Open") is { } s ? $" · {s.Name} {s.When}" : "";
+
+    private async Task CopyNext()
+    {
+        await Js.InvokeVoidAsync("navigator.clipboard.writeText", View!.WhatsAppReminder);
+        Copied = "Copied. Paste it into WhatsApp.";
     }
 }

@@ -644,6 +644,7 @@ button.bt-pc:disabled { opacity: 1; }
 .side-menu[popover]:not(.here) { display: none; }
 .crumb { margin: 0 0 .3rem; font-size: .85rem; color: var(--ink-muted); }
 .tabbar { display: none; }
+.admin-pick { display: none; }
 @media (max-width: 40rem) {
   .areas, .me-toggle { display: none; }
   .me-admin { display: flex !important; }
@@ -651,9 +652,10 @@ button.bt-pc:disabled { opacity: 1; }
   .frame.with-side { display: block; }
   .side-menu[popover] { display: none; }
   .side-menu[popover]:popover-open { display: flex; position: fixed; inset: auto .5rem 4.5rem .5rem; width: auto; padding: .5rem; border: 0; border-radius: 12px; background: var(--surface); box-shadow: 0 0 0 1px var(--line); max-height: calc(100dvh - 6rem); overflow-y: auto; }
-  .admin-side { width: auto; flex-direction: row; flex-wrap: wrap; padding: 0 .8rem; border-right: 0; border-bottom: 1px solid var(--line); }
-  .admin-side a { border-left: 0; border-bottom: 3px solid transparent; }
-  .admin-side a.active { border-bottom-color: var(--accent); }
+  /* Board S3, B-12: on a phone the Admin side menu is the "Admin page" selector, which also names the page. */
+  .admin-side, .admin-pick ~ main > .crumb { display: none; }
+  .admin-pick { display: flex; flex-direction: column; gap: .35rem; padding: .75rem 1rem 0; font-weight: 600; }
+  .admin-pick select { width: 100%; }
   main { padding-bottom: 5.5rem; }
   /* Scrolling to a control (keyboard focus, find, a test's click) keeps it above the fixed tab bar. */
   html { scroll-padding-bottom: 5.5rem; }
@@ -777,6 +779,16 @@ input.mb-newname { flex: 0 1 320px; min-width: 0; }
 
 /* Organiser dashboard (design board 8): stage cards, stat tiles, the dark reminder panel. */
 .dash { display: flex; flex-direction: column; gap: 2.25rem; }
+/* Board S3, B-09: Organise on a phone, next action first; the desktop layout is unchanged. */
+.panel.org-next { display: none; }
+@media (max-width: 40rem) {
+  .panel.org-next { display: flex; flex-direction: column; gap: .5rem; margin: 0; box-shadow: inset 0 0 0 2px var(--ink); }
+  .org-next p { margin: 0; }
+  .org-next-line { font-weight: 700; color: var(--ink); }
+  .org-next .button, .org-next button { box-sizing: border-box; width: 100%; white-space: nowrap; justify-content: center; }
+  .org-next-done { font-size: .85rem; color: var(--ink-muted); }
+  .org-next-done:empty { display: none; }
+}
 .dash-title { margin: 0; font-size: clamp(2rem, 5vw, 3.25rem); line-height: 1.05; font-weight: 900; }
 .dash-time { color: var(--accent-2); }
 .dash-h2 { margin: 0 0 .9rem; font-size: 1.4rem; }
