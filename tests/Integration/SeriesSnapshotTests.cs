@@ -78,12 +78,13 @@ public class SeriesSnapshotTests(SeriesSnapshotTests.App app) : IClassFixture<Se
         return (upcoming.Single(n => n.SeriesId == bordaSeries), upcoming.Single(n => n.SeriesId == stvSeries));
     }
 
-    private async Task<(string Mode, decimal First, decimal Second, decimal Third, decimal Ok)> PointsAsync(GameKnights.SharedKernel.GameNightId night)
+    private async Task<(string Mode, decimal? First, decimal? Second, decimal? Third, decimal? Ok)> PointsAsync(GameKnights.SharedKernel.GameNightId night)
     {
         using var scope = app.Services.CreateScope();
         // Read what was stored when the night opened; never take one here, or a missing snapshot would go unnoticed.
         var s = await scope.ServiceProvider.GetRequiredService<ISelectionRepository>().GetNightSettingsAsync(night, Ct);
         Assert.NotNull(s);
+        // Since #117 a new night's points are Seating's, so Selection's copy is empty; either way it must not change.
         return (s.Mode, s.PointsFirst, s.PointsSecond, s.PointsThird, s.PointsOk);
     }
 }

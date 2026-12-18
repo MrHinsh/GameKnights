@@ -14,6 +14,8 @@ workers, and the one deployable that runs them. Only hosts reference strategies.
 Club defaults (`ClubDefaultsScreen`) composes the club's defaults from their owners (#117): it checks every value,
 then writes Seating, Selection, GameNights and Membership's copy. The night operations' answers take their selection
 mode and table building strategy from Selection and Seating. A restore runs the same upgrade steps as a start-up.
+A restore keeps the backup's pending messages for delivery (#120): the upgrade steps run while they are pending, then
+each handler marked `IMessagesPeople` is recorded as having handled them, so nobody is told twice.
 
 ## Behaviour
 

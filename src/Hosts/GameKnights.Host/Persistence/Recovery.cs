@@ -67,8 +67,10 @@ public sealed class MaintenanceWrites(Maintenance maintenance) : SaveChangesInte
 
 /// <summary>
 /// The host's part in a restore (T264): maintenance, then readying the restored data. An older backup is migrated to
-/// this version, and messages its outboxes had not sent when it was taken are marked sent, since the site sent them
-/// after the backup and before the restore: members are not emailed twice.
+/// this version, and messages its outboxes had not sent when it was taken stay pending for the handlers that change the
+/// club's data, while each handler that messages people (<see cref="GameKnights.SharedKernel.Events.IMessagesPeople"/>)
+/// is marked as having handled them, since the site told people after the backup and before the restore: members are
+/// not emailed twice (#120 FR-008).
 /// </summary>
 public sealed class RecoveryHost(Maintenance maintenance, IServiceProvider services, TimeProvider clock) : IRecoveryHost
 {
@@ -114,24 +116,24 @@ public sealed class RecoveryHost(Maintenance maintenance, IServiceProvider servi
     public async Task<string> VerifyAsync(CancellationToken ct)
     {
         await Database.EnsureCreatedAsync(services, ct);
-        using var scope = services.CreateScope();
-        var held = 0;
-        var now = clock.GetUtcNow();
-        foreach (var type in Database.ModuleContexts)
+        using (var scope = services.CreateScope())
         {
-            var db = (OutboxDbContextBase)scope.ServiceProvider.GetRequiredService(type);
-            if ((await db.Database.GetPendingMigrationsAsync(ct)).Any())
+            foreach (var type in Database.ModuleContexts)
             {
-                throw new InvalidOperationException($"{db.Schema} is not up to date after the restore.");
+                var db = (OutboxDbContextBase)scope.ServiceProvider.GetRequiredService(type);
+                if ((await db.Database.GetPendingMigrationsAsync(ct)).Any())
+                {
+                    throw new InvalidOperationException($"{db.Schema} is not up to date after the restore.");
+                }
             }
-
-            held += await db.Outbox.Where(m => m.DispatchedAt == null)
-                .ExecuteUpdateAsync(s => s.SetProperty(m => m.DispatchedAt, (DateTimeOffset?)now), ct);
         }
 
         // A backup from an older version fills what it lacks as a start-up would (#117: the club's defaults are copied
         // from Membership into their owners), so the next save never writes built-in defaults over the restored ones.
-        // Messages those steps raise are the restore's own and are sent.
+        // The steps run while the backup's messages are still pending, so a step that reads them (#120 FR-006) works.
+        // Then every pending message stays pending, so the handlers that change the club's data still run, and only the
+        // handlers that message people are marked handled: the site told people after the backup (#120 FR-008).
+        var (heldBack, pending) = (0, 0);
         await maintenance.ReadyRestoredDataAsync(async () =>
         {
             int steps;
@@ -145,9 +147,68 @@ public sealed class RecoveryHost(Maintenance maintenance, IServiceProvider servi
                 using var step = services.CreateScope();
                 await step.ServiceProvider.GetServices<GameKnights.SharedKernel.Application.IUpgradeStep>().ElementAt(i).RunAsync(ct);
             }
+
+            (heldBack, pending) = await HoldBackFromPeopleAsync(ct);
         });
 
-        return $"All {Database.ModuleContexts.Count} parts of the club are up to date; {held} message(s) waiting in the backup were not sent again.";
+        return $"All {Database.ModuleContexts.Count} parts of the club are up to date; {heldBack} message(s) to people waiting in the backup were held back from people, "
+            + $"and {pending} waiting change(s) will still be delivered.";
+    }
+
+    /// <summary>
+    /// For every message pending in every module, records each handler of it that messages people as having handled
+    /// it, in that handler's own inbox, as the dispatcher would; the message stays pending for every other handler.
+    /// </summary>
+    private async Task<(int HeldBack, int Pending)> HoldBackFromPeopleAsync(CancellationToken ct)
+    {
+        using var scope = services.CreateScope();
+        var contexts = scope.ServiceProvider.GetRequiredService<GameKnights.Workers.Dispatch.OutboxContexts>().Types;
+        var now = clock.GetUtcNow();
+        var (heldBack, pending) = (0, 0);
+        var touched = new HashSet<OutboxDbContextBase>();
+        foreach (var type in Database.ModuleContexts)
+        {
+            var db = (OutboxDbContextBase)scope.ServiceProvider.GetRequiredService(type);
+            foreach (var message in await db.Outbox.Where(m => m.DispatchedAt == null).ToListAsync(ct))
+            {
+                pending++;
+                if (Type.GetType(message.Type) is not { } eventType)
+                {
+                    continue;
+                }
+
+                var eventTypes = new[] { eventType }.Concat(eventType.GetInterfaces()
+                    .Where(i => typeof(GameKnights.SharedKernel.Events.IDomainEvent).IsAssignableFrom(i) && i != typeof(GameKnights.SharedKernel.Events.IDomainEvent)));
+                foreach (var handler in eventTypes
+                    .SelectMany(e => scope.ServiceProvider.GetServices(typeof(GameKnights.SharedKernel.Events.IDomainEventHandler<>).MakeGenericType(e)))
+                    .OfType<GameKnights.SharedKernel.Events.IMessagesPeople>())
+                {
+                    var name = handler.GetType().FullName!;
+                    if (GameKnights.Workers.Dispatch.OutboxDispatcher.InboxContextFor(contexts, handler.GetType()) is not { } inboxType)
+                    {
+                        continue;
+                    }
+
+                    var inbox = (OutboxDbContextBase)scope.ServiceProvider.GetRequiredService(inboxType);
+                    if (inbox.Inbox.Local.Any(r => r.EventId == message.EventId && r.Handler == name)
+                        || await inbox.Inbox.AnyAsync(r => r.EventId == message.EventId && r.Handler == name, ct))
+                    {
+                        continue;
+                    }
+
+                    inbox.Inbox.Add(new InboxRecord { EventId = message.EventId, Handler = name, ProcessedAt = now });
+                    touched.Add(inbox);
+                    heldBack++;
+                }
+            }
+        }
+
+        foreach (var inbox in touched)
+        {
+            await inbox.SaveChangesAsync(ct);
+        }
+
+        return (heldBack, pending);
     }
 }
 

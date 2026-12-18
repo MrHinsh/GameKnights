@@ -129,6 +129,8 @@ public static class GameNightsModule
         services.AddScoped<IMergeRecords<GameNight>>(sp => new MergeRecords<GameNight>(sp.GetRequiredService<GameNightsDbContext>()));
         services.AddScoped<IDomainEventHandler<PeopleMerged>, RepointMergedRegistrations>();
         services.AddScoped<IDomainEventHandler<NameClaimUndone>, UndoMergedRegistrations>();
+        // #120: Selection raises HostNominated; GameNights signs the host up through its own use case and inbox.
+        services.AddScoped<IDomainEventHandler<GameKnights.Selection.Contracts.HostNominated>, SignUpNominatedHost>();
         return services;
     }
 }

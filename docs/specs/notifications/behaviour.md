@@ -56,4 +56,6 @@ deadline. The app sends nothing to WhatsApp itself.
 ## Sending
 
 Messages are queued when a domain event arrives and sent by the message worker through each person's channels.
-After a restore, messages that were waiting in the backup are marked as sent.
+After a restore, events that were waiting in the backup are not turned into messages again: every handler here that
+tells people is marked `IMessagesPeople`, and the restore records each as having handled them (#120). Other systems'
+handlers of those events still run.

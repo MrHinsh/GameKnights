@@ -100,6 +100,8 @@ version and the time it was made, named `<club>-YYYY-MM-DD-HHmmssZ.json`. Each d
 - The backup worker checks every 15 minutes, takes the backup that is due and removes those past the kept period.
 - **Restore** needs the club's name typed. It refuses someone who is not a system admin in the backup, pauses
   every save (writes answer 503 `restoring`), takes a backup first, restores, migrates and checks the data, and
-  marks messages waiting in the backup as sent so nothing is sent twice. A failure puts the site back as it was.
+  readies the data as a start-up would. Changes waiting in the backup are still delivered, but nobody is emailed or
+  pushed a message twice: each handler that messages people is marked as having handled them (#120). The report says
+  how many were held back from people and how many will still be delivered. A failure puts the site back as it was.
   The run's progress can be read by its id.
 - Each action is audited.

@@ -396,6 +396,8 @@ public sealed class Nominate(
 
         repo.AddNomination(nomination.Value!);
         repo.Outbox.Add(new GamesOffered(request.NightId, game.Value.Id, host) { OccurredAt = context.Now });
+        // GameNights signs the host up from this (FR-012; #120).
+        repo.Outbox.Add(new HostNominated(request.NightId, host) { OccurredAt = context.Now });
         // One audit row each: a proxy nomination is NominatedForMember, any other is Nominated (#54).
         repo.Outbox.Add(proxy
             ? new NominatedForMember(request.NightId, game.Value.Id, host, actor) { OccurredAt = context.Now }
