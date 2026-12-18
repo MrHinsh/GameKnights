@@ -43,19 +43,23 @@ else
         <p class="nl-toast">@said <button type="button" class="link" disabled="@Busy" @onclick="Undo">Undo</button></p>
     }
 
-    <BottomSheet Title="What's your name?" @bind-Open="NameSheet">
-        <p class="help">So the club knows who's coming. First name and surname initial is fine.</p>
-        <JoinName Id="comingname" Link="@Link" Busy="Busy" OnExisting="JoinKnown" OnNew="Join" />
+    @* The Join name sheet (board 17c): a browser with no name is asked for one only here, after "I'm coming" on a card,
+       with the shared Join name field (board 17d), then "I'm coming" and "Cancel". Nights has no "Join the club" card. *@
+    <BottomSheet Title="What's your name?" @bind-Open="NameSheet" Closable="false">
+        <p class="note">So the club knows who's coming. First name and surname initial is fine.</p>
+        <JoinName @ref="SheetField" Id="comingname" Link="@Link" Busy="Busy" OnExisting="JoinKnown" OnNew="Join" />
+        @if (Welcome is not null)
+        {
+            <p class="ok" role="status">@Welcome</p>
+        }
+        <div class="nl-sheet-actions">
+            <button type="button" class="primary" disabled="@Busy" @onclick="() => SheetField!.SubmitAsync()">I'm coming</button>
+            <button type="button" disabled="@Busy" @onclick="CancelSheet">Cancel</button>
+        </div>
     </BottomSheet>
 
     @if (Me is null && SignedIn is null)
     {
-        @* "Join the club" with one name field (board 17d, FR-314-1), only to a browser with no name (FR-055d). *@
-        <section aria-labelledby="join" class="nl-join">
-            <h2 id="join">Join the club</h2>
-            <p>No account needed. Start typing your name; if you've been before, pick it.</p>
-            <JoinName Link="@Link" Busy="Busy" OnExisting="JoinKnown" OnNew="Join" />
-        </section>
         <p class="note">Already have an account? <a href="@($"/join/{Uri.EscapeDataString(Link)}?signin=1")" data-enhance-nav="false">Sign in</a></p>
     }
 
@@ -184,7 +188,7 @@ else
                 {
                     <span class="nl-tag next">Next night</span>
                 }
-                <h3>@n.Date.ToString("ddd d MMM")@if (n.Name is { Length: > 0 } title) {<span class="kind"> · @title</span>}</h3>
+                <h3>@n.Date.ToString("ddd d MMM")</h3>
                 @if (n.Cancelled)
                 {
                     <p class="meta"><span class="pill dark">Cancelled</span></p>
@@ -221,9 +225,9 @@ else
         </article>
     };
 
-    /// <summary>"Voting closes Sun 20:00" while Voting is open with a close time (board 17c); "Tables published" once they are (a state the board does not draw).</summary>
+    /// <summary>"Voting closes Sun 20:00" while Voting is open with a close time: the only phase the card's line names (board 17c).</summary>
     private static string? VotingCloses(AttendeeNightView n) =>
-        n.TablesPublished ? "Tables published" : n.CurrentPhase is { Kind: "Voting", State: "Open", ClosesAt: { } c } ? $"Voting closes {c.ToLocalTime():ddd HH:mm}" : null;
+        n.CurrentPhase is { Kind: "Voting", State: "Open", ClosesAt: { } c } ? $"Voting closes {c.ToLocalTime():ddd HH:mm}" : null;
     private static string NightName(AttendeeNightView n) => n.Date.ToString("dddd d MMMM") + (n.Name is { Length: > 0 } t ? $" · {t}" : "");
 
     /// <summary>"I'm coming" on a card (board 17c): a known viewer signs up at once; a browser with no name gives it first, in a sheet.</summary>
@@ -250,7 +254,7 @@ else
         JustCame = n.GameNightId;
         await Reload();
         Status = n.VotingOpen || n.HostCallOpen
-            ? $"{MyName ?? "You"}, you're coming on {n.Date:ddd d MMM}."
+            ? $"{(MyName is { } mine ? FirstName(mine) : "You")}, you're coming on {n.Date:ddd d MMM}."
             : $"You're coming on {NightName(n)}. Voting has closed; you'll be seated with what's left.";
         return null;
     });
@@ -280,17 +284,28 @@ else
         }
 
         await RememberAsync(r.Value!.Id, r.Value.Name);
-        Status = $"Welcome, {r.Value.Name}. Pick a game night.";
-        return await AfterNameAsync();
+        return await AfterNameAsync("Welcome", r.Value.Name);
     });
 
     /// <summary>A club name picked and confirmed (board 17d).</summary>
     private async Task JoinKnown(NameSuggestion person) => await Run(async () =>
     {
         await RememberAsync(person.Id, person.Name);
-        Status = $"Welcome back, {person.Name}.";
-        return await AfterNameAsync();
+        return await AfterNameAsync("Welcome back", person.Name);
     });
+
+    private JoinName? SheetField;
+
+    /// <summary>Board 17d's line once a name is given: "Welcome back, Sam. Opening Mon 21 Dec…" ("Welcome, …" for a new name).</summary>
+    private string? Welcome;
+
+    private static string FirstName(string name) => name.Split(' ', StringSplitOptions.RemoveEmptyEntries) is [var first, ..] ? first : name;
+
+    private void CancelSheet()
+    {
+        NameSheet = false;
+        ComingTo = null;
+    }
 
     private async Task RememberAsync(Guid id, string name)
     {
@@ -301,23 +316,29 @@ else
     }
 
     /// <summary>With a name given from the "I'm coming" sheet, the sign-up it was asked for goes ahead.</summary>
-    private async Task<string?> AfterNameAsync()
+    private async Task<string?> AfterNameAsync(string greeting, string name)
     {
-        NameSheet = false;
-        if (ComingTo is { } night && Me is { } me)
+        // The night named is the one "I'm coming" was tapped on: a live, open night (a skipped or cancelled date has no button).
+        if (ComingTo is not { } night || Me is not { } me)
         {
-            ComingTo = null;
-            var r = await Api.RegisterExistingAsync(Link, night.GameNightId, me);
-            if (!r.Ok)
-            {
-                return r.Message;
-            }
-
-            JustCame = night.GameNightId;
-            await Reload();
-            Status = $"{MyName ?? "You"}, you're coming on {night.Date:ddd d MMM}.";
+            NameSheet = false;
+            return null;
         }
 
+        Welcome = $"{greeting}, {FirstName(name)}. Opening {night.Date:ddd d MMM}…";
+        StateHasChanged();
+        ComingTo = null;
+        var r = await Api.RegisterExistingAsync(Link, night.GameNightId, me);
+        Welcome = null;
+        NameSheet = false;
+        if (!r.Ok)
+        {
+            return r.Message;
+        }
+
+        JustCame = night.GameNightId;
+        await Reload();
+        Status = $"{FirstName(name)}, you're coming on {night.Date:ddd d MMM}.";
         return null;
     }
 

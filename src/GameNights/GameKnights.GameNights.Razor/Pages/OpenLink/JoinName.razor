@@ -3,7 +3,7 @@
 @* "Join the club" with one name field (board 17d; FR-314-1, FR-101-4): from 2 letters the club's names that start like
    what's typed come from the server (suggest_names), each with "last came {date}"; the last choice is always
    "I'm new: join as …". Picking a name asks once, "Join as Sam Pike?". A combobox for keyboard and screen readers.
-   Used on the nights list, the night page and the "I'm coming" sheet. *@
+   Used on the night page and in the "I'm coming" name sheet on Nights. *@
 <div class="join-name">
     <label for="@($"{Id}-input")">Your name</label>
     <input id="@($"{Id}-input")" type="text" role="combobox" autocomplete="off" maxlength="40" placeholder="e.g. Sam P"
@@ -149,6 +149,27 @@
         if (Taken is null)
         {
             await OnNew.InvokeAsync(typed);
+        }
+    }
+
+    /// <summary>
+    /// The "I'm coming" button under the field in the name sheet (board 17c): as Enter does, it takes the highlighted
+    /// name, or "I'm new: join as …"; with a name waiting for "That's me" it confirms that name; with nothing typed it
+    /// puts the cursor in the field.
+    /// </summary>
+    public async Task SubmitAsync()
+    {
+        if (Confirming is { } who)
+        {
+            await ConfirmAsync(who);
+        }
+        else if (Taken is null && Typed.Trim().Length > 0)
+        {
+            await Choose(Active ?? Suggestions.Count);
+        }
+        else
+        {
+            await Field.FocusAsync();
         }
     }
 

@@ -110,7 +110,7 @@ public class NightsListComingTests(RunningApp app)
         var page = await (await app.Browser.NewContextAsync(new() { ViewportSize = new() { Width = width, Height = height }, IsMobile = phone, HasTouch = phone })).NewPageAsync();
         await page.GotoAsync(app.BaseUrl + app.ClubLinkPath);
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
-        await JoinStep.NewAsync(page.Locator(".nl-join"), $"Listcomer{width}");
+        await JoinStep.NewAsync(await JoinStep.NightsSheetAsync(page), $"Listcomer{width}");
         await Assertions.Expect(page.GetByText($"You're Listcomer{width} on this device.")).ToBeVisibleAsync();
 
         var card = page.GetByRole(AriaRole.Article).Nth(1);
@@ -139,5 +139,49 @@ public class NightsListComingTests(RunningApp app)
         await Assertions.Expect(card).ToContainTextAsync("You're coming ✓");
         await page.GetByRole(AriaRole.Button, new() { Name = "Undo" }).ClickAsync();
         await Assertions.Expect(card).Not.ToContainTextAsync("You're coming ✓");
+    }
+
+    /// <summary>
+    /// Boards 17c and 17d as settled: Nights has no "Join the club" card; the name is asked only in the Join name sheet,
+    /// which has the Join name field, "I'm coming" and "Cancel" (no Close). Each open card's line is
+    /// "{venue}, {time} · {n} coming[ · Voting closes {day time}]", and after joining the 17c message names the person.
+    /// </summary>
+    [Theory]
+    [InlineData(390, 844)]
+    [InlineData(1280, 900)]
+    public async Task Nights_asks_for_a_name_only_in_the_sheet_and_its_I_am_coming_button_signs_up(int width, int height)
+    {
+        var phone = width < 768;
+        var page = await (await app.Browser.NewContextAsync(new() { ViewportSize = new() { Width = width, Height = height }, IsMobile = phone, HasTouch = phone })).NewPageAsync();
+        await page.GotoAsync(app.BaseUrl + app.ClubLinkPath);
+        await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
+
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Join the club" })).ToHaveCountAsync(0);
+        await Assertions.Expect(page.GetByRole(AriaRole.Combobox, new() { Name = "Your name" })).Not.ToBeVisibleAsync();
+        await Assertions.Expect(page.GetByText("Already have an account?").GetByRole(AriaRole.Link, new() { Name = "Sign in" })).ToBeVisibleAsync();
+        foreach (var line in await page.Locator(".nl-card:has(.nl-im-coming) .meta").AllInnerTextsAsync())
+        {
+            Assert.Matches(@"^.*, \d{2}:\d{2} · \d+ coming( · Voting closes [A-Z][a-z]{2} \d{2}:\d{2})?$", line.Trim());
+        }
+
+        var card = page.GetByRole(AriaRole.Article).Filter(new() { Has = page.Locator(".nl-im-coming") }).First;
+        var day = (await card.Locator("h3").InnerTextAsync()).Trim();
+        var sheet = await JoinStep.NightsSheetAsync(page);
+        await Assertions.Expect(sheet.GetByRole(AriaRole.Button, new() { Name = "Close" })).ToHaveCountAsync(0);
+        await Assertions.Expect(sheet.GetByRole(AriaRole.Button, new() { Name = "I'm coming", Exact = true })).ToBeVisibleAsync();
+
+        // Cancel closes the sheet and signs no one up.
+        await sheet.GetByRole(AriaRole.Button, new() { Name = "Cancel" }).ClickAsync();
+        await Assertions.Expect(sheet).Not.ToBeVisibleAsync();
+        await Assertions.Expect(page.GetByText("on this device")).ToHaveCountAsync(0);
+
+        // Typed, then the sheet's "I'm coming": joins as new and signs up to the night tapped.
+        sheet = await JoinStep.NightsSheetAsync(page);
+        await sheet.GetByRole(AriaRole.Combobox, new() { Name = "Your name" }).FillAsync($"Sheetbutton{width}");
+        await sheet.GetByRole(AriaRole.Button, new() { Name = "I'm coming", Exact = true }).ClickAsync();
+        await Assertions.Expect(page.Locator(".nl-toast")).ToContainTextAsync($"Sheetbutton{width}, you're coming on {day}.");
+        await Assertions.Expect(page.GetByText($"You're Sheetbutton{width} on this device.")).ToBeVisibleAsync();
+        await MyPagesTests.NoSideScrollAsync(page);
+        await page.GetByRole(AriaRole.Button, new() { Name = "Undo" }).ClickAsync();
     }
 }

@@ -63,7 +63,7 @@ public class JoinAndMergeJourneyTests(RunningApp app)
         var page = await (await app.Browser.NewContextAsync(MyPagesTests.Size(phone: true))).NewPageAsync();
         await page.GotoAsync(app.BaseUrl + app.ClubLinkPath);
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
-        var join = page.Locator(".nl-join");
+        var join = await JoinStep.NightsSheetAsync(page);
         var field = join.GetByRole(AriaRole.Combobox, new() { Name = "Your name" });
         await Assertions.Expect(field).ToHaveAttributeAsync("placeholder", "e.g. Sam P");
 
@@ -85,7 +85,7 @@ public class JoinAndMergeJourneyTests(RunningApp app)
         await Assertions.Expect(join.GetByText(new System.Text.RegularExpressions.Regex(@"^\d names? in the club match$"))).ToBeVisibleAsync();
 
         // The board's text shows once, and nothing undrawn.
-        await Assertions.Expect(page.GetByText("Start typing your name; if you've been before, pick it.")).ToHaveCountAsync(1);
+        await Assertions.Expect(page.GetByText("So the club knows who's coming. First name and surname initial is fine.")).ToHaveCountAsync(1);
         await Assertions.Expect(page.GetByText("Signing in only protects")).ToHaveCountAsync(0);
 
         // Escape closes the list.
@@ -129,14 +129,14 @@ public class JoinAndMergeJourneyTests(RunningApp app)
         var page = await (await app.Browser.NewContextAsync(new() { ViewportSize = new() { Width = width, Height = height } })).NewPageAsync();
         await page.GotoAsync(app.BaseUrl + app.ClubLinkPath);
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
-        var join = page.Locator(".nl-join");
+        var join = await JoinStep.NightsSheetAsync(page);
         var field = join.GetByRole(AriaRole.Combobox, new() { Name = "Your name" });
         var options = join.GetByRole(AriaRole.Option);
 
         async Task Shot(string state)
         {
-            var overflow = await page.EvaluateAsync<int>("() => [...document.querySelectorAll('body *')].filter(e => e.getBoundingClientRect().right > document.documentElement.clientWidth + 0.5).length");
-            Assert.Equal(0, overflow);
+            var overflow = await page.EvaluateAsync<string[]>("() => [...document.querySelectorAll('body *')].filter(e => e.getBoundingClientRect().right > document.documentElement.clientWidth + 0.5).map(e => e.tagName + '.' + e.className)");
+            Assert.True(overflow.Length == 0, $"{state}: past the right edge: {string.Join(", ", overflow)}");
             if (Environment.GetEnvironmentVariable("ORG_SHOTS") is { Length: > 0 } folder)
             {
                 await page.ScreenshotAsync(new() { Path = Path.Combine(folder, $"JoinName-{state}-{width}.png"), FullPage = true });

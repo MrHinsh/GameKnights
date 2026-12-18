@@ -18,6 +18,18 @@ internal static partial class JoinStep
         await NewAsync(sheet, name);
     }
 
+    /// <summary>
+    /// On Nights, as a browser with no name: "I'm coming" on an open night's card opens the Join name sheet (board 17c),
+    /// the only place Nights asks for a name.
+    /// </summary>
+    public static async Task<ILocator> NightsSheetAsync(IPage page)
+    {
+        await page.Locator(".nl-im-coming").First.ClickAsync();
+        var sheet = page.GetByRole(AriaRole.Dialog, new() { Name = "What's your name?" });
+        await Assertions.Expect(sheet).ToBeVisibleAsync();
+        return sheet;
+    }
+
     /// <summary>In any join field: type the name and choose "I'm new: join as …".</summary>
     public static async Task NewAsync(ILocator scope, string name)
     {

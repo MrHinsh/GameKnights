@@ -75,7 +75,7 @@ public class NavigationTests(RunningApp app)
         await page.GotoAsync(app.BaseUrl + app.ClubLinkPath);
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
         // One name field (board 17d): two letters suggest club names; pick one and confirm it.
-        await JoinStep.PickAsync(page.Locator(".nl-join"), phone ? "Gu" : "Ha", phone ? "Gus" : "Harper");
+        await JoinStep.PickAsync(await JoinStep.NightsSheetAsync(page), phone ? "Gu" : "Ha", phone ? "Gus" : "Harper");
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Join the club" })).ToHaveCountAsync(0);
 
         foreach (var reload in new[] { false, true })
@@ -100,7 +100,7 @@ public class NavigationTests(RunningApp app)
 
             await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
             await JoinStep.ShowPeopleAsync(page);
-            await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Who's coming and their picks" })).ToBeAttachedAsync();
+            await Assertions.Expect(page.Locator(".gn-switch button").Filter(new() { HasTextRegex = new System.Text.RegularExpressions.Regex(@"^Who's coming \(\d+\)$") })).ToBeAttachedAsync();
             await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Join the club" })).ToHaveCountAsync(0);
             await Assertions.Expect(page.Locator("#newname")).ToHaveCountAsync(0);
             await Assertions.Expect(page.Locator("#known")).ToHaveCountAsync(0);
@@ -180,10 +180,10 @@ public class NavigationTests(RunningApp app)
         await page.GotoAsync(app.BaseUrl + app.ClubLinkPath);
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
 
-        // Board 17 has no account tiles: sign-in is offered in the join box.
+        // Board 17 has no account tiles: sign-in is offered under the list.
         Assert.Contains("signin=1", await page.GetByText("Already have an account?").GetByRole(AriaRole.Link, new() { Name = "Sign in" }).GetAttributeAsync("href"));
 
-        await JoinStep.PickAsync(page.Locator(".nl-join"), "Fr", "Frankie");
+        await JoinStep.PickAsync(await JoinStep.NightsSheetAsync(page), "Fr", "Frankie");
         await Assertions.Expect(page.GetByText("on this device")).ToBeVisibleAsync();
         await Assertions.Expect(page.GetByText("Loading…")).ToHaveCountAsync(0);
         await page.ReloadAsync();

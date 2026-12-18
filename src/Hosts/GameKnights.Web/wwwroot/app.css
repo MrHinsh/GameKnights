@@ -158,7 +158,7 @@ dialog.save-bar-leave::backdrop { background: color-mix(in srgb, var(--bar) 45%,
   dialog.save-bar-leave { width: 100%; margin: auto 0 0; border-radius: var(--radius) var(--radius) 0 0; } }
 
 /* Sheet (#101): filters, row actions, person sheet, table menu. A modal dialog pinned to the bottom on a phone. */
-dialog.sheet { width: min(100%, 36rem); max-width: 100%; max-height: 85vh; margin: auto auto 0; padding: 0; border: 1px solid var(--line); border-radius: var(--radius) var(--radius) 0 0; background: var(--surface); color: var(--ink); overflow: auto; }
+dialog.sheet { box-sizing: border-box; width: min(100%, 36rem); max-width: 100%; max-height: 85vh; margin: auto auto 0; padding: 0; border: 1px solid var(--line); border-radius: var(--radius) var(--radius) 0 0; background: var(--surface); color: var(--ink); overflow: auto; }
 dialog.sheet::backdrop { background: color-mix(in srgb, var(--bar) 60%, transparent); }
 .sheet-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .5rem .75rem; border-bottom: 1px solid var(--line); }
 .sheet-head h2 { margin: 0; font-size: 1.1rem; }
@@ -1012,7 +1012,6 @@ h2 .count { color: var(--ink-muted); font-weight: 600; }
 .nl-card.next { box-shadow: 0 0 0 3px var(--accent); }
 .nl-card-body { flex: 1 1 26rem; min-width: 0; display: flex; flex-direction: column; gap: .5rem; }
 .nl-card h3 { margin: 0; font-size: clamp(1.5rem, 5vw, 2rem); font-weight: 900; line-height: 1.1; }
-.nl-card h3 .kind { font-family: var(--font-body); font-size: .95rem; font-weight: 600; color: var(--ink-muted); }
 .nl-card .where, .nl-card .opens { margin: 0; color: var(--ink-muted); }
 .nl-card .opens { font-weight: 600; color: var(--ink); }
 .nl-card .pills { gap: .5rem; }
@@ -1538,9 +1537,9 @@ a.button.wl-ghost { background: transparent; color: var(--ink); box-shadow: inse
 .join-confirm button.primary { width: 100%; min-height: 48px; }
 .join-confirm button.link { min-height: 44px; padding: 0; }
 .join-hint:empty { display: none; }
-/* Board 17d: "Join the club" is a card, with "Already have an account? Sign in" under it. */
-.nl-join { background: var(--surface); border-radius: 16px; padding: 1rem; box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column; gap: .5rem; }
-.nl-join h2, .nl-join p { margin: 0; }
+/* Board 17c: the Join name sheet's "I'm coming" and "Cancel", each the sheet's full width, one under the other. */
+.nl-sheet-actions { display: flex; flex-direction: column; gap: .5rem; margin-top: .75rem; }
+.nl-sheet-actions button { width: 100%; min-height: 48px; }
 /* A long phase ("Voting open · until an organiser closes it") wraps on a narrow card instead of widening the page. */
 .nl-card .pills .pill { white-space: normal; max-width: 100%; }
 .nl-card-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; min-width: 0; }

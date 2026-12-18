@@ -7,7 +7,10 @@
 <dialog @ref="dialog" class="sheet" aria-labelledby="@titleId">
     <div class="sheet-head">
         <h2 id="@titleId">@Title</h2>
-        <button type="button" class="sheet-close" @onclick="CloseAsync">Close</button>
+        @if (Closable)
+        {
+            <button type="button" class="sheet-close" @onclick="CloseAsync">Close</button>
+        }
     </div>
     <div class="sheet-body">@ChildContent</div>
 </dialog>
@@ -23,6 +26,8 @@
     [Parameter] public bool Open { get; set; }
     [Parameter] public EventCallback<bool> OpenChanged { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
+    /// <summary>False where the board draws its own way out in the sheet (a Cancel button), so the head has no Close.</summary>
+    [Parameter] public bool Closable { get; set; } = true;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {

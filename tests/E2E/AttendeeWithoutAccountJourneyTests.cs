@@ -94,7 +94,7 @@ public class AttendeeWithoutAccountJourneyTests(RunningApp app)
         await page.GotoAsync(app.BaseUrl + app.ClubLinkPath);
         await WaitUntilLive(page);
         await Assertions.Expect(page.GetByText("Already have an account?").GetByRole(AriaRole.Link, new() { Name = "Sign in" })).ToBeVisibleAsync();
-        await JoinStep.NewAsync(page.Locator(".nl-join"), "Sasha Newcomer");
+        await JoinStep.NewAsync(await JoinStep.NightsSheetAsync(page), "Sasha Newcomer");
 
         await Assertions.Expect(page.GetByText("You're Sasha Newcomer on this device.")).ToBeVisibleAsync();
         await Assertions.Expect(page.GetByRole(AriaRole.Link, new() { NameRegex = new System.Text.RegularExpressions.Regex("^Open ") }).First).ToBeVisibleAsync();
