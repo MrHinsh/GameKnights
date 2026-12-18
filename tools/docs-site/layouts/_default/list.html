@@ -1,0 +1,15 @@
+{{ define "main" }}
+<h1>{{ if .IsHome }}{{ site.Title }}{{ else }}{{ .Title }}{{ end }}</h1>
+{{ .Content }}
+{{ if .IsHome }}
+  <h2>Sections</h2>
+  <ul>{{ range site.Sections }}<li><a href="{{ .RelPermalink }}">{{ .Title }}</a></li>{{ end }}</ul>
+  {{ with .RegularPages }}<h2>Pages</h2><ul>{{ range . }}<li><a href="{{ .RelPermalink }}">{{ .Title | default .File.BaseFileName }}</a></li>{{ end }}</ul>{{ end }}
+{{ else }}
+  <ul>
+  {{ range sort .RegularPagesRecursive "File.Path" }}
+    <li><a href="{{ .RelPermalink }}">{{ .File.Path }}{{ with .Title }} · {{ . }}{{ end }}</a></li>
+  {{ end }}
+  </ul>
+{{ end }}
+{{ end }}

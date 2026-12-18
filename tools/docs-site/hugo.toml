@@ -1,0 +1,34 @@
+# The docs site: https://mrhinsh.github.io/GameKnights/ shows docs/ (and specs/ under feature-specs/).
+# Markdown becomes pages; every other file (the design canvas boards, images) is served as it is.
+baseURL = "https://mrhinsh.github.io/GameKnights/"
+title = "GameKnights docs"
+uglyURLs = true
+disablePathToLower = true
+disableKinds = ["taxonomy", "term", "RSS", "sitemap"]
+
+[markup.goldmark.renderer]
+  unsafe = true
+
+[module]
+  [[module.mounts]]
+    source = "../../docs"
+    target = "content"
+    files = ["**/*.md", "*.md"]
+  [[module.mounts]]
+    source = "../../specs"
+    target = "content/feature-specs"
+    files = ["**/*.md", "*.md"]
+  [[module.mounts]]
+    source = "../../docs"
+    target = "static"
+    files = ["! **/*.md", "! *.md"]
+  [[module.mounts]]
+    source = "../../specs"
+    target = "static/feature-specs"
+    files = ["! **/*.md", "! *.md"]
+  [[module.mounts]]
+    source = "../../src/Hosts/GameKnights.Web/wwwroot"
+    target = "static/wwwroot"
+  [[module.mounts]]
+    source = "layouts"
+    target = "layouts"

@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ with .Title }}{{ . }} · {{ end }}{{ site.Title }}</title>
+<link rel="stylesheet" href="{{ "wwwroot/app.css" | relURL }}">
+<style>
+  .docs { max-width: 860px; margin: 0 auto; padding: 16px; }
+  .docs-top { display: flex; gap: 16px; align-items: baseline; flex-wrap: wrap; padding: 12px 0; border-bottom: 1px solid currentColor; margin-bottom: 24px; }
+  .docs pre { overflow-x: auto; }
+  .docs table { border-collapse: collapse; }
+  .docs th, .docs td { border: 1px solid currentColor; padding: 4px 8px; vertical-align: top; }
+</style>
+</head>
+<body>
+<div class="docs">
+  <nav class="docs-top">
+    <a href="{{ "" | relURL }}"><strong>{{ site.Title }}</strong></a>
+    {{ range site.Sections }}<a href="{{ .RelPermalink }}">{{ .Title }}</a>{{ end }}
+  </nav>
+  <main>{{ block "main" . }}{{ end }}</main>
+  <footer style="margin-top:48px;font-size:14px"><a href="https://github.com/MrHinsh/GameKnights">GitHub</a>{{ with .File }} · <a href="https://github.com/MrHinsh/GameKnights/blob/main/{{ .Path }}">source</a>{{ end }}</footer>
+</div>
+</body>
+</html>
