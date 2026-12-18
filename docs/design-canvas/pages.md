@@ -16,7 +16,7 @@ approval of the change to this file.
 | Collection | `/collection` | Home | Club members | `library/core/Collection.dc.html` |
 | Stats | `/stats` | Home | Club members | `stats/core/Stats.dc.html` |
 | My account | `/me` | Home | Signed-in members | `hosts/core/MyAccount.dc.html` |
-| Notifications | `/me/notifications` | My account | Signed-in members | `notifications/core/Notifications.html`, `NotificationsNameOnly.html` |
+| Notifications | `/me/notifications` | My account | Signed-in members | `notifications/core/Notifications.html` |
 | AI assistant | `/me/ai-assistant` | My account | Signed-in members | `hosts/core/AiAssistant.dc.html` |
 | Organise | `/organiser` | Home | Organisers | `game-nights/core/Organise.html` |
 | Night control | `/organiser/nights` | Organise | Organisers | `game-nights/core/NightControl.dc.html` |
@@ -36,7 +36,7 @@ approval of the change to this file.
 | Import | `/admin/import` | Admin | System admins | `membership/core/AdminImport.dc.html` |
 | Export | `/admin/export` | Admin | System admins | `membership/core/AdminExport.dc.html` |
 | Backups | `/admin/backups` | Admin | System admins | `membership/core/AdminBackups.dc.html` |
-| System admins | `/admin/people` | Admin | System admins | `membership/core/AdminSystemAdmins.html`, `AdminSystemAdminsLastAdmin.html` |
+| System admins | `/admin/people` | Admin | System admins | `membership/core/AdminSystemAdmins.html` |
 
 Notice, Not found and Error (`/notice/{code}`, `/not-found`, `/error`) are system responses, not pages.
 
