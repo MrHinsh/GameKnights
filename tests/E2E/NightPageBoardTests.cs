@@ -378,19 +378,20 @@ public class NightPageBoardTests(RunningApp app)
         await Live(page);
 
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Nights", Exact = true })).ToBeVisibleAsync();
-        // Board 17c: the h1 only, with no section headings.
-        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Open now" })).ToHaveCountAsync(0);
+        // NightsList.dc.html: "Open now" and "Scheduled" headings on desktop only.
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Open now" })).ToHaveCountAsync(width < 768 ? 0 : 1);
         var first = page.GetByRole(AriaRole.Article, new() { Name = When(nights[0]) });
-        // Board 17c: a tag, the date, "[Venue], 19:00 · n coming", then "I'm coming" and "Open night"; the one Help note under the heading, and no phase pills.
+        // NightsList.dc.html: a tag, the date, "18:30–22:30 · [Venue]", the phase and count pills, then "I'm coming" and "Open this night"; the one Help note under the heading.
         await Assertions.Expect(first).ToContainTextAsync(new Regex("Open now|Next night"));
-        await Assertions.Expect(first).ToContainTextAsync(new Regex(", \\d\\d:\\d\\d · \\d+ coming"));
+        await Assertions.Expect(first).ToContainTextAsync(new Regex("\\d\\d:\\d\\d–\\d\\d:\\d\\d · .*\\d+ coming"));
         await Assertions.Expect(first.GetByRole(AriaRole.Button, new() { Name = $"I'm coming: {When(nights[0])}" })).ToBeVisibleAsync();
         await Assertions.Expect(page.GetByRole(AriaRole.Note).Filter(new() { HasText = "Help:" })).ToHaveTextAsync("Help: Every coming night of the club. Tap I'm coming to sign up, or open a night to pick your games and see who's coming. You don't need an account.");
         var second = page.GetByRole(AriaRole.Article, new() { Name = When(nights[1]) });
         await Assertions.Expect(second).Not.ToContainTextAsync("Host call open");
+        await Assertions.Expect(first.Locator(".nl-phase")).ToHaveTextAsync(new Regex("^(Voting|Nominations) open · "));
         await Shot(page, $"nights-{width}.png");
 
-        await second.GetByRole(AriaRole.Link, new() { Name = $"Open night: {When(nights[1])}" }).ClickAsync();
+        await second.GetByRole(AriaRole.Link, new() { Name = $"Open this night: {When(nights[1])}" }).ClickAsync();
         await page.WaitForURLAsync(new Regex($"/nights/{nights[1].Id.Value}$"));
     }
 

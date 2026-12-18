@@ -104,7 +104,7 @@ public class NightsListComingTests(RunningApp app)
 
     [Theory]
     [MemberData(nameof(Sizes))]
-    public async Task One_tap_on_a_card_signs_up_and_undo_takes_it_back(int width, int height)
+    public async Task One_tap_on_a_card_signs_up_and_the_message_closes(int width, int height)
     {
         var phone = width < 768;
         var page = await (await app.Browser.NewContextAsync(new() { ViewportSize = new() { Width = width, Height = height }, IsMobile = phone, HasTouch = phone })).NewPageAsync();
@@ -119,11 +119,16 @@ public class NightsListComingTests(RunningApp app)
         await coming.ClickAsync();
         await Assertions.Expect(card).ToContainTextAsync("You're coming ✓");
         await Assertions.Expect(card.GetByRole(AriaRole.Link, new() { NameRegex = new System.Text.RegularExpressions.Regex("^Pick your games: ") })).ToBeVisibleAsync();
+        await Assertions.Expect(card.GetByRole(AriaRole.Link, new() { NameRegex = new System.Text.RegularExpressions.Regex("^Pick your games: ") })).ToHaveAttributeAsync("href", new System.Text.RegularExpressions.Regex("/picks/"));
+        await Assertions.Expect(card.GetByRole(AriaRole.Link, new() { NameRegex = new System.Text.RegularExpressions.Regex("^Change: ") })).ToBeVisibleAsync();
+        await Assertions.Expect(card.GetByRole(AriaRole.Link, new() { NameRegex = new System.Text.RegularExpressions.Regex("^Open this night: ") })).ToBeVisibleAsync();
         await MyPagesTests.NoSideScrollAsync(page);
 
-        await page.GetByRole(AriaRole.Button, new() { Name = "Undo" }).ClickAsync();
-        await Assertions.Expect(coming).ToBeVisibleAsync();
-        await Assertions.Expect(card).Not.ToContainTextAsync("You're coming ✓");
+        // NightsList.dc.html: the message has Close, and no Undo.
+        await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Undo" })).ToHaveCountAsync(0);
+        await page.Locator(".nl-toast").GetByRole(AriaRole.Button, new() { Name = "Close" }).ClickAsync();
+        await Assertions.Expect(page.Locator(".nl-toast")).ToHaveCountAsync(0);
+        await Assertions.Expect(card).ToContainTextAsync("You're coming ✓");
     }
 
     [Fact]
@@ -135,21 +140,19 @@ public class NightsListComingTests(RunningApp app)
         var card = page.GetByRole(AriaRole.Article).Nth(1);
         await card.GetByRole(AriaRole.Button, new() { NameRegex = new System.Text.RegularExpressions.Regex("^I'm coming: ") }).ClickAsync();
 
-        await JoinStep.NewAsync(page.GetByRole(AriaRole.Dialog, new() { Name = "What's your name?" }), "Sheetcomer");
+        await JoinStep.NewAsync(page.GetByRole(AriaRole.Dialog, new() { Name = "Join name" }), "Sheetcomer");
         await Assertions.Expect(card).ToContainTextAsync("You're coming ✓");
-        await page.GetByRole(AriaRole.Button, new() { Name = "Undo" }).ClickAsync();
-        await Assertions.Expect(card).Not.ToContainTextAsync("You're coming ✓");
     }
 
     /// <summary>
-    /// Boards 17c and 17d as settled: Nights has no "Join the club" card; the name is asked only in the Join name sheet,
-    /// which has the Join name field, "I'm coming" and "Cancel" (no Close). Each open card's line is
-    /// "{venue}, {time} · {n} coming[ · Voting closes {day time}]", and after joining the 17c message names the person.
+    /// NightsList.dc.html and JoinName.dc.html: Nights has no "Join the club" card; the name is asked only in the Join
+    /// name sheet, with Close, its help line and the Join name field. Each open card's line is "{start}–{end} · {venue}",
+    /// and after joining the message names the person.
     /// </summary>
     [Theory]
     [InlineData(390, 844)]
     [InlineData(1280, 900)]
-    public async Task Nights_asks_for_a_name_only_in_the_sheet_and_its_I_am_coming_button_signs_up(int width, int height)
+    public async Task Nights_asks_for_a_name_only_in_the_Join_name_sheet_and_signs_up(int width, int height)
     {
         var phone = width < 768;
         var page = await (await app.Browser.NewContextAsync(new() { ViewportSize = new() { Width = width, Height = height }, IsMobile = phone, HasTouch = phone })).NewPageAsync();
@@ -161,27 +164,24 @@ public class NightsListComingTests(RunningApp app)
         await Assertions.Expect(page.GetByText("Already have an account?").GetByRole(AriaRole.Link, new() { Name = "Sign in" })).ToBeVisibleAsync();
         foreach (var line in await page.Locator(".nl-card:has(.nl-im-coming) .meta").AllInnerTextsAsync())
         {
-            Assert.Matches(@"^.*, \d{2}:\d{2} · \d+ coming( · Voting closes [A-Z][a-z]{2} \d{2}:\d{2})?$", line.Trim());
+            Assert.Matches(@"^\d{2}:\d{2}–\d{2}:\d{2} · .+$", line.Trim());
         }
 
-        var card = page.GetByRole(AriaRole.Article).Filter(new() { Has = page.Locator(".nl-im-coming") }).First;
-        var day = (await card.Locator("h3").InnerTextAsync()).Trim();
         var sheet = await JoinStep.NightsSheetAsync(page);
-        await Assertions.Expect(sheet.GetByRole(AriaRole.Button, new() { Name = "Close" })).ToHaveCountAsync(0);
-        await Assertions.Expect(sheet.GetByRole(AriaRole.Button, new() { Name = "I'm coming", Exact = true })).ToBeVisibleAsync();
+        await Assertions.Expect(sheet.GetByText("No account needed. Start typing your name; if you've been before, pick it.")).ToBeVisibleAsync();
+        await Assertions.Expect(sheet.GetByText("Your name", new() { Exact = true })).ToBeVisibleAsync();
+        await Assertions.Expect(sheet.GetByRole(AriaRole.Button, new() { Name = "I'm coming", Exact = true })).ToHaveCountAsync(0);
 
-        // Cancel closes the sheet and signs no one up.
-        await sheet.GetByRole(AriaRole.Button, new() { Name = "Cancel" }).ClickAsync();
+        // Close closes the sheet and signs no one up.
+        await sheet.GetByRole(AriaRole.Button, new() { Name = "Close" }).ClickAsync();
         await Assertions.Expect(sheet).Not.ToBeVisibleAsync();
         await Assertions.Expect(page.GetByText("on this device")).ToHaveCountAsync(0);
 
-        // Typed, then the sheet's "I'm coming": joins as new and signs up to the night tapped.
+        // "I'm new: join as …" joins as new and signs up to the night tapped.
         sheet = await JoinStep.NightsSheetAsync(page);
-        await sheet.GetByRole(AriaRole.Combobox, new() { Name = "Your name" }).FillAsync($"Sheetbutton{width}");
-        await sheet.GetByRole(AriaRole.Button, new() { Name = "I'm coming", Exact = true }).ClickAsync();
-        await Assertions.Expect(page.Locator(".nl-toast")).ToContainTextAsync($"Sheetbutton{width}, you're coming on {day}.");
+        await JoinStep.NewAsync(sheet, $"Sheetbutton{width}");
+        await Assertions.Expect(page.Locator(".nl-toast")).ToContainTextAsync(new System.Text.RegularExpressions.Regex($"^Sheetbutton{width}, you're coming on [A-Z][a-z]{{2}} \\d{{1,2}} [A-Z][a-z]{{2}}\\.\\s*Close$"));
         await Assertions.Expect(page.GetByText($"You're Sheetbutton{width} on this device.")).ToBeVisibleAsync();
         await MyPagesTests.NoSideScrollAsync(page);
-        await page.GetByRole(AriaRole.Button, new() { Name = "Undo" }).ClickAsync();
     }
 }

@@ -1040,8 +1040,6 @@ h2 .count { color: var(--ink-muted); font-weight: 600; }
 @media (max-width: 40rem) {
   .gn-hero { padding: 1.2rem; border-radius: 16px; }
   .gn-count .count { font-size: 2.4rem; }
-  .nl-card { padding: 1.1rem; }
-  .nl-card a.button { width: 100%; justify-content: center; }
 }
 .mb-name .badge { margin-left: .35rem; }
 
@@ -1576,12 +1574,40 @@ a.button.wl-ghost { background: transparent; color: var(--ink); box-shadow: inse
 /* The "I'm coming" name sheet (board 17c): no line under its title, and Cancel is a filled neutral button. */
 dialog.sheet:has(.nl-sheet-actions) .sheet-head { border-bottom: 0; }
 .nl-sheet-actions .nl-cancel { background: var(--surface-2); color: var(--ink); border-color: var(--surface-2); font-weight: 700; }
-@media (max-width: 40rem) {
-  .nl-card-actions { flex-basis: 100%; }
-  .nl-card-actions .button, .nl-card-actions button { flex: 1 1 auto; justify-content: center; }
-  /* Board 17c: once coming, "You're coming ✓" and "Pick your games →" sit side by side, half the width each. */
-  /* Labels stay on one line; where both don't fit side by side they wrap to full width each. */
-  .nl-card-actions .nl-coming, .nl-card-actions:has(.nl-coming) a.button { flex: 1 1 0; width: auto; min-width: max-content; padding: 0 .75rem; text-align: center; }
+/* Nights (NightsList.dc.html): the card's tag, pills, buttons, the "Not open yet" line, the help card and the message. */
+.nl-cards h2.nl-group { margin: 1rem 0 .5rem; font-size: 1.15rem; }
+.nl-cards h2.nl-group:first-child { margin-top: 0; }
+.nl-cards ul + h2.nl-group { margin-top: 1.25rem; }
+.nl-eyebrow { margin: 0; font-family: var(--font-head); font-weight: var(--head-weight); font-size: .75rem; letter-spacing: .12em; text-transform: uppercase; color: var(--link); }
+.nl-card { flex-direction: column; align-items: stretch; gap: .65rem; padding: 14px; border-radius: 12px; }
+.nl-card .nl-card-body { flex: none; gap: .4rem; }
+.nl-card h3 { font-size: 30px; }
+.nl-card .nl-narrow { display: none; }
+.nl-card .meta { margin: 0; font-size: 1rem; }
+.nl-pills { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.nl-pills .pill { font-size: 12px; font-weight: 600; padding: 3px 10px; border: 0; white-space: normal; max-width: 100%; }
+.pill.nl-phase { background: var(--ok); color: var(--surface); }
+.pill.nl-count { background: var(--surface-2); color: var(--ink); }
+.pill.nl-full { background: var(--no); color: var(--paper); }
+.nl-opens { margin: 0; font-weight: 700; color: var(--ink); }
+.nl-card-actions { flex-basis: auto; }
+.nl-card-actions .nl-coming { display: inline-flex; align-items: center; min-height: 0; padding: 8px 14px; border-radius: 999px; background: var(--ok); color: var(--surface); font-size: 14px; font-weight: 700; white-space: nowrap; }
+.nl-card-actions .button, .nl-card-actions button { flex: 0 0 auto; justify-content: center; min-height: 44px; padding: 0 14px; border-radius: 10px; font-weight: 600; }
+.nl-card-actions a.button.nl-open { background: var(--surface-2); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
+.help.nl-help { background: var(--surface); color: var(--ink); border-radius: 12px; box-shadow: 0 0 0 1px var(--line); border-left: 4px solid var(--accent-2); padding: 14px; font-size: .875rem; }
+.help.nl-help strong { display: block; color: var(--ink); font-size: 1rem; margin-bottom: .4rem; }
+.nl-toast { justify-content: center; width: fit-content; font-weight: 600; padding: 10px 16px; border-radius: 10px; gap: 12px; }
+.nl-toast > span { flex: 0 1 auto; }
+.nl-toast button.link { min-height: 44px; min-width: 0; padding: 0; background: none; border: 0; color: var(--bar-ink); text-decoration: underline; font-weight: 600; }
+@media (max-width: 767px) {
+  .nl-cards h2.nl-group { display: none; }
+  .nl-card h3 { font-size: 22px; }
+  .nl-card .nl-wide { display: none; }
+  .nl-card .nl-narrow { display: inline; }
+}
+/* Where two buttons can't sit side by side, each takes the full width. */
+@media (max-width: 374px) {
+  .nl-card-actions .button, .nl-card-actions button { flex: 1 1 100%; box-sizing: border-box; }
 }
 /* Button labels on Nights and its name sheet never wrap (Martin, 2026-12-18). */
 .nl-card-actions button, .nl-card-actions .button, dialog.sheet:has(.nl-sheet-actions) button, .nl-toast button { white-space: nowrap; }

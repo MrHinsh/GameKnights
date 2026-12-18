@@ -53,12 +53,12 @@ public class NavigationTests(RunningApp app)
         await nights.ClickAsync();
         await page.WaitForURLAsync(new System.Text.RegularExpressions.Regex("/n/"));
         await Assertions.Expect(page.Locator("#main")).ToBeAttachedAsync();
-        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Join the club" })).ToHaveCountAsync(0);
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Join name" })).ToHaveCountAsync(0);
 
         var first = page.Locator("a[href*='/nights/']").First;
         await first.ClickAsync();
         await page.WaitForURLAsync(new System.Text.RegularExpressions.Regex("/nights/"));
-        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Join the club" })).ToHaveCountAsync(0);
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Join name" })).ToHaveCountAsync(0);
         await Assertions.Expect(page.GetByText("on this device")).ToHaveCountAsync(0);
     }
 
@@ -76,7 +76,7 @@ public class NavigationTests(RunningApp app)
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
         // One name field (board 17d): two letters suggest club names; pick one and confirm it.
         await JoinStep.PickAsync(await JoinStep.NightsSheetAsync(page), phone ? "Gu" : "Ha", phone ? "Gus" : "Harper");
-        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Join the club" })).ToHaveCountAsync(0);
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Join name" })).ToHaveCountAsync(0);
 
         foreach (var reload in new[] { false, true })
         {
@@ -101,7 +101,7 @@ public class NavigationTests(RunningApp app)
             await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
             await JoinStep.ShowPeopleAsync(page);
             await Assertions.Expect(page.Locator(".gn-switch button").Filter(new() { HasTextRegex = new System.Text.RegularExpressions.Regex(@"^Who's coming \(\d+\)$") })).ToBeAttachedAsync();
-            await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Join the club" })).ToHaveCountAsync(0);
+            await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Join name" })).ToHaveCountAsync(0);
             await Assertions.Expect(page.Locator("#newname")).ToHaveCountAsync(0);
             await Assertions.Expect(page.Locator("#known")).ToHaveCountAsync(0);
             await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "That's me" })).ToHaveCountAsync(0);
@@ -155,7 +155,7 @@ public class NavigationTests(RunningApp app)
         var nights = phone ? Tabs(page).GetByRole(AriaRole.Link, new() { Name = "Nights" }) : Header(page).GetByRole(AriaRole.Link, new() { Name = "Nights" });
         await nights.ClickAsync();
         await page.WaitForURLAsync(new System.Text.RegularExpressions.Regex("/n/[^/]+$"));
-        await Assertions.Expect(page.GetByRole(AriaRole.List, new() { Name = "Nights" }).GetByRole(AriaRole.Article).Filter(new() { HasText = "Open now" })).ToHaveCountAsync(2);
+        await Assertions.Expect(page.GetByRole(AriaRole.List, new() { Name = "Open now" }).GetByRole(AriaRole.Article)).ToHaveCountAsync(2);
 
         var options = phone
             ? new BrowserNewContextOptions { ViewportSize = new() { Width = 375, Height = 812 }, HasTouch = true, IsMobile = true }
