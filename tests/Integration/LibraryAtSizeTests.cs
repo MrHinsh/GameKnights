@@ -19,6 +19,7 @@ namespace GameKnights.Tests.Integration;
 /// (GamesAdapters.cs, FindAsync), the same as at any size. Counts, not time (D-2).
 /// </summary>
 [Trait("Category", "Integration")]
+[Collection(BggThrottleCollection.Name)]
 public sealed class LibraryAtSizeTests : IDisposable
 {
     private readonly string _file = Path.Combine(Path.GetTempPath(), $"games-size-{Guid.NewGuid():N}.db");
@@ -31,9 +32,15 @@ public sealed class LibraryAtSizeTests : IDisposable
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    // BggGameReference spaces calls from its last one, held statically; each test's clock starts after any earlier one's.
+    // BggGameReference spaces calls from its last one, held statically for the process. These tests run alone (their
+    // collection is not parallel), each clock starts after any earlier one's, and Dispose puts the last call back, so
+    // the other BGG tests on the system clock never wait for a fake future.
     private static readonly DateTimeOffset ClockBase = DateTimeOffset.UtcNow.AddYears(1);
     private static int _clocks;
+
+    private static readonly System.Reflection.FieldInfo LastBggCall = typeof(BggGameReference).GetField("_lastCall",
+        System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)
+        ?? throw new InvalidOperationException("BggGameReference no longer holds _lastCall; update this test.");
 
     private static FakeTimeProvider NewClock() => new(ClockBase + TimeSpan.FromDays(60 * Interlocked.Increment(ref _clocks)));
 
@@ -61,7 +68,6 @@ public sealed class LibraryAtSizeTests : IDisposable
     }
 
     [Fact]
-
     [Trait("Category", "Integration")]
     public async Task A_page_of_50_from_3000_games_holds_50_games_and_takes_the_six_commands_its_design_calls_for()
     {
@@ -120,7 +126,6 @@ public sealed class LibraryAtSizeTests : IDisposable
         new(new MemberCollectionRepository(db), new GameRepository(db), import, reference, new AlwaysLease(), clock);
 
     [Fact]
-
     [Trait("Category", "Integration")]
     public async Task A_first_sync_of_2730_games_stores_them_all_and_fetches_at_most_40_details_a_run_only_inside_the_sync()
     {
@@ -167,7 +172,6 @@ public sealed class LibraryAtSizeTests : IDisposable
     }
 
     [Fact]
-
     [Trait("Category", "Integration")]
     public async Task Five_failed_syncs_park_the_collection_for_a_day_and_keep_its_last_good_read()
     {
@@ -240,7 +244,6 @@ public sealed class LibraryAtSizeTests : IDisposable
             NullLogger<BggGameReference>.Instance);
 
     [Fact]
-
     [Trait("Category", "Integration")]
     public async Task BGG_queued_then_rate_limited_then_answering_is_read_and_always_queued_fails_after_its_retries()
     {
@@ -269,7 +272,14 @@ public sealed class LibraryAtSizeTests : IDisposable
 
     public void Dispose()
     {
+        LastBggCall.SetValue(null, DateTimeOffset.MinValue);
         Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
         try { File.Delete(_file); } catch (IOException) { }
     }
+}
+
+[CollectionDefinition(Name, DisableParallelization = true)]
+public sealed class BggThrottleCollection
+{
+    public const string Name = "BGG throttle on a fake clock";
 }
