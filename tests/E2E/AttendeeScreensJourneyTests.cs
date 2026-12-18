@@ -46,9 +46,11 @@ public class AttendeeScreensJourneyTests(RunningApp app)
         await JoinStep.DoneAsync(mechanisms);
         await Assertions.Expect(games).ToHaveCountAsync(total);
 
-        // BGG's mechanisms and description on the game's name (FR-013), and its types (T248).
+        // BGG's mechanism and type on the game's name, dotted, on hover, focus or tap (FR-013, MyPicks.html), and its types (T248).
         var wingspan = games.Filter(new() { HasText = "Wingspan" });
-        await Assertions.Expect(wingspan.Locator("strong")).ToHaveAttributeAsync("title", new System.Text.RegularExpressions.Regex("Engine Building"));
+        await Assertions.Expect(wingspan.Locator(".mp-name")).ToHaveAttributeAsync("title", new System.Text.RegularExpressions.Regex("^BGG: .*Engine Building.*Strategy.* game\\."));
+        await wingspan.Locator(".mp-name").ClickAsync();
+        await Assertions.Expect(wingspan.Locator(".mp-about")).ToContainTextAsync("Engine Building");
         await Assertions.Expect(wingspan.Locator(".np-meta")).ToContainTextAsync("Strategy");
     }
 

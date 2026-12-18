@@ -39,11 +39,11 @@ public sealed class GameChoiceTools
         [Description("Optional complexity bands, any of: Light, Medium, Heavy, Very heavy.")] string[]? complexity = null,
         [Description("Optional host names, each a host's \"Your name\"; a game hosted by any of them matches.")] string[]? hosts = null,
         [Description("Optional BGG mechanisms (for example \"Tile Placement\"); a game with any of them matches.")] string[]? mechanisms = null,
-        [Description("Sort: wanted (most wanted first, the default), host or name.")] string? sort = null,
+        [Description("Sort: wanted (most wanted first, the default), name, complexity (lightest first), time (shortest first) or host.")] string? sort = null,
         [Description("Optional game types, any of: Strategy, Thematic, Wargames, Family, Party, Abstract, Customizable, ChildrensGames, Unclassified; a game of any of them matches.")] string[]? gameTypes = null,
         [Description("Optional: only games for at least this many players (the Players filter's 2+, 3+, 4+, 5+).")] int? players = null,
         [Description("Optional playing time: short (up to 30 minutes), medium (up to 60) or long (up to 120).")] string? playTime = null,
-        [Description("Optional: true for games a host teaches at the table (\"Needs a teach\"), false for the rest (\"Everyone knows it\").")] bool? teaching = null,
+        [Description("Optional: true for games a host teaches at the table (\"Host teaches\"), false for the rest (\"No teach offered\").")] bool? teaching = null,
         [Description("Optional: true leaves out the games you have already picked (your own picks only).")] bool? hidePicked = null,
         CancellationToken ct = default)
     {

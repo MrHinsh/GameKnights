@@ -42,6 +42,20 @@ public class OfferedGameFinderTests
         Assert.Equal(["Wingspan", "Azul", "Brass"], Names(new()));
         Assert.Equal(["Wingspan", "Azul", "Brass"], Names(new(Sort: OfferedGameFinder.ByHost)));
         Assert.Equal(["Azul", "Brass", "Wingspan"], Names(new(Sort: OfferedGameFinder.ByName)));
+        Assert.Equal(["Azul", "Wingspan", "Brass"], Names(new(Sort: OfferedGameFinder.ByComplexity)));
+    }
+
+    /// <summary>The shared Sort sheet (shell.js GK.sortSheet) and My picks' Teaching choices; a chip shows Complexity as the sheet does.</summary>
+    [Fact]
+    public void The_Sort_sheet_offers_four_orders_and_Teaching_reads_Host_teaches_or_No_teach_offered()
+    {
+        Assert.Equal(["Most wanted", "By name", "Complexity", "Playing time"], OfferedGameFilters.Sorts.Select(s => s.Label));
+        Assert.Equal("By name", OfferedGameFilters.SortLabel(OfferedGameFinder.ByName));
+        Assert.Equal(["Host teaches", "No teach offered"], OfferedGameFilters.Choices(OfferedGameFilters.Teaching, []));
+        Assert.Equal("Light (1–2)", OfferedGameFilters.ChoiceLabel(OfferedGameFilters.Weight, "Light"));
+        var quick = Sized("Quick", 4, 20, "Watch a video");
+        var epic = Sized("Epic", 4, 180, "Willing to teach");
+        Assert.Equal(["Quick", "Epic"], new OfferedGameFinder(Sort: OfferedGameFinder.ByPlayingTime).Apply([epic, quick]).Select(g => g.Game.Name));
     }
 
     [Fact]

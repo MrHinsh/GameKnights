@@ -85,6 +85,15 @@ public class MyPicksBoardAuditTests(RunningApp app)
             await SavedAsync(page);
         }
 
+        // With 3 picks, Pick is greyed with the hint; "Do you know these games?" asks about each pick.
+        await Assertions.Expect(page.GetByText("You have 3 picks. Remove one to pick another.")).ToBeVisibleAsync();
+        await Assertions.Expect(picks.First).ToBeDisabledAsync();
+        var teach = page.GetByRole(AriaRole.Region, new() { Name = "Do you know these games?" });
+        await Assertions.Expect(teach.GetByRole(AriaRole.Group)).ToHaveCountAsync(3);
+        await Assertions.Expect(teach.GetByRole(AriaRole.Group).First.GetByRole(AriaRole.Button)).ToHaveTextAsync(["I know it", "I need a teach"]);
+        // The name, underlined with dots, carries the BGG mechanism and type.
+        await Assertions.Expect(page.Locator("li.np-game .mp-name").First).ToHaveAttributeAsync("title", new Regex(" game\\."));
+
         await page.GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^OK: ") }).Nth(3).ClickAsync();
         await SavedAsync(page);
         foreach (var n in new[] { 4, 4 })

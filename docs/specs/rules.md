@@ -63,10 +63,9 @@ A night has the phases its selection mode declares, in order (`ISelectionMode.Ph
 - **Voting only collects ballots.** Nothing is scored or chosen while voting is open or when it closes.
 - **A host's picks default to their own nominations**, preferred game first, until they change them. A night
   brought in by the club import counts only the ballots cast on the sheet; no default is added.
-- **Every reorder has buttons.** Picks are reordered by dragging or with Move up, Move down and Remove, and are
-  saved with an explicit Save or Cancel. (Constitution XII.)
-- **Teach answers are optional.** For each game on their ballot a voter may say "Needs a teach" or "Knows the
-  game". It is always the voter's own choice.
+- **Every reorder has buttons.** Picks are reordered with ↑ and ↓ and removed with ✕; there is no drag grip, and
+  they save as you go. (FR-016; Constitution XII.)
+- **Teach answers are optional.** For each pick a voter may say "I need a teach" or "I know it". It is always the voter's own choice.
 
 ## Table rules every draft keeps
 

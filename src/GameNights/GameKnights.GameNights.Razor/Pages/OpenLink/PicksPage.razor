@@ -34,7 +34,7 @@
         <DynamicComponent Type="choice" Parameters="ChoiceParameters()" />
     }
     @* Help on every screen (FR-033a); MyPicks.html draws none, so it sits last, out of the board's way. *@
-    <p class="help" role="note"><strong>Help:</strong> Pick the games you want most, best first, and mark others OK or Not for me. Picks save as you go; "Back to" returns to the night.</p>
+    <p class="help" role="note"><strong>Help:</strong> Pick your 1st, 2nd and 3rd games, and mark others OK or Not for me. Choices save as you go. Hover, focus or tap a game's name to see its BGG mechanisms and description.</p>
 </div>
 
 @if (View is not null && Open is { } filterKey && Draft is { } draft)
@@ -172,7 +172,7 @@
     };
 
     /// <summary>Search, then Filters on a phone and a menu for each filter on desktop, as on the Night page.</summary>
-    private RenderFragment FinderBar => @<div class="np-line np-find">
+    private RenderFragment FinderBar => @<text><div class="np-line np-find">
         <label for="gn-search" class="sr-only">Find a game or host</label>
         <input id="gn-search" class="np-input" type="search" placeholder="Find a game or host" value="@Finder.Search" @oninput="e => Finder = Finder with { Search = e.Value?.ToString() }" />
         <button type="button" class="np-btn np-on np-phone-only" disabled="@(!Live)" @onclick="() => OpenFilter(AllFilters)">Filters</button>
@@ -182,7 +182,19 @@
             <button type="button" class="np-chip np-desk-only" disabled="@(!Live)" @onclick="() => OpenFilter(k)">@label ▾</button>
         }
         <button type="button" class="np-chip np-desk-only" aria-pressed="@(Finder.HidePicked ? "true" : "false")" disabled="@(!Live)" @onclick="() => Finder = Finder with { HidePicked = !Finder.HidePicked }">@OfferedGameFilters.HidePicked</button>
-    </div>;
+    </div>
+    @* The filters in use, each a removable chip under the search (shell.js GK.activeChips). *@
+    @if (OfferedGameFilters.Chosen(Finder).Any())
+    {
+        <div class="np-chips" aria-label="Filters in use">
+            @foreach (var (filter, choice) in OfferedGameFilters.Chosen(Finder))
+            {
+                var f = filter;
+                var c = choice;
+                <button type="button" class="np-chip np-on" aria-pressed="true" aria-label="@($"Remove {ChoiceLabel(f, c)}")" @onclick="() => Finder = Flip(Finder, f, c)">@ChoiceLabel(f, c) ✕</button>
+            }
+        </div>
+    }</text>;
 
     private async Task Save(BallotInput ballot)
     {

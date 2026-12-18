@@ -80,13 +80,14 @@ public class GameTypeJourneyTests(RunningApp app)
             await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Filters", Exact = true })).ToBeVisibleAsync();
         }
 
-        // "Most wanted ▾" is a chip, not a select (NightPage.html); it opens the three orders.
+        // "Most wanted ▾" is a chip, not a select (NightPage.html); it opens the shared Sort sheet: Most wanted, By name, Complexity, Playing time.
         var sort = page.Locator("button.np-sort:visible");
         await Assertions.Expect(sort).ToHaveTextAsync("Most wanted ▾");
         await Assertions.Expect(page.Locator(".np-sort select")).ToHaveCountAsync(0);
         await sort.ClickAsync();
         var orders = page.GetByRole(AriaRole.Dialog, new() { Name = "Sort" });
-        await Assertions.Expect(orders.GetByRole(AriaRole.Radio)).ToHaveCountAsync(3);
+        await Assertions.Expect(orders.GetByRole(AriaRole.Radio)).ToHaveCountAsync(4);
+        await Assertions.Expect(orders.Locator("label")).ToHaveTextAsync(["Most wanted", "By name", "Complexity", "Playing time"]);
 
         // By name puts the offered games in name order.
         var headings = page.Locator("li.np-game strong");

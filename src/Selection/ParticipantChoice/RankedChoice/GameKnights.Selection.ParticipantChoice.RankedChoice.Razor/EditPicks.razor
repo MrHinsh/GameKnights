@@ -18,6 +18,10 @@
             }
         </div>
         @Finder
+        @if (Democracy && Ranks.Count >= View.MaxRanks)
+        {
+            <p class="np-muted np-small np-flat">You have @View.MaxRanks picks. Remove one to pick another.</p>
+        }
         <ul class="np-list np-cols" aria-label="Games to pick from">
             @foreach (var g in Paged)
             {
@@ -32,8 +36,13 @@
                     {
                         <span class="np-art" aria-hidden="true"></span>
                     }
-                    <strong title="@About(g)">@if (g.Game.BggUrl is { } bgg) {<a class="mp-name" href="@bgg" target="_blank" rel="noopener">@g.Game.Name</a>} else {@g.Game.Name}</strong>
-                    <span class="np-meta">@Meta(g)@if (FromLast.Contains(id) && (Ok.Contains(id) || No.Contains(id))) {<text> · </text><b class="mp-last">@(Ok.Contains(id) ? "OK" : "Not for me") from last time</b>}</span>
+                    @* The name, underlined with dots, shows the BGG mechanism and type on hover, focus or tap. *@
+                    <strong><span class="mp-name" tabindex="0" role="button" aria-expanded="@(AboutFor == id ? "true" : "false")" title="@About(g)" @onclick="() => AboutFor = AboutFor == id ? null : id">@g.Game.Name</span></strong>
+                    <span class="np-meta">@Meta(g)@if (FromLast.Contains(id) && No.Contains(id)) {<text> · </text><b class="mp-last">Not for me from last time</b>} else if (FromLast.Contains(id) && Ok.Contains(id)) {<text> · </text><span class="mp-last">OK from last time</span>}</span>
+                    @if (AboutFor == id)
+                    {
+                        <span class="np-muted np-small mp-about">@About(g)</span>
+                    }
                     <div class="np-act" role="group" aria-label="@($"Your choice for {g.Game.Name}")">
                         @if (Democracy)
                         {
@@ -44,7 +53,7 @@
                             else
                             {
                                 var full = Ranks.Count >= View.MaxRanks;
-                                <button type="button" class="np-btn" aria-pressed="false" disabled="@full" title="@(full ? $"You have {View.MaxRanks} picks: remove one first" : null)" aria-label="@($"Pick: {g.Game.Name}")" @onclick="() => Pick(id)">Pick</button>
+                                <button type="button" class="np-btn" aria-pressed="false" disabled="@full" title="@(full ? "Remove one to pick another" : null)" aria-label="@($"Pick: {g.Game.Name}")" @onclick="() => Pick(id)">Pick</button>
                             }
                         }
                         else
@@ -113,12 +122,8 @@
     </section>
 </div>
 
-@if (Listed.Count > 0)
-{
-    <div class="np-card mp-teach">
-        <TeachAnswers Games="Listed" PersonId="Who.Id" Answers="Teach" AnswersChanged="Persist" />
-    </div>
-}
+@* "Do you know these games?" follows the games: for each pick, "I know it" or "I need a teach". *@
+<TeachAnswers Games="Listed" PersonId="Who.Id" Answers="Teach" AnswersChanged="Persist" />
 
 @* Who picked it, a sheet on a phone (the desktop pop-over sits beside the card). *@
 @if (WhoFor is { } whoGame && View.OfferedGames.FirstOrDefault(g => g.Game.Id == whoGame) is { } picked)
@@ -143,7 +148,7 @@
     /// <summary>The page's search and filters, drawn under Games offered.</summary>
     [Parameter] public RenderFragment? Finder { get; set; }
 
-    /// <summary>A phone-width screen: Games offered shows 25 at a time, then "Show more".</summary>
+    /// <summary>A phone-width screen: Games offered shows 20 at a time, then "Showing 20 of 33" and "Show more".</summary>
     [Parameter] public bool IsPhone { get; set; }
 
     [Parameter] public bool Busy { get; set; }
@@ -166,6 +171,8 @@
 
     private bool ShowNo;
     private Guid? WhoFor;
+    /// <summary>The game whose BGG mechanism and type were tapped open under its name.</summary>
+    private Guid? AboutFor;
     private int Pages = 1;
     private bool _saving;
     private bool _again;
@@ -183,7 +190,7 @@
 
     private int HiddenNo => Shown.Count(g => No.Contains(g.Game.Id));
 
-    private IReadOnlyList<OfferedGameView> Paged => IsPhone ? Visible.Take(Pages * 25).ToList() : Visible;
+    private IReadOnlyList<OfferedGameView> Paged => IsPhone ? Visible.Take(Pages * 20).ToList() : Visible;
 
     protected override async Task OnParametersSetAsync()
     {
@@ -225,9 +232,9 @@
         }
     }
 
-    /// <summary>The games the teach answers are for: those on the picks being edited, ranked then OK (FR-016d).</summary>
+    /// <summary>The games the teach answers are asked for: the picks being edited, in place order (FR-016d, MyPicks.html).</summary>
     private IReadOnlyList<OfferedGameView> Listed =>
-        Ranks.Concat(View.ShowOkMarks ? Ok : []).Distinct()
+        Ranks
             .Select(id => View.OfferedGames.FirstOrDefault(g => g.Game.Id == id)).OfType<OfferedGameView>().ToList();
 
     /// <summary>Saved as you go: each change saves the whole ballot; a change made while saving is saved straight after.</summary>
@@ -269,9 +276,10 @@
         // The game's types, or Unclassified (T248).
         + " · " + string.Join(", ", GameTypes.Shown(g.Game.GameTypes).Select(GameTypes.Label));
 
-    /// <summary>BGG's mechanisms and description (FR-013), or that the game is not on BGG (FR-012d).</summary>
+    /// <summary>"BGG: {mechanisms}. {type} game." (MyPicks.html), then BGG's description (FR-013); a game not on BGG says so (FR-012d).</summary>
     private static string About(OfferedGameView g) =>
-        (g.Game.Mechanisms is { Count: > 0 } m ? string.Join(", ", m) : g.Game.OnBgg ? "No mechanisms from BGG yet" : "Not on BGG: no mechanisms or description")
+        (g.Game.Mechanisms is { Count: > 0 } m ? $"BGG: {string.Join(", ", m)}." : g.Game.OnBgg ? "BGG: no mechanisms yet." : "Not on BGG: no mechanisms or description.")
+        + $" {string.Join(", ", GameTypes.Shown(g.Game.GameTypes).Select(GameTypes.Label))} game."
         + (string.IsNullOrEmpty(g.Game.Description) ? "" : "\n" + g.Game.Description);
 
     private static string WhoTitle(OfferedGameView g) => $"Who picked {g.Game.Name} ({g.PickedBy.Count})";

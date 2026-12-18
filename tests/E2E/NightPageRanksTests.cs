@@ -114,7 +114,7 @@ public class NightPageRanksTests(RunningApp app)
             await page.GetByRole(AriaRole.Button, new() { Name = "Filters", Exact = true }).ClickAsync();
             var sheet = page.GetByRole(AriaRole.Dialog, new() { Name = "Filters" });
             await Assertions.Expect(sheet.GetByRole(AriaRole.Group).Or(sheet.Locator("legend"))).Not.ToHaveCountAsync(0);
-            await sheet.GetByRole(AriaRole.Button, new() { Name = "Light", Exact = true }).ClickAsync();
+            await sheet.GetByRole(AriaRole.Button, new() { Name = "Light (1–2)", Exact = true }).ClickAsync();
             await sheet.GetByRole(AriaRole.Button, new() { NameRegex = new Regex(@"^Show \d+ games$") }).ClickAsync();
             await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Filters · 1" })).ToBeVisibleAsync();
         }

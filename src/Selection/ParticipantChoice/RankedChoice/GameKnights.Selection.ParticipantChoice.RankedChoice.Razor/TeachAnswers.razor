@@ -1,31 +1,35 @@
-@* Teach answers on a ballot (FR-016d): for each game on the picks being edited (ranked or OK, saved or not),
-   "Needs a teach" or "Knows the game". Part of the ballot: they are saved with the picks, by Save picks.
-   Never needed to save picks; only the voter and organisers see them, a host sees a count. *@
+@* Teach answers on a ballot (FR-016d; MyPicks.html "Do you know these games?"): for each pick, "I know it" or
+   "I need a teach". Part of the ballot: they save with the picks, as you go. Never needed to save picks; only the
+   voter and organisers see them, a host sees a count. *@
 
 @if (Games.Count > 0)
 {
-    <section aria-labelledby="@($"teach-{PersonId:N}")">
-        <h3 id="@($"teach-{PersonId:N}")">Do you know these games?</h3>
-        <p class="note">Optional, and saved with your picks. It helps the organisers put people who need a teach with a host who is willing to teach. Only you and the organisers see your answers.</p>
+    <section class="np-card mp-teach" aria-labelledby="@($"teach-{PersonId:N}")">
+        <h2 id="@($"teach-{PersonId:N}")" class="np-h2">Do you know these games?</h2>
+        <p class="np-muted np-small np-flat">For your picks, so tables with a teacher go to those who need one. Saved as you go.</p>
         @foreach (var g in Games)
         {
             var id = g.Game.Id;
-            <div class="row wrap" role="group" aria-label="@($"Do you know {g.Game.Name}?")">
-                <span>@g.Game.Name</span>
-                <button aria-pressed="@(Answers.GetValueOrDefault(id) == "NeedsTeach" ? "true" : "false")" disabled="@Busy" @onclick="@(() => Set(id, "NeedsTeach"))">Needs a teach</button>
-                <button aria-pressed="@(Answers.GetValueOrDefault(id) == "KnowsGame" ? "true" : "false")" disabled="@Busy" @onclick="@(() => Set(id, "KnowsGame"))">Knows the game</button>
+            var knows = Answers.GetValueOrDefault(id) == "KnowsGame";
+            var needs = Answers.GetValueOrDefault(id) == "NeedsTeach";
+            <div class="np-line mp-teach-row" role="group" aria-label="@($"Do you know {g.Game.Name}?")">
+                <span class="mp-teach-name">@g.Game.Name</span>
+                <span class="mp-teach-btns">
+                <button type="button" class="@(knows ? "np-btn np-on" : "np-btn")" aria-pressed="@(knows ? "true" : "false")" disabled="@Busy" @onclick="@(() => Set(id, "KnowsGame"))">I know it</button>
+                <button type="button" class="@(needs ? "np-btn np-on" : "np-btn")" aria-pressed="@(needs ? "true" : "false")" disabled="@Busy" @onclick="@(() => Set(id, "NeedsTeach"))">I need a teach</button>
+                </span>
             </div>
         }
     </section>
 }
 
 @code {
-    /// <summary>The games on the picks being edited, in ballot order.</summary>
+    /// <summary>The picks being edited, in place order.</summary>
     [Parameter, EditorRequired] public IReadOnlyList<OfferedGameView> Games { get; set; } = [];
 
     [Parameter, EditorRequired] public Guid PersonId { get; set; }
 
-    /// <summary>The answers being edited, by game; the ballot keeps them when Save picks is pressed.</summary>
+    /// <summary>The answers being edited, by game; the ballot keeps them when it saves.</summary>
     [Parameter, EditorRequired] public Dictionary<Guid, string> Answers { get; set; } = [];
 
     /// <summary>An answer was given or cleared.</summary>

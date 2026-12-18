@@ -4,7 +4,7 @@ namespace GameKnights.Api.Client.Screens;
 /// Search, filters and sort for the offered games on the game night page and the vote screen
 /// (FR-018a): search by game, host or player; filter by complexity band, game type (T248), host and BGG mechanism,
 /// several of each (a game matches any choice within a filter and every filter used); sort by most
-/// wanted, by host or by name. The screens and the MCP tool use the same rules.
+/// wanted, by name, by complexity or by playing time (the shared Sort sheet), or by host. The screens and the MCP tool use the same rules.
 /// </summary>
 public sealed record OfferedGameFinder(
     string? Search = null,
@@ -21,6 +21,10 @@ public sealed record OfferedGameFinder(
     public const string MostWanted = "wanted";
     public const string ByHost = "host";
     public const string ByName = "name";
+    /// <summary>The Sort sheet's Complexity: lightest first.</summary>
+    public const string ByComplexity = "complexity";
+    /// <summary>The Sort sheet's Playing time: shortest first.</summary>
+    public const string ByPlayingTime = "time";
 
     /// <summary>The player counts the Players filter offers (board S4: "2+" to "5+"): a game for at least that many.</summary>
     public static IReadOnlyList<int> PlayerCounts { get; } = [2, 3, 4, 5];
@@ -89,6 +93,8 @@ public sealed record OfferedGameFinder(
         {
             ByHost => shown.OrderBy(g => g.HostNames.Count > 0 ? g.HostNames[0] : "", StringComparer.CurrentCulture).ThenBy(g => g.Game.Name, StringComparer.CurrentCulture),
             ByName => shown.OrderBy(g => g.Game.Name, StringComparer.CurrentCulture),
+            ByComplexity => shown.OrderBy(g => g.Game.Weight).ThenBy(g => g.Game.Name, StringComparer.CurrentCulture),
+            ByPlayingTime => shown.OrderBy(g => g.Game.PlayingTimeMinutes).ThenBy(g => g.Game.Name, StringComparer.CurrentCulture),
             _ => shown.OrderByDescending(g => g.PickedBy.Count).ThenBy(g => g.Game.Name, StringComparer.CurrentCulture),
         }).ToList();
     }

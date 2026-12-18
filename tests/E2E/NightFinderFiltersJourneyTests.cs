@@ -103,8 +103,10 @@ public class NightFinderFiltersJourneyTests(RunningApp app)
         }
         else
         {
-            await page.GetByRole(AriaRole.Button, new() { Name = "Hide what I've picked" }).ClickAsync();
-            await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Hide what I've picked" })).ToHaveAttributeAsync("aria-pressed", "true");
+            await page.GetByRole(AriaRole.Button, new() { Name = "Hide what I've picked", Exact = true }).ClickAsync();
+            await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Hide what I've picked", Exact = true })).ToHaveAttributeAsync("aria-pressed", "true");
+            // The filter in use shows as a removable chip under the search (GK.activeChips).
+            await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Remove Hide what I've picked" })).ToHaveTextAsync("Hide what I've picked ✕");
         }
 
         Assert.True(await games.CountAsync() <= total, "Hide what I've picked did not narrow the games.");

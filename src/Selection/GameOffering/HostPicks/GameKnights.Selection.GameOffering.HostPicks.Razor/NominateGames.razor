@@ -142,9 +142,22 @@
                 <button type="button" class="hg-chip" aria-pressed="@(OfferedGameFilters.Values(Find, k) is { Count: > 0 } ? "true" : "false")" disabled="@Busy" @onclick="() => OpenFind(k)">@label ▾</button>
             }
         </div>
+        @* The filters in use, each a removable chip under the search (shell.js GK.activeChips). *@
+        @if (OfferedGameFilters.Chosen(Find).Any())
+        {
+            <div class="hg-chips" aria-label="Filters in use">
+                @foreach (var (filter, choice) in OfferedGameFilters.Chosen(Find))
+                {
+                    var f = filter;
+                    var c = choice;
+                    <button type="button" class="hg-chip" aria-pressed="true" disabled="@Busy" aria-label="@($"Remove {OfferedGameFilters.ChoiceLabel(f, c)}")" @onclick="() => RemoveFilter(f, c)">@OfferedGameFilters.ChoiceLabel(f, c) ✕</button>
+                }
+            </div>
+        }
         @if (Hits is not null)
         {
-            <span class="hg-muted hg-small np-phone-only">@Found.Count of @Hits.Count games</span>
+            @* {shown} of {found}: "1 of 1 game found". *@
+            <span class="hg-muted hg-small np-phone-only">@Found.Count of @Hits.Count @(Hits.Count == 1 ? "game" : "games") found</span>
         }
         <button type="button" class="hg-link hg-start" disabled="@Busy" aria-expanded="@(Own is not null && EditingId is null ? "true" : "false")" @onclick="StartOwn">Not on BGG? Add it yourself</button>
         @if (Own is not null && EditingId is null)
@@ -341,6 +354,13 @@
     {
         FindDraft = Find;
         FindOpen = key;
+    }
+
+    /// <summary>A removable chip: takes that one choice off, as the Filters sheet would.</summary>
+    private Task RemoveFilter(string filter, string choice)
+    {
+        FindDraft = OfferedGameFilters.Flip(Find, filter, choice);
+        return ApplyFind();
     }
 
     private async Task ApplyFind()

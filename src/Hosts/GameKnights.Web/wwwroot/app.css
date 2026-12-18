@@ -1369,11 +1369,12 @@ main:has(.mp-page) { max-width: none; padding: 0 0 2rem; }
 .mp-toggle { margin-left: auto; font-size: 12px; font-weight: 500; }
 .mp-who { margin-left: auto; font-size: 12px; }
 .mp-no { opacity: .7; }
-.mp-name { color: inherit; text-decoration: none; }
-.mp-teach h3 { margin: 0; }
-.mp-teach section > .row.wrap { flex-wrap: nowrap; align-items: center; gap: .25rem; margin: 0; min-height: 44px; }
-.mp-teach section > .row.wrap > span { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
-.mp-teach section > .row.wrap > button { flex: none; min-height: 44px; padding: 0 .45rem; font-size: .85rem; }
+.mp-name { text-decoration: underline dotted; cursor: help; }
+.mp-about { white-space: pre-line; }
+.mp-teach-row { flex-wrap: wrap; }
+.mp-teach-name { flex: 1 1 7rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mp-teach-btns { display: flex; gap: 6px; flex: none; margin-left: auto; }
+.mp-teach-btns > .np-btn { white-space: nowrap; }
 @media (max-width: 767px) {
   .mp-grid > .np-card:not(.mp-teach) { background: transparent; box-shadow: none; padding: 0; }
 }
@@ -1653,6 +1654,8 @@ a.np-btn { color: var(--ink); text-decoration: none; }
 .np-chips { display: flex; gap: 6px; flex-wrap: wrap; min-width: 0; }
 /* A rank pill with a long game name stays on one line and ends in "…" rather than spill past its card (120 people, 320 px). */
 .np-chips > .np-pill { display: inline-block; max-width: 100%; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; }
+/* A rank pill: a long name ends in "…", the full name its tooltip (shell.css .gk-rank). */
+.np-pill.np-rank { max-width: 16ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block; vertical-align: middle; }
 .np-tag { font-size: 10px; font-weight: 700; background: var(--ink); color: var(--paper); border-radius: 6px; padding: 2px 6px; }
 .np-input { width: 100%; min-height: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: 16px; box-sizing: border-box; min-width: 0; }
 .np-find { flex-wrap: nowrap; }

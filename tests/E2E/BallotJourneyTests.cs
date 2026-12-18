@@ -34,8 +34,8 @@ public class BallotJourneyTests(RunningApp app) : IClassFixture<RunningApp>
         // Pandemic is picked: its teach question shows at once, and is answered; both save as you go.
         await page.GetByRole(AriaRole.Button, new() { Name = "Pick: Pandemic" }).ClickAsync();
         var question = page.GetByRole(AriaRole.Group, new() { Name = "Do you know Pandemic?" });
-        await question.GetByRole(AriaRole.Button, new() { Name = "Needs a teach" }).ClickAsync();
-        await Assertions.Expect(question.GetByRole(AriaRole.Button, new() { Name = "Needs a teach" })).ToHaveAttributeAsync("aria-pressed", "true");
+        await question.GetByRole(AriaRole.Button, new() { Name = "I need a teach" }).ClickAsync();
+        await Assertions.Expect(question.GetByRole(AriaRole.Button, new() { Name = "I need a teach" })).ToHaveAttributeAsync("aria-pressed", "true");
         await JoinStep.SavedAndBackAsync(page);
         await Assertions.Expect(page.GetByText($"{name}'s picks saved.")).ToBeAttachedAsync();
 
@@ -49,7 +49,7 @@ public class BallotJourneyTests(RunningApp app) : IClassFixture<RunningApp>
         var other = view.GetProperty("offeredGames").EnumerateArray().Select(g => g.GetProperty("game").GetProperty("name").GetString()!).First(n => n != "Pandemic");
         await page.GotoAsync($"{app.BaseUrl}{app.NightPath}/picks/{person}");
         await WaitUntilLive(page);
-        await Assertions.Expect(page.GetByRole(AriaRole.Group, new() { Name = "Do you know Pandemic?" }).GetByRole(AriaRole.Button, new() { Name = "Needs a teach" }))
+        await Assertions.Expect(page.GetByRole(AriaRole.Group, new() { Name = "Do you know Pandemic?" }).GetByRole(AriaRole.Button, new() { Name = "I need a teach" }))
             .ToHaveAttributeAsync("aria-pressed", "true");
         await page.GetByRole(AriaRole.Button, new() { Name = $"Pick: {other}", Exact = true }).ClickAsync();
         await JoinStep.SavedAndBackAsync(page);

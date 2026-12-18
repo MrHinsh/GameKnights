@@ -20,8 +20,8 @@ public static class OfferedGameFilters
     public const string Teaching = "teaching";
     public const string YourPicks = "yourpicks";
 
-    public const string NeedsTeach = "Needs a teach";
-    public const string EveryoneKnows = "Everyone knows it";
+    public const string NeedsTeach = "Host teaches";
+    public const string EveryoneKnows = "No teach offered";
     public const string HidePicked = "Hide what I've picked";
 
     /// <summary>The board's three complexity choices; Heavy takes in BGG's Very heavy band too.</summary>
@@ -84,8 +84,8 @@ public static class OfferedGameFilters
         _ => choice,
     };
 
-    /// <summary>A choice as a chip shows it.</summary>
-    public static string ChoiceLabel(string key, string choice) => key == GameType ? GameTypes.Label(choice) : choice;
+    /// <summary>A choice as a chip shows it ("Light (1–2)", as shell.js's game filters and GK.activeChips draw it).</summary>
+    public static string ChoiceLabel(string key, string choice) => key is GameType or Weight ? ChoiceText(key, choice) : choice;
 
     /// <summary>Players, playing time, teaching and Your picks take one choice; the rest take several.</summary>
     public static bool OneChoice(string key) => key is Players or PlayTime or Teaching or YourPicks;
@@ -141,9 +141,9 @@ public static class OfferedGameFilters
     public static OfferedGameFinder ClearAll(OfferedGameFinder f) =>
         f with { Complexity = null, GameTypes = null, Hosts = null, Mechanisms = null, Players = null, PlayTime = null, Teaching = null, HidePicked = false };
 
-    /// <summary>The sort choices behind the "Most wanted ▾" chip.</summary>
+    /// <summary>The shared Sort sheet behind the "Most wanted ▾" chip (shell.js GK.sortSheet).</summary>
     public static IReadOnlyList<(string Sort, string Label)> Sorts { get; } =
-        [(OfferedGameFinder.MostWanted, "Most wanted"), (OfferedGameFinder.ByHost, "By host"), (OfferedGameFinder.ByName, "By name")];
+        [(OfferedGameFinder.MostWanted, "Most wanted"), (OfferedGameFinder.ByName, "By name"), (OfferedGameFinder.ByComplexity, "Complexity"), (OfferedGameFinder.ByPlayingTime, "Playing time")];
 
     public static string SortLabel(string sort) => Sorts.FirstOrDefault(s => s.Sort == sort).Label ?? "Most wanted";
 }

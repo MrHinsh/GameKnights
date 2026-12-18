@@ -83,15 +83,24 @@ public class NightPageBoardAuditTests(RunningApp app)
         // 2: Games offered with Light and Medium on, the Filters sheet (phone) or the Complexity dialog (desktop) open.
         await JoinStep.ShowGamesAsync(page);
         var filters = await JoinStep.FiltersAsync(page, "Complexity");
-        await JoinStep.ChooseAsync(filters, width < 768 ? "Light" : "Light (1–2)");
-        await JoinStep.ChooseAsync(filters, width < 768 ? "Medium" : "Medium (2–3)");
+        await JoinStep.ChooseAsync(filters, "Light (1–2)");
+        await JoinStep.ChooseAsync(filters, "Medium (2–3)");
         await ShotAsync(page, await FrameAsync(board, 1, width, width < 768 ? "fs" : "cx"), "NightPage-2-filters", width);
         await JoinStep.DoneAsync(filters);
         await ShotAsync(page, await FrameAsync(board, 1, width), "NightPage-2-filtered", width);
+        // Filters in use are removable chips under the search, as GK.activeChips draws them.
+        await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Remove Light (1–2)" })).ToHaveTextAsync("Light (1–2) ✕");
         foreach (var chip in new[] { "Remove Light", "Remove Medium" })
         {
             await page.GetByRole(AriaRole.Button, new() { Name = chip }).ClickAsync();
         }
+
+        // 8: "Most wanted ▾" opens the shared Sort sheet.
+        await page.Locator("button.np-sort:visible").ClickAsync();
+        var sort = page.GetByRole(AriaRole.Dialog, new() { Name = "Sort" });
+        await Assertions.Expect(sort.Locator("label")).ToHaveTextAsync(["Most wanted", "By name", "Complexity", "Playing time"]);
+        await ShotAsync(page, await FrameAsync(board, 7, width, "sort"), "NightPage-8-sort", width);
+        await sort.GetByRole(AriaRole.Button, new() { Name = "Close" }).ClickAsync();
 
         // 7: "I'm coming" with no name: the Join name sheet.
         await page.GotoAsync(app.BaseUrl + app.NightPath);
