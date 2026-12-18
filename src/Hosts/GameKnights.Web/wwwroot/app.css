@@ -1761,3 +1761,5 @@ a.np-btn { color: var(--ink); text-decoration: none; }
 }
 .hg-name { margin: 0; font-size: 1rem; font-weight: 700; }
 .np-table td > .np-tag, .np-table td > svg { margin-left: 6px; }
+@media (min-width: 768px) { .np-title { white-space: nowrap; } }
+@media (max-width: 359px) { .np-acts > .np-btn { flex: 1 1 100%; text-align: center; } }

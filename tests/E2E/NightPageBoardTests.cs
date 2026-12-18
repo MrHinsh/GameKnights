@@ -77,6 +77,7 @@ public class NightPageBoardTests(RunningApp app)
         var page = await PageAsync(width, height);
         await JoinAndHost(page, path, $"Hostsecond{width}");
         var offered = page.Locator(".np-games");
+        await JoinStep.ShowGamesAsync(page); // on a phone, Games offered is the second tab, below the Host games part
         await Assertions.Expect(offered.GetByRole(AriaRole.Listitem).Filter(new() { HasText = "Carcassonne" })).ToContainTextAsync($"Hostfirst{width}");
 
         // Expansions are never listed as games to host.

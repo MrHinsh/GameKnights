@@ -35,7 +35,7 @@
                         <span class="hg-pill hg-end">Your preferred game</span>
                     }
                 </div>
-                <span class="hg-muted hg-small">@n.Game.MinPlayers–@n.Game.MaxPlayers players · @n.Game.PlayingTimeMinutes min@(n.Game.Weight > 0 ? $" · Complexity {n.Game.Weight:0.0}" : "")@if (n.Game.BggId is { } bgg) {<text> · </text><a href="@($"https://boardgamegeek.com/boardgame/{bgg}")" target="_blank" rel="noopener noreferrer">BGG page</a>}</span>
+                <span class="hg-muted hg-small">@n.MinPlayers–@n.MaxPlayers players · @n.Game.PlayingTimeMinutes min@(n.Game.Weight > 0 ? $" · Complexity {n.Game.Weight:0.0}" : "")@if (n.Game.BggId is { } bgg) {<text> · </text><a href="@($"https://boardgamegeek.com/boardgame/{bgg}")" target="_blank" rel="noopener noreferrer">BGG page</a>}</span>
                 @if (ro)
                 {
                     <span class="hg-small"><b>Players</b> @n.MinPlayers to @n.MaxPlayers</span>
@@ -156,7 +156,17 @@
                 @foreach (var h in Hits)
                 {
                     <li class="hg-card">
-                        <h4 class="hg-name">@h.Name@(h.Game is null && h.Year is { } y ? $" ({y})" : "")</h4>
+                        <div class="hg-line">
+                            @if (!string.IsNullOrEmpty(h.Game?.ImageUrl))
+                            {
+                                <img class="hg-art" src="@h.Game.ImageUrl" alt="" loading="lazy" />
+                            }
+                            else
+                            {
+                                <span class="hg-art" aria-hidden="true"></span>
+                            }
+                            <h4 class="hg-name">@h.Name@(h.Game is null && h.Year is { } y ? $" ({y})" : "")</h4>
+                        </div>
                         @if (h.Game is { } game)
                         {
                             <span class="hg-muted hg-small">@game.MinPlayers–@game.MaxPlayers players · @game.PlayingTimeMinutes min@(game.Weight > 0 ? $" · Complexity {game.Weight:0.0}" : "")@(h.BggId is { } id ? $" · BGG {id}" : "")</span>

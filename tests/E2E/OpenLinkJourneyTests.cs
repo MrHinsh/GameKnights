@@ -126,7 +126,8 @@ public class OpenLinkJourneyTests(RunningApp app)
         await Assertions.Expect(quinn).ToContainTextAsync(new System.Text.RegularExpressions.Regex(@"1 Wingspan\s*2 Azul"), new() { Timeout = 10_000 });
         var wingspan = watcherPage.GetByRole(AriaRole.Listitem).Filter(new() { HasText = "Wingspan" }).Filter(new() { HasText = "Host Alex" });
         // Alex hosts Wingspan, so it is already Alex's default 1st (FR-016a); Quinn joins them.
-        await Assertions.Expect(wingspan).ToContainTextAsync(new System.Text.RegularExpressions.Regex("1st [^·]*Quinn"));
+        await wingspan.GetByRole(AriaRole.Button, new() { Name = "Who picked Wingspan" }).ClickAsync();
+        await Assertions.Expect(watcherPage.GetByRole(AriaRole.Dialog, new() { NameRegex = new System.Text.RegularExpressions.Regex("^Who picked Wingspan") })).ToContainTextAsync(new System.Text.RegularExpressions.Regex(@"Quinn\s*1st"));
 
         // FR-305-9: each person changes only their own picks; another phone has no Edit for Quinn.
         await Assertions.Expect(watcherPage.GetByRole(AriaRole.Button, new() { Name = "Edit Quinn's picks" })).ToHaveCountAsync(0);

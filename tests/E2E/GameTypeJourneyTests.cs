@@ -37,7 +37,7 @@ public class GameTypeJourneyTests(RunningApp app)
         list.GetByRole(AriaRole.Listitem).Filter(new()
         {
             Has = list.Page.GetByRole(AriaRole.Heading, new() { Name = name, Exact = true })
-                .Or(list.Page.Locator(".gn-row-name, li.np-game strong", new() { HasTextRegex = new Regex($"^{Regex.Escape(name)}$") })),
+                .Or(list.Page.Locator(".gn-row-name, strong", new() { HasTextRegex = new Regex($"^{Regex.Escape(name)}$") })),
         });
 
     private static Task ChooseType(IPage page, ILocator scope, string type) =>
@@ -114,6 +114,7 @@ public class GameTypeJourneyTests(RunningApp app)
 
         // Game type: Party leaves Codenames (Party in the recorded stand-in) and not Wingspan.
         var games = page.Locator(".np-games ul.np-list");
+        await JoinStep.ShowGamesAsync(page);
         var filters = await JoinStep.FiltersAsync(page, "Game type");
         await JoinStep.ChooseAsync(filters, "Party");
         await JoinStep.DoneAsync(filters);

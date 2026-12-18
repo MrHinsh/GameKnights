@@ -32,9 +32,9 @@ public class SameFirstNameTests(RunningApp app)
             await OpenTheNightAsync(viewer);
             await JoinStep.ShowPeopleAsync(viewer);
             // The table on a desktop, the list of people on a phone (board 1c).
-            var rows = viewer.Locator(".np-who td > b:visible, .np-person b:visible").Filter(new() { HasTextRegex = new Regex("^Bellatrix") });
+            var rows = viewer.Locator(".np-who td > b:visible, .np-person b:visible").Filter(new() { HasTextRegex = new Regex("^(You · )?Bellatrix") }); // the viewer's own row reads "You · Bellatrix …"
             await Assertions.Expect(rows).Not.ToHaveCountAsync(0);
-            var shown = (await rows.AllInnerTextsAsync()).Select(t => t.Split('\n')[0].Trim()).ToList();
+            var shown = (await rows.AllInnerTextsAsync()).Select(t => t.Split('\n')[0].Trim().Replace("You · ", "", StringComparison.Ordinal)).ToList();
             // Each Bellatrix shows by the name they typed, so they are told apart (rules.md, Your name; #42).
             Assert.All(surnames, s => Assert.Contains(shown, n => n.StartsWith($"Bellatrix {s}", StringComparison.Ordinal)));
         }
