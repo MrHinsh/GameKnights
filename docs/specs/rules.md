@@ -184,7 +184,9 @@ Not a rule's data: Membership keeps the marks and Seating works out the flag.
 ## Audit
 
 - Every auditable change records who, when, what and how (signed in, the club link, for someone else, or the app).
-- The audit trail is for organisers, newest first, filtered by night, person, kind and dates.
+- The audit trail is for organisers, newest first, a page at a time, filtered by night, person, kind and dates.
+  `get_audit_log` and `GET /api/audit` also take the paging contract: `search`, `filter` (a kind), `page` and
+  `pageSize` (25 or 50; left out, 50), with `total`, and a page past the end gives the last.
 - Import, export, backup, restore, system admin and email setup changes are audited. The mail password is never
   recorded.
 

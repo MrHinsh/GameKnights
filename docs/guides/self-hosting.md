@@ -60,7 +60,7 @@ Your club's database is a single file kept with the web app. There is no databas
 4. In **Admin** › **Theme**, choose your club's look. Run setup again afterwards to bring the sign-in page into
    line.
 5. In **Admin** › **System admins**, name a second system admin.
-6. Under **Organise**, create your first series or one-off night, then copy the club link from **Members** and
+6. Under **Organise**, create your first series (Series) or a single night (New night), then copy the club link from **Members** and
    share it.
 
 The [organisers' guide](organisers.md) takes it from there.
