@@ -1189,7 +1189,8 @@ a.button.wl-ghost { background: transparent; color: var(--ink); box-shadow: inse
 .site-foot { border-top: 1px solid var(--line); color: var(--ink-muted); font-size: .875rem; }
 .site-foot-in { display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; align-items: center; justify-content: space-between; max-width: 60rem; margin: 0 auto; padding: 1rem 1.25rem 1.5rem; }
 .site-foot p { margin: 0; }
-.app-version { font-size: .8rem; color: var(--ink-muted); white-space: nowrap; }
+/* A pre-release build's version is long (branch name and build number): it breaks rather than push a 320px screen sideways. */
+.app-version { font-size: .8rem; color: var(--ink-muted); overflow-wrap: anywhere; }
 .bgg-chip { display: inline-flex; align-items: center; min-height: 44px; padding: 0 .6rem; border-radius: 8px; background: var(--logo-chip); box-shadow: 0 0 0 1px var(--line); }
 .bgg-chip img { display: block; height: 28px; width: auto; }
 /* #75: the link to the project's GitHub Discussions (board Footer.dc.html), its own 44px tap target. */
