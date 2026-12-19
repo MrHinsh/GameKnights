@@ -99,7 +99,6 @@ public class PoliciesBoardTests(OwnClubApp app) : IClassFixture<OwnClubApp>
             await forNight.SetCheckedAsync(false);
             await page.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
             await Assertions.Expect(page.Locator(".sr-status")).ToContainTextAsync("Policies saved.");
-            await page.WaitForFunctionAsync("() => !(history.state && history.state.gkSaveBarSentinel)");
         }
         await page.ReloadAsync(); await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
         await Assertions.Expect(page.GetByLabel("Keep-apart pairs", new() { Exact = false }).First).Not.ToBeCheckedAsync();
@@ -114,8 +113,6 @@ public class PoliciesBoardTests(OwnClubApp app) : IClassFixture<OwnClubApp>
         await page.GetByLabel("Keep-apart pairs", new() { Exact = false }).First.SetCheckedAsync(true);
         await page.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
         await Assertions.Expect(page.Locator(".sr-status")).ToContainTextAsync("Policies saved.");
-        // Spec 101: once clean, the save bar takes its history entry off (history.back); let that settle before leaving.
-        await page.WaitForFunctionAsync("() => !(history.state && history.state.gkSaveBarSentinel)");
         await page.GotoAsync(new Uri(new Uri(page.Url), $"/organiser/nights/{night}/policies").ToString()); await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
         await Assertions.Expect(page.GetByLabel("Keep-apart pairs", new() { Exact = false }).First).Not.ToBeCheckedAsync();
     }

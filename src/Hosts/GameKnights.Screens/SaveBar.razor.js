@@ -5,7 +5,8 @@ let guarded = null;
 
 export function guard(dotnetRef) {
   unguard();
-  const state = { dirty: false, sentinel: false, unwinding: false, ref: dotnetRef };
+  // The sentinel may already be the current entry: one left on the history by an earlier visit, clean.
+  const state = { dirty: false, sentinel: isSentinel(history.state), ref: dotnetRef };
 
   // A reload, a typed address or a script's location change (the phone Admin selector): the browser asks first.
   state.unload = e => { e.preventDefault(); e.returnValue = ''; };
@@ -23,18 +24,20 @@ export function guard(dotnetRef) {
 
   // Back: while there are changes an extra entry for this page is on the history, so back stays here and asks.
   state.pop = e => {
-    // The sentinel taken off after Save or Cancel: the page stays as it is, so nothing else hears it.
-    if (state.unwinding) {
-      state.unwinding = false;
-      state.sentinel = isSentinel(history.state);
-      e.stopImmediatePropagation();
-      return;
-    }
-
     if (state.dirty && state.sentinel) {
       state.sentinel = false;
       e.stopImmediatePropagation();
       state.ref.invokeMethodAsync('Leaving', null);
+      return;
+    }
+
+    // Back from a clean sentinel (left after Save or Cancel) lands on this same page's own entry: go on back, so one
+    // back still leaves the page. The sentinel comes off only here, when the person goes back, never by a script
+    // traversal on Save, which a reload or a link straight after Save would cut short.
+    if (!state.dirty && state.sentinel && !isSentinel(history.state)) {
+      state.sentinel = false;
+      e.stopImmediatePropagation();
+      history.back();
       return;
     }
 
@@ -65,13 +68,9 @@ export function setDirty(dirty) {
   guarded.dirty = dirty;
   if (dirty) window.addEventListener('beforeunload', guarded.unload);
   else window.removeEventListener('beforeunload', guarded.unload);
+  // Clean again (Save or Cancel) leaves the sentinel where it is: a later edit reuses it, and back skips it (pop).
   if (dirty && !guarded.sentinel) {
     pushSentinel(guarded);
-  } else if (!dirty && guarded.sentinel && isSentinel(history.state)) {
-    // Clean again (Save or Cancel): take the sentinel off, so back leaves the page and a later edit pushes a fresh one.
-    guarded.unwinding = true;
-    guarded.sentinel = false;
-    history.back();
   }
 }
 

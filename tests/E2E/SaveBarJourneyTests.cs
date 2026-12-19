@@ -177,7 +177,6 @@ public class SaveBarJourneyTests(OwnClubApp app) : IClassFixture<OwnClubApp>
 
         await bar.GetByRole(AriaRole.Button, new() { Name = "Cancel" }).ClickAsync();
         await Assertions.Expect(bar).ToBeHiddenAsync();
-        await page.WaitForFunctionAsync("() => !(history.state && history.state.gkSaveBarSentinel)");
         asked.Clear();
         await page.ReloadAsync();
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
