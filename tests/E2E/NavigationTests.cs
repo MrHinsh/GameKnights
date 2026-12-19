@@ -132,7 +132,9 @@ public class NavigationTests(RunningApp app)
         {
             await Assertions.Expect(pick).ToHaveCountAsync(0);
             await coming.ClickAsync();
-            await page.WaitForURLAsync(new System.Text.RegularExpressions.Regex("/picks/"));
+            // Spec 101: "I'm coming" stays on the Night page and shows "You're coming ✓".
+            await Assertions.Expect(page.GetByText("You're coming ✓").First).ToBeVisibleAsync();
+            Assert.DoesNotContain("/picks/", page.Url);
         }
 
         await page.GotoAsync(app.BaseUrl + other);

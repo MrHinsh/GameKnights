@@ -30,6 +30,7 @@ public class ResponsiveGuardTests(AccessibilityApp app)
         ["signed-in {picks} 390 tall"] = "built to its board (FR-305-10, SC-002)",
         ["signed-in /past-nights/{past} 390 tall"] = "board conflict (FR-101-10)",
         ["signed-in /organiser/nights/{id}/print 390 tall"] = "unchanged from main, no approved board (FR-101-10)",
+        ["signed-in /organiser/members 390 tall"] = "out of #101's scope (T306 removed 2026-12-19); unchanged layout",
     };
     public static TheoryData<string, bool, int> Pages()
     {

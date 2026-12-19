@@ -54,7 +54,9 @@ public class AttendeeWithoutAccountJourneyTests(RunningApp app)
         await page.GotoAsync(app.BaseUrl + NightPath(second));
         await WaitUntilLive(page);
         await page.GetByRole(AriaRole.Button, new() { Name = "I'm coming" }).ClickAsync();
-        await page.WaitForURLAsync(new System.Text.RegularExpressions.Regex("/picks/"));
+        // Spec 101: "I'm coming" stays on the Night page and shows "You're coming ✓".
+        await Assertions.Expect(page.GetByText("You're coming ✓").First).ToBeVisibleAsync();
+        Assert.DoesNotContain("/picks/", page.Url);
 
         // A fresh load of the list (no live update to wait on) shows both nights as signed up.
         await page.GotoAsync(app.BaseUrl + app.ClubLinkPath);
