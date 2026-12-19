@@ -21,7 +21,7 @@ public partial interface IClubApi
 
     /// <summary>Every upcoming game night the link opens; with <paramref name="you"/>, that person's own name too (no list of names: FR-314-2).</summary>
     Task<ApiResult<AttendeeNightsView>> GetAttendeeNightsAsync(string link, Guid? you = null, CancellationToken ct = default);
-    /// <summary>Club names starting like what is typed, for joining with one name field (FR-314-1): at least 2 letters, at most 8.</summary>
+    /// <summary>Club names starting like what is typed, for joining with one name field (FR-314-1): at least 2 letters, at most 5.</summary>
     Task<ApiResult<IReadOnlyList<NameSuggestion>>> SuggestNamesAsync(string link, string typed, CancellationToken ct = default);
     /// <summary>Join through the link as a name-only member (a new name, or an existing one returned as is).</summary>
     Task<ApiResult<PersonView>> JoinByNameAsync(string link, string name, CancellationToken ct = default);
