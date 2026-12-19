@@ -750,11 +750,11 @@ else
         }
 
         JoinSheet = false;
-        await Added(person, toPicks: false);
+        await Added(person);
         return null;
     }
 
-    /// <summary>"I'm coming" for the name this browser remembers: signed up to this night, then on to My picks while voting is open.</summary>
+    /// <summary>"I'm coming" for the name this browser remembers: signed up to this night, staying here with "You're coming ✓" and "Pick your games →" (FR-305-1/2).</summary>
     private async Task SignUpKnown() => await Run(async () =>
     {
         var r = await Api.RegisterExistingAsync(Link, NightId, Who!.Value);
@@ -780,7 +780,7 @@ else
         return r.Ok ? null : r.Message;
     });
 
-    private async Task Added(PersonView person, bool toPicks = true)
+    private async Task Added(PersonView person)
     {
         await RememberAsync(person);
         await Reload();
@@ -789,10 +789,6 @@ else
         Status = votingClosed
             ? $"{person.Name} added. Voting has closed, so you come with no picks; you'll be fitted in at a table."
             : $"{person.Name} added.";
-        if (toPicks && !votingClosed && View.Participants.FirstOrDefault(p => p.Id == person.Id) is { } me)
-        {
-            Nav.NavigateTo(PicksHref(me.Id));
-        }
     }
 
     /// <summary>The browser remembers the name (the attendee cookie, set by the API), so the link and the home page know them next time.</summary>

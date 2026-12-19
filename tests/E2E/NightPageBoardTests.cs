@@ -57,12 +57,11 @@ public class NightPageBoardTests(RunningApp app)
         await Assertions.Expect(page.Locator(".np-hero").GetByRole(AriaRole.Button, new() { Name = "I'm coming" })).ToBeVisibleAsync();
         await Assertions.Expect(page.Locator(".np-hero")).Not.ToContainTextAsync("You're coming ✓");
 
-        // "I'm coming" signs them up, and only then opens My picks.
+        // "I'm coming" signs them up and stays on the Night page with "You're coming ✓" and "Pick your games →" (FR-305-1/2).
         await page.Locator(".np-hero").GetByRole(AriaRole.Button, new() { Name = "I'm coming" }).ClickAsync();
-        await page.WaitForURLAsync(new Regex("/picks/"));
-        await page.GotoAsync(app.BaseUrl + app.NightPath);
-        await Live(page);
         await Assertions.Expect(page.Locator(".np-hero")).ToContainTextAsync("You're coming ✓");
+        Assert.DoesNotContain("/picks/", page.Url, StringComparison.Ordinal);
+        await Assertions.Expect(page.Locator(".np-hero").GetByRole(AriaRole.Link, new() { Name = "Pick your games →" })).ToBeVisibleAsync();
     }
 
     [Theory]
