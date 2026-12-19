@@ -157,6 +157,34 @@ public class SharedComponentsTests(OwnClubApp app) : IClassFixture<OwnClubApp>
 
     [Fact]
     [Trait("Category", "E2E")]
+    public async Task Show_more_answered_after_a_reload_is_dropped()
+    {
+        // PR #133 review: Show more's late answer must not add rows to a list that was reloaded meanwhile.
+        var held = new TaskCompletionSource();
+        var rows = Rows(60);
+        Func<CompactListQuery, Task<PagedResult<string>>> load = async q =>
+        {
+            if (q.Page > 1)
+            {
+                await held.Task;
+            }
+
+            return await rows(q);
+        };
+        await using var r = new Rendering(new FakeJs());
+        var (_, list) = await r.RenderListAsync(load, AuditFilters);
+
+        var more = r.ActAsync(list, l => l.ShowMoreAsync());
+        await r.ActAsync(list, l => l.ChooseFilterAsync("nights"));
+        held.SetResult();
+        var html = await more;
+
+        Assert.DoesNotContain("<li>Row 26</li>", html);
+        Assert.Contains("Nothing matches", html);
+    }
+
+    [Fact]
+    [Trait("Category", "E2E")]
     public async Task Fifty_at_a_time_on_request()
     {
         var asked = new List<CompactListQuery>();

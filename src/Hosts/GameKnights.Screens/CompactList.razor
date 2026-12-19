@@ -216,7 +216,14 @@
     /// <summary>Adds the next page of rows under those shown.</summary>
     public async Task ShowMoreAsync()
     {
+        // The generation this request belongs to: a reload (new search, filter or page size) meanwhile drops its answer.
+        var ask = asked;
         var result = await Load(new CompactListQuery(search, filter, page + 1, pageSize));
+        if (ask != asked)
+        {
+            return;
+        }
+
         // A page past the end comes back as the last page; only rows not shown yet are added.
         if (result.Page > page)
         {
