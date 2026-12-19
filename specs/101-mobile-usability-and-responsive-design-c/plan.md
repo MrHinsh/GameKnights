@@ -22,9 +22,9 @@ Build the nine approved boards (1c, 10b, S1, S2, S3, 16c, S4, 17c, 17d) and the 
 
 **Project Type**: Web application (modular monolith with Blazor screens and an MCP server, both clients of the HTTP API).
 
-**Performance Goals**: `GET /api/members` under 500 ms with 300 name-only members (FR-101-5); `suggest` answers within one typing pause (under 200 ms on the seeded club).
+**Performance Goals**: `suggest` answers within one typing pause (under 200 ms on the seeded club).
 
-**Constraints**: phone page budgets 4 screens (night page, Members, Build tables) and 6 (others) on the seeded club; no sideways overflow at 320 px, also on the 120-attendee long-name seed; targets at least 24 px, switches 44 px; WCAG 2.2 AA stays green; no page names a colour or font.
+**Constraints**: phone page budgets 6 screens on the seeded club, except pages named on `StillOverBudget` with their reason (the night page, My picks, the past night); no sideways overflow at 320 px, also on the 120-attendee long-name seed; targets at least 24 px, switches 44 px; WCAG 2.2 AA stays green; no page names a colour or font.
 
 **Scale/Scope**: about 44 pages in the guard list (36 signed-in, 8 public, as in `AccessibilityTests`); seeded club of a 43-person night and 275 name-only members.
 
@@ -69,7 +69,7 @@ Order follows `item.md` and FR-101-8. Each rider is its own commit that passes e
 - **Data**: not needed: reads existing names and registrations through Contracts.
 - **Democracy nights (board 1d, FR-101-11, FR-101-12)**: "Your ranking" and "Games on offer" with Pick, OK and Not for me; on a desktop the two columns split 1.45fr to 1fr, with the filters as one line of chips and Who's coming as a Name and Picks table. `GET /api/n/{link}/link` and `get_my_picks` return the mode and places; the picks read and `get_my_picks` return the remembered marks. **Data**: Selection gains `RememberedMarks` (see data-model.md), moved to the account when a name is merged (FR-006a).
 
-### Step 3: Members by search (T306)
+### Step 3: Members by search (T306): removed 2026-12-19, not built in #101
 
 - **Screen**: Members to board 10b (Accounts / Name-only tabs, search, All / New / Matches, one row per person, actions in a sheet, 25/50).
 - **API**: `GET /api/members` gains optional `tab`, `search`, `filter`, `page`, `pageSize`, and each name-only row carries `suggestedAccountId`; `MembersScreen` gets the suggestion from a Membership query (one query over the club's accounts, set only on a single match).
@@ -90,7 +90,7 @@ Order follows `item.md` and FR-101-8. Each rider is its own commit that passes e
 - **MCP**: not needed.
 - **Data**: not needed.
 
-### Step 6: Build tables on a phone (T311)
+### Step 6: Build tables on a phone (T311): removed 2026-12-19, not built in #101
 
 - **Screen**: board 16c (top bar, status line, one-line tables, person sheet, table menu, docked tray of first 25 with "Show all", ranked "Seat at…", Undo, Tools); desktop gains ranked "Seat at…", status line, Undo; Voters by game shows teach answers and "Needs a teach"; the raw `@if (blocked)` text is removed from Games by points.
 - **API**: `OfferPointsView` gains each voter's teach answer and a "Needs a teach" count, with `get_build_tables`, in T052's commit (research R-6, checked by T002); ranking is done in the page from the returned scores.

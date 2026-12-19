@@ -142,7 +142,7 @@ Each is a name later clients depend on, so each wants the spec's approval.
 - Constitution VIII (open votes, private reasons): the "who" expansion on a game row shows who picked it; settle by the spec stating that it shows only what the page shows today.
 - AGENTS.md (docs reconciled; deployed check): each step changes `docs/specs/` pages and `src/` READMEs, and needs the hand check on the deployed site on a phone and a desktop before In review. Not a rule broken; recorded so each step budgets for it.
 Settled:
-- XIII: issue #101, approved by Martin, names T308 and T315 as no-new-design tasks with their commits, and board 16c (approved v2) is the Build tables approval, so S3 drops B-08. Martin accepted the WP as written on 2026-12-16 (Q-3, Q-4).
+- XIII: issue #101 names T308 and T315 as no-new-design tasks with their commits. Build tables (board 16c) and Members (10b) are not built in #101 (removed 2026-12-19).
 - IX: each step above names its API and MCP pair; `ParityTests` entries go in the same commit.
 - XII: #52 is merged (#100); Stats keeps all three panels rendered and hidden, so every `aria-controls` target exists (Q-2).
 Open findings: 0

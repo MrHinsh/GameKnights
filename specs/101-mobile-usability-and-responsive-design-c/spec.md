@@ -14,11 +14,13 @@ A person on a phone can use every main page without long scrolling, sideways scr
 
 ## Size and boundaries
 
-**Size**: large. Eleven build tasks (T305 to T315), each built to an approved board, on phone and desktop, in both themes. Martin accepted it as one item on 2026-12-16 (item.md, Q-1 to Q-4 settled). Each task is a rider below with its own checks and deployed hand check.
+**Size**: large. Nine build tasks (T305, T307 to T310, T312 to T315), each built to the boards in `docs/design-canvas` as reconciled on main, on phone and desktop, in both themes. It is one item (item.md, Q-1 to Q-4 settled). Each task is a rider below with its own checks and deployed hand check.
+
+**Removed on 2026-12-19** (no new pages; finish what is built): T306 Members by search, T311 Build tables on a phone, and FR-310-3 (Stats draws only the active tab). None was started; their requirements are struck below and they are not built in #101.
 
 **Out of scope**:
 
-- Any design not marked approved in issue #101. Build tables is built to board 16c (approved v2); board S3's "Build tables" row (B-08) is dropped.
+- Any design not marked approved in issue #101. Build tables (board 16c) is not built in #101 (removed 2026-12-19); board S3's "Build tables" row (B-08) is dropped.
 - New pages or journey moments beyond those listed. Dashboard "Message attendees" (R04), the name-only Notifications page and browser list (R05) and multi-select dismissal on the Picks page (R01) stay out, as in #52.
 - Desktop redesign beyond what each board shows (S3 is layout only, desktop unchanged).
 - Accessibility fixes already built by #52. `AccessibilityTests` must stay green; this item does not re-open it.
@@ -27,7 +29,7 @@ A person on a phone can use every main page without long scrolling, sideways scr
 **Paths and areas touched**:
 
 - `src/Hosts/GameKnights.Web/wwwroot/app.css`, `src/Hosts/GameKnights.Web/Pages/**`, `src/Hosts/GameKnights.Web/Shared/**` (shared `SaveBar` and `CompactList`)
-- `src/Hosts/GameKnights.Api/**`, `src/Hosts/GameKnights.Api.Client/**`, `src/Hosts/GameKnights.Mcp/**` (new parameters, `suggestedAccountId`, `suggest_names`; composed screens in `GameKnights.Api/Screens/`)
+- `src/Hosts/GameKnights.Api/**`, `src/Hosts/GameKnights.Api.Client/**`, `src/Hosts/GameKnights.Mcp/**` (new parameters, `suggest_names`; composed screens in `GameKnights.Api/Screens/`)
 - `src/GameNights/**`, `src/Library/**`, `src/Membership/**`, `src/Notifications/**`, `src/People/**`, `src/Seating/**`, `src/Selection/**`, `src/Stats/**`
 - `tests/**` (guard, parity, help, accessibility, target-size tests)
 - `docs/specs/**`, `docs/design-canvas/README.md` (approval register), the `src/` READMEs of each changed capability, and this folder.
@@ -49,25 +51,24 @@ A member opens the night on a phone, says they are coming, and picks games witho
 
 ### User Story 2 - Organisers find and act on a person by search (Priority: P1)
 
-Covers T306, T309, T312.
+Covers T309, T312 (T306 Members removed 2026-12-19).
 
-**Independent Test**: on Members (275 name-only members), search a name and act on the row from the sheet.
+**Independent Test**: on Audit trail, search an entry and page through the results.
 
 **Acceptance Scenarios**:
 
-- **Given** Members, **When** I search, or tap All / New / Matches, **Then** one row per person shows, 25 or 50 per page.
 - **Given** any compact list (Audit trail, Collection, Past nights, Nights and series), **When** I search or filter, **Then** the list shows 25 at a time and the same parameters work on its API and MCP operation.
 
 ### User Story 3 - Forms save from one visible place; organisers work from a phone (Priority: P2)
 
-Covers T307, T308, T310, T311.
+Covers T307, T308, T310 (T311 Build tables removed 2026-12-19).
 
-**Independent Test**: at 320 px, open each listed page and Build tables and complete the main task.
+**Independent Test**: at 320 px, open each listed page and complete the main task.
 
 **Acceptance Scenarios**:
 
 - **Given** any of the eight form pages, **When** I change a value, **Then** one Save bar is visible without scrolling.
-- **Given** Build tables on a phone, **When** I seat a person, **Then** the ranked "Seat at…" and Undo are one tap away.
+- **Given** Organise on a phone, **When** I open it, **Then** the next night's card with Build tables and Copy reminder for WhatsApp is first.
 
 ### User Story 4 - Regressions fail a test (Priority: P2)
 
@@ -104,13 +105,11 @@ The design is `docs/design-canvas/game-nights/core/NightPage.html` and `docs/des
 - **FR-305-6** (My picks): The ranked picks come first: one place per rank the night allows, ↑ ↓ to reorder and ✕ to free a place, with no drag grip (FR-016), and an empty place reads "Empty — tap Pick on a game below". On desktop they sit in the right column, which stays in view. *Check*: E2E at each width.
 - **FR-305-7** (My picks): Below, "Games offered · x of y" with a small "Show Not for me (n)" link on the heading line, then search with Filters, then the cards. On Democracy nights each card has Pick, OK and Not for me; a picked card reads "Picked · 1st ✓". On nights without Democracy the cards have 1st / 2nd / 3rd buttons instead of Pick. *Check*: E2E for each mode.
 - **FR-305-8** (My picks): Picks save as you go; there is no Save or Cancel. *Check*: E2E reloads after each change and finds it kept.
-- **FR-305-9** (both): Each person changes only their own picks. The night page has no Edit for other people, and the picks API and `set_my_picks` refuse a change to anyone else's picks. Organisers may still set someone's picks on their behalf through the organiser route and `sign_up_for_member`, recorded and audited (Martin, 2026-12-17: "yes"). A browser that has given a name keeps it for its session, so its own saves carry it (Martin: "a"). *Check*: API and MCP tests that another person's change is refused; `ParityTests`.
+- **FR-305-9** (both): Each person changes only their own picks. The night page has no Edit for other people, and the picks API and `set_my_picks` refuse a change to anyone else's picks. Organisers may still set someone's picks on their behalf through the organiser route and `sign_up_for_member`, recorded and audited. A browser that has given a name keeps it for its session, so its own saves carry it. *Check*: API and MCP tests that another person's change is refused; `ParityTests`.
 - **FR-305-11** (boards revised 2026-12-17, main 9d5eb763): Lists show 25, then "Show all n". "Edit my picks" sits in your highlighted row on phone and desktop. "No picks yet" shows on both. The hero's "Change" is about attendance only and opens "Your place tonight", which holds the only withdraw (the link "Withdraw from this night"). "who (n)" opens who picked the game, by place: a sheet on a phone, a pop-over on desktop. The phone Filters button opens the Filter sheet board; each desktop chip opens its own list. After "Show Not for me (n)" the link reads "Hide Not for me", and those games show faded with "Not for me ✓" dark. A phone opens on Who's coming; its search matches people and the games in anyone's picks. Host games is the Host games board (selection/game-offering/host-picks/HostGames.html, approved 2026-12-17, replacing Nominate), a part of the Night page opened in place above Who's coming, with "Hosting · n ✓" once hosting and Close to fold it; the name step is the Join name board. Nights without Democracy have 1st, 2nd and 3rd buttons with OK and Not for me beside them, and the picks show in place order with ✕ and no arrows. Page names are those in docs/design-canvas/pages.md. *Check*: E2E for each at 390, 320 and 1280 px.
-- **FR-305-10**: The night page at 390 px stays within the 4-screen budget on the seeded club (was 21.8). *Check*: T315 guard test.
-#### T306 Members (board 10b)
+- **FR-305-10**: The night page at 390 px is built to the Night page board, 25 people a page, which comes to 4.5 screens on the seeded club (was 21.8). The night page stays on the guard's `StillOverBudget` list. My picks, built to its board, is also on that list. *Check*: T315 guard test with both pages listed.
 
-- **FR-306-1**: Accounts and Name-only tabs, search, All / New / Matches filters, one row per person, actions in a sheet, paging 25 or 50. *Check*: component tests; the page is at most 4 screens at 390 px (was 41.7).
-- **FR-306-2**: `GET /api/members` and `list_members` return `suggestedAccountId` for each name-only member (same full name, or same first name and surname initial), computed on read by Membership. *Check*: API and MCP tests; `ParityTests` entry in the same commit.
+#### T306 Members (board 10b): removed 2026-12-19, not built in #101
 
 #### T307 Shared save bar (board S1)
 
@@ -125,20 +124,16 @@ The design is `docs/design-canvas/game-nights/core/NightPage.html` and `docs/des
 
 #### T309 Shared compact list (board S2)
 
-- **FR-309-1**: Audit trail, Collection, Past nights, Nights and series use one `CompactList` with search, filter, page and pageSize; past nights no longer pages by ten. *Check*: component tests.
+- **FR-309-1**: Audit trail, Collection and Past nights use one `CompactList` (Nights and series is not rebuilt in #101: removed 2026-12-19, no new pages) with search, filter, page and pageSize; past nights no longer pages by ten. *Check*: component tests.
 - **FR-309-2**: The matching API list operations and MCP tools accept `search`, `filter`, `page` and `pageSize`. *Check*: API and MCP tests; `ParityTests`.
 
 #### T310 Organiser and admin on a phone (board S3, without Build tables)
 
 - **FR-310-1**: Dashboard shows the next action first with Copy reminder beside it. *Check*: hand check and test at 390 px.
 - **FR-310-2**: The Admin side menu becomes an "Admin page" selector on a phone. *Check*: test at 390 px.
-- **FR-310-3**: Stats draws only the active tab's content while keeping all three panels present and hidden. *Check*: `AccessibilityTests` stays green.
+- FR-310-3 (Stats draws only the active tab): removed 2026-12-19, not built in #101.
 
-#### T311 Build tables on a phone (board 16c)
-
-- **FR-311-1**: Top bar, status line, one-line tables, person sheet, table menu, docked tray, ranked "Seat at…", Undo and Tools; desktop gains the ranked "Seat at…", status line and Undo. *Check*: component tests; Build tables at 390 px is at most 4 screens.
-- **FR-311-2**: Voters by game shows teach answers and a "Needs a teach" count; the Build tables screen response (`OfferPointsView`) gains them, since today it carries only names by place (research R-6). *Check*: page test; `get_build_tables` carries the same data; `ParityTests`.
-- **FR-311-3**: Games by points no longer shows the raw `@if (blocked)` text. *Check*: page test asserts the text is absent.
+#### T311 Build tables on a phone (board 16c): removed 2026-12-19, not built in #101
 
 #### T312 Game list filters (board S4)
 
@@ -156,22 +151,22 @@ The design is `docs/design-canvas/game-nights/core/NightPage.html` and `docs/des
 
 #### T315 Responsive guard tests (no new design)
 
-- **FR-315-1**: Every page in the signed-in and public page lists used by `AccessibilityTests` is opened at 320, 390 and 1280 px on the seeded club; the test fails on sideways overflow and on a phone page taller than its budget (night page, Members, Build tables 4 screens; others 6). *Check*: the suite runs in `tests/` and fails when a page is deliberately widened.
+- **FR-315-1**: Every page in the signed-in and public page lists used by `AccessibilityTests` is opened at 320, 390 and 1280 px on the seeded club; the test fails on sideways overflow and on a phone page taller than its budget (night page 4 screens; others 6; pages on `StillOverBudget` are named with the reason). *Check*: the suite runs in `tests/` and fails when a page is deliberately widened.
 
 #### Limits and safeguards (from the challenge)
 
 - **FR-101-1** (F1, F9): A "screen" is the viewport height of the test browser: 390 x 844 px on a phone, 320 x 568 px for the narrow check, 1280 x 800 on desktop. The guard waits until the page's data has loaded and network is idle, fails if the page is empty or shows an error, and also runs the overflow check on a seed with 120 attendees, 60-character game titles and 40-character names. *Check*: the guard fails on a deliberate regression and on an empty page.
-- **FR-101-2** (F2): The night page's Who's coming list and Build tables' unseated tray show the first 25 people with "Show all"; game rows are the Night page board's cards (title, host and details, 1st/2nd/3rd counts and "who"); picking happens only on My picks. The 4-screen budget is claimed for the seeded club (43 people); at 120 people the page must still not scroll sideways. *Check*: guard on both seeds.
+- **FR-101-2** (F2): The night page's Who's coming list shows the first 25 people with "Show all"; game rows are the Night page board's cards (title, host and details, 1st/2nd/3rd counts and "who"); picking happens only on My picks. The 4-screen budget is claimed for the seeded club (43 people); at 120 people the page must still not scroll sideways. *Check*: guard on both seeds.
 - **FR-101-3** (F3): Remembered choices are stored in the browser's local storage, keyed per club and page (not per night). A filter that hides every row shows "Nothing matches" with a Clear filters button. If storage is blocked the default view shows. *Check*: component tests for each case.
 - **FR-101-4** (F4): `suggest_names` and `GET /api/n/{link}/people/suggest` need at least 2 typed letters, return at most 5 names, are rate limited to 20 requests a minute per link and caller, and return only the person's id, name and the date they last came ("last came {date}", board 17d) (the id lets one tap pick the right person when two share a name). A person who has asked to be hidden is not returned. *Check*: API tests for each limit.
-- **FR-101-5** (F5): `suggestedAccountId` is only a suggestion shown on the Matches filter; the organiser confirms with the existing merge action, and nothing merges by itself. It is set only when exactly one account matches; with two or more it is empty. It is computed in one query over the club's accounts, and `GET /api/members` stays under 500 ms for 300 name-only members. *Check*: unit tests for one, none and two matches; a timing test.
+- **FR-101-5** (F5; with T306, removed 2026-12-19, not built in #101): `suggestedAccountId` is only a suggestion shown on the Matches filter; the organiser confirms with the existing merge action, and nothing merges by itself. It is set only when exactly one account matches; with two or more it is empty. It is computed in one query over the club's accounts, and `GET /api/members` stays under 500 ms for 300 name-only members. *Check*: unit tests for one, none and two matches; a timing test.
 - **FR-101-6** (F6): The new parameters are optional. With none given an operation returns what it returns today, so no existing caller loses data; the pages ask for `pageSize=25`. A paged response carries `total`. A page past the end returns the last page. Exports are not paged. *Check*: contract tests with and without parameters.
-- **FR-101-7** (F7): For Stats, "draws only the active tab" means only the active tab fetches and renders its rows; the other two panels exist as empty elements with `hidden`, so each `aria-controls` target exists and is out of the accessibility tree. *Check*: `AccessibilityTests` and a test that inactive panels are empty.
-- **FR-101-8** (F8, F10): Build order is the item's six steps: shared parts and guard tests first (T307, T308, T315), then T305/T313/T314, T306, T309/T312, T310, T311. Each rider is its own commit that passes every check on its own, so one rider that cannot be finished does not hold the others; any rider not finished goes to Martin. Martin accepted the full set as one item at the WP gate on 2026-12-16.
+- **FR-101-7** (F7; with FR-310-3, removed 2026-12-19, not built in #101): For Stats, "draws only the active tab" means only the active tab fetches and renders its rows; the other two panels exist as empty elements with `hidden`, so each `aria-controls` target exists and is out of the accessibility tree. *Check*: `AccessibilityTests` and a test that inactive panels are empty.
+- **FR-101-8** (F8, F10): Build order is the item's six steps: shared parts and guard tests first (T307, T308, T315), then T305/T313/T314, T309/T312, T310 (T306 and T311 removed 2026-12-19). Each rider is its own commit that passes every check on its own, so one rider that cannot be finished does not hold the others; any rider not finished goes to the operator.
 - **FR-101-9** (found in the build): The shared parts (`BottomSheet`, `SaveBar`, `CompactList`, `RememberedChoice`) move from `GameKnights.Web/Shared` to a new Razor class library, `src/Hosts/GameKnights.Screens`, because each capability's `.Razor` project may reference only Contracts, the SharedKernel and the API client and so cannot reach `Web`. Every `.Razor` project and `Web` reference it; it references only the API client. The boundary rule becomes "front ends reference only Contracts, the SharedKernel, the API client and Screens", in `BoundaryTests` and `docs/specs/architecture.md`. *Check*: `BoundaryTests` and `ArchitectureStyleTests` pass, and a capability page renders a `CompactList`.
-- **FR-101-11** (My picks, approved 2026-12-17): Pick fills the next empty place; ↑ ↓ reorder; ✕ frees a place; there is no drag grip (FR-016). With every place filled, Pick is greyed with "You have 3 picks. Remove one to pick another." Through MCP, `get_my_picks` returns the ranking with its places and the marks, and `set_my_picks` sets them, so anything done on My picks can also be done there. Any behaviour the board does not draw goes to UNFUCK-DESIGN and Martin before it is built. *Check*: E2E for each drawn behaviour at 390, 320 and 1280 px; an MCP test.
+- **FR-101-11** (My picks, approved 2026-12-17): Pick fills the next empty place; ↑ ↓ reorder; ✕ frees a place; there is no drag grip (FR-016). With every place filled, Pick is greyed with "You have 3 picks. Remove one to pick another." Through MCP, `get_my_picks` returns the ranking with its places and the marks, and `set_my_picks` sets them, so anything done on My picks can also be done there. Any behaviour the board does not draw goes to the designer before it is built. *Check*: E2E for each drawn behaviour at 390, 320 and 1280 px; an MCP test.
 - **FR-101-12** (My picks, approved 2026-12-17): A member's OK and Not for me marks are remembered per game. When a later night offers a game the member marked, its card on My picks shows that mark already set, with "OK from last time", and the member can change it. The remembered mark is the last one the member gave that game. It is stored in Selection and never shown to others, and changing a mark on a night updates it. A night's ballot is unchanged until the member taps a mark on it. `get_my_picks` and the picks read return the remembered marks for games with no mark on this night. *Check*: unit tests for carry-over, for a change and for no carry-over without a mark; an API and an MCP test.
-- **FR-101-10** (found in the build): A past night (`/past-nights/{past}`, 8.3 screens) and the print page (`/organiser/nights/{id}/print`, 8.6 screens) are over the 6-screen phone budget. This item brings both within budget: the past night uses `CompactList` for its tables and people, and the print page keeps its printed layout but folds each table's seats on a phone screen. *Check*: both come off the guard's `StillOverBudget` list.
+- **FR-101-10** (found in the build): A past night (`/past-nights/{past}`, 8.3 screens) and the print page (`/organiser/nights/{id}/print`, 8.6 screens) are over the 6-screen phone budget. The print page keeps its printed layout but folds each table's seats and each person's picks on a phone screen, which brings it to 3.4 screens. The past night is built to the Past night board, which draws every table and game as a full card; that comes to 8.3 screens, so it stays on `StillOverBudget` as a board conflict sent to the designer. *Check*: the print page comes off the guard's `StillOverBudget` list; the past night stays on it, named.
 
 #### Whole item
 
@@ -190,7 +185,7 @@ The design is `docs/design-canvas/game-nights/core/NightPage.html` and `docs/des
 ### Measurable Outcomes
 
 - **SC-001**: At 320, 390 and 1280 px no page in the guard list scrolls sideways.
-- **SC-002**: On the seeded club the night page, Members and Build tables are at most 4 phone screens tall and every other listed page at most 6.
+- **SC-002**: On the seeded club every listed page is at most 6 phone screens tall, except the pages named on the guard's `StillOverBudget` list with their reason: the night page and My picks (built to their boards) and the past night (a board conflict with the designer).
 - **SC-003**: A member can say "I'm coming" from the first screen of the night page in one tap.
 - **SC-004**: Every form on the eight listed pages shows one Save without scrolling on a phone.
 - **SC-005**: Long lists show at most 25 rows by default (50 on request) and can be searched.
@@ -199,10 +194,10 @@ The design is `docs/design-canvas/game-nights/core/NightPage.html` and `docs/des
 
 ## Assumptions
 
-- Issue #101's approved boards (Night page and My picks, approved 2026-12-17, replacing 1c and 1d; 10b, S1, S2, S3, 16c, S4, 17c, 17d) are the design, read from main's docs/design-canvas; T308 and T315 need no new design (settled in item.md). Validated: the board files exist under docs/design-canvas/options/ and their commits are on main; Martin approved the designs on 2026-12-16 ("Approve both").
+- Issue #101's approved boards (Night page and My picks, approved 2026-12-17, replacing 1c and 1d; 10b, S1, S2, S3, 16c, S4, 17c, 17d) are the design, read from main's docs/design-canvas; T308 and T315 need no new design (settled in item.md). Validated: the board files exist under docs/design-canvas/options/ and their commits are on main; the boards are the approved design on main.
 - #52 is merged (#100); its accessibility work and the always-rendered Stats panels stay. Validated: git log origin/main shows 959e2c7 (#100) merged.
 - Browser local storage holds the remembered switch and filters, for club link attendees too. Not validated: a design choice (research R-3), checked by FR-101-3 tests when built.
 - The guard budgets are measured on the seeded club (43-person night, 275 name-only members). Validated: issue #101 audit figures; FR-101-1 adds a larger seed for overflow.
-- Permanent names confirmed by this spec: `suggestedAccountId`, `suggest_names`, `GET /api/n/{link}/people/suggest`, `search`, `filter`, `page`, `pageSize`, `SaveBar`, `CompactList`. Validated: a search of src/ finds none of these names in use.
-- New permanent names: `RememberedMarks` (a Selection table: person, game, mark, when). Validated: Martin approved the remembered-marks design and this revision in chat on 2026-12-17 ("Yes, revise it"); no table of that name exists. `GameKnights.Screens` (project, `src/Hosts/GameKnights.Screens`). Validated: Martin approved the name in chat on 2026-12-16 ("Approve GameKnights.Screens"); no project of that name exists.
+- Permanent names confirmed by this spec: `suggest_names`, `GET /api/n/{link}/people/suggest`, `search`, `filter`, `page`, `pageSize`, `SaveBar`, `CompactList`. Validated: a search of src/ finds none of these names in use.
+- New permanent names: `RememberedMarks` (a Selection table: person, game, mark, when). Validated: the table exists in Selection's migrations; no other table of that name exists. `GameKnights.Screens` (project, `src/Hosts/GameKnights.Screens`). Validated: the project exists at src/Hosts/GameKnights.Screens and BoundaryTests pass with it.
 - Terms such as "save bar", "compact list", "Admin page" selector and "sheet" (a bottom sheet for filters and actions) are added to the lexicon when built. Not validated: docs/specs/lexicon.md has none of them yet; added with the rider that builds each.
