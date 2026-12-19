@@ -52,7 +52,7 @@ public sealed record PersonSummaryName(PersonId Id, string Name);
 public sealed record CollectionFilter(
     string? Name = null, IReadOnlyCollection<string>? Complexities = null, IReadOnlyCollection<PersonId>? Owners = null,
     IReadOnlyCollection<string>? Mechanisms = null, int Page = 1, IReadOnlyCollection<string>? GameTypes = null,
-    string? Sort = null)
+    string? Sort = null, int? Players = null, int? MaxMinutes = null, int? Size = null)
 {
     public const int PageSize = 24;
 }
@@ -78,7 +78,8 @@ public static class GameSorts
 public sealed record CollectionGameDto(int? BggId, string Name, GameDto? Game, ClubInterestDto Interest, PersonSummaryName? AddedBy);
 
 public sealed record CollectionPageDto(
-    IReadOnlyList<CollectionGameDto> Games, int Total, int Matching, int Page, IReadOnlyList<PersonSummaryName> Owners, IReadOnlyList<string> Mechanisms);
+    IReadOnlyList<CollectionGameDto> Games, int Total, int Matching, int Page, IReadOnlyList<PersonSummaryName> Owners, IReadOnlyList<string> Mechanisms,
+    int PageSize = CollectionFilter.PageSize);
 
 /// <summary>Driving port: the club's collection, built from members' BGG collections and hosts' games not on BGG.</summary>
 public interface IClubCollection

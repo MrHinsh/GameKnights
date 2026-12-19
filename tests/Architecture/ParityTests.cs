@@ -55,6 +55,7 @@ public class ParityTests
         // GameNights
         new("GameNights", "See the upcoming nights", ["GetAttendeeNightsAsync", "GetMyNightsAsync"], LinkPage, ["list_upcoming_nights"]),
         new("GameNights", "See past nights, newest first, searched by game, host or player and by year, older nights a page at a time", ["GetPastNightsAsync"], "/past-nights", ["list_past_nights"]),
+        new("GameNights", "Search, filter and page past nights: 25 or 50 a page, with the total (T035, FR-309-2)", ["GetPastNightsAsync"], "/past-nights", ["list_past_nights"]),
         new("GameNights", "Open a past night: its tables, the games offered (ran or no table), who came, and the nights either side", ["GetPastNightAsync"], "/past-nights/{Date}", ["get_past_night"]),
 
         // Library
@@ -68,6 +69,8 @@ public class ParityTests
         new("GameNights", "Join by name through the club link", ["JoinByNameAsync", "RegisterNewNameAsync"], LinkPage, [], NoToolBecause: NameOnly),
         new("GameNights", "Organiser: the night at a glance", ["GetDashboardAsync"], "/organiser", ["get_organiser_dashboard"]),
         new("GameNights", "Organiser: see the series", ["GetSeriesAsync"], "/organiser/series", ["list_series"]),
+        new("GameNights", "Organiser: search, filter and page the series, with the total (T036, FR-309-2)", ["GetSeriesPageAsync"], "/organiser/series", ["list_series"]),
+        new("GameNights", "Search, filter and page the nights list, with the total (T036, FR-309-2)", ["GetMyNightsAsync"], "/organiser/nights", ["list_upcoming_nights"]),
         new("GameNights", "Organiser: create or edit a series", ["CreateSeriesAsync", "EditSeriesAsync"], "/organiser/series", ["create_series", "edit_series"]),
         new("GameNights", "Organiser: end a series", ["EndSeriesAsync"], "/organiser/series", ["end_series"]),
         new("GameNights", "Organiser: skip or unskip a series date", ["SkipDateAsync", "UnskipDateAsync"], "/organiser/series", ["skip_date", "unskip_date"]),
@@ -101,6 +104,7 @@ public class ParityTests
         new("Selection", "When hosting, filter the games found by game type (T248)", ["SearchGamesAsync"], HostCall, ["search_games"]),
         new("Selection", "Give a game not on BGG its game types when adding or changing it (T248)", ["NominateAsync", "EditGameAsync"], HostCall, ["nominate_game", "edit_game"]),
         new("Library", "Filter the club's Collection by game type (T248)", ["GetCollectionAsync"], "/collection", ["get_collection"]),
+        new("Library", "Search the club's Collection, filter it by players and playing time and page it 25 or 50 at a time (T037, FR-312-2)", ["GetCollectionAsync"], "/collection", ["get_collection"]),
         new("GameNights", "Find a person or game in who's coming, me first and hosts marked", ["GetNightAsync", "GetMyNightAsync"], NightPage, ["get_night"]),
         new("Selection", "Find a game on BoardGameGeek", ["SearchGamesAsync"], HostCall, ["search_games"]),
         new("Selection", "When hosting, see for each game found how many members want to play it, which, and how many own it (board 7 v2)", ["SearchGamesAsync"], HostCall, ["search_games"]),
@@ -175,6 +179,7 @@ public class ParityTests
         new("Membership", "Organiser: step down", ["StepDownAsync"], Members, ["step_down_organiser"]),
         new("Membership", "System admin: choose the club's theme", ["GetThemeSettingsAsync", "SetThemeAsync"], "/admin/theme", ["get_club_themes", "set_club_theme"]),
         new("Membership", "Organiser: see the audit trail, filtered by night, person, kind and dates", ["GetAuditLogAsync"], "/organiser/audit", ["get_audit_log"]),
+        new("Membership", "Organiser: search, filter by kind and page the audit trail, 25 or 50 a page, with the total (T034, FR-309-2)", ["GetAuditLogAsync"], "/organiser/audit", ["get_audit_log"]),
         new("Membership", "System admin: import club data (a dry run first), adding only what is missing: members and their BGG usernames, games, series, past nights with their tables, nominations and ballots, one-off nights and this week", ["ImportClubDataAsync", "GetLastImportAsync"], "/admin/import", ["import_club_data", "get_last_club_import"]),
         new("Membership", "System admin: see, add and remove system admins (the last one stays)", ["GetSystemAdminsAsync", "AddSystemAdminAsync", "RemoveSystemAdminAsync"], "/admin/people", ["list_system_admins", "add_system_admin", "remove_system_admin"]),
         new("Membership", "System admin: export the whole club's data as one JSON file, past nights' nominations and ballots included", ["GetClubExportSummaryAsync", "ExportClubDataAsync"], "/admin/export", ["export_club_data"]),

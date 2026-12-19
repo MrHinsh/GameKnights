@@ -7,8 +7,8 @@ public static class AuditEndpoints
 {
     public static IEndpointRouteBuilder MapAuditEndpoints(this IEndpointRouteBuilder app)
     {
-        app.MapGet("/api/audit", async (Guid? night, Guid? person, string? kind, DateOnly? from, DateOnly? to, int? page, int? pageSize, bool? expand, AuditScreen s, CancellationToken ct) =>
-                Http.From(await s.GetAsync(new AuditQuery(night, person, kind, from, to, page ?? 1, pageSize ?? 50, expand ?? false), ct)))
+        app.MapGet("/api/audit", async (Guid? night, Guid? person, string? kind, DateOnly? from, DateOnly? to, int? page, int? pageSize, bool? expand, string? search, string? filter, AuditScreen s, CancellationToken ct) =>
+                Http.From(await s.GetAsync(new AuditQuery(night, person, kind, from, to, page, pageSize, expand ?? false, search, filter), ct)))
             .WithTags("Organisers");
 
         return app;

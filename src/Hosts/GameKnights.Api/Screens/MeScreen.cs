@@ -43,6 +43,45 @@ public sealed class MeScreen(
     public Task<ApiResult<AttendeeNightsView>> GetNightsAsync(CancellationToken ct) =>
         AsMeAsync((link, _) => openLink.GetNightsAsync(link, ct), ct);
 
+    /// <summary>
+    /// The nights list through the shared paging contract (FR-101-6, FR-309-2): search matches a night's name, venue or
+    /// date; filter is "all" or "coming" (nights the caller is coming to); pageSize 25 or 50, a page past the end the
+    /// last. With none of them, every night as before.
+    /// </summary>
+    public async Task<ApiResult<AttendeeNightsView>> GetNightsAsync(string? search, string? filter, int? page, int? pageSize, CancellationToken ct)
+    {
+        var all = await GetNightsAsync(ct);
+        search = string.IsNullOrWhiteSpace(search) ? null : search.Trim();
+        filter = string.IsNullOrWhiteSpace(filter) ? null : filter.Trim().ToLowerInvariant();
+        if (!all.Ok || (search is null && filter is null && page is null && pageSize is null))
+        {
+            return all;
+        }
+
+        if (filter is not (null or "all" or "coming"))
+        {
+            return ApiResult<AttendeeNightsView>.Fail("filter-invalid", "Filter is all or coming.");
+        }
+
+        var view = all.Value!;
+        var en = System.Globalization.CultureInfo.GetCultureInfo("en-GB");
+        var rows = view.Nights
+            .Where(n => filter != "coming" || (view.SignedInAs is { } me && n.RegisteredIds.Contains(me)))
+            .Where(n => search is null
+                || (n.Name ?? "").Contains(search, StringComparison.CurrentCultureIgnoreCase)
+                || n.Venue.Contains(search, StringComparison.CurrentCultureIgnoreCase)
+                || n.Date.ToString("dddd d MMMM yyyy", en).Contains(search, StringComparison.CurrentCultureIgnoreCase))
+            .ToList();
+        var paged = Paging.Page(rows, page ?? (pageSize is null ? null : 1), pageSize ?? (page is null ? null : Paging.DefaultPageSize));
+        if (!paged.IsSuccess)
+        {
+            return ApiResult<AttendeeNightsView>.Fail(paged.Refusal!);
+        }
+
+        var p = paged.Value!;
+        return ApiResult<AttendeeNightsView>.Success(view with { Nights = p.Items, Total = p.Total, Page = p.Page, PageSize = p.PageSize });
+    }
+
     public Task<ApiResult<OpenLinkView>> GetNightAsync(Guid night, CancellationToken ct) =>
         AsMeAsync((link, _) => openLink.GetAsync(link, night, ct), ct);
 

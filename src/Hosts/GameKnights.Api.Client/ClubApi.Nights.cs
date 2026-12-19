@@ -9,6 +9,8 @@ namespace GameKnights.Api.Client;
 public partial interface IClubApi
 {
     Task<ApiResult<IReadOnlyList<GameNightSeriesDto>>> GetSeriesAsync(CancellationToken ct = default);
+    /// <summary>The series searched (name or venue), filtered (all, running or ended) and paged: 25 or 50, a page past the end the last (FR-101-6).</summary>
+    Task<ApiResult<PagedResult<GameNightSeriesDto>>> GetSeriesPageAsync(string? search, string? filter, int? page, int? pageSize, CancellationToken ct = default);
     Task<ApiResult<GameNightSeriesDto>> CreateSeriesAsync(SeriesRequest series, CancellationToken ct = default);
     Task<ApiResult<GameNightSeriesDto>> EditSeriesAsync(Guid seriesId, SeriesRequest series, CancellationToken ct = default);
     Task<ApiResult<GameNightSeriesDto>> EndSeriesAsync(Guid seriesId, CancellationToken ct = default);
@@ -41,6 +43,9 @@ public sealed partial class HttpClubApi
 {
     public Task<ApiResult<IReadOnlyList<GameNightSeriesDto>>> GetSeriesAsync(CancellationToken ct = default) =>
         SendAsync<IReadOnlyList<GameNightSeriesDto>>(HttpMethod.Get, "api/series", null, ct);
+
+    public Task<ApiResult<PagedResult<GameNightSeriesDto>>> GetSeriesPageAsync(string? search, string? filter, int? page, int? pageSize, CancellationToken ct = default) =>
+        SendAsync<PagedResult<GameNightSeriesDto>>(HttpMethod.Get, "api/series" + Paging.Query(search, filter ?? "all", page, pageSize), null, ct);
 
     public Task<ApiResult<GameNightSeriesDto>> CreateSeriesAsync(SeriesRequest series, CancellationToken ct = default) =>
         SendAsync<GameNightSeriesDto>(HttpMethod.Post, "api/series", series, ct);

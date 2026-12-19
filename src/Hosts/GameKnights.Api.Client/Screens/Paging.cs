@@ -18,6 +18,30 @@ public static class Paging
     public const int DefaultPageSize = 25;
     public const int LargePageSize = 50;
 
+    /// <summary>The query string for a list's search, filter, page and pageSize: only those given, "" for none.</summary>
+    public static string Query(string? search, string? filter, int? page, int? pageSize, params (string Name, string? Value)[] more)
+    {
+        var parts = new List<string>();
+        void Add(string name, string? value)
+        {
+            if (!string.IsNullOrWhiteSpace(value))
+            {
+                parts.Add($"{name}={Uri.EscapeDataString(value)}");
+            }
+        }
+
+        Add("search", search);
+        Add("filter", filter);
+        Add("page", page?.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        Add("pageSize", pageSize?.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        foreach (var (name, value) in more)
+        {
+            Add(name, value);
+        }
+
+        return parts.Count == 0 ? "" : "?" + string.Join("&", parts);
+    }
+
     /// <summary>Whether a requested page size is allowed; anything other than 25 or 50 is refused (400).</summary>
     public static bool IsAllowedPageSize(int pageSize) => pageSize is DefaultPageSize or LargePageSize;
 

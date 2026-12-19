@@ -44,33 +44,61 @@ public sealed class AuditScreen(
             return new DateTimeOffset(local, zone.GetUtcOffset(local));
         }
 
-        var page = Math.Max(1, query.Page);
-        var size = Math.Clamp(query.PageSize, 1, 200);
-        var found = await membership.FindAuditAsync(new AuditFilter(
+        // The shared paging contract (FR-101-6): a page is 25 or 50 rows; with none asked for, the first 50 as before.
+        var size = query.PageSize ?? 50;
+        if (!Paging.IsAllowedPageSize(size))
+        {
+            return ApiResult<AuditView>.Fail(Paging.Page<AuditRowView>([], 1, size).Refusal!);
+        }
+
+        var kind = string.IsNullOrWhiteSpace(query.Kind) ? null : query.Kind.Trim();
+        var filter = string.IsNullOrWhiteSpace(query.Filter) ? null : query.Filter.Trim();
+        var search = string.IsNullOrWhiteSpace(query.Search) ? null : query.Search.Trim();
+        AuditFilter Find(int skip, int take) => new(
             query.NightId?.ToString(),
             query.PersonId is { } p ? new PersonId(p) : null,
-            string.IsNullOrWhiteSpace(query.Kind) ? null : query.Kind.Trim(),
+            filter ?? kind,
             query.From is { } from ? StartOf(from) : null,
             query.To is { } to ? StartOf(to.AddDays(1)) : null,
-            (page - 1) * size,
-            size), ct);
+            skip,
+            take);
 
-        var names = await NamesAsync(found.Entries, me, ct);
-        string Name(string part) => Guid.TryParse(part, out var g) && names.TryGetValue(g, out var n) ? n : part;
+        var first = await membership.FindAuditAsync(Find(0, search is null ? size : 200), ct);
+        var actions = first.Actions;
+        int total;
+        int page;
+        List<AuditRowView> rows;
+        if (kind is not null && filter is not null && kind != filter)
+        {
+            // A kind and a filter that disagree match nothing.
+            (total, page, rows) = (0, 1, []);
+        }
+        else if (search is null)
+        {
+            total = first.Total;
+            page = Paging.Clamp(query.Page ?? 1, total, size);
+            var entries = page == 1 ? first.Entries : (await membership.FindAuditAsync(Find((page - 1) * size, size), ct)).Entries;
+            rows = await RowsAsync(entries, me, zone, query.Expand, ct);
+        }
+        else
+        {
+            // Search runs over every matching entry's shown words (names, kind, what changed), so paging never hides a match.
+            var all = first.Entries.ToList();
+            while (all.Count < first.Total)
+            {
+                var more = await membership.FindAuditAsync(Find(all.Count, 200), ct);
+                if (more.Entries.Count == 0)
+                {
+                    break;
+                }
 
-        var rows = found.Entries.Select(e => new AuditRowView(
-            e.At,
-            TimeZoneInfo.ConvertTime(e.At, zone).ToString("ddd d MMM yyyy, HH:mm", En),
-            e.Actor?.Value,
-            e.Actor is { } a ? Name(a.ToString()) : e.Channel == Channel.OpenLink ? "Someone on the club link" : "The app",
-            e.Channel.ToString(),
-            e.Action,
-            string.Join(" / ", e.Subject.Split('/').Select(Name)),
-            Hide(e) ? null : e.Before,
-            Hide(e) ? "Details hidden: a Keep-apart pair. Expand to see them." : e.After,
-            OriginLabel(e.Origin),
-            e.Visibility == AuditVisibility.Restricted)).ToList();
-        bool Hide(AuditEntryDto e) => e.Visibility == AuditVisibility.Restricted && !query.Expand;
+                all.AddRange(more.Entries);
+            }
+
+            var found = (await RowsAsync(all, me, zone, query.Expand, ct)).Where(r => Finds(r, search)).ToList();
+            var paged = Paging.Page(found, query.Page ?? 1, size).Value!;
+            (total, page, rows) = (paged.Total, paged.Page, paged.Items.ToList());
+        }
 
         var upcoming = await nights.GetUpcomingAsync(ct);
         var nightChoices = upcoming.Select(n => new AuditChoiceView(n.Id.Value, NightName(n))).ToList();
@@ -84,8 +112,32 @@ public sealed class AuditScreen(
             .OrderBy(x => x.Name, StringComparer.CurrentCulture)
             .ToList();
 
-        return ApiResult<AuditView>.Success(new AuditView(rows, found.Total, page, size, found.Actions, nightChoices, everyone));
+        return ApiResult<AuditView>.Success(new AuditView(rows, total, page, size, actions, nightChoices, everyone));
     }
+
+    /// <summary>The rows for these entries, with names for every id; a restricted entry's details only when expanded.</summary>
+    private async Task<List<AuditRowView>> RowsAsync(IReadOnlyList<AuditEntryDto> entries, PersonId me, TimeZoneInfo zone, bool expand, CancellationToken ct)
+    {
+        var names = await NamesAsync(entries, me, ct);
+        string Name(string part) => Guid.TryParse(part, out var g) && names.TryGetValue(g, out var n) ? n : part;
+        bool Hide(AuditEntryDto e) => e.Visibility == AuditVisibility.Restricted && !expand;
+        return entries.Select(e => new AuditRowView(
+            e.At,
+            TimeZoneInfo.ConvertTime(e.At, zone).ToString("ddd d MMM yyyy, HH:mm", En),
+            e.Actor?.Value,
+            e.Actor is { } a ? Name(a.ToString()) : e.Channel == Channel.OpenLink ? "Someone on the club link" : "The app",
+            e.Channel.ToString(),
+            e.Action,
+            string.Join(" / ", e.Subject.Split('/').Select(Name)),
+            Hide(e) ? null : e.Before,
+            Hide(e) ? "Details hidden: a Keep-apart pair. Expand to see them." : e.After,
+            OriginLabel(e.Origin),
+            e.Visibility == AuditVisibility.Restricted)).ToList();
+    }
+
+    /// <summary>Whether a row's shown words (who, kind, what and the change) contain the search, case ignored.</summary>
+    private static bool Finds(AuditRowView r, string search) =>
+        new[] { r.Actor, r.Kind, r.Subject, r.Before, r.After, r.When }.Any(t => t?.Contains(search, StringComparison.CurrentCultureIgnoreCase) == true);
 
     /// <summary>Readable origin (T263); entries from before origins were kept say so rather than guess.</summary>
     private static string OriginLabel(Origin? origin) => origin switch

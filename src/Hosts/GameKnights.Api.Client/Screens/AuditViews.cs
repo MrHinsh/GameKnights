@@ -3,7 +3,9 @@ namespace GameKnights.Api.Client.Screens;
 /// <summary>
 /// What to look for in the audit trail (FR-031). Every filter is optional: a night (its id), a person (who
 /// did it or whom it was about), a kind (an action name from <see cref="AuditView.Kinds"/>) and a date
-/// range in the club's local dates, both ends included. Pages count from 1. Expand shows the details of restricted
+/// range in the club's local dates, both ends included. Search matches who, the kind and what changed; Filter is a kind,
+/// as the page's chips. Pages count from 1, are 25 or 50 rows (FR-101-6) and, with none asked for, the first 50; a page
+/// past the end gives the last. Expand shows the details of restricted
 /// entries (Keep-apart pairs, T263), which the list otherwise gives a plain label.
 /// </summary>
 public sealed record AuditQuery(
@@ -12,9 +14,11 @@ public sealed record AuditQuery(
     string? Kind = null,
     DateOnly? From = null,
     DateOnly? To = null,
-    int Page = 1,
-    int PageSize = 50,
-    bool Expand = false);
+    int? Page = null,
+    int? PageSize = null,
+    bool Expand = false,
+    string? Search = null,
+    string? Filter = null);
 
 /// <summary>One page of the audit trail, newest first, and the choices for the filters.</summary>
 public sealed record AuditView(

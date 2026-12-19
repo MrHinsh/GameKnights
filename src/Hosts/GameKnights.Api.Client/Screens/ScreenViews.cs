@@ -111,12 +111,16 @@ public sealed record DashboardView(
 /// <summary>
 /// The club link as the full attendee system (docs/archive/design.md, Club link): every upcoming game night and
 /// the viewer's own name when the page names them (no list of every name: FR-314-2; names come from suggest_names).
+/// Total, Page and PageSize are set only when the nights list was asked for a page, a search or a filter (FR-101-6).
 /// </summary>
 public sealed record AttendeeNightsView(
     string ClubName,
     IReadOnlyList<AttendeeNightView> Nights,
     Guid? SignedInAs,
-    PersonView? You = null);
+    PersonView? You = null,
+    int? Total = null,
+    int? Page = null,
+    int? PageSize = null);
 
 /// <summary>One upcoming game night on the link's list; RegisteredIds says who is coming (names show on its page); TablesPublished says its tables can be seen.</summary>
 public sealed record AttendeeNightView(
