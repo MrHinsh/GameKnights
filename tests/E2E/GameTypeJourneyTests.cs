@@ -273,17 +273,15 @@ public class GameTypeJourneyTests(RunningApp app)
         await ClaimStep.AnswerNoneAsync(page, app.BaseUrl);
         await page.GotoAsync(app.BaseUrl + "/collection");
         await Live(page);
-        var typeFilter = Field(page.Locator("body"), "Game type").Locator("details.filter");
+        var phone = width < 768;
 
         var list = page.GetByRole(AriaRole.List, new() { Name = "Games" });
         await page.Locator("#co-name").FillAsync($"game {width}");
-        await page.GetByRole(AriaRole.Button, new() { Name = "Show games" }).ClickAsync();
         await Assertions.Expect(Card(list, party).Locator(".type-chip")).ToHaveTextAsync(["Party"]);
         await Assertions.Expect(Card(list, plain).Locator(".type-chip.none")).ToHaveTextAsync("Unclassified");
 
         // Party: the party game only, its chip highlighted.
-        await ChooseIn(typeFilter, "Party");
-        await page.GetByRole(AriaRole.Button, new() { Name = "Show games" }).ClickAsync();
+        await CollectionMultiFilterJourneyTests.ApplyFiltersAsync(page, phone, ("Game type", "Party"));
         await Assertions.Expect(page.Locator(".sr-status")).ToContainTextAsync("Party");
         await Assertions.Expect(Card(list, plain)).ToHaveCountAsync(0);
         await Assertions.Expect(Card(list, party).Locator(".type-chip.on")).ToHaveTextAsync("Party");
@@ -291,9 +289,7 @@ public class GameTypeJourneyTests(RunningApp app)
         await Shot(page, $"collection-filter-{width}.png");
 
         // Unclassified can be chosen like any type.
-        await ChooseIn(typeFilter, "Party");
-        await ChooseIn(typeFilter, "Unclassified");
-        await page.GetByRole(AriaRole.Button, new() { Name = "Show games" }).ClickAsync();
+        await CollectionMultiFilterJourneyTests.ApplyFiltersAsync(page, phone, ("Game type", "Party"), ("Game type", "Unclassified"));
         await Assertions.Expect(page.Locator(".sr-status")).ToContainTextAsync("Unclassified");
         await Assertions.Expect(Card(list, plain)).ToBeVisibleAsync();
         await Assertions.Expect(Card(list, party)).ToHaveCountAsync(0);

@@ -130,47 +130,53 @@ public class PastNightPageTests(ScenarioApp app)
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task The_list_searches_by_game_host_or_player_filters_by_year_pages_older_nights_and_a_row_opens_the_night(bool phone)
+    public async Task The_list_searches_by_game_host_or_player_filters_by_year_or_cancelled_and_opens_the_night(bool phone)
     {
+        // PastNights.dc.html: the compact list, a summary row per night on a phone and a table on desktop, 25 a page on a
+        // phone and 50 on desktop; chips All, each year and Cancelled; search covers games, hosts and players.
         var page = await SignInAsync("/past-nights", phone);
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
-        var rows = page.Locator("ul.pn-rows > li");
-        await Assertions.Expect(rows).ToHaveCountAsync(10);
-        // Newest first; every date shows its year.
-        await Assertions.Expect(rows.First).ToContainTextAsync("Monday 7 December 2026");
-        await Assertions.Expect(rows.Nth(1)).ToContainTextAsync("Wednesday 2 December 2026");
-        var nov30 = page.Locator("a.pn-row", new() { HasText = "Monday 30 November 2026" });
-        await Assertions.Expect(nov30).ToContainTextAsync("10 tables · 42 people");
-        await Assertions.Expect(page.Locator(".pn-row", new() { HasText = "Monday 23 November 2026" })).ToContainTextAsync("Cancelled");
+        var rows = phone ? page.Locator("ul.compact-list-rows > li") : page.GetByRole(AriaRole.Table, new() { Name = "Past nights" }).Locator("tbody tr");
+        await Assertions.Expect(rows.First).ToContainTextAsync("Mon 7 December 2026");
+        await Assertions.Expect(rows.Nth(1)).ToContainTextAsync("Wed 2 December 2026");
+        var nov30 = rows.Filter(new() { HasText = "Mon 30 November 2026" });
+        await Assertions.Expect(nov30).ToContainTextAsync(phone ? "10 tables · 42 people" : "10");
+        await Assertions.Expect(rows.Filter(new() { HasText = "Mon 23 November 2026" })).ToContainTextAsync("Cancelled");
+        await Assertions.Expect(page.GetByRole(AriaRole.Status).Filter(new() { HasText = "Showing" })).ToContainTextAsync(new System.Text.RegularExpressions.Regex("^Showing \\d+ of \\d+$"));
         await MyPagesTests.NoSideScrollAsync(page);
-        await MyPagesTests.Shot(page, phone ? "past-nights-375.png" : "past-nights-1280.png");
 
-        // Older nights adds the next ten below.
-        await page.GetByRole(AriaRole.Button, new() { Name = "Older nights" }).ClickAsync();
-        await Assertions.Expect(rows).ToHaveCountAsync(20);
-
-        // A year.
-        await page.GetByLabel("Year").SelectOptionAsync("2025");
+        var chips = page.GetByRole(AriaRole.Group, new() { Name = "Show" });
+        await chips.GetByRole(AriaRole.Button, new() { Name = "2025", Exact = true }).ClickAsync();
         await Assertions.Expect(rows.First).ToContainTextAsync("2025");
-        Assert.All(await rows.AllInnerTextsAsync(), t => Assert.Contains(" 2025", t, StringComparison.Ordinal));
-        await page.GetByLabel("Year").SelectOptionAsync("");
+        await Assertions.Expect(rows.Filter(new() { HasNotText = " 2025" })).ToHaveCountAsync(0);
+        await chips.GetByRole(AriaRole.Button, new() { Name = "Cancelled", Exact = true }).ClickAsync();
+        await Assertions.Expect(rows.First).ToContainTextAsync("Cancelled");
+        await Assertions.Expect(rows.Filter(new() { HasNotText = "Cancelled" })).ToHaveCountAsync(0);
+        await chips.GetByRole(AriaRole.Button, new() { Name = "All", Exact = true }).ClickAsync();
 
         // A game, a host by full name, and a player.
+        var search = page.GetByLabel("Search: game, host or player");
         foreach (var term in new[] { "Vantage", "Willow Carter", "Oscar Reid" })
         {
-            await page.GetByLabel("Game, host or player").FillAsync(term);
-            await page.GetByLabel("Game, host or player").PressAsync("Enter");
-            await Assertions.Expect(page.Locator(".hi-filter .me-hint")).ToContainTextAsync($"with “{term}”");
+            await search.FillAsync(term);
             await Assertions.Expect(nov30).ToBeVisibleAsync();
         }
 
-        await page.GetByLabel("Game, host or player").FillAsync("No such game anywhere");
-        await page.GetByLabel("Game, host or player").PressAsync("Enter");
-        await Assertions.Expect(page.GetByText("No past nights match.")).ToBeVisibleAsync();
-        await page.Locator(".hi-filter").GetByRole(AriaRole.Button, new() { Name = "Clear" }).ClickAsync();
-        await Assertions.Expect(rows).ToHaveCountAsync(10);
+        await search.FillAsync("No such game anywhere");
+        await Assertions.Expect(page.GetByText("Nothing matches.")).ToBeVisibleAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Clear filters" }).ClickAsync();
+        await Assertions.Expect(nov30).ToBeVisibleAsync();
 
-        await nov30.ClickAsync();
+        if (phone)
+        {
+            await nov30.Locator(".cl-sum").ClickAsync();
+            await nov30.GetByRole(AriaRole.Link, new() { Name = "Open this night ›" }).ClickAsync();
+        }
+        else
+        {
+            await nov30.GetByRole(AriaRole.Link).ClickAsync();
+        }
+
         await page.WaitForURLAsync(app.BaseUrl + "/past-nights/2026-11-30");
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Monday 30 November 2026", Level = 1 })).ToBeVisibleAsync();
     }

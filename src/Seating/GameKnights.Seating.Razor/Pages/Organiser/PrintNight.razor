@@ -47,7 +47,17 @@ else
                     <section class="print-table" aria-labelledby="@($"pt{t.TableNo}")">
                         <h3 id="@($"pt{t.TableNo}")">Table @t.TableNo: @t.Game</h3>
                         <p class="meta">Host: @t.Host · @t.Players.Count @(t.Players.Count == 1 ? "player" : "players")</p>
-                        <ol aria-label="@($"Table {t.TableNo} players")">
+                        @* On a phone screen each table's seats fold behind a tap (FR-101-10); paper and desktop show them all. *@
+                        <details class="print-fold no-print">
+                            <summary>Show the @t.Players.Count @(t.Players.Count == 1 ? "player" : "players")</summary>
+                            <ol>
+                                @foreach (var p in t.Players)
+                                {
+                                    <li>@p</li>
+                                }
+                            </ol>
+                        </details>
+                        <ol class="print-seats" aria-label="@($"Table {t.TableNo} players")">
                             @foreach (var p in t.Players)
                             {
                                 <li>@p</li>
@@ -67,7 +77,27 @@ else
         }
         else
         {
-            <div class="table-wrap">
+            @* On a phone screen each person's picks fold behind a tap (FR-101-10); paper and desktop keep the table. *@
+            <ul class="print-fold print-people no-print" aria-label="Registrations and picks">
+                @foreach (var r in Sheet.Registrations)
+                {
+                    <li>
+                        <details>
+                            <summary>@r.Name</summary>
+                            <p>Picks: @(r.Ranked.Count == 0 ? "Didn't vote" : string.Join(", ", r.Ranked.Select((g, i) => $"{i + 1}. {g}")))</p>
+                            @if (r.Ok.Count > 0)
+                            {
+                                <p>OK: @string.Join(", ", r.Ok)</p>
+                            }
+                            @if (r.No.Count > 0)
+                            {
+                                <p>Not for me: @string.Join(", ", r.No)</p>
+                            }
+                        </details>
+                    </li>
+                }
+            </ul>
+            <div class="table-wrap print-seats">
                 <table class="picks" aria-label="Registrations and picks">
                     <thead><tr><th scope="col">Name</th><th scope="col">Picks, in order</th><th scope="col">OK</th><th scope="col">Not for me</th></tr></thead>
                     <tbody>

@@ -112,8 +112,7 @@ public class CollectionJourneyTests(RunningApp app)
         await MyPagesTests.NoSideScrollAsync(page);
 
         // Filter by owner: only this member's games.
-        await GameTypeJourneyTests.ChooseIn(GameTypeJourneyTests.Field(page.Locator("body"), "Host (owner)").Locator("details.filter"), "Dana Player");
-        await page.GetByRole(AriaRole.Button, new() { Name = "Show games" }).ClickAsync();
+        await CollectionMultiFilterJourneyTests.ApplyFiltersAsync(page, phone, ("Owner", "Dana Player"));
         await Assertions.Expect(page.Locator(".sr-status")).ToContainTextAsync("Dana Player");
         await Assertions.Expect(list.GetByRole(AriaRole.Heading)).ToHaveTextAsync([owned.Name]);
         await MyPagesTests.Shot(page, phone ? "collection-phone-375.png" : "collection-desktop-1280.png");
@@ -137,15 +136,16 @@ public class CollectionJourneyTests(RunningApp app)
         await page.GotoAsync(app.BaseUrl + "/collection");
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
         var list = page.GetByRole(AriaRole.List, new() { Name = "Games" });
-        await page.GetByLabel("Name", new() { Exact = true }).FillAsync("Sortgame");
-        await page.GetByRole(AriaRole.Button, new() { Name = "Show games" }).ClickAsync();
+        await page.GetByLabel("Search games", new() { Exact = true }).FillAsync("Sortgame");
         var mine = list.GetByRole(AriaRole.Heading).Filter(new() { HasTextRegex = new Regex($"{suffix}$") });
         await Assertions.Expect(mine).ToHaveTextAsync([$"Sortgame Aardvark {suffix}", $"Sortgame Zebra {suffix}"]);
 
         // The same orders as the night's finder, A to Z first.
-        var sort = page.Locator("#co-sort");
-        await Assertions.Expect(sort.Locator("option")).ToHaveTextAsync(["A to Z", "Most wanted", "By host"]);
-        await sort.SelectOptionAsync(new SelectOptionValue { Label = "By host" });
+        await page.GetByRole(AriaRole.Button, new() { Name = "Sort: A to Z" }).Locator("visible=true").ClickAsync();
+        var sort = page.GetByRole(AriaRole.Dialog, new() { Name = "Sort" });
+        await Assertions.Expect(sort.Locator("label")).ToHaveTextAsync(["A to Z", "Most wanted", "By host"]);
+        await sort.GetByLabel("By host").CheckAsync();
+        await Assertions.Expect(sort).ToHaveCountAsync(0);
         await Assertions.Expect(mine).ToHaveTextAsync([$"Sortgame Zebra {suffix}", $"Sortgame Aardvark {suffix}"]);
         await MyPagesTests.NoSideScrollAsync(page);
         await MyPagesTests.Shot(page, phone ? "collection-sort-phone-375.png" : "collection-sort-desktop-1280.png");
@@ -153,7 +153,7 @@ public class CollectionJourneyTests(RunningApp app)
         // A link with the order (as the page links carry it) opens in that order.
         await page.GotoAsync(app.BaseUrl + "/collection?name=Sortgame&sort=host");
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
-        await Assertions.Expect(page.Locator("#co-sort")).ToHaveValueAsync("host");
+        await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Sort: By host" }).Locator("visible=true")).ToBeVisibleAsync();
         await Assertions.Expect(mine).ToHaveTextAsync([$"Sortgame Zebra {suffix}", $"Sortgame Aardvark {suffix}"]);
     }
 
