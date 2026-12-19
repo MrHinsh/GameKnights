@@ -2,14 +2,14 @@
 @using Microsoft.AspNetCore.Components.Authorization
 @inject NavigationManager Nav
 
-<PageTitle>Use with your AI assistant</PageTitle>
+<PageTitle>AI assistant</PageTitle>
 
 @* Board 31, the MCP page (docs/design-canvas/hosts/core/AiAssistant.dc.html, approved 2026-12-10; T218): how to connect an AI
    assistant to the club's MCP server. Reached only from My account (/me). *@
 <div class="me-page wide">
     <div>
-        <p class="me-crumb"><a href="/me">My account</a> › Use with your AI assistant</p>
-        <h1>Use with your AI assistant</h1>
+        <p class="me-crumb"><a href="/me">My account</a> › AI assistant</p>
+        <h1>AI assistant</h1>
     </div>
 
     <p class="help" role="note"><strong>Help:</strong> An AI assistant can do what you can do here, for you: sign up for a night, offer games, vote. It acts as you, and only as you.</p>
@@ -42,7 +42,7 @@
         </Authorized>
         <NotAuthorized>
             <div class="tile locked" aria-disabled="true">
-                <strong>Use with your AI assistant</strong>
+                <strong>AI assistant</strong>
                 <span class="badge">Login required</span>
                 <span>Your assistant needs an account to act as you.</span>
             </div>

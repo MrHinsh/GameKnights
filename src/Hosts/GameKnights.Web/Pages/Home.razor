@@ -79,14 +79,15 @@
                         <h2 id="org">Organise</h2>
                         <p class="hm-sub">For organisers only; hidden from everyone else.</p>
                         <ul class="tiles hm-tiles" aria-labelledby="org">
-                            <li><a class="tile accent" href="/organiser"><strong>Dashboard</strong><span>The current night at a glance and the WhatsApp reminder.</span>@if (PickedStatus is not null)
+                            <li><a class="tile accent" href="/organiser"><strong>Organise</strong><span>The current night at a glance and the WhatsApp reminder.</span>@if (PickedStatus is not null)
                                 {
                                     <span class="hm-status-strong">@PickedStatus</span>
                                 }</a></li>
-                            <li><a class="tile" href="/organiser/nights"><strong>Nights and series</strong><span>Open, close and move phases; series and one-off nights.</span>@if (VotingCloses is not null)
+                            <li><a class="tile" href="/organiser/nights"><strong>Night control</strong><span>Open, close and move phases; move or cancel a night.</span>@if (VotingCloses is not null)
                                 {
                                     <span class="hm-status">@VotingCloses</span>
                                 }</a></li>
+                            <li><a class="tile" href="/organiser/series"><strong>Series</strong><span>The club's repeating nights, their dates and skipped dates.</span></a></li>
                             <li><a class="tile" href="/organiser/build-tables"><strong>Build tables</strong><span>Run a strategy, adjust the draft and publish.</span>@if (BuildStatus is not null)
                                 {
                                     <span class="hm-status">@BuildStatus</span>
@@ -95,8 +96,8 @@
                                 {
                                     <span class="hm-status">@MembersStatus</span>
                                 }</a></li>
-                            <li><a class="tile" href="/organiser/placement-rules"><strong>Policies</strong><span>The placement rules every strategy applies.</span></a></li>
-                            <li><a class="tile" href="/organiser/club"><strong>Club settings</strong><span>Name, venue, time zone and defaults.</span></a></li>
+                            <li><a class="tile" href="/organiser/policies"><strong>Policies</strong><span>The placement rules every strategy applies.</span></a></li>
+                            <li><a class="tile" href="/organiser/club"><strong>Club settings</strong><span>Name, venue and defaults.</span></a></li>
                             <li><a class="tile" href="/organiser/audit"><strong>Audit trail</strong><span>Every change, who made it and when.</span></a></li>
                         </ul>
                     </section>

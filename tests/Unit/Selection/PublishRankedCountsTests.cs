@@ -21,6 +21,7 @@ public class PublishRankedCountsTests
         public Task<BallotDto?> GetBallotAsync(GameNightId night, PersonId person, CancellationToken ct) => throw new NotSupportedException();
         public Task<IReadOnlyList<BallotDto>> GetBallotsAsync(GameNightId night, CancellationToken ct) => throw new NotSupportedException();
         public Task<SelectionClubSettings> GetNightSettingsAsync(GameNightId night, CancellationToken ct) => throw new NotSupportedException();
+        public Task<RememberedMarksDto> GetRememberedMarksAsync(GameNightId night, PersonId person, CancellationToken ct) => Task.FromResult(new RememberedMarksDto([], []));
     }
 
     [Fact]

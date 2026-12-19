@@ -46,9 +46,9 @@ public class HostCallJourneyTests(RunningApp app)
         await page.GetByRole(AriaRole.Button, new() { Name = "Search", Exact = true }).ClickAsync();
 
         var card = page.GetByRole(AriaRole.List, new() { Name = "Search results" }).GetByRole(AriaRole.Listitem).Filter(new() { HasText = "Splendor" });
-        await Assertions.Expect(card.Locator("article.card img")).ToHaveAttributeAsync("src", new System.Text.RegularExpressions.Regex("geekdo-images"));
-        await Assertions.Expect(card).ToContainTextAsync("2–4 players (best 3)");
-        await Assertions.Expect(card).ToContainTextAsync("weight 1.8");
+        await Assertions.Expect(card.Locator("img.hg-art")).ToHaveAttributeAsync("src", new System.Text.RegularExpressions.Regex("geekdo-images"));
+        await Assertions.Expect(card).ToContainTextAsync("2–4 players");
+        await Assertions.Expect(card).ToContainTextAsync("Complexity 1.8");
         await Assertions.Expect(card.GetByRole(AriaRole.Button, new() { Name = "Nominate Splendor" })).ToBeVisibleAsync();
     }
 }

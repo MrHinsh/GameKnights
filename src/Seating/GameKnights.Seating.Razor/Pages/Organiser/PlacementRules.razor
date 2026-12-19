@@ -1,4 +1,4 @@
-@page "/organiser/placement-rules"
+@page "/organiser/policies"
 @page "/organiser/series/{SeriesId:guid}/policies"
 @page "/organiser/nights/{NightId:guid}/policies"
 @attribute [Microsoft.AspNetCore.Authorization.Authorize(Roles = "Organiser")]
@@ -17,11 +17,11 @@
     }
     else if (Scope == "series")
     {
-        <a href="/organiser/placement-rules">Club</a> <span aria-hidden="true">→</span> <span aria-current="page">This series</span> <span aria-hidden="true">→</span> <a href="/organiser/nights">Nights</a>
+        <a href="/organiser/policies">Club</a> <span aria-hidden="true">→</span> <span aria-current="page">This series</span> <span aria-hidden="true">→</span> <a href="/organiser/nights">Nights</a>
     }
     else
     {
-        <a href="/organiser/placement-rules">Club</a> <span aria-hidden="true">→</span> <a href="/organiser/series">Series</a> <span aria-hidden="true">→</span> <span aria-current="page">This night</span>
+        <a href="/organiser/policies">Club</a> <span aria-hidden="true">→</span> <a href="/organiser/series">Series</a> <span aria-hidden="true">→</span> <span aria-current="page">This night</span>
     }
 </nav>
 
@@ -66,10 +66,10 @@ else
             {
                 var r = Rule(e.Name);
                 <div class="pol">
-                    <label class="pol-tog"><input type="checkbox" checked="@e.On" disabled="@Busy" @onchange="args => e.On = args.Value is true" /> @Label(r) <span class="pill @(r.Kind == "Hard" ? "pol-hard" : "pol-soft")">@Pill(r)</span></label>
+                    <label class="pol-tog"><input type="checkbox" checked="@e.On" disabled="@Busy" @onchange="args => e.On = args.Value is true" /> @Label(r) <span class="pill @(r.Kind == "Hard" ? "pol-hard" : "pol-soft")">@Pill(r)</span> <ChangedMark When="@(e.On != e.WasOn || Edits.IndexOf(e) != e.WasAt)" /></label>
                     @if (r.Name == "NewcomersOffHeavyGames")
                     {
-                        <div class="field pol-fld"><label for="weightlimit">Weight limit (BGG)</label><input id="weightlimit" inputmode="decimal" @bind="e.Weight" /></div>
+                        <div class="field pol-fld"><label for="weightlimit">Weight limit (BGG) <ChangedMark When="@(e.Weight != e.WasWeight)" /></label><input id="weightlimit" inputmode="decimal" @bind="e.Weight" @bind:event="oninput" /></div>
                     }
                     @if (r.Name == "KeepApart" && Scope == "club")
                     {
@@ -144,10 +144,8 @@ else
         </section>
     }
 
-    <div class="row">
-        <button class="primary" disabled="@Busy" @onclick="Save">@(Scope switch { "series" => "Save series policies", "night" => "Save night policies", _ => "Save policies" })</button>
-        <button class="pol-ghost" disabled="@Busy" @onclick="Cancel">Cancel</button>
-    </div>
+    <SaveBar Changes="@Changes"
+             PageName="Policies" Save="Save" OnCancel="Cancel" />
 }
 
 @code {
@@ -160,7 +158,13 @@ else
         public bool On;
         public string? Settings;
         public decimal? Weight;
+        public bool WasOn;
+        public decimal? WasWeight;
+        public int WasAt;
     }
+
+    /// <summary>The settings that differ from what is saved: each policy turned on or off, moved, or with a new limit.</summary>
+    private int Changes => Edits?.Count(e => e.On != e.WasOn || e.Weight != e.WasWeight || Edits.IndexOf(e) != e.WasAt) ?? 0;
 
     private sealed record Group(string Feature, string Heading, string Id);
 
@@ -291,8 +295,9 @@ else
 
     private void Cancel() => Reset(View!, "Changes cancelled.");
 
-    private async Task Save()
+    private async Task<string?> Save()
     {
+        Error = null;
         await Run(async () =>
         {
             var choices = Edits!.Select(e => new PlacementRuleChoice(e.Name, e.On,
@@ -306,6 +311,11 @@ else
 
             return saved;
         }, "Policies saved.");
+
+        // A failure shows on the save bar, with the reason; the changes stay.
+        var failed = Error;
+        Error = null;
+        return failed;
     }
 
     private Task AddPair() => Run(() => Api.AddKeepApartPairAsync(PairA!.Value, PairB!.Value), "Pair kept apart.", keepEdits: true);
@@ -355,6 +365,6 @@ else
     {
         View = view;
         Status = done;
-        Edits = view.Rules.Select(x => new Edit { Name = x.Name, On = x.On, Settings = x.Settings, Weight = WeightOf(x.Settings) }).ToList();
+        Edits = view.Rules.Select((x, i) => new Edit { Name = x.Name, On = x.On, Settings = x.Settings, Weight = WeightOf(x.Settings), WasOn = x.On, WasWeight = WeightOf(x.Settings), WasAt = i }).ToList();
     }
 }

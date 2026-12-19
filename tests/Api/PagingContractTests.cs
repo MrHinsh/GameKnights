@@ -1,0 +1,124 @@
+using System.Net;
+using System.Text.Json;
+
+namespace GameKnights.Tests.Api;
+
+/// <summary>
+/// T028 (FR-309-2, FR-101-6): the shared paging contract on the long-list operations, with and without parameters. With
+/// none, each answers as before; with page and pageSize it carries total, page and pageSize; a page past the end gives the
+/// last page; a pageSize other than 25 or 50 is a 400.
+/// </summary>
+public sealed class PagingContractTests(ApiApp app) : IClassFixture<ApiApp>
+{
+    private static void IsPage(JsonElement page, int size, int? at = null)
+    {
+        Assert.Equal(size, page.GetProperty("pageSize").GetInt32());
+        Assert.True(page.GetProperty("total").GetInt32() >= 0);
+        var last = Math.Max(1, (page.GetProperty("total").GetInt32() + size - 1) / size);
+        Assert.Equal(at ?? last, page.GetProperty("page").GetInt32());
+    }
+
+    [Fact]
+    [Covers("GET", "/api/audit")]
+    public async Task Audit_pages_searches_filters_and_clamps()
+    {
+        var plain = await app.Organiser.Get("/api/audit").Ok();
+        Assert.Equal(50, plain.GetProperty("pageSize").GetInt32());
+        Assert.Equal(1, plain.GetProperty("page").GetInt32());
+
+        var first = await app.Organiser.Get("/api/audit?page=1&pageSize=25").Ok();
+        IsPage(first, 25, 1);
+        Assert.True(first.GetProperty("entries").GetArrayLength() <= 25);
+
+        var past = await app.Organiser.Get("/api/audit?page=9999&pageSize=25").Ok();
+        IsPage(past, 25);
+        Assert.True(past.GetProperty("entries").GetArrayLength() > 0);
+
+        var kind = first.GetProperty("entries")[0].GetProperty("kind").GetString()!;
+        var filtered = await app.Organiser.Get($"/api/audit?filter={kind}&pageSize=50").Ok();
+        Assert.All(filtered.GetProperty("entries").EnumerateArray(), e => Assert.Equal(kind, e.GetProperty("kind").GetString()));
+
+        var found = await app.Organiser.Get($"/api/audit?search={Uri.EscapeDataString(kind)}&pageSize=25").Ok();
+        Assert.True(found.GetProperty("total").GetInt32() > 0);
+        var none = await app.Organiser.Get("/api/audit?search=zzzz-nothing-zzzz&pageSize=25").Ok();
+        Assert.Equal(0, none.GetProperty("total").GetInt32());
+
+        await app.Organiser.Get("/api/audit?pageSize=10").Refused(HttpStatusCode.BadRequest, "page-size");
+    }
+
+    [Fact]
+    [Covers("GET", "/api/past-nights/")]
+    public async Task Past_nights_page_and_clamp_and_return_every_night_without_paging()
+    {
+        var plain = await app.Member.Get("/api/past-nights").Ok();
+        Assert.Equal(plain.GetProperty("matching").GetInt32(), plain.GetProperty("nights").GetArrayLength());
+        Assert.Equal(plain.GetProperty("matching").GetInt32(), plain.GetProperty("total").GetInt32());
+
+        IsPage(await app.Member.Get("/api/past-nights?page=1&pageSize=25").Ok(), 25, 1);
+        IsPage(await app.Member.Get("/api/past-nights?page=9999&pageSize=50").Ok(), 50);
+        var cancelled = await app.Member.Get("/api/past-nights?filter=cancelled").Ok();
+        Assert.All(cancelled.GetProperty("nights").EnumerateArray(), n => Assert.Equal("Cancelled", n.GetProperty("status").GetString()));
+
+        await app.Member.Get("/api/past-nights?pageSize=10").Refused(HttpStatusCode.BadRequest, "page-size");
+        await app.Member.Get("/api/past-nights?filter=sometimes").Refused(HttpStatusCode.BadRequest, "filter-invalid");
+    }
+
+    [Fact]
+    [Covers("GET", "/api/series")]
+    public async Task Series_answer_a_list_without_parameters_and_a_page_with_them()
+    {
+        var plain = await app.Organiser.Get("/api/series").Ok();
+        Assert.Equal(JsonValueKind.Array, plain.ValueKind);
+
+        var page = await app.Organiser.Get("/api/series?page=9999&pageSize=25").Ok();
+        IsPage(page, 25);
+        Assert.Equal(plain.GetArrayLength(), page.GetProperty("total").GetInt32());
+
+        var none = await app.Organiser.Get("/api/series?search=zzzz-nothing-zzzz").Ok();
+        Assert.Equal(0, none.GetProperty("total").GetInt32());
+
+        await app.Organiser.Get("/api/series?pageSize=7").Refused(HttpStatusCode.BadRequest, "page-size");
+        await app.Organiser.Get("/api/series?filter=sometimes").Refused(HttpStatusCode.BadRequest, "filter-invalid");
+    }
+
+    [Fact]
+    [Covers("GET", "/api/me/nights")]
+    public async Task The_nights_list_answers_as_before_without_parameters_and_pages_with_them()
+    {
+        var plain = await app.Member.Get("/api/me/nights").Ok();
+        Assert.Equal(JsonValueKind.Null, plain.GetProperty("total").ValueKind);
+
+        var page = await app.Member.Get("/api/me/nights?page=9999&pageSize=25").Ok();
+        IsPage(page, 25);
+        Assert.Equal(plain.GetProperty("nights").GetArrayLength(), page.GetProperty("total").GetInt32());
+
+        var coming = await app.Member.Get("/api/me/nights?filter=coming").Ok();
+        Assert.True(coming.GetProperty("total").GetInt32() <= page.GetProperty("total").GetInt32());
+
+        await app.Member.Get("/api/me/nights?pageSize=100").Refused(HttpStatusCode.BadRequest, "page-size");
+        await app.Member.Get("/api/me/nights?filter=sometimes").Refused(HttpStatusCode.BadRequest, "filter-invalid");
+    }
+
+    [Fact]
+    [Covers("GET", "/api/collection")]
+    public async Task The_collection_takes_search_page_size_players_and_playing_time()
+    {
+        var plain = await app.Member.Get("/api/collection").Ok();
+        Assert.Equal(24, plain.GetProperty("pageSize").GetInt32());
+
+        var sized = await app.Member.Get("/api/collection?pageSize=25&page=9999").Ok();
+        Assert.Equal(25, sized.GetProperty("pageSize").GetInt32());
+        var matching = sized.GetProperty("matching").GetInt32();
+        Assert.Equal(Math.Max(1, (matching + 24) / 25), sized.GetProperty("page").GetInt32());
+
+        var many = await app.Member.Get("/api/collection?players=99").Ok();
+        Assert.Equal(0, many.GetProperty("matching").GetInt32());
+        var shortGames = await app.Member.Get("/api/collection?playTime=short&pageSize=50").Ok();
+        Assert.All(shortGames.GetProperty("games").EnumerateArray(), g => Assert.True(g.GetProperty("game").GetProperty("playingTimeMinutes").GetInt32() <= 30));
+        var none = await app.Member.Get("/api/collection?search=zzzz-nothing-zzzz").Ok();
+        Assert.Equal(0, none.GetProperty("matching").GetInt32());
+
+        await app.Member.Get("/api/collection?pageSize=24").Refused(HttpStatusCode.BadRequest, "page-size");
+        await app.Member.Get("/api/collection?playTime=forever").Refused(HttpStatusCode.BadRequest, "play-time-invalid");
+    }
+}

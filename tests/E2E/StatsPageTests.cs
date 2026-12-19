@@ -347,12 +347,61 @@ public class StatsPageTests(StatsApp app)
         return page;
     }
 
+    /// <summary>Weight trend on the board's phone frame (the 360px frame for single letters) beside the build, as Stats-weight-{width}.png.</summary>
+    private static string StatsBoard([System.Runtime.CompilerServices.CallerFilePath] string here = "")
+    {
+        var dir = new DirectoryInfo(Path.GetDirectoryName(here)!);
+        while (dir is not null && !Directory.Exists(Path.Combine(dir.FullName, "docs", "design-canvas")))
+        {
+            dir = dir.Parent;
+        }
+
+        return Path.Combine(dir!.FullName, "docs", "design-canvas", "stats", "core", "Stats.dc.html");
+    }
+
+    private async Task WeightTrendBesideBoardAsync(int width, bool letters, string folder)
+    {
+        var file = StatsBoard();
+        var board = await (await app.Browser.NewContextAsync(new() { ViewportSize = new() { Width = 1500, Height = 1000 } })).NewPageAsync();
+        await board.GotoAsync(new Uri(file).AbsoluteUri);
+        var frames = board.Locator(".gk-phone").Filter(new() { Has = board.Locator("[aria-label='Average weight by month']") });
+        var frame = letters ? board.Locator(".gk-phone[style*='360px']") : frames.First;
+        var boardCard = frame.Locator("[aria-label='Average weight by month']").Locator("xpath=ancestor::*[contains(@class,'gk-card')][1]");
+        await boardCard.EvaluateAsync("e => { if (e.tagName === 'DETAILS') e.open = true; }");
+
+        var page = await (await app.Browser.NewContextAsync(new() { ViewportSize = new() { Width = width, Height = 812 }, IsMobile = true, HasTouch = true })).NewPageAsync();
+        await page.GotoAsync(app.BaseUrl + "/stats");
+        await page.GetByRole(AriaRole.Button, new() { Name = app.Organiser, Exact = true }).First.ClickAsync();
+        await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
+        var months = page.GetByRole(AriaRole.Img, new() { Name = "Average weight by month" });
+        await months.ScrollIntoViewIfNeededAsync();
+        var past = await page.EvaluateAsync<string[]>("() => [...document.querySelectorAll('body *')].filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.right > document.documentElement.clientWidth + 0.5; }).map(e => e.tagName + '.' + e.className)");
+        Assert.True(past.Length == 0, $"Stats {width}: past the right edge: {string.Join(", ", past)}");
+        var buildCard = months.Locator("xpath=ancestor::*[self::section or self::article][1]");
+
+        var left = Convert.ToBase64String(await boardCard.ScreenshotAsync());
+        var right = Convert.ToBase64String(await buildCard.ScreenshotAsync());
+        var side = await (await app.Browser.NewContextAsync(new() { ViewportSize = new() { Width = 900, Height = 400 } })).NewPageAsync();
+        await side.SetContentAsync($"<body style=\"margin:0;font:600 14px sans-serif;display:flex;gap:20px;padding:10px;align-items:flex-start\"><figure style=\"margin:0\"><figcaption>Board{(letters ? " (360 frame)" : "")}</figcaption><img src=\"data:image/png;base64,{left}\"></figure><figure style=\"margin:0\"><figcaption>Build {width}</figcaption><img src=\"data:image/png;base64,{right}\"></figure></body>");
+        Directory.CreateDirectory(folder);
+        await side.ScreenshotAsync(new() { Path = Path.Combine(folder, $"Stats-weight-{width}.png"), FullPage = true });
+        await side.Context.CloseAsync();
+        await board.Context.CloseAsync();
+        await page.Context.CloseAsync();
+    }
+
     /// <summary>The approved Weight trend labels: single letters on a 320px phone, three-letter months from 375px.</summary>
     [Theory]
     [InlineData(320, true)]
     [InlineData(375, false)]
-    public async Task The_weight_trend_months_are_single_letters_on_a_narrow_phone_and_short_names_otherwise(int width, bool letters)
+    [InlineData(390, false)]
+    public async Task The_weight_trend_shows_a_bar_for_each_month_with_nights_and_its_name_fits(int width, bool letters)
     {
+        if (Environment.GetEnvironmentVariable("AUDIT_SHOTS") is { Length: > 0 } folder && width != 375)
+        {
+            await WeightTrendBesideBoardAsync(width, letters, folder);
+        }
+
         var page = await (await app.Browser.NewContextAsync(new() { ViewportSize = new() { Width = width, Height = 812 }, IsMobile = true, HasTouch = true })).NewPageAsync();
         await page.GotoAsync(app.BaseUrl + "/stats");
         await page.GetByRole(AriaRole.Button, new() { Name = app.Organiser, Exact = true }).First.ClickAsync();
@@ -360,17 +409,15 @@ public class StatsPageTests(StatsApp app)
         var months = page.GetByRole(AriaRole.Img, new() { Name = "Average weight by month" });
         await Assertions.Expect(months).ToBeVisibleAsync();
 
-        var shown = letters ? months.Locator(".st-m-short") : months.Locator(".st-m-long");
-        var hidden = letters ? months.Locator(".st-m-long") : months.Locator(".st-m-short");
-        string[] expected = letters
-            ? ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"]
-            : ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-        await Assertions.Expect(shown).ToHaveTextAsync(expected);
-        for (var i = 0; i < 12; i++)
-        {
-            await Assertions.Expect(shown.Nth(i)).ToBeVisibleAsync();
-            await Assertions.Expect(hidden.Nth(i)).ToBeHiddenAsync();
-        }
+        // One bar per month that had nights (designer, 2026-12-18), each named in three letters that fit its column.
+        // Three letters where they fit; a single letter on a narrow phone (360 px and under).
+        var labels = months.Locator(letters ? ".st-m-short" : ".st-m-long");
+        var names = await labels.AllTextContentsAsync();
+        Assert.InRange(names.Count, 1, 12);
+        Assert.All(names, n => Assert.Matches(letters ? "^[JFMASOND]$" : "^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)$", n));
+        await Assertions.Expect(labels.First).ToBeVisibleAsync();
+        var clipped = await labels.EvaluateAllAsync<int>("ls => ls.filter(l => l.scrollWidth > l.clientWidth + 1 || l.getBoundingClientRect().right > document.documentElement.clientWidth).length");
+        Assert.Equal(0, clipped);
     }
 
     [Theory]

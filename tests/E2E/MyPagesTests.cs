@@ -62,8 +62,8 @@ public class MyPagesTests(RunningApp app)
         await Assertions.Expect(yours.GetByRole(AriaRole.Link, new() { NameRegex = new Regex("^My account") })).ToHaveAttributeAsync("href", "/me");
         await Assertions.Expect(yours.GetByRole(AriaRole.Link, new() { NameRegex = new Regex("^Past nights") })).ToHaveAttributeAsync("href", "/past-nights");
         var organise = page.GetByRole(AriaRole.List, new() { Name = "Organise" });
-        await Assertions.Expect(organise.Locator("a.tile strong")).ToHaveTextAsync(["Dashboard", "Nights and series", "Build tables", "Members", "Policies", "Club settings", "Audit trail"]);
-        await Assertions.Expect(organise.GetByRole(AriaRole.Link, new() { NameRegex = new Regex("^Dashboard") })).ToContainTextAsync("have picked");
+        await Assertions.Expect(organise.Locator("a.tile strong")).ToHaveTextAsync(["Organise", "Night control", "Series", "Build tables", "Members", "Policies", "Club settings", "Audit trail"]);
+        await Assertions.Expect(organise.GetByRole(AriaRole.Link, new() { NameRegex = new Regex("^Organise") })).ToContainTextAsync("have picked");
 
         // Build tables works while voting is open, so its tile says so rather than "Opens when voting closes" (UX-0005).
         var build = organise.GetByRole(AriaRole.Link, new() { NameRegex = new Regex("^Build tables") });
@@ -100,7 +100,7 @@ public class MyPagesTests(RunningApp app)
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
         var menu = phone ? page.Locator(".tabbar button[popovertarget='me-menu']") : page.Locator(".topbar .me-toggle");
         var renamed = phone ? "Dana P (phone)" : "Dana P (desk)";
-        var form = page.GetByRole(AriaRole.Form, new() { Name = "You" });
+        var form = page.GetByRole(AriaRole.Region, new() { Name = "Unsaved changes" });
         try
         {
             if (!phone)
@@ -109,7 +109,7 @@ public class MyPagesTests(RunningApp app)
             }
 
             await page.GetByLabel("Your name").FillAsync(renamed);
-            await form.GetByRole(AriaRole.Button, new() { Name = "Save" }).ClickAsync();
+            await form.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
             await Assertions.Expect(page.Locator(".sr-status")).ToHaveTextAsync("Your account is saved.");
             await page.GotoAsync(app.BaseUrl + "/past-nights");
             await Assertions.Expect(page.Locator("#main")).ToBeAttachedAsync();
@@ -130,7 +130,7 @@ public class MyPagesTests(RunningApp app)
             await page.GotoAsync(app.BaseUrl + "/me");
             await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
             await page.GetByLabel("Your name").FillAsync("Dana Player");
-            await page.GetByRole(AriaRole.Form, new() { Name = "You" }).GetByRole(AriaRole.Button, new() { Name = "Save" }).ClickAsync();
+            await page.GetByRole(AriaRole.Region, new() { Name = "Unsaved changes" }).GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
             await Assertions.Expect(page.Locator(".sr-status")).ToHaveTextAsync("Your account is saved.");
         }
     }
@@ -149,14 +149,14 @@ public class MyPagesTests(RunningApp app)
         // The Me menu reaches it; the AI assistant page is linked only from here.
         var settings = page.GetByRole(AriaRole.Navigation, new() { Name = "Your settings" });
         await Assertions.Expect(settings.GetByRole(AriaRole.Link, new() { NameRegex = new Regex("^Notifications") })).ToHaveAttributeAsync("href", "/me/notifications");
-        await Assertions.Expect(settings.GetByRole(AriaRole.Link, new() { NameRegex = new Regex("^Use with your AI assistant") })).ToHaveAttributeAsync("href", "/me/ai-assistant");
+        await Assertions.Expect(settings.GetByRole(AriaRole.Link, new() { NameRegex = new Regex("^AI assistant") })).ToHaveAttributeAsync("href", "/me/ai-assistant");
         await Assertions.Expect(page.Locator("#me-menu a[href='/me']")).ToHaveTextAsync("My account");
         await NoSideScrollAsync(page);
         await Shot(page, phone ? "me-phone-375.png" : "me-desktop-1280.png");
 
         var bgg = page.GetByLabel("BGG username");
         await bgg.FillAsync(phone ? "dana_phone" : "dana_desk");
-        await page.GetByRole(AriaRole.Form, new() { Name = "You" }).GetByRole(AriaRole.Button, new() { Name = "Save" }).ClickAsync();
+        await page.GetByRole(AriaRole.Region, new() { Name = "Unsaved changes" }).GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
         await Assertions.Expect(page.Locator(".sr-status")).ToHaveTextAsync("Your account is saved.");
         await page.ReloadAsync();
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
@@ -164,15 +164,15 @@ public class MyPagesTests(RunningApp app)
 
         // Someone else's name is refused, and nothing else changes.
         await page.GetByLabel("Your name").FillAsync("Alex Organiser");
-        await page.GetByRole(AriaRole.Form, new() { Name = "You" }).GetByRole(AriaRole.Button, new() { Name = "Save" }).ClickAsync();
-        await Assertions.Expect(page.GetByRole(AriaRole.Alert)).ToContainTextAsync("already uses that name");
-        await page.GetByRole(AriaRole.Button, new() { Name = "Cancel" }).ClickAsync();
+        await page.GetByRole(AriaRole.Region, new() { Name = "Unsaved changes" }).GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Region, new() { Name = "Unsaved changes" })).ToContainTextAsync("already uses that name");
+        await page.GetByRole(AriaRole.Region, new() { Name = "Unsaved changes" }).GetByRole(AriaRole.Button, new() { Name = "Cancel" }).ClickAsync();
         await Assertions.Expect(page.GetByLabel("Your name")).ToHaveValueAsync("Dana Player");
 
         // Board Game Arena (T242): set, kept after a reload, cleared.
         var bga = page.GetByLabel("Board Game Arena username (optional)");
         await bga.FillAsync(phone ? "dana_bga_p" : "dana_bga_d");
-        await page.GetByRole(AriaRole.Form, new() { Name = "You" }).GetByRole(AriaRole.Button, new() { Name = "Save" }).ClickAsync();
+        await page.GetByRole(AriaRole.Region, new() { Name = "Unsaved changes" }).GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
         await Assertions.Expect(page.Locator(".sr-status")).ToHaveTextAsync("Your account is saved.");
         await page.ReloadAsync();
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
@@ -180,7 +180,7 @@ public class MyPagesTests(RunningApp app)
         await page.GetByLabel("Board Game Arena username (optional)").FillAsync("");
 
         await page.GetByLabel("BGG username").FillAsync("");
-        await page.GetByRole(AriaRole.Form, new() { Name = "You" }).GetByRole(AriaRole.Button, new() { Name = "Save" }).ClickAsync();
+        await page.GetByRole(AriaRole.Region, new() { Name = "Unsaved changes" }).GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
         await Assertions.Expect(page.Locator(".sr-status")).ToHaveTextAsync("Your account is saved.");
         await page.ReloadAsync();
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
@@ -196,9 +196,9 @@ public class MyPagesTests(RunningApp app)
     {
         var page = await SignInAsync("Dana Player", "/me", phone);
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
-        await page.GetByRole(AriaRole.Link, new() { NameRegex = new Regex("^Use with your AI assistant") }).ClickAsync();
+        await page.GetByRole(AriaRole.Link, new() { NameRegex = new Regex("^AI assistant") }).ClickAsync();
         await page.WaitForURLAsync(app.BaseUrl + "/me/ai-assistant");
-        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Use with your AI assistant", Exact = true })).ToBeVisibleAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "AI assistant", Exact = true })).ToBeVisibleAsync();
         await Assertions.Expect(page.Locator("#mcp-address")).ToHaveTextAsync(app.BaseUrl.TrimEnd('/') + "/mcp");
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { NameRegex = new Regex("^[123]\\. ") })).ToHaveTextAsync(
             ["1. Copy the server address", "2. Add it to your assistant", "3. What you can ask it"]);
@@ -280,7 +280,7 @@ public class MyPagesTests(RunningApp app)
         await Assertions.Expect(tables).ToBeCheckedAsync();
         await tables.UncheckAsync();
         await page.GetByLabel("Voting closes soon · 2nd reminder in the browser").CheckAsync();
-        await page.GetByRole(AriaRole.Button, new() { Name = "Save" }).ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
         await Assertions.Expect(page.Locator(".sr-status")).ToHaveTextAsync("Your notifications are saved.");
         await page.ReloadAsync();
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
@@ -290,9 +290,10 @@ public class MyPagesTests(RunningApp app)
 
         await page.GetByLabel("Tables published by email").CheckAsync();
         await page.GetByLabel("Voting closes soon · 2nd reminder in the browser").UncheckAsync();
-        await page.GetByRole(AriaRole.Button, new() { Name = "Save" }).ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
         await Assertions.Expect(page.Locator(".sr-status")).ToHaveTextAsync("Your notifications are saved.");
-        await page.GetByRole(AriaRole.Link, new() { Name = "Cancel" }).ClickAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Region, new() { Name = "Unsaved changes" })).ToBeHiddenAsync(new() { Timeout = 5000 });
+        await page.GetByRole(AriaRole.Link, new() { Name = "My account" }).First.ClickAsync();
         await page.WaitForURLAsync(app.BaseUrl + "/me");
     }
 }
@@ -329,28 +330,33 @@ public class PastNightsTests(OwnClubApp app) : IClassFixture<OwnClubApp>
             await page.WaitForURLAsync(app.BaseUrl + "/past-nights");
             await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
             await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Past nights", Exact = true })).ToBeVisibleAsync();
-            // Board 20 v2: a compact row, the date with its year, its tables and people.
-            var when = DateTime.Today.AddDays(-7).ToString("dddd d MMMM yyyy", System.Globalization.CultureInfo.GetCultureInfo("en-GB"));
-            var row = page.Locator("a.pn-row").First;
-            await Assertions.Expect(row).ToContainTextAsync(when);
-            await Assertions.Expect(row).ToContainTextAsync(new Regex(@"\d+ tables? · \d+ (people|person)"));
+            // PastNights.dc.html: a compact row (phone) or a table row (desktop), the date with its year, its tables and people.
+            var when = DateTime.Today.AddDays(-7).ToString("ddd d MMMM yyyy", System.Globalization.CultureInfo.GetCultureInfo("en-GB"));
+            var rows = phone ? page.Locator("ul.compact-list-rows > li") : page.GetByRole(AriaRole.Table, new() { Name = "Past nights" }).Locator("tbody tr");
+            await Assertions.Expect(rows.First).ToContainTextAsync(when);
+            if (phone)
+            {
+                await Assertions.Expect(rows.First).ToContainTextAsync(new Regex(@"\d+ tables? · \d+ (people|person)"));
+            }
+
             await MyPagesTests.NoSideScrollAsync(page);
             await MyPagesTests.Shot(page, phone ? "past-nights-phone-375.png" : "past-nights-desktop-1280.png");
 
-            var search = page.GetByLabel("Game, host or player");
+            var search = page.GetByLabel("Search: game, host or player");
             await search.FillAsync("No such game anywhere");
-            await search.PressAsync("Enter");
-            await Assertions.Expect(page.GetByText("No past nights match.")).ToBeVisibleAsync();
-            await page.Locator(".hi-filter").GetByRole(AriaRole.Button, new() { Name = "Clear" }).ClickAsync();
+            await Assertions.Expect(page.GetByText("Nothing matches.")).ToBeVisibleAsync();
+            await page.GetByRole(AriaRole.Button, new() { Name = "Clear filters" }).ClickAsync();
             var part = game.Split(' ')[0][..Math.Min(4, game.Split(' ')[0].Length)];
             await search.FillAsync(part);
-            await search.PressAsync("Enter");
-            await Assertions.Expect(page.Locator(".hi-filter .me-hint")).ToHaveTextAsync(new Regex($"^1 past night with \u201c{Regex.Escape(part)}\u201d"));
-            await Assertions.Expect(page.Locator("a.pn-row")).ToHaveCountAsync(1);
-
+            await Assertions.Expect(rows).ToHaveCountAsync(1);
             // The row opens the night, with the game at its table.
-            await page.Locator("a.pn-row").ClickAsync();
-            await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = when, Level = 1 })).ToBeVisibleAsync();
+            if (phone)
+            {
+                await rows.First.Locator(".cl-sum").ClickAsync();
+            }
+
+            await rows.First.GetByRole(AriaRole.Link).ClickAsync();
+            await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = DateTime.Today.AddDays(-7).ToString("dddd d MMMM yyyy", System.Globalization.CultureInfo.GetCultureInfo("en-GB")), Level = 1 })).ToBeVisibleAsync();
             await Assertions.Expect(page.Locator("ol.pn-tables h3", new() { HasText = game })).ToHaveCountAsync(1);
         }
         // Visitors don't see it: the page asks them to sign in.

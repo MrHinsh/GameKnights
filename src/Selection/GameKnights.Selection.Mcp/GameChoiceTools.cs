@@ -23,7 +23,12 @@ public sealed class GameChoiceTools
     public sealed record OfferedGames(
         Guid GameNightId, DateOnly Date, bool VotingOpen, int MaxRanks, bool OkMarks, string Shown, IReadOnlyList<OfferedGame> Games, bool NoMarks = true);
 
-    public sealed record MyPicks(Guid GameNightId, IReadOnlyList<string> Ranked, IReadOnlyList<string> Ok, IReadOnlyList<string> No, bool IsDefault, BallotView Ballot);
+    /// <summary>
+    /// Your ballot as the night page's "Your ranking" shows it (board 1d, FR-101-11): the night's mode, its places (one per
+    /// rank the night allows), the ranked games filling them in order, how many are still empty, and the OK and Not for me marks.
+    /// </summary>
+    public sealed record MyPicks(Guid GameNightId, IReadOnlyList<string> Ranked, IReadOnlyList<string> Ok, IReadOnlyList<string> No, bool IsDefault, BallotView Ballot,
+        string Mode = "Democracy", int Places = 0, int PlacesEmpty = 0, IReadOnlyList<string>? RememberedOk = null, IReadOnlyList<string>? RememberedNo = null);
 
     [McpServerTool(Name = "list_offered_games", ReadOnly = true, Idempotent = true)]
     [Description("The games offered on a game night (nominated by the people hosting them): BoardGameGeek details, game types (gameTypes, empty means Unclassified), hosts, how many have ranked each, and whether it fits the night. Pass a gameId to set_my_picks.")]
@@ -34,16 +39,21 @@ public sealed class GameChoiceTools
         [Description("Optional complexity bands, any of: Light, Medium, Heavy, Very heavy.")] string[]? complexity = null,
         [Description("Optional host names, each a host's \"Your name\"; a game hosted by any of them matches.")] string[]? hosts = null,
         [Description("Optional BGG mechanisms (for example \"Tile Placement\"); a game with any of them matches.")] string[]? mechanisms = null,
-        [Description("Sort: wanted (most wanted first, the default), host or name.")] string? sort = null,
+        [Description("Sort: wanted (most wanted first, the default), name, complexity (lightest first), time (shortest first) or host.")] string? sort = null,
         [Description("Optional game types, any of: Strategy, Thematic, Wargames, Family, Party, Abstract, Customizable, ChildrensGames, Unclassified; a game of any of them matches.")] string[]? gameTypes = null,
+        [Description("Optional: only games for at least this many players (the Players filter's 2+, 3+, 4+, 5+).")] int? players = null,
+        [Description("Optional playing time: short (up to 30 minutes), medium (up to 60) or long (up to 120).")] string? playTime = null,
+        [Description("Optional: true for games a host teaches at the table (\"Host teaches\"), false for the rest (\"No teach offered\").")] bool? teaching = null,
+        [Description("Optional: true leaves out the games you have already picked (your own picks only).")] bool? hidePicked = null,
         CancellationToken ct = default)
     {
-        var night = Answer.From(await api.GetMyNightAsync(gameNightId, ct));
+        // Players, playing time, teaching and "hide what I've picked" are applied by the API (FR-312-2).
+        var night = Answer.From(await api.GetMyNightAsync(gameNightId, new OfferedGameListFilter(players, playTime, teaching, hidePicked), ct));
         // The same search, filters and sort as the game night page and the vote screen (FR-018a).
         var finder = new OfferedGameFinder(search, complexity, hosts, mechanisms, sort ?? OfferedGameFinder.MostWanted, gameTypes);
         var shown = finder.Apply(night.OfferedGames);
         return new OfferedGames(night.GameNightId, night.Date, night.VotingOpen, night.MaxRanks, night.ShowOkMarks,
-            OfferedGameFinder.Shown(shown.Count, night.OfferedGames.Count), shown.Select(o => new OfferedGame(
+            OfferedGameFinder.Shown(shown.Count, night.OfferedTotal ?? night.OfferedGames.Count), shown.Select(o => new OfferedGame(
             o.Game.Id, o.Game.Name, o.Game.BggId, o.MinPlayers ?? o.Game.MinPlayers, o.MaxPlayers ?? o.Game.MaxPlayers,
             o.Game.PlayingTimeMinutes, o.Game.Weight, o.HostNames, o.RankedCount, o.FitsTheNight, o.Expansions ?? [],
             OfferedGameFinder.Band(o.Game.Weight), o.Game.Mechanisms ?? [], o.Game.Description, o.Game.BggUrl, o.Game.GameTypes ?? [])).ToList(), night.ShowNoMarks);
@@ -173,7 +183,7 @@ public sealed class GameChoiceTools
         CancellationToken ct) => Answer.From(await api.SetTutorialLinkAsync(gameNightId, nominationId, tutorialLink, ct));
 
     [McpServerTool(Name = "get_my_picks", ReadOnly = true, Idempotent = true)]
-    [Description("Your picks for a night: the games you ranked, in order, the ones you are OK to play and the ones not for you. If you host and have not changed them, your picks are your own nominations, preferred first (ballot.isDefault is true).")]
+    [Description("Your picks for a night, as the night page's \"Your ranking\" shows them: the night's mode, its places (one per rank it allows) and how many are empty, the games you ranked, in order, the ones you are OK to play and the ones not for you, and rememberedOk / rememberedNo: your last OK or Not for me on games offered with no mark tonight (\"OK from last time\"; only you see them, and they are not on your picks until you set them). If you host and have not changed them, your picks are your own nominations, preferred first (ballot.isDefault is true).")]
     public static async Task<MyPicks> GetMyPicks(
         IClubApi api,
         [Description("The night's gameNightId.")] Guid gameNightId,
@@ -184,7 +194,7 @@ public sealed class GameChoiceTools
     }
 
     [McpServerTool(Name = "set_my_picks", Idempotent = true)]
-    [Description("Set your picks for a night while voting is open, replacing any you had (a host's default picks included): up to the night's most-ranks games in order of preference, and, where list_offered_games says okAndNoMarks, any others you would be OK to play and any that are not for you. You must be registered for the night. Use gameIds from list_offered_games.")]
+    [Description("Set your picks for a night while voting is open, replacing any you had (a host's default picks included); everything the night page's Pick, OK, Not for me, up, down and remove do is done by sending the whole ballot again: up to the night's most-ranks games in order of preference, and, where list_offered_games says okAndNoMarks, any others you would be OK to play and any that are not for you. You must be registered for the night. Use gameIds from list_offered_games.")]
     public static async Task<MyPicks> SetMyPicks(
         IClubApi api,
         [Description("The night's gameNightId.")] Guid gameNightId,
@@ -199,8 +209,12 @@ public sealed class GameChoiceTools
 
     private static async Task<MyPicks> NamedAsync(IClubApi api, Guid night, BallotView ballot, CancellationToken ct)
     {
-        var offered = (await api.GetMyNightAsync(night, ct)).Value?.OfferedGames ?? [];
+        var view = (await api.GetMyNightAsync(night, ct)).Value;
+        var offered = view?.OfferedGames ?? [];
         string Name(Guid id) => offered.FirstOrDefault(o => o.Game.Id == id)?.Game.Name ?? id.ToString();
-        return new MyPicks(night, ballot.Ranks.Select(Name).ToList(), ballot.Ok.Select(Name).ToList(), ballot.No.Select(Name).ToList(), ballot.IsDefault, ballot);
+        var places = view?.MaxRanks ?? ballot.Ranks.Count;
+        return new MyPicks(night, ballot.Ranks.Select(Name).ToList(), ballot.Ok.Select(Name).ToList(), ballot.No.Select(Name).ToList(), ballot.IsDefault, ballot,
+            view?.Mode ?? "Democracy", places, Math.Max(0, places - ballot.Ranks.Count),
+            (ballot.RememberedOk ?? []).Select(Name).ToList(), (ballot.RememberedNo ?? []).Select(Name).ToList());
     }
 }

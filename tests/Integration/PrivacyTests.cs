@@ -50,6 +50,8 @@ public class PrivacyTests(PrivacyApp app) : IClassFixture<PrivacyApp>
         var south = await RegisterAsync(http, "Bellamy Southwell");
         foreach (var id in new[] { north, south })
         {
+            // Each person changes only their own picks (FR-305-9): this browser says who it is first.
+            await http.GetAsync($"/attend/remember?link={Uri.EscapeDataString(app.Link)}&person={id}", Ct);
             var saved = await http.PutAsJsonAsync($"{app.NightPath}/ballots/{id}", new { ranks = new[] { app.Offered[0].Value }, ok = Array.Empty<Guid>(), no = Array.Empty<Guid>() }, Ct);
             Assert.True(saved.IsSuccessStatusCode, await saved.Content.ReadAsStringAsync(Ct));
         }

@@ -76,6 +76,14 @@
                         <NavLink href="@href">@name</NavLink>
                     }
                 </nav>
+                @* Board S3, B-12 (shared/OrganiserPhone.dc.html): on a phone the side menu is an "Admin" selector;
+                   the page opens on change. *@
+                <label class="admin-pick">Admin<select onchange="location.href=this.value">
+                    @foreach (var (name, href) in AdminItems)
+                    {
+                        <option value="@href" selected="@Under(href)">@name</option>
+                    }
+                </select></label>
             }
             <main id="main" tabindex="-1">
                 @if (Crumb is { } crumb)
@@ -87,12 +95,12 @@
         </div>
         @SiteFooter
         <nav class="tabbar" aria-label="Tabs">
-            <a href="@NightsHref" class="@(Area == "" ? "active" : null)">Nights</a>
+            <a href="@NightsHref" class="@(Area == "" && !OnMePage ? "active" : null)">Nights</a>
             @if (organiser)
             {
                 <button type="button" class="@(Area == "organise" ? "active" : null)" popovertarget="organise-menu">Organise</button>
             }
-            <button type="button" popovertarget="me-menu">Me</button>
+            <button type="button" class="@(Area == "admin" || OnMePage ? "active" : null)" popovertarget="me-menu">Me</button>
         </nav>
     </Authorized>
     <NotAuthorized>
@@ -110,14 +118,15 @@
 </AuthorizeView>
 
 @code {
-    // The Organise side menu (layout C): Policies is the placement rules page (NM-16).
+    // The Organise side menu, in pages.md's names and order (shared/data.js organiseMenu).
     private static readonly (string Name, string Href)[] OrganiseItems =
     [
-        ("Dashboard", "/organiser"),
-        ("Nights and series", "/organiser/nights"),
+        ("Organise", "/organiser"),
+        ("Night control", "/organiser/nights"),
+        ("Series", "/organiser/series"),
         ("Build tables", "/organiser/build-tables"),
         ("Members", "/organiser/members"),
-        ("Policies", "/organiser/placement-rules"),
+        ("Policies", "/organiser/policies"),
         ("Club settings", "/organiser/club"),
         ("Audit trail", "/organiser/audit"),
     ];
@@ -163,6 +172,8 @@
     /// <summary>"Organise › Members": the area and the side menu item the page is under.</summary>
     private string? Crumb => Area switch
     {
+        // Organise itself draws only "← Back to Home" (Organise.html); the pages under it show "Organise › {page}".
+        "organise" when Path == "/organiser" => null,
         "organise" => OrganiseItems.Where(i => Under(i.Href)).Select(i => "Organise › " + i.Name).LastOrDefault(),
         "admin" => AdminItems.Where(i => Under(i.Href)).Select(i => "Admin › " + i.Name).LastOrDefault(),
         _ => null,
@@ -171,10 +182,12 @@
     private bool OnPastNights => Path == "/past-nights" || Path.StartsWith("/past-nights/", StringComparison.Ordinal);
     private bool OnCollection => Path == "/collection";
 
-    // "Nights and series" covers the series pages too (board Series: "Organise › Nights and series", #51).
+    // The boards mark the Me tab on the pages its menu opens: My account and its pages, Past nights, Collection and Stats.
+    private bool OnMePage => OnPastNights || OnCollection || Path == "/stats" || Path == "/me" || Path.StartsWith("/me/", StringComparison.Ordinal);
+
+    // New night (/organiser/nights/new) sits under Night control.
     private bool Under(string href) => href == "/organiser" ? Path == href
-        : Path == href || Path.StartsWith(href + "/", StringComparison.Ordinal)
-          || (href == "/organiser/nights" && (Path == "/organiser/series" || Path.StartsWith("/organiser/series/", StringComparison.Ordinal)));
+        : Path == href || Path.StartsWith(href + "/", StringComparison.Ordinal);
 
     protected override async Task OnInitializedAsync()
     {

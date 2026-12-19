@@ -22,8 +22,12 @@ public static class GameNightsApi
     {
         var api = app.MapGroup("/api").WithTags("Scheduling").DisableAntiforgery();
 
-        api.MapGet("/series", (IScheduleNights s, ICurrentMember me, CancellationToken ct) =>
-            As(me, o => s.ListSeriesAsync(o, ct)));
+        // FR-101-6, FR-309-2: search (name or venue), filter (all, running or ended), page and pageSize (25 or 50), all
+        // optional; with none, every series as before, otherwise one page with its total.
+        api.MapGet("/series", async (string? search, string? filter, int? page, int? pageSize, IScheduleNights s, ICurrentMember me, CancellationToken ct) =>
+            search is null && filter is null && page is null && pageSize is null
+                ? await As(me, o => s.ListSeriesAsync(o, ct))
+                : await As(me, async o => PageOf(await s.ListSeriesAsync(o, ct), search, filter, page, pageSize)));
 
         api.MapPost("/series", (SeriesRequest body, IScheduleNights s, ICurrentMember me, CancellationToken ct) =>
             As(me, o => s.CreateSeriesAsync(body, o, ct)));
@@ -53,6 +57,38 @@ public static class GameNightsApi
             Night(me, answers, o => s.ChangeAsync(new GameNightId(id), body, o, ct), ct));
 
         return app;
+    }
+
+    /// <summary>One page of series in the shared paging contract's shape (items, total, page, pageSize; FR-101-6).</summary>
+    public sealed record SeriesPage(IReadOnlyList<GameNightSeriesDto> Items, int Total, int Page, int PageSize);
+
+    private static Result<SeriesPage> PageOf(Result<IReadOnlyList<GameNightSeriesDto>> listed, string? search, string? filter, int? page, int? pageSize)
+    {
+        if (!listed.IsSuccess)
+        {
+            return listed.Refusal!;
+        }
+
+        filter = string.IsNullOrWhiteSpace(filter) ? "all" : filter.Trim().ToLowerInvariant();
+        if (filter is not ("all" or "running" or "ended"))
+        {
+            return Refuse.Invalid("filter-invalid", "Filter is all, running or ended.");
+        }
+
+        var size = pageSize ?? 25;
+        if (size is not (25 or 50))
+        {
+            return Refuse.Invalid("page-size", "A page is 25 or 50 rows.");
+        }
+
+        search = string.IsNullOrWhiteSpace(search) ? null : search.Trim();
+        var rows = listed.Value!
+            .Where(x => filter == "all" || x.Ended == (filter == "ended"))
+            .Where(x => search is null || x.Name.Contains(search, StringComparison.CurrentCultureIgnoreCase)
+                || (x.Venue ?? "").Contains(search, StringComparison.CurrentCultureIgnoreCase))
+            .ToList();
+        var at = Math.Clamp(page ?? 1, 1, Math.Max(1, (rows.Count + size - 1) / size));
+        return Result<SeriesPage>.Ok(new SeriesPage(rows.Skip((at - 1) * size).Take(size).ToList(), rows.Count, at, size));
     }
 
     /// <summary>A night's answer, completed by the host with its mode and strategy where GameNights stores none (#117, FR-007).</summary>

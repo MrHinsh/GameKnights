@@ -4,14 +4,14 @@
 @inject IClubApi Api
 @inject NavigationManager Nav
 
-@* One-off night (design board 13, FR-008): a single night outside any series. *@
-<PageTitle>One-off night</PageTitle>
+@* New night (design board 13, FR-008): a single night outside any series. *@
+<PageTitle>New night</PageTitle>
 
 <div aria-live="polite" class="sr-status" data-live="@(Live ? "true" : "false")"></div>
 
 <div class="narrow">
     <p class="eyebrow">Nights</p>
-    <h1>One-off night</h1>
+    <h1>New night</h1>
     <p class="help" role="note"><strong>Help:</strong> A single night that isn't part of a series, such as a festive special. It shows up on the club link like any other night.</p>
 
     @if (Error is not null)

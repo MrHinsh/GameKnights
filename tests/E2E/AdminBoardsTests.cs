@@ -19,20 +19,57 @@ public class AdminBoardsTests(OwnClubApp app) : IClassFixture<OwnClubApp>
         var page = await AdminAtAsync("/admin/theme", width, height);
 
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Level = 1 })).ToHaveTextAsync("Theme");
-        await Assertions.Expect(page.Locator(".crumb")).ToHaveTextAsync("Admin › Theme");
+        // Board S3, B-12: on a phone the Admin page selector names the page in place of the crumb.
+        await (width >= 768
+            ? Assertions.Expect(page.Locator(".crumb")).ToHaveTextAsync("Admin › Theme")
+            : Assertions.Expect(page.GetByRole(AriaRole.Combobox, new() { Name = "Admin", Exact = true })).ToHaveValueAsync("/admin/theme"));
         var pick = page.GetByRole(AriaRole.Region, new() { Name = "Club theme" });
         await Assertions.Expect(pick.Locator(".adm-theme")).ToHaveCountAsync(2);
         await Assertions.Expect(pick.Locator(".adm-preview")).ToHaveCountAsync(2);
         await Assertions.Expect(pick.Locator(".adm-pill-current")).ToHaveCountAsync(1);
-        await Assertions.Expect(pick.GetByRole(AriaRole.Button, new() { Name = "Save theme" })).ToBeDisabledAsync();
+        // Board S1: Save theme is on the save bar, shown only once another theme is chosen.
+        var bar = page.GetByRole(AriaRole.Region, new() { Name = "Unsaved changes" });
+        await Assertions.Expect(bar).ToBeHiddenAsync();
 
         await pick.Locator(".adm-theme:not(:has(.adm-pill-current)) input").CheckAsync();
-        await Assertions.Expect(pick.GetByRole(AriaRole.Button, new() { Name = "Save theme" })).ToBeEnabledAsync();
-        await pick.GetByRole(AriaRole.Button, new() { Name = "Cancel" }).ClickAsync();
-        await Assertions.Expect(pick.GetByRole(AriaRole.Button, new() { Name = "Save theme" })).ToBeDisabledAsync();
+        await Assertions.Expect(bar.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true })).ToBeEnabledAsync();
+        await Assertions.Expect(pick.Locator(".changed-mark")).ToHaveCountAsync(1);
+        await bar.GetByRole(AriaRole.Button, new() { Name = "Cancel" }).ClickAsync();
+        await Assertions.Expect(bar).ToBeHiddenAsync();
 
         await NoSidewaysScrollAsync(page);
         await Shot(page, $"admin-theme-{width}.png");
+    }
+
+    /// <summary>Board S3, B-12: on a phone the Admin side menu is an "Admin" selector that opens the page on change.</summary>
+    [Theory]
+    [InlineData(1280, 900)]
+    [InlineData(390, 844)]
+    [InlineData(320, 700)]
+    public async Task On_a_phone_the_Admin_side_menu_is_an_Admin_page_selector(int width, int height)
+    {
+        var page = await AdminAtAsync("/admin/theme", width, height);
+        var pick = page.GetByRole(AriaRole.Combobox, new() { Name = "Admin", Exact = true });
+        if (width >= 768)
+        {
+            await Assertions.Expect(pick).ToBeHiddenAsync();
+            await Assertions.Expect(page.GetByRole(AriaRole.Navigation, new() { Name = "Admin" })).ToBeVisibleAsync();
+            return;
+        }
+
+        await Assertions.Expect(page.GetByRole(AriaRole.Navigation, new() { Name = "Admin" })).ToBeHiddenAsync();
+        await Assertions.Expect(page.Locator(".crumb")).ToBeHiddenAsync();
+        await Assertions.Expect(pick).ToBeVisibleAsync();
+        await Assertions.Expect(pick.Locator("option")).ToHaveTextAsync(["Theme", "Email", "Import", "Export", "Backups", "System admins"]);
+        await Assertions.Expect(pick).ToHaveValueAsync("/admin/theme");
+        await Assertions.Expect(page.GetByRole(AriaRole.Navigation, new() { Name = "Tabs" }).GetByRole(AriaRole.Button, new() { Name = "Me" })).ToHaveClassAsync("active");
+        await NoSidewaysScrollAsync(page);
+        await Shot(page, $"admin-pick-{width}.png");
+
+        await pick.SelectOptionAsync(new SelectOptionValue { Label = "Backups" });
+        await page.WaitForURLAsync(new Regex("/admin/backups$"));
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Level = 1 })).ToHaveTextAsync("Backups");
+        await Assertions.Expect(page.GetByRole(AriaRole.Combobox, new() { Name = "Admin", Exact = true })).ToHaveValueAsync("/admin/backups");
     }
 
     [Theory]
@@ -52,8 +89,12 @@ public class AdminBoardsTests(OwnClubApp app) : IClassFixture<OwnClubApp>
         var onOff = page.GetByRole(AriaRole.Region, new() { Name = "Email on or off" });
         await Assertions.Expect(onOff.GetByRole(AriaRole.Switch, new() { Name = "Email is on" })).ToBeVisibleAsync();
         await Assertions.Expect(onOff.GetByRole(AriaRole.Button, new() { Name = "Send a test email to me" })).ToBeVisibleAsync();
-        await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Save email setup" })).ToBeVisibleAsync();
-        await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Cancel" })).ToBeVisibleAsync();
+        // Board S1: the save bar is the only Save, hidden until something changes.
+        await Assertions.Expect(page.GetByRole(AriaRole.Region, new() { Name = "Unsaved changes" })).ToBeHiddenAsync();
+        await account.GetByLabel("Port", new() { Exact = false }).FillAsync("2525");
+        await Assertions.Expect(page.GetByRole(AriaRole.Region, new() { Name = "Unsaved changes" }).GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true })).ToBeVisibleAsync();
+        await page.GetByRole(AriaRole.Region, new() { Name = "Unsaved changes" }).GetByRole(AriaRole.Button, new() { Name = "Cancel" }).ClickAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Region, new() { Name = "Unsaved changes" })).ToBeHiddenAsync();
 
         await NoSidewaysScrollAsync(page);
         await Shot(page, $"admin-email-{width}.png");
@@ -119,7 +160,10 @@ public class AdminBoardsTests(OwnClubApp app) : IClassFixture<OwnClubApp>
         var page = await AdminAtAsync("/admin/people", width, height);
 
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Level = 1 })).ToHaveTextAsync("System admins");
-        await Assertions.Expect(page.Locator(".crumb")).ToHaveTextAsync("Admin › System admins");
+        // Board S3, B-12: on a phone the Admin page selector names the page in place of the crumb.
+        await (width >= 768
+            ? Assertions.Expect(page.Locator(".crumb")).ToHaveTextAsync("Admin › System admins")
+            : Assertions.Expect(page.GetByRole(AriaRole.Combobox, new() { Name = "Admin", Exact = true })).ToHaveValueAsync("/admin/people"));
         var now = page.Locator("section[aria-labelledby=now]");
         var cards = now.Locator("li.adm-person");
         await Assertions.Expect(cards.Filter(new() { HasText = "Alex Organiser" })).ToContainTextAsync("You");

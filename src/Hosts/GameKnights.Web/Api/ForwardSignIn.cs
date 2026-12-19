@@ -1,4 +1,7 @@
 using GameKnights.Api.Client;
+using GameKnights.GameNights.Contracts;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Components.Authorization;
@@ -12,12 +15,26 @@ namespace GameKnights.Web.Api;
 /// Data Protection keys the cookie handler uses, and sends it on the server-to-server call only.
 /// Nobody signed in: nothing is added and the API sees an anonymous caller (the open link).
 /// </summary>
-public sealed class ForwardSignIn(AuthenticationStateProvider auth, IOptionsMonitor<CookieAuthenticationOptions> cookies, TimeProvider clock) : IApiIdentity
+public sealed class ForwardSignIn(
+    AuthenticationStateProvider auth,
+    IOptionsMonitor<CookieAuthenticationOptions> cookies,
+    TimeProvider clock,
+    IDataProtectionProvider protection,
+    IHttpContextAccessor http,
+    IAttendeePassReader? pass = null,
+    AttendeeSession? session = null) : IApiIdentity
 {
     private static readonly TimeSpan Lifetime = TimeSpan.FromMinutes(5);
 
     public async Task ApplyAsync(HttpRequestMessage request, CancellationToken ct)
     {
+        // Which browser this is, for the API's limits (FR-101-4) and for whose picks it may change (FR-305-9): the name
+        // given in this session first, as the cookie the session started with may not have it yet. Sealed, so only this app can say it.
+        if ((session?.PersonId is { } given ? $"attendee:{given}" : ForwardBrowser.KeyFor(http.HttpContext, pass)) is { } browser)
+        {
+            request.Headers.Add(ForwardedCaller.Header, ForwardBrowser.Seal(protection, browser));
+        }
+
         var user = (await auth.GetAuthenticationStateAsync()).User;
         if (user.Identity?.IsAuthenticated != true)
         {

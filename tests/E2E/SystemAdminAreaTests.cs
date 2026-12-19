@@ -31,7 +31,7 @@ public class SystemAdminAreaTests(RunningApp app)
 
         await admin.GetByRole(AriaRole.Link, new() { Name = "Theme" }).ClickAsync();
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Club theme" })).ToBeVisibleAsync();
-        await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Save theme" })).ToBeVisibleAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Group, new() { Name = "Theme for", Exact = false })).ToBeVisibleAsync();
     }
 
     [Fact]

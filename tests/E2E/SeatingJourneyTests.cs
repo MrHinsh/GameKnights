@@ -86,7 +86,8 @@ public partial class SeatingJourneyTests(RunningApp app) : IClassFixture<Running
         foreach (var (w, h) in new[] { (1280, 900), (375, 812) })
         {
             await member.SetViewportSizeAsync(w, h);
-            await Assertions.Expect(member.Locator("[data-published-tables]")).ToHaveTextAsync("2 tables published.");
+            // The hero's count: in the line under the venue on a phone, beside "n coming" on desktop (NightPage.html).
+            await Assertions.Expect(member.Locator("[data-published-tables]:visible")).ToHaveTextAsync("2 tables published");
             await Assertions.Expect(member.GetByText(new Regex("tables of about"))).ToHaveCountAsync(0);
         }
         await member.SetViewportSizeAsync(1280, 900);
@@ -99,9 +100,9 @@ public partial class SeatingJourneyTests(RunningApp app) : IClassFixture<Running
         // Each person by their "Your name" (rules.md, Your name; #42).
         await Assertions.Expect(tables.GetByText("Dana Player", new() { Exact = true })).ToBeVisibleAsync();
 
-        // The night on the club link's list says its tables are published.
+        // The club link's list card has only board 17c's line (venue, time, n coming): no "Tables published".
         await member.GotoAsync(app.BaseUrl + app.ClubLinkPath);
-        await Assertions.Expect(member.GetByText("Tables published").First).ToBeVisibleAsync();
+        await Assertions.Expect(member.Locator(".nl-card .meta").GetByText("Tables published")).ToHaveCountAsync(0);
     }
 
     [Fact]

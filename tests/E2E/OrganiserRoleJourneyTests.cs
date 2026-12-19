@@ -38,7 +38,7 @@ public class OrganiserRoleJourneyTests(RunningApp app)
 
         // Ellis's next request carries the new role: the dashboard opens, and home shows the organiser pages.
         await ellis.GotoAsync(app.BaseUrl + "/organiser");
-        await Assertions.Expect(ellis.GetByRole(AriaRole.List, new() { Name = "Where the night stands" })).ToBeVisibleAsync();
+        await Assertions.Expect(ellis.GetByRole(AriaRole.Region, new() { Name = "Next night", Exact = true })).ToBeVisibleAsync();
         await ellis.GotoAsync(app.BaseUrl + "/");
         await Assertions.Expect(ellis.Locator("a.tile[href='/organiser/members']")).ToBeVisibleAsync();
 

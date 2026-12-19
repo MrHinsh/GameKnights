@@ -25,18 +25,21 @@ public sealed class BallotTests(ApiApp app) : IClassFixture<ApiApp>
         var azul = await app.GameAsync("Azul");
         var codenames = await app.GameAsync("Codenames");
 
-        var saved = await app.Anonymous.Put($"{Link}/ballots/{gus}",
+        var asGus = await app.AttendeeAsAsync(app.NameOnly["Gus"]);
+
+        var saved = await asGus.Put($"{Link}/ballots/{gus}",
             new BallotInput([catan], [azul], [codenames], new Dictionary<Guid, string> { [catan] = "KnowsGame" })).Ok<BallotView>();
         Assert.Equal([catan], saved.Ranks);
         Assert.Equal([azul], saved.Ok);
         Assert.Equal([codenames], saved.No);
 
+        // Everyone's picks are open to read on the link (FR-032).
         var read = await app.Anonymous.Get($"{Link}/ballots/{gus}").Ok<BallotView>();
         Assert.Equal([catan], read.Ranks);
 
         // The same game twice is refused; so is a game the night does not offer.
-        await app.Anonymous.Put($"{Link}/ballots/{gus}", new BallotInput([catan], [catan], [])).Refused(HttpStatusCode.BadRequest, "game-marked-twice");
-        await app.Anonymous.Put($"{Link}/ballots/{gus}", new BallotInput([Guid.NewGuid()], [], [])).Refused(HttpStatusCode.BadRequest, "game-not-offered");
+        await asGus.Put($"{Link}/ballots/{gus}", new BallotInput([catan], [catan], [])).Refused(HttpStatusCode.BadRequest, "game-marked-twice");
+        await asGus.Put($"{Link}/ballots/{gus}", new BallotInput([Guid.NewGuid()], [], [])).Refused(HttpStatusCode.BadRequest, "game-not-offered");
         await app.Anonymous.Get($"{Link}/ballots/{Guid.NewGuid()}").Refused(HttpStatusCode.NotFound, "person-not-found");
         await app.Anonymous.Get($"/api/n/not-the-link/nights/{app.Night.Value}/ballots/{gus}").Refused(HttpStatusCode.NotFound, "link-invalid");
     }
@@ -45,12 +48,28 @@ public sealed class BallotTests(ApiApp app) : IClassFixture<ApiApp>
     public async Task An_account_holders_ballot_is_changed_by_them_alone()
     {
         var catan = await app.GameAsync("CATAN");
-        await app.Anonymous.Put($"{Link}/ballots/{app.Dana.Value}", new BallotInput([catan], [], [])).Refused(HttpStatusCode.Forbidden, "account-holder");
-        await app.As(app.Ellis).Put($"{Link}/ballots/{app.Dana.Value}", new BallotInput([catan], [], [])).Forbidden();
+        await app.Anonymous.Put($"{Link}/ballots/{app.Dana.Value}", new BallotInput([catan], [], [])).Refused(HttpStatusCode.Forbidden, "not-yours");
+        await app.As(app.Ellis).Put($"{Link}/ballots/{app.Dana.Value}", new BallotInput([catan], [], [])).Refused(HttpStatusCode.Forbidden, "not-yours");
 
         // Signed in as herself, through the link, it is her own (FR-003).
         var own = await app.Member.Put($"{Link}/ballots/{app.Dana.Value}", new BallotInput([catan], [], [])).Ok<BallotView>();
         Assert.Equal([catan], own.Ranks);
+    }
+
+    [Fact]
+    public async Task Nobody_changes_a_name_only_members_picks_but_them()
+    {
+        // FR-305-9: each person changes only their own picks, a name without an account included.
+        var gus = app.NameOnly["Gus"];
+        var azul = await app.GameAsync("Azul");
+        var body = new BallotInput([azul], [], []);
+
+        await app.Anonymous.Put($"{Link}/ballots/{gus.Value}", body).Refused(HttpStatusCode.Forbidden, "not-yours");
+        await (await app.AttendeeAsync()).Put($"{Link}/ballots/{gus.Value}", body).Refused(HttpStatusCode.Forbidden, "not-yours");
+        await app.As(app.Ellis).Put($"{Link}/ballots/{gus.Value}", body).Refused(HttpStatusCode.Forbidden, "not-yours");
+        await app.Organiser.Put($"{Link}/ballots/{gus.Value}", body).Refused(HttpStatusCode.Forbidden, "not-yours");
+        var someoneElse = app.NameOnly.First(p => p.Key != "Gus").Value;
+        await (await app.AttendeeAsAsync(someoneElse)).Put($"{Link}/ballots/{gus.Value}", body).Refused(HttpStatusCode.Forbidden, "not-yours");
     }
 
     [Fact]
@@ -232,5 +251,108 @@ public sealed class LinkHostCallTests(ApiApp app) : IClassFixture<ApiApp>
     {
         var azul = await app.GameAsync("Azul");
         await app.Anonymous.Post($"{Host(app.Dana.Value)}/nominations", new { gameId = azul, preferred = false }).Refused(HttpStatusCode.Forbidden, "account-holder");
+    }
+}
+
+/// <summary>
+/// Remembered marks (FR-101-12): a member's last OK or Not for me on a game comes back on the picks read for games with
+/// no mark tonight, to that member alone; the night's ballot is unchanged until the member saves.
+/// </summary>
+public sealed class RememberedMarkTests(ApiApp app) : IClassFixture<ApiApp>
+{
+    private string Link => $"/api/n/{app.ClubLink}/nights/{app.Night.Value}";
+
+    [Fact]
+    [Covers("GET", "/api/me/nights/{id:guid}/ballot")]
+    [Covers("GET", "/api/n/{link}/nights/{nightId:guid}/ballots/{personId:guid}")]
+    public async Task A_mark_is_remembered_for_the_member_alone_and_changing_it_updates_it()
+    {
+        var azul = await app.GameAsync("Azul");
+        var codenames = await app.GameAsync("Codenames");
+        var me = $"/api/me/nights/{app.Night.Value}/ballot";
+        var ellis = app.As(app.Ellis);
+
+        await ellis.Put(me, new BallotInput([], [azul], [codenames])).Ok();
+        // Marks taken off tonight: the ballot holds none, the remembered ones come back to Ellis.
+        var cleared = await ellis.Put(me, new BallotInput([], [], [])).Ok<BallotView>();
+        Assert.Empty(cleared.Ok);
+        var read = await ellis.Get(me).Ok<BallotView>();
+        Assert.Empty(read.Ok);
+        Assert.Empty(read.No);
+        Assert.Equal([azul], read.RememberedOk);
+        Assert.Equal([codenames], read.RememberedNo);
+
+        // Never shown to others.
+        var other = await app.Anonymous.Get($"{Link}/ballots/{app.Ellis.Value}").Ok<BallotView>();
+        Assert.Null(other.RememberedOk);
+        Assert.Null(other.RememberedNo);
+
+        // Changing a mark updates the remembered one; a game marked tonight is not offered from last time.
+        await ellis.Put(me, new BallotInput([], [codenames], [])).Ok();
+        read = await ellis.Get(me).Ok<BallotView>();
+        Assert.Equal([codenames], read.Ok);
+        Assert.Equal([azul], read.RememberedOk);
+        Assert.Empty(read.RememberedNo!);
+        await ellis.Put(me, new BallotInput([], [], [])).Ok();
+        read = await ellis.Get(me).Ok<BallotView>();
+        Assert.Equal(new[] { azul, codenames }.Order(), read.RememberedOk!.Order());
+    }
+}
+
+/// <summary>
+/// The offered games' list filters over HTTP (FR-312-2, T029): players, playing time, teaching and "hide what I've picked"
+/// on the signed-in night read; with none the night comes back as before, and "hide what I've picked" uses the caller's own
+/// picks only.
+/// </summary>
+public sealed class OfferedGameFilterTests(ApiApp app) : IClassFixture<ApiApp>
+{
+    private string Night => $"/api/me/nights/{app.Night.Value}";
+
+    [Fact]
+    [Covers("GET", "/api/me/nights/{id:guid}")]
+    public async Task The_offered_games_filter_by_players_playing_time_and_teaching()
+    {
+        var all = await app.As(app.Ellis).Get(Night).Ok<OpenLinkView>();
+        Assert.Null(all.OfferedTotal);
+        Assert.NotEmpty(all.OfferedGames);
+        var total = all.OfferedGames.Count;
+
+        var four = await app.As(app.Ellis).Get($"{Night}?players=4").Ok<OpenLinkView>();
+        Assert.Equal(total, four.OfferedTotal);
+        Assert.Equal(all.OfferedGames.Count(g => (g.MaxPlayers ?? g.Game.MaxPlayers) >= 4), four.OfferedGames.Count);
+        Assert.All(four.OfferedGames, g => Assert.True((g.MaxPlayers ?? g.Game.MaxPlayers) >= 4));
+
+        foreach (var (band, minutes) in new[] { ("short", 30), ("medium", 60), ("long", 120) })
+        {
+            var timed = await app.As(app.Ellis).Get($"{Night}?playTime={band}").Ok<OpenLinkView>();
+            Assert.Equal(all.OfferedGames.Count(g => g.Game.PlayingTimeMinutes <= minutes), timed.OfferedGames.Count);
+        }
+
+        var taught = await app.As(app.Ellis).Get($"{Night}?teaching=true").Ok<OpenLinkView>();
+        var known = await app.As(app.Ellis).Get($"{Night}?teaching=false").Ok<OpenLinkView>();
+        Assert.All(taught.OfferedGames, g => Assert.Equal("Willing to teach", g.Teaching));
+        Assert.All(known.OfferedGames, g => Assert.NotEqual("Willing to teach", g.Teaching));
+        Assert.Equal(total, taught.OfferedGames.Count + known.OfferedGames.Count);
+
+        await app.As(app.Ellis).Get($"{Night}?playTime=forever").Refused(HttpStatusCode.BadRequest, "invalid-filter");
+        await app.As(app.Ellis).Get($"{Night}?players=0").Refused(HttpStatusCode.BadRequest, "invalid-filter");
+        await app.Anonymous.Get($"{Night}?players=4").Forbidden();
+    }
+
+    [Fact]
+    public async Task Hide_what_I_have_picked_leaves_out_only_the_callers_own_picks()
+    {
+        var splendor = await app.GameAsync("Splendor");
+        var catan = await app.GameAsync("CATAN");
+        await app.As(app.Ellis).Put($"{Night}/ballot", new BallotInput([splendor], [], [])).Ok();
+        await app.Member.Put($"{Night}/ballot", new BallotInput([catan], [], [])).Ok();
+
+        var ellis = await app.As(app.Ellis).Get($"{Night}?hidePicked=true").Ok<OpenLinkView>();
+        Assert.DoesNotContain(ellis.OfferedGames, g => g.Game.Id == splendor);
+        Assert.Contains(ellis.OfferedGames, g => g.Game.Id == catan);
+        Assert.Equal(ellis.OfferedTotal - 1, ellis.OfferedGames.Count);
+
+        var off = await app.As(app.Ellis).Get($"{Night}?hidePicked=false").Ok<OpenLinkView>();
+        Assert.Contains(off.OfferedGames, g => g.Game.Id == splendor);
     }
 }

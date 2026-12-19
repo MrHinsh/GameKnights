@@ -18,9 +18,11 @@ public sealed class AuditTools
         [Description("Only this kind of action, for example VotesChanged or RoleChanged (the kinds are listed in the answer).")] string? kind = null,
         [Description("From this date, in the club's local time (yyyy-MM-dd), included.")] DateOnly? from = null,
         [Description("Up to this date, in the club's local time (yyyy-MM-dd), included.")] DateOnly? to = null,
-        [Description("The page, from 1.")] int page = 1,
-        [Description("Entries per page, 1 to 200.")] int pageSize = 50,
+        [Description("The page, from 1; a page past the end gives the last page.")] int? page = null,
+        [Description("Entries per page, 25 or 50; anything else is refused. Leave out for the first 50.")] int? pageSize = null,
         [Description("Show the details of restricted entries (Keep-apart pairs); only when the organiser asks for them.")] bool expand = false,
+        [Description("Only entries whose who, kind or change contains these words.")] string? search = null,
+        [Description("Only this kind, as the page's kind chips (one of the kinds listed in the answer).")] string? filter = null,
         CancellationToken ct = default) =>
-        Answer.From(await api.GetAuditLogAsync(new AuditQuery(gameNightId, personId, kind, from, to, page, pageSize, expand), ct));
+        Answer.From(await api.GetAuditLogAsync(new AuditQuery(gameNightId, personId, kind, from, to, page, pageSize, expand, search, filter), ct));
 }

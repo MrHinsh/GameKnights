@@ -16,7 +16,7 @@ namespace GameKnights.Tests.E2E;
 /// nights, a series, a one-off and the weekly night with games offered. Its organiser is made a System admin too, so
 /// the admin pages show as they are, not refused.
 /// </summary>
-public sealed class AccessibilityApp : IAsyncLifetime
+public class AccessibilityApp : IAsyncLifetime
 {
     private readonly string _db = Path.Combine(Path.GetTempPath(), $"bgc-a11y-{Guid.NewGuid():N}.db");
     private WebApplicationFactory<Program> _factory = null!;
@@ -31,6 +31,9 @@ public sealed class AccessibilityApp : IAsyncLifetime
     public IPlaywright Playwright { get; private set; } = null!;
     public IBrowser Browser { get; private set; } = null!;
 
+    /// <summary>The club data file the app is seeded from.</summary>
+    protected virtual string SeedFile() => Path.Combine(AppContext.BaseDirectory, "assets", "senario-democracy-01.json");
+
     public async ValueTask InitializeAsync()
     {
         _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(b => b
@@ -41,7 +44,7 @@ public sealed class AccessibilityApp : IAsyncLifetime
             .UseSetting("Workers:Enabled", "false")
             .UseSetting("Bgg:UseRecordedStub", "true")
             .UseSetting("Seed:Club", "Sheet")
-            .UseSetting("Seed:SheetFile", Path.Combine(AppContext.BaseDirectory, "assets", "senario-democracy-01.json")));
+            .UseSetting("Seed:SheetFile", SeedFile()));
         _factory.UseKestrel(0);
         _factory.StartServer();
         BaseUrl = _factory.ClientOptions.BaseAddress.ToString().TrimEnd('/');
@@ -87,6 +90,7 @@ public sealed class AccessibilityApp : IAsyncLifetime
         Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
         try { File.Delete(_db); } catch (IOException) { }
         try { if (Directory.Exists(_db + ".backups")) Directory.Delete(_db + ".backups", true); } catch (IOException) { }
+        GC.SuppressFinalize(this);
     }
 }
 
@@ -109,16 +113,22 @@ public class AccessibilityTests(AccessibilityApp app)
         RunOnly = new RunOnlyOptions { Type = "tag", Values = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] },
     };
 
-    public static TheoryData<string, bool> PublicPages => Sizes(["/", "/notice/invite-invalid", "/not-found", "/no-such-page", "/sign-in", "{link}", "{night}", "{picks}"]);
+    /// <summary>The public pages, opened signed out; ResponsiveGuardTests checks the same list.</summary>
+    internal static readonly string[] PublicPaths = ["/", "/notice/invite-invalid", "/not-found", "/no-such-page", "/sign-in", "{link}", "{night}", "{picks}"];
 
-    public static TheoryData<string, bool> SignedInPages => Sizes([
-        "/", "/me", "/me/ai-assistant", "/me/channels", "/me/emails", "/me/notifications", "/collection", "/host-call",
+    /// <summary>Every member, organiser and System admin page, opened signed in; ResponsiveGuardTests checks the same list.</summary>
+    internal static readonly string[] SignedInPaths = [
+        "/","/me", "/me/ai-assistant", "/me/channels", "/me/emails", "/me/notifications", "/collection", "/host-call",
         "/past-nights", "/past-nights/{past}", "/stats", "{link}", "{night}", "{night}/tables", "{picks}",
         "/organiser", "/organiser/audit", "/organiser/build-tables", "/organiser/club", "/organiser/members",
         "/organiser/nights", "/organiser/nights/new", "/organiser/nights/{id}/policies", "/organiser/nights/{id}/print",
-        "/organiser/placement-rules", "/organiser/seating", "/organiser/series", "/organiser/series/{series}/policies",
+        "/organiser/policies", "/organiser/seating", "/organiser/series", "/organiser/series/{series}/policies",
         "/admin/backups", "/admin/email", "/admin/export", "/admin/import", "/admin/people", "/admin/theme",
-    ]);
+    ];
+
+    public static TheoryData<string, bool> PublicPages => Sizes(PublicPaths);
+
+    public static TheoryData<string, bool> SignedInPages => Sizes(SignedInPaths);
 
     private static TheoryData<string, bool> Sizes(string[] paths)
     {
@@ -132,7 +142,10 @@ public class AccessibilityTests(AccessibilityApp app)
         return data;
     }
 
-    private string Resolve(string path) => path
+    private string Resolve(string path) => Resolve(app, path);
+
+    /// <summary>A listed path with the scenario club's link, night, name-only member, past night and series filled in.</summary>
+    internal static string Resolve(AccessibilityApp app, string path) => path
         .Replace("{picks}", $"/n/{app.Link}/nights/{app.Night.Value}/picks/{app.NameOnly.Value}")
         .Replace("{night}", $"/n/{app.Link}/nights/{app.Night.Value}")
         .Replace("{link}", $"/n/{app.Link}")

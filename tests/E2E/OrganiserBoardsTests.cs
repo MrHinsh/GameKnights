@@ -4,45 +4,69 @@ using Microsoft.Playwright;
 namespace GameKnights.Tests.E2E;
 
 /// <summary>
-/// The organiser dashboard (board 8) and Club defaults (board 11) as drawn, on a desktop and a phone: the dashboard's
-/// stage cards, the three counts and the WhatsApp reminder with Copy text, Seating and Members; Club defaults' three
+/// Organise (Organise.html) and Club defaults (board 11) as drawn, on a desktop and a phone; Club defaults' three
 /// cards (the club, phase schedule, how games are chosen) with the points row ending in "4th and lower", and Save
 /// defaults with Cancel. Set ORG_SHOTS to a folder to keep screenshots.
 /// </summary>
 public class OrganiserBoardsTests(OwnClubApp app) : IClassFixture<OwnClubApp>
 {
+    /// <summary>
+    /// Organise as game-nights/core/Organise.html draws it, the same on phone and desktop: "← Back to Home", the h1
+    /// "Organise", then the next night's card: "Next: {date}", the phase pill, the counts, Build tables and Night
+    /// control on this night, and the WhatsApp reminder with "Copy reminder for WhatsApp". Set AUDIT_SHOTS to keep the
+    /// board beside the build (Organise-{width}.png).
+    /// </summary>
     [Theory]
     [InlineData(1280, 900)]
-    [InlineData(375, 812)]
-    public async Task The_dashboard_shows_the_stages_counts_and_reminder_as_drawn(int width, int height)
+    [InlineData(390, 844)]
+    [InlineData(320, 700)]
+    public async Task Organise_shows_the_next_night_card_as_drawn(int width, int height)
     {
         var page = await app.OrganiserAtAsync("/organiser", "/organiser");
         await page.SetViewportSizeAsync(width, height);
 
-        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Level = 1 })).ToContainTextAsync(",");
-        var stages = page.GetByRole(AriaRole.List, new() { Name = "Where the night stands" });
-        await Assertions.Expect(stages.Locator(".dash-stage").Last).ToContainTextAsync("Tables announced");
-        await Assertions.Expect(stages.Locator(".dash-stage-state").First).ToHaveTextAsync(new Regex("^(Closed|Open now|Not open yet)$"));
-        // R03: tonight's actions open Night control and Build tables on this same night.
-        var actions = page.GetByRole(AriaRole.Navigation, new() { Name = "Tonight's actions" });
-        await Assertions.Expect(actions.GetByRole(AriaRole.Link, new() { Name = "Night control" })).ToHaveAttributeAsync("href", new Regex(@"^/organiser/nights\?night=[0-9a-f-]{36}$"));
-        await Assertions.Expect(actions.GetByRole(AriaRole.Link, new() { Name = "Build tables" })).ToHaveAttributeAsync("href", new Regex(@"^/organiser/build-tables\?night=[0-9a-f-]{36}$"));
-
-        await Assertions.Expect(page.Locator(".dash-stat")).ToHaveCountAsync(3);
-        await Assertions.Expect(page.Locator(".dash-stat.lead dt")).ToHaveTextAsync("Registered");
-        await Assertions.Expect(page.Locator(".dash-stat").Nth(1)).ToContainTextAsync(new Regex(@"from \d+ hosts?"));
-        await Assertions.Expect(page.Locator(".dash-stat").Nth(2)).ToContainTextAsync(new Regex(@"of \d+ have picked"));
-
-        var reminder = page.GetByRole(AriaRole.Region, new() { Name = "WhatsApp reminder" });
-        await Assertions.Expect(reminder.GetByLabel("Reminder text")).Not.ToBeEmptyAsync();
-        await Assertions.Expect(reminder.GetByRole(AriaRole.Button, new() { Name = "Copy text" })).ToBeVisibleAsync();
-        await Assertions.Expect(reminder.GetByRole(AriaRole.Link, new() { Name = "Seating" })).ToHaveAttributeAsync("href", "/organiser/seating");
-        await Assertions.Expect(reminder.GetByRole(AriaRole.Link, new() { Name = "Members" })).ToHaveAttributeAsync("href", "/organiser/members");
-
+        await Assertions.Expect(page.GetByRole(AriaRole.Link, new() { Name = "← Back to Home" })).ToHaveAttributeAsync("href", "/");
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Level = 1 })).ToHaveTextAsync("Organise");
+        var next = page.GetByRole(AriaRole.Region, new() { Name = "Next night", Exact = true });
+        await Assertions.Expect(next.Locator(".eyebrow")).ToHaveTextAsync(new Regex(@"^Next: \w+day \d{1,2} \w+ \d{4}$"));
+        await Assertions.Expect(page.Locator(".crumb")).ToHaveCountAsync(0);
+        await Assertions.Expect(next).ToContainTextAsync(new Regex(@"\d+ coming · \d+ of \d+ have picked · \d+ games offered"));
+        await Assertions.Expect(next.Locator(".org-reminder")).ToHaveTextAsync(new Regex(@"^Voting is open for \w+day \d{1,2} \w+\. Open the club link to pick your games\.$"));
+        await Assertions.Expect(next.GetByRole(AriaRole.Link, new() { Name = "Night control" })).ToHaveAttributeAsync("href", new Regex(@"^/organiser/nights\?night=[0-9a-f-]{36}$"));
+        await Assertions.Expect(next.GetByRole(AriaRole.Link, new() { Name = "Build tables" })).ToHaveAttributeAsync("href", new Regex(@"^/organiser/build-tables\?night=[0-9a-f-]{36}$"));
+        await Assertions.Expect(next.GetByRole(AriaRole.Heading, new() { Name = "WhatsApp reminder" })).ToBeVisibleAsync();
+        await page.Context.GrantPermissionsAsync(["clipboard-read", "clipboard-write"]);
+        await next.GetByRole(AriaRole.Button, new() { Name = "Copy reminder for WhatsApp" }).ClickAsync();
         await NoSidewaysScrollAsync(page);
-        await Shot(page, $"dashboard-{width}.png");
+        await BesideBoardAsync(page, "game-nights/core/Organise.html", width < 768 ? ".gk-phone" : ".gk-desktop", $"Organise-{width}.png");
     }
 
+    /// <summary>Saves the board's first phone or desktop frame beside the build, when AUDIT_SHOTS names a folder.</summary>
+    internal static async Task BesideBoardAsync(IPage page, string board, string frame, string name, [System.Runtime.CompilerServices.CallerFilePath] string here = "")
+    {
+        if (Environment.GetEnvironmentVariable("AUDIT_SHOTS") is not { Length: > 0 } folder)
+        {
+            return;
+        }
+
+        var dir = new DirectoryInfo(Path.GetDirectoryName(here)!);
+        while (dir is not null && !Directory.Exists(Path.Combine(dir.FullName, "docs", "design-canvas")))
+        {
+            dir = dir.Parent;
+        }
+
+        var browser = page.Context.Browser!;
+        var b = await (await browser.NewContextAsync(new() { ViewportSize = new() { Width = 1800, Height = 1100 } })).NewPageAsync();
+        await b.GotoAsync(new Uri(Path.Combine(dir!.FullName, "docs", "design-canvas", board)).AbsoluteUri);
+        var left = Convert.ToBase64String(await b.Locator(frame).First.ScreenshotAsync());
+        var right = Convert.ToBase64String(await page.ScreenshotAsync(new() { FullPage = true }));
+        var side = await (await browser.NewContextAsync(new() { ViewportSize = new() { Width = 1400, Height = 400 } })).NewPageAsync();
+        await side.SetContentAsync($"<body style=\"margin:0;font:600 14px sans-serif;display:flex;gap:20px;padding:10px;align-items:flex-start\"><figure style=\"margin:0\"><figcaption>Board</figcaption><img src=\"data:image/png;base64,{left}\"></figure><figure style=\"margin:0\"><figcaption>Build {page.ViewportSize?.Width}</figcaption><img src=\"data:image/png;base64,{right}\"></figure></body>");
+        Directory.CreateDirectory(folder);
+        await side.ScreenshotAsync(new() { Path = Path.Combine(folder, name), FullPage = true });
+        await side.Context.CloseAsync();
+        await b.Context.CloseAsync();
+    }
     [Theory]
     [InlineData(1280, 900)]
     [InlineData(375, 812)]
@@ -51,7 +75,7 @@ public class OrganiserBoardsTests(OwnClubApp app) : IClassFixture<OwnClubApp>
         var page = await app.OrganiserAtAsync("/organiser/club", "/organiser/club");
         await page.SetViewportSizeAsync(width, height);
 
-        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Level = 1 })).ToHaveTextAsync("Club defaults");
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Level = 1 })).ToHaveTextAsync("Club settings");
         foreach (var card in new[] { "The club", "Phase schedule", "How games are chosen" })
         {
             await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = card, Level = 2 })).ToBeVisibleAsync();
@@ -75,8 +99,12 @@ public class OrganiserBoardsTests(OwnClubApp app) : IClassFixture<OwnClubApp>
         // The usual night and start time are saved and shown again.
         await theClub.GetByLabel("Usual night").SelectOptionAsync("Monday");
         await theClub.GetByLabel("Starts").FillAsync("19:00");
-        await page.GetByRole(AriaRole.Button, new() { Name = "Save defaults" }).ClickAsync();
-        await Assertions.Expect(page.Locator(".sr-status")).ToHaveTextAsync("Defaults saved.");
+        // The save bar shows only when something differs from what is saved (board S1).
+        if (await page.GetByRole(AriaRole.Region, new() { Name = "Unsaved changes" }).IsVisibleAsync())
+        {
+            await page.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
+            await Assertions.Expect(page.Locator(".sr-status")).ToHaveTextAsync("Club settings saved.");
+        }
         await page.ReloadAsync();
         await Assertions.Expect(page.Locator(".sr-status[data-live=true]")).ToHaveCountAsync(1);
         await Assertions.Expect(theClub.GetByLabel("Usual night")).ToHaveValueAsync("Monday");
@@ -90,8 +118,10 @@ public class OrganiserBoardsTests(OwnClubApp app) : IClassFixture<OwnClubApp>
         await Assertions.Expect(chosen.GetByLabel("4th and lower")).ToHaveValueAsync("0");
         await Assertions.Expect(chosen.GetByLabel("4th and lower")).Not.ToBeEditableAsync();
 
-        await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Save defaults" })).ToBeVisibleAsync();
-        await Assertions.Expect(page.GetByRole(AriaRole.Link, new() { Name = "Cancel" })).ToHaveAttributeAsync("href", "/organiser");
+        // Board S1: one save bar for the defaults and the welcome page, hidden until something changes.
+        await Assertions.Expect(page.GetByRole(AriaRole.Region, new() { Name = "Unsaved changes" })).ToBeHiddenAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Save defaults" })).ToHaveCountAsync(0);
+        await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Save welcome page" })).ToHaveCountAsync(0);
 
         await NoSidewaysScrollAsync(page);
         await Shot(page, $"club-{width}.png");

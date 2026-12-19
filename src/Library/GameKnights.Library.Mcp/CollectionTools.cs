@@ -10,7 +10,7 @@ namespace GameKnights.Library.Mcp;
 public sealed class CollectionTools
 {
     [McpServerTool(Name = "get_collection", ReadOnly = true, Idempotent = true)]
-    [Description("The club's collection (the club library): every game in members' BoardGameGeek collections, read by each member's BGG username, and hosts' games that are not on BGG. Each game lists who owns it and who has it on their BGG want-to-play list; members with no BGG username are not counted, and expansions are not listed as games. Filter by part of the name, complexities (any of Light, Medium, Heavy, Very heavy or Not rated), owners (personIds from the answer's owners), BGG mechanisms, or game types (any of Strategy, Thematic, Wargames, Family, Party, Abstract, Customizable, ChildrensGames or Unclassified); each filter takes several values and a game matches any of them, and must match every filter given; each game carries its gameTypes (empty means Unclassified); 24 games a page, page counts from 1; sort orders them (wanted, host or name).")]
+    [Description("The club's collection (the club library): every game in members' BoardGameGeek collections, read by each member's BGG username, and hosts' games that are not on BGG. Each game lists who owns it and who has it on their BGG want-to-play list; members with no BGG username are not counted, and expansions are not listed as games. Filter by part of the name, complexities (any of Light, Medium, Heavy, Very heavy or Not rated), owners (personIds from the answer's owners), BGG mechanisms, or game types (any of Strategy, Thematic, Wargames, Family, Party, Abstract, Customizable, ChildrensGames or Unclassified); each filter takes several values and a game matches any of them, and must match every filter given; each game carries its gameTypes (empty means Unclassified); players and playTime keep games for that many players and up to that long; 24 games a page, or pageSize 25 or 50, page counts from 1 and a page past the end gives the last; matching is how many games match; sort orders them (wanted, host or name).")]
     public static async Task<CollectionPageView> GetCollection(
         IClubApi api,
         CancellationToken ct,
@@ -23,9 +23,14 @@ public sealed class CollectionTools
         [Description("The order: wanted (most wanted first: members wanting to play it), host (by its first owner's name) or name (A to Z, the default).")] string? sort = null,
         [Description("Optional complexities; a game of any of them matches: Light, Medium, Heavy, Very heavy or Not rated. Added to complexity.")] string[]? complexities = null,
         [Description("Optional owners' personIds, from the owners in an earlier answer; a game any of them owns matches. Added to owner.")] Guid[]? owners = null,
-        [Description("Optional BGG mechanisms, from the mechanisms in an earlier answer; a game with any of them matches. Added to mechanism.")] string[]? mechanisms = null) =>
+        [Description("Optional BGG mechanisms, from the mechanisms in an earlier answer; a game with any of them matches. Added to mechanism.")] string[]? mechanisms = null,
+        [Description("Part of a game's name; the same as name.")] string? search = null,
+        [Description("Games per page, 25 or 50; anything else is refused. Leave out for 24.")] int? pageSize = null,
+        [Description("Only games for at least this many players, as 4.")] int? players = null,
+        [Description("Only games up to this long: short (30 minutes), medium (60) or long (120).")] string? playTime = null) =>
         Answer.From(await api.GetCollectionAsync(
-            name, Both(complexity, complexities), Both(owner, owners), Both(mechanism, mechanisms), page, gameTypes, sort, ct));
+            string.IsNullOrWhiteSpace(search) ? name : search, Both(complexity, complexities), Both(owner, owners), Both(mechanism, mechanisms), page, gameTypes, sort,
+            pageSize, players, playTime, ct));
 
     /// <summary>The single value (kept for existing callers) and the list, together.</summary>
     internal static string[] Both(string? one, string[]? many) => [.. (one is { } o ? new[] { o } : []).Concat(many ?? [])];

@@ -80,7 +80,7 @@ public class CollectionJourneyTests(RunningApp app)
 
         var page = await SignInAsync("Dana Player", "/me", phone);
         await page.GetByLabel("BGG username").FillAsync(username);
-        await page.GetByRole(AriaRole.Form, new() { Name = "You" }).GetByRole(AriaRole.Button, new() { Name = "Save" }).ClickAsync();
+        await page.GetByRole(AriaRole.Region, new() { Name = "Unsaved changes" }).GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
         await Assertions.Expect(page.Locator(".sr-status")).ToHaveTextAsync("Your account is saved.");
         await SyncAsync(await PersonAsync("Dana Player"), username);
 
@@ -112,8 +112,7 @@ public class CollectionJourneyTests(RunningApp app)
         await MyPagesTests.NoSideScrollAsync(page);
 
         // Filter by owner: only this member's games.
-        await GameTypeJourneyTests.ChooseIn(GameTypeJourneyTests.Field(page.Locator("body"), "Host (owner)").Locator("details.filter"), "Dana Player");
-        await page.GetByRole(AriaRole.Button, new() { Name = "Show games" }).ClickAsync();
+        await CollectionMultiFilterJourneyTests.ApplyFiltersAsync(page, phone, ("Owner", "Dana Player"));
         await Assertions.Expect(page.Locator(".sr-status")).ToContainTextAsync("Dana Player");
         await Assertions.Expect(list.GetByRole(AriaRole.Heading)).ToHaveTextAsync([owned.Name]);
         await MyPagesTests.Shot(page, phone ? "collection-phone-375.png" : "collection-desktop-1280.png");
@@ -122,7 +121,7 @@ public class CollectionJourneyTests(RunningApp app)
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task A_member_sorts_the_Collection_A_to_Z_or_by_host_and_a_link_carries_the_order(bool phone)
+    public async Task The_Collection_lists_A_to_Z_and_a_link_carries_another_order(bool phone)
     {
         var suffix = phone ? "phone" : "desk";
         using (var scope = app.Services.CreateScope())
@@ -137,24 +136,42 @@ public class CollectionJourneyTests(RunningApp app)
         await page.GotoAsync(app.BaseUrl + "/collection");
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
         var list = page.GetByRole(AriaRole.List, new() { Name = "Games" });
-        await page.GetByLabel("Name", new() { Exact = true }).FillAsync("Sortgame");
-        await page.GetByRole(AriaRole.Button, new() { Name = "Show games" }).ClickAsync();
+        await page.GetByLabel("Search games", new() { Exact = true }).FillAsync("Sortgame");
         var mine = list.GetByRole(AriaRole.Heading).Filter(new() { HasTextRegex = new Regex($"{suffix}$") });
         await Assertions.Expect(mine).ToHaveTextAsync([$"Sortgame Aardvark {suffix}", $"Sortgame Zebra {suffix}"]);
 
-        // The same orders as the night's finder, A to Z first.
-        var sort = page.Locator("#co-sort");
-        await Assertions.Expect(sort.Locator("option")).ToHaveTextAsync(["A to Z", "Most wanted", "By host"]);
-        await sort.SelectOptionAsync(new SelectOptionValue { Label = "By host" });
-        await Assertions.Expect(mine).ToHaveTextAsync([$"Sortgame Zebra {suffix}", $"Sortgame Aardvark {suffix}"]);
+        // Collection.dc.html draws no sort control: the page lists A to Z.
+        await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^Sort") })).ToHaveCountAsync(0);
         await MyPagesTests.NoSideScrollAsync(page);
         await MyPagesTests.Shot(page, phone ? "collection-sort-phone-375.png" : "collection-sort-desktop-1280.png");
 
-        // A link with the order (as the page links carry it) opens in that order.
+        // A link with an order (as the page links carry it) still opens in that order.
         await page.GotoAsync(app.BaseUrl + "/collection?name=Sortgame&sort=host");
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
-        await Assertions.Expect(page.Locator("#co-sort")).ToHaveValueAsync("host");
         await Assertions.Expect(mine).ToHaveTextAsync([$"Sortgame Zebra {suffix}", $"Sortgame Aardvark {suffix}"]);
+    }
+
+    /// <summary>FR-101-3: the Collection's filters are remembered in this browser after a reload; the search text is not.</summary>
+    [Fact]
+    public async Task The_collection_remembers_its_filters_in_this_browser()
+    {
+        var page = await SignInAsync("Dana Player", "/collection", false);
+        await page.GotoAsync(app.BaseUrl + "/collection");
+        await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Players ▾" }).ClickAsync();
+        var sheet = page.GetByRole(AriaRole.Dialog, new() { Name = "Players" });
+        await sheet.GetByLabel("4+").CheckAsync();
+        await sheet.GetByRole(AriaRole.Button, new() { Name = "Close" }).ClickAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Players: 4+ ▾" })).ToBeVisibleAsync();
+
+        await page.ReloadAsync();
+        await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Players: 4+ ▾" })).ToBeVisibleAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Clear", Exact = true }).ClickAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Players ▾" })).ToBeVisibleAsync();
+        await page.ReloadAsync();
+        await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Players ▾" })).ToBeVisibleAsync();
     }
 
     [Theory]
@@ -179,7 +196,7 @@ public class CollectionJourneyTests(RunningApp app)
 
         var page = await SignInAsync("Alex Organiser", "/host-call", phone);
         await page.GetByLabel("Game name or BoardGameGeek link").FillAsync(game.Name);
-        await page.GetByRole(AriaRole.Button, new() { Name = "Search", Exact = true }).ClickAsync();
+        await page.GetByLabel("Game name or BoardGameGeek link").PressAsync("Enter");
         var card = page.GetByRole(AriaRole.List, new() { Name = "Search results" }).GetByRole(AriaRole.Listitem)
             .Filter(new() { Has = page.GetByRole(AriaRole.Heading, new() { Name = game.Name, Exact = true }) });
         await Assertions.Expect(card.Locator("summary")).ToHaveTextAsync("Want to play: 2");
@@ -194,7 +211,7 @@ public class CollectionJourneyTests(RunningApp app)
             await scope.ServiceProvider.GetRequiredService<ISyncMemberCollections>().UsernameChangedAsync(dana, null, TestContext.Current.CancellationToken);
         }
 
-        await page.GetByRole(AriaRole.Button, new() { Name = "Search", Exact = true }).ClickAsync();
+        await page.GetByLabel("Game name or BoardGameGeek link").PressAsync("Enter");
         await Assertions.Expect(card.Locator("summary")).ToHaveTextAsync("Want to play: 1");
     }
 }
