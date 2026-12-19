@@ -62,7 +62,7 @@
                             @foreach (var n in rows)
                             {
                                 <tr>
-                                    <td>@if (n.Status == "Cancelled") { <strong>@Short(n.Date)</strong> } else { <a class="pn-night" href="@Href(n)">@Short(n.Date)</a> }</td>
+                                    <td><a class="pn-night" href="@Href(n)">@Short(n.Date)</a></td>
                                     <td>@(n.Status == "Cancelled" ? "Cancelled" : n.Tables.Count.ToString(En))</td>
                                     <td>@(n.Status == "Cancelled" ? "" : n.People.ToString(En))</td>
                                     <td class="pn-muted">@Games(n)</td>
@@ -74,7 +74,6 @@
             </DeskTable>
         </CompactList>
         </div>
-        <p class="pn-muted pn-small">Nights before the app show only what the sheet import brought in.</p>
     }
 </div>
 

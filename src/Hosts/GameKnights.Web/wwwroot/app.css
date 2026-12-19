@@ -948,7 +948,7 @@ button.me-cancel, a.button.me-cancel { background: transparent; color: var(--ink
 .co-lead { margin: 0; color: var(--ink-muted); }
 .co-filters { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 @media (max-width: 767px) { .co-lead { font-size: 13px; } }
-@media (min-width: 768px) { .co-filters { background: var(--surface); border-radius: 12px; box-shadow: 0 0 0 1px var(--line); padding: 14px; } .co-filters .np-find .np-input { flex: 0 0 260px; } }
+@media (min-width: 768px) { .co-filters { background: var(--surface); border-radius: 12px; box-shadow: 0 0 0 1px var(--line); padding: 14px; } .co-filters .np-find .np-input { flex: 0 0 260px; } .co-filters { flex-direction: row; flex-wrap: wrap; align-items: center; } .co-filters > .np-line.np-desk-only { display: contents !important; } .co-filters > .np-flat { flex-basis: 100%; } }
 /* Past nights (PastNights.dc.html): the compact list on a phone, a table in a card on desktop. */
 .pn-h1 { margin: 0; }
 .pn-lead { margin: 0; color: var(--ink-muted); }
@@ -1201,7 +1201,7 @@ a.button.wl-ghost { background: transparent; color: var(--ink); box-shadow: inse
 .co-games { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15.6rem), 1fr)); }
 .co-game { display: flex; flex-direction: column; height: 100%; background: var(--surface); border-radius: 16px; box-shadow: inset 0 0 0 1px var(--line); overflow: hidden; }
 .co-game img, .co-game .co-img { width: 100%; height: 130px; object-fit: cover; flex: none; }
-.co-game .co-img { display: grid; place-items: center; background: var(--bar); color: var(--bar-ink); font-family: var(--font-head); font-weight: 900; font-size: 2rem; }
+.co-game .co-img { display: grid; place-items: center; background: var(--surface-2); color: transparent; border-radius: 8px; font-family: var(--font-head); font-weight: 900; font-size: 2rem; }
 .co-body { padding: 1rem; display: flex; flex-direction: column; gap: .5rem; flex: 1; }
 .co-body h3 { margin: 0; font-size: 1.25rem; }
 .co-body p { margin: 0; }

@@ -138,7 +138,7 @@
                                     {
                                         <span class="hi-fact">@(d.MinPlayers == d.MaxPlayers ? $"{d.MinPlayers}" : $"{d.MinPlayers}–{d.MaxPlayers}") players</span>
                                         <span class="hi-fact">@d.PlayingTimeMinutes min</span>
-                                        <span class="hi-fact co-weight">@(d.Weight > 0 ? $"{g.Complexity} {d.Weight:0.00}" : g.Complexity)</span>
+                                        <span class="hi-fact co-weight">@(d.Weight > 0 ? $"Complexity {d.Weight.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)}" : "Not rated")</span>
                                     }
                                     else
                                     {
@@ -168,7 +168,7 @@
                                 {
                                     @if (g.Game?.Mechanisms is { Count: > 0 } mechanisms)
                                     {
-                                        <p class="me-hint">@string.Join(" · ", mechanisms)</p>
+                                        <p class="me-hint">Mechanisms: @string.Join(" · ", mechanisms)</p>
                                     }
                                     <ClubInterestLines Interest="@g.Interest" OwnersByName="true" Me="@MyName" />
                                     <a href="@g.BggUrl" target="_blank" rel="noopener" aria-label="View @g.Name on BGG">View on BGG</a>
