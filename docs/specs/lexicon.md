@@ -95,10 +95,13 @@ listed. The fuller glossary, with words for things not built, is in [docs/archiv
 
 | Term | Meaning | Not |
 | --- | --- | --- |
-| Save bar | The one place a form saves from: Save, Discard and whether there are unsaved changes. Sticky at the bottom on a phone, at the form's end on a desktop; one per page | Save button, footer |
-| Compact list | A long list as search, filter chips, a count ("Showing 25 of 212"), one summary row per item and Show more; search and filters run over every row on the server | Table, grid |
+| Save bar | The one place a form saves from: hidden until something changes, then "n unsaved changes" with Cancel and Save, sticky at the bottom of the form; leaving with unsaved changes asks "Leave without saving?". One per page | Save button, footer |
+| Compact list | A long list as search, filter chips, a count ("Showing 25 of 212"), one summary row per item and paging, 25 a page (50 on request); search and filters run over every row on the server | Table, grid |
 | Sheet | A panel that rises from the bottom on a phone (centred on a desktop) for filters, a row's actions, a person or a table's menu. Close or Escape dismisses it | Bottom sheet, modal, popup |
-| Admin page selector | Under 768 px the System admin side menu as one labelled "Admin page" select of the same pages | Admin dropdown |
+| Filter sheet | The sheet a phone's Filters button opens on a game list, with every filter the desktop chips have | Filter modal |
+| Admin selector | On a phone the Admin side menu as one select labelled "Admin" of the same pages; choosing one opens it | Admin dropdown, Admin page selector |
+| Paging contract | A list operation's optional `search`, `filter`, `page` and `pageSize` (25 or 50) with `total` in the answer; a page past the end gives the last | |
+
 ## Code
 
 | Term | Meaning | Not |
