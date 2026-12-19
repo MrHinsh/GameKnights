@@ -635,16 +635,6 @@ button.bt-pc:disabled { opacity: 1; }
 .print-table { border: 1px solid var(--line); border-top: 4px solid var(--accent); border-radius: var(--radius); padding: .6rem .8rem; background: var(--surface); break-inside: avoid; }
 .print-table h3 { margin: 0 0 .2rem; }
 .print-table ol { margin: .3rem 0 0; padding-left: 1.4rem; }
-/* Print the night on a phone screen (FR-101-10): each table's seats fold behind a tap; paper and desktop keep them all. */
-.print-fold { display: none; }
-@media screen and (max-width: 767px) {
-    .print-fold { display: block; }
-    .print-fold > summary, .print-people summary { min-height: 44px; display: flex; align-items: center; }
-    .print-people { list-style: none; margin: 0; padding: 0; }
-    .print-people > li { border-top: 1px solid var(--line); }
-    .print-people p { margin: 0 0 .4rem; font-size: 13px; }
-    .print-seats { display: none; }
-}
 
 /* The reconnect banner (App.razor): replaces Blazor's default box. A slim bar across the top that waits
    two seconds before it shows, so a brief drop goes unseen; the failure states show at once. */

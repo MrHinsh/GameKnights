@@ -121,7 +121,7 @@ public class CollectionJourneyTests(RunningApp app)
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task A_member_sorts_the_Collection_A_to_Z_or_by_host_and_a_link_carries_the_order(bool phone)
+    public async Task The_Collection_lists_A_to_Z_and_a_link_carries_another_order(bool phone)
     {
         var suffix = phone ? "phone" : "desk";
         using (var scope = app.Services.CreateScope())
@@ -140,20 +140,14 @@ public class CollectionJourneyTests(RunningApp app)
         var mine = list.GetByRole(AriaRole.Heading).Filter(new() { HasTextRegex = new Regex($"{suffix}$") });
         await Assertions.Expect(mine).ToHaveTextAsync([$"Sortgame Aardvark {suffix}", $"Sortgame Zebra {suffix}"]);
 
-        // The same orders as the night's finder, A to Z first.
-        await page.GetByRole(AriaRole.Button, new() { Name = "Sort: A to Z" }).Locator("visible=true").ClickAsync();
-        var sort = page.GetByRole(AriaRole.Dialog, new() { Name = "Sort" });
-        await Assertions.Expect(sort.Locator("label")).ToHaveTextAsync(["A to Z", "Most wanted", "By host"]);
-        await sort.GetByLabel("By host").CheckAsync();
-        await Assertions.Expect(sort).ToHaveCountAsync(0);
-        await Assertions.Expect(mine).ToHaveTextAsync([$"Sortgame Zebra {suffix}", $"Sortgame Aardvark {suffix}"]);
+        // Collection.dc.html draws no sort control: the page lists A to Z.
+        await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^Sort") })).ToHaveCountAsync(0);
         await MyPagesTests.NoSideScrollAsync(page);
         await MyPagesTests.Shot(page, phone ? "collection-sort-phone-375.png" : "collection-sort-desktop-1280.png");
 
-        // A link with the order (as the page links carry it) opens in that order.
+        // A link with an order (as the page links carry it) still opens in that order.
         await page.GotoAsync(app.BaseUrl + "/collection?name=Sortgame&sort=host");
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
-        await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Sort: By host" }).Locator("visible=true")).ToBeVisibleAsync();
         await Assertions.Expect(mine).ToHaveTextAsync([$"Sortgame Zebra {suffix}", $"Sortgame Aardvark {suffix}"]);
     }
 

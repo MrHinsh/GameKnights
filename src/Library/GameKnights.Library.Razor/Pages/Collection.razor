@@ -35,7 +35,6 @@
                 var k = f.Key;
                 <button type="button" class="np-chip@(f.Chosen.Count > 0 ? " np-on" : "")" disabled="@(!Live)" @onclick="() => OpenSheet(k)">@(f.Chosen.Count > 0 ? $"{f.Label}: {string.Join(", ", f.Chosen.Select(c => LabelOf(f, c)))}" : f.Label) ▾</button>
             }
-            <button type="button" class="np-chip" aria-label="@($"Sort: {SortLabel}")" disabled="@(!Live)" @onclick="() => OpenSheet(SortSheet)">@SortLabel ▾</button>
             @if (Filtered)
             {
                 <button type="button" class="np-link" @onclick="Clear">Clear</button>
@@ -51,7 +50,6 @@
                     <button type="button" class="np-chip np-on" aria-label="@($"Remove {LabelOf(f, c)}")" @onclick="() => Remove(k, v)">@LabelOf(f, c) ✕</button>
                 }
             }
-            <button type="button" class="np-chip" aria-label="@($"Sort: {SortLabel}")" disabled="@(!Live)" @onclick="() => OpenSheet(SortSheet)">@SortLabel ▾</button>
         </div>
         @if (View is not null)
         {
@@ -59,21 +57,7 @@
         }
     </div>
 
-    @if (Open == SortSheet)
-    {
-        <div class="np-ov">
-            <div class="np-scrim" @onclick="() => Open = null"></div>
-            <div class="np-sheet" role="dialog" aria-label="Sort">
-                <div class="np-sheet-head"><strong>Sort</strong><button type="button" class="np-btn" @onclick="() => Open = null">Close</button></div>
-                @foreach (var (value, label) in CollectionSorts)
-                {
-                    var s = value;
-                    <label class="np-check"><input type="radio" name="co-sort" checked="@(Sort == s)" @onchange="() => ChangeSort(s)" /> @label</label>
-                }
-            </div>
-        </div>
-    }
-    else if (Open is { } key && Draft is not null)
+    @if (Open is { } key && Draft is not null)
     {
         <div class="np-ov">
             <div class="np-scrim" @onclick="() => Open = null"></div>
@@ -226,10 +210,7 @@
     [SupplyParameterFromQuery(Name = "page")] private int? PageQuery { get; set; }
     [SupplyParameterFromQuery(Name = "sort")] private string? SortQuery { get; set; }
 
-    // The Collection lists A to Z unless another order is chosen; the same orders as every game finder.
-    private static readonly IReadOnlyList<(string Value, string Label)> CollectionSorts =
-        [.. GameSorts.All.Where(s => s.Value == GameSorts.ByName), .. GameSorts.All.Where(s => s.Value != GameSorts.ByName)];
-
+    // The Collection lists A to Z; a link may carry another of the game finders' orders.
     private string Sort = GameSorts.ByName;
 
     private IReadOnlyList<FilterBarField> Fields =>
@@ -245,9 +226,8 @@
 
     // Every filter takes several (board 32, T248 for game type): a game matches any value chosen, and every other filter.
 
-    // The one open sheet: all the filters (phone), one filter (a desktop chip) or the sort; and the choices being made in it.
+    // The one open sheet: all the filters (phone), or one filter (a desktop chip); and the choices being made in it.
     private const string AllFilters = "all";
-    private const string SortSheet = "sort";
     private const string MechanismKey = "mechanism";
     private string? Open;
     private Dictionary<string, List<string>>? Draft;
@@ -255,8 +235,6 @@
     private int Asked;
 
     private int ChosenCount => Fields.Sum(f => f.Chosen.Count);
-
-    private string SortLabel => CollectionSorts.FirstOrDefault(s => s.Value == Sort).Label ?? "A to Z";
 
     private static string LabelOf(FilterBarField f, string value) => f.Choices.FirstOrDefault(c => c.Value == value)?.Label ?? value;
 
@@ -278,10 +256,7 @@
         Open = key;
         Draft = Fields.ToDictionary(f => f.Key, f => f.Chosen.ToList());
         DraftCount = View?.Matching;
-        if (key != SortSheet)
-        {
-            await CountDraft();
-        }
+        await CountDraft();
     }
 
     private async Task FlipDraft(FilterBarField f, string value)
@@ -367,14 +342,6 @@
             case "playTime": PlayTime = c.Chosen.FirstOrDefault(v => v.Length > 0); break;
             default: Types = [.. GameTypes.NormaliseChoices(c.Chosen)]; break;
         }
-    }
-
-    // A new order applies at once, from the first page.
-    private Task ChangeSort(string sort)
-    {
-        Sort = GameSorts.Parse(sort);
-        Open = null;
-        return Load(1);
     }
 
     // The game types ticked, and those the shown games were found with (highlighted on the cards).

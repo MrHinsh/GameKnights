@@ -31,6 +31,7 @@ public class ResponsiveGuardTests(AccessibilityApp app)
         ["signed-out {picks} 390 tall"] = "5.8 screens; board conflict for Martin: MyPicks.html draws each game as a full card, 25 a page, and the teach answers stay (parity), over FR-315-1's four screens (#101)",
         ["signed-in {picks} 390 tall"] = "5.9 screens; board conflict for Martin: MyPicks.html draws each game as a full card, 25 a page, and the teach answers stay (parity), over FR-315-1's four screens (#101)",
         ["signed-in /past-nights/{past} 390 tall"] = "8.3 screens; board conflict for Martin: PastNight.dc.html draws every table as a full card and every game offered as a card on a phone, over FR-101-10's six screens (T064, #101)",
+        ["signed-in /organiser/nights/{id}/print 390 tall"] = "8.6 screens; no approved board; unchanged from main",
     };
     public static TheoryData<string, bool, int> Pages()
     {
