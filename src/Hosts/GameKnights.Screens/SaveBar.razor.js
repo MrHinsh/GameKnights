@@ -5,7 +5,7 @@ let guarded = null;
 
 export function guard(dotnetRef) {
   unguard();
-  const state = { dirty: false, sentinel: false, ref: dotnetRef };
+  const state = { dirty: false, sentinel: false, unwinding: false, ref: dotnetRef };
 
   state.click = e => {
     if (!state.dirty || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -20,10 +20,23 @@ export function guard(dotnetRef) {
 
   // Back: while there are changes an extra entry for this page is on the history, so back stays here and asks.
   state.pop = e => {
-    if (!state.dirty || !state.sentinel) return;
-    state.sentinel = false;
-    e.stopImmediatePropagation();
-    state.ref.invokeMethodAsync('Leaving', null);
+    // The sentinel taken off after Save or Cancel: the page stays as it is, so nothing else hears it.
+    if (state.unwinding) {
+      state.unwinding = false;
+      state.sentinel = isSentinel(history.state);
+      e.stopImmediatePropagation();
+      return;
+    }
+
+    if (state.dirty && state.sentinel) {
+      state.sentinel = false;
+      e.stopImmediatePropagation();
+      state.ref.invokeMethodAsync('Leaving', null);
+      return;
+    }
+
+    // Any other traversal: the flag follows whether the entry now current is the sentinel.
+    state.sentinel = isSentinel(history.state);
   };
 
 
@@ -32,20 +45,35 @@ export function guard(dotnetRef) {
   guarded = state;
 }
 
+const SENTINEL = 'gkSaveBarSentinel';
+
+function isSentinel(s) {
+  return !!(s && typeof s === 'object' && s[SENTINEL]);
+}
+
+function pushSentinel(state) {
+  const s = history.state && typeof history.state === 'object' ? history.state : {};
+  history.pushState({ ...s, [SENTINEL]: true }, '', location.href);
+  state.sentinel = true;
+}
+
 export function setDirty(dirty) {
   if (!guarded) return;
   guarded.dirty = dirty;
   if (dirty && !guarded.sentinel) {
-    history.pushState(history.state, '', location.href);
-    guarded.sentinel = true;
+    pushSentinel(guarded);
+  } else if (!dirty && guarded.sentinel && isSentinel(history.state)) {
+    // Clean again (Save or Cancel): take the sentinel off, so back leaves the page and a later edit pushes a fresh one.
+    guarded.unwinding = true;
+    guarded.sentinel = false;
+    history.back();
   }
 }
 
 /// Stay: put the extra entry back so the next back asks again.
 export function stay() {
   if (guarded && guarded.dirty && !guarded.sentinel) {
-    history.pushState(history.state, '', location.href);
-    guarded.sentinel = true;
+    pushSentinel(guarded);
   }
 }
 

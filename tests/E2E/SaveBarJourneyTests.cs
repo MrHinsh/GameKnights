@@ -126,6 +126,38 @@ public class SaveBarJourneyTests(OwnClubApp app) : IClassFixture<OwnClubApp>
 
     }
 
+    /// <summary>Once clean again (Cancel), back leaves the page; a later edit asks again on back (a fresh history entry).</summary>
+    [Fact]
+    public async Task After_cancel_back_leaves_and_a_later_change_asks_again()
+    {
+        var page = await app.OrganiserAtAsync("/organiser/policies", "/organiser/policies");
+        await page.GotoAsync(app.BaseUrl + "/organiser/club");
+        await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
+        var bar = Bar(page);
+        var dialog = page.GetByRole(AriaRole.Dialog, new() { Name = "Leave without saving?" });
+        var venue = page.Locator("#cvenue");
+        var was = await venue.InputValueAsync();
+
+        await venue.FillAsync(was + " (once)");
+        await Assertions.Expect(bar).ToContainTextAsync("1 unsaved change");
+        await bar.GetByRole(AriaRole.Button, new() { Name = "Cancel" }).ClickAsync();
+        await Assertions.Expect(bar).ToBeHiddenAsync();
+
+        // A later change pushes a fresh entry: back asks.
+        await venue.FillAsync(was + " (twice)");
+        await Assertions.Expect(bar).ToContainTextAsync("1 unsaved change");
+        await page.GoBackAsync();
+        await Assertions.Expect(dialog).ToBeVisibleAsync();
+        await page.Keyboard.PressAsync("Escape");
+        await bar.GetByRole(AriaRole.Button, new() { Name = "Cancel" }).ClickAsync();
+        await Assertions.Expect(bar).ToBeHiddenAsync();
+
+        // Clean: back leaves at once.
+        await page.GoBackAsync();
+        await Assertions.Expect(page).ToHaveURLAsync(new Regex("/organiser/policies$"));
+        await Assertions.Expect(dialog).ToHaveCountAsync(0);
+    }
+
     public static TheoryData<string, string, string, string> Pages => new()
     {
         { "Policies", "/organiser/policies", "#weightlimit", "Save" },
