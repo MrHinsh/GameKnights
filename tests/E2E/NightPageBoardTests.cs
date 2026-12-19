@@ -461,10 +461,11 @@ public class NightPageBoardTests(RunningApp app)
 [Collection(AccessibilityAppCollection.Name)]
 public class NightPageLongListTests(AccessibilityApp app)
 {
+    /// <summary>NightPage.html draws 25 on a phone and 50 on desktop, then "Showing k of n" and "Show more" (the board wins over FR-305-11's wording).</summary>
     [Theory]
     [InlineData(1280, 900)]
     [InlineData(390, 844)]
-    public async Task Whos_coming_shows_the_first_25_then_show_all(int width, int height)
+    public async Task Whos_coming_shows_25_on_a_phone_or_50_on_desktop_then_show_more(int width, int height)
     {
         var phone = width < 768;
         var page = await (await app.Browser.NewContextAsync(new() { ViewportSize = new() { Width = width, Height = height }, IsMobile = phone, HasTouch = phone })).NewPageAsync();
