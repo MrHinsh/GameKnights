@@ -7,6 +7,9 @@ export function guard(dotnetRef) {
   unguard();
   const state = { dirty: false, sentinel: false, unwinding: false, ref: dotnetRef };
 
+  // A reload, a typed address or a script's location change (the phone Admin selector): the browser asks first.
+  state.unload = e => { e.preventDefault(); e.returnValue = ''; };
+
   state.click = e => {
     if (!state.dirty || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     const a = e.target instanceof Element ? e.target.closest('a[href]') : null;
@@ -60,6 +63,8 @@ function pushSentinel(state) {
 export function setDirty(dirty) {
   if (!guarded) return;
   guarded.dirty = dirty;
+  if (dirty) window.addEventListener('beforeunload', guarded.unload);
+  else window.removeEventListener('beforeunload', guarded.unload);
   if (dirty && !guarded.sentinel) {
     pushSentinel(guarded);
   } else if (!dirty && guarded.sentinel && isSentinel(history.state)) {
@@ -93,6 +98,7 @@ export function unguard() {
   if (!guarded) return;
   document.removeEventListener('click', guarded.click, true);
   window.removeEventListener('popstate', guarded.pop, true);
+  window.removeEventListener('beforeunload', guarded.unload);
   guarded = null;
 }
 

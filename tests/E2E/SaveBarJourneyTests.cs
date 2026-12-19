@@ -158,6 +158,32 @@ public class SaveBarJourneyTests(OwnClubApp app) : IClassFixture<OwnClubApp>
         await Assertions.Expect(dialog).ToHaveCountAsync(0);
     }
 
+    /// <summary>A reload (or a script's location change, as the phone Admin selector does) asks the browser's own question while there are changes, and not once clean.</summary>
+    [Fact]
+    public async Task A_reload_with_changes_asks_first_and_not_once_clean()
+    {
+        var page = await app.OrganiserAtAsync("/organiser/club", "/organiser/club");
+        var bar = Bar(page);
+        var venue = page.Locator("#cvenue");
+        var was = await venue.InputValueAsync();
+        var asked = new List<string>();
+        page.Dialog += async (_, d) => { asked.Add(d.Type); await d.DismissAsync(); };
+
+        await venue.FillAsync(was + " (reload)");
+        await Assertions.Expect(bar).ToContainTextAsync("1 unsaved change");
+        try { await page.ReloadAsync(new() { Timeout = 3000 }); } catch (TimeoutException) { }
+        Assert.Contains("beforeunload", asked);
+        await Assertions.Expect(page.Locator("#cvenue")).ToHaveValueAsync(was + " (reload)");
+
+        await bar.GetByRole(AriaRole.Button, new() { Name = "Cancel" }).ClickAsync();
+        await Assertions.Expect(bar).ToBeHiddenAsync();
+        await page.WaitForFunctionAsync("() => !(history.state && history.state.gkSaveBarSentinel)");
+        asked.Clear();
+        await page.ReloadAsync();
+        await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
+        Assert.Empty(asked);
+    }
+
     public static TheoryData<string, string, string, string> Pages => new()
     {
         { "Policies", "/organiser/policies", "#weightlimit", "Save" },
