@@ -181,6 +181,35 @@ public class BallotJourneyTests(RunningApp app) : IClassFixture<RunningApp>
         Assert.Equal([games[a], games[c], games[b]], ballot.GetProperty("ranks").EnumerateArray().Select(r => r.GetGuid()).ToList());
     }
 
+    [Theory]
+    [InlineData(1280, 900)]
+    [InlineData(375, 812)]
+    public async Task My_picks_for_someone_elses_name_refuses_before_any_sign_up(int width, int height)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        PersonId other;
+        using (var scope = app.Services.CreateScope())
+        {
+            var organiser = (await scope.ServiceProvider.GetRequiredService<IMembershipQueries>().GetOrganisersAsync(ct))[0];
+            var added = await scope.ServiceProvider.GetRequiredService<GameKnights.People.Contracts.IAddNameOnlyMember>()
+                .AddAsync($"Notmine{width}", organiser, Channel.SignedIn, ct);
+            Assert.True(added.IsSuccess, added.Refusal?.Message);
+            other = added.Value!.Id;
+        }
+
+        // A browser that remembers no name opens My picks with that name-only person's id in the address.
+        var page = await NewPageAsync(width, height);
+        await page.GotoAsync($"{app.BaseUrl}{app.NightPath}/picks/{other.Value}");
+        await WaitUntilLive(page);
+        await Assertions.Expect(page.GetByRole(AriaRole.Alert)).ToHaveTextAsync("You can only change your own picks.");
+        await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Pick: Pandemic" })).ToHaveCountAsync(0);
+
+        // Nobody was signed up: the night still doesn't list them.
+        using var http = new HttpClient { BaseAddress = new Uri(app.BaseUrl) };
+        var view = await http.GetFromJsonAsync<JsonElement>("/api" + app.NightPath, ct);
+        Assert.DoesNotContain(view.GetProperty("registeredPeople").EnumerateArray(), p => p.GetProperty("id").GetGuid() == other.Value);
+    }
+
     private static decimal Points(string? value) => decimal.Parse(value!, System.Globalization.CultureInfo.InvariantCulture);
 
     /// <summary>A one-off night opened with STV, one game offered by an organiser, voting open.</summary>

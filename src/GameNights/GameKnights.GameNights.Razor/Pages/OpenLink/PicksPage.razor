@@ -4,6 +4,8 @@
 @inject ScreenAreas Areas
 @inject IJSRuntime JS
 @inject NavigationManager Nav
+@inject IAttendeePassReader Pass
+@inject AttendeeSession Session
 @* My picks (docs/design-canvas/selection/participant-choice/ranked-choice/MyPicks.html): one participant's picks,
    through the club link, no account needed. The back link returns to the Night page. *@
 
@@ -142,6 +144,14 @@
         // Signing up and picking are one act (T200, row M23): a name the link knows that isn't coming yet picks here,
         // and the first save signs them up.
         // The night names only who is coming; anyone else is looked up alone (no list of names: FR-314-2).
+        // Only this browser's remembered attendee or the signed-in member signs up here: any other id in the address
+        // is refused before any sign-up, as GET /nights?you= refuses to name it.
+        if (View is not null && Who is null && !IsThisBrowser())
+        {
+            Error = NotYours;
+            MyRanks = [];
+            return;
+        }
         if (View is not null && Who is null && (View.SignedInAs == PersonId
             ? new PersonView(PersonId, "You", true)
             : (await Api.GetAttendeeNightsAsync(Link, PersonId)).Value?.You) is { } person)
@@ -158,6 +168,12 @@
         // Opening My picks never signs anyone up (NightPage.html: "I'm coming" on the Night page does; My picks is reached by
         // "Pick your games →" once coming). Someone not coming who opens it by link stays not coming until they pick.
     }
+
+    private const string NotYours = "You can only change your own picks.";
+
+    /// <summary>The person in the address is this browser's remembered attendee (cookie or this session) or the signed-in member.</summary>
+    private bool IsThisBrowser() =>
+        View?.SignedInAs == PersonId || Session.PersonId == PersonId || Pass.Read()?.PersonId == PersonId;
 
     private Dictionary<string, object?> ChoiceParameters() => new()
     {
@@ -213,6 +229,12 @@
         {
             if (SignsUp)
             {
+                if (!IsThisBrowser())
+                {
+                    Error = Status = NotYours;
+                    return;
+                }
+
                 var signedUp = await Api.RegisterExistingAsync(Link, NightId, PersonId);
                 if (!signedUp.Ok)
                 {
