@@ -334,6 +334,9 @@ public class NightPageBoardTests(RunningApp app)
         // My picks remembers its own filters too (FR-101-3), and on a phone its Filters button counts them ("Filters · n").
         await JoinStep.AddNameAndPickAsync(desk, "Rememberer");
         await desk.WaitForURLAsync(new Regex("/picks/"));
+        // Enhanced navigation changes the address before it swaps the page: until My picks' own page is in, the Night
+        // page (its live marker and its Complexity chip) is still there.
+        await Assertions.Expect(desk.Locator(".mp-page")).ToBeAttachedAsync();
         await Assertions.Expect(desk.Locator("[data-live=true]")).ToBeAttachedAsync();
         await desk.GetByRole(AriaRole.Button, new() { Name = "Complexity ▾" }).ClickAsync();
         await desk.GetByRole(AriaRole.Dialog, new() { Name = "Complexity" }).GetByLabel("Light (1–2)").CheckAsync();
