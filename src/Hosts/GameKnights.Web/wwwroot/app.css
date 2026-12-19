@@ -153,7 +153,6 @@ dialog.save-bar-leave::backdrop { background: color-mix(in srgb, var(--bar) 45%,
 .save-bar-leave .save-bar-leave-go { background: var(--ink); color: var(--paper); font-weight: 600; padding: 0 14px; }
 @media (prefers-reduced-motion: reduce) { .save-bar { transition: none; } }
 @media (max-width: 767px) {
-  .gn-who table.ppl { display: none; }
   .save-bar { margin-left: -.8rem; margin-right: -.8rem; border-radius: 0; }
   /* Above the tab bar (56px and its 4px of borders). */
   body:has(.tabbar) .save-bar { bottom: 60px; padding-bottom: .6rem; }
@@ -1000,45 +999,13 @@ a.pn-row:hover, a.pn-row:focus-visible { box-shadow: inset 0 0 0 2px var(--accen
    hosting in place (board 7, T231), the games offered and the club link to share. */
 h1.display { margin: 0; font-size: clamp(2.2rem, 7vw, 3.4rem); font-weight: 900; line-height: 1.05; }
 h1.display .date, .nl-card h3 .date { color: var(--accent); }
-.gn-hero { display: flex; flex-wrap: wrap; gap: 1.5rem; align-items: flex-end; background: var(--bar); color: var(--bar-ink); border-radius: 20px; padding: 1.75rem; margin: .5rem 0 1.75rem; }
-.gn-hero .eyebrow, .gn-hero .date, .gn-hero h1.display .date, .gn-hero a:not(.button), .gn-hero .gn-line a { color: var(--bar-accent); }
-.gn-hero-main { flex: 1 1 28rem; min-width: 0; display: flex; flex-direction: column; gap: .6rem; }
-.gn-hero .where { margin: 0; font-size: 1.1rem; opacity: .9; }
-.gn-phases { list-style: none; margin: .3rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: .5rem; }
-.gn-phases .pill { background: color-mix(in srgb, var(--bar-ink) 12%, var(--bar)); color: var(--bar-ink); white-space: normal; }
-.gn-phases .pill.p1 { background: var(--accent); color: var(--accent-ink); }
-.gn-phases .pill.p2 { background: var(--accent-2); color: var(--accent-2-ink); }
-.gn-line { margin: .2rem 0 0; font-weight: 600; }
-.gn-line a { color: var(--accent); }
-.gn-count { flex: 0 1 18rem; display: flex; flex-direction: column; gap: .5rem; }
-.gn-count .count { margin: 0; font-family: var(--font-head); font-weight: 900; font-size: 3rem; line-height: 1; }
-.gn-count .count span { font-size: 1.1rem; font-weight: 600; opacity: .8; }
-.gn-count .bar { height: .6rem; border-radius: 999px; background: color-mix(in srgb, var(--bar-ink) 15%, var(--bar)); overflow: hidden; }
-.gn-count .bar > div { height: 100%; background: var(--accent); }
-.gn-count .note { color: var(--bar-ink); opacity: .85; margin: 0; }
 /* Who's coming takes the full column; "Coming along?" sits below it in normal flow, never beside or over it. */
-.gn-grid { display: flex; flex-direction: column; gap: 1.5rem; }
-.gn-who { min-width: 0; margin: 0; }
-.gn-who h2, .gn-coming h2, .gn-games h2, .gn-hosting h2 { margin-top: 0; }
-.gn-who input[type="search"] { width: 100%; margin-bottom: .75rem; }
 h2 .count { color: var(--ink-muted); font-weight: 600; }
-.gn-who th .pill { margin-left: .4rem; font-size: .78rem; }
-.gn-coming { background: var(--accent); color: var(--accent-ink); border-radius: 16px; padding: 1.4rem; display: flex; flex-direction: column; gap: .4rem; }
-.gn-coming p { margin: 0 0 .3rem; }
-.gn-coming .note, .gn-coming .ok { color: inherit; }
-.gn-coming input, .gn-coming select { flex: 1 1 10rem; min-width: 0; }
-.gn-coming button.primary, .gn-coming a.button.primary { background: var(--bar); color: var(--bar-ink); border-color: var(--bar); }
-.gn-coming a.button:not(.primary) { background: var(--surface); color: var(--ink); }
-.gn-coming button.gn-host { margin: .5rem 0; background: var(--surface); color: var(--ink); border: 2px solid var(--bar); font-weight: 600; }
-.gn-hosting { margin: 1.75rem 0; padding: 1.4rem; border-radius: 16px; background: var(--surface); box-shadow: inset 0 0 0 3px var(--accent-2); }
-.gn-hosting .eyebrow { color: var(--accent-2); }
-.gn-hosting h3 { font-size: 1.2rem; margin: 1.2rem 0 .5rem; }
 .own-game { display: flex; flex-direction: column; gap: .3rem; padding: 1rem; border-radius: var(--radius); background: var(--surface-2); margin: .5rem 0 1rem; }
 .own-game > * { flex: none; }
 .own-game .field { display: flex; flex-direction: column; }
 .own-game .field label { margin: .3rem 0 .2rem; }
 .own-game input[type="url"], #own-name { width: 100%; }
-.gn-games { margin-top: 2rem; }
 .card .placeholder { flex: none; display: grid; place-items: center; width: 88px; height: 88px; border-radius: 8px; background: var(--surface-2); color: var(--ink-muted); font-family: var(--font-head); font-weight: 900; font-size: 2rem; }
 .card .host { margin: 0 0 .3rem; color: var(--ink-muted); }
 .card .host strong { color: var(--ink); }
@@ -1046,11 +1013,6 @@ h2 .count { color: var(--ink-muted); font-weight: 600; }
 .facts .not-on-bgg { background: var(--warn-bg); color: var(--warn); font-weight: 600; }
 .card .pickers { display: flex; flex-direction: column; gap: .25rem; margin: .4rem 0; }
 .card .picked { margin: 0; display: flex; gap: .4rem; align-items: center; flex-wrap: wrap; }
-.gn-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .75rem; margin: 2.5rem 0 1rem; padding: 1.2rem 1.4rem; border-radius: 16px; background: var(--bar); color: var(--bar-ink); }
-.gn-foot a { color: var(--bar-accent); overflow-wrap: anywhere; }
-.gn-foot button { min-height: 40px; }
-.gn-foot .help { background: none; color: inherit; padding: 0; margin: 0; }
-.gn-foot .link { color: var(--bar-accent); }
 
 /* The nights list (board 17, FR-055d): a card per night with its phase, close time and you're coming or hosting. */
 .nl-cards ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 1rem; }
@@ -1062,7 +1024,7 @@ h2 .count { color: var(--ink-muted); font-weight: 600; }
 .nl-card .where, .nl-card .opens { margin: 0; color: var(--ink-muted); }
 .nl-card .opens { font-weight: 600; color: var(--ink); }
 .nl-card .pills { gap: .5rem; }
-.nl-card .fact, .gn-hero .fact { font-size: .82rem; color: var(--ink); background: var(--surface-2); border-radius: 6px; padding: .2rem .5rem; white-space: nowrap; }
+.nl-card .fact { font-size: .82rem; color: var(--ink); background: var(--surface-2); border-radius: 6px; padding: .2rem .5rem; white-space: nowrap; }
 .pill.dark { background: var(--bar); color: var(--bar-ink); }
 
 /* Published tables (board 4, FR-026): where you're sitting, then every table in several columns on wider screens. */
@@ -1072,10 +1034,6 @@ h2 .count { color: var(--ink-muted); font-weight: 600; }
 .your-table { background: var(--accent); color: var(--accent-ink); border-radius: 16px; padding: 1.2rem 1.4rem; margin-bottom: 1.5rem; }
 .your-table .eyebrow, .your-table .note { color: inherit; }
 .your-game { margin: .2rem 0; font-family: var(--font-head); font-weight: 900; font-size: 1.6rem; }
-@media (max-width: 40rem) {
-  .gn-hero { padding: 1.2rem; border-radius: 16px; }
-  .gn-count .count { font-size: 2.4rem; }
-}
 .mb-name .badge { margin-left: .35rem; }
 
 /* Policies (board 18, T222) */
@@ -1093,21 +1051,10 @@ button.pol-ghost { background: transparent; color: var(--ink); border: 2px solid
 .pol-pairs { display: flex; flex-direction: column; gap: .6rem; padding: .8rem; border-radius: var(--radius); background: var(--surface-2); }
 @media (max-width: 600px) { .pol > .row, .pol > button.pol-ghost { flex: 1 1 100%; } }
 /* Phone (boards 1 and 3): the picks bar is fixed to the bottom; Who's coming reflows to fit 375px with no sideways scroll. */
-.gn-mybar { display: none; }
 @media (max-width: 640px) {
   .picks-bar { position: fixed; top: auto; left: 0; right: 0; bottom: 0; z-index: 20; margin: 0; padding: .7rem 1rem calc(.7rem + env(safe-area-inset-bottom)); border-radius: 0; box-shadow: 0 -2px 10px color-mix(in srgb, var(--ink) 18%, transparent); max-height: 50vh; overflow-y: auto; }
   .picks-bar h1, .picks-bar .default-picks { font-size: 1rem; margin: 0 0 .3rem; }
-  .gn-mybar { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .6rem; }
-  .gn-mybar .label { font-weight: 700; }
-  .gn-mybar a.button { margin-left: auto; }
   body:has(.picks-bar) main { padding-bottom: 14rem; }
-  .gn-who table.picks { display: block; overflow: visible; }
-  .gn-who table.picks thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-  .gn-who table.picks tbody { display: block; }
-  .gn-who table.picks tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .3rem .6rem; padding: .6rem .7rem; border-bottom: 1px solid var(--line); }
-  .gn-who table.picks th, .gn-who table.picks td { display: block; padding: 0; border: 0; min-width: 0; overflow-wrap: anywhere; }
-  .gn-who table.picks td:nth-of-type(1) { grid-column: 1 / -1; grid-row: 2; }
-  .gn-who table.picks td:nth-of-type(2) { grid-column: 2; grid-row: 1; }
 }
 
 /* Admin pages (boards 25 to 28 and 30; T191 to T194, T227): Theme, Email, Import, Export and System admins. */
@@ -1420,80 +1367,15 @@ main:has(.mp-page) { max-width: none; padding: 0 0 2rem; }
 /* The night page laid out to board 1c (T305, FR-305-1 to 4): "I'm coming" in the hero; on a phone a Games / Who's
    coming switch, one-line game rows with 1st, 2nd and 3rd and a "who" expansion, filters in a sheet, one-line people
    rows and picks bar; on desktop the games and Who's coming side by side. Theme roles only. */
-.gn-hero .gn-coming { flex: 1 1 100%; padding: 0; gap: .3rem; background: transparent; color: var(--bar-ink); border-radius: 0; }
-.gn-hero .gn-coming button.primary, .gn-hero .gn-coming a.button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
-.gn-hero .gn-coming .ok { color: var(--bar-ink); }
-.gn-act { align-items: center; gap: .5rem; flex-wrap: wrap; }
-.gn-act .gn-im-coming { min-height: 48px; padding: 0 1.4rem; font-weight: 700; flex: 1 1 auto; justify-content: center; }
-.gn-act .gn-you-coming { font-weight: 700; padding: 6px 10px; font-size: .85rem; }
-.gn-hero .gn-change { color: var(--bar-accent); min-height: 44px; display: inline-flex; align-items: center; padding: 0 4px; }
-.gn-act .gn-host { margin-left: auto; }
-.gn-act button.gn-host { margin: 0; background: var(--surface); color: var(--ink); border: 2px solid var(--bar); font-weight: 600; }
 .has-account { margin-left: .3em; vertical-align: -1px; }
-.gn-switch { display: none; }
-.gn-games { margin-top: 0; min-width: 0; }
-.gn-games ul.games { list-style: none; padding: 0; }
 /* A game (board 1c): picture, name, "Host … · players · min · weight", then the picks line and "who". */
-.gn-games ul.games > li.gn-game { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 4px 10px; align-content: start; padding: 10px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--ink); }
-.gn-art { width: 56px; height: 56px; border-radius: 8px; grid-row: span 2; object-fit: cover; }
-.gn-art.placeholder { display: flex; align-items: center; justify-content: center; background: var(--surface-2); font-weight: 800; }
-.gn-row-name { font-family: var(--font-head); font-weight: 800; min-width: 0; overflow-wrap: anywhere; }
-.gn-meta { font-size: .8rem; color: var(--ink-muted); }
-.gn-picks { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: .8rem; }
-.gn-ranks { display: none; }
-.gn-who-toggle { margin-left: auto; text-align: right; min-height: 44px; }
-.gn-card { grid-column: 1 / -1; }
-.gn-people { display: none; }
-.gn-mybar { display: none; }
-.gn-dpicks { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; position: sticky; top: 0; z-index: 1; padding: 8px 12px; margin-bottom: .6rem; border-radius: var(--radius); background: var(--accent); color: var(--accent-ink); font-size: .85rem; }
-.gn-show-all { margin: .6rem 0; min-height: 44px; }
 /* Board 1d (FR-101-11): on Democracy nights, "Your ranking" and Pick, OK and Not for me on each card. */
-.gn-rank { min-width: 0; }
-.gn-rank h2, .gn-offer-head h2 { margin: 0; font-size: 1.125rem; }
-.gn-rank h2 .count, .gn-offer-head h2 .count { font-family: var(--font-body); font-size: .8rem; font-weight: 400; color: var(--ink-muted); }
-.gn-of::before { content: "· "; }
-.gn-places { list-style: none; margin: .6rem 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.gn-place { display: flex; align-items: center; gap: 6px; min-height: 52px; padding: 4px 6px 4px 10px; border-radius: var(--radius); background: var(--surface); color: var(--ink); box-shadow: 0 0 0 1px var(--line); font-size: .875rem; }
-.gn-place b { flex: none; width: 34px; font-family: var(--font-head); font-weight: 800; }
-.gn-place-name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--link); text-decoration: underline; }
-.gn-place.empty { background: none; box-shadow: none; border: 2px dashed var(--line); color: var(--ink-muted); }
-.gn-place.empty b { color: var(--ink); }
-.gn-place.empty, .gn-place.empty b { font-style: normal; }
-.gn-sq { flex: none; min-width: 44px; min-height: 44px; padding: 0; border: 0; border-radius: var(--radius); background: var(--surface-2); color: var(--ink); font-weight: 700; }
-.gn-offer-head { display: flex; align-items: baseline; gap: 6px; margin-bottom: .5rem; }
-.gn-shownope { margin-left: auto; font-size: .75rem; font-weight: 500; color: var(--ink-muted); text-decoration: underline; min-height: 44px; }
-.gn-choice { display: flex; flex-wrap: wrap; gap: 6px; }
-.gn-choice .pk { min-height: 44px; min-width: 52px; padding: 0 10px; border: 0; border-radius: var(--radius); background: var(--surface-2); color: var(--ink); font-weight: 700; font-size: .8125rem; white-space: nowrap; }
-.gn-choice .pk.picked { background: var(--accent); color: var(--accent-ink); }
-.gn-choice .pk.marked { background: var(--ink); color: var(--paper); }
-.gn-choice .pk:disabled { opacity: .55; }
-.gn-full { list-style: none; padding: 0 4px; font-size: .75rem; }
-.gn-games ul.games > li.gn-game.gn-flash { box-shadow: 0 0 0 3px var(--accent); }
-.gn-how { margin: .5rem 0 1rem; }
-.gn-how summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--link); }
-.gn-how p { margin: .3rem 0 0; }
 @media (min-width: 768px) {
-  .gn-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 1.5rem; align-items: start; }
-  .gn-who { position: sticky; top: .5rem; max-height: calc(100vh - 1rem); overflow-y: auto; }
-  .gn-games ul.games { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
   /* Board 1d desktop: Games on offer in the left column; Your ranking, then Who's coming, in the right. */
-  .gn-grid.ranking { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); grid-template-areas: "games rank" "games who"; grid-template-rows: auto 1fr; }
-  .gn-grid.ranking .gn-picks { flex-wrap: nowrap; }
-  .gn-grid.ranking .gn-choice { flex-wrap: nowrap; }
-  .gn-grid.ranking .gn-choice .pk { min-width: 0; padding: 0 6px; }
-  .gn-grid.ranking .gn-picks { gap: 4px; font-size: .75rem; }
-  .gn-grid.ranking .gn-picks button { font-size: .75rem; }
-  .gn-grid.ranking .gn-picks > a, .gn-grid.ranking .gn-picks .gn-who-toggle { margin-left: auto; }
-  .gn-grid.ranking .gn-card { display: none; }
-  .gn-grid.ranking .gn-game.open .gn-card { display: block; }
-  .gn-grid.ranking .gn-who h2 .count { font-family: var(--font-body); font-size: .8rem; font-weight: 400; color: var(--ink-muted); }
-  .gn-grid.ranking .gn-who-toggle { white-space: nowrap; }
   /* Board 1d desktop: the filters as one line of chips. */
-  .gn-games form.finder.inline { display: flex !important; grid-template-columns: none; flex-wrap: wrap; align-items: center; gap: 6px; padding: 0; border: 0; background: none; box-shadow: none; margin-bottom: .8rem; }
   .finder.inline .me-field { display: inline-flex; align-items: center; gap: 0; margin: 0; font-size: 0; }
   .finder.inline .hi-grow { flex: 0 0 200px; }
   .finder.inline .hi-grow input { width: 100%; min-height: 36px; font-size: .8125rem; }
-  .gn-games .finder.inline .co-choice { flex: none; width: auto; flex-direction: row; display: inline-flex; align-items: center; position: relative; min-height: 32px; padding: 0 10px; border: 2px solid var(--ink); border-radius: 999px; font-size: .75rem; font-weight: 600; }
   .finder.inline .co-choice > span::after { content: ":\00a0"; }
   .finder.inline .co-choice details.filter > summary { min-height: 28px; min-width: 24px; display: inline-flex; align-items: center; padding: 0; border: 0; background: none; font: inherit; list-style: none; cursor: pointer; }
   .finder.inline .co-choice details.filter > summary::-webkit-details-marker { display: none; }
@@ -1505,61 +1387,9 @@ main:has(.mp-page) { max-width: none; padding: 0 0 2rem; }
   table.ppl th, table.ppl td { padding: 6px 4px; text-align: left; border-bottom: 1px solid var(--line); font-weight: 400; overflow-wrap: anywhere; }
   table.ppl thead th { font-weight: 600; }
   table.ppl button.link { font: inherit; padding: 0; min-height: 0; min-width: 0; margin: 0; text-align: left; }
-  .gn-grid.ranking .gn-games { grid-area: games; }
-  .gn-grid.ranking .gn-rank { grid-area: rank; }
-  .gn-grid.ranking .gn-who { grid-area: who; }
-  .gn-rank h2, .gn-offer-head h2 { font-size: 1.375rem; }
-  .gn-of::before { content: "("; }
-  .gn-of::after { content: ")"; }
 }
 @media (max-width: 767px) {
-  .gn-hero { gap: .4rem; padding: .8rem; margin-bottom: .6rem; }
-  .gn-hero-main { flex-basis: 100%; gap: .3rem; }
-  .gn-hero h1.display { font-size: 1.7rem; }
-  .gn-hero .where { font-size: .95rem; }
-  .gn-count { flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: .4rem .8rem; flex-basis: 100%; }
-  .gn-count .count { font-size: 1.4rem; }
-  .gn-count .bar { flex: 1 1 6rem; }
-  .gn-hero .eyebrow, .gn-count .bar { display: none; }
-  .gn-phases { margin: 0; gap: .3rem; }
-  .gn-phases .pill { font-size: .8rem; padding: .1rem .5rem; }
-  .gn-count .note { font-size: .9rem; }
-  .gn-switch { display: flex; gap: 0; margin: 0 0 .8rem; border: 2px solid var(--ink); border-radius: var(--radius); overflow: hidden; }
-  .gn-switch button { flex: 1 1 50%; min-height: 44px; border: 0; border-radius: 0; background: var(--surface); color: var(--ink); font-weight: 600; }
-  .gn-switch button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
-  .gn-grid[data-show="games"] .gn-who, .gn-grid[data-show="people"] .gn-games, .gn-grid[data-show="people"] .gn-rank { display: none; }
-  .gn-grid.ranking { gap: .8rem; }
-  .gn-games .gn-offer-head h2 { position: static; width: auto; height: auto; overflow: visible; clip: auto; white-space: normal; }
   /* The switch names the panel on a phone, so its heading is kept for screen readers only. */
-  .gn-games h2, .gn-who h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  .gn-games ul.games { display: flex; flex-direction: column; gap: 0; margin: 0; }
-  .gn-games ul.games { gap: 8px; }
-  .gn-games ul.games > li.gn-game { grid-template-columns: 52px minmax(0, 1fr); border: 0; border-radius: 12px; box-shadow: 0 0 0 1px var(--line); }
-  .gn-art { width: 52px; height: 52px; }
-  .gn-dpicks { display: none; }
-  .gn-ranks { display: flex; flex: none; gap: .25rem; }
-  .gn-ranks .rank { min-width: 44px; min-height: 44px; padding: 0 .3rem; background: var(--surface); color: var(--ink); border: 1px solid var(--line); font-size: .85rem; }
-  .gn-ranks .rank[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
-  .gn-card { display: none; padding-bottom: .6rem; }
-  .gn-game.open .gn-card { display: block; }
-  .gn-who .table-scroll { display: none; }
-  .gn-people { display: flex; flex-direction: column; gap: 8px; list-style: none; margin: 0; padding: 0; }
-  .gn-people > li { background: var(--surface); color: var(--ink); border-radius: 12px; box-shadow: 0 0 0 1px var(--line); }
-  .gn-person { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 48px; padding: 4px 12px; border: 0; background: none; color: inherit; text-align: left; font: inherit; }
-  .gn-person-picks { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: .75rem; color: var(--ink-muted); }
-  .gn-person-more { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 0 12px 10px; }
-  .gn-person-more button { margin-left: auto; }
-  .gn-mybar { display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; background: var(--accent); color: var(--accent-ink); padding-bottom: env(safe-area-inset-bottom); }
-  .gn-mybar > button { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 0 16px; border: 0; background: none; color: inherit; font: inherit; font-size: .85rem; text-align: left; }
-  .gn-bar-sum { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .gn-bar-more { display: flex; flex-direction: column; gap: 4px; padding: 0 16px 10px; font-size: .85rem; }
-  body:has(.gn-mybar) main { padding-bottom: 4rem; }
-  body:has(.gn-mybar) .site-foot-in { padding-bottom: 4rem; }
-  .gn-foot { display: flex; flex-direction: column; align-items: flex-start; margin: 1rem 0 .5rem; padding: 4px 0; gap: 8px; background: none; color: var(--ink-muted); font-size: .85rem; }
-  .gn-foot a, .gn-foot .link { color: var(--link); }
-  .gn-foot p { margin: 0; }
-  .gn-foot .row { flex-wrap: nowrap; min-width: 0; max-width: 100%; }
-  .gn-foot .row a { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; overflow-wrap: normal; }
 }
 
 /* "Join the club" with one name field (board 17d) and "I'm coming" on the nights list (board 17c). */
