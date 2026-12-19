@@ -23,9 +23,9 @@ This repository is public, and other groups host their own copies.
   Validate, obtain independent review, and commit the approved work before showing the next design.
   This authorises local commits of approved documentation; it does not authorise code fixes,
   pushing, creating a PR or deploying. Preserve and exclude unrelated staged work.
-- No work goes in without parity: every commit that adds or changes a screen or a journey moment also
-  adds or changes its API operation and its MCP tool, unless the journey list exempts that moment with a
-  reason. The parity test must pass on every commit.
+- No work goes in without parity: every commit that adds a new thing a person can do on a screen, or
+  changes what they can do, also adds or changes its API operation and its MCP tool, unless the journey
+  list exempts that moment with a reason. A change to a screen's words or look alone needs none. The parity test must pass on every commit.
 - Work moves through the Definition of Workflow in `.specify/memory/workflow.json`: every change is a
   backlog item on the board, one spec per item, and its state changes only through the workflow commands.
 - Everything that runs containers uses WSL Containers (`wslc`), never Docker Desktop.
