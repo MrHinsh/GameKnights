@@ -158,5 +158,16 @@ public class NightPageRanksTests(RunningApp app)
         await Live(page);
         await Assertions.Expect(page.Locator(".np-game").Filter(new() { HasText = name }).Locator(".mp-last")).ToContainTextAsync("OK from last time");
         await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = $"OK: {name}" })).ToHaveAttributeAsync("aria-pressed", "true");
+
+        // Any other change (here, picking another game) leaves the carried mark out of tonight's ballot: after a reload
+        // it still says "from last time" (a mark written tonight would not).
+        var other = page.Locator(".np-game").Filter(new() { HasNotText = name }).GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^(Pick|1st): ") }).First;
+        await other.ClickAsync();
+        await JoinStep.SavedAndBackAsync(page);
+        await page.WaitForURLAsync(new Regex("/nights/[^/]+(\\?|$)"));
+        await page.GoBackAsync();
+        await page.ReloadAsync();
+        await Live(page);
+        await Assertions.Expect(page.Locator(".np-game").Filter(new() { HasText = name }).Locator(".mp-last")).ToContainTextAsync("OK from last time");
     }
 }

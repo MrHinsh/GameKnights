@@ -212,7 +212,7 @@
             {
                 Teach = new Dictionary<Guid, string>(r.Value.Teach ?? new Dictionary<Guid, string>());
                 _teachLoaded = true;
-                // FR-101-12: the voter's last OK or Not for me on a game with no mark tonight, shown as set "from last time"; saving keeps it.
+                // FR-101-12: the voter's last OK or Not for me on a game with no mark tonight, shown as set "from last time"; it is written to tonight's ballot only once tapped here.
                 FromLast.Clear();
                 foreach (var (marks, into) in new[] { (r.Value.RememberedOk, Ok), (View.ShowNoMarks ? r.Value.RememberedNo : null, No) })
                 {
@@ -256,10 +256,11 @@
             do
             {
                 _again = false;
-                var ok = View.ShowOkMarks ? Ok : [];
+                // FR-101-12: marks carried from last time stay out of tonight's ballot until the voter taps them here.
+                var ok = View.ShowOkMarks ? Ok.Where(g => !FromLast.Contains(g)).ToList() : [];
                 var listed = Ranks.Concat(ok).ToHashSet();
                 var teach = Teach.Where(kv => listed.Contains(kv.Key)).ToDictionary(kv => kv.Key, kv => kv.Value);
-                await Save.InvokeAsync(new BallotInput(Ranks.ToList(), ok.ToList(), View.ShowOkMarks && View.ShowNoMarks ? No.ToList() : [], _teachLoaded || teach.Count > 0 ? teach : null));
+                await Save.InvokeAsync(new BallotInput(Ranks.ToList(), ok.ToList(), View.ShowOkMarks && View.ShowNoMarks ? No.Where(g => !FromLast.Contains(g)).ToList() : [], _teachLoaded || teach.Count > 0 ? teach : null));
             }
             while (_again);
         }
@@ -346,8 +347,9 @@
     {
         Ranks.Remove(id);
         other.Remove(id);
-        FromLast.Remove(id);
-        if (!into.Remove(id))
+        // Tapping a mark carried from last time keeps it and writes it to tonight's ballot (FR-101-12); otherwise it toggles.
+        var confirmed = FromLast.Remove(id) && into.Contains(id);
+        if (!confirmed && !into.Remove(id))
         {
             into.Add(id);
         }
