@@ -331,6 +331,22 @@ public class NightPageBoardTests(RunningApp app)
         await Assertions.Expect(desk.GetByRole(AriaRole.Button, new() { Name = "Remove Light" })).ToBeVisibleAsync();
         await desk.GetByRole(AriaRole.Button, new() { Name = "Remove Light" }).ClickAsync();
 
+        // My picks remembers its own filters too (FR-101-3), and on a phone its Filters button counts them ("Filters · n").
+        await JoinStep.AddNameAndPickAsync(desk, "Rememberer");
+        await desk.WaitForURLAsync(new Regex("/picks/"));
+        await Assertions.Expect(desk.Locator("[data-live=true]")).ToBeAttachedAsync();
+        await desk.GetByRole(AriaRole.Button, new() { Name = "Complexity ▾" }).ClickAsync();
+        await desk.GetByRole(AriaRole.Dialog, new() { Name = "Complexity" }).GetByLabel("Light (1–2)").CheckAsync();
+        await desk.GetByRole(AriaRole.Dialog, new() { Name = "Complexity" }).GetByRole(AriaRole.Button, new() { Name = "Close" }).ClickAsync();
+        await Assertions.Expect(desk.GetByRole(AriaRole.Button, new() { Name = "Remove Light" })).ToBeVisibleAsync();
+        await desk.ReloadAsync();
+        await Assertions.Expect(desk.Locator("[data-live=true]")).ToBeAttachedAsync();
+        await Assertions.Expect(desk.GetByRole(AriaRole.Button, new() { Name = "Remove Light" })).ToBeVisibleAsync();
+        await desk.SetViewportSizeAsync(390, 844);
+        await Assertions.Expect(desk.GetByRole(AriaRole.Button, new() { Name = "Filters · 1" })).ToBeVisibleAsync();
+        await desk.GetByRole(AriaRole.Button, new() { Name = "Remove Light" }).ClickAsync();
+        await Assertions.Expect(desk.GetByRole(AriaRole.Button, new() { Name = "Filters", Exact = true })).ToBeVisibleAsync();
+
         var blocked = await app.Browser.NewContextAsync(new BrowserNewContextOptions { ViewportSize = new() { Width = 390, Height = 844 }, IsMobile = true, HasTouch = true });
         await blocked.AddInitScriptAsync("Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('blocked', 'SecurityError'); } });");
         var other = await blocked.NewPageAsync();

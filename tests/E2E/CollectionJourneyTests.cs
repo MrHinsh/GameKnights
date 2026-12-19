@@ -151,6 +151,29 @@ public class CollectionJourneyTests(RunningApp app)
         await Assertions.Expect(mine).ToHaveTextAsync([$"Sortgame Zebra {suffix}", $"Sortgame Aardvark {suffix}"]);
     }
 
+    /// <summary>FR-101-3: the Collection's filters are remembered in this browser after a reload; the search text is not.</summary>
+    [Fact]
+    public async Task The_collection_remembers_its_filters_in_this_browser()
+    {
+        var page = await SignInAsync("Dana Player", "/collection", false);
+        await page.GotoAsync(app.BaseUrl + "/collection");
+        await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Players ▾" }).ClickAsync();
+        var sheet = page.GetByRole(AriaRole.Dialog, new() { Name = "Players" });
+        await sheet.GetByLabel("4+").CheckAsync();
+        await sheet.GetByRole(AriaRole.Button, new() { Name = "Close" }).ClickAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Players: 4+ ▾" })).ToBeVisibleAsync();
+
+        await page.ReloadAsync();
+        await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Players: 4+ ▾" })).ToBeVisibleAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Clear", Exact = true }).ClickAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Players ▾" })).ToBeVisibleAsync();
+        await page.ReloadAsync();
+        await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Players ▾" })).ToBeVisibleAsync();
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

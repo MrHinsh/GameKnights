@@ -3,6 +3,7 @@
 @rendermode InteractiveServer
 @inject IClubApi Api
 @inject NavigationManager Nav
+@inject IJSRuntime JS
 
 <PageTitle>Collection</PageTitle>
 
@@ -399,6 +400,10 @@
         Players = PlayersQuery is { Length: > 0 } pq && int.TryParse(pq, System.Globalization.CultureInfo.InvariantCulture, out _) ? pq : null;
         PlayTime = PlayTimeQuery is "short" or "medium" or "long" ? PlayTimeQuery : null;
         Sort = GameSorts.Parse(SortQuery);
+        if (!LinkNamesFilters)
+        {
+            Apply(Remembered);
+        }
         await Load(PageQuery ?? 1);
     }
 
@@ -429,6 +434,13 @@
                 Named("Mechanisms", Mechanisms),
             }.Where(s => s is not null));
             ShownTypes = types;
+        }
+
+        if (r.Ok && Live)
+        {
+            // The filters are remembered in this browser, per club and page (FR-101-3); the search text is not, as on the Night page.
+            Remembered = new RememberedFilters(Complexities.ToList(), Owners.ToList(), Mechanisms.ToList(), types, Players, PlayTime);
+            _ = GameKnights.Screens.RememberedChoice.WriteAsync(JS, FiltersKey, Remembered);
         }
 
         Status = r.Ok ? Summary + (ShownFilters is { Length: > 0 } sf ? $" · {sf}" : "") + "." : null;
@@ -468,11 +480,45 @@
 
     private bool Live;
 
-    protected override void OnAfterRender(bool firstRender)
+    /// <summary>The Collection's filters as remembered in this browser (FR-101-3).</summary>
+    private sealed record RememberedFilters(List<string> Complexities, List<string> Owners, List<string> Mechanisms, List<string> Types, string? Players, string? PlayTime);
+
+    private string FiltersKey => GameKnights.Screens.RememberedChoice.Key(new Uri(Nav.BaseUri).Host, "collection", "filters");
+
+    /// <summary>True when the address names a filter: a shared link wins over what this browser remembers.</summary>
+    private bool LinkNamesFilters => ComplexityQuery is { Length: > 0 } || OwnerQuery is { Length: > 0 } || MechanismQuery is { Length: > 0 }
+        || TypesQuery is { Length: > 0 } || PlayersQuery is { Length: > 0 } || PlayTimeQuery is { Length: > 0 };
+
+    private RememberedFilters? Remembered;
+
+    /// <summary>Puts this browser's remembered filters in place (OnParametersSet may run after the first render too).</summary>
+    private bool Apply(RememberedFilters? remembered)
+    {
+        if (remembered is null)
+        {
+            return false;
+        }
+
+        Complexities = remembered.Complexities ?? [];
+        Owners = remembered.Owners ?? [];
+        Mechanisms = remembered.Mechanisms ?? [];
+        Types = [.. GameTypes.NormaliseChoices(remembered.Types)];
+        Players = remembered.Players;
+        PlayTime = remembered.PlayTime;
+        return true;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (firstRender)
         {
+            Remembered = LinkNamesFilters ? null : await GameKnights.Screens.RememberedChoice.ReadAsync<RememberedFilters?>(JS, FiltersKey, null);
             Live = true;
+            if (Apply(Remembered))
+            {
+                await Load(1);
+            }
+
             StateHasChanged();
         }
     }
