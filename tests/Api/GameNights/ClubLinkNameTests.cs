@@ -26,7 +26,7 @@ public sealed class ClubLinkNameTests(ApiApp app) : IClassFixture<ApiApp>
         var night = await app.Anonymous.Get($"{Link}/nights/{app.Night.Value}/").Ok<OpenLinkView>();
 
         // No list of names (FR-314-2): the name comes back to the page that names its viewer, and as typed in suggestions.
-        var you = await app.Anonymous.Get($"{Link}/nights?you={id}").Ok<AttendeeNightsView>();
+        var you = await (await app.AttendeeAsAsync(new GameKnights.SharedKernel.PersonId(id))).Get($"{Link}/nights?you={id}").Ok<AttendeeNightsView>();
         Assert.Equal("Rowan T", you.You?.Name);
         Assert.Contains(await app.Anonymous.Get($"{Link}/people/suggest?q=Rowan").Ok<List<NameSuggestion>>(), p => p.Id == id && p.Name == "Rowan T");
         Assert.Contains(night.RegisteredPeople, p => p.Id == id && p.Name == "Rowan T");

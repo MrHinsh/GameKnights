@@ -19,7 +19,7 @@ public partial interface IClubApi
     IDisposable WatchRankedCounts(Guid gameNightId, Action<IReadOnlyDictionary<Guid, int>> onChange);
     // The club link as the full attendee system: every upcoming night, by night id (no account).
 
-    /// <summary>Every upcoming game night the link opens; with <paramref name="you"/>, that person's own name too (no list of names: FR-314-2).</summary>
+    /// <summary>Every upcoming game night the link opens; with <paramref name="you"/>, that person's own name too when it is this browser's remembered name or the signed-in member (no list of names: FR-314-2).</summary>
     Task<ApiResult<AttendeeNightsView>> GetAttendeeNightsAsync(string link, Guid? you = null, CancellationToken ct = default);
     /// <summary>Club names starting like what is typed, for joining with one name field (FR-314-1): at least 2 letters, at most 5.</summary>
     Task<ApiResult<IReadOnlyList<NameSuggestion>>> SuggestNamesAsync(string link, string typed, CancellationToken ct = default);

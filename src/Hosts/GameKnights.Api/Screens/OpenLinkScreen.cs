@@ -75,7 +75,9 @@ public sealed class OpenLinkScreen(
                 n.Status == GameNightStatusDto.Cancelled));
         }
 
-        var viewer = you is { } id ? await people.GetAsync(new PersonId(id), ct) : null;
+        // The name only for this browser's own remembered attendee (or the signed-in member): an id alone
+        // never looks up someone else's name (FR-314-2).
+        var viewer = you is { } id && await asking.IsAsync(new PersonId(id)) ? await people.GetAsync(new PersonId(id), ct) : null;
         return ApiResult<AttendeeNightsView>.Success(new AttendeeNightsView(
             settings.Name,
             list,

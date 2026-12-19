@@ -111,9 +111,21 @@ public sealed class NameSuggestTests(ApiApp app) : IClassFixture<ApiApp>
     public async Task The_viewer_named_by_the_page_gets_their_own_name_back_alone()
     {
         var (name, id) = app.NameOnly.First();
-        var json = await app.Anonymous.Get($"{Link}/nights?you={id.Value}").Ok<JsonElement>();
+        var browser = await app.AttendeeAsAsync(id);
+        var json = await browser.Get($"{Link}/nights?you={id.Value}").Ok<JsonElement>();
 
         Assert.Equal(name, json.GetProperty("you").GetProperty("name").GetString());
+    }
+
+    [Fact]
+    [Covers("GET", "/api/n/{link}/nights")]
+    public async Task An_id_that_is_not_this_browsers_remembered_name_gets_no_name()
+    {
+        var (name, id) = app.NameOnly.First();
+        var json = await app.Anonymous.Get($"{Link}/nights?you={id.Value}").Ok<JsonElement>();
+
+        Assert.True(json.GetProperty("you").ValueKind == JsonValueKind.Null);
+        Assert.DoesNotContain(name, json.GetRawText(), StringComparison.Ordinal);
     }
 }
 
