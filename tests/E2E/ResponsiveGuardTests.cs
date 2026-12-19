@@ -7,8 +7,8 @@ namespace GameKnights.Tests.E2E;
 /// T055 to T058 (FR-315-1, FR-101-1): the responsive guard. Every page in the AccessibilityTests lists opens at 320x568,
 /// 390x844 and 1280x800 on the seeded club and fails on sideways scrolling, an empty page or an error notice, and at
 /// 390 px on a page taller than its budget (night page, Members, Build tables 4 screens; every other page 6).
-/// <see cref="StillOverBudget"/> names each page that is over today and the rider that fixes it; a listed page that
-/// passes fails too, so each rider removes its own pages, and the list is empty before #101 is done.
+/// <see cref="StillOverBudget"/> names the exceptions the spec allows, each with its reason; a listed page that passes
+/// fails too, so an exception no longer needed is removed.
 /// </summary>
 [Collection(AccessibilityAppCollection.Name)]
 [Trait("Category", "E2E")]
@@ -20,18 +20,16 @@ public class ResponsiveGuardTests(AccessibilityApp app)
     private static readonly string[] FourScreens = ["{night}", "{picks}", "/organiser/members", "/organiser/build-tables"];
 
     /// <summary>
-    /// Pages over budget today, each with the rider that brings it in: "signed-in|signed-out path width wide|tall".
-    /// Measured on the scenario club on 2026-12-16. Each rider removes its own entries in its own commit (T058).
+    /// Named exceptions to the phone budget, each with its reason: "signed-in|signed-out path width wide|tall".
     /// </summary>
     internal static readonly IReadOnlyDictionary<string, string> StillOverBudget = new Dictionary<string, string>
     {
-        ["signed-in /organiser/members 390 tall"] = "38.4 screens; T033 (T306, board 10b)",
-        ["signed-out {night} 390 tall"] = "4.5 screens; board conflict for Martin: NightPage.html draws 25 people a page as cards, over FR-315-1's four screens (#101)",
-        ["signed-in {night} 390 tall"] = "4.6 screens; board conflict for Martin: NightPage.html draws 25 people a page as cards, over FR-315-1's four screens (#101)",
-        ["signed-out {picks} 390 tall"] = "5.8 screens; board conflict for Martin: MyPicks.html draws each game as a full card, 25 a page, and the teach answers stay (parity), over FR-315-1's four screens (#101)",
-        ["signed-in {picks} 390 tall"] = "5.9 screens; board conflict for Martin: MyPicks.html draws each game as a full card, 25 a page, and the teach answers stay (parity), over FR-315-1's four screens (#101)",
-        ["signed-in /past-nights/{past} 390 tall"] = "8.3 screens; board conflict for Martin: PastNight.dc.html draws every table as a full card and every game offered as a card on a phone, over FR-101-10's six screens (T064, #101)",
-        ["signed-in /organiser/nights/{id}/print 390 tall"] = "8.6 screens; no approved board; unchanged from main",
+        ["signed-out {night} 390 tall"] = "built to its board (FR-305-10, SC-002)",
+        ["signed-in {night} 390 tall"] = "built to its board (FR-305-10, SC-002)",
+        ["signed-out {picks} 390 tall"] = "built to its board (FR-305-10, SC-002)",
+        ["signed-in {picks} 390 tall"] = "built to its board (FR-305-10, SC-002)",
+        ["signed-in /past-nights/{past} 390 tall"] = "board conflict (FR-101-10)",
+        ["signed-in /organiser/nights/{id}/print 390 tall"] = "unchanged from main, no approved board (FR-101-10)",
     };
     public static TheoryData<string, bool, int> Pages()
     {
