@@ -27,14 +27,8 @@ public class SignedInComingTests(RunningApp app)
         await Assertions.Expect(box).Not.ToContainTextAsync("No account needed");
         await Assertions.Expect(page.GetByRole(AriaRole.Combobox, new() { Name = "Your name" })).ToHaveCountAsync(0);
 
-        // "I'm coming" in the hero signs up, then opens My picks while voting is open (NightPage.html).
+        // Dana is already coming: no "I'm coming" in the hero (NightPage.html).
         Assert.Equal(0, await box.GetByRole(AriaRole.Button, new() { Name = "I'm coming" }).CountAsync());
-        var pick = box.GetByRole(AriaRole.Button, new() { Name = "I'm coming" });
-        if (await pick.CountAsync() > 0)
-        {
-            await SignUpByPickingAsync(page, pick);
-        }
-
         await Assertions.Expect(box).ToContainTextAsync("You're coming ✓");
 
         // An account holder's row has a drawn padlock with a text alternative, not an emoji (T210).
@@ -54,14 +48,12 @@ public class SignedInComingTests(RunningApp app)
         await Assertions.Expect(box).ToContainTextAsync("You're coming ✓");
     }
 
-    /// <summary>"I'm coming" signs the person up and opens My picks; then back to the night.</summary>
+    /// <summary>"I'm coming" signs the person up and stays on the Night page (FR-305-1/2).</summary>
     private static async Task SignUpByPickingAsync(IPage page, ILocator pick)
     {
         await pick.ClickAsync();
-        await page.WaitForURLAsync(new System.Text.RegularExpressions.Regex("/picks/"));
-        await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
-        await JoinStep.BackAsync(page);
-        await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
+        await Assertions.Expect(page.Locator(".np-hero")).ToContainTextAsync("You're coming ✓");
+        Assert.DoesNotContain("/picks/", page.Url, StringComparison.Ordinal);
     }
 
     [Fact]
