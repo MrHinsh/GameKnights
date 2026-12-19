@@ -30,8 +30,35 @@
     }
     else
     {
+        @* FR-031's Night, Person and From/To filters, kept beside the board's search and kind chips. *@
+        <section class="au-fields" aria-label="Filters">
+            <label class="au-fld au-night">Night
+                <select value="@NightId" @onchange="SetNight">
+                    <option value="">All nights</option>
+                    @foreach (var n in Nights)
+                    {
+                        <option value="@n.Id">@n.Name</option>
+                    }
+                </select>
+            </label>
+            <label class="au-fld">Person
+                <input list="au-people" placeholder="Any person" value="@PersonName" @onchange="SetPerson" />
+            </label>
+            <datalist id="au-people">
+                @foreach (var p in People)
+                {
+                    <option value="@p.Name"></option>
+                }
+            </datalist>
+            <label class="au-fld au-date">From
+                <input type="date" value="@From?.ToString("yyyy-MM-dd")" @onchange="SetFrom" />
+            </label>
+            <label class="au-fld au-date">To
+                <input type="date" value="@To?.ToString("yyyy-MM-dd")" @onchange="SetTo" />
+            </label>
+        </section>
         <div class="au-list">
-            <CompactList TItem="AuditRowView" Load="LoadAsync" Filters="Kinds" SearchLabel="Search people and changes" Placeholder="Search people and changes"
+            <CompactList @ref="List" TItem="AuditRowView" Load="LoadAsync" Filters="Kinds" SearchLabel="Search people and changes" Placeholder="Search people and changes"
                          FilterLabel="Kind" EmptyText="Nothing recorded yet.">
                 <Row Context="e">
                     <button type="button" class="cl-sum" aria-expanded="@(Open.Contains(e) ? "true" : "false")" @onclick="() => Flip(e)">
@@ -77,6 +104,19 @@
     private string? Error;
     private string? Status;
     private bool Live;
+    private CompactList<AuditRowView>? List;
+    private IReadOnlyList<AuditChoiceView> Nights = [];
+    private IReadOnlyList<AuditChoiceView> People = [];
+    private Guid? NightId;
+    private string? PersonName;
+    private DateOnly? From;
+    private DateOnly? To;
+
+    private Task SetNight(ChangeEventArgs e) { NightId = Guid.TryParse(e.Value as string, out var id) ? id : null; return Reload(); }
+    private Task SetPerson(ChangeEventArgs e) { PersonName = e.Value as string; return Reload(); }
+    private Task SetFrom(ChangeEventArgs e) { From = DateOnly.TryParse(e.Value as string, out var d) ? d : null; return Reload(); }
+    private Task SetTo(ChangeEventArgs e) { To = DateOnly.TryParse(e.Value as string, out var d) ? d : null; return Reload(); }
+    private Task Reload() => List?.ReloadAsync() ?? Task.CompletedTask;
 
     protected override async Task OnInitializedAsync()
     {
@@ -85,6 +125,8 @@
         if (r.Ok)
         {
             Kinds = [new(All, "All"), .. r.Value!.Kinds.Select(k => new CompactListFilter(k, KindLabel(k)))];
+            Nights = r.Value.Nights;
+            People = r.Value.People;
         }
         else
         {
@@ -104,7 +146,21 @@
     /// <summary>One page of entries for the compact list: the search and kind chip run on the server (FR-309-2).</summary>
     private async Task<PagedResult<AuditRowView>> LoadAsync(CompactListQuery q)
     {
-        var r = await Api.GetAuditLogAsync(new AuditQuery(Page: q.Page, PageSize: q.PageSize, Search: q.Search, Filter: q.Filter == All ? null : q.Filter));
+        Guid? personId = null;
+        if (!string.IsNullOrWhiteSpace(PersonName))
+        {
+            var match = People.FirstOrDefault(p => string.Equals(p.Name, PersonName.Trim(), StringComparison.CurrentCultureIgnoreCase));
+            if (match is null)
+            {
+                Error = $"No one called {PersonName.Trim()} is in the club.";
+                return new PagedResult<AuditRowView>([], 0, 1, q.PageSize);
+            }
+
+            personId = match.Id;
+        }
+
+        Error = null;
+        var r = await Api.GetAuditLogAsync(new AuditQuery(NightId: NightId, PersonId: personId, From: From, To: To, Page: q.Page, PageSize: q.PageSize, Search: q.Search, Filter: q.Filter == All ? null : q.Filter));
         if (!r.Ok)
         {
             Error = r.Message;

@@ -53,6 +53,21 @@ public class AuditJourneyTests(RunningApp app)
         await Assertions.Expect(trail.GetByRole(AriaRole.Row).Nth(1)).ToContainTextAsync("Name only member added");
         Assert.Equal(await trail.GetByRole(AriaRole.Row).CountAsync() - 1, await trail.GetByRole(AriaRole.Row).Filter(new() { HasText = "Name only member added" }).CountAsync());
 
+        // FR-031's Person and From/To filters: the person keeps the change; nothing is recorded in the future.
+        await page.GetByLabel("Person").FillAsync("Quinn Audit");
+        await page.GetByLabel("Person").DispatchEventAsync("change");
+        await Assertions.Expect(row).ToHaveCountAsync(1);
+        await page.GetByLabel("From").FillAsync("2099-01-01");
+        await page.GetByLabel("From").DispatchEventAsync("change");
+        await Assertions.Expect(row).ToHaveCountAsync(0);
+        await page.GetByLabel("From").FillAsync("");
+        await page.GetByLabel("From").DispatchEventAsync("change");
+        await Assertions.Expect(row).ToHaveCountAsync(1);
+        await Assertions.Expect(page.GetByLabel("Night")).ToBeVisibleAsync();
+        await Assertions.Expect(page.GetByLabel("To", new() { Exact = true })).ToBeVisibleAsync();
+        await page.GetByLabel("Person").FillAsync("");
+        await page.GetByLabel("Person").DispatchEventAsync("change");
+
         // A search that finds nothing says so and offers to clear.
         await page.GetByLabel("Search people and changes").FillAsync("zzzz nothing zzzz");
         await Assertions.Expect(page.GetByText("Nothing matches.")).ToBeVisibleAsync();

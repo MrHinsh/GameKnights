@@ -724,6 +724,10 @@ button.bt-pc:disabled { opacity: 1; }
 .au-h1 { margin: 0; }
 .au-list { min-width: 0; }
 .au-w { width: 170px; }
+.au-fields { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+.au-fld { display: flex; flex-direction: column; gap: 6px; font-size: .875rem; font-weight: 600; flex: 1 1 100%; min-width: 0; }
+.au-fld select, .au-fld input { min-width: 0; width: 100%; min-height: 44px; }
+@media (min-width: 768px) { .au-fld { flex: 0 1 200px; } .au-fld.au-night { flex-basis: 220px; } .au-fld.au-date { flex-basis: 150px; } }
 @media (min-width: 768px) { .au-list { background: var(--surface); border-radius: 12px; box-shadow: 0 0 0 1px var(--line); padding: 14px; } }
 
 /* Offered games: BGG's mechanisms and description on hover, focus or tap (FR-013); search, filters and sort (FR-018a). */
