@@ -52,13 +52,13 @@ public sealed record AuditEntryDto(DateTimeOffset At, PersonId? Actor, Channel C
 /// From is inclusive and To exclusive. Skip and Take page the newest-first list. Search, when given, keeps only the
 /// entries whose shown text contains it (case ignored), never a match inside a raw id: the kind, the change (a
 /// restricted entry's only when SearchRestricted is true), a subject part that is not an id, the When text in
-/// SearchZone ("ddd d MMM yyyy, HH:mm", en-GB), an actor or whole subject part that is one of SearchIds (the people,
+/// SearchZone ("ddd d MMM yyyy, HH:mm", en-GB), an actor or whole subject part whose text, as the entry holds it, is one of SearchIds (the ids of the people,
 /// nights, series and games whose shown name contains it), an entry with no actor made through the club link when
 /// SearchClubLink, and one with no actor made any other way when SearchTheApp.
 /// </summary>
 public sealed record AuditFilter(
     string? SubjectPrefix, PersonId? Person, string? Action, DateTimeOffset? From, DateTimeOffset? To, int Skip, int Take,
-    string? Search = null, IReadOnlyCollection<Guid>? SearchIds = null, bool SearchRestricted = false,
+    string? Search = null, IReadOnlyCollection<string>? SearchIds = null, bool SearchRestricted = false,
     string? SearchZone = null, bool SearchClubLink = false, bool SearchTheApp = false);
 
 /// <summary>One page of the audit trail, the number of entries that match, and every kind of action recorded.</summary>

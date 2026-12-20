@@ -16,6 +16,8 @@ public interface IGameNightRepository
     Task<IReadOnlyList<GameNight>> GetOpenAsync(CancellationToken ct);
     /// <summary>Every night dated before the day, of any status.</summary>
     Task<IReadOnlyList<GameNight>> GetBeforeAsync(DateOnly day, CancellationToken ct);
+    /// <summary>The nights among these ids, of any status, in one read.</summary>
+    Task<IReadOnlyList<GameNight>> GetManyAsync(IReadOnlyCollection<GameNightId> ids, CancellationToken ct);
     /// <summary>Every game night, past or coming, with a registration for the person.</summary>
     Task<IReadOnlyList<GameNight>> GetWithPersonAsync(PersonId person, CancellationToken ct);
     void Add(GameNight night);
@@ -176,8 +178,7 @@ public sealed class GameNightQueries(IGameNightRepository nights, IMembershipQue
 
         var wanted = ids.ToHashSet();
         var now = clock.GetUtcNow();
-        // One read of every night, of any status (the repository's every-night read, before no day).
-        return (await nights.GetBeforeAsync(DateOnly.MaxValue, ct)).Where(n => wanted.Contains(n.Id)).ToDictionary(n => n.Id, n => n.ToDto(now));
+        return (await nights.GetManyAsync(wanted, ct)).ToDictionary(n => n.Id, n => n.ToDto(now));
     }
 
     public Task<string> GetClubPhaseScheduleAsync(CancellationToken ct) => ClubSchedule.TextAsync(nights, ct);

@@ -130,6 +130,20 @@ public sealed class BlindReviewFixTests(ApiApp app) : IClassFixture<ApiApp>
         Assert.Equal(unnamed, Assert.Single(found).GetProperty("subject").GetString());
     }
 
+    [Fact]
+    public async Task The_audit_search_returns_only_the_rows_whose_shown_id_text_matches()
+    {
+        var id = Guid.NewGuid();
+        var action = $"BlindReviewForms{Guid.NewGuid():N}"[..40];
+        await RecordAsync(null, action, id.ToString("N"), null);
+        await RecordAsync(null, action, id.ToString("D"), null);
+        // Spans the first dash of the D form, so only the N form shows it.
+        var piece = id.ToString("N")[5..11];
+
+        var found = (await app.Organiser.Get($"/api/audit?kind={action}&search={piece}&pageSize=25").Ok()).GetProperty("entries").EnumerateArray().ToList();
+        Assert.Equal(id.ToString("N"), Assert.Single(found).GetProperty("subject").GetString());
+    }
+
     [Theory]
     [InlineData(0)]
     [InlineData(13)]

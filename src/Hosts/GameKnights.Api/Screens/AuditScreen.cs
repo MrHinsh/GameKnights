@@ -54,7 +54,7 @@ public sealed class AuditScreen(
         var kind = string.IsNullOrWhiteSpace(query.Kind) ? null : query.Kind.Trim();
         var filter = string.IsNullOrWhiteSpace(query.Filter) ? null : query.Filter.Trim();
         var search = string.IsNullOrWhiteSpace(query.Search) ? null : query.Search.Trim();
-        AuditFilter Find(int skip, int take, IReadOnlyCollection<Guid>? searchIds) => new(
+        AuditFilter Find(int skip, int take, IReadOnlyCollection<string>? searchIds) => new(
             query.NightId?.ToString(),
             query.PersonId is { } p ? new PersonId(p) : null,
             filter ?? kind,
@@ -146,14 +146,14 @@ public sealed class AuditScreen(
     /// The ids in the searched entries whose shown text contains the search: the name <see cref="NamesAsync"/> gives
     /// it, as the rows show it, or the id's own text where nothing names it (the row shows the id then).
     /// </summary>
-    private async Task<HashSet<Guid>> ShownIdsAsync(string search, AuditFilter searched, PersonId me, CancellationToken ct)
+    private async Task<HashSet<string>> ShownIdsAsync(string search, AuditFilter searched, PersonId me, CancellationToken ct)
     {
         // Each id as its entries hold it, so an unnamed one is searched as the very text its row shows.
         var texts = await membership.FindAuditIdsAsync(searched, ct);
         var parsed = texts.Select(t => (Text: t, Ok: Guid.TryParse(t, out var g), Id: g)).Where(x => x.Ok).ToList();
         var names = await NamesAsync(parsed.Select(x => x.Id).ToHashSet(), me, ct);
         return parsed.Where(x => (names.TryGetValue(x.Id, out var n) ? n : x.Text).Contains(search, StringComparison.CurrentCultureIgnoreCase))
-            .Select(x => x.Id).ToHashSet();
+            .Select(x => x.Text).ToHashSet(StringComparer.Ordinal);
     }
 
     private static string NightName(GameNightDto n) => $"{n.Name ?? "Game night"} {n.Date.ToString("ddd d MMM yyyy", En)}";

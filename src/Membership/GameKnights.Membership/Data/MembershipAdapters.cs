@@ -219,12 +219,12 @@ public sealed class MembershipRepository(MembershipDbContext db) : IMembershipRe
             return true;
         }
 
-        if (a.Actor is { } actor ? ids.Contains(actor.Value) : a.Channel == Channel.OpenLink ? filter.SearchClubLink : filter.SearchTheApp)
+        if (a.Actor is { } actor ? ids.Contains(actor.ToString()) : a.Channel == Channel.OpenLink ? filter.SearchClubLink : filter.SearchTheApp)
         {
             return true;
         }
 
-        if (a.Subject.Split('/').Any(part => Guid.TryParse(part, out var g) ? ids.Contains(g) : Has(part)))
+        if (a.Subject.Split('/').Any(part => Guid.TryParse(part, out _) ? ids.Contains(part) : Has(part)))
         {
             return true;
         }
