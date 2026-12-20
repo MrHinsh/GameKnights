@@ -45,6 +45,24 @@ public sealed class BallotTests(ApiApp app) : IClassFixture<ApiApp>
     }
 
     [Fact]
+    [Covers("PUT", "/api/n/{link}/nights/{nightId:guid}/ballots/{personId:guid}")]
+    public async Task A_game_chosen_3rd_with_no_1st_or_2nd_stays_3rd()
+    {
+        var gus = app.NameOnly["Gus"].Value;
+        var azul = await app.GameAsync("Azul");
+        var asGus = await app.AttendeeAsAsync(app.NameOnly["Gus"]);
+
+        // My picks on a night that is not Democracy: each place is that exact place; Guid.Empty is an empty place.
+        var saved = await asGus.Put($"{Link}/ballots/{gus}", new BallotInput([Guid.Empty, Guid.Empty, azul], [], [])).Ok<BallotView>();
+        Assert.Equal([azul], saved.Ranks);
+        Assert.Equal([Guid.Empty, Guid.Empty, azul], saved.Places);
+        var read = await app.Anonymous.Get($"{Link}/ballots/{gus}").Ok<BallotView>();
+        Assert.Equal([Guid.Empty, Guid.Empty, azul], read.Places);
+
+        await asGus.Put($"{Link}/ballots/{gus}", new BallotInput([Guid.Empty, Guid.Empty, Guid.Empty, azul], [], [])).Refused(HttpStatusCode.BadRequest, "too-many-ranks");
+    }
+
+    [Fact]
     public async Task An_account_holders_ballot_is_changed_by_them_alone()
     {
         var catan = await app.GameAsync("CATAN");

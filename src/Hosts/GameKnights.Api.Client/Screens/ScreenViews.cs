@@ -22,7 +22,7 @@ public sealed record OfferedGameView(
 /// </summary>
 public sealed record ParticipantView(
     Guid Id, string Name, bool HasAccount, IReadOnlyList<Guid> Picks, IReadOnlyList<Guid> Ok,
-    bool PicksAreDefault = false, bool Hosting = false, IReadOnlyList<Guid>? No = null);
+    bool PicksAreDefault = false, bool Hosting = false, IReadOnlyList<Guid>? No = null, IReadOnlyList<Guid>? Places = null);
 
 public sealed record OpenLinkView(
     Guid GameNightId,

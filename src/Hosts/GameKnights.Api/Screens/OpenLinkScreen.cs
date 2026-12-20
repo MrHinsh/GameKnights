@@ -129,7 +129,7 @@ public sealed class OpenLinkScreen(
                 return new ParticipantView(
                     r.PersonId.Value, First(r.PersonId), names[r.PersonId].Kind == PersonKindDto.Account,
                     b?.Ranks.Select(g => g.Value).ToList() ?? [], b?.Ok.Select(g => g.Value).ToList() ?? [],
-                    b?.IsDefault ?? false, hosting.Contains(r.PersonId), b?.No.Select(g => g.Value).ToList() ?? []);
+                    b?.IsDefault ?? false, hosting.Contains(r.PersonId), b?.No.Select(g => g.Value).ToList() ?? [], b?.Places?.Select(g => g.Value).ToList());
             })
             .ToList();
 
@@ -140,7 +140,7 @@ public sealed class OpenLinkScreen(
                 var g = gameDetails[o.GameId];
                 var pickedBy = ballots.Values
                     .Where(b => b.Ranks.Contains(o.GameId) && names.ContainsKey(b.PersonId))
-                    .Select(b => new PickerView(First(b.PersonId), b.Ranks.ToList().IndexOf(o.GameId) + 1))
+                    .Select(b => new PickerView(First(b.PersonId), (b.Places ?? b.Ranks).ToList().IndexOf(o.GameId) + 1))
                     .OrderBy(p => p.Position).ThenBy(p => p.Name)
                     .ToList();
                 return new OfferedGameView(
@@ -449,5 +449,6 @@ public sealed class OpenLinkScreen(
             b?.No.Select(g => g.Value).ToList() ?? [],
             b is { IsDefault: true } ? null : b?.UpdatedAt,
             TeachAnswers.ToText(b?.Teach),
-            b?.IsDefault ?? false);
+            b?.IsDefault ?? false,
+            Places: b?.Places?.Select(g => g.Value).ToList());
 }

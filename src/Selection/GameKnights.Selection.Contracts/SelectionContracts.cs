@@ -64,7 +64,7 @@ public enum TeachAnswer
 /// </summary>
 public sealed record BallotDto(
     PersonId PersonId, IReadOnlyList<GameId> Ranks, IReadOnlyList<GameId> Ok, IReadOnlyList<GameId> No, Channel Channel, bool IsProxy, DateTimeOffset UpdatedAt,
-    IReadOnlyDictionary<GameId, TeachAnswer>? Teach = null, bool IsDefault = false);
+    IReadOnlyDictionary<GameId, TeachAnswer>? Teach = null, bool IsDefault = false, IReadOnlyList<GameId>? Places = null);
 
 public interface ISelectionQueries
 {

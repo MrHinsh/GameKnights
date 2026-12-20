@@ -28,7 +28,8 @@ public sealed class GameChoiceTools
     /// rank the night allows), the ranked games filling them in order, how many are still empty, and the OK and Not for me marks.
     /// </summary>
     public sealed record MyPicks(Guid GameNightId, IReadOnlyList<string> Ranked, IReadOnlyList<string> Ok, IReadOnlyList<string> No, bool IsDefault, BallotView Ballot,
-        string Mode = "Democracy", int Places = 0, int PlacesEmpty = 0, IReadOnlyList<string>? RememberedOk = null, IReadOnlyList<string>? RememberedNo = null);
+        string Mode = "Democracy", int Places = 0, int PlacesEmpty = 0, IReadOnlyList<string>? RememberedOk = null, IReadOnlyList<string>? RememberedNo = null,
+        IReadOnlyList<string?>? RankedByPlace = null);
 
     [McpServerTool(Name = "list_offered_games", ReadOnly = true, Idempotent = true)]
     [Description("The games offered on a game night (nominated by the people hosting them): BoardGameGeek details, game types (gameTypes, empty means Unclassified), hosts, how many have ranked each, and whether it fits the night. Pass a gameId to set_my_picks.")]
@@ -198,7 +199,7 @@ public sealed class GameChoiceTools
     public static async Task<MyPicks> SetMyPicks(
         IClubApi api,
         [Description("The night's gameNightId.")] Guid gameNightId,
-        [Description("The gameIds you want most, best first.")] Guid[] ranked,
+        [Description("The gameIds you want most, best first. On a night that is not a Democracy night each entry is that exact place (1st, 2nd, 3rd): send 00000000-0000-0000-0000-000000000000 for an empty place, so [empty, empty, gameId] picks a game 3rd only.")] Guid[] ranked,
         [Description("Further gameIds you would be OK to play, in any order; may be empty.")] Guid[]? ok,
         [Description("gameIds that are not for you (\"Not for me\"); may be empty.")] Guid[]? no = null,
         CancellationToken ct = default)
@@ -215,6 +216,7 @@ public sealed class GameChoiceTools
         var places = view?.MaxRanks ?? ballot.Ranks.Count;
         return new MyPicks(night, ballot.Ranks.Select(Name).ToList(), ballot.Ok.Select(Name).ToList(), ballot.No.Select(Name).ToList(), ballot.IsDefault, ballot,
             view?.Mode ?? "Democracy", places, Math.Max(0, places - ballot.Ranks.Count),
-            (ballot.RememberedOk ?? []).Select(Name).ToList(), (ballot.RememberedNo ?? []).Select(Name).ToList());
+            (ballot.RememberedOk ?? []).Select(Name).ToList(), (ballot.RememberedNo ?? []).Select(Name).ToList(),
+            (ballot.Places ?? ballot.Ranks).Select(g => g == Guid.Empty ? null : Name(g)).ToList());
     }
 }

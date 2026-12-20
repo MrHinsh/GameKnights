@@ -59,7 +59,8 @@ public sealed class RankedChoice : IParticipantChoicePolicy
             return Refuse.Invalid("too-many-ranks", $"You can rank up to {settings.MaxRanks} games.");
         }
 
-        var all = ranks.Concat(ok).Concat(no).ToList();
+        // An empty place (Guid.Empty) keeps a later pick at its own place: 1st, 2nd or 3rd on a night that is not Democracy.
+        var all = ranks.Where(g => g.Value != Guid.Empty).Concat(ok).Concat(no).ToList();
         if (all.Count != all.Distinct().Count())
         {
             return Refuse.Invalid("game-marked-twice", "Each game can be ranked, OK or no, but only one of them.");

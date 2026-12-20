@@ -4,7 +4,7 @@
    the top, Games offered below; every game has Pick (1st, 2nd, 3rd on a night that is not a Democracy night), OK and
    Not for me. Picks save as you go (FR-016, FR-101-11). *@
 
-<h1 class="mp-h1">My picks<span class="np-phone-only np-muted np-small"> · @Ranks.Count of @View.MaxRanks</span><span class="np-desk-only"> for @View.Date.ToString("dddd d MMMM")</span></h1>
+<h1 class="mp-h1">My picks<span class="np-phone-only np-muted np-small"> · @Filled of @View.MaxRanks</span><span class="np-desk-only"> for @View.Date.ToString("dddd d MMMM")</span></h1>
 @Help
 <p class="np-muted np-small np-flat">@(Democracy ? $"Pick up to {View.MaxRanks} and put them in order." : $"Choose your {Places}.") Saved as you go.@(View.VotingOpen ? "" : " Voting isn't open right now, so picks can't be saved.")</p>
 
@@ -19,7 +19,7 @@
             }
         </div>
         @Finder
-        @if (Democracy && Ranks.Count >= View.MaxRanks)
+        @if (Democracy && Filled >= View.MaxRanks)
         {
             <p class="np-muted np-small np-flat">You have @View.MaxRanks picks. Remove one to pick another.</p>
         }
@@ -53,7 +53,7 @@
                             }
                             else
                             {
-                                var full = Ranks.Count >= View.MaxRanks;
+                                var full = Filled >= View.MaxRanks;
                                 <button type="button" class="np-btn" aria-pressed="false" disabled="@full" title="@(full ? "Remove one to pick another" : null)" aria-label="@($"Pick: {g.Game.Name}")" @onclick="() => Pick(id)">Pick</button>
                             }
                         }
@@ -98,11 +98,17 @@
     </section>
 
     <section class="np-card mp-mine" aria-labelledby="mine">
-        <div class="np-line np-desk-only"><h2 id="mine" class="np-h2">My picks</h2><span class="np-muted np-small">(@Ranks.Count of @View.MaxRanks)</span></div>
+        <div class="np-line np-desk-only"><h2 id="mine" class="np-h2">My picks</h2><span class="np-muted np-small">(@Filled of @View.MaxRanks)</span></div>
         <ol class="mp-ranks" aria-label="Your ranked picks">
             @for (var i = 0; i < Ranks.Count; i++)
             {
                 var index = i;
+                @* A place with no game (a later place was chosen first) is left out; the picks keep their own place. *@
+                if (Ranks[index] == Guid.Empty)
+                {
+                    continue;
+                }
+
                 var name = NameOf(Ranks[index]);
                 <li @key="Ranks[index]" class="mp-rank">
                     <b>@Ordinal(index + 1)</b>
@@ -116,7 +122,7 @@
                 </li>
             }
         </ol>
-        @if (Ranks.Count == 0)
+        @if (Filled == 0)
         {
             <p class="np-muted np-small np-flat">No picks yet.</p>
         }
@@ -183,6 +189,9 @@
 
     private bool Democracy => View.Mode == "Democracy";
 
+    /// <summary>How many places hold a game.</summary>
+    private int Filled => Ranks.Count(g => g != Guid.Empty);
+
     private string Places => string.Join(", ", Enumerable.Range(1, View.MaxRanks).Select(Ordinal)) is var all && View.MaxRanks > 1
         ? all[..all.LastIndexOf(", ", StringComparison.Ordinal)] + " and " + Ordinal(View.MaxRanks)
         : Ordinal(1);
@@ -201,7 +210,10 @@
         if (_editing?.Id != Who.Id)
         {
             _editing = Who;
-            Ranks = Who.Picks.Take(View.MaxRanks).ToList();
+            // Places keep an empty place before a later pick (1st, 2nd, 3rd); a Democracy night has none.
+            Ranks = Democracy
+                ? Who.Picks.Take(View.MaxRanks).ToList()
+                : RankPlaces.Trim((Who.Places ?? Who.Picks).Take(View.MaxRanks).ToList());
             Ok = View.ShowOkMarks ? Who.Ok.ToList() : [];
             No = View.ShowOkMarks && View.ShowNoMarks ? (Who.No ?? []).ToList() : [];
             Teach = [];
@@ -316,24 +328,13 @@
         Ok.Remove(id);
         No.Remove(id);
         FromLast.Remove(id);
-        var was = Ranks.IndexOf(id);
-        Ranks.Remove(id);
-        if (was != place)
-        {
-            if (place < Ranks.Count && was < 0)
-            {
-                Ranks.RemoveAt(place);
-            }
-
-            Ranks.Insert(Math.Min(place, Ranks.Count), id);
-        }
-
+        Ranks = RankPlaces.Choose(Ranks, id, place);
         return Persist();
     }
 
     private Task Unrank(Guid id)
     {
-        Ranks.Remove(id);
+        Ranks = Democracy ? Ranks.Where(g => g != id).ToList() : RankPlaces.Free(Ranks, id);
         return Persist();
     }
 
@@ -345,7 +346,7 @@
 
     private Task Mark(Guid id, List<Guid> into, List<Guid> other)
     {
-        Ranks.Remove(id);
+        Ranks = Democracy ? Ranks.Where(g => g != id).ToList() : RankPlaces.Free(Ranks, id);
         other.Remove(id);
         // Tapping a mark carried from last time keeps it and writes it to tonight's ballot (FR-101-12); otherwise it toggles.
         var confirmed = FromLast.Remove(id) && into.Contains(id);
