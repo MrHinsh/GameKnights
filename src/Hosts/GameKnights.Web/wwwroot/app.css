@@ -129,7 +129,9 @@ button:disabled { opacity: .5; cursor: default; }
 
 /* Save bar (#101, board S1): hidden until something changes, then slides up and stays at the bottom of the form
    until Save or Cancel. Fields scroll clear of it (scroll padding). Full width on a phone. */
-html:has(.save-bar.show) { scroll-padding-bottom: 140px; }
+html:has(.save-bar.show) { scroll-padding-bottom: calc(var(--save-bar-h, 120px) + 20px); }
+/* While the save bar shows, the page foot is padded by its height so the last field can scroll clear of it (board S1). */
+html.save-bar-on body { padding-bottom: var(--save-bar-h, 0px); }
 .save-bar { position: sticky; bottom: 0; z-index: 5; display: flex; align-items: center; gap: .5rem; margin-top: 1rem; padding: .6rem 1rem calc(.6rem + env(safe-area-inset-bottom)); border-radius: var(--radius) var(--radius) 0 0; background: var(--bar); color: var(--bar-ink); box-shadow: 0 -4px 12px color-mix(in srgb, var(--bar) 18%, transparent); transform: translateY(110%); visibility: hidden; transition: transform .18s, visibility .18s; }
 .save-bar.show { transform: none; visibility: visible; }
 .save-bar { flex-wrap: wrap; }

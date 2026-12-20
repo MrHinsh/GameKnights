@@ -63,9 +63,10 @@ function pushSentinel(state) {
   state.sentinel = true;
 }
 
-export function setDirty(dirty) {
+export function setDirty(dirty, bar) {
   if (!guarded) return;
   guarded.dirty = dirty;
+  keepClear(dirty ? bar : null);
   if (dirty) window.addEventListener('beforeunload', guarded.unload);
   else window.removeEventListener('beforeunload', guarded.unload);
   // Clean again (Save or Cancel) leaves the sentinel where it is: a later edit reuses it, and back skips it (pop).
@@ -93,7 +94,43 @@ export function leave(url) {
   }
 }
 
+// While the bar shows (board S1: "fields scroll clear of it"), the page's foot is padded by the bar's height, and the
+// field being edited is scrolled into view whenever the docked bar would cover it.
+let clear = null;
+
+function keepClear(bar) {
+  if (clear && clear.bar === bar) return;
+  if (clear) {
+    document.removeEventListener('focusin', clear.check, true);
+    document.removeEventListener('input', clear.check, true);
+    window.visualViewport?.removeEventListener('resize', clear.check);
+    clear.resize?.disconnect();
+    document.documentElement.style.removeProperty('--save-bar-h');
+    document.documentElement.classList.remove('save-bar-on');
+    clear = null;
+  }
+  if (!bar) return;
+  const setHeight = () => document.documentElement.style.setProperty('--save-bar-h', `${bar.offsetHeight}px`);
+  const check = () => requestAnimationFrame(() => {
+    setHeight();
+    const field = document.activeElement;
+    if (!(field instanceof HTMLElement) || bar.contains(field) || field === document.body) return;
+    const top = Math.min(bar.getBoundingClientRect().top, window.visualViewport ? window.visualViewport.height : innerHeight);
+    const r = field.getBoundingClientRect();
+    if (r.bottom > top - 8 || r.top < 0) field.scrollIntoView({ block: 'center' });
+  });
+  clear = { bar, check, resize: typeof ResizeObserver === 'function' ? new ResizeObserver(setHeight) : null };
+  clear.resize?.observe(bar);
+  document.documentElement.classList.add('save-bar-on');
+  setHeight();
+  document.addEventListener('focusin', check, true);
+  document.addEventListener('input', check, true);
+  window.visualViewport?.addEventListener('resize', check);
+  check();
+}
+
 export function unguard() {
+  keepClear(null);
   if (!guarded) return;
   document.removeEventListener('click', guarded.click, true);
   window.removeEventListener('popstate', guarded.pop, true);

@@ -6,7 +6,7 @@
     Save shows "Saved ✓" for a moment and hides; a failure keeps the bar open with the reason. Leaving with unsaved
     changes (a menu link, a tab or the browser's back) asks "Leave without saving?" with Cancel and Leave.
 *@
-<div class="@BarClass" role="region" aria-label="Unsaved changes"
+<div @ref="bar" class="@BarClass" role="region" aria-label="Unsaved changes"
      data-dirty="@(Changes > 0 ? "true" : "false")" inert="@(Visible ? null : true)">
     <span class="save-bar-msg" aria-live="polite">@Text</span>
     @if (!done)
@@ -29,6 +29,7 @@
 @code {
     private readonly string titleId = "leave-" + Guid.NewGuid().ToString("N")[..8];
     private ElementReference dialog;
+    private ElementReference bar;
     private IJSObjectReference? module;
     private DotNetObjectReference<SaveBar>? self;
     private CancellationTokenSource? hide;
@@ -80,7 +81,7 @@
             if (module is not null && dirtySent != Changes > 0)
             {
                 dirtySent = Changes > 0;
-                await module.InvokeVoidAsync("setDirty", dirtySent);
+                await module.InvokeVoidAsync("setDirty", dirtySent, bar);
             }
         }
         catch (JSDisconnectedException)

@@ -69,6 +69,29 @@ public class SaveBarJourneyTests(OwnClubApp app) : IClassFixture<OwnClubApp>
     }
 
     [Fact]
+    public async Task On_a_phone_the_field_just_edited_stays_clear_of_the_bar()
+    {
+        var page = await app.OrganiserAtAsync("/admin/backups", "/admin/backups");
+        await page.SetViewportSizeAsync(375, 667);
+        var bar = Bar(page);
+        var keep = page.GetByLabel("Keep for (days)", new() { Exact = false });
+        var was = await keep.InputValueAsync();
+        await keep.FillAsync(was == "21" ? "22" : "21");
+        await Assertions.Expect(bar).ToBeVisibleAsync();
+
+        // The page foot is padded by the bar's height while it shows (board S1: fields scroll clear of it).
+        await page.WaitForFunctionAsync(
+            "() => parseFloat(getComputedStyle(document.body).paddingBottom) >= document.querySelector('.save-bar').offsetHeight - 1",
+            null, new() { Timeout = 5000 });
+
+        // The field just edited is not under the bar.
+        await page.WaitForFunctionAsync(
+            "() => { const f = document.activeElement, b = document.querySelector('.save-bar'); return f && f.getBoundingClientRect().bottom <= b.getBoundingClientRect().top; }");
+        await bar.GetByRole(AriaRole.Button, new() { Name = "Cancel" }).ClickAsync();
+        await Assertions.Expect(bar).ToBeHiddenAsync();
+    }
+
+    [Fact]
     public async Task A_failed_save_keeps_the_bar_open_with_the_reason_and_nothing_is_lost()
     {
         var page = await app.OrganiserAtAsync("/admin/email", "/admin/email");
