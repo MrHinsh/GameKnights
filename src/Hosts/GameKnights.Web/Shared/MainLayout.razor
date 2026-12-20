@@ -106,6 +106,13 @@
     <NotAuthorized>
         <header class="topbar"><div class="topbar-in">
             <a class="brand" href="/"><span class="mark" aria-hidden="true">@Initials</span>@ClubName</a>
+            @if (ClubVisitor)
+            {
+                @* Navigation.dc.html, club visitor: header Nights · Sign in; Nights opens the club link's Nights list. *@
+                <nav class="areas" aria-label="Main">
+                    <a href="@NightsHref" class="@(Path == NightsHref ? "active" : null)" aria-current="@(Path == NightsHref ? "page" : null)">Nights</a>
+                </nav>
+            }
             @* Whichever sign-in option is configured, then back home (Api/Auth/SignInEndpoints.cs). *@
             <a href="/sign-in">Sign in</a>
         </div></header>
@@ -114,6 +121,17 @@
             @Body
         </main>
         @SiteFooter
+        @if (ClubVisitor)
+        {
+            @* Navigation.dc.html, club visitor on a phone: tabs Nights · Me; with no name yet Me holds only Sign in. *@
+            <nav id="me-menu" class="me-menu" popover aria-label="Me">
+                <a href="/sign-in">Sign in</a>
+            </nav>
+            <nav class="tabbar" aria-label="Tabs">
+                <a href="@NightsHref" class="@(Path == NightsHref ? "active" : null)">Nights</a>
+                <button type="button" popovertarget="me-menu">Me</button>
+            </nav>
+        }
     </NotAuthorized>
 </AuthorizeView>
 
@@ -157,6 +175,9 @@
     private string ClubName = "Game night";
     private string NightsHref = "/";
 
+    /// <summary>Came by the club link without an account (Navigation.dc.html, club visitor).</summary>
+    private bool ClubVisitor;
+
     // The Me menu names the person by their "Your name" (rules.md, Your name; #42), not the sign-in service's name.
     private string? MyName;
 
@@ -199,6 +220,13 @@
         if (Pass.Read() is { } pass)
         {
             NightsHref = "/n/" + Uri.EscapeDataString(pass.Link);
+            ClubVisitor = true;
+        }
+        else if (Path.Split('/', StringSplitOptions.RemoveEmptyEntries) is ["n", var arrived, ..])
+        {
+            // The first page through the club link, before its pass is kept.
+            NightsHref = "/n/" + arrived;
+            ClubVisitor = true;
         }
         else if (Auth is not null && (await Auth).User.Identity?.IsAuthenticated == true && await Api.GetMyClubLinkAsync() is { Ok: true, Value: { } link })
         {
