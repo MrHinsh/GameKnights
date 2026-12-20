@@ -1,16 +1,14 @@
-using GameKnights.SharedKernel;
-
-namespace GameKnights.Api.Client.Screens;
+namespace GameKnights.SharedKernel;
 
 /// <summary>
 /// One page of a long list (FR-101-6): the rows, how many match the search and filter, the 1-based page and its size.
 /// </summary>
-public sealed record PagedResult<T>(IReadOnlyList<T> Items, int Total, int Page, int PageSize);
+public sealed record PageSlice<T>(IReadOnlyList<T> Items, int Total, int Page, int PageSize);
 
 /// <summary>
 /// The paging rules every list operation shares (FR-101-6): a page is 25 or 50 rows, pages count from 1, and a page
 /// past the end gives the last page. No paging asked for means the whole list, as the operation answered before.
-/// Shared by the API's screens, the client, the MCP tools and the pages' compact list; each capability still runs the
+/// Shared by the capabilities' API endpoints, the API's screens, the client, the MCP tools and the pages' compact list; each capability still runs the
 /// search and filter over its own rows.
 /// </summary>
 public static class Paging
@@ -57,11 +55,11 @@ public static class Paging
     /// The page of <paramref name="rows"/> (already searched, filtered and ordered); null page and size give every
     /// row as one page, so a caller that asks for no paging gets today's answer. A size other than 25 or 50 is a refusal.
     /// </summary>
-    public static Result<PagedResult<T>> Page<T>(IReadOnlyList<T> rows, int? page, int? pageSize)
+    public static Result<PageSlice<T>> Page<T>(IReadOnlyList<T> rows, int? page, int? pageSize)
     {
         if (page is null && pageSize is null)
         {
-            return Result<PagedResult<T>>.Ok(new PagedResult<T>(rows, rows.Count, 1, rows.Count));
+            return Result<PageSlice<T>>.Ok(new PageSlice<T>(rows, rows.Count, 1, rows.Count));
         }
 
         var size = pageSize ?? DefaultPageSize;
@@ -71,6 +69,6 @@ public static class Paging
         }
 
         var at = Clamp(page ?? 1, rows.Count, size);
-        return Result<PagedResult<T>>.Ok(new PagedResult<T>(rows.Skip((at - 1) * size).Take(size).ToList(), rows.Count, at, size));
+        return Result<PageSlice<T>>.Ok(new PageSlice<T>(rows.Skip((at - 1) * size).Take(size).ToList(), rows.Count, at, size));
     }
 }

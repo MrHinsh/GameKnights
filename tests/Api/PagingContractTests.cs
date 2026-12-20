@@ -64,6 +64,22 @@ public sealed class PagingContractTests(ApiApp app) : IClassFixture<ApiApp>
     }
 
     [Fact]
+    [Covers("GET", "/api/past-nights/")]
+    public async Task Past_nights_check_the_page_size_even_when_the_year_and_filter_disagree()
+    {
+        var plain = await app.Member.Get("/api/past-nights").Ok();
+        var years = plain.GetProperty("years").GetArrayLength();
+
+        await app.Member.Get("/api/past-nights?year=2025&filter=2026&pageSize=10").Refused(HttpStatusCode.BadRequest, "page-size");
+
+        var clash = await app.Member.Get("/api/past-nights?year=2025&filter=2026&page=1&pageSize=50").Ok();
+        Assert.Equal(0, clash.GetProperty("total").GetInt32());
+        Assert.Equal(50, clash.GetProperty("pageSize").GetInt32());
+        Assert.Equal(1, clash.GetProperty("page").GetInt32());
+        Assert.Equal(years, clash.GetProperty("years").GetArrayLength());
+    }
+
+    [Fact]
     [Covers("GET", "/api/series")]
     public async Task Series_answer_a_list_without_parameters_and_a_page_with_them()
     {

@@ -8,6 +8,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.JSInterop;
 using Microsoft.Playwright;
+using GameKnights.SharedKernel;
 
 namespace GameKnights.Tests.E2E;
 
@@ -109,7 +110,8 @@ public class SharedComponentsTests(OwnClubApp app) : IClassFixture<OwnClubApp>
             .Where(r => q.Search.Length == 0 || r.Contains(q.Search, StringComparison.OrdinalIgnoreCase))
             .Where(_ => q.Filter is "all" or "")
             .ToList();
-        return Task.FromResult(Paging.Page(all, q.Page, q.PageSize).Value!);
+        var p = Paging.Page(all, q.Page, q.PageSize).Value!;
+        return Task.FromResult(new PagedResult<string>(p.Items, p.Total, p.Page, p.PageSize));
     };
 
     [Fact]

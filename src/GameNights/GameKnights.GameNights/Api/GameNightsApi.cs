@@ -75,20 +75,17 @@ public static class GameNightsApi
             return Refuse.Invalid("filter-invalid", "Filter is all, running or ended.");
         }
 
-        var size = pageSize ?? 25;
-        if (size is not (25 or 50))
-        {
-            return Refuse.Invalid("page-size", "A page is 25 or 50 rows.");
-        }
-
         search = string.IsNullOrWhiteSpace(search) ? null : search.Trim();
         var rows = listed.Value!
             .Where(x => filter == "all" || x.Ended == (filter == "ended"))
             .Where(x => search is null || x.Name.Contains(search, StringComparison.CurrentCultureIgnoreCase)
                 || (x.Venue ?? "").Contains(search, StringComparison.CurrentCultureIgnoreCase))
             .ToList();
-        var at = Math.Clamp(page ?? 1, 1, Math.Max(1, (rows.Count + size - 1) / size));
-        return Result<SeriesPage>.Ok(new SeriesPage(rows.Skip((at - 1) * size).Take(size).ToList(), rows.Count, at, size));
+        // The shared paging rules (FR-101-6); a search or filter with no size asked for gives the first 25.
+        var paged = Paging.Page(rows, page, pageSize ?? Paging.DefaultPageSize);
+        return paged.IsSuccess
+            ? Result<SeriesPage>.Ok(new SeriesPage(paged.Value!.Items, paged.Value.Total, paged.Value.Page, paged.Value.PageSize))
+            : paged.Refusal!;
     }
 
     /// <summary>A night's answer, completed by the host with its mode and strategy where GameNights stores none (#117, FR-007).</summary>
