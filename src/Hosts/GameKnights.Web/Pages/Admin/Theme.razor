@@ -8,7 +8,7 @@
 
 <PageTitle>Theme</PageTitle>
 
-<div aria-live="polite" class="sr-status" data-live="@(Live ? "true" : "false")"></div>
+<div aria-live="polite" class="sr-status" data-live="@(Live ? "true" : "false")">@Status</div>
 
 <div class="adm-page">
     <h1>Theme</h1>
@@ -64,6 +64,8 @@
     private ThemeSettingsView? View;
     private string Chosen = "";
     private string? Error;
+    /// <summary>What the last action did, announced to screen readers.</summary>
+    private string? Status;
     private bool Live;
 
     private static string PreviewDate => DateTime.Today.ToString("dddd d MMMM", System.Globalization.CultureInfo.GetCultureInfo("en-GB"));
@@ -100,11 +102,13 @@
         var r = await Api.SetThemeAsync(Chosen);
         if (!r.Ok)
         {
-            return r.Message ?? "The theme was not saved.";
+            Status = r.Message ?? "The theme was not saved.";
+            return Status;
         }
 
         // The layout reads the theme when a page loads, so reload to show it, once the bar has shown "Saved ✓" (board S1).
         View = View! with { Current = Chosen };
+        Status = "Theme saved";
         _ = ReloadAfterSavedAsync();
         return null;
     }

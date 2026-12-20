@@ -500,14 +500,18 @@ else
     /// <summary>An account holder's drawn padlock, in the text's own colour, with a text alternative (T210).</summary>
     private static RenderFragment Padlock(ParticipantView p) => @<text>@if (p.HasAccount) {<svg class="has-account" width="12" height="12" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" focusable="false"><path d="M5 7V5a3 3 0 0 1 6 0v2h1a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1h1zm1.5 0h3V5a1.5 1.5 0 0 0-3 0v2z" /></svg><span class="sr-only"> (has an account)</span>}</text>;
 
+    /// <summary>The picks with their place (1-based), from Places where the ballot has them; an empty place is skipped and the later picks keep their own place.</summary>
+    public static IReadOnlyList<(Guid Game, int Place)> PlacedPicks(ParticipantView p) =>
+        (p.Places ?? p.Picks).Select((g, i) => (g, i + 1)).Where(x => x.g != Guid.Empty).ToList();
+
     private RenderFragment RankPills(ParticipantView p) => @<text>
         @if (p.Picks.Count == 0)
         {
             <span class="np-muted np-small">No picks yet</span>
         }
-        @for (var i = 0; i < p.Picks.Count; i++)
+        @foreach (var (game, place) in PlacedPicks(p))
         {
-            <span class="@($"np-pill np-rank np-c{Math.Min(i + 1, 3)}")" title="@NameOf(p.Picks[i])">@(i + 1) @NameOf(p.Picks[i])</span>
+            <span class="@($"np-pill np-rank np-c{Math.Min(place, 3)}")" title="@NameOf(game)">@place @NameOf(game)</span>
         }
     </text>;
 

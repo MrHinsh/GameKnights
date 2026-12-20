@@ -320,9 +320,10 @@ public sealed class RankOfferedGames(
             repo.AddBallot(ballot);
         }
 
-        // FR-101-12: each OK or Not for me given becomes the member's remembered mark for that game.
-        var remembered = (await repo.GetRememberedMarksAsync(person, ct)).ToDictionary(m => m.GameId);
-        foreach (var (game, mark) in RememberedMark.From(ballot.Ok, ballot.No))
+        // FR-101-12: each OK or Not for me the member gives becomes their remembered mark for that game; marks an
+        // organiser casts for them (sign_up_for_member, an import) are not remembered as the member's own.
+        var remembered = isProxy ? [] : (await repo.GetRememberedMarksAsync(person, ct)).ToDictionary(m => m.GameId);
+        foreach (var (game, mark) in isProxy ? [] : RememberedMark.From(ballot.Ok, ballot.No))
         {
             if (remembered.TryGetValue(game, out var known))
             {

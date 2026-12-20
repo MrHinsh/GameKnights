@@ -164,7 +164,31 @@ else
     }
 
     /// <summary>The settings that differ from what is saved: each policy turned on or off, moved, or with a new limit.</summary>
-    private int Changes => Edits?.Count(e => e.On != e.WasOn || e.Weight != e.WasWeight || Edits.IndexOf(e) != e.WasAt) ?? 0;
+    private int Changes => Edits is null ? 0 : Edits.Count(e => e.On != e.WasOn || e.Weight != e.WasWeight) + Moves(Edits.Select(e => e.WasAt).ToList());
+
+    /// <summary>
+    /// How many policies were moved: the fewest moves that give this order from the saved one (those not in the longest
+    /// run still in saved order), so moving one policy is one change although it shifts its neighbour too.
+    /// </summary>
+    public static int Moves(IReadOnlyList<int> savedPositions)
+    {
+        var tails = new List<int>();
+        foreach (var at in savedPositions)
+        {
+            var i = tails.BinarySearch(at);
+            i = i < 0 ? ~i : i;
+            if (i == tails.Count)
+            {
+                tails.Add(at);
+            }
+            else
+            {
+                tails[i] = at;
+            }
+        }
+
+        return savedPositions.Count - tails.Count;
+    }
 
     private sealed record Group(string Feature, string Heading, string Id);
 
@@ -266,7 +290,7 @@ else
         var other = soft[soft.IndexOf(e) + by];
         var (i, j) = (Edits!.IndexOf(e), Edits.IndexOf(other));
         (Edits[i], Edits[j]) = (Edits[j], Edits[i]);
-        Status = $"{Rule(e.Name).DisplayName} moved {(by < 0 ? "up" : "down")}. Save policies to keep it.";
+        Status = $"{Rule(e.Name).DisplayName} moved {(by < 0 ? "up" : "down")}. Save to keep it.";
     }
 
     private static decimal? WeightOf(string? settings)

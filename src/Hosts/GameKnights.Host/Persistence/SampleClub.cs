@@ -130,12 +130,11 @@ public static class SampleClub
 
         // A third night whose host call opens on the Monday 21:00 before it, so it is not open yet: the list shows
         // "Opens Mon …, 21:00" with the "Next night" tag and no button (board 17c). The club's schedule, GameNights' own
-        // (#117), is set for it only.
+        // (#117), is set before it and stays as the club's schedule (it is not reset afterwards).
         var phaseSchedule = sp.GetRequiredService<ISetClubPhaseSchedule>();
         await phaseSchedule.SetAsync("HostCall=Mon 21:00/", a, ct);
         await sp.GetRequiredService<IScheduleGameNight>().ScheduleAsync(
             new ScheduleGameNight(date.AddDays(14), new TimeOnly(19, 0), new TimeOnly(23, 0), "The Community Hall, 1 High Street", 6, null), a, ct);
-        await phaseSchedule.SetAsync("", a, ct);
 
         await dispatcher.DispatchPendingAsync(ct);
         var link = await sp.GetRequiredService<GameKnights.Membership.Contracts.IClubLink>().GetTokenAsync(ct);

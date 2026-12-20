@@ -407,13 +407,17 @@
         await Load(PageQuery ?? 1);
     }
 
+    /// <summary>The players filter as a number; null (no filter) when absent or not a number.</summary>
+    public static int? PlayersCount(string? players) =>
+        int.TryParse(players, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var n) ? n : null;
+
     private async Task Load(int page)
     {
         var name = string.IsNullOrWhiteSpace(Name) ? null : Name.Trim();
         var owners = Owners.Select(o => Guid.TryParse(o, out var g) ? g : (Guid?)null).OfType<Guid>().ToList();
         var types = Types.ToList();
         var ask = ++Asked;
-        var r = await Api.GetCollectionAsync(name, Complexities.ToList(), owners, Mechanisms.ToList(), page, types, Sort, players: Players is null ? null : int.Parse(Players, System.Globalization.CultureInfo.InvariantCulture), playTime: PlayTime);
+        var r = await Api.GetCollectionAsync(name, Complexities.ToList(), owners, Mechanisms.ToList(), page, types, Sort, players: PlayersCount(Players), playTime: PlayTime);
         if (ask != Asked)
         {
             return; // A newer search has been asked for; its answer is the one to show.
@@ -503,7 +507,8 @@
         Owners = remembered.Owners ?? [];
         Mechanisms = remembered.Mechanisms ?? [];
         Types = [.. GameTypes.NormaliseChoices(remembered.Types)];
-        Players = remembered.Players;
+        // A remembered value that isn't a number (an older or edited entry) falls back to no players filter.
+        Players = PlayersCount(remembered.Players) is null ? null : remembered.Players;
         PlayTime = remembered.PlayTime;
         return true;
     }
