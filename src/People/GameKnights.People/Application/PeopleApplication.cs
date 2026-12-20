@@ -460,7 +460,7 @@ public sealed class MyAccount(IPeopleRepository people, TimeProvider clock) : IM
     private static MyAccountDto View(Person p)
     {
         var (provider, display) = p.SignInShown();
-        return new(p.Id, p.DisplayName, p.Email, p.BggUsername, p.BgaUsername, provider, display, p.NotificationsEmail, p.NotificationsEmailConfirmed);
+        return new(p.Id, p.DisplayName, p.Email, p.BggUsername, p.BgaUsername, provider, display, p.NotificationsEmail, p.NotificationsEmailConfirmed, p.DemocracyView);
     }
 }
 

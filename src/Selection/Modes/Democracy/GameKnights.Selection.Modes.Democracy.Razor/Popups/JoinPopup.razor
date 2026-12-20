@@ -1,0 +1,76 @@
+@inject IClubApi Api
+@* Join name (board: SheetView, Phone 1): "+ Attending this week" with no name on this browser. Club names are
+   suggested as you type, "I'm new" comes last, and taking a name asks to confirm first. It signs you up. *@
+
+<SheetDialog Title="Join name" OnClose="OnClose">
+    @if (Error is not null)
+    {
+        <p class="problem" role="alert">@Error</p>
+    }
+    @if (Confirm is { } pick)
+    {
+        <p>You're @pick.Name?</p>
+        <div class="row">
+            <button type="button" disabled="@Busy" @onclick="() => Confirm = null">No</button>
+            <button type="button" class="primary" disabled="@Busy" @onclick="() => Take(pick)">Yes, that's me</button>
+        </div>
+    }
+    else
+    {
+        <label for="sv-join-name">Your name</label>
+        <input id="sv-join-name" @bind="Name" @bind:event="oninput" autocomplete="given-name" maxlength="40" />
+        <p class="note">How you show to everyone with the club link. A first name or nickname is fine.</p>
+        <ul class="sv-names" aria-label="Club names">
+            @foreach (var k in Suggestions())
+            {
+                <li><button type="button" disabled="@Busy" @onclick="() => Confirm = k">@k.Name</button></li>
+            }
+            <li><button type="button" class="primary" disabled="@(Busy || string.IsNullOrWhiteSpace(Name))" @onclick="New">I'm new</button></li>
+        </ul>
+    }
+</SheetDialog>
+
+@code {
+    [Parameter, EditorRequired] public string Link { get; set; } = "";
+    [Parameter] public Guid NightId { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+    /// <summary>The person is now coming: the sheet remembers them on this browser and reloads.</summary>
+    [Parameter] public EventCallback<PersonView> OnJoined { get; set; }
+
+    private IReadOnlyList<PersonView> Known = [];
+    private string Name = "";
+    private PersonView? Confirm;
+    private string? Error;
+    private bool Busy;
+
+    protected override async Task OnInitializedAsync() =>
+        Known = (await Api.GetAttendeeNightsAsync(Link)).Value?.KnownNames ?? [];
+
+    private IEnumerable<PersonView> Suggestions()
+    {
+        var text = Name.Trim();
+        return text.Length == 0 ? [] : Known.Where(k => k.Name.Contains(text, StringComparison.CurrentCultureIgnoreCase)).Take(8);
+    }
+
+    private Task New() => Run(() => Api.RegisterNewNameAsync(Link, NightId, Name.Trim()));
+
+    private Task Take(PersonView pick) => Run(() => Api.RegisterExistingAsync(Link, NightId, pick.Id));
+
+    private async Task Run(Func<Task<ApiResult<PersonView>>> call)
+    {
+        Busy = true;
+        try
+        {
+            var r = await call();
+            Error = r.Ok ? null : r.Message;
+            if (r.Ok)
+            {
+                await OnJoined.InvokeAsync(r.Value!);
+            }
+        }
+        finally
+        {
+            Busy = false;
+        }
+    }
+}

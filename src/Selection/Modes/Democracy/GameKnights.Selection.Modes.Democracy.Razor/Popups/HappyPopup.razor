@@ -1,0 +1,27 @@
+@* "Also happy to play" (board: SheetView, desktop): every other nominated game with OK, the OK of My picks. Each
+   tick saves at once; there is no free text and nothing to drag. *@
+
+<SheetDialog Title="Also happy to play" OnClose="OnClose" ReadOnlyReason="@ReadOnlyReason">
+    <p class="note">Tick any other nominated games you'd play. Each saves at once.</p>
+    <ul class="games">
+        @foreach (var g in Nominations.Where(g => Picks.All(p => p?.Id != g.Id)))
+        {
+            var on = Ok.Any(o => o.Id == g.Id);
+            <li>
+                <GameCard Offered="@ChoicePopup.Card(g)" ShowVotes="false">
+                    <button type="button" class="@(on ? "on" : null)" aria-pressed="@(on ? "true" : "false")" disabled="@(Busy || ReadOnlyReason is not null)" @onclick="() => OnToggle.InvokeAsync(g.Id)">@(on ? "OK ✓" : "OK")</button>
+                </GameCard>
+            </li>
+        }
+    </ul>
+</SheetDialog>
+
+@code {
+    [Parameter] public IReadOnlyList<GameView?> Picks { get; set; } = [];
+    [Parameter] public IReadOnlyList<GameView> Ok { get; set; } = [];
+    [Parameter] public IReadOnlyList<GameView> Nominations { get; set; } = [];
+    [Parameter] public bool Busy { get; set; }
+    [Parameter] public string? ReadOnlyReason { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+    [Parameter] public EventCallback<Guid> OnToggle { get; set; }
+}

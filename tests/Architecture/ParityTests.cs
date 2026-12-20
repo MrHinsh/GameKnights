@@ -108,6 +108,8 @@ public class ParityTests
         new("Selection", "Add or remove an expansion", ["AddExpansionAsync", "RemoveExpansionAsync"], HostCall, ["add_expansion", "remove_expansion"]),
         new("Selection", "Say how players learn a nominated game", ["SetTeachingAsync"], HostCall, ["set_nomination_teaching"]),
         new("Selection", "Give a nominated game a tutorial link", ["SetTutorialLinkAsync"], HostCall, ["set_tutorial_link"]),
+        // Sheet view (#113): a Democracy night's own view, chosen inside the Night page (no route of its own).
+        new("Selection", "See a Democracy night laid out like the sheet (Sheet view)", ["GetSheetViewAsync"], NightPage, ["get_sheet_view"]),
         new("Selection", "Turn table teach on or off for my own table (M107)", ["SetTableTeachAsync"], HostCall, ["set_table_teach"]),
         new("Selection", "See how many voters need a teach for my nominated games, with no names", ["GetHostCallAsync"], HostCall, ["get_my_nominations"]),
         new("Selection", "Organiser: nominate or withdraw a game for a chosen member, at any time", ["NominateForMemberAsync", "WithdrawNominationForMemberAsync"], null, ["nominate_for_member"],

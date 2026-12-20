@@ -134,6 +134,11 @@ namespace GameKnights.Membership.Data.Migrations
                         .HasColumnType("TEXT")
                         .HasDefaultValue("");
 
+                    b.Property<string>("DemocracyDefaultView")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("MapLink")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
@@ -173,6 +178,9 @@ namespace GameKnights.Membership.Data.Migrations
                         .HasDefaultValue("Democracy");
 
                     b.Property<bool>("SetUpComplete")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("ShowViewSwitch")
                         .HasColumnType("INTEGER");
 
                     b.Property<TimeOnly?>("StartTime")

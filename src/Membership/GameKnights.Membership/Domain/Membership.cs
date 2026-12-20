@@ -113,6 +113,10 @@ public sealed class ClubSettings
     public string Cost { get; set; } = "";
     /// <summary>The venue's map link (http or https), the welcome's Map link; empty shows none.</summary>
     public string MapLink { get; set; } = "";
+    /// <summary>How a Democracy night opens for anyone with no view of their own (#113): Sheet view to start, as on the club's Google Sheet.</summary>
+    public GameKnights.People.Contracts.DemocracyView DemocracyDefaultView { get; set; } = GameKnights.People.Contracts.DemocracyView.SheetView;
+    /// <summary>Whether the view line ("Sheet view | Night page") shows on both views (#113); when off, a member changes their view only on My account.</summary>
+    public bool ShowViewSwitch { get; set; } = true;
     /// <summary>True once the first organiser has completed first-run setup.</summary>
     public bool SetUpComplete { get; set; }
 

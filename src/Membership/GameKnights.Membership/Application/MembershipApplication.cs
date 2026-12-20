@@ -40,7 +40,7 @@ internal static class MembershipMap
         new BordaWeights(s.BordaFirst, s.BordaSecond, s.BordaThird, s.BordaOk),
         s.MaxNominationsPerHost, s.MaxRanks, s.SetUpComplete, s.Theme == ClubTheme.Ssbg ? ClubThemeDto.Ssbg : ClubThemeDto.Neutral,
         s.SelectionMode, s.Capacity, s.PhaseSchedule, s.TableBuilding, s.NewcomerNights, s.MeetingDay, s.StartTime,
-        s.WelcomeMarkdown, WelcomeContent.Read(s.WelcomeLinks), s.Cost, s.MapLink);
+        s.WelcomeMarkdown, WelcomeContent.Read(s.WelcomeLinks), s.Cost, s.MapLink, s.DemocracyDefaultView, s.ShowViewSwitch);
 
     public static RoleDto ToDto(this Role r) => r == Role.Organiser ? RoleDto.Organiser : RoleDto.Member;
 
@@ -76,6 +76,13 @@ internal static class MembershipMap
             return Refuse.Invalid("welcome-invalid", facts);
         }
 
+        if (c.DemocracyDefaultView is { } view && !Enum.IsDefined(view))
+        {
+            return Refuse.Invalid("view-invalid", "Choose Sheet view or Night page.");
+        }
+
+        s.DemocracyDefaultView = c.DemocracyDefaultView ?? s.DemocracyDefaultView;
+        s.ShowViewSwitch = c.ShowViewSwitch ?? s.ShowViewSwitch;
         s.Cost = c.Cost?.Trim() ?? s.Cost;
         s.MapLink = c.MapLink?.Trim() ?? s.MapLink;
 

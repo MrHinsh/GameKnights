@@ -9,6 +9,31 @@ public enum PersonKindDto
     Account,
 }
 
+/// <summary>
+/// How a Democracy night opens (#113): Sheet view, laid out like the club's sign-up sheet, or the Night page.
+/// A person's own choice is <c>Person.DemocracyView</c> (People); the club's Default view is in the club settings
+/// (Membership). Sent and read by name ("SheetView", "NightPage").
+/// </summary>
+[System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<DemocracyView>))]
+public enum DemocracyView
+{
+    SheetView,
+    NightPage,
+}
+
+/// <summary>Set my own Democracy view (#113, <c>PUT /api/me/democracy-view</c>): <c>{ "view": "SheetView" | "NightPage" }</c>.</summary>
+public sealed record DemocracyViewRequest(DemocracyView View);
+
+/// <summary>
+/// Feedback about the app (#113, <c>POST /api/feedback</c>), in the general form: the question asked, where it was
+/// asked, the answer (plain text, at most 1000 characters) and whether the person may be contacted. The server adds
+/// who gave it and when.
+/// </summary>
+public sealed record FeedbackRequest(string Question, string AskedWhere, string Answer, bool ContactOk);
+
+/// <summary>One piece of feedback as system administrators read it (#113, <c>GET /api/system/feedback</c>), newest first.</summary>
+public sealed record FeedbackDto(string Question, string AskedWhere, string Answer, bool ContactOk, PersonSummary Person, DateTimeOffset GivenAt);
+
 public sealed record PersonSummary(PersonId Id, string DisplayName, PersonKindDto Kind);
 
 /// <summary>The name of a name-only member who was merged into an account: the name is still taken, by that account.</summary>
@@ -229,7 +254,8 @@ public interface IRenameMember
 /// <summary>A signed-in member's own account (board 22, My account): name, sign-in email and optional BGG username.</summary>
 public sealed record MyAccountDto(
     PersonId Id, string DisplayName, string? Email, string? BggUsername, string? BgaUsername = null,
-    string SignInProvider = "", string SignInDisplay = "", string? NotificationsEmail = null, bool NotificationsEmailConfirmed = false);
+    string SignInProvider = "", string SignInDisplay = "", string? NotificationsEmail = null, bool NotificationsEmailConfirmed = false,
+    DemocracyView? DemocracyView = null);
 
 /// <summary>
 /// Driving port: a signed-in member reads and changes their own account (board 22; M10, M110, T237): their

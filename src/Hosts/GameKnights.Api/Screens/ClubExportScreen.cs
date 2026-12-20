@@ -87,7 +87,7 @@ public sealed class ClubExportScreen(
         var club = new ClubData(
             s.Name, s.Venue, s.MeetingDay, s.StartTime, s.ClosingTime, s.TimeZone, s.Tables ?? 0,
             s.AverageTableSize, await selection.GetClubSelectionModeAsync(ct), new BordaData(points.First, points.Second, points.Third, points.Ok),
-            s.MaxNominationsPerHost, s.MaxRanks);
+            s.MaxNominationsPerHost, s.MaxRanks, s.DemocracyDefaultView.ToString(), s.ShowViewSwitch);
 
         var everyone = (await people.GetAccountsAsync(ct)).Concat(await people.GetNameOnlyMembersAsync(ct)).ToList();
         var names = everyone.ToDictionary(p => p.Id, p => p.DisplayName);

@@ -45,7 +45,12 @@ public sealed record OpenLinkView(
     string? Name = null,
     int? TableCount = null,
     bool Cancelled = false,
-    bool ShowNoMarks = true)
+    bool ShowNoMarks = true,
+    IReadOnlyList<PersonView>? Reserves = null,
+    bool IsReserve = false,
+    bool CanJoinReserves = false,
+    DemocracyView EffectiveView = DemocracyView.SheetView,
+    bool ShowViewSwitch = true)
 {
     /// <summary>Not open yet: its Host call has not started (FR-055d); the page shows it with no actions.</summary>
     public bool NotOpenYet => !Phases.Any(p => p.Kind == "HostCall" && p.State != "Pending");

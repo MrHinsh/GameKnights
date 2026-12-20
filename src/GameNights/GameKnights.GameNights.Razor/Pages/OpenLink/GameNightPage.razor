@@ -27,6 +27,16 @@
         <p class="skeleton" role="status">Loading…</p>
     }
 }
+else if (ShowSheet && Areas.For(ScreenAreas.NightView) is { } nightView)
+{
+    @* #113: a Democracy night opens in Sheet view, the mode's own layout of this same night (no route of its own).
+       This page only chooses the view; the sheet has its own hero and help. *@
+    @if (SignedIn is not null)
+    {
+        <ClaimNameSheet OnAnswered="Claimed" OnProblem="m => Status = m" />
+    }
+    <DynamicComponent Type="nightView" Parameters="NightViewParameters" />
+}
 else
 {
     var hostCount = View.Participants.Count(p => p.Hosting);
@@ -283,7 +293,10 @@ else
     </footer>
 }
 
+@if (!ShowSheet)
+{
 <p class="help" role="note"><strong>Help:</strong> This is the club's page for this game night. Add or pick your name once and this browser remembers you. Then pick your games (saving them signs you up), host games, and come back when the tables are published to see where you're sitting. You don't need an account for any of it. Search the people coming or the games offered, narrow the games with the filters, and hover, focus or tap a game's name for its BGG mechanisms and description.</p>
+}
 
 @code {
     [Parameter] public string Link { get; set; } = "";
@@ -304,6 +317,24 @@ else
 
     /// <summary>Open with hosting already shown: /n/{link}/nights/{id}?host=1 (the old hosting pages redirect here).</summary>
     [SupplyParameterFromQuery(Name = "host")] public string? HostQuery { get; set; }
+
+    /// <summary>
+    /// This visit's view (#113): ?view=SheetView or ?view=NightPage; otherwise the night's own (the person's view, else the
+    /// club's Default view). A visit's choice is not kept (research R3).
+    /// </summary>
+    [SupplyParameterFromQuery(Name = "view")] public string? ViewQuery { get; set; }
+
+    /// <summary>Sheet view shows in place of this page's own content when the night opens in it and a mode brings it.</summary>
+    private bool ShowSheet => View is not null && Areas.For(ScreenAreas.NightView) is not null
+        && (Enum.TryParse<DemocracyView>(ViewQuery, ignoreCase: true, out var asked) ? asked : View.EffectiveView) == DemocracyView.SheetView;
+
+    private Dictionary<string, object?> NightViewParameters => new()
+    {
+        ["Link"] = Link,
+        ["NightId"] = NightId,
+        ["Me"] = Me,
+        ["SignedIn"] = SignedIn,
+    };
 
     private OpenLinkView? View;
     private HostCallView? HostCall;

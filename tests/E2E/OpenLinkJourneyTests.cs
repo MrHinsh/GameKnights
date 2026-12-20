@@ -42,6 +42,16 @@ public sealed class RunningApp : IAsyncLifetime
             var nights = scope.ServiceProvider.GetRequiredService<IGameNightQueries>();
             var night = await nights.GetCurrentAsync(default) ?? throw new InvalidOperationException("Sample club has no game night.");
             CurrentNight = night.Id;
+
+            // #113: the club starts on Sheet view. The journeys here test the Night page, so this club's Default view is the
+            // Night page; Sheet view's own journeys open it with ?view=SheetView.
+            var organiser = (await scope.ServiceProvider.GetRequiredService<IMembershipQueries>().GetOrganisersAsync(default))[0];
+            var set = await scope.ServiceProvider.GetRequiredService<IChangeClubSettings>().ChangeAsync(
+                new ClubSettingsChange(DemocracyDefaultView: GameKnights.People.Contracts.DemocracyView.NightPage), organiser, default);
+            if (!set.IsSuccess)
+            {
+                throw new InvalidOperationException(set.Refusal!.Message);
+            }
         }
 
         Playwright = await Microsoft.Playwright.Playwright.CreateAsync();

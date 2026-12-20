@@ -1,0 +1,54 @@
+@inject IClubApi Api
+@inject ScreenAreas Areas
+@* "Host games" (board: SheetView, Phone 4): the shared game finder, exactly as on Host games, in the shared sheet.
+   It is the game offering option's own component (the "Offer games" area), so nothing here is drawn for Sheet view
+   alone; nominating signs the host up, as everywhere. *@
+
+<SheetDialog Title="Host games" OnClose="OnClose" ReadOnlyReason="@ReadOnlyReason">
+    @if (Error is not null)
+    {
+        <p class="problem" role="alert">@Error</p>
+    }
+    @if (View is null)
+    {
+        <p class="skeleton" role="status">Loading…</p>
+    }
+    else if (Areas.For(ScreenAreas.GameOffering) is { } offering)
+    {
+        <DynamicComponent Type="offering" Parameters="Parameters" />
+    }
+</SheetDialog>
+
+@code {
+    [Parameter, EditorRequired] public string Link { get; set; } = "";
+    [Parameter] public Guid NightId { get; set; }
+    [Parameter] public Guid PersonId { get; set; }
+    [Parameter] public string? ReadOnlyReason { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+    /// <summary>The host's games changed: the sheet reloads.</summary>
+    [Parameter] public EventCallback OnChanged { get; set; }
+    [Parameter] public EventCallback<string> OnStatus { get; set; }
+
+    private HostCallView? View;
+    private string? Error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var r = await Api.GetHostCallAsync(Link, NightId, PersonId);
+        View = r.Value;
+        Error = r.Ok ? null : r.Message;
+    }
+
+    private Dictionary<string, object?> Parameters => new()
+    {
+        ["View"] = View,
+        ["ViewChanged"] = EventCallback.Factory.Create<HostCallView>(this, async v =>
+        {
+            View = v;
+            await OnChanged.InvokeAsync();
+        }),
+        ["StatusChanged"] = EventCallback.Factory.Create<string>(this, s => OnStatus.InvokeAsync(s)),
+        ["Link"] = Link,
+        ["PersonId"] = (Guid?)PersonId,
+    };
+}

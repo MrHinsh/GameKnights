@@ -61,6 +61,7 @@ public class BoundaryTests
         "GameKnights.Selection.HostSelection.Volunteer.Razor",
         "GameKnights.Selection.GameOffering.HostPicks.Razor",
         "GameKnights.Selection.ParticipantChoice.RankedChoice.Razor",
+        "GameKnights.Selection.Modes.Democracy.Razor",
     ];
 
     /// <summary>
@@ -74,6 +75,8 @@ public class BoundaryTests
         ["GameKnights.GameNights.Razor"] = ["GameKnights.Selection.Razor", "GameKnights.Library.Razor", "GameKnights.Seating.Razor"],
         // Host picks lists the host's nominations as game cards (Library).
         ["GameKnights.Selection.GameOffering.HostPicks.Razor"] = ["GameKnights.Library.Razor"],
+        // Sheet view's popups show this week's games as the shared game card (Library), as the board draws them (#113).
+        ["GameKnights.Selection.Modes.Democracy.Razor"] = ["GameKnights.Library.Razor"],
     };
 
     /// <summary>

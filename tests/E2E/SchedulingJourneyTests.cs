@@ -142,7 +142,8 @@ public class SchedulingJourneyTests(FreshApp app)
 
         // The club link shows the night; an attendee adds their name.
         var attendee = await (await app.Browser.NewContextAsync()).NewPageAsync();
-        await attendee.GotoAsync(app.BaseUrl + app.ClubLinkPath() + "/nights/" + night.Value);
+        // The Night page itself: a Democracy night opens in Sheet view by default (#113).
+        await attendee.GotoAsync(app.BaseUrl + app.ClubLinkPath() + "/nights/" + night.Value + "?view=NightPage");
         await Assertions.Expect(attendee.Locator("[data-live=true]")).ToBeAttachedAsync();
         await attendee.GetByLabel("Not on the list? Type your name").FillAsync("Quinn");
         await attendee.GetByRole(AriaRole.Button, new() { Name = "Add me" }).ClickAsync();

@@ -178,7 +178,10 @@ public sealed class OpenLinkScreen(
             Name: details.Name,
             TableCount: details.Tables,
             Cancelled: details.Status == GameNightStatusDto.Cancelled,
-            ShowNoMarks: Uses(strategy, s => s.UsesNoMarks)));
+            ShowNoMarks: Uses(strategy, s => s.UsesNoMarks),
+            // #113: the view a Democracy night opens in. Until a person's own view is kept (US2), the club's Default view.
+            EffectiveView: settings.DemocracyDefaultView,
+            ShowViewSwitch: settings.ShowViewSwitch));
     }
 
     /// <summary>Whether the night's table building strategy reads a kind of mark; an unknown or unset one reads them all.</summary>

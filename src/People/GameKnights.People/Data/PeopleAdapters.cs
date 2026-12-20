@@ -35,6 +35,7 @@ public sealed class PeopleDbContext(DbContextOptions<PeopleDbContext> options) :
             e.Property(p => p.BggUsername).HasMaxLength(Person.MaxBggUsernameLength);
             e.Property(p => p.BgaUsername).HasMaxLength(Person.MaxBgaUsernameLength);
             e.Property(p => p.NotificationsEmail).HasMaxLength(NotificationsEmails.MaxLength);
+            e.Property(p => p.DemocracyView).HasConversion<string>().HasMaxLength(16);
             e.OwnsMany(p => p.Identities, i =>
             {
                 i.ToTable(TableName("SignInIdentity"));

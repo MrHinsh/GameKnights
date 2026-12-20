@@ -113,7 +113,7 @@ public sealed class MeScreen(
     }
 
     private static MyAccountView ToView(MyAccountDto a) =>
-        new(a.Id.Value, a.DisplayName, a.Email, a.BggUsername, a.BgaUsername, SignInOf(a), NotificationsEmailOf(a));
+        new(a.Id.Value, a.DisplayName, a.Email, a.BggUsername, a.BgaUsername, SignInOf(a), NotificationsEmailOf(a), a.DemocracyView);
 
     private static SignInView SignInOf(MyAccountDto a) => new(a.SignInProvider, a.SignInDisplay);
 

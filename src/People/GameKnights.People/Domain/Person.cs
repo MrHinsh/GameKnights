@@ -107,6 +107,26 @@ public sealed class Person
         }
 
         nameOnly.MergedInto = account.Id;
+        // #113: the account keeps its own Democracy view; with none, it takes the name-only member's.
+        account.DemocracyView ??= nameOnly.DemocracyView;
+        return null;
+    }
+
+    /// <summary>
+    /// The person's own Democracy view (#113, data-model.md Person.DemocracyView); null means the club's Default view.
+    /// Set only by the person (a name-only member through their club-link cookie).
+    /// </summary>
+    public DemocracyView? DemocracyView { get; private set; }
+
+    /// <summary>Set the person's own Democracy view, or clear it (null) to follow the club's Default view.</summary>
+    public Refusal? SetDemocracyView(DemocracyView? view)
+    {
+        if (view is { } v && !Enum.IsDefined(v))
+        {
+            return Refuse.Invalid("view-invalid", "Choose Sheet view or Night page.");
+        }
+
+        DemocracyView = view;
         return null;
     }
 

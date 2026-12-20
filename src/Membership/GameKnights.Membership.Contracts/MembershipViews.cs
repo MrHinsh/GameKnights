@@ -50,7 +50,8 @@ public sealed record ClubDefaultsView(
     string? SelectionMode = null, string? TableBuilding = null, BordaWeights? Points = null,
     int? NewcomerNights = null,
     IReadOnlyList<OptionChoiceView>? SelectionModes = null, IReadOnlyList<OptionChoiceView>? TableBuildingStrategies = null,
-    DayOfWeek? MeetingDay = null, TimeOnly? StartTime = null, int? MaxRanks = null, string? TimeZone = null);
+    DayOfWeek? MeetingDay = null, TimeOnly? StartTime = null, int? MaxRanks = null, string? TimeZone = null,
+    GameKnights.People.Contracts.DemocracyView? DemocracyDefaultView = null, bool? ShowViewSwitch = null);
 
 /// <summary>One option a club can choose: its stored name, the name people read, and how it works.</summary>
 public sealed record OptionChoiceView(string Name, string DisplayName, string HowItWorks);

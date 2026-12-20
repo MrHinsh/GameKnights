@@ -88,6 +88,7 @@ public static class ApiSetup
         services.AddScoped<OpenLinkScreen>();
         services.AddScoped<SeatingScreen>();
         services.AddScoped<HostCallScreen>();
+        services.AddScoped<SheetViewScreen>();
         services.AddScoped<OrganiserOverrides>();
         services.AddScoped<MembersScreen>();
         services.AddScoped<EmailSetupScreen>();
@@ -139,6 +140,7 @@ public static class ApiSetup
         app.MapDashboardEndpoints();
         app.MapNightControlEndpoints();
         app.MapMeEndpoints();
+        app.MapSheetViewEndpoints();
         app.MapClaimNameEndpoints();
         app.MapPastNightsEndpoints();
         app.MapExportEndpoints();

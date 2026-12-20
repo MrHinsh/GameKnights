@@ -1,3 +1,4 @@
+using GameKnights.People.Contracts;
 using GameKnights.Seating.Contracts;
 
 namespace GameKnights.Api.Client.Screens;
@@ -24,7 +25,7 @@ public sealed record NotificationsEmailChange(string? Email);
 public sealed record MyTableView(Guid GameNightId, DateOnly Date, bool TablesPublished, PublicTableView? Table, bool Hosting);
 
 /// <summary>My account (board 22): the signed-in member's name, sign-in email (theirs, not changed here) and optional BoardGameGeek username.</summary>
-public sealed record MyAccountView(Guid Id, string Name, string? Email, string? BggUsername, string? BgaUsername = null, SignInView? SignIn = null, NotificationsEmailView? NotificationsEmail = null);
+public sealed record MyAccountView(Guid Id, string Name, string? Email, string? BggUsername, string? BgaUsername = null, SignInView? SignIn = null, NotificationsEmailView? NotificationsEmail = null, DemocracyView? DemocracyView = null);
 
 /// <summary>A change to My account: the display name, the BoardGameGeek username (empty or null clears it) and the Board Game Arena username (null keeps it, empty clears it).</summary>
 public sealed record MyAccountChange(string Name, string? BggUsername, string? BgaUsername = null);

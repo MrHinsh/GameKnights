@@ -28,6 +28,12 @@ public sealed record GameNightDto(
 
 public sealed record RegistrationDto(PersonId PersonId, DateTimeOffset RegisteredAt, Channel Channel);
 
+/// <summary>
+/// One person on a full night's reserve list (#113, data-model.md GameNightReserve), in join order: the first gets the
+/// next place at once. Only a night with a sign-up limit (its Capacity) has reserves.
+/// </summary>
+public sealed record GameNightReserveDto(PersonId PersonId, DateTimeOffset JoinedAt);
+
 public interface IGameNightQueries
 {
     Task<GameNightDto?> GetAsync(GameNightId id, CancellationToken ct);

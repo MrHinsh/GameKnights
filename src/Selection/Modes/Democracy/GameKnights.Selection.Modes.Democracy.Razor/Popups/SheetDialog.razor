@@ -1,0 +1,39 @@
+@* The shared sheet Sheet view's popups open in (#113): a bottom sheet on a phone, a dialog on a desktop. A real
+   modal dialog: focus moves into it, Escape and Close shut it, and nothing in it is drag-only. *@
+
+<div class="sv-backdrop" @onkeydown="Key" @onclick="Close">
+    <div class="sv-dialog" role="dialog" aria-modal="true" aria-labelledby="@TitleId" tabindex="-1" @ref="Box" @onclick:stopPropagation data-sheet-popup="@Title">
+        <div class="sv-dialog-head">
+            <h2 id="@TitleId">@Title</h2>
+            <button type="button" @onclick="Close">Close</button>
+        </div>
+        @if (ReadOnlyReason is { Length: > 0 } reason)
+        {
+            <p class="note" data-read-only>@reason</p>
+        }
+        @ChildContent
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+    /// <summary>Why nothing here can be changed now (voting or the host call is closed); null when it can.</summary>
+    [Parameter] public string? ReadOnlyReason { get; set; }
+
+    private readonly string TitleId = $"sv-dialog-{Guid.NewGuid():N}";
+    private ElementReference Box;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await Box.FocusAsync();
+        }
+    }
+
+    private Task Close() => OnClose.InvokeAsync();
+
+    private Task Key(KeyboardEventArgs e) => e.Key == "Escape" ? Close() : Task.CompletedTask;
+}

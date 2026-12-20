@@ -87,7 +87,8 @@ public sealed class ClubImport(
     public sealed record ClubData(
         string Name, string Venue, DayOfWeek? MeetingDay, TimeOnly? Start, TimeOnly Close, string TimeZone, int Tables,
         int? AverageTableSize = null, string? SelectionMode = null, BordaData? Borda = null,
-        int? MaxNominationsPerHost = null, int? MaxRanks = null);
+        int? MaxNominationsPerHost = null, int? MaxRanks = null,
+        string? DemocracyDefaultView = null, bool? ShowViewSwitch = null);
 
     public sealed record BordaData(decimal First, decimal Second, decimal Third, decimal Ok);
 

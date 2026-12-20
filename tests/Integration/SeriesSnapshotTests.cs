@@ -78,7 +78,7 @@ public class SeriesSnapshotTests(SeriesSnapshotTests.App app) : IClassFixture<Se
         return (upcoming.Single(n => n.SeriesId == bordaSeries), upcoming.Single(n => n.SeriesId == stvSeries));
     }
 
-    private async Task<(string Mode, decimal First, decimal Second, decimal Third, decimal Ok)> PointsAsync(GameKnights.SharedKernel.GameNightId night)
+    private async Task<(string Mode, decimal? First, decimal? Second, decimal? Third, decimal? Ok)> PointsAsync(GameKnights.SharedKernel.GameNightId night)
     {
         using var scope = app.Services.CreateScope();
         // Read what was stored when the night opened; never take one here, or a missing snapshot would go unnoticed.

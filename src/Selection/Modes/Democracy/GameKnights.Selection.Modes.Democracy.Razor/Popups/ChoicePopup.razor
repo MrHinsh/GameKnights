@@ -1,0 +1,56 @@
+@* "Your 2nd choice" (board: SheetView, Phone 2): this week's nominations as the shared game card; the one chosen
+   marked, games in your other choices greyed ("Your 1st"), Choose on the rest. Choosing saves at once. *@
+
+<SheetDialog Title="@($"Your {Ordinal(Slot)} choice")" OnClose="OnClose" ReadOnlyReason="@ReadOnlyReason">
+    <h3 class="sv-section">Chosen</h3>
+    <ul class="games">
+        @if (Picks.ElementAtOrDefault(Slot) is { } chosen)
+        {
+            <li>
+                <GameCard Offered="@Card(chosen)" ShowVotes="false">
+                    <button type="button" class="primary" disabled>@Ordinal(Slot) ✓</button>
+                    <button type="button" disabled="@(Busy || ReadOnlyReason is not null)" @onclick="() => OnClear.InvokeAsync(Slot)">Clear</button>
+                </GameCard>
+            </li>
+        }
+        else
+        {
+            <li class="note">Nothing chosen yet.</li>
+        }
+    </ul>
+    <h3 class="sv-section">Choose another</h3>
+    <p class="note">This week's nominations. Choosing one saves it at once.</p>
+    <ul class="games">
+        @foreach (var g in Nominations.Where(g => Picks.ElementAtOrDefault(Slot)?.Id != g.Id))
+        {
+            var other = Picks.Select((p, i) => (p, i)).FirstOrDefault(x => x.p?.Id == g.Id);
+            <li>
+                <GameCard Offered="@Card(g)" ShowVotes="false">
+                    @if (other.p is not null)
+                    {
+                        <button type="button" disabled>Your @Ordinal(other.i)</button>
+                    }
+                    else
+                    {
+                        <button type="button" disabled="@(Busy || ReadOnlyReason is not null)" aria-label="@($"Choose {g.Name} as your {Ordinal(Slot)} choice")" @onclick="() => OnChoose.InvokeAsync((Slot, g.Id))">Choose</button>
+                    }
+                </GameCard>
+            </li>
+        }
+    </ul>
+</SheetDialog>
+
+@code {
+    [Parameter] public int Slot { get; set; }
+    [Parameter] public IReadOnlyList<GameView?> Picks { get; set; } = [];
+    [Parameter] public IReadOnlyList<GameView> Nominations { get; set; } = [];
+    [Parameter] public bool Busy { get; set; }
+    [Parameter] public string? ReadOnlyReason { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+    [Parameter] public EventCallback<(int Slot, Guid Game)> OnChoose { get; set; }
+    [Parameter] public EventCallback<int> OnClear { get; set; }
+
+    public static string Ordinal(int slot) => slot switch { 0 => "1st", 1 => "2nd", 2 => "3rd", _ => $"{slot + 1}th" };
+
+    public static OfferedGameView Card(GameView g) => new(g, [], 0, true, []);
+}
