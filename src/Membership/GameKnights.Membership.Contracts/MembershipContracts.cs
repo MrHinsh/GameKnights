@@ -49,13 +49,17 @@ public sealed record AuditEntryDto(DateTimeOffset At, PersonId? Actor, Channel C
 /// <summary>
 /// What to find in the audit trail (FR-031). SubjectPrefix finds a night's entries (their subject starts
 /// with the night's id); Person finds what a person did or what was done about them; Action is one kind;
-/// From is inclusive and To exclusive. Skip and Take page the newest-first list. Search, when given, keeps the entries
-/// whose kind, subject or change contains it (case ignored), or whose actor or subject is one of SearchPeople (the
-/// people whose name contains it); a restricted entry's change is searched only when SearchRestricted is true.
+/// From is inclusive and To exclusive. Skip and Take page the newest-first list. Search, when given, keeps only the
+/// entries whose shown text contains it (case ignored), never a match inside a raw id: the kind, the change (a
+/// restricted entry's only when SearchRestricted is true), a subject part that is not an id, the When text in
+/// SearchZone ("ddd d MMM yyyy, HH:mm", en-GB), an actor or whole subject part that is one of SearchIds (the people,
+/// nights, series and games whose shown name contains it), an entry with no actor made through the club link when
+/// SearchClubLink, and one with no actor made any other way when SearchTheApp.
 /// </summary>
 public sealed record AuditFilter(
     string? SubjectPrefix, PersonId? Person, string? Action, DateTimeOffset? From, DateTimeOffset? To, int Skip, int Take,
-    string? Search = null, IReadOnlyList<PersonId>? SearchPeople = null, bool SearchRestricted = false);
+    string? Search = null, IReadOnlyCollection<Guid>? SearchIds = null, bool SearchRestricted = false,
+    string? SearchZone = null, bool SearchClubLink = false, bool SearchTheApp = false);
 
 /// <summary>One page of the audit trail, the number of entries that match, and every kind of action recorded.</summary>
 public sealed record AuditPageDto(IReadOnlyList<AuditEntryDto> Entries, int Total, IReadOnlyList<string> Actions);

@@ -19,6 +19,7 @@ public sealed class AuditScreen(
     IPeopleQueries people,
     IGameNightQueries nights,
     IGameQueries games,
+    IListClubGames clubGames,
     IScheduleNights schedule,
     CurrentMember current)
 {
@@ -54,9 +55,8 @@ public sealed class AuditScreen(
         var kind = string.IsNullOrWhiteSpace(query.Kind) ? null : query.Kind.Trim();
         var filter = string.IsNullOrWhiteSpace(query.Filter) ? null : query.Filter.Trim();
         var search = string.IsNullOrWhiteSpace(query.Search) ? null : query.Search.Trim();
-        // A search also finds what a person did, or what was done about them, by any part of their name.
-        var searchPeople = search is null ? null : (await people.GetAccountsAsync(ct)).Concat(await people.GetNameOnlyMembersAsync(ct))
-            .Where(x => x.DisplayName.Contains(search, StringComparison.CurrentCultureIgnoreCase)).Select(x => x.Id).ToList();
+        // A search matches what a row shows, never a raw id: the people, nights, series and games whose shown name contains it.
+        var searchIds = search is null ? null : await ShownIdsAsync(search, me, ct);
         AuditFilter Find(int skip, int take) => new(
             query.NightId?.ToString(),
             query.PersonId is { } p ? new PersonId(p) : null,
@@ -66,8 +66,11 @@ public sealed class AuditScreen(
             skip,
             take,
             search,
-            searchPeople,
-            query.Expand);
+            searchIds,
+            query.Expand,
+            settings.TimeZone,
+            search is not null && ClubLinkActor.Contains(search, StringComparison.CurrentCultureIgnoreCase),
+            search is not null && AppActor.Contains(search, StringComparison.CurrentCultureIgnoreCase));
 
         // The search, like every filter, runs in the query, a page at a time (skip and take).
         var first = await membership.FindAuditAsync(Find(0, size), ct);
@@ -113,7 +116,7 @@ public sealed class AuditScreen(
             e.At,
             TimeZoneInfo.ConvertTime(e.At, zone).ToString("ddd d MMM yyyy, HH:mm", En),
             e.Actor?.Value,
-            e.Actor is { } a ? Name(a.ToString()) : e.Channel == Channel.OpenLink ? "Someone on the club link" : "The app",
+            e.Actor is { } a ? Name(a.ToString()) : e.Channel == Channel.OpenLink ? ClubLinkActor : AppActor,
             e.Channel.ToString(),
             e.Action,
             string.Join(" / ", e.Subject.Split('/').Select(Name)),
@@ -132,6 +135,29 @@ public sealed class AuditScreen(
         Origin.System => "The app",
         _ => "Not recorded",
     };
+
+    private const string ClubLinkActor = "Someone on the club link";
+    private const string AppActor = "The app";
+
+    /// <summary>The ids whose shown name (as <see cref="NamesAsync"/> gives it) contains the search.</summary>
+    private async Task<HashSet<Guid>> ShownIdsAsync(string search, PersonId me, CancellationToken ct)
+    {
+        bool Has(string text) => text.Contains(search, StringComparison.CurrentCultureIgnoreCase);
+        var ids = (await people.GetAccountsAsync(ct)).Concat(await people.GetNameOnlyMembersAsync(ct))
+            .Where(x => Has(x.DisplayName)).Select(x => x.Id.Value).ToHashSet();
+        foreach (var n in (await nights.GetUpcomingAsync(ct)).Concat(await nights.GetPastAsync(ct)).Where(n => Has(NightName(n))))
+        {
+            ids.Add(n.Id.Value);
+        }
+
+        if ((await schedule.ListSeriesAsync(me, ct)).Value is { } series)
+        {
+            ids.UnionWith(series.Where(s => Has($"Series: {s.Name}")).Select(s => s.Id));
+        }
+
+        ids.UnionWith((await clubGames.GetAllAsync(ct)).Where(g => Has(g.Name)).Select(g => g.Id.Value));
+        return ids;
+    }
 
     private static string NightName(GameNightDto n) => $"{n.Name ?? "Game night"} {n.Date.ToString("ddd d MMM yyyy", En)}";
 

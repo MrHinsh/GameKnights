@@ -129,46 +129,41 @@ public sealed class MembershipRepository(MembershipDbContext db) : IMembershipRe
             q = q.Where(a => a.Action == filter.Action);
         }
 
-        if (!string.IsNullOrWhiteSpace(filter.Search))
-        {
-            // LIKE ignores case for the words people type; % and _ in the search are matched as themselves.
-            var like = "%" + filter.Search.Trim().Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_") + "%";
-            var restricted = filter.SearchRestricted;
-            System.Linq.Expressions.Expression<Func<AuditEntry, bool>> found = a =>
-                EF.Functions.Like(a.Action, like, "\\")
-                || EF.Functions.Like(a.Subject, like, "\\")
-                || ((restricted || a.Visibility != AuditVisibility.Restricted)
-                    && (EF.Functions.Like(a.Before ?? "", like, "\\") || EF.Functions.Like(a.After ?? "", like, "\\")));
-            // A person whose name contains the search: what they did, or what was done about them.
-            foreach (var named in filter.SearchPeople ?? [])
-            {
-                var p = named;
-                var id = p.ToString();
-                found = Or(found, a => a.Actor == p || a.Subject.Contains(id));
-            }
-
-            q = q.Where(found);
-        }
-
+        // The date range and the search run over the rows the database filters leave, as the date range always has:
+        // SQLite cannot compare DateTimeOffset, and the When text is in the club's time zone.
+        var search = string.IsNullOrWhiteSpace(filter.Search) ? null : filter.Search.Trim();
+        var zone = search is not null && filter.SearchZone is { } z ? TimeZoneInfo.FindSystemTimeZoneById(z) : null;
         var matching = (await q.OrderByDescending(a => a.Id).ToListAsync(ct))
             .Where(a => (filter.From is not { } from || a.At >= from) && (filter.To is not { } to || a.At < to))
+            .Where(a => search is null || Shows(a, search, filter, zone))
             .ToList();
         return (matching.Skip(filter.Skip).Take(filter.Take).ToList(), matching.Count);
     }
 
-    private static System.Linq.Expressions.Expression<Func<AuditEntry, bool>> Or(
-        System.Linq.Expressions.Expression<Func<AuditEntry, bool>> left, System.Linq.Expressions.Expression<Func<AuditEntry, bool>> right)
-    {
-        var a = left.Parameters[0];
-        var body = new ReplaceParameter(right.Parameters[0], a).Visit(right.Body)!;
-        return System.Linq.Expressions.Expression.Lambda<Func<AuditEntry, bool>>(System.Linq.Expressions.Expression.OrElse(left.Body, body), a);
-    }
+    private static readonly System.Globalization.CultureInfo En = System.Globalization.CultureInfo.GetCultureInfo("en-GB");
 
-    private sealed class ReplaceParameter(System.Linq.Expressions.ParameterExpression from, System.Linq.Expressions.ParameterExpression to)
-        : System.Linq.Expressions.ExpressionVisitor
+    /// <summary>Whether the entry's shown text contains the search; a raw id is matched only whole, through SearchIds.</summary>
+    private static bool Shows(AuditEntry a, string search, AuditFilter filter, TimeZoneInfo? zone)
     {
-        protected override System.Linq.Expressions.Expression VisitParameter(System.Linq.Expressions.ParameterExpression node) =>
-            node == from ? to : base.VisitParameter(node);
+        bool Has(string? text) => text is not null && text.Contains(search, StringComparison.CurrentCultureIgnoreCase);
+        var ids = filter.SearchIds ?? [];
+        if (Has(a.Action)
+            || ((filter.SearchRestricted || a.Visibility != AuditVisibility.Restricted) && (Has(a.Before) || Has(a.After))))
+        {
+            return true;
+        }
+
+        if (a.Actor is { } actor ? ids.Contains(actor.Value) : a.Channel == Channel.OpenLink ? filter.SearchClubLink : filter.SearchTheApp)
+        {
+            return true;
+        }
+
+        if (a.Subject.Split('/').Any(part => Guid.TryParse(part, out var g) ? ids.Contains(g) : Has(part)))
+        {
+            return true;
+        }
+
+        return zone is not null && Has(TimeZoneInfo.ConvertTime(a.At, zone).ToString("ddd d MMM yyyy, HH:mm", En));
     }
 
     public async Task<IReadOnlyList<string>> GetAuditActionsAsync(CancellationToken ct) =>

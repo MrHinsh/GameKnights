@@ -41,6 +41,43 @@ public sealed class BlindReviewFixTests(ApiApp app) : IClassFixture<ApiApp>
     }
 
     [Fact]
+    public async Task The_audit_search_finds_a_night_by_the_name_the_row_shows()
+    {
+        await app.As(app.Ellis).Put($"/api/me/nights/{app.Night.Value}/ballot", new BallotInput([], [], [])).Ok();
+        var night = await app.Organiser.Get($"/api/audit?nightId={app.Night.Value}&pageSize=25").Ok();
+        var shown = night.GetProperty("entries").EnumerateArray().First().GetProperty("subject").GetString()!.Split(" / ")[0];
+        Assert.False(Guid.TryParse(shown, out _), "the night shows its name, not its id");
+
+        var found = await app.Organiser.Get($"/api/audit?search={Uri.EscapeDataString(shown)}&pageSize=25").Ok();
+        Assert.True(found.GetProperty("total").GetInt32() > 0);
+        Assert.All(found.GetProperty("entries").EnumerateArray(), e => Assert.Contains(shown, Shown(e), StringComparison.CurrentCultureIgnoreCase));
+    }
+
+    [Fact]
+    public async Task The_audit_search_finds_what_the_app_did_by_its_label()
+    {
+        var all = await app.Organiser.Get("/api/audit?pageSize=50").Ok();
+        Assert.Contains(all.GetProperty("entries").EnumerateArray(), e => e.GetProperty("actor").GetString() == "The app");
+
+        var found = await app.Organiser.Get("/api/audit?search=the%20app&pageSize=25").Ok();
+        Assert.True(found.GetProperty("total").GetInt32() > 0);
+        Assert.All(found.GetProperty("entries").EnumerateArray(), e => Assert.Contains("the app", Shown(e), StringComparison.CurrentCultureIgnoreCase));
+    }
+
+    [Fact]
+    public async Task The_audit_search_never_matches_inside_a_raw_id()
+    {
+        await app.As(app.Ellis).Put($"/api/me/nights/{app.Night.Value}/ballot", new BallotInput([], [], [])).Ok();
+        var found = await app.Organiser.Get("/api/audit?search=a1&pageSize=50").Ok();
+        Assert.All(found.GetProperty("entries").EnumerateArray(), e => Assert.Contains("a1", Shown(e), StringComparison.CurrentCultureIgnoreCase));
+    }
+
+    /// <summary>Everything an audit row shows.</summary>
+    private static string Shown(System.Text.Json.JsonElement e) => string.Join(" | ",
+        new[] { "when", "actor", "action", "subject", "before", "after" }
+            .Select(p => e.TryGetProperty(p, out var v) && v.ValueKind == System.Text.Json.JsonValueKind.String ? v.GetString() : ""));
+
+    [Fact]
     public void Picks_show_in_place_order_skipping_empty_places_without_renumbering()
     {
         var (a, c) = (Guid.NewGuid(), Guid.NewGuid());
