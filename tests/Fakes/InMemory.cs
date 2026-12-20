@@ -137,6 +137,7 @@ public sealed class FakeMembership : IMembershipQueries, IMarkNewcomers
         Task.FromResult<IReadOnlyList<AuditEntryDto>>([]);
     public Task<AuditPageDto> FindAuditAsync(AuditFilter filter, CancellationToken ct) =>
         Task.FromResult(new AuditPageDto([], 0, []));
+    public Task<IReadOnlyCollection<string>> FindAuditIdsAsync(AuditFilter filter, CancellationToken ct) => Task.FromResult<IReadOnlyCollection<string>>([]);
 }
 
 /// <summary>Unsigned club links for tests: "club:version".</summary>

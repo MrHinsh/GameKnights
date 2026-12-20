@@ -107,10 +107,11 @@ public sealed class MembershipRepository(MembershipDbContext db) : IMembershipRe
         await db.Audit.OrderByDescending(a => a.Id).Take(take).ToListAsync(ct);
 
     /// <summary>
-    /// Night, person and kind are filtered in the database. With no date range and no search, the database also
-    /// counts and pages. A date range or a search runs in memory (SQLite cannot compare DateTimeOffset, and the
-    /// shown text is worked out here) over at most the newest <see cref="AuditScanLimit"/> entries the database
-    /// filters leave, so no request reads the whole trail.
+    /// Night, person, kind and (to within a day either side) the date range are filtered in the database. With no
+    /// search and no date range, the database also counts and pages. Otherwise the remaining entries are streamed
+    /// one at a time, never held all at once: each is checked for the exact date range (SQLite cannot compare
+    /// DateTimeOffset) and the search (the shown text is worked out here), only the ids of those that match are
+    /// kept, and the page asked for is then read by id. Every matching entry counts, however old.
     /// </summary>
     public async Task<(IReadOnlyList<AuditEntry> Entries, int Total)> FindAuditAsync(AuditFilter filter, CancellationToken ct)
     {
@@ -122,34 +123,41 @@ public sealed class MembershipRepository(MembershipDbContext db) : IMembershipRe
         }
 
         var zone = search is not null && filter.SearchZone is { } z ? TimeZoneInfo.FindSystemTimeZoneById(z) : null;
-        var matching = (await q.Take(AuditScanLimit).ToListAsync(ct))
-            .Where(a => InRange(a.At, filter))
-            .Where(a => search is null || Shows(a, search, filter, zone))
-            .ToList();
-        return (matching.Skip(filter.Skip).Take(filter.Take).ToList(), matching.Count);
+        var matching = new List<long>();
+        await foreach (var a in q.AsAsyncEnumerable().WithCancellation(ct))
+        {
+            if (InRange(a.At, filter) && (search is null || Shows(a, search, filter, zone)))
+            {
+                matching.Add(a.Id);
+            }
+        }
+
+        var page = matching.Skip(filter.Skip).Take(filter.Take).ToList();
+        var entries = await db.Audit.AsNoTracking().Where(a => page.Contains(a.Id)).OrderByDescending(a => a.Id).ToListAsync(ct);
+        return (entries, matching.Count);
     }
 
-    /// <summary>The most entries a date range or a search looks through, newest first.</summary>
-    public const int AuditScanLimit = 5000;
-
-    /// <summary>Every id an actor or a subject part names, in the same entries a search looks through.</summary>
-    public async Task<IReadOnlyCollection<Guid>> FindAuditIdsAsync(AuditFilter filter, CancellationToken ct)
+    /// <summary>Every id an actor or a subject part names, as the entry holds it, in the entries the filter matches (its search ignored).</summary>
+    public async Task<IReadOnlyCollection<string>> FindAuditIdsAsync(AuditFilter filter, CancellationToken ct)
     {
-        var window = await Filtered(filter).OrderByDescending(a => a.Id).Take(AuditScanLimit)
-            .Select(a => new { a.Actor, a.Subject, a.At }).ToListAsync(ct);
-        var ids = new HashSet<Guid>();
-        foreach (var a in window.Where(a => InRange(a.At, filter)))
+        var ids = new HashSet<string>(StringComparer.Ordinal);
+        await foreach (var a in Filtered(filter).Select(a => new { a.Actor, a.Subject, a.At }).AsAsyncEnumerable().WithCancellation(ct))
         {
+            if (!InRange(a.At, filter))
+            {
+                continue;
+            }
+
             if (a.Actor is { } actor)
             {
-                ids.Add(actor.Value);
+                ids.Add(actor.ToString());
             }
 
             foreach (var part in a.Subject.Split('/'))
             {
-                if (Guid.TryParse(part, out var g))
+                if (Guid.TryParse(part, out _))
                 {
-                    ids.Add(g);
+                    ids.Add(part);
                 }
             }
         }
@@ -160,10 +168,25 @@ public sealed class MembershipRepository(MembershipDbContext db) : IMembershipRe
     private static bool InRange(DateTimeOffset at, AuditFilter filter) =>
         (filter.From is not { } from || at >= from) && (filter.To is not { } to || at < to);
 
-    /// <summary>The night, person and kind filters, which the database runs.</summary>
+    /// <summary>
+    /// The night, person and kind filters, and the date range widened by a day either side, which the database runs.
+    /// SQLite holds an instant as its local text ("yyyy-MM-dd HH:mm:ss..." then the offset), which no offset moves by
+    /// more than 14 hours, so comparing that text with bounds a day wider never drops an entry in range; the exact
+    /// range is then checked on each entry.
+    /// </summary>
     private IQueryable<AuditEntry> Filtered(AuditFilter filter)
     {
         var q = db.Audit.AsNoTracking().AsQueryable();
+        if (filter.From is not null || filter.To is not null)
+        {
+            var table = db.Model.FindEntityType(typeof(AuditEntry))!.GetTableName();
+            var lo = (filter.From ?? DateTimeOffset.MinValue.AddDays(1)).UtcDateTime.AddDays(-1).ToString("yyyy-MM-dd HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture);
+            var hi = (filter.To ?? DateTimeOffset.MaxValue.AddDays(-1)).UtcDateTime.AddDays(1).ToString("yyyy-MM-dd HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture);
+            // The table name is the model's own, never input; the bounds are parameters.
+            var sql = "SELECT * FROM \"" + table + "\" WHERE \"At\" >= {0} AND \"At\" <= {1}";
+            q = db.Audit.FromSqlRaw(sql, lo, hi).AsNoTracking();
+        }
+
         if (!string.IsNullOrEmpty(filter.SubjectPrefix))
         {
             q = q.Where(a => a.Subject.StartsWith(filter.SubjectPrefix));

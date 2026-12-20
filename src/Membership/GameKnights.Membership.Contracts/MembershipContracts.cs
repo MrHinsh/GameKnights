@@ -77,10 +77,10 @@ public interface IMembershipQueries
     /// <summary>The audit trail filtered and paged, newest first (organisers only; the API checks the role).</summary>
     Task<AuditPageDto> FindAuditAsync(AuditFilter filter, CancellationToken ct);
     /// <summary>
-    /// Every id an actor or subject part names in the entries a search of this filter looks through (its search
-    /// ignored), so the audit viewer can name them as its rows do and find the ids whose shown text matches.
+    /// Every id an actor or subject part names in the entries this filter matches (its search ignored), as the text
+    /// the entry holds, so the audit viewer can name them as its rows do and find the ids whose shown text matches.
     /// </summary>
-    Task<IReadOnlyCollection<Guid>> FindAuditIdsAsync(AuditFilter filter, CancellationToken ct) => Task.FromResult<IReadOnlyCollection<Guid>>([]);
+    Task<IReadOnlyCollection<string>> FindAuditIdsAsync(AuditFilter filter, CancellationToken ct);
     /// <summary>
     /// The organisers' newcomer marks (FR-022b): true marked new, false marked not new. Anyone not listed
     /// follows the automatic flag, which Seating works out from the nights each person came to.

@@ -167,6 +167,19 @@ public sealed class GameNightQueries(IGameNightRepository nights, IMembershipQue
 {
     public async Task<GameNightDto?> GetAsync(GameNightId id, CancellationToken ct) => (await nights.GetAsync(id, ct))?.ToDto(clock.GetUtcNow());
 
+    public async Task<IReadOnlyDictionary<GameNightId, GameNightDto>> GetManyAsync(IReadOnlyCollection<GameNightId> ids, CancellationToken ct)
+    {
+        if (ids.Count == 0)
+        {
+            return new Dictionary<GameNightId, GameNightDto>();
+        }
+
+        var wanted = ids.ToHashSet();
+        var now = clock.GetUtcNow();
+        // One read of every night, of any status (the repository's every-night read, before no day).
+        return (await nights.GetBeforeAsync(DateOnly.MaxValue, ct)).Where(n => wanted.Contains(n.Id)).ToDictionary(n => n.Id, n => n.ToDto(now));
+    }
+
     public Task<string> GetClubPhaseScheduleAsync(CancellationToken ct) => ClubSchedule.TextAsync(nights, ct);
 
     public async Task<GameNightDto?> GetCurrentAsync(CancellationToken ct)

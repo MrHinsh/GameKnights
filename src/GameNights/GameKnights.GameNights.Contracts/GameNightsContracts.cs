@@ -31,6 +31,8 @@ public sealed record RegistrationDto(PersonId PersonId, DateTimeOffset Registere
 public interface IGameNightQueries
 {
     Task<GameNightDto?> GetAsync(GameNightId id, CancellationToken ct);
+    /// <summary>The nights among these ids, of any status, in one read; an id that is no night is left out.</summary>
+    Task<IReadOnlyDictionary<GameNightId, GameNightDto>> GetManyAsync(IReadOnlyCollection<GameNightId> ids, CancellationToken ct);
     /// <summary>The current night of the series: the next one not yet closed or cancelled.</summary>
     Task<GameNightDto?> GetCurrentAsync(CancellationToken ct);
     /// <summary>Every upcoming game night, of every series and one-offs, soonest first (the link's list).</summary>

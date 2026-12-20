@@ -120,11 +120,40 @@ public sealed class BlindReviewFixTests(ApiApp app) : IClassFixture<ApiApp>
         Assert.All(found.GetProperty("entries").EnumerateArray(), e => Assert.Contains(name, Shown(e), StringComparison.CurrentCultureIgnoreCase));
     }
 
-    private async Task RecordAsync(GameKnights.SharedKernel.PersonId? actor, string action, string subject, string? after)
+    [Fact]
+    public async Task The_audit_search_matches_an_unnamed_id_in_the_form_the_row_shows_it()
+    {
+        var unnamed = Guid.NewGuid().ToString("N").ToUpperInvariant();
+        await RecordAsync(null, "BlindReviewUnnamedN", unnamed, null);
+
+        var found = (await app.Organiser.Get($"/api/audit?search={unnamed[..12]}&pageSize=50").Ok()).GetProperty("entries").EnumerateArray().ToList();
+        Assert.Equal(unnamed, Assert.Single(found).GetProperty("subject").GetString());
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(13)]
+    [InlineData(-11)]
+    public async Task A_date_range_finds_old_entries_whatever_offset_they_were_recorded_in(int offsetHours)
+    {
+        var action = $"BlindReviewOld{Guid.NewGuid():N}"[..40];
+        var day = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-400);
+        var at = new DateTimeOffset(day.ToDateTime(new TimeOnly(12, 0)), TimeSpan.Zero).ToOffset(TimeSpan.FromHours(offsetHours));
+        await RecordAsync(null, action, "club", "old entry", at);
+
+        var inRange = await app.Organiser.Get($"/api/audit?kind={action}&from={day.AddDays(-1):yyyy-MM-dd}&to={day.AddDays(1):yyyy-MM-dd}&pageSize=25").Ok();
+        Assert.Equal(1, inRange.GetProperty("total").GetInt32());
+        var outOfRange = await app.Organiser.Get($"/api/audit?kind={action}&from={day.AddDays(3):yyyy-MM-dd}&pageSize=25").Ok();
+        Assert.Equal(0, outOfRange.GetProperty("total").GetInt32());
+        var searched = await app.Organiser.Get($"/api/audit?kind={action}&search=old%20entry&pageSize=25").Ok();
+        Assert.Equal(1, searched.GetProperty("total").GetInt32());
+    }
+
+    private async Task RecordAsync(GameKnights.SharedKernel.PersonId? actor, string action, string subject, string? after, DateTimeOffset? at = null)
     {
         using var scope = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.CreateScope(app.Services);
         var db = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<GameKnights.Membership.Data.MembershipDbContext>(scope.ServiceProvider);
-        db.Audit.Add(GameKnights.Membership.Domain.AuditEntry.From(new Recorded(actor, GameKnights.SharedKernel.Events.Channel.SignedIn, action, subject, null, after) { OccurredAt = DateTimeOffset.UtcNow }));
+        db.Audit.Add(GameKnights.Membership.Domain.AuditEntry.From(new Recorded(actor, GameKnights.SharedKernel.Events.Channel.SignedIn, action, subject, null, after) { OccurredAt = at ?? DateTimeOffset.UtcNow }));
         await db.SaveChangesAsync();
     }
 

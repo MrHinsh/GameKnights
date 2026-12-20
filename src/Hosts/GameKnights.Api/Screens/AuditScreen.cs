@@ -73,8 +73,9 @@ public sealed class AuditScreen(
         // (named exactly as the rows name them, or the id itself where nothing names it) contains it.
         var searchIds = search is null ? null : await ShownIdsAsync(search, Find(0, size, null) with { Search = null }, me, ct);
 
-        // Night, person and kind run in the database. With no date range and no search it also pages; otherwise the
-        // date range and the search run in memory over at most the newest few thousand entries those filters leave.
+        // Night, person, kind and a widened date range run in the database. With no date range and no search it also
+        // pages; otherwise the entries left are streamed one at a time for the exact range and the search, and only the
+        // page asked for is read whole.
         var first = await membership.FindAuditAsync(Find(0, size, searchIds), ct);
         var actions = first.Actions;
         int total;
@@ -147,9 +148,12 @@ public sealed class AuditScreen(
     /// </summary>
     private async Task<HashSet<Guid>> ShownIdsAsync(string search, AuditFilter searched, PersonId me, CancellationToken ct)
     {
-        var ids = (await membership.FindAuditIdsAsync(searched, ct)).ToHashSet();
-        var names = await NamesAsync(ids, me, ct);
-        return ids.Where(g => (names.TryGetValue(g, out var n) ? n : g.ToString()).Contains(search, StringComparison.CurrentCultureIgnoreCase)).ToHashSet();
+        // Each id as its entries hold it, so an unnamed one is searched as the very text its row shows.
+        var texts = await membership.FindAuditIdsAsync(searched, ct);
+        var parsed = texts.Select(t => (Text: t, Ok: Guid.TryParse(t, out var g), Id: g)).Where(x => x.Ok).ToList();
+        var names = await NamesAsync(parsed.Select(x => x.Id).ToHashSet(), me, ct);
+        return parsed.Where(x => (names.TryGetValue(x.Id, out var n) ? n : x.Text).Contains(search, StringComparison.CurrentCultureIgnoreCase))
+            .Select(x => x.Id).ToHashSet();
     }
 
     private static string NightName(GameNightDto n) => $"{n.Name ?? "Game night"} {n.Date.ToString("ddd d MMM yyyy", En)}";
@@ -164,12 +168,9 @@ public sealed class AuditScreen(
     private async Task<Dictionary<Guid, string>> NamesAsync(HashSet<Guid> ids, PersonId me, CancellationToken ct)
     {
         var names = (await people.GetManyAsync(ids.Select(g => new PersonId(g)), ct)).ToDictionary(kv => kv.Key.Value, kv => kv.Value.DisplayName);
-        foreach (var id in ids.Where(g => !names.ContainsKey(g)).ToList())
+        foreach (var (nightId, night) in await nights.GetManyAsync(ids.Where(g => !names.ContainsKey(g)).Select(g => new GameNightId(g)).ToList(), ct))
         {
-            if (await nights.GetAsync(new GameNightId(id), ct) is { } night)
-            {
-                names[id] = NightName(night);
-            }
+            names[nightId.Value] = NightName(night);
         }
 
         // A series shows its name, never its id.
