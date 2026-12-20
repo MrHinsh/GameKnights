@@ -68,9 +68,68 @@ public sealed class BlindReviewFixTests(ApiApp app) : IClassFixture<ApiApp>
     public async Task The_audit_search_never_matches_inside_a_raw_id()
     {
         await app.As(app.Ellis).Put($"/api/me/nights/{app.Night.Value}/ballot", new BallotInput([], [], [])).Ok();
-        var found = await app.Organiser.Get("/api/audit?search=a1&pageSize=50").Ok();
-        Assert.All(found.GetProperty("entries").EnumerateArray(), e => Assert.Contains("a1", Shown(e), StringComparison.CurrentCultureIgnoreCase));
+        // A piece of Ellis's id: Ellis's rows show the name, never the id, so they must not match it.
+        var piece = app.Ellis.Value.ToString("N")[..8];
+        var note = $"note {piece} {Guid.NewGuid():N}";
+        await RecordAsync(null, "BlindReviewNote", "club", note);
+
+        var found = (await app.Organiser.Get($"/api/audit?search={piece}&pageSize=50").Ok()).GetProperty("entries").EnumerateArray().ToList();
+        Assert.Contains(found, e => e.GetProperty("after").GetString() == note);
+        Assert.DoesNotContain(found, e => e.GetProperty("actor").GetString()?.Contains("Ellis", StringComparison.Ordinal) == true);
+        Assert.All(found, e => Assert.Contains(piece, Shown(e), StringComparison.CurrentCultureIgnoreCase));
     }
+
+    [Fact]
+    public async Task The_audit_search_matches_an_id_a_row_shows_because_nothing_names_it()
+    {
+        var unnamed = Guid.NewGuid();
+        await RecordAsync(null, "BlindReviewUnnamed", unnamed.ToString(), null);
+        var piece = unnamed.ToString()[..13];
+
+        var found = (await app.Organiser.Get($"/api/audit?search={piece}&pageSize=50").Ok()).GetProperty("entries").EnumerateArray().ToList();
+        var row = Assert.Single(found);
+        Assert.Equal(unnamed.ToString(), row.GetProperty("subject").GetString());
+    }
+
+    [Fact]
+    public async Task The_audit_search_finds_a_game_by_the_name_the_row_shows()
+    {
+        var splendor = await app.GameAsync("Splendor");
+        var action = $"BlindReviewGame{Guid.NewGuid():N}"[..40];
+        await RecordAsync(null, action, splendor.ToString(), null);
+
+        var all = await app.Organiser.Get($"/api/audit?kind={action}&pageSize=25").Ok();
+        var shown = Assert.Single(all.GetProperty("entries").EnumerateArray()).GetProperty("subject").GetString()!;
+        Assert.False(Guid.TryParse(shown, out _), "the game shows its name, not its id");
+
+        var found = await app.Organiser.Get($"/api/audit?kind={action}&search={Uri.EscapeDataString(shown)}&pageSize=25").Ok();
+        Assert.Equal(1, found.GetProperty("total").GetInt32());
+    }
+
+    [Fact]
+    public async Task The_audit_search_finds_a_cancelled_night_by_the_name_the_row_shows()
+    {
+        var name = $"Blind Review Cancelled {Guid.NewGuid().ToString("N")[..6]}";
+        var night = await app.Organiser.Post("/api/game-nights", new { date = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(23), startTime = "14:00", name }).Ok<System.Text.Json.JsonElement>();
+        var idProp = night.GetProperty("id");
+        var id = idProp.ValueKind == System.Text.Json.JsonValueKind.Object ? idProp.GetProperty("value").GetString()! : idProp.GetString()!;
+        await app.Organiser.Post($"/api/game-nights/{id}/cancel").Ok();
+
+        var found = await app.Organiser.Get($"/api/audit?search={Uri.EscapeDataString(name)}&pageSize=50").Ok();
+        Assert.True(found.GetProperty("total").GetInt32() > 0);
+        Assert.All(found.GetProperty("entries").EnumerateArray(), e => Assert.Contains(name, Shown(e), StringComparison.CurrentCultureIgnoreCase));
+    }
+
+    private async Task RecordAsync(GameKnights.SharedKernel.PersonId? actor, string action, string subject, string? after)
+    {
+        using var scope = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.CreateScope(app.Services);
+        var db = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<GameKnights.Membership.Data.MembershipDbContext>(scope.ServiceProvider);
+        db.Audit.Add(GameKnights.Membership.Domain.AuditEntry.From(new Recorded(actor, GameKnights.SharedKernel.Events.Channel.SignedIn, action, subject, null, after) { OccurredAt = DateTimeOffset.UtcNow }));
+        await db.SaveChangesAsync();
+    }
+
+    private sealed record Recorded(GameKnights.SharedKernel.PersonId? Actor, GameKnights.SharedKernel.Events.Channel Channel, string Action, string Subject, string? Before, string? After)
+        : GameKnights.SharedKernel.Events.DomainEvent, GameKnights.SharedKernel.Events.IAuditableEvent;
 
     /// <summary>Everything an audit row shows.</summary>
     private static string Shown(System.Text.Json.JsonElement e) => string.Join(" | ",

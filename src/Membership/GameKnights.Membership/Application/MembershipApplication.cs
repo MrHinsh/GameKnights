@@ -21,6 +21,8 @@ public interface IMembershipRepository
     Task<IReadOnlyList<AuditEntry>> GetAuditAsync(int take, CancellationToken ct);
     /// <summary>The entries that match, newest first, one page of them, and how many match in all.</summary>
     Task<(IReadOnlyList<AuditEntry> Entries, int Total)> FindAuditAsync(AuditFilter filter, CancellationToken ct);
+    /// <summary>Every id an actor or subject part names in the entries a search of this filter looks through.</summary>
+    Task<IReadOnlyCollection<Guid>> FindAuditIdsAsync(AuditFilter filter, CancellationToken ct) => Task.FromResult<IReadOnlyCollection<Guid>>([]);
     Task<IReadOnlyList<string>> GetAuditActionsAsync(CancellationToken ct);
     IOutbox Outbox { get; }
     Task SaveAsync(CancellationToken ct);
@@ -157,6 +159,8 @@ public sealed class MembershipQueries(IMembershipRepository repo, ImportRun? imp
         var (entries, total) = await repo.FindAuditAsync(filter with { Skip = Math.Max(0, filter.Skip), Take = Math.Clamp(filter.Take, 1, 200) }, ct);
         return new AuditPageDto(entries.Select(ToDto).ToList(), total, await repo.GetAuditActionsAsync(ct));
     }
+
+    public Task<IReadOnlyCollection<Guid>> FindAuditIdsAsync(AuditFilter filter, CancellationToken ct) => repo.FindAuditIdsAsync(filter, ct);
 
     public async Task<IReadOnlyDictionary<PersonId, bool>> GetNewcomerMarksAsync(CancellationToken ct) =>
         (await repo.GetNewcomerMarkedAsync(ct)).ToDictionary(m => m.PersonId, m => m.NewcomerMark!.Value);

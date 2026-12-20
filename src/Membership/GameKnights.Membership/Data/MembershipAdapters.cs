@@ -107,10 +107,61 @@ public sealed class MembershipRepository(MembershipDbContext db) : IMembershipRe
         await db.Audit.OrderByDescending(a => a.Id).Take(take).ToListAsync(ct);
 
     /// <summary>
-    /// Night, person and kind are filtered in the database; the date range in memory, because SQLite
-    /// cannot compare DateTimeOffset. A club's trail is small enough for that.
+    /// Night, person and kind are filtered in the database. With no date range and no search, the database also
+    /// counts and pages. A date range or a search runs in memory (SQLite cannot compare DateTimeOffset, and the
+    /// shown text is worked out here) over at most the newest <see cref="AuditScanLimit"/> entries the database
+    /// filters leave, so no request reads the whole trail.
     /// </summary>
     public async Task<(IReadOnlyList<AuditEntry> Entries, int Total)> FindAuditAsync(AuditFilter filter, CancellationToken ct)
+    {
+        var q = Filtered(filter).OrderByDescending(a => a.Id);
+        var search = string.IsNullOrWhiteSpace(filter.Search) ? null : filter.Search.Trim();
+        if (search is null && filter.From is null && filter.To is null)
+        {
+            return (await q.Skip(filter.Skip).Take(filter.Take).ToListAsync(ct), await q.CountAsync(ct));
+        }
+
+        var zone = search is not null && filter.SearchZone is { } z ? TimeZoneInfo.FindSystemTimeZoneById(z) : null;
+        var matching = (await q.Take(AuditScanLimit).ToListAsync(ct))
+            .Where(a => InRange(a.At, filter))
+            .Where(a => search is null || Shows(a, search, filter, zone))
+            .ToList();
+        return (matching.Skip(filter.Skip).Take(filter.Take).ToList(), matching.Count);
+    }
+
+    /// <summary>The most entries a date range or a search looks through, newest first.</summary>
+    public const int AuditScanLimit = 5000;
+
+    /// <summary>Every id an actor or a subject part names, in the same entries a search looks through.</summary>
+    public async Task<IReadOnlyCollection<Guid>> FindAuditIdsAsync(AuditFilter filter, CancellationToken ct)
+    {
+        var window = await Filtered(filter).OrderByDescending(a => a.Id).Take(AuditScanLimit)
+            .Select(a => new { a.Actor, a.Subject, a.At }).ToListAsync(ct);
+        var ids = new HashSet<Guid>();
+        foreach (var a in window.Where(a => InRange(a.At, filter)))
+        {
+            if (a.Actor is { } actor)
+            {
+                ids.Add(actor.Value);
+            }
+
+            foreach (var part in a.Subject.Split('/'))
+            {
+                if (Guid.TryParse(part, out var g))
+                {
+                    ids.Add(g);
+                }
+            }
+        }
+
+        return ids;
+    }
+
+    private static bool InRange(DateTimeOffset at, AuditFilter filter) =>
+        (filter.From is not { } from || at >= from) && (filter.To is not { } to || at < to);
+
+    /// <summary>The night, person and kind filters, which the database runs.</summary>
+    private IQueryable<AuditEntry> Filtered(AuditFilter filter)
     {
         var q = db.Audit.AsNoTracking().AsQueryable();
         if (!string.IsNullOrEmpty(filter.SubjectPrefix))
@@ -129,15 +180,7 @@ public sealed class MembershipRepository(MembershipDbContext db) : IMembershipRe
             q = q.Where(a => a.Action == filter.Action);
         }
 
-        // The date range and the search run over the rows the database filters leave, as the date range always has:
-        // SQLite cannot compare DateTimeOffset, and the When text is in the club's time zone.
-        var search = string.IsNullOrWhiteSpace(filter.Search) ? null : filter.Search.Trim();
-        var zone = search is not null && filter.SearchZone is { } z ? TimeZoneInfo.FindSystemTimeZoneById(z) : null;
-        var matching = (await q.OrderByDescending(a => a.Id).ToListAsync(ct))
-            .Where(a => (filter.From is not { } from || a.At >= from) && (filter.To is not { } to || a.At < to))
-            .Where(a => search is null || Shows(a, search, filter, zone))
-            .ToList();
-        return (matching.Skip(filter.Skip).Take(filter.Take).ToList(), matching.Count);
+        return q;
     }
 
     private static readonly System.Globalization.CultureInfo En = System.Globalization.CultureInfo.GetCultureInfo("en-GB");

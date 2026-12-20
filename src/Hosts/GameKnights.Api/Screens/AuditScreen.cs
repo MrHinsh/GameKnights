@@ -19,7 +19,6 @@ public sealed class AuditScreen(
     IPeopleQueries people,
     IGameNightQueries nights,
     IGameQueries games,
-    IListClubGames clubGames,
     IScheduleNights schedule,
     CurrentMember current)
 {
@@ -55,9 +54,7 @@ public sealed class AuditScreen(
         var kind = string.IsNullOrWhiteSpace(query.Kind) ? null : query.Kind.Trim();
         var filter = string.IsNullOrWhiteSpace(query.Filter) ? null : query.Filter.Trim();
         var search = string.IsNullOrWhiteSpace(query.Search) ? null : query.Search.Trim();
-        // A search matches what a row shows, never a raw id: the people, nights, series and games whose shown name contains it.
-        var searchIds = search is null ? null : await ShownIdsAsync(search, me, ct);
-        AuditFilter Find(int skip, int take) => new(
+        AuditFilter Find(int skip, int take, IReadOnlyCollection<Guid>? searchIds) => new(
             query.NightId?.ToString(),
             query.PersonId is { } p ? new PersonId(p) : null,
             filter ?? kind,
@@ -72,8 +69,13 @@ public sealed class AuditScreen(
             search is not null && ClubLinkActor.Contains(search, StringComparison.CurrentCultureIgnoreCase),
             search is not null && AppActor.Contains(search, StringComparison.CurrentCultureIgnoreCase));
 
-        // The search, like every filter, runs in the query, a page at a time (skip and take).
-        var first = await membership.FindAuditAsync(Find(0, size), ct);
+        // A search matches what a row shows, never inside a raw id: the ids in the searched entries whose shown text
+        // (named exactly as the rows name them, or the id itself where nothing names it) contains it.
+        var searchIds = search is null ? null : await ShownIdsAsync(search, Find(0, size, null) with { Search = null }, me, ct);
+
+        // Night, person and kind run in the database. With no date range and no search it also pages; otherwise the
+        // date range and the search run in memory over at most the newest few thousand entries those filters leave.
+        var first = await membership.FindAuditAsync(Find(0, size, searchIds), ct);
         var actions = first.Actions;
         int total;
         int page;
@@ -87,7 +89,7 @@ public sealed class AuditScreen(
         {
             total = first.Total;
             page = Paging.Clamp(query.Page ?? 1, total, size);
-            var entries = page == 1 ? first.Entries : (await membership.FindAuditAsync(Find((page - 1) * size, size), ct)).Entries;
+            var entries = page == 1 ? first.Entries : (await membership.FindAuditAsync(Find((page - 1) * size, size, searchIds), ct)).Entries;
             rows = await RowsAsync(entries, me, zone, query.Expand, ct);
         }
 
@@ -109,7 +111,7 @@ public sealed class AuditScreen(
     /// <summary>The rows for these entries, with names for every id; a restricted entry's details only when expanded.</summary>
     private async Task<List<AuditRowView>> RowsAsync(IReadOnlyList<AuditEntryDto> entries, PersonId me, TimeZoneInfo zone, bool expand, CancellationToken ct)
     {
-        var names = await NamesAsync(entries, me, ct);
+        var names = await NamesAsync(IdsOf(entries), me, ct);
         string Name(string part) => Guid.TryParse(part, out var g) && names.TryGetValue(g, out var n) ? n : part;
         bool Hide(AuditEntryDto e) => e.Visibility == AuditVisibility.Restricted && !expand;
         return entries.Select(e => new AuditRowView(
@@ -139,35 +141,28 @@ public sealed class AuditScreen(
     private const string ClubLinkActor = "Someone on the club link";
     private const string AppActor = "The app";
 
-    /// <summary>The ids whose shown name (as <see cref="NamesAsync"/> gives it) contains the search.</summary>
-    private async Task<HashSet<Guid>> ShownIdsAsync(string search, PersonId me, CancellationToken ct)
+    /// <summary>
+    /// The ids in the searched entries whose shown text contains the search: the name <see cref="NamesAsync"/> gives
+    /// it, as the rows show it, or the id's own text where nothing names it (the row shows the id then).
+    /// </summary>
+    private async Task<HashSet<Guid>> ShownIdsAsync(string search, AuditFilter searched, PersonId me, CancellationToken ct)
     {
-        bool Has(string text) => text.Contains(search, StringComparison.CurrentCultureIgnoreCase);
-        var ids = (await people.GetAccountsAsync(ct)).Concat(await people.GetNameOnlyMembersAsync(ct))
-            .Where(x => Has(x.DisplayName)).Select(x => x.Id.Value).ToHashSet();
-        foreach (var n in (await nights.GetUpcomingAsync(ct)).Concat(await nights.GetPastAsync(ct)).Where(n => Has(NightName(n))))
-        {
-            ids.Add(n.Id.Value);
-        }
-
-        if ((await schedule.ListSeriesAsync(me, ct)).Value is { } series)
-        {
-            ids.UnionWith(series.Where(s => Has($"Series: {s.Name}")).Select(s => s.Id));
-        }
-
-        ids.UnionWith((await clubGames.GetAllAsync(ct)).Where(g => Has(g.Name)).Select(g => g.Id.Value));
-        return ids;
+        var ids = (await membership.FindAuditIdsAsync(searched, ct)).ToHashSet();
+        var names = await NamesAsync(ids, me, ct);
+        return ids.Where(g => (names.TryGetValue(g, out var n) ? n : g.ToString()).Contains(search, StringComparison.CurrentCultureIgnoreCase)).ToHashSet();
     }
 
     private static string NightName(GameNightDto n) => $"{n.Name ?? "Game night"} {n.Date.ToString("ddd d MMM yyyy", En)}";
 
-    /// <summary>Names for every id on the page: people, then nights, then series, then games; an id that is none of these stays as it is.</summary>
-    private async Task<Dictionary<Guid, string>> NamesAsync(IReadOnlyList<AuditEntryDto> entries, PersonId me, CancellationToken ct)
-    {
-        var ids = entries.SelectMany(e => e.Subject.Split('/').Append(e.Actor?.ToString() ?? ""))
+    private static HashSet<Guid> IdsOf(IReadOnlyList<AuditEntryDto> entries) =>
+        entries.SelectMany(e => e.Subject.Split('/').Append(e.Actor?.ToString() ?? ""))
             .Select(s => Guid.TryParse(s, out var g) ? g : Guid.Empty)
             .Where(g => g != Guid.Empty)
             .ToHashSet();
+
+    /// <summary>Names for these ids: people, then nights (any status), then series, then games; an id that is none of these has no name and shows as it is.</summary>
+    private async Task<Dictionary<Guid, string>> NamesAsync(HashSet<Guid> ids, PersonId me, CancellationToken ct)
+    {
         var names = (await people.GetManyAsync(ids.Select(g => new PersonId(g)), ct)).ToDictionary(kv => kv.Key.Value, kv => kv.Value.DisplayName);
         foreach (var id in ids.Where(g => !names.ContainsKey(g)).ToList())
         {
