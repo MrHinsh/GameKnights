@@ -41,9 +41,11 @@ public class AdminBoardsTests(OwnClubApp app) : IClassFixture<OwnClubApp>
         await Shot(page, $"admin-theme-{width}.png");
     }
 
-    /// <summary>Board S3, B-12: on a phone the Admin side menu is an "Admin" selector that opens the page on change.</summary>
+    /// <summary>Board S3, B-12 (T049): under 768px the Admin side menu is an "Admin" selector (the board's label) that opens the page on change.</summary>
     [Theory]
     [InlineData(1280, 900)]
+    [InlineData(768, 900)]
+    [InlineData(700, 900)]
     [InlineData(390, 844)]
     [InlineData(320, 700)]
     public async Task On_a_phone_the_Admin_side_menu_is_an_Admin_page_selector(int width, int height)
@@ -62,7 +64,12 @@ public class AdminBoardsTests(OwnClubApp app) : IClassFixture<OwnClubApp>
         await Assertions.Expect(pick).ToBeVisibleAsync();
         await Assertions.Expect(pick.Locator("option")).ToHaveTextAsync(["Theme", "Email", "Import", "Export", "Backups", "System admins"]);
         await Assertions.Expect(pick).ToHaveValueAsync("/admin/theme");
-        await Assertions.Expect(page.GetByRole(AriaRole.Navigation, new() { Name = "Tabs" }).GetByRole(AriaRole.Button, new() { Name = "Me" })).ToHaveClassAsync("active");
+        // T049: the selector shows under 768px; the tab bar only at phone width (40rem).
+        if (width <= 640)
+        {
+            await Assertions.Expect(page.GetByRole(AriaRole.Navigation, new() { Name = "Tabs" }).GetByRole(AriaRole.Button, new() { Name = "Me" })).ToHaveClassAsync("active");
+        }
+
         await NoSidewaysScrollAsync(page);
         await Shot(page, $"admin-pick-{width}.png");
 

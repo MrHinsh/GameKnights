@@ -676,6 +676,13 @@ button.bt-pc:disabled { opacity: 1; }
 .crumb { margin: 0 0 .3rem; font-size: .85rem; color: var(--ink-muted); }
 .tabbar { display: none; }
 .admin-pick { display: none; }
+/* Board S3, B-12 (T049): under 768px the Admin side menu is the "Admin" selector, which also names the page. */
+@media (max-width: 767.98px) {
+  .frame.with-side:has(> .admin-side) { display: block; }
+  .admin-side, .admin-pick ~ main > .crumb { display: none; }
+  .admin-pick { display: flex; flex-direction: column; gap: .35rem; padding: .75rem 1rem 0; font-weight: 600; }
+  .admin-pick select { width: 100%; }
+}
 @media (max-width: 40rem) {
   .areas, .me-toggle { display: none; }
   .me-admin { display: flex !important; }
@@ -683,10 +690,6 @@ button.bt-pc:disabled { opacity: 1; }
   .frame.with-side { display: block; }
   .side-menu[popover] { display: none; }
   .side-menu[popover]:popover-open { display: flex; position: fixed; inset: auto .5rem 4.5rem .5rem; width: auto; padding: .5rem; border: 0; border-radius: 12px; background: var(--surface); box-shadow: 0 0 0 1px var(--line); max-height: calc(100dvh - 6rem); overflow-y: auto; }
-  /* Board S3, B-12: on a phone the Admin side menu is the "Admin page" selector, which also names the page. */
-  .admin-side, .admin-pick ~ main > .crumb { display: none; }
-  .admin-pick { display: flex; flex-direction: column; gap: .35rem; padding: .75rem 1rem 0; font-weight: 600; }
-  .admin-pick select { width: 100%; }
   main { padding-bottom: 5.5rem; }
   /* Scrolling to a control (keyboard focus, find, a test's click) keeps it above the fixed tab bar. */
   html { scroll-padding-bottom: 5.5rem; }
