@@ -92,3 +92,5 @@ screen for them.
 
 Past tables from a club data file are recorded directly, for system admins only, with an audit entry on the Import
 channel and without telling anyone.
+
+Policies are at /organiser/policies (and /organiser/series/{id}/policies, /organiser/nights/{id}/policies). Changes are kept in the shared save bar until saved; the old address /organiser/placement-rules redirects there permanently.
