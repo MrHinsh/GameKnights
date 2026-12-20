@@ -12,7 +12,8 @@ namespace GameKnights.Tests.E2E;
 [Collection(AppCollection.Name)]
 public class ImportRealFileJourneyTests(RunningApp shared, ImportApp app) : IClassFixture<ImportApp>
 {
-    private static string RealFile => Path.Combine(AppContext.BaseDirectory, "assets", "senario-democracy-01.json");
+    // The real file with its one-off moved a week or more ahead of today, so the import always brings it in as upcoming.
+    private static string RealFile => ScenarioFile.WithOneOffAhead(out _);
 
     [Fact]
     public async Task A_real_clubs_file_previews_imports_and_the_result_is_still_there_after_a_reload()
