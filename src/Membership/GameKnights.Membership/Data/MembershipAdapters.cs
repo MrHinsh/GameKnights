@@ -129,10 +129,46 @@ public sealed class MembershipRepository(MembershipDbContext db) : IMembershipRe
             q = q.Where(a => a.Action == filter.Action);
         }
 
+        if (!string.IsNullOrWhiteSpace(filter.Search))
+        {
+            // LIKE ignores case for the words people type; % and _ in the search are matched as themselves.
+            var like = "%" + filter.Search.Trim().Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_") + "%";
+            var restricted = filter.SearchRestricted;
+            System.Linq.Expressions.Expression<Func<AuditEntry, bool>> found = a =>
+                EF.Functions.Like(a.Action, like, "\\")
+                || EF.Functions.Like(a.Subject, like, "\\")
+                || ((restricted || a.Visibility != AuditVisibility.Restricted)
+                    && (EF.Functions.Like(a.Before ?? "", like, "\\") || EF.Functions.Like(a.After ?? "", like, "\\")));
+            // A person whose name contains the search: what they did, or what was done about them.
+            foreach (var named in filter.SearchPeople ?? [])
+            {
+                var p = named;
+                var id = p.ToString();
+                found = Or(found, a => a.Actor == p || a.Subject.Contains(id));
+            }
+
+            q = q.Where(found);
+        }
+
         var matching = (await q.OrderByDescending(a => a.Id).ToListAsync(ct))
             .Where(a => (filter.From is not { } from || a.At >= from) && (filter.To is not { } to || a.At < to))
             .ToList();
         return (matching.Skip(filter.Skip).Take(filter.Take).ToList(), matching.Count);
+    }
+
+    private static System.Linq.Expressions.Expression<Func<AuditEntry, bool>> Or(
+        System.Linq.Expressions.Expression<Func<AuditEntry, bool>> left, System.Linq.Expressions.Expression<Func<AuditEntry, bool>> right)
+    {
+        var a = left.Parameters[0];
+        var body = new ReplaceParameter(right.Parameters[0], a).Visit(right.Body)!;
+        return System.Linq.Expressions.Expression.Lambda<Func<AuditEntry, bool>>(System.Linq.Expressions.Expression.OrElse(left.Body, body), a);
+    }
+
+    private sealed class ReplaceParameter(System.Linq.Expressions.ParameterExpression from, System.Linq.Expressions.ParameterExpression to)
+        : System.Linq.Expressions.ExpressionVisitor
+    {
+        protected override System.Linq.Expressions.Expression VisitParameter(System.Linq.Expressions.ParameterExpression node) =>
+            node == from ? to : base.VisitParameter(node);
     }
 
     public async Task<IReadOnlyList<string>> GetAuditActionsAsync(CancellationToken ct) =>

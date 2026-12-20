@@ -54,6 +54,9 @@ public sealed class AuditScreen(
         var kind = string.IsNullOrWhiteSpace(query.Kind) ? null : query.Kind.Trim();
         var filter = string.IsNullOrWhiteSpace(query.Filter) ? null : query.Filter.Trim();
         var search = string.IsNullOrWhiteSpace(query.Search) ? null : query.Search.Trim();
+        // A search also finds what a person did, or what was done about them, by any part of their name.
+        var searchPeople = search is null ? null : (await people.GetAccountsAsync(ct)).Concat(await people.GetNameOnlyMembersAsync(ct))
+            .Where(x => x.DisplayName.Contains(search, StringComparison.CurrentCultureIgnoreCase)).Select(x => x.Id).ToList();
         AuditFilter Find(int skip, int take) => new(
             query.NightId?.ToString(),
             query.PersonId is { } p ? new PersonId(p) : null,
@@ -61,9 +64,13 @@ public sealed class AuditScreen(
             query.From is { } from ? StartOf(from) : null,
             query.To is { } to ? StartOf(to.AddDays(1)) : null,
             skip,
-            take);
+            take,
+            search,
+            searchPeople,
+            query.Expand);
 
-        var first = await membership.FindAuditAsync(Find(0, search is null ? size : 200), ct);
+        // The search, like every filter, runs in the query, a page at a time (skip and take).
+        var first = await membership.FindAuditAsync(Find(0, size), ct);
         var actions = first.Actions;
         int total;
         int page;
@@ -73,31 +80,12 @@ public sealed class AuditScreen(
             // A kind and a filter that disagree match nothing.
             (total, page, rows) = (0, 1, []);
         }
-        else if (search is null)
+        else
         {
             total = first.Total;
             page = Paging.Clamp(query.Page ?? 1, total, size);
             var entries = page == 1 ? first.Entries : (await membership.FindAuditAsync(Find((page - 1) * size, size), ct)).Entries;
             rows = await RowsAsync(entries, me, zone, query.Expand, ct);
-        }
-        else
-        {
-            // Search runs over every matching entry's shown words (names, kind, what changed), so paging never hides a match.
-            var all = first.Entries.ToList();
-            while (all.Count < first.Total)
-            {
-                var more = await membership.FindAuditAsync(Find(all.Count, 200), ct);
-                if (more.Entries.Count == 0)
-                {
-                    break;
-                }
-
-                all.AddRange(more.Entries);
-            }
-
-            var found = (await RowsAsync(all, me, zone, query.Expand, ct)).Where(r => Finds(r, search)).ToList();
-            var paged = Paging.Page(found, query.Page ?? 1, size).Value!;
-            (total, page, rows) = (paged.Total, paged.Page, paged.Items.ToList());
         }
 
         var upcoming = await nights.GetUpcomingAsync(ct);
@@ -134,10 +122,6 @@ public sealed class AuditScreen(
             OriginLabel(e.Origin),
             e.Visibility == AuditVisibility.Restricted)).ToList();
     }
-
-    /// <summary>Whether a row's shown words (who, kind, what and the change) contain the search, case ignored.</summary>
-    private static bool Finds(AuditRowView r, string search) =>
-        new[] { r.Actor, r.Kind, r.Subject, r.Before, r.After, r.When }.Any(t => t?.Contains(search, StringComparison.CurrentCultureIgnoreCase) == true);
 
     /// <summary>Readable origin (T263); entries from before origins were kept say so rather than guess.</summary>
     private static string OriginLabel(Origin? origin) => origin switch
