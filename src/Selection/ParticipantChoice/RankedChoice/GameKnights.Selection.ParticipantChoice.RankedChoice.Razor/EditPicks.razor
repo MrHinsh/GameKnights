@@ -49,12 +49,12 @@
                         {
                             @if (rank >= 0)
                             {
-                                <button type="button" class="np-btn np-primary" aria-pressed="true" aria-label="@($"Picked {Ordinal(rank + 1)}: {g.Game.Name}")" @onclick="() => Pick(id)">Picked · @Ordinal(rank + 1) ✓</button>
+                                <button type="button" class="np-btn np-primary" aria-pressed="true" disabled="@Closed" aria-label="@($"Picked {Ordinal(rank + 1)}: {g.Game.Name}")" @onclick="() => Pick(id)">Picked · @Ordinal(rank + 1) ✓</button>
                             }
                             else
                             {
-                                var full = Filled >= View.MaxRanks;
-                                <button type="button" class="np-btn" aria-pressed="false" disabled="@full" title="@(full ? "Remove one to pick another" : null)" aria-label="@($"Pick: {g.Game.Name}")" @onclick="() => Pick(id)">Pick</button>
+                                var full = Filled >= View.MaxRanks || Closed;
+                                <button type="button" class="np-btn" aria-pressed="false" disabled="@full" title="@(Closed ? null : full ? "Remove one to pick another" : null)" aria-label="@($"Pick: {g.Game.Name}")" @onclick="() => Pick(id)">Pick</button>
                             }
                         }
                         else
@@ -63,17 +63,17 @@
                             {
                                 var place = p;
                                 var on = rank == place;
-                                <button type="button" class="@(on ? "np-btn np-primary" : "np-btn")" aria-pressed="@(on ? "true" : "false")" aria-label="@($"{Ordinal(place + 1)}: {g.Game.Name}")" @onclick="() => Place(id, place)">@Ordinal(place + 1)@(on ? " ✓" : "")</button>
+                                <button type="button" class="@(on ? "np-btn np-primary" : "np-btn")" aria-pressed="@(on ? "true" : "false")" disabled="@Closed" aria-label="@($"{Ordinal(place + 1)}: {g.Game.Name}")" @onclick="() => Place(id, place)">@Ordinal(place + 1)@(on ? " ✓" : "")</button>
                             }
                         }
                         @if (View.ShowOkMarks)
                         {
-                            <button type="button" class="@(Ok.Contains(id) ? "np-btn np-on" : "np-btn")" aria-pressed="@(Ok.Contains(id) ? "true" : "false")" aria-label="@($"OK: {g.Game.Name}")" @onclick="() => Mark(id, Ok, No)">OK@(Ok.Contains(id) ? " ✓" : "")</button>
+                            <button type="button" class="@(Ok.Contains(id) ? "np-btn np-on" : "np-btn")" aria-pressed="@(Ok.Contains(id) ? "true" : "false")" disabled="@Closed" aria-label="@($"OK: {g.Game.Name}")" @onclick="() => Mark(id, Ok, No)">OK@(Ok.Contains(id) ? " ✓" : "")</button>
                         }
                         @* A night that starts as STV shows OK but hides the no mark (FR-016b, T297). *@
                         @if (View.ShowOkMarks && View.ShowNoMarks)
                         {
-                            <button type="button" class="@(No.Contains(id) ? "np-btn np-on" : "np-btn")" aria-pressed="@(No.Contains(id) ? "true" : "false")" aria-label="@($"Not for me: {g.Game.Name}")" @onclick="() => Mark(id, No, Ok)">Not for me@(No.Contains(id) ? " ✓" : "")</button>
+                            <button type="button" class="@(No.Contains(id) ? "np-btn np-on" : "np-btn")" aria-pressed="@(No.Contains(id) ? "true" : "false")" disabled="@Closed" aria-label="@($"Not for me: {g.Game.Name}")" @onclick="() => Mark(id, No, Ok)">Not for me@(No.Contains(id) ? " ✓" : "")</button>
                         }
                         @if (g.PickedBy.Count > 0)
                         {
@@ -115,10 +115,10 @@
                     <span class="mp-rank-name">@name</span>
                     @if (Democracy)
                     {
-                        <button type="button" class="np-btn" aria-label="@($"Move {name} up")" disabled="@(index == 0)" @onclick="() => Move(index, -1)">↑</button>
-                        <button type="button" class="np-btn" aria-label="@($"Move {name} down")" disabled="@(index == Ranks.Count - 1)" @onclick="() => Move(index, 1)">↓</button>
+                        <button type="button" class="np-btn" aria-label="@($"Move {name} up")" disabled="@(index == 0 || Closed)" @onclick="() => Move(index, -1)">↑</button>
+                        <button type="button" class="np-btn" aria-label="@($"Move {name} down")" disabled="@(index == Ranks.Count - 1 || Closed)" @onclick="() => Move(index, 1)">↓</button>
                     }
-                    <button type="button" class="np-btn" aria-label="@($"Remove: {name}")" @onclick="() => Unrank(Ranks[index])">✕</button>
+                    <button type="button" class="np-btn" disabled="@Closed" aria-label="@($"Remove: {name}")" @onclick="() => Unrank(Ranks[index])">✕</button>
                 </li>
             }
         </ol>
@@ -163,8 +163,14 @@
 
     [Parameter] public bool Busy { get; set; }
 
-    /// <summary>The ballot, saved after every change (saved as you go).</summary>
-    [Parameter] public EventCallback<BallotInput> Save { get; set; }
+    /// <summary>The ballot, saved after every change (saved as you go); answers false when the save failed, and the change is then taken back.</summary>
+    [Parameter] public Func<BallotInput, Task<bool>>? Save { get; set; }
+
+    /// <summary>Voting is closed: Pick, the places, OK and Not for me cannot be pressed.</summary>
+    private bool Closed => !View.VotingOpen;
+
+    /// <summary>The choices as last saved (or loaded), put back when a save fails.</summary>
+    private (List<Guid> Ranks, List<Guid> Ok, List<Guid> No, HashSet<Guid> FromLast) _saved = ([], [], [], []);
 
     private ParticipantView? _editing;
     private List<Guid> Ranks = [];
@@ -235,6 +241,8 @@
                     }
                 }
             }
+
+            _saved = Snapshot();
         }
     }
 
@@ -272,7 +280,19 @@
                 var ok = View.ShowOkMarks ? Ok.Where(g => !FromLast.Contains(g)).ToList() : [];
                 var listed = Ranks.Concat(ok).ToHashSet();
                 var teach = Teach.Where(kv => listed.Contains(kv.Key)).ToDictionary(kv => kv.Key, kv => kv.Value);
-                await Save.InvokeAsync(new BallotInput(Ranks.ToList(), ok.ToList(), View.ShowOkMarks && View.ShowNoMarks ? No.Where(g => !FromLast.Contains(g)).ToList() : [], _teachLoaded || teach.Count > 0 ? teach : null));
+                var saving = Snapshot();
+                var ok2 = Save is null || await Save(new BallotInput(Ranks.ToList(), ok.ToList(), View.ShowOkMarks && View.ShowNoMarks ? No.Where(g => !FromLast.Contains(g)).ToList() : [], _teachLoaded || teach.Count > 0 ? teach : null));
+                if (!ok2)
+                {
+                    // A failed save (voting closed, say) takes the change back; the page shows why.
+                    (Ranks, Ok, No) = (_saved.Ranks.ToList(), _saved.Ok.ToList(), _saved.No.ToList());
+                    FromLast.Clear();
+                    FromLast.UnionWith(_saved.FromLast);
+                    _again = false;
+                    break;
+                }
+
+                _saved = saving;
             }
             while (_again);
         }
@@ -281,6 +301,8 @@
             _saving = false;
         }
     }
+
+    private (List<Guid>, List<Guid>, List<Guid>, HashSet<Guid>) Snapshot() => (Ranks.ToList(), Ok.ToList(), No.ToList(), FromLast.ToHashSet());
 
     private static string Ordinal(int n) => n switch { 1 => "1st", 2 => "2nd", 3 => "3rd", _ => $"{n}th" };
 

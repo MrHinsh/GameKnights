@@ -184,7 +184,7 @@
         ["Help"] = HelpCard,
         ["IsPhone"] = IsPhone,
         ["Busy"] = Busy,
-        ["Save"] = EventCallback.Factory.Create<BallotInput>(this, Save),
+        ["Save"] = (Func<BallotInput, Task<bool>>)SaveAndShow,
     };
 
     /// <summary>
@@ -221,7 +221,17 @@
         </div>
     }</text>;
 
-    private async Task Save(BallotInput ballot)
+    /// <summary>Saves, then redraws the page so the status and any error show; false when the save failed.</summary>
+    private async Task<bool> SaveAndShow(BallotInput ballot)
+    {
+        var saving = Save(ballot);
+        StateHasChanged();
+        var ok = await saving;
+        StateHasChanged();
+        return ok;
+    }
+
+    private async Task<bool> Save(BallotInput ballot)
     {
         Busy = true;
         Status = "Saving…";
@@ -232,14 +242,14 @@
                 if (!IsThisBrowser())
                 {
                     Error = Status = NotYours;
-                    return;
+                    return false;
                 }
 
                 var signedUp = await Api.RegisterExistingAsync(Link, NightId, PersonId);
                 if (!signedUp.Ok)
                 {
                     Error = Status = signedUp.Message;
-                    return;
+                    return false;
                 }
 
                 SignsUp = false;
@@ -253,6 +263,8 @@
             {
                 MyRanks = ballot.Ranks;
             }
+
+            return r.Ok;
         }
         finally
         {
