@@ -30,6 +30,9 @@ public class ResponsiveGuardTests(AccessibilityApp app)
         ["signed-in {picks} 390 tall"] = "built to its board (FR-305-10, SC-002)",
         ["signed-in /past-nights/{past} 390 tall"] = "board conflict (FR-101-10)",
         ["signed-in /organiser/nights/{id}/print 390 tall"] = "unchanged from main, no approved board (FR-101-10)",
+        // Since the scenario's one-off (2026-12-19) passed, /host-call opens the Monday night the organiser hosts, so it
+        // draws the Host games board's full game cards (Players, expansion and video rows each) and Find a game: 7.0 screens.
+        ["signed-in /host-call 390 tall"] = "built to its board (Host games, HostGames.html): board conflict sent to the designer",
         ["signed-in /organiser/members 390 tall"] = "out of #101's scope (T306 removed 2026-12-19); unchanged layout",
     };
     public static TheoryData<string, bool, int> Pages()
