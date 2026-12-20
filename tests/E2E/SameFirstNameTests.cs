@@ -47,8 +47,8 @@ public class SameFirstNameTests(RunningApp app)
                 // button while it was still rendering, leave the name on the night, and the other size's run then
                 // sees two Bellatrix rows. "Change" opens the withdraw sheet.
                 var leave = page.Locator(".np-hero").GetByRole(AriaRole.Button, new() { Name = "Change" });
-                // "I'm coming" is a link to the picks page while Voting is open (T200), otherwise a button.
-                var coming = page.GetByRole(AriaRole.Link, new() { Name = "I'm coming" }).Or(page.GetByRole(AriaRole.Button, new() { Name = "I'm coming" }));
+                // "I'm coming" is always a button on the Night page.
+                var coming = page.GetByRole(AriaRole.Button, new() { Name = "I'm coming" });
                 await Assertions.Expect(leave.Or(coming)).ToBeVisibleAsync();
                 if (await leave.IsVisibleAsync())
                 {

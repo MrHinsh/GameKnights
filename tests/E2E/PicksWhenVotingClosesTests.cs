@@ -44,14 +44,13 @@ public class PicksWhenVotingClosesTests(RunningApp app) : IClassFixture<RunningA
         await page.ReloadAsync();
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
         var choices = page.GetByRole(AriaRole.Group, new() { Name = "Your choice for Pandemic" });
-        if (await choices.CountAsync() > 0)
+        await Assertions.Expect(choices).ToBeVisibleAsync();
+        await Assertions.Expect(choices.GetByRole(AriaRole.Button).First).ToBeVisibleAsync();
+        foreach (var button in await choices.GetByRole(AriaRole.Button).AllAsync())
         {
-            foreach (var button in await choices.GetByRole(AriaRole.Button).AllAsync())
+            if (!(await button.InnerTextAsync()).StartsWith("who", StringComparison.Ordinal))
             {
-                if (!(await button.InnerTextAsync()).StartsWith("who", StringComparison.Ordinal))
-                {
-                    await Assertions.Expect(button).ToBeDisabledAsync();
-                }
+                await Assertions.Expect(button).ToBeDisabledAsync();
             }
         }
     }

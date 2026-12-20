@@ -234,6 +234,15 @@ public sealed class LargeClubApp : AccessibilityApp
         return _file;
     }
 
+    public override async ValueTask DisposeAsync()
+    {
+        await base.DisposeAsync();
+        if (_file is not null)
+        {
+            try { File.Delete(_file); } catch (IOException) { }
+        }
+    }
+
     private static string Fit(string text, int length) => text.Length >= length ? text[..length] : text.PadRight(length, 'x');
 }
 

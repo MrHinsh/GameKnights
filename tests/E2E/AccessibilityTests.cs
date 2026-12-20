@@ -82,7 +82,7 @@ public class AccessibilityApp : IAsyncLifetime
         Browser = await Playwright.Chromium.LaunchAsync();
     }
 
-    public async ValueTask DisposeAsync()
+    public virtual async ValueTask DisposeAsync()
     {
         await Browser.DisposeAsync();
         Playwright.Dispose();

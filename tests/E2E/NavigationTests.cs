@@ -115,33 +115,17 @@ public class NavigationTests(RunningApp app)
         await page.GotoAsync(app.BaseUrl + other);
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
         await Assertions.Expect(page.Locator("#newname")).ToHaveCountAsync(0);
-        // T200: while Voting is open "I'm coming" is a link to the picks page (its Save signs up); outside
-        // Voting a late sign-up is the "I'm coming" button (NM-8). Exactly one of the two is offered.
-        var pick = page.Locator(".np-hero").GetByRole(AriaRole.Link, new() { Name = "I'm coming" });
+        // Spec 101: "I'm coming" is always a button; it stays on the Night page and shows "You're coming ✓".
         var coming = page.Locator(".np-hero").GetByRole(AriaRole.Button, new() { Name = "I'm coming" });
-        await Assertions.Expect(pick.Or(coming)).ToBeVisibleAsync();
-        if (await pick.IsVisibleAsync())
-        {
-            await Assertions.Expect(coming).ToHaveCountAsync(0);
-            await pick.ClickAsync();
-            await page.WaitForURLAsync(new System.Text.RegularExpressions.Regex("/picks/"));
-            await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
-            await JoinStep.BackAsync(page);
-        }
-        else
-        {
-            await Assertions.Expect(pick).ToHaveCountAsync(0);
-            await coming.ClickAsync();
-            // Spec 101: "I'm coming" stays on the Night page and shows "You're coming ✓".
-            await Assertions.Expect(page.GetByText("You're coming ✓").First).ToBeVisibleAsync();
-            Assert.DoesNotContain("/picks/", page.Url);
-        }
+        await Assertions.Expect(page.Locator(".np-hero").GetByRole(AriaRole.Link, new() { Name = "I'm coming" })).ToHaveCountAsync(0);
+        await coming.ClickAsync();
+        await Assertions.Expect(page.GetByText("You're coming ✓").First).ToBeVisibleAsync();
+        Assert.DoesNotContain("/picks/", page.Url);
 
         await page.GotoAsync(app.BaseUrl + other);
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
         await Assertions.Expect(page.Locator(".np-me:visible").First).ToContainTextAsync("You · ");
         await Assertions.Expect(coming).ToHaveCountAsync(0);
-        await Assertions.Expect(pick).ToHaveCountAsync(0);
     }
 
     [Theory]
