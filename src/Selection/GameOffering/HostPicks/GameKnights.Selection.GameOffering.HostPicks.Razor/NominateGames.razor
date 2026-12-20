@@ -114,7 +114,7 @@
                     <div class="hg-line">
                         @if (!n.Preferred)
                         {
-                            <button type="button" class="hg-btn" disabled="@Busy" aria-label="@($"Make {n.Game.Name} your preferred game")" @onclick="() => Prefer(n)">Make preferred</button>
+                            <button type="button" class="hg-btn" disabled="@Busy" aria-label="@($"Make preferred: {n.Game.Name}")" @onclick="() => Prefer(n)">Make preferred</button>
                         }
                         <button type="button" class="hg-btn hg-no" disabled="@Busy" aria-label="@($"Withdraw {n.Game.Name}")" @onclick="() => Withdraw(n)">Withdraw</button>
                     </div>
