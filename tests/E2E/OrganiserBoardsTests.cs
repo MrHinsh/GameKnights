@@ -96,19 +96,21 @@ public class OrganiserBoardsTests(OwnClubApp app) : IClassFixture<OwnClubApp>
         await Assertions.Expect(schedule.GetByRole(AriaRole.Columnheader, new() { Name = "Closes by" })).ToBeVisibleAsync();
         await Assertions.Expect(schedule.Locator("td[data-closes-by]")).ToHaveCountAsync(2);
 
-        // The usual night and start time are saved and shown again.
-        await theClub.GetByLabel("Usual night").SelectOptionAsync("Monday");
-        await theClub.GetByLabel("Starts").FillAsync("19:00");
-        // The save bar shows only when something differs from what is saved (board S1).
-        if (await page.GetByRole(AriaRole.Region, new() { Name = "Unsaved changes" }).IsVisibleAsync())
-        {
-            await page.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
-            await Assertions.Expect(page.Locator(".sr-status")).ToHaveTextAsync("Club settings saved.");
-        }
+        // The usual night and start time are saved and shown again. Each is set to a value other than the saved one, so
+        // the save bar (board S1) always shows and Save always runs, whatever an earlier run left.
+        var night = await theClub.GetByLabel("Usual night").InputValueAsync() == "Monday" ? "Tuesday" : "Monday";
+        var starts = await theClub.GetByLabel("Starts").InputValueAsync() == "19:00" ? "19:30" : "19:00";
+        await theClub.GetByLabel("Usual night").SelectOptionAsync(night);
+        await theClub.GetByLabel("Starts").FillAsync(starts);
+        var bar = page.GetByRole(AriaRole.Region, new() { Name = "Unsaved changes" });
+        await Assertions.Expect(bar).ToBeVisibleAsync();
+        await bar.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
+        await Assertions.Expect(page.Locator(".sr-status")).ToHaveTextAsync("Club settings saved.");
+        await Assertions.Expect(bar).ToBeHiddenAsync();
         await page.ReloadAsync();
         await Assertions.Expect(page.Locator(".sr-status[data-live=true]")).ToHaveCountAsync(1);
-        await Assertions.Expect(theClub.GetByLabel("Usual night")).ToHaveValueAsync("Monday");
-        await Assertions.Expect(theClub.GetByLabel("Starts")).ToHaveValueAsync("19:00");
+        await Assertions.Expect(theClub.GetByLabel("Usual night")).ToHaveValueAsync(night);
+        await Assertions.Expect(theClub.GetByLabel("Starts")).ToHaveValueAsync(starts);
 
         // Table and attendee limits are in "How games are chosen", as drawn; there is no Limits card.
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Limits" })).ToHaveCountAsync(0);

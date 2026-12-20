@@ -41,6 +41,14 @@ public class WelcomeTests(OwnClubApp app) : IClassFixture<OwnClubApp>
         var organiser = await app.OrganiserAtAsync("/organiser/club", "/organiser/club");
         await organiser.SetViewportSizeAsync(width, height);
         var panel = organiser.GetByRole(AriaRole.Region, new() { Name = "Welcome page" });
+        var bar = organiser.GetByRole(AriaRole.Region, new() { Name = "Unsaved changes" });
+        // First save a draft text no run has saved, so the real save below always differs from what is saved and the
+        // save bar (board S1) always shows.
+        await panel.GetByLabel("Welcome text (markdown)").FillAsync($"{Text} (draft {Guid.NewGuid():N})");
+        await Assertions.Expect(bar).ToBeVisibleAsync();
+        await bar.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
+        await Assertions.Expect(organiser.Locator(".sr-status")).ToHaveTextAsync("Club settings saved.");
+        await Assertions.Expect(bar).ToBeHiddenAsync();
         await panel.GetByLabel("Welcome text (markdown)").FillAsync(Text);
         // Start from no links: an earlier run may have saved some.
         var removes = panel.GetByRole(AriaRole.Button, new() { NameRegex = new System.Text.RegularExpressions.Regex("^Remove: link") });
@@ -65,13 +73,11 @@ public class WelcomeTests(OwnClubApp app) : IClassFixture<OwnClubApp>
         // The WhatsApp link goes first: it is How to join's button.
         await panel.GetByRole(AriaRole.Button, new() { Name = "Up: link 2" }).ClickAsync();
         await Assertions.Expect(panel.GetByLabel("Label").First).ToHaveValueAsync("Ask to join on WhatsApp");
-        // The save bar shows only when something differs from what is saved (board S1); an earlier run may have saved this.
-        if (await organiser.Locator(".save-bar").GetAttributeAsync("data-dirty") == "true")
-        {
-            await organiser.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
-            await Assertions.Expect(organiser.GetByRole(AriaRole.Alert)).ToHaveCountAsync(0);
-            await Assertions.Expect(organiser.Locator(".sr-status")).ToHaveTextAsync("Club settings saved.");
-        }
+        await Assertions.Expect(bar).ToBeVisibleAsync();
+        await bar.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
+        await Assertions.Expect(organiser.GetByRole(AriaRole.Alert)).ToHaveCountAsync(0);
+        await Assertions.Expect(organiser.Locator(".sr-status")).ToHaveTextAsync("Club settings saved.");
+        await Assertions.Expect(bar).ToBeHiddenAsync();
         await organiser.ReloadAsync();
         await Assertions.Expect(organiser.Locator(".sr-status[data-live=true]")).ToHaveCountAsync(1);
         await Assertions.Expect(panel.GetByLabel("Label").First).ToHaveValueAsync("Ask to join on WhatsApp");

@@ -81,25 +81,38 @@ public class PoliciesBoardTests(OwnClubApp app) : IClassFixture<OwnClubApp>
         var page = await app.OrganiserAtAsync("/organiser/policies", "/organiser/policies");
         await page.SetViewportSizeAsync(width, height);
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
-        var club = page.GetByLabel("Keep-apart pairs", new() { Exact = false }).First;
-        if (!await club.IsCheckedAsync())
+        // Each change below differs from what is saved, so the save bar (board S1) always shows and Save always runs.
+        var bar = page.GetByRole(AriaRole.Region, new() { Name = "Unsaved changes" });
+        async Task SaveAsync()
         {
-            await club.SetCheckedAsync(true);
-            await page.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
+            await Assertions.Expect(bar).ToBeVisibleAsync();
+            await bar.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
             await Assertions.Expect(page.Locator(".sr-status")).ToContainTextAsync("Policies saved.");
+            await Assertions.Expect(bar).ToBeHiddenAsync();
         }
+
+        var club = page.GetByLabel("Keep-apart pairs", new() { Exact = false }).First;
+        if (await club.IsCheckedAsync())
+        {
+            await club.SetCheckedAsync(false);
+            await SaveAsync();
+        }
+
+        await club.SetCheckedAsync(true);
+        await SaveAsync();
 
         // The organiser turns it off for the night: it applies, and is marked changed.
         await page.GotoAsync(new Uri(new Uri(page.Url), $"/organiser/nights/{night}/policies").ToString()); await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Level = 1 })).ToContainTextAsync("policies");
         var forNight = page.GetByLabel("Keep-apart pairs", new() { Exact = false }).First;
-        if (await forNight.IsCheckedAsync())
+        if (!await forNight.IsCheckedAsync())
         {
-            // The save bar shows only when there is something to save (board S1).
-            await forNight.SetCheckedAsync(false);
-            await page.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
-            await Assertions.Expect(page.Locator(".sr-status")).ToContainTextAsync("Policies saved.");
+            await forNight.SetCheckedAsync(true);
+            await SaveAsync();
         }
+
+        await forNight.SetCheckedAsync(false);
+        await SaveAsync();
         await page.ReloadAsync(); await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
         await Assertions.Expect(page.GetByLabel("Keep-apart pairs", new() { Exact = false }).First).Not.ToBeCheckedAsync();
         await Assertions.Expect(page.Locator(".pol-changed").First).ToBeVisibleAsync();
