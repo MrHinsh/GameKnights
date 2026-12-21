@@ -10,7 +10,8 @@ namespace GameKnights.GameNights.Application;
 /// Organisers only; every change is audited through its event.
 /// </summary>
 public sealed class ScheduleNights(
-    IGameNightRepository nights, IMembershipQueries membership, IOpenNextNights openNext, TimeProvider clock, IOfferedNightStrategies? offered = null)
+    IGameNightRepository nights, IMembershipQueries membership, IOpenNextNights openNext, TimeProvider clock, IOfferedNightStrategies? offered = null,
+    INightVotingState? voting = null)
     : IScheduleNights
 {
     private DateTimeOffset Now => clock.GetUtcNow();
@@ -243,8 +244,11 @@ public sealed class ScheduleNights(
         return await WithNoticeAsync(result, movedFrom, ct);
     }
 
-    public Task<Result<GameNightDto>> ChangeAsync(GameNightId nightId, NightChange change, PersonId organiser, CancellationToken ct) =>
-        ChangeNightAsync(nightId, organiser, n =>
+    public async Task<Result<GameNightDto>> ChangeAsync(GameNightId nightId, NightChange change, PersonId organiser, CancellationToken ct)
+    {
+        // The first reserves move up only while voting is open (FR-008).
+        var votingOpen = voting is null || await voting.IsVotingOpenAsync(nightId, ct);
+        return await ChangeNightAsync(nightId, organiser, n =>
         {
             if (n.Status != GameNightStatus.Open)
             {
@@ -269,11 +273,15 @@ public sealed class ScheduleNights(
                 nights.Outbox.Add(new GameNightChanged(n.Id, before, after, organiser) { OccurredAt = Now });
             }
 
-            // A raised or removed limit gives the first reserves their places at once; a lowered one keeps everyone (#113).
-            RegisterUseCase.Promote(n, nights.Outbox, Now);
+            // While voting is open, a raised or removed limit gives the first reserves their places at once; a lowered one keeps everyone (#113).
+            if (votingOpen)
+            {
+                RegisterUseCase.Promote(n, nights.Outbox, Now);
+            }
 
             return null;
         }, ct);
+    }
 
     private static string Describe(GameNight n) =>
         $"{n.Venue}; until {n.ClosingTime:HH\\:mm}; attendee limit {(n.Capacity is { } c ? c.ToString(System.Globalization.CultureInfo.InvariantCulture) : "none")}; table limit {(n.Tables is { } t ? t.ToString(System.Globalization.CultureInfo.InvariantCulture) : "none")}";

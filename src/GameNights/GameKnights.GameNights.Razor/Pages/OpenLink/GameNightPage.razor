@@ -181,8 +181,8 @@ else
                        and sees only their own status: "Add your name" is for a browser with no name (UX-0002, FR-055d). *@
                     @if (View.IsReserve)
                     {
-                        @* #113: on the Reserves List; the first reserve gets the next place at once. *@
-                        <p class="ok" data-reserve>You're on the Reserves List. If a place frees up, it's yours at once.</p>
+                        @* #113: on the Reserves List; the first reserve gets the next place while voting is open. *@
+                        <p class="ok" data-reserve>You're on the Reserves List. If a place frees up while voting is open, it's yours at once.</p>
                         <div class="row">
                             <button disabled="@Busy" @onclick="NotComing">Leave the reserves</button>
                         </div>
@@ -314,7 +314,7 @@ else
 
 @if (!ShowSheet)
 {
-<p class="help" role="note"><strong>Help:</strong> This is the club's page for this game night. Add or pick your name once and this browser remembers you. Then pick your games (saving them signs you up), host games, and come back when the tables are published to see where you're sitting. You don't need an account for any of it. Search the people coming or the games offered, narrow the games with the filters, and hover, focus or tap a game's name for its BGG mechanisms and description.</p>
+<p class="help" role="note"><strong>Help:</strong> This is the club's page for this game night. Add or pick your name once and this browser remembers you. Then pick your games (saving them signs you up), host games, and come back when the tables are published to see where you're sitting. You don't need an account for any of it. If the night is full, "+ Join the reserves" puts you on the Reserves List: the first reserve gets the next place while voting is open. Search the people coming or the games offered, narrow the games with the filters, and hover, focus or tap a game's name for its BGG mechanisms and description.</p>
 }
 
 @code {
@@ -587,7 +587,7 @@ else
             NewName = "";
             KnownId = null;
             await Reload();
-            Status = "You're on the Reserves List. If a place frees up, it's yours at once.";
+            Status = "You're on the Reserves List. If a place frees up while voting is open, it's yours at once.";
         }
 
         return error;

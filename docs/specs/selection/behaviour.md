@@ -13,6 +13,26 @@ a Democracy night runs.
 5. Voting closes. The ballots are kept; nothing is scored here.
 6. The organiser builds and publishes the tables in Seating. Publishing closes and locks both phases.
 
+## Sheet view and the Night page
+
+A Democracy night has two views of the same night (#113). Neither adds a fact of its own: both read and change the
+same sign-ups, picks and nominations.
+
+- **Sheet view** lays the night out like the club's paper sign-up sheet: Nominations (each host's games), Voting
+  (every Participant's card with their 1st to 3rd Choice and "Also happy to play"), Tables (filled once published)
+  and Useful links. "+ Attending this week" signs you up; with no name on this browser, Join name comes first. Your
+  own cards open popups to pick; everyone else's are read-only. It is composed in one call (`GET
+  /api/nights/{nightId}/sheet`, `get_sheet_view`). On a full night the Voting column ends with the Reserves List and
+  "+ Join the reserves" in place of "+ Attending this week".
+- **The Night page** is the other view, unchanged.
+- **Which view opens:** a `?view=` for the visit, else the person's own Democracy view, else the club's Default view.
+  A known person's choice is kept (`PUT /api/me/democracy-view`, `set_my_democracy_view`, and My account); a
+  visitor's lasts for the visit.
+- **The view line** "Democracy night · view  Sheet view | Night page" sits at the top of Sheet view, the Night page
+  and My picks, unless the club turns the view switch off.
+- **Switching back to Sheet view always asks** "How can we make the app better?" (a bottom sheet on a phone, a
+  dialog on desktop). "Just switch" sends nothing; "Send and switch" keeps the answer first, and a visitor gives
+  their name first. Switching to the Night page asks nothing.
 ## Hosting
 
 - "Host games" on the Night page opens a search and the host's nominations in place, with the other hosts' games

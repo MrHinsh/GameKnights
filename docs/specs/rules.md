@@ -17,8 +17,9 @@ Words are used as in the [lexicon](lexicon.md).
   `tests/E2E/LateSignUpJourneyTests.cs`.)
 - **No limit unless the club sets one.** With an attendee limit set, a sign-up past it is refused ("night-full")
   and the member is offered "+ Join the reserves" instead: the Reserves List, in the order people joined
-  (`POST /api/nights/{nightId}/reserves`, `join_reserves`; `not-full` with room or no limit). When a place frees up, or
-  the limit is raised or removed, the first reserve is signed up at once and emailed where email is set up
+  (`POST /api/nights/{nightId}/reserves`, `join_reserves`; `not-full` with room or no limit). While voting is open, when a
+  place frees up or the limit is raised or removed, the first reserve is signed up at once and emailed where email is
+  set up. Once voting has closed, nobody moves up: reserves stay on the list in order (FR-008)
   (`ReserveGotPlace`). Lowering the limit keeps everyone already in. An organiser can add anyone past the limit and is
   never refused. (`GameNight.JoinReserves`, `GameNight.PromoteReserves`; #113.)
 - **A host can't withdraw themself.** A person with a game nominated on a night who withdraws themself is refused

@@ -208,6 +208,7 @@ public static class SelectionModule
         services.AddScoped<ILockPhases, LockPhases>();
         services.AddScoped<IAdvanceDuePhases, AdvanceDuePhases>();
         services.AddScoped<IDomainEventHandler<GameNightOpened>, SetUpPhases>();
+        services.AddScoped<INightVotingState, NightVotingState>();
         services.AddScoped<IDomainEventHandler<GameNightOpened>, TakeNightSettings>();
         // #117: the club's default selection mode is Selection's, copied from Membership first.
         services.AddScoped<ISetClubSelectionDefaults, SetClubSelectionDefaults>();

@@ -90,9 +90,11 @@ A single night outside any series. It uses the club's times, venue, limit and ph
 - No attendee limit unless the club, a series or a night sets one. With a limit, a sign-up past it is refused; an
   organiser can still add anyone.
 - On a full night (a limit set and reached) a member joins the Reserves List instead ("+ Join the reserves" on Sheet
-  view, the Night page and Nights; `join_reserves`). The list keeps the order people joined. When a place frees up, or
-  an organiser raises or removes the limit, the first reserve is signed up at once, in the same change, and gets the
-  "you have a place" email where email is set up. Lowering the limit keeps everyone already in. A night with no limit
+  view, the Night page and Nights; `join_reserves`). The list keeps the order people joined. While voting is open, when
+  a place frees up or an organiser raises or removes the limit, the first reserve is signed up at once, in the same
+  change, and gets the
+  "you have a place" email where email is set up. Once voting has closed, nobody moves up: a withdrawal or a raised
+  limit leaves the reserves on the list in order (FR-008). Lowering the limit keeps everyone already in. A night with no limit
   has no Reserves List.
 - A reserve who withdraws leaves the list. A person withdrawing themself while they have a game nominated on the night
   is refused (409 `hosting`); an organiser can always withdraw them.

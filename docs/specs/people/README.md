@@ -9,7 +9,7 @@ Code: `src/People/` ([README](../../../src/People/README.md)).
 One record per person, with or without an account: their name, profile (BGG and Board Game Arena usernames),
 sign-in identities and a separate notifications email. Name-only members, who take part through the club link, are
 people too. It also owns the merge of a name-only record into an account, by an organiser or once by the member,
-and the undo of that.
+and the undo of that, each person's Democracy view, and feedback about the app (#113).
 
 Not here: profile privacy settings, deleting an account, confirming a replacement notifications email, and members
 seeing each other's profiles (Feature issues #2 and #29).
@@ -33,6 +33,13 @@ seeing each other's profiles (Feature issues #2 and #29).
   merges that record into their account. Organisers get a line on Organise and an email, and can undo it.
 - **Merge and undo.** The account's entries win a clash. Each system keeps a record of what it moved and what lost
   a clash, so "Undo merge" puts everything back; nothing is deleted for good.
+- **Democracy view.** Each person's own Sheet view or Night page choice (#113), kept for a known person; without one
+  the club's Default view applies.
+- **Feedback.** Anyone the app knows (signed in, or a name-only member through the club-link cookie) can say how the
+  app could be better: the question, where it was asked, the answer (at most 1000 characters), whether they're happy
+  to be contacted, who and when. Empty text with no tick keeps nothing. Only system admins read it, newest first. It
+  goes with the club export, moves with a merge, is deleted with the person and is purged 365 days after it was
+  given.
 - **Import.** A club data file adds name-only members for names nobody has (matched ignoring case) and BGG
   usernames for members who have none.
 
@@ -56,6 +63,9 @@ People has no `.Razor` project of its own; its operations are in screens compose
 | Say which name is me, or that I'm new | `GET /api/me/claim-name?q=`, `POST /api/me/claim-name` | `claim_name` |
 | Organiser: see and dismiss name claims | `GET /api/members/claims`, `DELETE /api/members/{id}/claim-notice` | `list_name_claims`, `dismiss_name_claim` |
 | Organiser: undo a member's claim | `POST /api/members/{id}/undo-merge` | `undo_member_merge` |
+| Choose my Democracy view | `PUT /api/me/democracy-view` | `set_my_democracy_view` |
+| Say how the app could be better when switching back to Sheet view | `POST /api/feedback` | `send_app_feedback` |
+| System admin: read the feedback | `GET /api/system/feedback` (403 `system-admin-only` otherwise) | `list_feedback` |
 
 ## Extension points
 

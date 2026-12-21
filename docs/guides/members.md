@@ -25,7 +25,19 @@ On the Night page, under **Coming along?**, press **I'm coming**. Plans changed?
 You can sign up while games are being offered, while picking is open, and even after picking has closed. If you
 sign up late you come with no picks, and the organiser finds you a seat.
 
-If the club has set a limit for the night and it is full, you are told so. Speak to an organiser.
+If the club has set a limit for the night and it is full, press **+ Join the reserves** instead. You go on the
+night's Reserves List, in the order people joined. While voting is open, when a place frees up or an organiser
+raises the limit, the first reserve is signed up at once and gets an email where email is set up. To leave the list, press **Leave the
+reserves**.
+
+## Sheet view
+
+A Democracy night can also be seen as **Sheet view**, laid out like the club's paper sign-up sheet: each host's
+games, then everyone's cards with their 1st, 2nd and 3rd Choice and "Also happy to play", then the tables once
+they're out. Press **+ Attending this week** to sign up, then tap your own card to pick. The line at the top,
+**Sheet view | Night page**, switches between the two. With an account, or once this browser knows your name, your
+choice is kept; you can also set it on My account. When you switch back to Sheet view you're asked how the app
+could be better: **Just switch** sends nothing, **Send and switch** sends your answer.
 
 ## Seeing what is on offer
 
@@ -86,6 +98,7 @@ On **My account** you can:
 - Add your Board Game Arena username.
 - Set where the club's emails go, or clear it to get none.
 - See your BGG want-to-play list.
+- Choose whether your Democracy nights open in Sheet view or on the Night page.
 
 On **Notifications** you choose, for each kind of message, whether you get an email, a browser notification, or
 both. The messages are: nominations open, voting open, voting closes soon, tables published, your seat changed,

@@ -61,7 +61,7 @@ public sealed class NightTools
     }
 
     [McpServerTool(Name = "withdraw_from_night", Destructive = true, Idempotent = true)]
-    [Description("Say you are no longer coming to a game night (withdraws you, the signed-in person, only); your picks for that night are dropped with it, and the first reserve gets your place at once. On the Reserves List, it takes you off the list. Refused with hosting (409) while you have a game nominated on the night: withdraw your games first, or ask an organiser.")]
+    [Description("Say you are no longer coming to a game night (withdraws you, the signed-in person, only); your picks for that night are dropped with it, and while voting is open the first reserve gets your place at once. On the Reserves List, it takes you off the list. Refused with hosting (409) while you have a game nominated on the night: withdraw your games first, or ask an organiser.")]
     public static async Task<string> WithdrawFromNight(
         IClubApi api,
         [Description("The night's gameNightId from list_upcoming_nights.")] Guid gameNightId,
@@ -72,7 +72,7 @@ public sealed class NightTools
     }
 
     [McpServerTool(Name = "join_reserves", Idempotent = false)]
-    [Description("Join the end of a full game night's Reserves List (you, the signed-in person): when a place frees up, or an organiser raises or removes the limit, the first reserve is signed up at once and emailed where email is set up. Refused with not-full (the night has room or no limit: use register_for_night), already-registered, already-reserve or night-not-open.")]
+    [Description("Join the end of a full game night's Reserves List (you, the signed-in person): while voting is open, when a place frees up or an organiser raises or removes the limit, the first reserve is signed up at once (after voting closes, reserves stay on the list) and emailed where email is set up. Refused with not-full (the night has room or no limit: use register_for_night), already-registered, already-reserve or night-not-open.")]
     public static async Task<string> JoinReserves(
         IClubApi api,
         [Description("The night's gameNightId from list_upcoming_nights.")] Guid gameNightId,

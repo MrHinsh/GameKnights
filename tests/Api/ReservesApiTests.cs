@@ -60,7 +60,13 @@ public sealed class ReservesApiTests(ApiApp app) : IClassFixture<ApiApp>
         var sheet = await app.Member.Get($"/api/nights/{night.Value}/sheet").Ok();
         Assert.Equal([app.Dana.Value], Ids(sheet.GetProperty("reserves")));
 
-        // A place frees up: Dana is coming at once and the list is empty.
+        // While voting is open (FR-008), a place that frees up goes to Dana at once and the list is empty.
+        foreach (var action in new[] { "open", "reopen" })
+        {
+            using var r = await app.Organiser.Post($"/api/game-nights/{night.Value}/phases/Voting/{action}", new { });
+        }
+
+        Assert.True(await UseAsync(sp => sp.GetRequiredService<INightVotingState>().IsVotingOpenAsync(night, Ct)));
         await app.Organiser.Delete($"{NightPage(night)}/registrations/{filler.Value}").Ok();
         var after = await UseAsync(async sp => (
             Coming: (await sp.GetRequiredService<IGameNightQueries>().GetRegistrationsAsync(night, Ct)).Select(r => r.PersonId).ToList(),
@@ -111,5 +117,31 @@ public sealed class ReservesApiTests(ApiApp app) : IClassFixture<ApiApp>
         await app.Host.Delete($"/api/me/nights/{night.Value}/registration").Refused(HttpStatusCode.Conflict, "hosting");
         await app.Organiser.Delete($"{NightPage(night)}/registrations/{app.Casey.Value}").Ok();
         Assert.DoesNotContain(app.Casey, await UseAsync(async sp => (await sp.GetRequiredService<IGameNightQueries>().GetRegistrationsAsync(night, Ct)).Select(r => r.PersonId).ToList()));
+    }
+
+    [Fact]
+    [Covers("POST", "/api/nights/{nightId:guid}/reserves")]
+    public async Task Once_voting_has_closed_a_place_that_frees_up_moves_nobody_up()
+    {
+        var night = app.Night;
+        var filler = await FillAsync(night);
+        var reserve = await UseAsync(async sp => (await sp.GetRequiredService<IAddNameOnlyMember>().AddAsync($"Res {Guid.NewGuid():N}"[..12], null, Channel.OpenLink, Ct)).Value!.Id);
+        Assert.True((await UseAsync(sp => sp.GetRequiredService<IRegister>().JoinReservesAsync(night, reserve, app.Alex, Channel.Proxy, Ct))).IsSuccess);
+        using (var closed = await app.Organiser.Post($"/api/game-nights/{night.Value}/phases/Voting/close", new { }))
+        {
+            Assert.True(closed.IsSuccessStatusCode, await closed.Content.ReadAsStringAsync(Ct));
+        }
+
+        await app.Organiser.Delete($"{NightPage(night)}/registrations/{filler.Value}").Ok();
+
+        var after = await UseAsync(async sp => (
+            Coming: (await sp.GetRequiredService<IGameNightQueries>().GetRegistrationsAsync(night, Ct)).Select(r => r.PersonId).ToList(),
+            Reserves: await sp.GetRequiredService<IGameNightQueries>().GetReservesAsync(night, Ct)));
+        Assert.DoesNotContain(reserve, after.Coming);
+        Assert.Equal([reserve], after.Reserves.Select(r => r.PersonId).ToArray());
+
+        // Raising the limit moves nobody up either.
+        await app.Organiser.Put($"/api/game-nights/{night.Value}/settings", new { capacity = 0 }).Ok();
+        Assert.Single(await UseAsync(sp => sp.GetRequiredService<IGameNightQueries>().GetReservesAsync(night, Ct)));
     }
 }

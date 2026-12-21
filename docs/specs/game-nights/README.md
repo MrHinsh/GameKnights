@@ -27,7 +27,7 @@ Not here: guests, check-in and the Going, Maybe, Can't make it answer are not bu
 | Page | Route | Who |
 | --- | --- | --- |
 | Nights (the club link) | `/n/{link}` | Anyone with the link |
-| Night page | `/n/{link}/nights/{nightId}` | Anyone with the link |
+| Night page | `/n/{link}/nights/{nightId}` (a Democracy night may open as Sheet view, see [selection](../selection/behaviour.md)) | Anyone with the link |
 | My picks (hosts Selection's vote area) | `/n/{link}/nights/{nightId}/picks/{personId}` | Anyone with the link |
 | Past nights | `/past-nights` | Club members |
 | Past night | `/past-nights/{date}` | Club members |
@@ -44,7 +44,8 @@ Operations are under `/api`; the checked list is `tests/Architecture/ParityTests
 | Moment | API | MCP tool |
 | --- | --- | --- |
 | See upcoming nights; open one | attendee and member night reads | `list_upcoming_nights`, `get_night`; resource `club://nights/upcoming` |
-| Register, withdraw | registration operations | `register_for_night`, `withdraw_from_night` |
+| Register, withdraw (a host withdrawing themself: 409 `hosting`; never for an organiser) | registration operations | `register_for_night`, `withdraw_from_night` |
+| Join the reserves on a full night | `POST /api/nights/{nightId}/reserves` | `join_reserves` |
 | Join by name through the club link | join and register by name | none (name-only members have no account) |
 | Past nights; Past night | past-night reads | `list_past_nights`, `get_past_night` |
 | The night at a glance | `GET /api/night-control`, Organise read | `get_organiser_dashboard`, `get_night_control` |

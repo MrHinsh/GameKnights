@@ -38,6 +38,9 @@ For each game you offer you can:
 - **Add a tutorial link**, such as a how-to-play video. It must start with `https://`.
 - **Withdraw it** if you can no longer bring it.
 
+While you have a game on a night, you can't take yourself off that night: withdraw your games first, or ask an
+organiser.
+
 After voting closes, only an organiser can change a game's players or expansions.
 
 ## Your own picks

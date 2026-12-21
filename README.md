@@ -49,6 +49,8 @@ it, not an evening.
   built, in settings, without code. See [extension points](docs/extension-points.md).
 - **The club's game library.** Game details from BoardGameGeek, and a library built from members' BGG collections.
 - **Messages at every step.** Email and web push, plus ready-to-paste WhatsApp reminders.
+- **Still your sheet.** A Democracy night can be laid out like the club's sign-up sheet (Sheet view) or as the Night
+  page, as each member prefers. A full night keeps a Reserves List, and the first reserve gets the next place.
 - **History and stats.** Every past night with its tables, and a yearly summary for the club and each member.
 - **Use it from an AI assistant.** Members with an account can register, vote and find their table through
   GameKnights' MCP server.

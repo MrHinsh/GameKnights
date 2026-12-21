@@ -15,6 +15,7 @@ What the system does today.
 | Night moved | An organiser moves a night |
 | Role changed | Another organiser makes someone an organiser or steps them down |
 | Name claimed | To organisers, when a member says which name on the list is theirs |
+| You have a place | A reserve gets a place on a full night (`ReserveGotPlace`, #113), where email is set up |
 
 - The phase messages (nominations open, voting open, the three "closes soon" reminders) are worded by the stage
   strategy that runs the phase and sent for the night's strategies; Notifications keeps no phase list. The others

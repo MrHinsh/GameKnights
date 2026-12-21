@@ -109,7 +109,7 @@ internal static class NightOpener
         return night;
     }
 }
-public sealed class RegisterUseCase(IGameNightRepository nights, IPeopleQueries people, IMembershipQueries membership, TimeProvider clock) : IRegister
+public sealed class RegisterUseCase(IGameNightRepository nights, IPeopleQueries people, IMembershipQueries membership, TimeProvider clock, INightVotingState? voting = null) : IRegister
 {
     public async Task<Result<RegistrationDto>> RegisterAsync(GameNightId nightId, PersonId person, PersonId? actor, Channel channel, CancellationToken ct)
     {
@@ -158,7 +158,12 @@ public sealed class RegisterUseCase(IGameNightRepository nights, IPeopleQueries 
 
         nights.Outbox.Add(new RegistrationChanged(night.Id, person, false, actor, isOrganiser && actor != person ? Channel.Proxy : channel)
         { OccurredAt = clock.GetUtcNow() });
-        Promote(night, nights.Outbox, clock.GetUtcNow());
+        // The first reserve moves up only while voting is open (FR-008); after it closes, reserves stay on the list.
+        if (voting is null || await voting.IsVotingOpenAsync(night.Id, ct))
+        {
+            Promote(night, nights.Outbox, clock.GetUtcNow());
+        }
+
         await nights.SaveAsync(ct);
         return Result<bool>.Ok(true);
     }
@@ -286,7 +291,7 @@ public sealed class RepointMergedRegistrations(IGameNightRepository nights, IMer
         var kept = new List<NightRegistrations>();
         foreach (var night in await nights.GetWithPersonAsync(domainEvent.From, cancellationToken))
         {
-            kept.Add(new NightRegistrations(night.Id.Value, night.SnapshotOf(domainEvent.From, domainEvent.To)));
+            kept.Add(new NightRegistrations(night.Id.Value, night.SnapshotOf(domainEvent.From, domainEvent.To), night.ReservesOf(domainEvent.From, domainEvent.To)));
             night.Repoint(domainEvent.From, domainEvent.To);
         }
 
@@ -310,6 +315,11 @@ public sealed class UndoMergedRegistrations(IGameNightRepository nights, IMergeR
             if (await nights.GetAsync(new GameNightId(kept.Night), cancellationToken) is { } night)
             {
                 night.Restore(domainEvent.NameOnly, domainEvent.Account, kept.Registrations);
+                // Reserve entries too (#113); a record made before reserves has none, and leaves the list as it is.
+                if (kept.Reserves is { } reserves)
+                {
+                    night.RestoreReserves(domainEvent.NameOnly, domainEvent.Account, reserves);
+                }
             }
         }
 
@@ -319,7 +329,7 @@ public sealed class UndoMergedRegistrations(IGameNightRepository nights, IMergeR
 }
 
 /// <summary>A night's registrations of the two merged people, as a merge record keeps them.</summary>
-public sealed record NightRegistrations(Guid Night, IReadOnlyList<RegistrationSnapshot> Registrations);
+public sealed record NightRegistrations(Guid Night, IReadOnlyList<RegistrationSnapshot> Registrations, IReadOnlyList<ReserveSnapshot>? Reserves = null);
 
 /// <summary>A club's past nights, written straight as closed nights with who came (the club import).</summary>
 public sealed class RecordPastNights(IGameNightRepository nights, IMembershipQueries membership, TimeProvider clock) : IRecordPastNights

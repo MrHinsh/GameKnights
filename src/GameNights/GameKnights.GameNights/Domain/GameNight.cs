@@ -264,6 +264,20 @@ public sealed class GameNight
             .Select(r => new RegistrationSnapshot(r.PersonId.Value, r.RegisteredAt, r.Channel, r.Withdrawn, r.WithdrawnAt))
             .ToList();
 
+    /// <summary>The Reserves List entries of these people as they stand, kept by a merge record (#113).</summary>
+    public IReadOnlyList<ReserveSnapshot> ReservesOf(PersonId a, PersonId b) =>
+        _reserves.Where(r => r.PersonId == a || r.PersonId == b)
+            .Select(r => new ReserveSnapshot(r.PersonId.Value, r.JoinedAt, r.Channel, r.Place))
+            .ToList();
+
+    /// <summary>Undo a merge: these people's reserve entries go back exactly as the snapshot holds them, in their places.</summary>
+    public void RestoreReserves(PersonId a, PersonId b, IEnumerable<ReserveSnapshot> snapshot)
+    {
+        _reserves.RemoveAll(r => r.PersonId == a || r.PersonId == b);
+        _reserves.AddRange(snapshot.Select(s => new GameNightReserve(new PersonId(s.Person), s.JoinedAt, s.Channel, s.Place)));
+        _reserves.Sort((x, y) => x.Place.CompareTo(y.Place));
+    }
+
     /// <summary>Undo a merge: these people's registrations go back exactly as the snapshot holds them.</summary>
     public void Restore(PersonId a, PersonId b, IEnumerable<RegistrationSnapshot> snapshot)
     {
@@ -271,6 +285,9 @@ public sealed class GameNight
         _registrations.AddRange(snapshot.Select(Registration.From));
     }
 }
+
+/// <summary>One Reserves List entry as it stood before a merge (#113).</summary>
+public sealed record ReserveSnapshot(Guid Person, DateTimeOffset JoinedAt, Channel Channel, int Place);
 
 /// <summary>One registration as it stood before a merge.</summary>
 public sealed record RegistrationSnapshot(Guid Person, DateTimeOffset RegisteredAt, Channel Channel, bool Withdrawn, DateTimeOffset? WithdrawnAt);

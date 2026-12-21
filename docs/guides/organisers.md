@@ -25,8 +25,12 @@ You cannot open or change another member's account settings.
 
 **Club settings** holds the club's name and the starting values for new nights: venue, usual day and times, an
 optional attendee limit, an optional table limit, the phase schedule, how games are chosen, the points per rank,
-how many first nights someone counts as new, and Home's text and links. Nights already open keep what
-they opened with.
+how many first nights someone counts as new, Home's text and links, the Democracy **Default view** (Sheet view or
+the Night page) and whether members see the view switch. Nights already open keep what they opened with.
+
+With an attendee limit, a full night takes a **Reserves List**. While voting is open, raise or remove the limit and the
+first reserves are signed up at once; after voting closes they stay on the list; lower it and everyone already in stays. You can always sign anyone up past the limit, and take a
+host off a night.
 
 **Nights and series**:
 
@@ -145,7 +149,9 @@ A system admin may also be an organiser.
   and send yourself a test. No one gets any email until this is done. The password is never shown again.
 - **Import**: bring in a club data file, for example the club's history from its old sheet. Check what will be
   imported first, then import. It only adds what is missing and never changes what is there.
-- **Export**: download the whole club's data as one file.
+- **Export**: download the whole club's data as one file, including the feedback people gave about the app.
+- **Feedback**: what people said when switching back to Sheet view. System admins read it through the API or an AI
+  assistant (`list_feedback`); it is kept for a year.
 - **Backups**: see the backups, take one now, and set how often they run and how long they are kept (weekly on
   Tuesday, kept 30 days, to start with). To **restore**, type the club's name to confirm; the app takes a backup
   of the site as it is first.

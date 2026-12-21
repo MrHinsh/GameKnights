@@ -132,4 +132,21 @@ public class ReserveTests
         Assert.Empty(registered.Reserves);
         Assert.True(registered.IsRegistered(C));
     }
+
+    [Fact]
+    public void Undoing_a_merge_puts_the_reserve_entries_back_in_their_places()
+    {
+        var night = Night(1, A);
+        night.JoinReserves(B, Channel.OpenLink, Now);
+        night.JoinReserves(D, Channel.SignedIn, Now);
+        night.JoinReserves(C, Channel.SignedIn, Now);
+        var kept = night.ReservesOf(B, C);
+
+        night.Repoint(B, C);
+        Assert.Equal([D, C], night.Reserves.Select(r => r.PersonId).ToArray());
+
+        night.RestoreReserves(B, C, kept);
+        Assert.Equal([B, D, C], night.Reserves.Select(r => r.PersonId).ToArray());
+        Assert.Equal(Channel.OpenLink, night.Reserves[0].Channel);
+    }
 }

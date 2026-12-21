@@ -91,6 +91,15 @@ public interface IRegister
     Task<Result<GameNightReserveDto>> JoinReservesAsync(GameNightId nightId, PersonId person, PersonId? actor, Channel channel, CancellationToken ct);
 }
 
+/// <summary>
+/// Whether a night's voting is open (#113, FR-008): the first reserve moves up only then. Selection, which owns the
+/// phases, provides it; GameNights reads no later capability.
+/// </summary>
+public interface INightVotingState
+{
+    Task<bool> IsVotingOpenAsync(GameNightId nightId, CancellationToken ct);
+}
+
 /// <summary>A reserve got a place on the night (#113): they are now a participant; Notifications emails them where email is set up.</summary>
 public sealed record ReserveGotPlace(GameNightId GameNightId, PersonId PersonId) : DomainEvent;
 

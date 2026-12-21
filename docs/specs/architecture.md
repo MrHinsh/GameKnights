@@ -48,7 +48,9 @@ Each capability folder, `src/<Capability>/`, holds:
 - `GameKnights.<Capability>`: `Domain/`, `Application/` (use cases), `Data/` and `Api/` (its endpoints).
 - `GameKnights.<Capability>.Contracts`: requests, responses, events, queries and extension point interfaces. This
   is the only project other capabilities reference.
-- `GameKnights.<Capability>.Razor`: its screens, where it has any.
+- `GameKnights.<Capability>.Razor`: its screens, where it has any. A strategy with screens of its own has its own
+  `.Razor` project in its folder, referenced only by `GameKnights.Web` (for example
+  `Selection/Modes/Democracy/GameKnights.Selection.Modes.Democracy.Razor`: Sheet view, the view line and its popups).
 - `GameKnights.<Capability>.Mcp`: its MCP tools.
 - One subfolder per extension point, `<ExtensionPoint>/<Strategy>/`, with one folder per strategy.
 
@@ -93,7 +95,8 @@ All under `src/Hosts/` ([hosts](hosts/README.md)):
   its page route and its tool. Where a front end cannot serve a moment, the entry gives the reason (for example,
   name-only members have no account, so no MCP).
 - **Composed screens.** A screen or journey that spans capabilities (Night control, Organise, Club settings,
-  the club import and export) is composed in `GameKnights.Api/Screens/` from each capability's Contracts. No
+  the club import and export, Sheet view, feedback, the Reserves List and withdrawing from a night) is composed in
+  `GameKnights.Api/Screens/` from each capability's Contracts. No
   capability writes another's tables.
 - **Who is calling.** Screens carry the signed-in member in a short-lived cookie, or the club link's attendee
   cookie for someone without an account. The MCP server needs an access token and forwards the caller's account to

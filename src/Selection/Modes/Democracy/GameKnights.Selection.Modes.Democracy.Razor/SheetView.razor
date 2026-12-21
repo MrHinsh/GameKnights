@@ -41,7 +41,7 @@ else
         <div class="gn-count"><p class="count">@n.Registered<span> coming</span></p></div>
     </section>
 
-    <p class="help" role="note"><strong>Help:</strong> This is the club's sign-up sheet for this night. Tap "+ Attending this week" and give your name once; this browser remembers you. Then tap your own 1st, 2nd and 3rd Choice to pick from this week's games, and "Also happy to play" to tick any others you'd play. Hosting? Tap "Host games" to add up to 3 games. Everything saves as you go. Tables appear in the Tables column once they're published.</p>
+    <p class="help" role="note"><strong>Help:</strong> This is the club's sign-up sheet for this night. Tap "+ Attending this week" and give your name once; this browser remembers you. Then tap your own 1st, 2nd and 3rd Choice to pick from this week's games, and "Also happy to play" to tick any others you'd play. Hosting? Tap "Host games" to add up to 3 games. On a full night, tap "+ Join the reserves": the first reserve gets the next place while voting is open. Everything saves as you go. Tables appear in the Tables column once they're published.</p>
 
     <p class="sv-hint"><span class="sv-hint-phone">swipe sideways</span><span class="sv-hint-desk">Tap your own cards to fill them in; changes save as you go.</span></p>
 
@@ -370,7 +370,7 @@ else
             if (error is null)
             {
                 await Reload();
-                Status = "You're on the Reserves List. If a place frees up, it's yours at once.";
+                Status = "You're on the Reserves List. If a place frees up while voting is open, it's yours at once.";
             }
 
             return error;

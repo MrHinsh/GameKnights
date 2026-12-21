@@ -12,7 +12,8 @@ that run are decided at table building, in Seating. It owns the club's default s
 (`ClubSelectionDefaults`, #117); a night's settings snapshot keeps points only for nights opened before #117.
 
 One mode is built, Democracy: an open host call, host picks, ranked choice, then table building. Other modes and
-strategies are Feature issues #15 and #16.
+strategies are Feature issues #15 and #16. A Democracy night can be seen as Sheet view or on the Night page (#113; see
+[behaviour.md](behaviour.md)).
 
 ## Screens
 
@@ -23,6 +24,8 @@ Selection's screens are areas shown on GameNights' pages.
 | Phase banner | Night page and My picks | Everyone |
 | Host games (nominate) | In place on `/n/{link}/nights/{nightId}` | Anyone with the link, signed-in members |
 | My picks and teach answers | `/n/{link}/nights/{nightId}/picks/{personId}` | Anyone with the link, signed-in members |
+| Sheet view (Democracy, #113) | In place on `/n/{link}/nights/{nightId}` (`?view=SheetView`), from `GameKnights.Selection.Modes.Democracy.Razor` | Anyone with the link, signed-in members |
+| View line and the switch-back question | Top of Sheet view, the Night page and My picks | Everyone, unless the club turns the view switch off |
 
 `/host-call` and `/n/{link}/nights/{nightId}/host` are old addresses that go to the Night page with hosting open.
 
@@ -45,6 +48,7 @@ The checked list is `tests/Architecture/ParityTests.cs`.
 | Turn table teach on or off for my table | `set_table_teach` |
 | Organiser: nominate or withdraw for a member | `nominate_for_member` (no screen) |
 | Organiser: see every strategy by stage | `list_strategies` (no screen) |
+| See a Democracy night as Sheet view | `get_sheet_view` |
 
 Nominating as a name-only member works through the club link and has no tool, as name-only members have no
 account. The phase operations (close, open, reopen, extend) are served from Night control in

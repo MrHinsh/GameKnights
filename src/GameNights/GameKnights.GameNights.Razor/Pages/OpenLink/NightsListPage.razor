@@ -72,10 +72,10 @@ else
     var active = Nights.Nights.Where(n => n.IsActive(now)).ToList();
     var later = Nights.Nights.Where(n => !n.IsActive(now)).ToList();
     <p class="help" role="note"><strong>Help:</strong> @(active.Count > 1
-        ? "More than one night is open right now, so here they all are, the soonest first. Open a night to sign up, offer games or vote."
+        ? "More than one night is open right now, so here they all are, the soonest first. Open a night to sign up, offer games or vote. A full night offers \"+ Join the reserves\"."
         : active.Count == 0 && Nights.Nights.Count > 0
             ? "No night is open right now. The next one is at the top, with when it opens."
-            : "Every scheduled night, the soonest first. Open a night to sign up, offer games or vote.")</p>
+            : "Every scheduled night, the soonest first. Open a night to sign up, offer games or vote. A full night offers \"+ Join the reserves\".")</p>
 
     @if (Nights.Nights.Count == 0)
     {
@@ -303,7 +303,7 @@ else
             if (Error is null)
             {
                 await Reload();
-                Status = $"You're on the Reserves List for {NightName(n)}. If a place frees up, it's yours at once.";
+                Status = $"You're on the Reserves List for {NightName(n)}. If a place frees up while voting is open, it's yours at once.";
             }
         }
         finally
