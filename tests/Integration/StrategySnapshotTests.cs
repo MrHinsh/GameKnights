@@ -1,4 +1,5 @@
 using System.Net.Http.Json;
+using GameKnights.Api.Screens;
 using GameKnights.GameNights.Contracts;
 using GameKnights.Membership.Contracts;
 using GameKnights.Seating.Contracts;
@@ -63,6 +64,9 @@ public class StrategySnapshotTests(StrategySnapshotTests.App app) : IClassFixtur
         Assert.NotEmpty(before.Phases);
         var builtBefore = await BuildAsync(app.Night, strategy);
         var seededBefore = await StrategiesAsync(app.Night);
+        var hostCallBefore = await HostCallScreenPointsAsync(app.Night);
+        Assert.NotEmpty(hostCallBefore);
+        Assert.Contains(hostCallBefore, h => h.Points > 0);
 
         // The club's defaults change after the night opened: another strategy, points 4/2/1/0.5 and, where one is offered, another mode.
         var (otherStrategy, otherMode) = Others(strategy, before.Mode);
@@ -71,6 +75,12 @@ public class StrategySnapshotTests(StrategySnapshotTests.App app) : IClassFixtur
 
         Assert.Equal(before, await StrategiesAsync(night));
         Assert.Equal(seededBefore, await StrategiesAsync(app.Night));
+
+        // The host call shows each host's games with the night's points, not the club's new ones.
+        Assert.Equal(hostCallBefore, await HostCallScreenPointsAsync(app.Night));
+
+        // Build tables builds on the night just opened with each strategy, from the night's own snapshot.
+        await BuildEveryStrategyFromItsSnapshotAsync(night, Points(OpenedPoints));
 
         // Build tables builds with the night's points, not the club's new ones, and builds the same tables.
         var builtAfter = await BuildAsync(app.Night, strategy);
@@ -204,6 +214,39 @@ public class StrategySnapshotTests(StrategySnapshotTests.App app) : IClassFixtur
             voters.Points,
             string.Join(";", voters.Offers.Select(o => $"{o.OfferId}={o.Points}")),
             string.Join(";", proposal.Tables.Select(t => $"{t.TableNo}:{t.GameId.Value}:{t.Host.Value}:{string.Join(",", t.Seats.Select(s => s.Value))}")));
+    }
+
+    /// <summary>Each host's games and points as the host call shows them to that host (User Story 1: the host-call points).</summary>
+    private async Task<List<(string Host, string Game, decimal Points)>> HostCallScreenPointsAsync(GameNightId night)
+    {
+        using var scope = app.Services.CreateScope();
+        var sp = scope.ServiceProvider;
+        var hosts = (await sp.GetRequiredService<ISelectionQueries>().GetOfferedGamesAsync(night, Ct)).SelectMany(o => o.Hosts.Select(h => h.Host)).Distinct().ToList();
+        var screen = sp.GetRequiredService<HostCallScreen>();
+        var shown = new List<(string Host, string Game, decimal Points)>();
+        foreach (var host in hosts)
+        {
+            var view = await screen.GetForAsync(night, host, Ct);
+            Assert.True(view.Ok, view.Message);
+            shown.AddRange(view.Value!.Mine.Select(m => (host.Value.ToString(), m.Game.Name, m.Points)));
+        }
+
+        return [.. shown.OrderBy(s => s.Item1, StringComparer.Ordinal).ThenBy(s => s.Game, StringComparer.Ordinal)];
+    }
+
+    /// <summary>Runs ByHand, Borda and Stv on the night as Build tables does; each builds with the night's own points.</summary>
+    private async Task BuildEveryStrategyFromItsSnapshotAsync(GameNightId night, PointsPerRank points)
+    {
+        foreach (var strategy in new[] { "ByHand", "Borda", "Stv" })
+        {
+            using var scope = app.Services.CreateScope();
+            var arrange = scope.ServiceProvider.GetRequiredService<IArrangeSeating>();
+            var proposed = await arrange.ProposeAsync(night, strategy, null, Organiser, Ct);
+            Assert.True(proposed.IsSuccess, $"{strategy}: {proposed.Refusal?.Message}");
+            Assert.Contains(proposed.Value!.Proposals ?? [], p => p.Strategy == strategy);
+            var voters = (await arrange.GetVotersAsync(night, Organiser, Ct)).Value!;
+            Assert.Equal(points, voters.Points);
+        }
     }
 
     private async Task<NightStrategies> StrategiesAsync(GameNightId night)

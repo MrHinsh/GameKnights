@@ -46,6 +46,7 @@ public class StrategySnapshotTests
         ("src/Selection/GameKnights.Selection/Application/SelectionApplication.cs", "messages.For(night is { } n ? await snapshots.GetAsync(n, ct) : await phaseList.ClubNowAsync(ct));", "Phase messages with no night read the club; a night reads its snapshot."),
         ("src/Selection/GameKnights.Selection/Application/SelectionApplication.cs", "void AddClubDefaults(ClubSelectionDefaults defaults);", "The repository port that adds the club's default mode."),
         ("src/Selection/GameKnights.Selection/Application/SelectionApplication.cs", "repo.AddClubDefaults(ClubSelectionDefaults.Start(mode));", "Setting the club's default mode, not choosing one for a night."),
+        ("src/Selection/GameKnights.Selection.Contracts/SelectionContracts.cs", "Task<string> GetClubSelectionModeAsync(CancellationToken ct) => Task.FromResult(\"Democracy\");", "Declares the query Club settings uses to show the club's default mode; no night reads it."),
         ("src/Selection/GameKnights.Selection/Data/SelectionAdapters.cs", "public async Task<ClubSelectionDefaults?> GetClubDefaultsAsync(CancellationToken ct) =>", "The repository adapter that stores the club's default mode."),
         ("src/Selection/GameKnights.Selection/Data/SelectionAdapters.cs", "db.ClubDefaults.Local.FirstOrDefault() ?? await db.ClubDefaults.FirstOrDefaultAsync(ct);", "The body of the adapter's GetClubDefaultsAsync."),
         ("src/Selection/GameKnights.Selection/Data/SelectionAdapters.cs", "public void AddClubDefaults(ClubSelectionDefaults defaults) => db.ClubDefaults.Add(defaults);", "The repository adapter that adds the club's default mode."),
@@ -69,6 +70,7 @@ public class StrategySnapshotTests
         ("src/Seating/GameKnights.Seating/Application/PlacementRulesApplication.cs", "var limit = TableBuildingData.Club(await repo.GetAllAsync(ct)).NewcomerNights;", "Newcomer nights is a club setting for placement rules, not a strategy choice."),
         ("src/Seating/GameKnights.Seating/Application/PlacementRulesApplication.cs", "if (TableBuildingData.Club(all).NewcomerNights > 0)", "Newcomer nights is a club setting for placement rules, not a strategy choice."),
         ("src/Seating/GameKnights.Seating/Application/ClubTableBuildingDefaultsApplication.cs", "public const string ClubNewcomerNightsKey = \"club:newcomer-nights\";", "Newcomer nights is a club setting for placement rules, not a strategy choice."),
+        ("src/Seating/GameKnights.Seating.Contracts/SeatingContracts.cs", "Task<ClubTableBuildingDefaults> GetClubTableBuildingDefaultsAsync(CancellationToken ct) => Task.FromResult(ClubTableBuildingDefaults.Unset);", "Declares the query Club settings uses to show the club's defaults; no night reads it."),
         ("src/Seating/GameKnights.Seating/Application/SeatingApplication.cs", "public async Task<ClubTableBuildingDefaults> GetClubTableBuildingDefaultsAsync(CancellationToken ct) =>", "Club settings shows the club's defaults; no night reads it."),
         ("src/Seating/GameKnights.Seating/Application/SeatingApplication.cs", "TableBuildingData.Club(await settings.GetAllAsync(ct));", "GetClubTableBuildingDefaultsAsync: Club settings shows the club's defaults."),
     ];
@@ -92,16 +94,93 @@ public class StrategySnapshotTests
 
     private static string Relative(string root, string file) => Path.GetRelativePath(root, file).Replace('\\', '/');
 
+    /// <summary>
+    /// Each line's code with its comments taken out: a trailing <c>//</c> comment and any <c>/* */</c> comment, even one
+    /// spanning lines, so code before or after a comment is still read, and a comment naming a read is not. Text in
+    /// string and character literals is kept as code.
+    /// </summary>
+    private static IEnumerable<(int Line, string Code)> CodeLines(string file)
+    {
+        var inBlock = false;
+        var number = 0;
+        foreach (var line in File.ReadLines(file))
+        {
+            number++;
+            var code = new System.Text.StringBuilder();
+            char? quote = null;
+            for (var i = 0; i < line.Length; i++)
+            {
+                var c = line[i];
+                var next = i + 1 < line.Length ? line[i + 1] : '\0';
+                if (inBlock)
+                {
+                    if (c == '*' && next == '/')
+                    {
+                        inBlock = false;
+                        i++;
+                        code.Append(' ');
+                    }
+
+                    continue;
+                }
+
+                if (quote is { } q)
+                {
+                    code.Append(c);
+                    if (c == '\\' && i + 1 < line.Length)
+                    {
+                        code.Append(next);
+                        i++;
+                    }
+                    else if (c == q)
+                    {
+                        quote = null;
+                    }
+
+                    continue;
+                }
+
+                if (c == '/' && next == '/')
+                {
+                    break;
+                }
+
+                if (c == '/' && next == '*')
+                {
+                    inBlock = true;
+                    i++;
+                    continue;
+                }
+
+                if (c is '"' or '\'')
+                {
+                    quote = c;
+                }
+
+                code.Append(c);
+            }
+
+            yield return (number, code.ToString().Trim());
+        }
+    }
+
+    /// <summary>
+    /// FR-001 reads every C# file of the capability, not only its core project: its contracts, screens, MCP tools and
+    /// every strategy under it. The EF migrations are generated history of the store's shape and read nothing at run time.
+    /// </summary>
+    private static IEnumerable<string> CapabilityFiles(string root, string capability) =>
+        SourceFiles(Path.Combine(root, "src", capability), "*.cs")
+            .Where(f => !f.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar).Contains("Migrations"));
+
     [Theory]
     [InlineData("Selection")]
     [InlineData("Seating")]
     public void Core_code_reads_the_clubs_live_defaults_only_where_listed_with_a_reason(string capability)
     {
         var root = RepositoryRoot();
-        var core = Path.Combine(root, "src", capability, $"GameKnights.{capability}");
-        var found = SourceFiles(core, "*.cs")
-            .SelectMany(f => File.ReadLines(f).Select((line, i) => (File: Relative(root, f), Line: i + 1, Code: line.Trim())))
-            .Where(l => !l.Code.StartsWith("///", StringComparison.Ordinal) && !l.Code.StartsWith("//", StringComparison.Ordinal))
+        var found = CapabilityFiles(root, capability)
+            .SelectMany(f => CodeLines(f).Select(l => (File: Relative(root, f), l.Line, l.Code)))
+            .Where(l => l.Code.Length > 0)
             .Where(l => LiveDefaultReads.Any(r => l.Code.Contains(r, StringComparison.Ordinal)))
             .ToList();
         Assert.NotEmpty(found);
@@ -154,9 +233,43 @@ public class StrategySnapshotTests
             "GameKnights.Seating.Contracts.ISetClubTableBuildingDefaults",
             "GameKnights.Seating.Contracts.ISeatingQueries",
             "GameKnights.Selection.Contracts.ISetClubSelectionDefaults",
-            "GameKnights.Selection.Contracts.ISelectionQueries")
+            "GameKnights.Selection.Contracts.ISelectionQueries",
+            "GameKnights.Selection.Domain.Settings.ClubSelectionDefaults")
             .GetResult();
         Assert.True(result.IsSuccessful, $"{assemblyName} reaches Membership or the club's defaults: {string.Join(", ", result.FailingTypeNames ?? [])}");
+    }
+
+    /// <summary>The types that hold the club's table-building and selection defaults, or set them.</summary>
+    private static readonly string[] ClubDefaultsTypes =
+    [
+        "GameKnights.Seating.Contracts.ClubTableBuildingDefaults",
+        "GameKnights.Seating.Contracts.ISetClubTableBuildingDefaults",
+        "GameKnights.Selection.Contracts.ISetClubSelectionDefaults",
+        "GameKnights.Selection.Domain.Settings.ClubSelectionDefaults",
+    ];
+
+    /// <summary>Every screen that may depend on a club-defaults type, and why it is not a night choosing its strategy from them.</summary>
+    private static readonly (string Type, string Reason)[] AllowedClubDefaultsScreens =
+    [
+        ("GameKnights.Api.Screens.ClubDefaultsScreen", "Club settings: shows and sets the club's defaults; no night reads it."),
+        ("GameKnights.Api.Screens.ClubExportScreen", "The club's data export writes the club's default points as a club setting; it chooses nothing for a night."),
+        ("GameKnights.Api.Screens.SeatingScreen", "FR-006: names By hand as Seating's own default (ClubTableBuildingDefaults.Unset.TableBuilding) when no strategy is adopted; it reads no club value."),
+    ];
+
+    /// <summary>Seating's and Selection's shared screens.</summary>
+    private static readonly string[] ScreenAssemblies = ["GameKnights.Seating.Razor", "GameKnights.Selection.Razor"];
+
+    [Fact]
+    public void No_night_screen_or_screen_assembly_depends_on_a_club_defaults_type()
+    {
+        Assert.All(AllowedClubDefaultsScreens, a => Assert.False(string.IsNullOrWhiteSpace(a.Reason), $"{a.Type} has no reason."));
+        var screens = Types.InAssembly(Assembly.Load("GameKnights.Api")).That().ResideInNamespace("GameKnights.Api.Screens")
+            .ShouldNot().HaveDependencyOnAny(ClubDefaultsTypes).GetResult();
+        var razor = ScreenAssemblies.Select(n => Types.InAssembly(Assembly.Load(n)).ShouldNot().HaveDependencyOnAny(ClubDefaultsTypes).GetResult());
+        var failing = (screens.FailingTypeNames ?? []).Concat(razor.SelectMany(r => r.FailingTypeNames ?? []))
+            .Where(t => !AllowedClubDefaultsScreens.Any(a => t == a.Type || t.StartsWith(a.Type + "+", StringComparison.Ordinal) || t.StartsWith(a.Type + "/", StringComparison.Ordinal)))
+            .ToList();
+        Assert.True(failing.Count == 0, "A night screen depends on a club-defaults type; a night's strategy must come from its snapshot:\n  " + string.Join("\n  ", failing));
     }
 
     [Fact]

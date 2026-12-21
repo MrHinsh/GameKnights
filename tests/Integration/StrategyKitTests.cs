@@ -1,4 +1,5 @@
-using System.Text.Json;
+using System.Net.Http.Json;
+using System.Reflection;
 using GameKnights.GameNights.Contracts;
 using GameKnights.Seating.Contracts;
 using GameKnights.Seating.Data;
@@ -14,15 +15,67 @@ namespace GameKnights.Tests.Integration;
 
 /// <summary>
 /// #55 WP4 (#115) FR-004: the strategy kit. Every option the host registers in Selection's and Seating's strategy
-/// registries runs through the same checks for its slot: its settings record builds with defaults and survives a round
-/// trip; it survives a round trip through the night's snapshot; a table building strategy never seats more than a
-/// game's maximum; and a strategy the night did not choose shows nothing on that night. The kit finds strategies
-/// through the registries, so a new one is checked without any edit here.
+/// registries runs through the same checks for its slot: its settings record builds with defaults; it survives a
+/// round trip through the night's snapshot store; a table building strategy never seats more than a game's maximum;
+/// and a strategy the night did not choose shows nothing on that night. The kit finds strategies through the
+/// registries, so a new one is checked without any edit here. Its host also registers one strategy of its own in
+/// each selection slot that no mode chooses, so "a strategy the night did not choose" is never an empty set.
 /// </summary>
 [Trait("Category", "Integration")]
 public class StrategyKitTests(StrategyKitTests.App app) : IClassFixture<StrategyKitTests.App>
 {
-    public sealed class App : ClubApp;
+    public sealed class App : ClubApp
+    {
+        protected override void ConfigureServices(IServiceCollection services)
+        {
+            services.AddSingleton<IHostSelectionPolicy, KitOnlyHostSelection>();
+            services.AddSingleton<IGameOfferingPolicy, KitOnlyGameOffering>();
+            services.AddSingleton<IParticipantChoicePolicy, KitOnlyParticipantChoice>();
+        }
+    }
+
+    /// <summary>The settings of the kit's own strategies: none.</summary>
+    public sealed record KitOnlySettings;
+
+    /// <summary>A message the kit's strategies declare. Notifications knows only its own kinds, so each takes one no registered strategy declares.</summary>
+    private static PhaseMessage KitMessage(string kind) =>
+        new(kind, PhaseMessageTrigger.Opened, "Kit only", "Kit only", "Kit only", PhaseMessageLink.NightPage, "Kit only", "Kit only", 99);
+
+    /// <summary>A host selection no mode chooses; it refuses everyone and sends a message of its own.</summary>
+    public sealed class KitOnlyHostSelection : IHostSelectionPolicy
+    {
+        public string Name => "KitOnlyHostSelection";
+        public OptionDescription Description { get; } = new("Kit only host selection", "Only the strategy kit registers it.", []);
+        public Type SettingsType => typeof(KitOnlySettings);
+        public IReadOnlyList<PhaseMessage> Messages { get; } = [KitMessage("NightMoved")];
+        public Refusal? MayHost(HostCandidate candidate, SelectionClubSettings club) => Refuse.Forbidden("kit-only", "Kit only.");
+    }
+
+    /// <summary>A game offering no mode chooses; it refuses every offer and sends a message of its own.</summary>
+    public sealed class KitOnlyGameOffering : IGameOfferingPolicy
+    {
+        public string Name => "KitOnlyGameOffering";
+        public OptionDescription Description { get; } = new("Kit only game offering", "Only the strategy kit registers it.", []);
+        public Type SettingsType => typeof(KitOnlySettings);
+        public IReadOnlyList<PhaseMessage> Messages { get; } = [KitMessage("RoleChanged")];
+        public Result<NewOffer> Offer(IReadOnlyList<OfferState> hostsActive, GameId game, PlayerRange bgg, int? min, int? max, bool preferred, SelectionClubSettings club) =>
+            Refuse.Forbidden("kit-only", "Kit only.");
+        public int AllowedMax(OfferState offer, PlayerRange bgg) => 0;
+        public Result<PlayerRange> SetPlayers(OfferState offer, PlayerRange bgg, int min, int max) => Refuse.Forbidden("kit-only", "Kit only.");
+        public Result<ExpansionDto> AddExpansion(OfferState offer, ExpansionDto expansion) => Refuse.Forbidden("kit-only", "Kit only.");
+        public Result<(ExpansionDto Removed, PlayerRange Players)> RemoveExpansion(OfferState offer, PlayerRange bgg, string name) => Refuse.Forbidden("kit-only", "Kit only.");
+    }
+
+    /// <summary>A participant choice no mode chooses; it refuses every ballot and sends a message of its own.</summary>
+    public sealed class KitOnlyParticipantChoice : IParticipantChoicePolicy
+    {
+        public string Name => "KitOnlyParticipantChoice";
+        public OptionDescription Description { get; } = new("Kit only participant choice", "Only the strategy kit registers it.", []);
+        public Type SettingsType => typeof(KitOnlySettings);
+        public IReadOnlyList<PhaseMessage> Messages { get; } = [KitMessage("NameClaimed")];
+        public Refusal? Validate(IReadOnlyList<GameId> ranks, IReadOnlyCollection<GameId> ok, IReadOnlyCollection<GameId> no, IReadOnlySet<GameId> offered, SelectionClubSettings club) =>
+            Refuse.Forbidden("kit-only", "Kit only.");
+    }
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
@@ -47,49 +100,75 @@ public class StrategyKitTests(StrategyKitTests.App app) : IClassFixture<Strategy
 
     [Fact]
     [Trait("Category", "Integration")]
-    public void Every_strategys_settings_build_with_defaults_and_selections_survive_a_round_trip()
+    public void Every_strategys_settings_build_with_defaults()
     {
         Assert.All(Strategies(), s =>
         {
             var ctor = s.Option.SettingsType.GetConstructors().FirstOrDefault(c => c.GetParameters().All(p => p.HasDefaultValue));
             Assert.True(ctor is not null, $"{s.Slot} {s.Option.Name}: {s.Option.SettingsType.Name} has a setting with no default.");
-            var defaults = ctor!.Invoke(ctor.GetParameters().Select(p => p.DefaultValue).ToArray());
-            if (s.Slot == "TableBuilding")
-            {
-                // A table building strategy's night values round trip through Seating's night store (the test below).
-                return;
-            }
-
-            var back = JsonSerializer.Deserialize(JsonSerializer.Serialize(defaults, s.Option.SettingsType), s.Option.SettingsType);
-            Assert.True(Equals(defaults, back), $"{s.Slot} {s.Option.Name}: its settings change on a round trip.");
+            Assert.NotNull(ctor!.Invoke(ctor.GetParameters().Select(p => p.DefaultValue).ToArray()));
         });
+    }
+
+    /// <summary>
+    /// What a selection strategy reads from a night's snapshot: its settings record built from it (its own static
+    /// <c>From</c>, where it has one), a mode's stages, else its default settings record, which takes nothing from it.
+    /// </summary>
+    private static object ReadFrom(string slot, IOption option, SelectionClubSettings snapshot)
+    {
+        if (option.SettingsType.GetMethod("From", BindingFlags.Public | BindingFlags.Static, [typeof(SelectionClubSettings)]) is { } from)
+        {
+            return from.Invoke(null, [snapshot])!;
+        }
+
+        return slot == "Mode"
+            ? ((ISelectionMode)option).Stages(snapshot)
+            : Activator.CreateInstance(option.SettingsType)!;
     }
 
     [Fact]
     [Trait("Category", "Integration")]
-    public void Every_selection_mode_survives_a_round_trip_through_the_nights_snapshot_and_names_only_registered_stages()
+    public async Task Every_selection_strategys_settings_survive_a_round_trip_through_the_nights_snapshot_store()
     {
         var hosts = Registry<OptionRegistry<IHostSelectionPolicy>>().All.Select(o => o.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var offering = Registry<OptionRegistry<IGameOfferingPolicy>>().All.Select(o => o.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var choice = Registry<OptionRegistry<IParticipantChoicePolicy>>().All.Select(o => o.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        Assert.All(Registry<OptionRegistry<ISelectionMode>>().All, mode =>
+        foreach (var mode in Registry<OptionRegistry<ISelectionMode>>().All)
         {
-            var club = new SelectionClubSettings(Mode: mode.Name, MaxNominationsPerHost: 2, MaxRanks: 4);
-            var back = NightSettings.Take(GameNightId.New(), club, DateTimeOffset.UtcNow).ToSettings();
-            Assert.Equal(club, back);
+            // Values other than every default, so a value lost or swapped on the way shows.
+            var written = new SelectionClubSettings(Mode: mode.Name, MaxNominationsPerHost: 2, MaxRanks: 4, BordaFirst: 5, BordaSecond: 3, BordaThird: 1.5m, BordaOk: 0.25m);
+            var night = GameNightId.New();
+            using (var write = app.Services.CreateScope())
+            {
+                await write.ServiceProvider.GetRequiredService<ISelectionRepository>().AddNightSettingsOnceAsync(NightSettings.Take(night, written, DateTimeOffset.UtcNow), Ct);
+            }
+
+            SelectionClubSettings back;
+            using (var read = app.Services.CreateScope())
+            {
+                back = (await read.ServiceProvider.GetRequiredService<ISelectionRepository>().GetNightSettingsAsync(night, Ct))!.ToSettings();
+            }
+
+            Assert.Equal(written, back);
+            Assert.All(Strategies().Where(s => s.Slot != "TableBuilding"), s =>
+                Assert.True(Equals(ReadFrom(s.Slot, s.Option, written), ReadFrom(s.Slot, s.Option, back)),
+                    $"{s.Slot} {s.Option.Name}: its settings change on a round trip through the night's snapshot ({mode.Name})."));
+
             var stages = mode.Stages(back);
             Assert.Contains(stages.HostSelection, hosts);
             Assert.Contains(stages.GameOffering, offering);
             Assert.Contains(stages.ParticipantChoice, choice);
-        });
+        }
     }
 
     [Fact]
     [Trait("Category", "Integration")]
     public async Task Every_table_building_strategy_survives_a_round_trip_through_the_night_and_the_others_show_nothing_there()
     {
-        var all = Registry<OptionRegistry<ITableBuildingStrategy>>().All.Select(s => s.Name).ToList();
+        var registry = Registry<OptionRegistry<ITableBuildingStrategy>>();
+        var all = registry.All.Select(s => s.Name).ToList();
         var organiser = app.Accounts["Alex Organiser"];
+        using var screen = await app.SignedInAsync("Alex Organiser");
         var inDays = 80;
         foreach (var strategy in all)
         {
@@ -114,25 +193,66 @@ public class StrategyKitTests(StrategyKitTests.App app) : IClassFixture<Strategy
                 Assert.True(held.ContainsKey($"night:{night.Value}:points"), $"{strategy}: the night's points are not in Seating's night store.");
             }
 
-            using var read = app.Services.CreateScope();
-            var queries = read.ServiceProvider.GetRequiredService<ISeatingQueries>();
-            Assert.Equal(strategy, await queries.GetNightTableBuildingAsync(night, Ct));
-            var arrange = read.ServiceProvider.GetRequiredService<IArrangeSeating>();
-            var voters = (await arrange.GetVotersAsync(night, organiser, Ct)).Value!;
-            Assert.Equal(strategy, voters.DefaultStrategy);
-            Assert.Equal(await queries.GetNightOpeningPointsAsync(night, Ct), voters.Points);
+            using (var read = app.Services.CreateScope())
+            {
+                var queries = read.ServiceProvider.GetRequiredService<ISeatingQueries>();
+                var back = await queries.GetNightTableBuildingAsync(night, Ct);
+                Assert.Equal(strategy, back);
+                // Its settings record is the one the stored name resolves to.
+                Assert.Equal(registry.Get(strategy).SettingsType, registry.Get(back).SettingsType);
+                Assert.Equal(Activator.CreateInstance(registry.Get(strategy).SettingsType), Activator.CreateInstance(registry.Get(back).SettingsType));
+                var voters = (await read.ServiceProvider.GetRequiredService<IArrangeSeating>().GetVotersAsync(night, organiser, Ct)).Value!;
+                Assert.Equal(await queries.GetNightOpeningPointsAsync(night, Ct), voters.Points);
+            }
 
-            // The night runs its strategy; no other strategy has then been proposed or adopted there.
-            var proposed = await arrange.ProposeAsync(night, strategy, null, organiser, Ct);
-            Assert.True(proposed.IsSuccess, proposed.Refusal?.Message);
-            var draft = (await arrange.GetDraftAsync(night, organiser, Ct)).Value!;
-            Assert.Contains(draft.Proposals ?? [], p => p.Strategy == strategy);
+            // What Build tables shows for the night, after running its strategy there: it opens with that strategy,
+            // and nothing on it comes from another.
+            var proposed = await screen.PostAsJsonAsync($"/api/game-nights/{night.Value}/seating/proposals", new { Strategy = strategy }, Ct);
+            Assert.True(proposed.IsSuccessStatusCode, await proposed.Content.ReadAsStringAsync(Ct));
+            var shown = (await screen.GetFromJsonAsync<BuildTablesView>($"/api/game-nights/{night.Value}/seating/voters", Ct))!;
+            var display = shown.Strategies.ToDictionary(s => s.Name, s => s.DisplayName);
+            Assert.Equal(strategy, shown.DefaultStrategy);
+            Assert.NotEmpty(shown.Proposals ?? []);
+            Assert.All(shown.Proposals ?? [], p => Assert.Equal(display[strategy], p.Strategy));
             foreach (var other in all.Where(o => o != strategy))
             {
-                Assert.NotEqual(other, draft.AdoptedStrategy);
-                Assert.DoesNotContain(draft.Proposals ?? [], p => p.Strategy == other);
+                Assert.NotEqual(other, shown.DefaultStrategy);
+                Assert.DoesNotContain(shown.Proposals ?? [], p => p.Strategy == display[other] || p.Strategy == other);
             }
         }
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task A_night_whose_fixed_strategy_is_no_longer_offered_opens_Build_tables_with_By_hand()
+    {
+        var organiser = app.Accounts["Alex Organiser"];
+        GameNightId night;
+        using (var scope = app.Services.CreateScope())
+        {
+            var opened = await scope.ServiceProvider.GetRequiredService<IScheduleNights>().CreateOneOffAsync(
+                new OneOffNightRequest(DateOnly.FromDateTime(DateTime.UtcNow).AddDays(90), new TimeOnly(19, 0), null, "Kit retired strategy", null, null, TableBuilding: "Borda"),
+                organiser, Ct);
+            Assert.True(opened.IsSuccess, opened.Refusal?.Message);
+            night = opened.Value!.Id;
+        }
+
+        await app.DeliverAsync();
+
+        // The night fixed a strategy the club no longer offers: no registered strategy has its name.
+        const string retired = "RetiredStrategy";
+        Assert.DoesNotContain(Registry<OptionRegistry<ITableBuildingStrategy>>().All, s => s.Name == retired);
+        using (var scope = app.Services.CreateScope())
+        {
+            var key = $"night:{night.Value}:table-building";
+            var changed = await scope.ServiceProvider.GetRequiredService<SeatingDbContext>().PlacementSettings
+                .Where(s => s.Key == key).ExecuteUpdateAsync(s => s.SetProperty(x => x.Value, retired), Ct);
+            Assert.Equal(1, changed);
+        }
+
+        using var screen = await app.SignedInAsync("Alex Organiser");
+        var shown = (await screen.GetFromJsonAsync<BuildTablesView>($"/api/game-nights/{night.Value}/seating/voters", Ct))!;
+        Assert.Equal("ByHand", shown.DefaultStrategy);
     }
 
     [Fact]
@@ -144,9 +264,19 @@ public class StrategyKitTests(StrategyKitTests.App app) : IClassFixture<Strategy
         var stages = Registry<OptionRegistry<ISelectionMode>>().Get(chosen.Club.Mode).Stages(chosen.Club);
         Assert.Equal((stages.HostSelection, stages.GameOffering, stages.ParticipantChoice),
             (chosen.HostSelection.Name, chosen.GameOffering.Name, chosen.ParticipantChoice.Name));
-        Assert.All(Registry<OptionRegistry<IHostSelectionPolicy>>().All.Where(o => o.Name != stages.HostSelection), o => Assert.NotSame(o, chosen.HostSelection));
-        Assert.All(Registry<OptionRegistry<IGameOfferingPolicy>>().All.Where(o => o.Name != stages.GameOffering), o => Assert.NotSame(o, chosen.GameOffering));
-        Assert.All(Registry<OptionRegistry<IParticipantChoicePolicy>>().All.Where(o => o.Name != stages.ParticipantChoice), o => Assert.NotSame(o, chosen.ParticipantChoice));
+
+        // What the night shows from its selection strategies: the messages its members get, phase by phase.
+        var shown = (await scope.ServiceProvider.GetRequiredService<ISelectionQueries>().GetPhaseMessagesAsync(app.Night, Ct))
+            .Select(m => m.Message.Kind).ToList();
+        var expected = chosen.HostSelection.Messages.Concat(chosen.GameOffering.Messages).Concat(chosen.ParticipantChoice.Messages).Select(m => m.Kind);
+        Assert.Equal(expected.Order(StringComparer.Ordinal), shown.Order(StringComparer.Ordinal));
+
+        var notChosen = Registry<OptionRegistry<IHostSelectionPolicy>>().All.Where(o => o.Name != stages.HostSelection).SelectMany(o => o.Messages.Select(m => (o.Name, m.Kind)))
+            .Concat(Registry<OptionRegistry<IGameOfferingPolicy>>().All.Where(o => o.Name != stages.GameOffering).SelectMany(o => o.Messages.Select(m => (o.Name, m.Kind))))
+            .Concat(Registry<OptionRegistry<IParticipantChoicePolicy>>().All.Where(o => o.Name != stages.ParticipantChoice).SelectMany(o => o.Messages.Select(m => (o.Name, m.Kind))))
+            .ToList();
+        Assert.True(notChosen.Count >= 3, "Every selection slot has a strategy the night did not choose (the kit registers one).");
+        Assert.All(notChosen, n => Assert.DoesNotContain(n.Kind, shown));
     }
 
     [Theory]
