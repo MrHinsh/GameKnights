@@ -96,7 +96,7 @@ else
                 <select id="cbuild" @bind="Form.TableBuilding">
                     @foreach (var s in Strategies)
                     {
-                        <option value="@s.Name">@s.DisplayName@(s.Name == "ByHand" ? " (default)" : "")</option>
+                        <option value="@s.Name">@s.DisplayName@(s.Name == ClubTableBuildingDefaults.Unset.TableBuilding ? " (default)" : "")</option>
                     }
                 </select>
                 <span class="note">Build tables opens with this; you can choose another on the night. @Strategies.FirstOrDefault(s => s.Name == Form.TableBuilding)?.HowItWorks</span>

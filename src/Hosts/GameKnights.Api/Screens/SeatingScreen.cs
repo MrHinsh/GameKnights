@@ -368,7 +368,7 @@ public sealed class SeatingScreen(
         var firsts = voters.Ballots.Where(b => b.Ranks.Count > 0).ToDictionary(b => b.Voter, b => b.Ranks[0]);
         var met = s.Draft.Sum(t => t.Seats.Count(p => firsts.TryGetValue(p, out var g) && g == t.GameId));
         return new BoardView(
-            s.AdoptedStrategy ?? "ByHand", s.AdoptedProposal, s.HandChanges, met, firsts.Count,
+            s.AdoptedStrategy ?? ClubTableBuildingDefaults.Unset.TableBuilding, s.AdoptedProposal, s.HandChanges, met, firsts.Count,
             items.Where(i => i.IsProblem).Select(View).ToList(), items.Where(i => !i.IsProblem).Select(View).ToList());
     }
     private async Task<IReadOnlyList<PublicTableView>> PublicAsync(GameNightId nightId, IReadOnlyList<TableDto> tables, CancellationToken ct)

@@ -1,0 +1,191 @@
+using System.Reflection;
+using GameKnights.SharedKernel.Options;
+using NetArchTest.Rules;
+
+namespace GameKnights.Tests.Architecture;
+
+/// <summary>
+/// #55 WP4 (#115): every strategy (selection mode, host-call strategy, table-building strategy) runs from the night's
+/// own snapshot. Selection's and Seating's core code reads the club's live defaults only where a night has no
+/// snapshot yet or is taking one (FR-001); no strategy can reach the club's defaults at all (FR-002); and no shared
+/// screen or host page names a strategy (FR-003).
+/// </summary>
+public class StrategySnapshotTests
+{
+    /// <summary>The slots whose options are strategies a night chooses; placement rules and analyses are not strategies.</summary>
+    private static readonly string[] StrategySlots = ["Modes", "HostSelection", "GameOffering", "ParticipantChoice", "TableBuilding"];
+
+    /// <summary>
+    /// Calls and keys that read the club's live defaults in Selection's or Seating's core code. Each use must be listed
+    /// in <see cref="AllowedLiveDefaultReads"/> with its reason.
+    /// </summary>
+    private static readonly string[] LiveDefaultReads =
+    [
+        "GetClubSettingsAsync", "ClubNowAsync", "ClubModeAsync", "GetClubDefaultsAsync", "ClubStrategyKey", "ClubPointsKey", "TableBuildingData.Club(", "Club(all)",
+    ];
+
+    /// <summary>Every place core code may read the club's live defaults: file, the line's code, and why it is not a strategy choice for an opened night.</summary>
+    private static readonly (string File, string Code, string Reason)[] AllowedLiveDefaultReads =
+    [
+        // Selection: the snapshot itself, and what has no night.
+        ("src/Selection/GameKnights.Selection/Application/SelectionApplication.cs", "Task<ClubSelectionDefaults?> GetClubDefaultsAsync(CancellationToken ct);", "The repository port that stores the club's default mode."),
+        ("src/Selection/GameKnights.Selection/Application/SelectionApplication.cs", "var snapshot = NightSettings.Take(night, await ClubNowAsync(ct), clock.GetUtcNow());", "Taking the night's snapshot, once: at opening, or on first read for a night opened before snapshots were kept (#117 FR-003, FR-006)."),
+        ("src/Selection/GameKnights.Selection/Application/SelectionApplication.cs", "(await repo.GetNightSettingsAsync(night, ct))?.ToSettings() ?? await ClubNowAsync(ct);", "PeekAsync: a night not opened yet has no snapshot, so it previews the club's current settings and stores nothing."),
+        ("src/Selection/GameKnights.Selection/Application/SelectionApplication.cs", "public async Task<SelectionClubSettings> ClubNowAsync(CancellationToken ct) =>", "Defines the club's current settings, used only to take a snapshot or preview a night without one."),
+        ("src/Selection/GameKnights.Selection/Application/SelectionApplication.cs", "SelectionOptions.ToSelection(await membership.GetClubSettingsAsync(ct), await ClubModeAsync(repo, ct));", "The body of ClubNowAsync."),
+        ("src/Selection/GameKnights.Selection/Application/SelectionApplication.cs", "public static async Task<string> ClubModeAsync(ISelectionRepository repo, CancellationToken ct) =>", "Defines the club's default mode (#117)."),
+        ("src/Selection/GameKnights.Selection/Application/SelectionApplication.cs", "(await repo.GetClubDefaultsAsync(ct))?.Mode ?? ClubSelectionDefaults.Unset;", "The body of ClubModeAsync."),
+        ("src/Selection/GameKnights.Selection/Application/SelectionApplication.cs", "if (await repo.GetClubDefaultsAsync(ct) is { } stored)", "Setting the club's default mode, not choosing one for a night."),
+        ("src/Selection/GameKnights.Selection/Application/SelectionApplication.cs", "if (await repo.GetClubDefaultsAsync(ct) is not null)", "The copy-first upgrade step (#117 FR-002)."),
+        ("src/Selection/GameKnights.Selection/Application/SelectionApplication.cs", "repo.AddClubDefaults(ClubSelectionDefaults.Start((await membership.GetClubSettingsAsync(ct)).SelectionMode));", "The copy-first upgrade step (#117 FR-002)."),
+        ("src/Selection/GameKnights.Selection/Application/SelectionApplication.cs", "public Task<SelectionClubSettings> ClubNowAsync(CancellationToken ct) => snapshots.ClubNowAsync(ct);", "The phase list for what no night has yet (the My messages list)."),
+        ("src/Selection/GameKnights.Selection/Application/SelectionApplication.cs", "public Task<string> GetClubSelectionModeAsync(CancellationToken ct) => NightSettingsSnapshot.ClubModeAsync(repo, ct);", "Club settings shows the club's default mode."),
+        ("src/Selection/GameKnights.Selection/Application/SelectionApplication.cs", "messages.For(night is { } n ? await snapshots.GetAsync(n, ct) : await phaseList.ClubNowAsync(ct));", "Phase messages with no night read the club; a night reads its snapshot."),
+        ("src/Selection/GameKnights.Selection/Data/SelectionAdapters.cs", "public async Task<ClubSelectionDefaults?> GetClubDefaultsAsync(CancellationToken ct) =>", "The repository adapter that stores the club's default mode."),
+
+        // Seating: its own club defaults store, fixing a night once, and settings that are not strategy choices.
+        ("src/Seating/GameKnights.Seating/Application/ClubTableBuildingDefaultsApplication.cs", "public const string ClubStrategyKey = \"club:table-building\";", "Defines the key of the club's default strategy."),
+        ("src/Seating/GameKnights.Seating/Application/ClubTableBuildingDefaultsApplication.cs", "public const string ClubPointsKey = \"club:points\";", "Defines the key of the club's default points."),
+        ("src/Seating/GameKnights.Seating/Application/ClubTableBuildingDefaultsApplication.cs", "all.GetValueOrDefault(ClubStrategyKey) ?? unset.TableBuilding,", "Reads the club's defaults for Club settings (Club)."),
+        ("src/Seating/GameKnights.Seating/Application/ClubTableBuildingDefaultsApplication.cs", "PointsFrom(all.GetValueOrDefault(ClubPointsKey)) ?? unset.Points,", "Reads the club's defaults for Club settings (Club)."),
+        ("src/Seating/GameKnights.Seating/Application/ClubTableBuildingDefaultsApplication.cs", "await repo.SetAsync(ClubStrategyKey, d.TableBuilding, ct);", "Sets the club's defaults."),
+        ("src/Seating/GameKnights.Seating/Application/ClubTableBuildingDefaultsApplication.cs", "await repo.SetAsync(ClubPointsKey, PointsText(d.Points), ct);", "Sets the club's defaults."),
+        ("src/Seating/GameKnights.Seating/Application/ClubTableBuildingDefaultsApplication.cs", "var club = Club(all);", "FixOpenNightsAsync: fixes every unfixed open night with the defaults still in force, before they change (#117)."),
+        ("src/Seating/GameKnights.Seating/Application/ClubTableBuildingDefaultsApplication.cs", "return await repo.AddOnceAsync(NightStrategyKey(night), details.TableBuilding ?? Club(all).TableBuilding, ct);", "Fixes the night's strategy once, at opening or on first read for a night opened before (#117 FR-006)."),
+        ("src/Seating/GameKnights.Seating/Application/ClubTableBuildingDefaultsApplication.cs", "return PointsFrom(await repo.AddOnceAsync(NightPointsKey(night), PointsText(Club(all).Points), ct))!;", "Fixes the night's points once, at opening or on first read for a night opened before (#117 FR-003)."),
+        ("src/Seating/GameKnights.Seating/Application/ClubTableBuildingDefaultsApplication.cs", "var club = await membership.GetClubSettingsAsync(ct);", "The copy-first upgrade step (#117 FR-002)."),
+        ("src/Seating/GameKnights.Seating/Application/ClubTableBuildingDefaultsApplication.cs", "if (!all.ContainsKey(TableBuildingData.ClubStrategyKey))", "The copy-first upgrade step (#117 FR-002)."),
+        ("src/Seating/GameKnights.Seating/Application/ClubTableBuildingDefaultsApplication.cs", "copies.Add((TableBuildingData.ClubStrategyKey, club.TableBuilding));", "The copy-first upgrade step (#117 FR-002)."),
+        ("src/Seating/GameKnights.Seating/Application/ClubTableBuildingDefaultsApplication.cs", "if (!all.ContainsKey(TableBuildingData.ClubPointsKey))", "The copy-first upgrade step (#117 FR-002)."),
+        ("src/Seating/GameKnights.Seating/Application/ClubTableBuildingDefaultsApplication.cs", "copies.Add((TableBuildingData.ClubPointsKey, TableBuildingData.PointsText(new PointsPerRank(club.Borda.First, club.Borda.Second, club.Borda.Third, club.Borda.Ok))));", "The copy-first upgrade step (#117 FR-002)."),
+        ("src/Seating/GameKnights.Seating/Application/ClubTableBuildingDefaultsApplication.cs", "var club = TableBuildingData.Club(all).TableBuilding;", "The upgrade that fixes, once, open nights opened before a night kept its own strategy (#55 FR-004a)."),
+        ("src/Seating/GameKnights.Seating/Application/PlacementRulesApplication.cs", "var limit = TableBuildingData.Club(await repo.GetAllAsync(ct)).NewcomerNights;", "Newcomer nights is a club setting for placement rules, not a strategy choice."),
+        ("src/Seating/GameKnights.Seating/Application/PlacementRulesApplication.cs", "if (TableBuildingData.Club(all).NewcomerNights > 0)", "Newcomer nights is a club setting for placement rules, not a strategy choice."),
+        ("src/Seating/GameKnights.Seating/Application/SeatingApplication.cs", "TableBuildingData.Club(await settings.GetAllAsync(ct));", "GetClubTableBuildingDefaultsAsync: Club settings shows the club's defaults."),
+    ];
+
+    private static string RepositoryRoot()
+    {
+        for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
+        {
+            if (File.Exists(Path.Combine(dir.FullName, "GameKnights.slnx")))
+            {
+                return dir.FullName;
+            }
+        }
+
+        throw new InvalidOperationException("Can't find the repository root (GameKnights.slnx).");
+    }
+
+    private static IEnumerable<string> SourceFiles(string folder, params string[] patterns) =>
+        patterns.SelectMany(p => Directory.EnumerateFiles(folder, p, SearchOption.AllDirectories))
+            .Where(f => !f.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar).Any(part => part is "bin" or "obj"));
+
+    private static string Relative(string root, string file) => Path.GetRelativePath(root, file).Replace('\\', '/');
+
+    [Theory]
+    [InlineData("Selection")]
+    [InlineData("Seating")]
+    public void Core_code_reads_the_clubs_live_defaults_only_where_listed_with_a_reason(string capability)
+    {
+        var root = RepositoryRoot();
+        var core = Path.Combine(root, "src", capability, $"GameKnights.{capability}");
+        var found = SourceFiles(core, "*.cs")
+            .SelectMany(f => File.ReadLines(f).Select((line, i) => (File: Relative(root, f), Line: i + 1, Code: line.Trim())))
+            .Where(l => !l.Code.StartsWith("///", StringComparison.Ordinal) && !l.Code.StartsWith("//", StringComparison.Ordinal))
+            .Where(l => LiveDefaultReads.Any(r => l.Code.Contains(r, StringComparison.Ordinal)))
+            .ToList();
+        Assert.NotEmpty(found);
+
+        var unlisted = found.Where(l => !AllowedLiveDefaultReads.Any(a => a.File == l.File && a.Code == l.Code)).ToList();
+        Assert.True(unlisted.Count == 0,
+            "Core code reads the club's live defaults outside the allowed list; a night's strategy must come from its snapshot:\n"
+            + string.Join("\n", unlisted.Select(u => $"  {u.File}:{u.Line}: {u.Code}")));
+
+        var stale = AllowedLiveDefaultReads.Where(a => a.File.StartsWith($"src/{capability}/", StringComparison.Ordinal))
+            .Where(a => !found.Any(l => l.File == a.File && l.Code == a.Code)).ToList();
+        Assert.True(stale.Count == 0, "Allowed reads no longer in the code; remove them from the list:\n" + string.Join("\n", stale.Select(s => $"  {s.File}: {s.Code}")));
+        Assert.All(AllowedLiveDefaultReads, a => Assert.False(string.IsNullOrWhiteSpace(a.Reason), $"{a.File}: {a.Code} has no reason."));
+    }
+
+    /// <summary>Every strategy assembly the host ships: each GameKnights.*.dll holding an option of a strategy slot.</summary>
+    public static TheoryData<string> StrategyAssemblies()
+    {
+        var data = new TheoryData<string>();
+        foreach (var name in Strategies().Select(s => s.Assembly).Distinct().Order(StringComparer.Ordinal))
+        {
+            data.Add(name);
+        }
+
+        return data;
+    }
+
+    /// <summary>Every strategy found in the built assemblies: its assembly, slot interface and name.</summary>
+    private static List<(string Assembly, string Slot, string Name)> Strategies() =>
+        Directory.GetFiles(AppContext.BaseDirectory, "GameKnights.*.dll")
+            .Select(Path.GetFileNameWithoutExtension)
+            .OfType<string>()
+            .Where(n => n.Split('.') is { Length: 4 } parts && StrategySlots.Contains(parts[2]))
+            .Select(Assembly.Load)
+            .SelectMany(a => a.GetExportedTypes()
+                .Where(t => t is { IsClass: true, IsAbstract: false } && typeof(IOption).IsAssignableFrom(t))
+                .Select(t => (IOption)Activator.CreateInstance(t)!)
+                .Select(o => (a.GetName().Name!, o.GetType().GetInterfaces().Single(i => i != typeof(IOption) && typeof(IOption).IsAssignableFrom(i)).Name, o.Name)))
+            .ToList();
+
+    [Theory]
+    [MemberData(nameof(StrategyAssemblies))]
+    public void No_strategy_uses_Membership_or_the_clubs_defaults(string assemblyName)
+    {
+        var result = Types.InAssembly(Assembly.Load(assemblyName)).ShouldNot().HaveDependencyOnAny(
+            "GameKnights.Membership",
+            "GameKnights.Membership.Contracts.IMembershipQueries",
+            "GameKnights.Membership.Contracts.ClubSettingsDto",
+            "GameKnights.Seating.Contracts.ClubTableBuildingDefaults",
+            "GameKnights.Seating.Contracts.ISetClubTableBuildingDefaults",
+            "GameKnights.Seating.Contracts.ISeatingQueries",
+            "GameKnights.Selection.Contracts.ISetClubSelectionDefaults",
+            "GameKnights.Selection.Contracts.ISelectionQueries")
+            .GetResult();
+        Assert.True(result.IsSuccessful, $"{assemblyName} reaches Membership or the club's defaults: {string.Join(", ", result.FailingTypeNames ?? [])}");
+    }
+
+    [Fact]
+    public void Every_strategy_slot_has_strategies_to_check()
+    {
+        var found = Strategies();
+        foreach (var slot in new[] { "ISelectionMode", "IHostSelectionPolicy", "ITableBuildingStrategy" })
+        {
+            Assert.Contains(found, s => s.Slot == slot);
+        }
+    }
+
+    /// <summary>The composition roots that register options; they may name them.</summary>
+    private static readonly string[] CompositionRoots = ["Program.cs", "ScreenAssemblies.cs"];
+
+    /// <summary>Every shared screen and host page: the hosts' code and pages, and each capability's shared Razor screens.</summary>
+    private static IEnumerable<string> SharedScreens(string root)
+    {
+        var src = Path.Combine(root, "src");
+        var hosts = SourceFiles(Path.Combine(src, "Hosts"), "*.cs", "*.razor");
+        var screens = Directory.GetDirectories(src)
+            .SelectMany(cap => Directory.GetDirectories(cap, $"GameKnights.{Path.GetFileName(cap)}.Razor"))
+            .SelectMany(d => SourceFiles(d, "*.cs", "*.razor"));
+        return hosts.Concat(screens).Where(f => !CompositionRoots.Contains(Path.GetFileName(f)));
+    }
+
+    [Fact]
+    public void No_shared_screen_or_host_page_names_a_strategy()
+    {
+        var root = RepositoryRoot();
+        var names = Strategies().Select(s => s.Name).Distinct().ToList();
+        Assert.NotEmpty(names);
+        var named = SharedScreens(root)
+            .SelectMany(f => File.ReadLines(f).Select((line, i) => (File: Relative(root, f), Line: i + 1, Code: line.Trim())))
+            .SelectMany(l => names.Where(n => l.Code.Contains($"\"{n}\"", StringComparison.Ordinal)).Select(n => (l.File, l.Line, n, l.Code)))
+            .ToList();
+        Assert.True(named.Count == 0,
+            "A shared screen or host page names a strategy; take it from Seating or Selection instead:\n"
+            + string.Join("\n", named.Select(x => $"  {x.File}:{x.Line} names \"{x.n}\": {x.Code}")));
+    }
+}
