@@ -55,4 +55,8 @@ frames are paired for each new case.
 
 Re-checked in the browser: all 37 boards load with frames and no unfilled text; the Night page shows all five Tables out cases.
 
+## Re-check after approval (integrated folder, commit 0e01978f)
+
+docs/design-canvas is identical to the checked working copy (every file, line endings aside; proposals/ excluded). No new findings.
+
 Open findings: 0
