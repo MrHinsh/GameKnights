@@ -282,6 +282,8 @@ points name hosts by first name only ("Hannah · 1–4 players").
 
 The Build tables list (`build.ballots` and `build.seating` in `shared/data.js`) holds every ballot (1st, 2nd, 3rd
 and OK per game) and the 13 tables on the board; people are first names with initials, as on the Night page.
+What-if frames on the Night page use other states for Sam. No table yet: Sam is a 4th person not seated, and Table 1 is Hannah, William and Katie. Seated after publishing: Sam is at Table 4, Luthier (Ethan, Maya, Dylan and Sam). Game swapped: Hannah's Table 1 plays Space Cadets (another of her games) instead of Galactic Cruise. Moved: Sam is at Table 6, Planet Unknown (Alex, Violet and Sam), and Table 1 is Hannah, William and Katie. On Build tables, Publish names the 3 not seated (Olivia, Priya K. and Zach) and reads "Publish anyway".
+
 The 13 tables on the board, numbered Table 1 to Table 13 in this order (so Sam is at Table 1, Galactic Cruise, hosted by Hannah, with William and Katie), host first: Galactic Cruise Hannah, Sam, William, Katie · Santa's Workshop (Second
 Edition) Jasmine, Samuel, Isla, Leo, Amber · Amun-Re Mason, Harvey, Chloe, Finn · Luthier Ethan, Maya, Dylan ·
 Greenwood Bella B., Eve, Quinn, Tara · Planet Unknown Alex, Violet · Rebirth Lily, Rory L., Ben · Mechs vs. Minions

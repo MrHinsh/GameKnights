@@ -21,7 +21,14 @@ What the system does today. Rules it shares with other systems are in [rules.md]
 
 ## Night page
 
-- "I'm coming" in the hero signs up; once coming it reads "You're coming ✓ · Change". "Change" opens "Can't come? Withdraw from this night".
+- The hero shows the night's step ("Step N of 4": Offering games, Picking games, Building tables, Tables out), one line
+  for the person looking and at most one main button. "I'm coming" signs up; once coming it reads "You're coming ✓"
+  with "Can't come?" beside it, which opens "Withdraw from this night", the only way to withdraw.
+- While picking, someone coming with 3 picks sees "You're done", their picks and when tables are out. My picks shows
+  a "You're done" status card the moment the 3rd pick is made.
+- Once tables are out, the hero says where you sit: your table, its game, the host and who's with you. With no seat
+  it says an organiser is sorting it out and you'll get a message; once seated, "You have a seat now". If your
+  table's game is swapped it names the new game and the old one; moved to another table, it says where you were.
 - "Who's coming and their picks": everyone registered, the viewer first and hosts marked, searchable by person or
   game.
 - "Games offered": each game's card, with search, filters and sorting.
@@ -31,12 +38,13 @@ What the system does today. Rules it shares with other systems are in [rules.md]
 - The published tables, once the organiser publishes.
 - A signed-in member not yet linked to a name-only record is asked once, on their first night, which name on the
   list is theirs (People's claim step).
-- Layout (Night page, approved 2026-12-17): "I'm coming" and "Host games" sit in the hero. On a phone a Who's
+- Layout (Night page, approved 2026-12-17; steps and your table #137, 2026-12-21): the hero, with its one button, is
+  the first thing under the header on every Night page. On a phone a Who's
   coming / Games offered switch opens on Who's coming; on desktop Who's coming is the left column and Games offered
   the right. Who's coming lists everyone, hosts marked, with their picks in order or "No picks yet"; search finds a
   person or a game in anyone's picks. Once you're coming your row is first with "Edit my picks", and "Pick your
   games →" appears under the hero. Game cards show how many picked each game 1st, 2nd and 3rd; "who (n)" lists them
-  by place. Lists show 25, then "Show all". "Change" beside "You're coming" opens the only way to withdraw. There is
+  by place. Lists show 25, then "Show all". There is
   no ranking on the Night page: choosing and ranking happen on My picks, which links back with "← Back to {night}".
   Each person changes only their own picks.
 

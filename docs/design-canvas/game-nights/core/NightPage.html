@@ -49,11 +49,11 @@ const ovs = s => GK.feedbackSheet() + GK.sortSheet('Most wanted') + (s.coming ? 
 
 const nightId = s => s.full ? '2026-12-31' : '2026-12-28';
 const phone = (s, tab, open) => GK.phone({ who: s.full ? 'visitor' : 'sam', tab: 'Nights', open,
-  before: GK.viewLine('Night page') + GK.hero({ phone: true, night: nightId(s), coming: s.coming, step: s.step }),
+  before: GK.viewLine('Night page') + GK.hero({ phone: true, night: nightId(s), coming: s.coming, step: s.step, seat: s.seat }),
   body: `${GK.helpCard('Night page', D.help.nightPage)}<div class="gk-seg"><span class="${tab === 'who' ? 'gk-on' : ''}">Who's coming (${comingN(s)})</span><span class="${tab === 'games' ? 'gk-on' : ''}">Games offered (${nGames(s)})</span></div>${tab === 'who' ? whoPhone(s) : gamesPhone(s)}`,
   overlay: ovs(s) });
 const desk = (s, open) => GK.desktop({ who: s.full ? 'visitor' : 'sam', current: 'Nights', open,
-  before: GK.viewLine('Night page') + GK.hero({ night: nightId(s), coming: s.coming, step: s.step }),
+  before: GK.viewLine('Night page') + GK.hero({ night: nightId(s), coming: s.coming, step: s.step, seat: s.seat }),
   body: `${GK.helpCard('Night page', D.help.nightPage)}<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:20px;align-items:start">${whoDesk(s)}${gamesDesk(Object.assign({ desk: 1 }, s))}</div>`,
   overlay: ovs(Object.assign({ desk: 1 }, s)) });
 const pair = (label, ph, dk) => ({ label, frames: [{ label: 'Phone · 390', html: ph }, { label: 'Desktop · 1280', html: dk }] });
@@ -77,9 +77,9 @@ GK.board({
       <li><b>The counts on each game</b> say how many people picked it 1st, 2nd and 3rd: "Picked 1st by 6 · 2nd by 2 · 3rd by 0". "who (8)" lists those people, a sheet on a phone and a pop-over on desktop.</li>
       <li>"Most wanted ▾" opens the shared Sort sheet: Most wanted (by points: 1st 3 · 2nd 2 · 3rd 1 · OK 0.5), By name, Complexity, Playing time. The chip shows the order in use ("By name ▾").</li><li>Filters in use show as removable chips under the search ("Light (1–2) ✕"); tapping one removes it.</li><li>A long game name in a rank pill ends in "…", with the full name as its tooltip.</li>
       <li>With filters on, the count line reads how many match, "${LM.length} of 33 games" for Light and Medium.</li>
-      <li>A phone opens on Who's coming.</li>
+      <li>On a phone the hero, with its one button, is the first thing under the header; Who's coming and Games offered come after it, and the list opens on Who's coming.</li><li><b>Once tables are out</b> the hero says where you sit, with the host and who's with you. Normally an organiser seats everyone before publishing. With no table yet, it says an organiser is sorting it out and you'll get a message; once seated it says "You have a seat now". If your table's game is swapped it names the new game and the old one; moved to another table, it says where you were. The "Your seat changed" notification says the same.</li>
       <li>Lists show 25 on a phone and 50 on desktop, with "Showing 25 of 42" and "Show more".</li>
-      <li><b>The four steps</b>, the same words on every page: Offering games, Picking games, Building tables, Tables out. Each opens and closes on the club\'s schedule (Club settings); the hero shows the step, a four-part bar and one plain line. No member screen says phase, nominations or voting.</li><li>While picking, someone coming with three picks sees "You\'re done", their picks and when tables are out. Once tables are out, the hero shows their table itself.</li><li>"You\'re coming ✓" always has "Can\'t come?" beside it; it opens the withdraw sheet, the only place to withdraw.</li>
+      <li><b>The four steps</b>, the same words on every page: Offering games, Picking games, Building tables, Tables out. Each opens and closes on the club\'s schedule (Club settings); the hero shows the step, a four-part bar and one plain line. No member screen says phase, nominations or voting.</li><li>While picking, someone coming with three picks sees "You\'re done", their picks and when tables are out.</li><li>"You\'re coming ✓" always has "Can\'t come?" beside it; it opens the withdraw sheet, the only place to withdraw.</li>
       <li>On the Thursday 31 December one-off, which is full at 16, "+ Join the reserves" puts you on the Reserves List; a reserve gets the next place that frees up.</li>
       <li>The example night is a Democracy night, so every frame has the "Democracy night · view" line with "Sheet view | Night page" (Night page selected). Tapping "Sheet view" asks "How can we make the app better?" (a bottom sheet on a phone, a dialog on desktop) before switching to ${GK.a('Sheet view')}; "Just switch" skips it. Switching to the Night page asks nothing. Each person's Democracy view is set on ${GK.a('My account')}, and the switch changes it.</li>
       <li>"I'm coming" with no name in this browser opens the Join name sheet; after "That's me" it shows the confirmation drawn on ${GK.a('Join name')}, "${D.join.welcomeBack}". "Host games" opens the Host games page part in place.</li></ol></section>`,
@@ -89,6 +89,10 @@ GK.board({
     pair('Thursday 31 December one-off · full · club visitor, no name yet', phone({ full: 1 }, 'who'), desk({ full: 1 })),
     pair('Step 3, Building tables · Sam coming', phone({ coming: 1, step: 2 }, 'who'), desk({ coming: 1, step: 2 })),
     pair('Step 4, Tables out · Sam coming: his table in the hero', phone({ coming: 1, step: 3 }, 'who'), desk({ coming: 1, step: 3 })),
+    pair('Step 4, Tables out · Sam has no table yet', phone({ coming: 1, step: 3, seat: 'none' }, 'who'), desk({ coming: 1, step: 3, seat: 'none' })),
+    pair('Step 4, Tables out · Sam seated after publishing', phone({ coming: 1, step: 3, seat: 'seated' }, 'who'), desk({ coming: 1, step: 3, seat: 'seated' })),
+    pair('Step 4, Tables out · Sam\'s table changed game', phone({ coming: 1, step: 3, seat: 'swapped' }, 'who'), desk({ coming: 1, step: 3, seat: 'swapped' })),
+    pair('Step 4, Tables out · Sam moved after publishing', phone({ coming: 1, step: 3, seat: 'moved' }, 'who'), desk({ coming: 1, step: 3, seat: 'moved' })),
     pair('"who (8)" on a game · Sam coming', phone({ coming: 1 }, 'games', 'who'), desk({ coming: 1 }, 'who')),
     pair('"Can\'t come?" next to You\'re coming', phone({ coming: 1 }, 'who', 'change'), desk({ coming: 1 }, 'change')),
     pair('"I\'m coming" with no name in this browser · the Join name sheet', phone({}, 'who', 'join'), desk({}, 'join')),

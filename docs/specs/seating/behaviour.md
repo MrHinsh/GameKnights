@@ -43,6 +43,9 @@ One workspace for the organiser, at `/organiser/build-tables`.
 
 - Publish counts the problems and asks for confirmation first. Problems warn and never block; publishing with no
   tables, or while voting is open ("voting-open"), is refused.
+- Normally an organiser seats everyone before publishing, by swapping a game, adding a table or asking someone to
+  host at the last minute. If anyone coming is still not seated, Publish names them ("3 people have no seat yet: …")
+  and reads "Publish anyway"; they are sent "No table yet", and their Night page says an organiser is sorting it out.
 - Publishing makes the tables visible to members, locks the night's phases (both have already closed; it closes
   none), and tells people: everyone
   seated the first time, then only those whose table or game changed.

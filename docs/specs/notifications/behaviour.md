@@ -11,7 +11,8 @@ What the system does today.
 | Voting closes soon (first, second, third) | A reminder set on voting's close falls due (the club's phase schedule is GameNights' own) |
 | Tables not out yet | To organisers, when the night's tables out by time passes and tables are not published |
 | Tables published | The organiser publishes for the first time |
-| Your seat changed | A later publish changes a person's table or game |
+| No table yet | Publishing leaves a person coming without a seat: an organiser is sorting it out, and they will hear when they have a table |
+| Your seat changed | A later publish seats a person, or changes their table or their table's game |
 | Night cancelled | An organiser cancels a night |
 | Night moved | An organiser moves a night |
 | Role changed | Another organiser makes someone an organiser or steps them down |

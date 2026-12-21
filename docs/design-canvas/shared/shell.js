@@ -229,6 +229,11 @@ window.GK = (function () {
       : picked ? { step, line: `You're done. Tables are out ${n.tablesBy}.`, extra: `<div class="gk-line">${rankPills(o.picks || [s.p1, s.p2, s.p3])}</div>`, act: ghost('Change picks', 'My picks') }
         : { step, line: `Pick your 3 games by ${n.closes}.`, act: `<a class="gk-btn gk-primary" href="${href('My picks')}">Pick your games</a>` };
     if (step === 2) return { step, line: `Picking has closed. ${o.coming ? 'Your table is' : 'Tables are'} out ${n.tablesBy}.`, extra: o.coming ? `<div class="gk-line">${rankPills(o.picks || [s.p1, s.p2, s.p3])}</div>` : '', act: '' };
+    /* A2: o.seat 'none' (no table yet), 'seated' (seated after publishing), 'swapped' (the table's game changed) or 'moved'; otherwise seated. */
+    if (o.coming && o.seat === 'none') return { step, line: 'You don\'t have a table yet.', extra: '<p class="gk-small" style="margin:0">An organiser is sorting it out; you\'ll get a message when you do.</p>', act: ghost('See all tables', 'Tables') };
+    if (o.coming && o.seat === 'seated') return { step, line: 'You have a seat now. You\'re at Table 4: Luthier.', extra: '<p class="gk-small" style="margin:0">Hosted by Ethan · with Maya and Dylan</p>', act: ghost('See all tables', 'Tables') };
+    if (o.coming && o.seat === 'swapped') return { step, line: 'Your table\'s game changed. You\'re now playing Space Cadets at Table 1.', extra: '<p class="gk-small" style="margin:0">Hosted by Hannah · with William and Katie · was Galactic Cruise</p>', act: ghost('See all tables', 'Tables') };
+    if (o.coming && o.seat === 'moved') return { step, line: 'Your table changed. You\'re now at Table 6: Planet Unknown.', extra: '<p class="gk-small" style="margin:0">Hosted by Alex · with Violet · you were at Table 1</p>', act: ghost('See all tables', 'Tables') };
     return o.coming ? { step, line: 'You\'re at Table 1: Galactic Cruise.', extra: '<p class="gk-small" style="margin:0">Hosted by Hannah · with William and Katie</p>', act: ghost('See all tables', 'Tables') }
       : { step, line: `Tables are out: ${n.tablesLine.replace(' of about 3', '')}.`, act: `<a class="gk-btn gk-primary" href="${href('Tables')}">See the tables</a>` };
   }
