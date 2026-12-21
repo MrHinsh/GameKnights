@@ -28,6 +28,7 @@ Every board in it was approved by Martin, and it holds exactly one design for ea
 5. Every approved change is reconciled across the whole canvas before it is shown: each page board draws the page as it is, with every approved part in place in every frame where it applies. No frame or board exists only to show a feature. A shared part's board draws the pattern only and lists the pages that use it. Before anything goes to Martin, every board is checked against pages.md and every other board, and each conflict is fixed first.
 6. **Tags.** **NEW** on a board means approved and not built yet. Anything untagged is built.
 7. **The screens and the system are designed apart.** The design canvas is the UX spec: what each screen shows, and the words it uses for the club. The API, the MCP tools, the data and the code follow the API and system spec, not the UX spec. A screen's words or look may match the system's terms, but they don't have to. A club's theme may rename any label on screen (for example "Participant" for the system's attendee). Changing something visual changes no API operation, MCP tool, data or code unless the screen needs something the system doesn't yet do. The boards show SSBG, the club we're designing for now.
+8. **Phone height.** On a 390 px phone, the Night page, Members and Build tables fit within 4 screens, and every other page within 6. A page may go over only with Martin's approval, recorded in the register with the reason.
 
 ## Layout: core or extension
 
@@ -84,7 +85,7 @@ by side. Build tables and Stats each keep their page drawing in one script (`sea
 | Night control | `NightControl.dc.html` (phone and desktop) | Approved 2026-12-10; steps and their times (B2, #137) approved 2026-12-21 |
 | Series | `Series.dc.html` | Approved 2026-12-10 |
 | New night | `NewNight.dc.html` | Approved 2026-12-10 |
-| Club settings | `ClubSettings.dc.html` | Approved 2026-12-10; the Schedule (B2, #137) approved 2026-12-21 |
+| Club settings | `ClubSettings.dc.html` | Approved 2026-12-10; the Schedule (B2, #137) approved 2026-12-21; over the phone height on a 390 px phone, approved by Martin 2026-12-21 (design request 10): "Does not need to be more compact." |
 
 ### Extension · Selection › Game offering › Host picks — `selection/game-offering/host-picks/`
 
