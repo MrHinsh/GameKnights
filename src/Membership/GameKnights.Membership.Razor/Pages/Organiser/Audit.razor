@@ -3,130 +3,136 @@
 @rendermode InteractiveServer
 @inject IClubApi Api
 
-@* The audit trail (FR-031), board 24: every change through the club link, every change made for someone else and every organiser change, with who, how and when. *@
+@* The audit trail (FR-031), docs/design-canvas/membership/core/AuditTrail.dc.html: the compact list on a phone (search,
+   kind chips, a count, rows that open in place); a table on desktop (FR-309-1, T039). *@
 <PageTitle>Audit trail</PageTitle>
 
 <div aria-live="polite" class="sr-status" data-live="@(Live ? "true" : "false")">@Status</div>
 
-<h1>Audit trail</h1>
-<p class="help" role="note"><strong>Help:</strong> Every change through the club link, every change made for someone else and every organiser override, phase change and settings change is kept here, with who did it, how and when.</p>
+<div class="au-page">
+    <h1 class="au-h1">Audit trail</h1>
+    <details class="help-card">
+        <summary><strong>Help · Audit trail</strong></summary>
+        <p class="help" role="note"><strong>Help:</strong> Every change through the club link, every change made for someone else and every organiser override, phase change and settings change is kept here, with who did it, how and when.</p>
+    </details>
 
-@if (Error is not null)
-{
-    <p class="problem" role="alert">@Error</p>
-}
-
-@if (View is null)
-{
-    @if (Error is null)
+    @if (Error is not null)
     {
-        <p class="skeleton" role="status">Loading…</p>
+        <p class="problem" role="alert">@Error</p>
     }
-}
-else
-{
-    <div class="au-page">
-        <button class="au-toggle" aria-expanded="@(FiltersOpen ? "true" : "false")" aria-controls="au-filters" @onclick="() => FiltersOpen = !FiltersOpen">Filters · @Heading</button>
-        <section id="au-filters" class="au-card au-filters@(FiltersOpen ? " open" : "")" aria-label="Filters">
-            <div class="au-fields">
-                <label class="au-fld au-night">Night
-                    <select @bind="NightId">
-                        <option value="">All nights</option>
-                        @foreach (var n in View.Nights)
-                        {
-                            <option value="@n.Id">@n.Name</option>
-                        }
-                    </select>
-                </label>
-                <label class="au-fld">Person
-                    <input list="au-people" placeholder="Any person" @bind="PersonName" />
-                </label>
-                <datalist id="au-people">
-                    @foreach (var p in View.People)
-                    {
-                        <option value="@p.Name"></option>
-                    }
-                </datalist>
-                <label class="au-fld">Kind
-                    <select @bind="Kind">
-                        <option value="">All kinds</option>
-                        @foreach (var k in View.Kinds)
-                        {
-                            <option value="@k">@KindLabel(k)</option>
-                        }
-                    </select>
-                </label>
-                <label class="au-fld au-date">From
-                    <input type="date" @bind="From" />
-                </label>
-                <label class="au-fld au-date">To
-                    <input type="date" @bind="To" />
-                </label>
-                <button class="primary" disabled="@Busy" @onclick="() => Load(1)">Show</button>
-            </div>
-        </section>
 
-        <section class="au-card" aria-labelledby="entries">
-            <h2 id="entries">@Heading · @View.Total @(View.Total == 1 ? "entry" : "entries")</h2>
-            @if (View.Entries.Count == 0)
-            {
-                <p class="empty">Nothing recorded that matches.</p>
-            }
-            else
-            {
-                <table class="audit" aria-label="Audit trail">
-                    <thead><tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">How</th><th scope="col">What</th></tr></thead>
-                    <tbody>
-                        @foreach (var e in View.Entries)
-                        {
-                            <tr>
-                                <td>@e.When</td>
-                                <td>@e.Actor</td>
-                                <td><span class="fact">@ChannelName(e.Channel)</span></td>
-                                <td>@What(e)</td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
-                <ul class="au-stack" aria-label="Audit entries">
-                    @foreach (var e in View.Entries)
+    @if (Kinds is null)
+    {
+        @if (Error is null)
+        {
+            <p class="skeleton" role="status">Loading…</p>
+        }
+    }
+    else
+    {
+        @* FR-031's Night, Person and From/To filters, kept beside the board's search and kind chips. *@
+        <section class="au-fields" aria-label="Filters">
+            <label class="au-fld au-night">Night
+                <select value="@NightId" @onchange="SetNight">
+                    <option value="">All nights</option>
+                    @foreach (var n in Nights)
                     {
-                        <li class="au-entry">
-                            <span class="au-small">@e.When · @ChannelName(e.Channel)</span>
-                            <strong>@e.Actor</strong>
-                            <span>@What(e)</span>
-                        </li>
+                        <option value="@n.Id">@n.Name</option>
                     }
-                </ul>
-            }
-            <nav class="au-pager" aria-label="Pages">
-                <button class="ghost" disabled="@(Busy || View.Page <= 1)" @onclick="() => Load(View.Page - 1)">Previous</button>
-                <span class="au-small">Page @View.Page of @Math.Max(1, Pages)</span>
-                <button class="ghost" disabled="@(Busy || View.Page >= Pages)" @onclick="() => Load(View.Page + 1)">Next</button>
-            </nav>
+                </select>
+            </label>
+            <label class="au-fld">Person
+                <input list="au-people" placeholder="Any person" value="@PersonName" @onchange="SetPerson" />
+            </label>
+            <datalist id="au-people">
+                @foreach (var p in People)
+                {
+                    <option value="@p.Name"></option>
+                }
+            </datalist>
+            <label class="au-fld au-date">From
+                <input type="date" value="@From?.ToString("yyyy-MM-dd")" @onchange="SetFrom" />
+            </label>
+            <label class="au-fld au-date">To
+                <input type="date" value="@To?.ToString("yyyy-MM-dd")" @onchange="SetTo" />
+            </label>
         </section>
-    </div>
-}
+        <div class="au-list">
+            <CompactList @ref="List" TItem="AuditRowView" Load="LoadAsync" Filters="Kinds" SearchLabel="Search people and changes" Placeholder="Search people and changes"
+                         FilterLabel="Kind" EmptyText="Nothing recorded yet.">
+                <Row Context="e">
+                    <button type="button" class="cl-sum" aria-expanded="@(Open.Contains(e) ? "true" : "false")" @onclick="() => Flip(e)">
+                        <span class="cl-t"><b>@What(e)</b><small>@e.Actor · @e.When</small></span>
+                        <span class="cl-ch" aria-hidden="true">›</span>
+                    </button>
+                    @if (Open.Contains(e))
+                    {
+                        <div class="cl-det">
+                            <span><b>Who:</b> @e.Actor</span>
+                            <span><b>How:</b> @How(e)</span>
+                            <span><b>Kind:</b> @KindLabel(e.Kind)</span>
+                            <span><b>When:</b> @e.When</span>
+                        </div>
+                    }
+                </Row>
+                <DeskTable Context="rows">
+                    <table class="cl-table" aria-label="Audit trail">
+                        <thead><tr><th scope="col" class="au-w">When</th><th scope="col" class="au-w">Who</th><th scope="col">How</th><th scope="col">Kind</th><th scope="col">What</th></tr></thead>
+                        <tbody>
+                            @foreach (var e in rows)
+                            {
+                                <tr>
+                                    <td>@e.When</td>
+                                    <td>@e.Actor</td>
+                                    <td><span class="cl-pill">@How(e)</span></td>
+                                    <td>@KindLabel(e.Kind)</td>
+                                    <td>@What(e)</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </DeskTable>
+            </CompactList>
+        </div>
+    }
+</div>
 
 @code {
-    private AuditView? View;
+    private const string All = "all";
+    private IReadOnlyList<CompactListFilter>? Kinds;
+    private readonly HashSet<AuditRowView> Open = [];
     private string? Error;
     private string? Status;
-    private bool Busy;
     private bool Live;
-    private bool FiltersOpen;
+    private CompactList<AuditRowView>? List;
+    private IReadOnlyList<AuditChoiceView> Nights = [];
+    private IReadOnlyList<AuditChoiceView> People = [];
     private Guid? NightId;
-    private Guid? ShownNightId;
     private string? PersonName;
-    private string? Kind;
     private DateOnly? From;
     private DateOnly? To;
 
-    private int Pages => View is null ? 0 : (View.Total + View.PageSize - 1) / View.PageSize;
+    private Task SetNight(ChangeEventArgs e) { NightId = Guid.TryParse(e.Value as string, out var id) ? id : null; return Reload(); }
+    private Task SetPerson(ChangeEventArgs e) { PersonName = e.Value as string; return Reload(); }
+    private Task SetFrom(ChangeEventArgs e) { From = DateOnly.TryParse(e.Value as string, out var d) ? d : null; return Reload(); }
+    private Task SetTo(ChangeEventArgs e) { To = DateOnly.TryParse(e.Value as string, out var d) ? d : null; return Reload(); }
+    private Task Reload() => List?.ReloadAsync() ?? Task.CompletedTask;
 
-    private string Heading => ShownNightId is { } id && View?.Nights.FirstOrDefault(n => n.Id == id) is { } n ? n.Name : "All nights";
-
-    protected override Task OnInitializedAsync() => Load(1);
+    protected override async Task OnInitializedAsync()
+    {
+        // The kinds recorded become the chips, All first (AuditTrail.dc.html).
+        var r = await Api.GetAuditLogAsync(new AuditQuery(PageSize: Paging.DefaultPageSize));
+        if (r.Ok)
+        {
+            Kinds = [new(All, "All"), .. r.Value!.Kinds.Select(k => new CompactListFilter(k, KindLabel(k)))];
+            Nights = r.Value.Nights;
+            People = r.Value.People;
+        }
+        else
+        {
+            Error = r.Message;
+        }
+    }
 
     protected override void OnAfterRender(bool firstRender)
     {
@@ -134,6 +140,43 @@ else
         {
             Live = true;
             StateHasChanged();
+        }
+    }
+
+    /// <summary>One page of entries for the compact list: the search and kind chip run on the server (FR-309-2).</summary>
+    private async Task<PagedResult<AuditRowView>> LoadAsync(CompactListQuery q)
+    {
+        Guid? personId = null;
+        if (!string.IsNullOrWhiteSpace(PersonName))
+        {
+            var match = People.FirstOrDefault(p => string.Equals(p.Name, PersonName.Trim(), StringComparison.CurrentCultureIgnoreCase));
+            if (match is null)
+            {
+                Error = $"No one called {PersonName.Trim()} is in the club.";
+                return new PagedResult<AuditRowView>([], 0, 1, q.PageSize);
+            }
+
+            personId = match.Id;
+        }
+
+        Error = null;
+        var r = await Api.GetAuditLogAsync(new AuditQuery(NightId: NightId, PersonId: personId, From: From, To: To, Page: q.Page, PageSize: q.PageSize, Search: q.Search, Filter: q.Filter == All ? null : q.Filter));
+        if (!r.Ok)
+        {
+            Error = r.Message;
+            return new PagedResult<AuditRowView>([], 0, 1, q.PageSize);
+        }
+
+        var v = r.Value!;
+        Status = $"{v.Total} {(v.Total == 1 ? "entry" : "entries")}.";
+        return new PagedResult<AuditRowView>(v.Entries, v.Total, v.Page, v.PageSize);
+    }
+
+    private void Flip(AuditRowView e)
+    {
+        if (!Open.Remove(e))
+        {
+            Open.Add(e);
         }
     }
 
@@ -146,7 +189,15 @@ else
         _ => "The app",
     };
 
-    private static string What(AuditRowView e) => string.IsNullOrEmpty(e.Subject) ? KindLabel(e.Kind) : $"{KindLabel(e.Kind)}: {e.Subject}";
+    /// <summary>How the change came in, as the board names it: the club link, an AI assistant, the website or the app.</summary>
+    private static string How(AuditRowView e) => e.Channel == "OpenLink" ? "Club link" : e.Origin switch
+    {
+        "An AI assistant" => "AI assistant",
+        "The app" => "The app",
+        _ => e.Channel == "System" ? "The app" : "Website",
+    };
+
+    private static string What(AuditRowView e) => string.IsNullOrEmpty(e.Subject) ? KindLabel(e.Kind) : e.Subject;
 
     /// <summary>
     /// A kind in plain words, made from its code name ("PhaseChanged" is "Phase changed", "HostCall" is "Host call").
@@ -156,42 +207,5 @@ else
     {
         var words = System.Text.RegularExpressions.Regex.Replace(kind ?? "", "(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])", " ").ToLowerInvariant();
         return words.Length == 0 ? words : char.ToUpperInvariant(words[0]) + words[1..];
-    }
-
-    private async Task Load(int page)
-    {
-        Busy = true;
-        Error = null;
-        try
-        {
-            Guid? personId = null;
-            if (!string.IsNullOrWhiteSpace(PersonName))
-            {
-                var match = View?.People.FirstOrDefault(p => string.Equals(p.Name, PersonName.Trim(), StringComparison.CurrentCultureIgnoreCase));
-                if (match is null)
-                {
-                    Error = $"No one called {PersonName.Trim()} is in the club.";
-                    return;
-                }
-
-                personId = match.Id;
-            }
-
-            var r = await Api.GetAuditLogAsync(new AuditQuery(NightId, personId, string.IsNullOrEmpty(Kind) ? null : Kind, From, To, page));
-            if (r.Ok)
-            {
-                View = r.Value;
-                ShownNightId = NightId;
-                Status = $"{View!.Total} {(View.Total == 1 ? "entry" : "entries")} shown.";
-            }
-            else
-            {
-                Error = r.Message;
-            }
-        }
-        finally
-        {
-            Busy = false;
-        }
     }
 }

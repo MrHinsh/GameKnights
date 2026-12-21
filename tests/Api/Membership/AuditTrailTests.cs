@@ -26,7 +26,7 @@ public sealed class AuditTrailTests(ApiApp app) : IClassFixture<ApiApp>
             Assert.Equal(HttpStatusCode.OK, answer.StatusCode);
         }
 
-        var trail = await app.Organiser.Get("/api/audit?kind=NameOnlyMemberAdded&pageSize=200").Ok<AuditView>();
+        var trail = await app.Organiser.Get("/api/audit?kind=NameOnlyMemberAdded&pageSize=50").Ok<AuditView>();
         Assert.Equal("The API", trail.Entries.Single(e => (e.After ?? "").Contains("Straight From The Api", StringComparison.Ordinal)).Origin);
         Assert.Equal("An AI assistant", trail.Entries.Single(e => (e.After ?? "").Contains("Asked An Assistant", StringComparison.Ordinal)).Origin);
     }
@@ -36,12 +36,12 @@ public sealed class AuditTrailTests(ApiApp app) : IClassFixture<ApiApp>
     {
         await app.Organiser.Post("/api/seating/placement-rules/KeepApart/pairs", new KeepApartPairInput(app.Ellis.Value, app.NameOnly["Jo"].Value)).Ok<PlacementRulesView>();
 
-        var listed = await app.Organiser.Get("/api/audit?kind=PlacementRulesChanged&pageSize=200").Ok<AuditView>();
+        var listed = await app.Organiser.Get("/api/audit?kind=PlacementRulesChanged&pageSize=50").Ok<AuditView>();
         var row = Assert.Single(listed.Entries, e => e.Restricted);
         Assert.Null(row.Before);
         Assert.DoesNotContain("pair added", row.After, StringComparison.Ordinal);
 
-        var expanded = await app.Organiser.Get("/api/audit?kind=PlacementRulesChanged&pageSize=200&expand=true").Ok<AuditView>();
+        var expanded = await app.Organiser.Get("/api/audit?kind=PlacementRulesChanged&pageSize=50&expand=true").Ok<AuditView>();
         Assert.Contains("pair added", Assert.Single(expanded.Entries, e => e.Restricted).After, StringComparison.Ordinal);
         await app.Member.Get("/api/audit?expand=true").Forbidden("organisers-only");
     }

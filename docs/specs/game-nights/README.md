@@ -40,12 +40,13 @@ Operations are under `/api`; the checked list is `tests/Architecture/ParityTests
 
 | Moment | API | MCP tool |
 | --- | --- | --- |
-| See upcoming nights; open one | attendee and member night reads | `list_upcoming_nights`, `get_night`; resource `club://nights/upcoming` |
+| See upcoming nights; open one | attendee and member night reads; `GET /api/me/nights` takes the paging contract (`search`, `filter` all or coming, `page`, `pageSize`, `total`) | `list_upcoming_nights` (same parameters), `get_night`; resource `club://nights/upcoming` |
 | Register, withdraw | registration operations | `register_for_night`, `withdraw_from_night` |
 | Join by name through the club link | join and register by name | none (name-only members have no account) |
-| Past nights; Past night | past-night reads | `list_past_nights`, `get_past_night` |
+| Find my name to join: club names starting like what is typed (board 17d) | `GET /api/n/{link}/people/suggest?q=` (2 letters or more, at most 5, each with the date they last came, 20 calls a minute per link and caller) | `suggest_names` |
+| Past nights; Past night | `GET /api/past-nights` with the paging contract (`search`, `filter`, `year`, `page`, `pageSize`, `total`); past-night read | `list_past_nights` (same parameters), `get_past_night` |
 | The night at a glance | `GET /api/night-control`, Organise read | `get_organiser_dashboard`, `get_night_control` |
-| See, create, edit, end a series | `GET`, `POST /api/series`, `PUT /api/series/{id}`, `POST /api/series/{id}/end` | `list_series`, `create_series`, `edit_series`, `end_series` |
+| See, create, edit, end a series | `GET /api/series` (optional paging contract: `search`, `filter` all, running or ended, `page`, `pageSize`; then `items` and `total`), `POST /api/series`, `PUT /api/series/{id}`, `POST /api/series/{id}/end` | `list_series`, `create_series`, `edit_series`, `end_series` |
 | Skip or unskip a date | `POST /api/series/{id}/skipped`, `DELETE /api/series/{id}/skipped/{date}` | `skip_date`, `unskip_date` |
 | Create a one-off night | `POST /api/game-nights` | `create_one_off_night` |
 | Close, open, reopen, extend a phase | `POST /api/game-nights/{id}/phases/{kind}/close`, `/open`, `/reopen`, `/extend` | `close_phase`, `open_phase`, `reopen_phase`, `extend_phase` |

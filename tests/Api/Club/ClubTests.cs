@@ -129,9 +129,9 @@ public sealed class ClubRecordsTests(ApiApp app) : IClassFixture<ApiApp>
     [Covers("GET", "/api/audit")]
     public async Task The_audit_trail_is_for_organisers_only()
     {
-        var audit = await app.Organiser.Get("/api/audit?pageSize=5").Ok<JsonElement>();
+        var audit = await app.Organiser.Get("/api/audit?pageSize=25").Ok<JsonElement>();
         Assert.True(audit.GetProperty("total").GetInt32() > 0);
-        Assert.True(audit.GetProperty("entries").GetArrayLength() <= 5);
+        Assert.True(audit.GetProperty("entries").GetArrayLength() <= 25);
         await app.Member.Get("/api/audit").Forbidden("organisers-only");
         await app.Anonymous.Get("/api/audit").Forbidden();
     }

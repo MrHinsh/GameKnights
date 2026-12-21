@@ -214,6 +214,18 @@ public sealed class MemberCollectionRepository(GamesDbContext db) : IMemberColle
                 r => db.Games.Any(g => g.Id == r.GameId && EF.Property<List<string>>(g, "_mechanisms").Contains(mechanism))));
         }
 
+        // Game list filters (FR-312-2): a game for at least this many players, and no longer than this many minutes; a
+        // game with no details (not cached yet) matches neither.
+        if (q.Players is { } players)
+        {
+            rows = rows.Where(r => db.Games.Any(g => g.Id == r.GameId && g.MaxPlayers >= players));
+        }
+
+        if (q.MaxMinutes is { } minutes)
+        {
+            rows = rows.Where(r => db.Games.Any(g => g.Id == r.GameId && g.PlayingTimeMinutes <= minutes));
+        }
+
         if (q.Types.Count > 0 || q.Unclassified)
         {
             var types = q.Types.ToList();

@@ -23,8 +23,25 @@ public static class LibraryApi
             Http.From(await SearchAsync(find, collection, current, q, gameTypes, sort, ct)));
 
         // complexity, owner and mechanism repeat for several values (a game matches any); one value works as before.
-        api.MapGet("/collection", async (string? name, string[]? complexity, Guid[]? owner, string[]? mechanism, string[]? gameTypes, int? page, string? sort, IClubCollection collection, ICurrentMember current, CancellationToken ct) =>
-            Http.From(await GetCollectionAsync(collection, current, CollectionQuery.Filter(name, complexity, owner, mechanism, page, gameTypes, sort), ct)));
+        // FR-101-6, FR-312-2: search (as name), pageSize (25 or 50), players and playTime (short, medium or long), all
+        // optional; with none, the page of 24 as before. matching is how many games match.
+        api.MapGet("/collection", async (string? name, string? search, string[]? complexity, Guid[]? owner, string[]? mechanism, string[]? gameTypes, int? page, int? pageSize, string? sort, int? players, string? playTime, IClubCollection collection, ICurrentMember current, CancellationToken ct) =>
+        {
+            if (pageSize is { } size && size is not (25 or 50))
+            {
+                return Http.From(ApiResult<CollectionPageView>.Fail("page-size", "A page is 25 or 50 rows."));
+            }
+
+            var minutes = CollectionQuery.PlayTimeMinutes(playTime);
+            if (!string.IsNullOrWhiteSpace(playTime) && minutes is null)
+            {
+                return Http.From(ApiResult<CollectionPageView>.Fail("play-time-invalid", "Playing time is short, medium or long."));
+            }
+
+            return Http.From(await GetCollectionAsync(collection, current,
+                CollectionQuery.Filter(string.IsNullOrWhiteSpace(search) ? name : search, complexity, owner, mechanism, page, gameTypes, sort)
+                    with { Players = players, MaxMinutes = minutes, Size = pageSize }, ct));
+        });
 
         api.MapGet("/me/want-to-play", async (IClubCollection collection, ISyncMemberCollections sync, ICurrentMember current, IMyAccount account, CancellationToken ct) =>
             Http.From(await GetMyWantToPlayAsync(collection, sync, current, account, ct)));

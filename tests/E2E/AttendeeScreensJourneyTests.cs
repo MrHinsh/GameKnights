@@ -14,51 +14,44 @@ public class AttendeeScreensJourneyTests(RunningApp app)
         var page = await (await app.Browser.NewContextAsync()).NewPageAsync();
         await page.GotoAsync(app.BaseUrl + app.NightPath);
         await WaitUntilLive(page);
-        await Assertions.Expect(page.GetByRole(AriaRole.Note).First).ToContainTextAsync("Help:");
+        await Assertions.Expect(page.GetByRole(AriaRole.Note).First).ToContainTextAsync("This is the club's page for this night.");
 
-        var games = page.Locator("ul.games > li");
+        // Search, filters and BGG details are on My picks (the Night page's games list is the board's summary).
+        await JoinStep.AddNameAndPickAsync(page, "Searcher");
+        await page.WaitForURLAsync(new System.Text.RegularExpressions.Regex("/picks/"));
+        await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { NameRegex = new System.Text.RegularExpressions.Regex("^Pick: ") }).First).ToBeVisibleAsync();
+        await WaitUntilLive(page);
+        var games = page.Locator("li.np-game");
         // Wait for the offered games to render before counting them.
         await Assertions.Expect(games.Nth(1)).ToBeVisibleAsync();
         var total = await games.CountAsync();
         Assert.True(total > 1, "The sample night offers several games.");
 
-        // Search by game (FR-018a), and a message when nothing matches.
-        var search = page.GetByLabel("Find a game, host or player");
+        // Search by game or host (FR-018a, MyPicks.html "Find a game or host").
+        var search = page.GetByLabel("Find a game or host");
         await search.FillAsync("Wingspan");
         await Assertions.Expect(games).ToHaveCountAsync(1);
         await search.FillAsync("no such game at all");
         await Assertions.Expect(games).ToHaveCountAsync(0);
-        await Assertions.Expect(page.GetByText("No games match.")).ToBeVisibleAsync();
         await search.FillAsync("");
         await Assertions.Expect(games).ToHaveCountAsync(total);
 
-        // Filter by BGG mechanism; the chosen filter shows and can be removed.
-        // The shared filter bar (the Collection's): each filter a labelled drop-down, closed again once chosen.
-        var mechanismsSummary = GameTypeJourneyTests.Field(page.Locator(".finder").First, "BGG mechanisms").Locator("summary");
-        await mechanismsSummary.ClickAsync();
-        await page.GetByRole(AriaRole.Group, new() { Name = "BGG mechanisms" }).GetByRole(AriaRole.Button).Filter(new() { HasText = "Cooperative Game" }).ClickAsync();
+        // Filter by BGG mechanism, as on the Night page; Clear takes it off.
+        var mechanisms = await JoinStep.FiltersAsync(page, "Mechanisms");
+        await JoinStep.ChooseAsync(mechanisms, "Cooperative Game");
+        await JoinStep.DoneAsync(mechanisms);
         await Assertions.Expect(games).ToHaveCountAsync(1);
-        await mechanismsSummary.ClickAsync();
-        await page.GetByRole(AriaRole.Button, new() { Name = "Remove filter Cooperative Game" }).ClickAsync();
+        mechanisms = await JoinStep.FiltersAsync(page, "Mechanisms");
+        await mechanisms.GetByRole(AriaRole.Button, new() { Name = "Clear" }).ClickAsync();
+        await JoinStep.DoneAsync(mechanisms);
         await Assertions.Expect(games).ToHaveCountAsync(total);
 
-        // Escape closes the filter drop-down and gives focus back to it (hand test of 445c13e).
-        var mechanisms = GameTypeJourneyTests.Field(page.Locator(".finder").First, "BGG mechanisms").Locator("details.filter");
-        if (await mechanisms.GetAttributeAsync("open") is null)
-        {
-            await mechanisms.Locator("summary").ClickAsync();
-        }
-
-        await mechanisms.GetByRole(AriaRole.Button).First.FocusAsync();
-        await page.Keyboard.PressAsync("Escape");
-        await Assertions.Expect(mechanisms).Not.ToHaveAttributeAsync("open", "");
-        await Assertions.Expect(mechanisms.Locator("summary")).ToBeFocusedAsync();
-
-        // BGG's mechanisms and description on keyboard focus (FR-013).
+        // BGG's mechanism and type on the game's name, dotted, on hover, focus or tap (FR-013, MyPicks.html), and its types (T248).
         var wingspan = games.Filter(new() { HasText = "Wingspan" });
-        await wingspan.Locator(".about").FocusAsync();
-        await Assertions.Expect(wingspan.GetByRole(AriaRole.Tooltip)).ToBeVisibleAsync();
-        await Assertions.Expect(wingspan.GetByRole(AriaRole.Tooltip)).ToContainTextAsync("Engine Building");
+        await Assertions.Expect(wingspan.Locator(".mp-name")).ToHaveAttributeAsync("title", new System.Text.RegularExpressions.Regex("^BGG: .*Engine Building.*Strategy.* game\\."));
+        await wingspan.Locator(".mp-name").ClickAsync();
+        await Assertions.Expect(wingspan.Locator(".mp-about")).ToContainTextAsync("Engine Building");
+        await Assertions.Expect(wingspan.Locator(".np-meta")).ToContainTextAsync("Strategy");
     }
 
     [Fact]
@@ -67,11 +60,10 @@ public class AttendeeScreensJourneyTests(RunningApp app)
         var page = await (await app.Browser.NewContextAsync()).NewPageAsync();
         await page.GotoAsync(app.BaseUrl + app.NightPath);
         await WaitUntilLive(page);
-        await page.GetByLabel("Not on the list? Type your name").FillAsync("Sky");
-        await page.GetByRole(AriaRole.Button, new() { Name = "Add me" }).ClickAsync();
+        await JoinStep.AddNameAndPickAsync(page, "Sky");
 
         // The vote screen: 1st, 2nd and 3rd buttons per game, OK and Not for me, and button reordering (FR-016, FR-033).
-        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Sky's picks", Exact = true })).ToBeVisibleAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Level = 1, NameRegex = new System.Text.RegularExpressions.Regex("^My picks") })).ToBeVisibleAsync();
         await WaitUntilLive(page);
         await page.GetByRole(AriaRole.Button, new() { Name = "Pick: Wingspan" }).ClickAsync();
         await page.GetByRole(AriaRole.Button, new() { Name = "Pick: Azul" }).ClickAsync();
@@ -79,14 +71,16 @@ public class AttendeeScreensJourneyTests(RunningApp app)
         var ranked = page.GetByRole(AriaRole.List, new() { Name = "Your ranked picks" });
         await Assertions.Expect(ranked.GetByRole(AriaRole.Listitem).First).ToContainTextAsync("Azul");
         await page.GetByRole(AriaRole.Button, new() { Name = "Not for me: Pandemic" }).ClickAsync();
+        // A Not for me game is hidden until "Show Not for me (1)" (MyPicks.html).
+        await page.GetByRole(AriaRole.Button, new() { Name = "Show Not for me (1)" }).ClickAsync();
         await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Not for me: Pandemic" })).ToHaveAttributeAsync("aria-pressed", "true");
-        await page.GetByRole(AriaRole.Button, new() { Name = "Save picks" }).ClickAsync();
+        await JoinStep.SavedAndBackAsync(page);
         await Assertions.Expect(page.GetByText("Sky's picks saved.")).ToBeAttachedAsync();
 
-        // Who's coming on the night's page (FR-018, board 1): the viewer's row first with "You" and "(you)", picks in order, hosts marked, searchable.
+        // Who's coming on the night's page (FR-018, board 1): the viewer's row first as "You · Sky", picks in order as rank pills, hosts marked, searchable.
         var rows = page.GetByRole(AriaRole.Table).GetByRole(AriaRole.Row);
-        await Assertions.Expect(rows.Nth(1)).ToContainTextAsync(new System.Text.RegularExpressions.Regex(@"Sky\s*You\s*\(you\)"));
-        await Assertions.Expect(rows.Nth(1)).ToContainTextAsync("Azul · Wingspan");
+        await Assertions.Expect(rows.Nth(1)).ToContainTextAsync(new System.Text.RegularExpressions.Regex(@"^\s*You · Sky"));
+        await Assertions.Expect(rows.Nth(1)).ToContainTextAsync(new System.Text.RegularExpressions.Regex(@"1 Azul\s*2 Wingspan"));
         await Assertions.Expect(page.GetByRole(AriaRole.Table)).ToContainTextAsync("Hosting");
         await WaitUntilLive(page);
         await page.GetByLabel("Find a person or game").FillAsync("Sky");

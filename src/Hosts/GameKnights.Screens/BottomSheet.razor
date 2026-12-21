@@ -1,0 +1,79 @@
+@inject IJSRuntime JS
+@implements IAsyncDisposable
+@*
+    The sheet (lexicon: sheet): filters, row actions, the person sheet and the table menu. A modal dialog, so focus
+    stays inside it and Escape closes it; the Close button is the plain-button way to dismiss (nothing needs a drag).
+*@
+<dialog @ref="dialog" class="sheet" aria-labelledby="@titleId">
+    <div class="sheet-head">
+        <h2 id="@titleId">@Title</h2>
+        @if (Closable)
+        {
+            <button type="button" class="sheet-close" @onclick="CloseAsync">Close</button>
+        }
+    </div>
+    <div class="sheet-body">@ChildContent</div>
+</dialog>
+
+@code {
+    private readonly string titleId = "sheet-" + Guid.NewGuid().ToString("N")[..8];
+    private ElementReference dialog;
+    private DotNetObjectReference<BottomSheet>? self;
+    private IJSObjectReference? module;
+    private bool shown;
+
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter] public bool Open { get; set; }
+    [Parameter] public EventCallback<bool> OpenChanged { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    /// <summary>False where the board draws its own way out in the sheet (a Cancel button), so the head has no Close.</summary>
+    [Parameter] public bool Closable { get; set; } = true;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (Open && !shown)
+        {
+            shown = true;
+            self ??= DotNetObjectReference.Create(this);
+            module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./_content/GameKnights.Screens/BottomSheet.razor.js");
+            await module.InvokeVoidAsync("open", dialog, self);
+        }
+        else if (!Open && shown)
+        {
+            shown = false;
+            if (module is not null)
+            {
+                await module.InvokeVoidAsync("close", dialog);
+            }
+        }
+    }
+
+    /// <summary>Called by the browser when the dialog closes (Escape, Close, or the page).</summary>
+    [JSInvokable]
+    public async Task Closed()
+    {
+        shown = false;
+        if (Open)
+        {
+            Open = false;
+            await OpenChanged.InvokeAsync(false);
+        }
+    }
+
+    private async Task CloseAsync()
+    {
+        if (module is not null)
+        {
+            await module.InvokeVoidAsync("close", dialog);
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        self?.Dispose();
+        if (module is not null)
+        {
+            try { await module.DisposeAsync(); } catch (JSDisconnectedException) { }
+        }
+    }
+}

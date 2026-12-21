@@ -112,9 +112,12 @@ public class McpJourneyTests(RunningApp app)
         var id = (await added.Content.ReadFromJsonAsync<JsonElement>(TestContext.Current.CancellationToken)).GetProperty("id").GetGuid();
         var night = await CallAsync(client, "get_night", new() { ["gameNightId"] = first });
 
-        Assert.Contains(night.GetProperty("knownNames").EnumerateArray(), p => p.GetProperty("id").GetGuid() == id && p.GetProperty("name").GetString() == "Wren Halloway");
+        // No list of names on the night (FR-314-2); suggest_names finds the name as typed (FR-314-1).
+        Assert.False(night.TryGetProperty("knownNames", out _));
+        var found = await CallAsync(client, "suggest_names", new() { ["link"] = Uri.UnescapeDataString(link), ["q"] = "wren" });
+        Assert.Contains(found.EnumerateArray(), p => p.GetProperty("id").GetGuid() == id && p.GetProperty("name").GetString() == "Wren Halloway");
 
-        var shown = night.GetProperty("knownNames").EnumerateArray()
+        var shown = found.EnumerateArray()
             .Concat(night.GetProperty("registeredPeople").EnumerateArray())
             .Select(p => p.GetProperty("name").GetString()!)
             .ToList();
@@ -186,10 +189,61 @@ public class McpJourneyTests(RunningApp app)
 
         var again = await CallAsync(client, "get_my_picks", new() { ["gameNightId"] = first });
         Assert.Equal(1, again.GetProperty("ranked").GetArrayLength());
+        // Board 1d (FR-101-11): the ranking as the night page shows it, its places and how many are empty.
+        Assert.Equal("Democracy", again.GetProperty("mode").GetString());
+        var places = again.GetProperty("places").GetInt32();
+        Assert.Equal(offered.GetProperty("maxRanks").GetInt32(), places);
+        Assert.Equal(places - 1, again.GetProperty("placesEmpty").GetInt32());
 
-        await CallAsync(client, "set_my_picks", new() { ["gameNightId"] = first, ["ranked"] = Ids("ranks"), ["ok"] = Ids("ok") });
+        // Not for me on the ranked game takes it out of the ranking, as the page's button does, by sending the ballot again.
+        var marked = await CallAsync(client, "set_my_picks", new()
+        {
+            ["gameNightId"] = first,
+            ["ranked"] = Array.Empty<Guid>(),
+            ["ok"] = Array.Empty<Guid>(),
+            ["no"] = new[] { wingspan.GetProperty("gameId").GetGuid() },
+        });
+        Assert.Equal(0, marked.GetProperty("ranked").GetArrayLength());
+        Assert.StartsWith("Wingspan", marked.GetProperty("no")[0].GetString(), StringComparison.Ordinal);
+        Assert.Equal(places, marked.GetProperty("placesEmpty").GetInt32());
+
+        await CallAsync(client, "set_my_picks", new() { ["gameNightId"] = first, ["ranked"] = Ids("ranks"), ["ok"] = Ids("ok"), ["no"] = Ids("no") });
+
+        // FR-101-12: the Not for me just given is remembered for Dana, offered back while tonight's ballot has no mark for it.
+        var wingspanId = wingspan.GetProperty("gameId").GetGuid();
+        var after = await CallAsync(client, "get_my_picks", new() { ["gameNightId"] = first });
+        if (!Ids("ranks").Concat(Ids("ok")).Concat(Ids("no")).Contains(wingspanId))
+        {
+            Assert.Contains(after.GetProperty("rememberedNo").EnumerateArray(), n => n.GetString()!.StartsWith("Wingspan", StringComparison.Ordinal));
+            Assert.DoesNotContain(after.GetProperty("no").EnumerateArray(), n => n.GetString()!.StartsWith("Wingspan", StringComparison.Ordinal));
+        }
+        else
+        {
+            Assert.DoesNotContain(after.GetProperty("rememberedNo").EnumerateArray(), n => n.GetString()!.StartsWith("Wingspan", StringComparison.Ordinal));
+        }
     }
 
+    [Fact]
+    public async Task Set_my_picks_changes_only_the_callers_own_picks()
+    {
+        // FR-305-9: each person changes only their own picks. The tool takes no person to act for.
+        await using var client = await ConnectAsync("Dana Player");
+        var tool = (await client.ListToolsAsync(cancellationToken: TestContext.Current.CancellationToken)).Single(t => t.Name == "set_my_picks");
+        var parameters = tool.JsonSchema.GetProperty("properties").EnumerateObject().Select(p => p.Name).ToList();
+        Assert.Equal(SetMyPicksParameters, parameters.Order(StringComparer.Ordinal));
+
+        // Dana setting her picks leaves Ellis's as they were.
+        var (first, _) = await NightsAsync(client);
+        await using var ellis = await ConnectAsync("Ellis Player");
+        var ellisBefore = (await CallAsync(ellis, "get_my_picks", new() { ["gameNightId"] = first })).GetProperty("ballot").GetRawText();
+        var dana = (await CallAsync(client, "get_my_picks", new() { ["gameNightId"] = first })).GetProperty("ballot");
+        Guid[] Ids(string p) => dana.GetProperty(p).EnumerateArray().Select(e => e.GetGuid()).ToArray();
+        var saved = await CallAsync(client, "set_my_picks", new() { ["gameNightId"] = first, ["ranked"] = Ids("ranks"), ["ok"] = Ids("ok"), ["no"] = Ids("no") });
+        Assert.Equal(dana.GetProperty("personId").GetGuid(), saved.GetProperty("ballot").GetProperty("personId").GetGuid());
+        Assert.Equal(ellisBefore, (await CallAsync(ellis, "get_my_picks", new() { ["gameNightId"] = first })).GetProperty("ballot").GetRawText());
+    }
+
+    private static readonly string[] SetMyPicksParameters = ["gameNightId", "no", "ok", "ranked"];
     private static readonly string[] Cooperative = ["Cooperative Game"];
 
     [Fact]
@@ -212,6 +266,22 @@ public class McpJourneyTests(RunningApp app)
         var none = await CallAsync(client, "list_offered_games", new() { ["gameNightId"] = first, ["search"] = "no such game at all" });
         Assert.Equal(0, none.GetProperty("games").GetArrayLength());
         Assert.StartsWith("No games match", none.GetProperty("shown").GetString(), StringComparison.Ordinal);
+
+        // The game-list filters (FR-312-2): players, playing time, teaching and hide what I've picked, applied by the API.
+        var games = all.GetProperty("games").EnumerateArray().ToList();
+        var five = await CallAsync(client, "list_offered_games", new() { ["gameNightId"] = first, ["players"] = 5 });
+        Assert.Equal(games.Count(g => g.GetProperty("maxPlayers").GetInt32() >= 5), five.GetProperty("games").GetArrayLength());
+        Assert.Equal($"Showing {five.GetProperty("games").GetArrayLength()} of {total} games", five.GetProperty("shown").GetString());
+        var quick = await CallAsync(client, "list_offered_games", new() { ["gameNightId"] = first, ["playTime"] = "short" });
+        Assert.Equal(games.Count(g => g.GetProperty("playingTimeMinutes").GetInt32() <= 30), quick.GetProperty("games").GetArrayLength());
+        var taught = await CallAsync(client, "list_offered_games", new() { ["gameNightId"] = first, ["teaching"] = true });
+        var known = await CallAsync(client, "list_offered_games", new() { ["gameNightId"] = first, ["teaching"] = false });
+        Assert.Equal(total, taught.GetProperty("games").GetArrayLength() + known.GetProperty("games").GetArrayLength());
+        var mine = (await CallAsync(client, "get_my_picks", new() { ["gameNightId"] = first })).GetProperty("ballot").GetProperty("ranks")
+            .EnumerateArray().Select(e => e.GetGuid()).ToHashSet();
+        var unpicked = await CallAsync(client, "list_offered_games", new() { ["gameNightId"] = first, ["hidePicked"] = true });
+        Assert.Equal(total - games.Count(g => mine.Contains(g.GetProperty("gameId").GetGuid())), unpicked.GetProperty("games").GetArrayLength());
+        Assert.DoesNotContain(unpicked.GetProperty("games").EnumerateArray(), g => mine.Contains(g.GetProperty("gameId").GetGuid()));
 
         // Who's coming (FR-018): the viewer first, searchable.
         var night = await CallAsync(client, "get_night", new() { ["gameNightId"] = first });

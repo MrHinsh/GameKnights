@@ -7,7 +7,7 @@ using Microsoft.Playwright;
 namespace GameKnights.Tests.E2E;
 
 /// <summary>
-/// Collection's Complexity, Host (owner) and Mechanism filters take several choices, as Game type does: within a filter
+/// Collection's Complexity, Owner and Mechanisms filters take several choices, as Game type does: within a filter
 /// a game matches any choice, across filters it matches all. Links carry repeated values, and an old single-value link
 /// still works. Desktop 1280×900 and phone 375×812.
 /// </summary>
@@ -22,9 +22,40 @@ public class CollectionMultiFilterJourneyTests(RunningApp app)
         return (await scope.ServiceProvider.GetRequiredService<IPeopleQueries>().GetAccountsAsync(TestContext.Current.CancellationToken)).Single(p => p.DisplayName == name).Id;
     }
 
-    private static ILocator Filter(IPage page, string label) =>
-        GameTypeJourneyTests.Field(page.Locator("body"), label).Locator("details.filter");
+    /// <summary>
+    /// Applies filters as Collection.dc.html draws them: on desktop each chip opens its own list; on a phone "Filters"
+    /// opens the filter sheet (Mechanisms under More filters) and "Show n games" applies it.
+    /// </summary>
+    internal static async Task ApplyFiltersAsync(IPage page, bool phone, params (string Label, string Choice)[] picks)
+    {
+        if (phone)
+        {
+            await page.GetByRole(AriaRole.Button, new() { NameRegex = new System.Text.RegularExpressions.Regex("^Filters") }).ClickAsync();
+            var sheet = page.GetByRole(AriaRole.Dialog, new() { Name = "Filters" });
+            foreach (var (label, choice) in picks)
+            {
+                if (label == "Mechanisms")
+                {
+                    await sheet.Locator("summary", new() { HasText = "More filters" }).ClickAsync();
+                }
 
+                await sheet.GetByRole(AriaRole.Group, new() { Name = label, Exact = true }).GetByRole(AriaRole.Button, new() { Name = choice, Exact = true }).ClickAsync();
+            }
+
+            await sheet.GetByRole(AriaRole.Button, new() { NameRegex = new System.Text.RegularExpressions.Regex("^Show .*games$") }).ClickAsync();
+            await Assertions.Expect(sheet).ToHaveCountAsync(0);
+            return;
+        }
+
+        foreach (var (label, choice) in picks)
+        {
+            await page.Locator(".co-filters").GetByRole(AriaRole.Button, new() { NameRegex = new System.Text.RegularExpressions.Regex($"^{System.Text.RegularExpressions.Regex.Escape(label)}(:| ▾)") }).ClickAsync();
+            var dialog = page.GetByRole(AriaRole.Dialog, new() { Name = label, Exact = true });
+            await dialog.GetByLabel(choice, new() { Exact = true }).ClickAsync(); // a tap turns a choice on, or off again
+            await dialog.GetByRole(AriaRole.Button, new() { Name = "Close" }).ClickAsync();
+            await Assertions.Expect(dialog).ToHaveCountAsync(0);
+        }
+    }
     [Theory]
     [MemberData(nameof(Sizes))]
     public async Task A_member_picks_two_owners_and_two_complexities_and_sees_games_matching_any_of_each(int width, int height)
@@ -51,28 +82,27 @@ public class CollectionMultiFilterJourneyTests(RunningApp app)
         await page.GotoAsync(app.BaseUrl + "/collection");
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
 
-        // All four filters are the same multi-select.
-        foreach (var label in new[] { "Complexity", "Game type", "Host (owner)", "Mechanism" })
-        {
-            await Assertions.Expect(Filter(page, label).Locator("summary")).ToHaveCountAsync(1);
-        }
-
+        var phone = width < 768;
         var list = page.GetByRole(AriaRole.List, new() { Name = "Games" });
         var mine = list.GetByRole(AriaRole.Heading).Filter(new() { HasText = tag });
         await page.Locator("#co-name").FillAsync(tag);
-        await page.GetByRole(AriaRole.Button, new() { Name = "Show games" }).ClickAsync();
         await Assertions.Expect(mine).ToHaveCountAsync(4);
 
-        await GameTypeJourneyTests.ChooseIn(Filter(page, "Host (owner)"), "Alex Organiser");
-        await GameTypeJourneyTests.ChooseIn(Filter(page, "Host (owner)"), "Blair Organiser");
-        await GameTypeJourneyTests.ChooseIn(Filter(page, "Complexity"), "Light");
-        await GameTypeJourneyTests.ChooseIn(Filter(page, "Complexity"), "Medium");
-        await page.GetByRole(AriaRole.Button, new() { Name = "Show games" }).ClickAsync();
+        await ApplyFiltersAsync(page, phone, ("Owner", "Alex Organiser"), ("Owner", "Blair Organiser"), ("Complexity", "Light"), ("Complexity", "Medium"));
 
         await Assertions.Expect(mine).ToHaveTextAsync([$"{tag} Alex light", $"{tag} Blair light", $"{tag} Blair medium"]);
-        await Assertions.Expect(page.Locator(".sr-status")).ToContainTextAsync("Light or Medium");
-        await Assertions.Expect(page.Locator(".sr-status")).ToContainTextAsync("Alex Organiser or Blair Organiser");
-        await Assertions.Expect(Filter(page, "Complexity").Locator("summary")).ToContainTextAsync("Light, Medium");
+        await Assertions.Expect(page.Locator(".sr-status")).ToContainTextAsync("Complexity: Light, Medium");
+        await Assertions.Expect(page.Locator(".sr-status")).ToContainTextAsync("Owner: Alex Organiser, Blair Organiser");
+        if (phone)
+        {
+            // The filters in use, each a chip that removes itself, and the count on the Filters button.
+            await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Remove Medium" })).ToBeVisibleAsync();
+            await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Filters · 4" })).ToBeVisibleAsync();
+        }
+        else
+        {
+            await Assertions.Expect(page.Locator(".co-filters").GetByRole(AriaRole.Button, new() { Name = "Complexity: Light, Medium ▾" })).ToBeVisibleAsync();
+        }
         await MyPagesTests.NoSideScrollAsync(page);
         await MyPagesTests.Shot(page, $"collection-multifilter-{width}.png");
 

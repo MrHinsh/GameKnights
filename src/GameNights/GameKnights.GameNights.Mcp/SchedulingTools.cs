@@ -16,8 +16,17 @@ namespace GameKnights.GameNights.Mcp;
 public sealed class SchedulingTools
 {
     [McpServerTool(Name = "list_series", ReadOnly = true, Idempotent = true)]
-    [Description("Organisers: the club's game night series (nights that repeat), with how each repeats, its skipped dates, phase schedule and next night.")]
-    public static async Task<IReadOnlyList<GameNightSeriesDto>> ListSeries(IClubApi api, CancellationToken ct) => Answer.From(await api.GetSeriesAsync(ct));
+    [Description("Organisers: the club's game night series (nights that repeat), with how each repeats, its skipped dates, phase schedule and next night. With no search, filter, page or pageSize, every series as a list; with any of them, one page: items, total, page and pageSize (25 or 50; a page past the end gives the last).")]
+    public static async Task<object> ListSeries(
+        IClubApi api,
+        [Description("Part of a series' name or venue; empty for all.")] string? search = null,
+        [Description("all, running or ended.")] string? filter = null,
+        [Description("The page, from 1.")] int? page = null,
+        [Description("Series per page, 25 or 50; anything else is refused.")] int? pageSize = null,
+        CancellationToken ct = default) =>
+        search is null && filter is null && page is null && pageSize is null
+            ? Answer.From(await api.GetSeriesAsync(ct))
+            : Answer.From(await api.GetSeriesPageAsync(search, filter, page, pageSize, ct));
 
     [McpServerTool(Name = "create_series")]
     [Description("Organisers: set up nights that repeat every N weeks on a weekday, or monthly on a weekday (weekOfMonth 1 to 4, or -1 for the last, e.g. the 2nd Monday of each month). Its next night opens at once. Empty venue, attendee limit or phase schedule use the club's defaults; a phase with no close time closes when the organiser closes it. A phase with a close time may have up to 3 \"closes soon\" reminders (remindMinutesBefore, minutes before the close, sent by email); none unless set.")]

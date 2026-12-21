@@ -21,7 +21,17 @@ public sealed class Ballot
     public Guid Id { get; private set; }
     public GameNightId GameNightId { get; private set; }
     public PersonId PersonId { get; private set; }
-    public IReadOnlyList<GameId> Ranks => _ranks;
+    /// <summary>The ranked games in order of preference, with any empty place left out.</summary>
+    public IReadOnlyList<GameId> Ranks => _ranks.Where(g => g != EmptyPlace).ToList();
+
+    /// <summary>
+    /// The places as the voter chose them on a night that is not a Democracy night (1st, 2nd, 3rd): an empty place
+    /// is <see cref="EmptyPlace"/>, so a game chosen 3rd stays 3rd. Trailing empty places are not kept.
+    /// </summary>
+    public IReadOnlyList<GameId> Places => _ranks;
+
+    /// <summary>A place with no game in it.</summary>
+    public static readonly GameId EmptyPlace = new(Guid.Empty);
     public IReadOnlyList<GameId> Ok => _ok;
     public IReadOnlyList<GameId> No => _no;
 
@@ -102,13 +112,19 @@ public sealed class Ballot
         IReadOnlySet<GameId> offered, Channel channel, bool isProxy, DateTimeOffset now,
         IReadOnlyDictionary<GameId, TeachAnswer>? teach = null)
     {
-        var refused = choice.Validate(ranks, ok, no, offered, club);
+        var places = ranks.ToList();
+        while (places.Count > 0 && places[^1] == EmptyPlace)
+        {
+            places.RemoveAt(places.Count - 1);
+        }
+
+        var refused = choice.Validate(places, ok, no, offered, club);
         if (refused is not null)
         {
             return refused;
         }
 
-        _ranks = [.. ranks];
+        _ranks = places;
         _ok = [.. ok];
         _no = [.. no];
         _teach = Listed(teach ?? _teach);
@@ -121,7 +137,7 @@ public sealed class Ballot
     /// <summary>The teach answers for games on the ballot; an answer goes when its game leaves the ballot.</summary>
     private Dictionary<GameId, TeachAnswer> Listed(IReadOnlyDictionary<GameId, TeachAnswer>? teach) =>
         (teach ?? new Dictionary<GameId, TeachAnswer>())
-            .Where(kv => Enum.IsDefined(kv.Value) && (_ranks.Contains(kv.Key) || _ok.Contains(kv.Key)))
+            .Where(kv => Enum.IsDefined(kv.Value) && kv.Key != EmptyPlace && (_ranks.Contains(kv.Key) || _ok.Contains(kv.Key)))
             .ToDictionary(kv => kv.Key, kv => kv.Value);
 
     /// <summary>Teach answers for games still offered.</summary>

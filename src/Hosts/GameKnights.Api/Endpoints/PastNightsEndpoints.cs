@@ -11,8 +11,8 @@ public static class PastNightsEndpoints
     public static IEndpointRouteBuilder MapPastNightsEndpoints(this IEndpointRouteBuilder app)
     {
         var group = app.MapGroup("/api/past-nights").WithTags("Game nights").DisableAntiforgery();
-        group.MapGet("/", async (string? game, string? person, int? page, string? search, int? year, PastNightsScreen s, CancellationToken ct) =>
-            Http.From(await s.GetAsync(game, person, page ?? 1, search, year, ct)));
+        group.MapGet("/", async (string? game, string? person, int? page, int? pageSize, string? search, string? filter, int? year, PastNightsScreen s, CancellationToken ct) =>
+            Http.From(await s.GetAsync(game, person, page, search, year, ct, pageSize, filter)));
         group.MapGet("/{date}", async (string date, PastNightsScreen s, CancellationToken ct) =>
             Http.From(DateOnly.TryParseExact(date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d)
                 ? await s.GetNightAsync(d, ct)

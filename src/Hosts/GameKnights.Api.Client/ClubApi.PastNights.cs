@@ -10,8 +10,13 @@ public partial interface IClubApi
     /// Past nights, newest first, a page at a time. Search matches a game, a host or a player (any part of a name);
     /// year keeps one year; game and person (part of a name) narrow the list as before.
     /// </summary>
+    /// <remarks>
+    /// The shared paging contract (FR-101-6): with no page or pageSize every matching night; pageSize is 25 or 50, and a
+    /// page past the end gives the last. Filter is the page's chip: all, a year, or cancelled.
+    /// </remarks>
     Task<ApiResult<PastNightsView>> GetPastNightsAsync(
-        string? game = null, string? person = null, int page = 1, string? search = null, int? year = null, CancellationToken ct = default);
+        string? game = null, string? person = null, int? page = null, string? search = null, int? year = null,
+        int? pageSize = null, string? filter = null, CancellationToken ct = default);
 
     /// <summary>One past night, by its date: its tables, the games offered, who came, and the nights either side.</summary>
     Task<ApiResult<PastNightPageView>> GetPastNightAsync(DateOnly date, CancellationToken ct = default);
@@ -20,10 +25,13 @@ public partial interface IClubApi
 public sealed partial class HttpClubApi
 {
     public Task<ApiResult<PastNightsView>> GetPastNightsAsync(
-        string? game = null, string? person = null, int page = 1, string? search = null, int? year = null, CancellationToken ct = default) =>
+        string? game = null, string? person = null, int? page = null, string? search = null, int? year = null,
+        int? pageSize = null, string? filter = null, CancellationToken ct = default) =>
         SendAsync<PastNightsView>(HttpMethod.Get,
-            $"api/past-nights?game={Uri.EscapeDataString(game ?? "")}&person={Uri.EscapeDataString(person ?? "")}&page={page}"
-            + $"&search={Uri.EscapeDataString(search ?? "")}{(year is { } y ? $"&year={y}" : "")}", null, ct);
+            $"api/past-nights?game={Uri.EscapeDataString(game ?? "")}&person={Uri.EscapeDataString(person ?? "")}"
+            + $"&search={Uri.EscapeDataString(search ?? "")}{(year is { } y ? $"&year={y}" : "")}"
+            + $"{(page is { } p ? $"&page={p}" : "")}{(pageSize is { } s ? $"&pageSize={s}" : "")}"
+            + $"{(string.IsNullOrWhiteSpace(filter) ? "" : $"&filter={Uri.EscapeDataString(filter)}")}", null, ct);
 
     public Task<ApiResult<PastNightPageView>> GetPastNightAsync(DateOnly date, CancellationToken ct = default) =>
         SendAsync<PastNightPageView>(HttpMethod.Get, $"api/past-nights/{date:yyyy-MM-dd}", null, ct);

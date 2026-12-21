@@ -124,6 +124,8 @@ public sealed class VoteCloseSpike : IAsyncLifetime
         var ranks = Enumerable.Range(0, 3).Select(k => _offered[(i + k) % _offered.Count]).ToArray();
         if (person is { } id)
         {
+            // The join step remembers who this browser is; each person changes only their own picks (FR-305-9).
+            await http.GetAsync(new Uri($"/attend/remember?link={_link}&person={id}", UriKind.Relative), Ct);
             await Time(http, "save my picks", HttpMethod.Put, $"{NightApi}/ballots/{id}", new { ranks, ok = Array.Empty<Guid>(), no = Array.Empty<Guid>() }, timings);
         }
         else

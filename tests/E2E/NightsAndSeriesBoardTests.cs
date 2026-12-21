@@ -37,15 +37,15 @@ public class NightsAndSeriesBoardTests(RunningApp app)
         var name = $"Second Wednesday {width}";
         try
         {
-            await page.GetByLabel("Name", new() { Exact = true }).FillAsync(name);
+            await page.Locator("#sname").FillAsync(name);
             await repeats.SelectOptionAsync("monthly");
-            await page.GetByLabel("Which", new() { Exact = true }).SelectOptionAsync("2");
-            await page.GetByLabel("On", new() { Exact = true }).SelectOptionAsync("Wednesday");
-            await page.GetByLabel("Starts", new() { Exact = true }).FillAsync("19:00");
-            await page.GetByLabel("First night", new() { Exact = true }).FillAsync(first.ToString("yyyy-MM-dd"));
+            await page.Locator("#sweek").SelectOptionAsync("2");
+            await page.Locator("#son").SelectOptionAsync("Wednesday");
+            await page.Locator("#sstart").FillAsync("19:00");
+            await page.Locator("#sfirst").FillAsync(first.ToString("yyyy-MM-dd"));
             await Assertions.Expect(page.Locator(".plain")).ToContainTextAsync("the second Wednesday of each month");
             // Under a full run the page can still be busy from the date it just took: wait until Save can be pressed.
-            var save = page.GetByRole(AriaRole.Button, new() { Name = "Save series" });
+            var save = page.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true });
             await Assertions.Expect(save).ToBeEnabledAsync(new() { Timeout = 15000 });
             await save.ScrollIntoViewIfNeededAsync();
             await save.ClickAsync();
@@ -128,8 +128,8 @@ public class NightsAndSeriesBoardTests(RunningApp app)
         {
             var page = await OrganiserAsync("/organiser/series", 1280, 900);
             await page.GetByRole(AriaRole.Button, new() { Name = $"Edit {name}" }).ClickAsync();
-            await page.GetByLabel("Name", new() { Exact = true }).FillAsync(name + " renamed");
-            var save = page.GetByRole(AriaRole.Button, new() { Name = "Save series" });
+            await page.Locator("#sname").FillAsync(name + " renamed");
+            var save = page.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true });
             await Assertions.Expect(save).ToBeEnabledAsync(new() { Timeout = 15000 });
             await save.ScrollIntoViewIfNeededAsync();
             await save.ClickAsync();
@@ -156,12 +156,12 @@ public class NightsAndSeriesBoardTests(RunningApp app)
         }
     }
 
-    /// <summary>#51: the series pages sit under "Nights and series" in the Organise line, as board Series draws it.</summary>
+    /// <summary>#51: the series pages sit under "Series" in the Organise line, as pages.md has it.</summary>
     [Fact]
     public async Task The_series_pages_show_Organise_Nights_and_series()
     {
         var page = await OrganiserAsync("/organiser/series", 1280, 900);
-        await Assertions.Expect(page.Locator(".crumb")).ToHaveTextAsync("Organise › Nights and series");
+        await Assertions.Expect(page.Locator(".crumb")).ToHaveTextAsync("Organise › Series");
 
         using var scope = app.Services.CreateScope();
         var ct = TestContext.Current.CancellationToken;
@@ -173,7 +173,7 @@ public class NightsAndSeriesBoardTests(RunningApp app)
         try
         {
             await page.GotoAsync($"{app.BaseUrl}/organiser/series/{id}/policies");
-            await Assertions.Expect(page.Locator(".crumb")).ToHaveTextAsync("Organise › Nights and series");
+            await Assertions.Expect(page.Locator(".crumb")).ToHaveTextAsync("Organise › Series");
         }
         finally
         {
@@ -187,9 +187,9 @@ public class NightsAndSeriesBoardTests(RunningApp app)
         }
     }
 
-    /// <summary>#51: a signed-in member's own picks are headed "Your picks", never "You's picks".</summary>
+    /// <summary>#51: a signed-in member's own picks are headed "My picks" (MyPicks.html), never "You's picks".</summary>
     [Fact]
-    public async Task A_members_own_picks_are_headed_Your_picks()
+    public async Task A_members_own_picks_are_headed_My_picks()
     {
         // Dana has an account and has not signed up, so the app names them "You" on their own picks page.
         var page = await (await app.Browser.NewContextAsync()).NewPageAsync();
@@ -209,8 +209,9 @@ public class NightsAndSeriesBoardTests(RunningApp app)
             var path = $"{app.ClubLinkPath}/nights/{night.Id.Value}";
             var me = await page.EvaluateAsync<string>($"async () => (await (await fetch('/api{path}')).json()).signedInAs");
             await page.GotoAsync($"{app.BaseUrl}{path}/picks/{me}");
-            await Assertions.Expect(page.Locator("h1#mine")).ToHaveTextAsync("Your picks");
-            await Assertions.Expect(page).ToHaveTitleAsync(new System.Text.RegularExpressions.Regex("Your picks"));
+            await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Level = 1 })).ToContainTextAsync("My picks");
+            await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Level = 1 })).Not.ToContainTextAsync("You's");
+            await Assertions.Expect(page).ToHaveTitleAsync("My picks");
         }
         finally
         {

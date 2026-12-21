@@ -10,6 +10,17 @@ namespace GameKnights.Tests.E2E;
 [Collection(AppCollection.Name)]
 public class TeachAnswerJourneyTests(RunningApp app)
 {
+    /// <summary>
+    /// Where a browser says which name-only member it is, as the join step does (FR-305-9: each person changes only
+    /// their own picks). <paramref name="nightPath"/> is "/n/{link}/nights/{id}".
+    /// </summary>
+    internal static string Remember(string nightPath, Guid person)
+    {
+        var segments = nightPath.Split('/', StringSplitOptions.RemoveEmptyEntries);
+        var link = segments[Array.IndexOf(segments, "n") + 1];
+        return $"/attend/remember?link={link}&person={person}";
+    }
+
     [Fact]
     public async Task A_name_only_voter_answers_Needs_a_teach_and_only_their_ballot_shows_it()
     {
@@ -21,6 +32,8 @@ public class TeachAnswerJourneyTests(RunningApp app)
         joined.EnsureSuccessStatusCode();
         var personId = (await joined.Content.ReadFromJsonAsync<JsonElement>(ct)).GetProperty("id").GetGuid();
 
+        // This browser is Tamsin's: each person changes only their own picks (FR-305-9).
+        await http.GetAsync(Remember(app.NightPath, personId), ct);
         var view = await http.GetFromJsonAsync<JsonElement>(night, ct);
         var games = view.GetProperty("offeredGames").EnumerateArray().Select(g => g.GetProperty("game").GetProperty("id").GetGuid()).Take(2).ToList();
         Assert.Equal(2, games.Count);

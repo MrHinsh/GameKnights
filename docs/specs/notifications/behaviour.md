@@ -59,3 +59,5 @@ Messages are queued when a domain event arrives and sent by the message worker t
 After a restore, events that were waiting in the backup are not turned into messages again: every handler here that
 tells people is marked `IMessagesPeople`, and the restore records each as having handled them (#120). Other systems'
 handlers of those events still run.
+
+Email setup (/admin/email) and Notifications (/me/notifications) save through the shared save bar: it lists what changed, and Cancel puts the saved values back.

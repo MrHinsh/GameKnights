@@ -32,3 +32,5 @@ operations or MCP tools.
 ## Related
 
 - [Architecture](../architecture.md): Data, and Boundaries the tests enforce.
+
+Paging (Paging.cs) holds the paging rules every list shares (FR-101-6): a page is 25 or 50 rows, pages count from 1, a page past the end gives the last page, and no paging asked for gives the whole list.
