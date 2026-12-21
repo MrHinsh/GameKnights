@@ -94,7 +94,8 @@
         ["Current"] = DemocracyView.NightPage,
         ["Show"] = View?.ShowViewSwitch ?? true,
         ["SignedIn"] = View?.SignedInAs is not null,
-        ["Remembered"] = View?.SignedInAs is null,
+        // A name this browser remembers (the club-link cookie, or one given in this session), as on the Night page.
+        ["Remembered"] = View?.SignedInAs is null && (RememberedPerson ?? Session.PersonId) is not null,
         ["NightPath"] = NightHref,
         ["AskedWhere"] = "My picks",
         ["Link"] = Link,
@@ -152,8 +153,20 @@
         }
     }
 
+    /// <summary>
+    /// The name-only member the club-link cookie remembers, read while prerendering and kept for the live page (the
+    /// circuit cannot read the cookie itself), as the Night page's Me.
+    /// </summary>
+    [PersistentState(AllowUpdates = true)] public Guid? RememberedPerson { get; set; }
+
     protected override async Task OnParametersSetAsync()
     {
+        if (RememberedPerson is null && Pass.Read() is { PersonId: { } remembered } pass
+            && (pass.Link == Link || (await Api.GetAttendeeNightsAsync(pass.Link)).Ok))
+        {
+            RememberedPerson = remembered;
+        }
+
         var r = await Api.GetNightAsync(Link, NightId);
         View = r.Value;
         Error = r.Ok ? null : r.Message;

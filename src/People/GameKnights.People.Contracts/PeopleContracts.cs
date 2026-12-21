@@ -257,15 +257,6 @@ public sealed record MyAccountDto(
     string SignInProvider = "", string SignInDisplay = "", string? NotificationsEmail = null, bool NotificationsEmailConfirmed = false,
     DemocracyView? DemocracyView = null);
 
-/// <summary>
-/// Driving port: a signed-in member reads and changes their own account (board 22; M10, M110, T237): their
-/// display name (the same rules as everywhere) and an optional BoardGameGeek username. The email is not theirs
-/// to change here; it is their sign-in. Each change is audited with the member as actor.
-/// </summary>
-/// <summary>
-/// A person's own Democracy view (#113, data-model.md Person.DemocracyView): accounts and name-only members alike. Null
-/// means the club's Default view. Only the person sets their own.
-/// </summary>
 /// <summary>Keep feedback about the app (#113); true when a row was kept (empty text with no tick keeps nothing).</summary>
 public interface ISendFeedback
 {
@@ -284,12 +275,21 @@ public interface IPurgeFeedback
     Task<int> PurgeAsync(CancellationToken ct);
 }
 
+/// <summary>
+/// A person's own Democracy view (#113, data-model.md Person.DemocracyView): accounts and name-only members alike. Null
+/// means the club's Default view. Only the person sets their own.
+/// </summary>
 public interface IDemocracyViews
 {
     Task<DemocracyView?> GetAsync(PersonId person, CancellationToken ct);
     Task<Result<DemocracyView?>> SetAsync(PersonId person, DemocracyView? view, CancellationToken ct);
 }
 
+/// <summary>
+/// Driving port: a signed-in member reads and changes their own account (board 22; M10, M110, T237): their
+/// display name (the same rules as everywhere) and an optional BoardGameGeek username. The email is not theirs
+/// to change here; it is their sign-in. Each change is audited with the member as actor.
+/// </summary>
 public interface IMyAccount
 {
     Task<MyAccountDto?> GetAsync(PersonId person, CancellationToken ct);

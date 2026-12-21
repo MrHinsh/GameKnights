@@ -223,7 +223,7 @@ else
                                 OnClose="Close" OnChanged="Reload" OnStatus="s => Status = s" />
                 break;
             case PopupKind.Join:
-                <JoinPopup Link="@Link" NightId="NightId" Reserves="Popup.Slot == ReservesSlot" OnClose="Close" OnJoined="Joined" />
+                <JoinPopup Link="@Link" NightId="NightId" NameOnly="Popup.Slot == ReservesSlot" OnClose="Close" OnJoined="Joined" />
                 break;
         }
     }

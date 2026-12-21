@@ -1,6 +1,6 @@
 @inject IClubApi Api
 @* Join name (board: SheetView, Phone 1): "+ Attending this week" with no name on this browser. Club names are
-   suggested as you type, "I'm new" comes last, and taking a name asks to confirm first. It signs you up. *@
+   suggested as you type, "I'm new" comes last, and taking a name asks to confirm first. It signs you up, unless NameOnly. *@
 
 <SheetDialog Title="Join name" OnClose="OnClose">
     @if (Error is not null)
@@ -34,8 +34,11 @@
     [Parameter, EditorRequired] public string Link { get; set; } = "";
     [Parameter] public Guid NightId { get; set; }
     [Parameter] public EventCallback OnClose { get; set; }
-    /// <summary>Opened by "+ Join the reserves" (#113): the name is kept and returned, not signed up (the night is full).</summary>
-    [Parameter] public bool Reserves { get; set; }
+    /// <summary>
+    /// Name only: the name is picked or added and returned, never signed up for the night. "+ Join the reserves" uses it
+    /// (the night is full, #113), and so does the switch-back question (a visitor names themself to send feedback).
+    /// </summary>
+    [Parameter] public bool NameOnly { get; set; }
     /// <summary>The person is now coming: the sheet remembers them on this browser and reloads.</summary>
     [Parameter] public EventCallback<PersonView> OnJoined { get; set; }
 
@@ -75,9 +78,9 @@
         }
     }
 
-    private Task New() => Run(() => Reserves ? Api.JoinByNameAsync(Link, Name.Trim()) : Api.RegisterNewNameAsync(Link, NightId, Name.Trim()));
+    private Task New() => Run(() => NameOnly ? Api.JoinByNameAsync(Link, Name.Trim()) : Api.RegisterNewNameAsync(Link, NightId, Name.Trim()));
 
-    private Task Take(PersonView pick) => Run(() => Reserves ? Task.FromResult(ApiResult<PersonView>.Success(pick)) : Api.RegisterExistingAsync(Link, NightId, pick.Id));
+    private Task Take(PersonView pick) => Run(() => NameOnly ? Task.FromResult(ApiResult<PersonView>.Success(pick)) : Api.RegisterExistingAsync(Link, NightId, pick.Id));
 
     private async Task Run(Func<Task<ApiResult<PersonView>>> call)
     {

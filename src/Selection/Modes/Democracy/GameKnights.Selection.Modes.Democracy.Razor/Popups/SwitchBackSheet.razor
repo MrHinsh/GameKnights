@@ -6,8 +6,9 @@
 
 @if (Naming)
 {
-    @* A visitor sends: their name first, as Host games asks it (Join name), then the answer goes and the view switches. *@
-    <JoinPopup Link="@Link" NightId="NightId" OnClose="() => Naming = false" OnJoined="Named" />
+    @* A visitor sends: their name first (Join name, name only: it never signs them up, so a full night is no bar), then
+       the answer goes and the view switches. *@
+    <JoinPopup Link="@Link" NightId="NightId" NameOnly="true" OnClose="() => Naming = false" OnJoined="Named" />
 }
 else
 {
@@ -47,7 +48,7 @@ else
     private bool Naming;
     private bool NamedNow;
 
-    /// <summary>The visitor gave their name (and is now coming): the browser remembers it, then the answer goes.</summary>
+    /// <summary>The visitor gave their name (not signed up for the night): the browser remembers it, then the answer goes.</summary>
     private async Task Named(PersonView person)
     {
         Naming = false;

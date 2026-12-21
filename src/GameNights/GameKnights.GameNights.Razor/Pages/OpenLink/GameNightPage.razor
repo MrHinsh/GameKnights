@@ -43,7 +43,7 @@ else
     var actions = !View.NotOpenYet && !View.Cancelled;
     var me = MeAsParticipant;
     var full = View.Capacity is { } capacity && View.Registered >= capacity;
-    @if (Areas.For(ScreenAreas.NightViewSwitch) is { } viewLine)
+    @if (IsDemocracy && Areas.For(ScreenAreas.NightViewSwitch) is { } viewLine)
     {
         <DynamicComponent Type="viewLine" Parameters="ViewLineParameters" />
     }
@@ -413,9 +413,12 @@ else
     /// </summary>
     [SupplyParameterFromQuery(Name = "view")] public string? ViewQuery { get; set; }
 
+    /// <summary>Sheet view and its view line are a Democracy night's alone: another mode's night is only this page.</summary>
+    private bool IsDemocracy => NightViewChoice.IsDemocracy(View?.Mode);
+
     /// <summary>Sheet view shows in place of this page's own content when the night opens in it and a mode brings it.</summary>
     private bool ShowSheet => View is not null && Areas.For(ScreenAreas.NightView) is not null
-        && (Enum.TryParse<DemocracyView>(ViewQuery, ignoreCase: true, out var asked) ? asked : RememberedView ?? View.EffectiveView) == DemocracyView.SheetView;
+        && NightViewChoice.OpensInSheet(View.Mode, ViewQuery, RememberedView, View.EffectiveView);
 
     /// <summary>
     /// A name-only member's own view, read by the browser's own call once the page is live (the club-link cookie goes

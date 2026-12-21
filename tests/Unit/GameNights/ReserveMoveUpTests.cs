@@ -68,6 +68,22 @@ public class ReserveMoveUpTests
         Assert.Empty(_nights.Events.Events.OfType<ReserveGotPlace>());
     }
 
+    [Fact]
+    public async Task A_reserve_leaving_the_list_raises_no_registration_change_and_a_coming_person_withdrawing_does()
+    {
+        var (night, coming, first, second) = FullNight();
+        var register = new RegisterUseCase(_nights, _people, _membership, _clock, new Voting(open: false));
+
+        Assert.True((await register.WithdrawAsync(night.Id, second, null, Channel.OpenLink, Ct)).IsSuccess);
+        Assert.Equal([first], night.Reserves.Select(r => r.PersonId).ToArray());
+        Assert.Empty(_nights.Events.Events.OfType<RegistrationChanged>());
+
+        Assert.True((await register.WithdrawAsync(night.Id, coming, null, Channel.OpenLink, Ct)).IsSuccess);
+        var changed = Assert.Single(_nights.Events.Events.OfType<RegistrationChanged>());
+        Assert.Equal(coming, changed.PersonId);
+        Assert.False(changed.Registered);
+    }
+
     private sealed class Voting(bool open) : INightVotingState
     {
         public Task<bool> IsVotingOpenAsync(GameNightId nightId, CancellationToken ct) => Task.FromResult(open);

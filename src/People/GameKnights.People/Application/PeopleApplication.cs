@@ -374,7 +374,6 @@ public sealed class RenameMember(IPeopleRepository people, TimeProvider clock) :
     }
 }
 
-/// <summary>A signed-in member's own account (board 22): their name and optional BGG username, audited as themselves.</summary>
 /// <summary>A person's own Democracy view (#113): kept on the person, merged people answer for the one they joined.</summary>
 public sealed class DemocracyViews(IPeopleRepository people) : IDemocracyViews
 {
@@ -398,6 +397,7 @@ public sealed class DemocracyViews(IPeopleRepository people) : IDemocracyViews
     }
 }
 
+/// <summary>A signed-in member's own account (board 22): their name and optional BGG username, audited as themselves.</summary>
 public sealed class MyAccount(IPeopleRepository people, TimeProvider clock) : IMyAccount
 {
     public async Task<MyAccountDto?> GetAsync(PersonId person, CancellationToken ct) =>

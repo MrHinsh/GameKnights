@@ -152,14 +152,19 @@ public sealed class RegisterUseCase(IGameNightRepository nights, IPeopleQueries 
             return refused;
         }
 
+        // A reserve leaving the list had no registration: only a removed registration is a registration change.
+        var wasRegistered = night.IsRegistered(person);
         var withdrawn = night.Withdraw(person, clock.GetUtcNow());
         if (withdrawn is not null)
         {
             return withdrawn;
         }
 
-        nights.Outbox.Add(new RegistrationChanged(night.Id, person, false, actor, isOrganiser && actor != person ? Channel.Proxy : channel)
-        { OccurredAt = clock.GetUtcNow() });
+        if (wasRegistered)
+        {
+            nights.Outbox.Add(new RegistrationChanged(night.Id, person, false, actor, isOrganiser && actor != person ? Channel.Proxy : channel)
+            { OccurredAt = clock.GetUtcNow() });
+        }
         // The first reserve moves up only while voting is open (FR-008); after it closes, reserves stay on the list.
         if (voting is null || await voting.IsVotingOpenAsync(night.Id, ct))
         {
