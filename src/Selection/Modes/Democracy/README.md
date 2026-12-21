@@ -65,7 +65,7 @@ The club picks the mode by name in Selection's `ClubSelectionDefaults` (#117); a
 - **Phases:** declared here (`Phases`): `HostCall`, run by host selection, then `Voting`, run by participant choice. Selection sets up a night's phases from this list and takes no other phase name; the ids are the stored values and the names on the API and MCP, so they never change (#114). Their times come from the night's phase schedule.
 - **Messages:** none of its own: each phase's messages are declared by the strategy that runs it (Volunteer: nominations open; RankedChoice: voting open and its three "closes soon" reminders).
 - **Data:** none of its own.
-- **Projects:** `GameKnights.Selection.Modes.Democracy` (core) and `GameKnights.Selection.Modes.Democracy.Razor` (Sheet view, #113; being built). No `.Mcp` project.
+- **Projects:** `GameKnights.Selection.Modes.Democracy` (core) and `GameKnights.Selection.Modes.Democracy.Razor` (Sheet view, #113; built). No `.Mcp` project.
 - **Status:** built.
 
 Where the view is decided: `NightViewer` (`GameKnights.Api/Screens`) finds who is asking (sign-in, or the name the club-link cookie remembers), the view they see (a `?view=` for this visit, else their own choice, else the club's Default view) and keeps a known person's choice (`PUT /api/me/democracy-view`, `set_my_democracy_view`). `FeedbackScreen` there serves the switch-back question's feedback (`POST /api/feedback`, `GET /api/system/feedback`). The screens are in [GameKnights.Selection.Modes.Democracy.Razor](GameKnights.Selection.Modes.Democracy.Razor/README.md).
