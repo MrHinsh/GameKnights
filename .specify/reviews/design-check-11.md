@@ -58,4 +58,8 @@ voting, phase) mapped by the lexicon's Step entry; they are not screens, so not 
 1. docs/guides/organisers.md: "picking has closed", "Who wants this", "Didn't pick", publishing closes no step, "offer a game" (lines 57, 62, 67-68, 99, 134).
 2. EXAMPLE-DATA.md numbers the 28 Dec tables Table 1 to 13 in build order (Sam at Table 1, Galactic Cruise, with Hannah, William and Katie), the same rule Tables uses for 14 Dec (index + 1).
 
+## Re-check after approval (integrated folder, commit 4b85c0b2)
+
+docs/design-canvas is identical to the checked working copy (every file compared, line endings aside; proposals/ excluded). All 37 boards loaded with frames and no undefined or unfilled text in the last browser pass. No new findings.
+
 Open findings: 0
