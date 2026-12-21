@@ -29,8 +29,8 @@
     @* The phone menu (MainLayout) closes when one of its links is chosen. *@
     <script>document.addEventListener('click', e => { const p = e.target.closest?.('[popover]:popover-open'); if (p && e.target.closest('a')) p.hidePopover(); });</script>
     @* Escape closes the drop-down (a details) that has focus, such as the vote filters, and puts focus back on its summary. *@
-    @* #113: the view line keeps a name-only member's Democracy view, and reads it, by the browser's own call (the club-link cookie). *@
-    <script>window.gkSetDemocracyView = v => fetch('/api/me/democracy-view', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ view: v }) }).then(r => r.ok); window.gkDemocracyView = n => fetch('/api/nights/' + n + '/sheet').then(r => r.ok ? r.json() : null).then(j => j?.viewSettings?.effectiveView ?? null).catch(() => null);</script>
+    @* #113: the view line keeps a name-only member's Democracy view, reads it and sends their feedback by the browser's own call (the club-link cookie). *@
+    <script>window.gkSetDemocracyView = v => fetch('/api/me/democracy-view', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ view: v }) }).then(r => r.ok); window.gkSendFeedback = f => fetch('/api/feedback', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(f) }).then(async r => r.ok ? null : ((await r.json().catch(() => null))?.title ?? "Couldn't send that. Try again.")).catch(() => "Couldn't send that. Try again."); window.gkDemocracyView = n => fetch('/api/nights/' + n + '/sheet').then(r => r.ok ? r.json() : null).then(j => j?.viewSettings?.effectiveView ?? null).catch(() => null);</script>
     <script>document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; const d = e.target.closest?.('details[open]'); if (d) { d.open = false; d.querySelector('summary')?.focus(); } });</script>
 </body>
 </html>

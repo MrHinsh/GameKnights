@@ -1,0 +1,76 @@
+@inject IClubApi Api
+@inject IJSRuntime JS
+@* "How can we make the app better?" (design-canvas shell.js feedbackSheet; #113 research R9): asked when someone
+   switches back to Sheet view from the Night page, its Host games part or My picks. "Just switch" sends nothing;
+   "Send and switch" keeps the answer first, and a failed send keeps the text and does not switch. *@
+
+<SheetDialog Title="@Question" OnClose="OnClose">
+    <textarea class="sv-fb-text" aria-label="@Question" maxlength="@MaxLength" @bind="Answer" @bind:event="oninput" rows="5"></textarea>
+    <label class="adm-tog"><input type="checkbox" @bind="ContactOk" /> It's okay to contact me for more details on my comments.</label>
+    @if (Error is not null)
+    {
+        <p class="problem" role="alert">@Error</p>
+    }
+    <div class="row sv-fb-actions">
+        <button type="button" disabled="@Busy" @onclick="JustSwitch">Just switch</button>
+        <button type="button" class="primary" disabled="@Busy" @onclick="SendAndSwitch">Send and switch</button>
+    </div>
+</SheetDialog>
+
+@code {
+    public const string Question = "How can we make the app better?";
+    private const int MaxLength = 1000;
+
+    /// <summary>Where it was asked, kept with the answer: "Night page", "Host games" or "My picks".</summary>
+    [Parameter, EditorRequired] public string AskedWhere { get; set; } = "";
+    [Parameter] public bool SignedIn { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+    /// <summary>The view is now Sheet view: the caller goes there.</summary>
+    [Parameter] public EventCallback OnSwitched { get; set; }
+
+    private string Answer = "";
+    private bool ContactOk;
+    private string? Error;
+    private bool Busy;
+
+    private Task JustSwitch() => Run(send: false);
+
+    private Task SendAndSwitch() => Run(send: true);
+
+    private async Task Run(bool send)
+    {
+        Busy = true;
+        Error = null;
+        try
+        {
+            if (send && (Answer.Trim().Length > 0 || ContactOk))
+            {
+                var request = new FeedbackRequest(Question, $"Switching back to Sheet view from {AskedWhere}", Answer, ContactOk);
+                var sent = SignedIn
+                    ? (await Api.SendFeedbackAsync(request)) is { Ok: false } r ? r.Message ?? "Couldn't send that. Try again." : null
+                    // A name-only member: the browser's own call, so the club-link cookie says who it is.
+                    : await JS.InvokeAsync<string?>("gkSendFeedback", request);
+                if (sent is not null)
+                {
+                    Error = sent;
+                    return;
+                }
+            }
+
+            if (SignedIn)
+            {
+                await Api.SetMyDemocracyViewAsync(DemocracyView.SheetView);
+            }
+            else
+            {
+                await JS.InvokeAsync<bool>("gkSetDemocracyView", nameof(DemocracyView.SheetView));
+            }
+
+            await OnSwitched.InvokeAsync();
+        }
+        finally
+        {
+            Busy = false;
+        }
+    }
+}

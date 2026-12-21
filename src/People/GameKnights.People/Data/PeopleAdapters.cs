@@ -17,6 +17,8 @@ public sealed class PeopleDbContext(DbContextOptions<PeopleDbContext> options) :
 
     public DbSet<TestAccountLink> TestAccountLinks => Set<TestAccountLink>();
 
+    public DbSet<Feedback> Feedback => Set<Feedback>();
+
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) => configurationBuilder.UseIdConverters();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -47,6 +49,18 @@ public sealed class PeopleDbContext(DbContextOptions<PeopleDbContext> options) :
                 i.HasIndex(x => new { x.Provider, x.Subject }).IsUnique();
             });
             e.Navigation(p => p.Identities).HasField("_identities");
+        });
+        // #113: feedback in the general form; deleted with its person (cascade), purged 365 days after GivenAt.
+        modelBuilder.Entity<Feedback>(e =>
+        {
+            e.ToTable(TableName("Feedback"));
+            e.HasKey(f => f.Id);
+            e.Property(f => f.Question).HasMaxLength(Domain.Feedback.MaxQuestionLength);
+            e.Property(f => f.AskedWhere).HasMaxLength(Domain.Feedback.MaxQuestionLength);
+            e.Property(f => f.Answer).HasMaxLength(Domain.Feedback.MaxAnswerLength);
+            e.HasIndex(f => f.GivenAt);
+            e.HasIndex(f => f.PersonId);
+            e.HasOne<Person>().WithMany().HasForeignKey(f => f.PersonId).OnDelete(DeleteBehavior.Cascade);
         });
         modelBuilder.Entity<TestAccountLink>(e =>
         {
@@ -108,6 +122,31 @@ public sealed class PeopleRepository(PeopleDbContext db) : IPeopleRepository
     public Task SaveAsync(CancellationToken ct) => db.SaveChangesAsync(ct);
 }
 
+public sealed class FeedbackRepository(PeopleDbContext db) : IFeedbackRepository
+{
+    public void Add(Feedback feedback) => db.Feedback.Add(feedback);
+
+    public async Task<IReadOnlyList<Feedback>> ListAsync(DateTimeOffset? from, DateTimeOffset? to, CancellationToken ct)
+    {
+        // SQLite can't order or compare DateTimeOffset in SQL: read the rows and filter here (feedback is a small table, purged yearly).
+        var all = await db.Feedback.AsNoTracking().ToListAsync(ct);
+        return [.. all.Where(f => (from is null || f.GivenAt >= from) && (to is null || f.GivenAt < to)).OrderByDescending(f => f.GivenAt)];
+    }
+
+    public async Task<IReadOnlyList<Feedback>> ForPersonAsync(PersonId person, CancellationToken ct) =>
+        await db.Feedback.Where(f => f.PersonId == person).ToListAsync(ct);
+
+    public async Task<int> DeleteGivenBeforeAsync(DateTimeOffset cutoff, CancellationToken ct)
+    {
+        var old = (await db.Feedback.ToListAsync(ct)).Where(f => f.GivenAt < cutoff).ToList();
+        db.Feedback.RemoveRange(old);
+        await db.SaveChangesAsync(ct);
+        return old.Count;
+    }
+
+    public Task SaveAsync(CancellationToken ct) => db.SaveChangesAsync(ct);
+}
+
 public static class PeopleModule
 {
     public static IServiceCollection AddPeopleModule(this IServiceCollection services)
@@ -127,6 +166,11 @@ public static class PeopleModule
         services.AddScoped<IClaimNotices>(sp => sp.GetRequiredService<ClaimName>());
         services.AddScoped<IMyAccount, MyAccount>();
         services.AddScoped<IDemocracyViews, DemocracyViews>();
+        services.AddScoped<IFeedbackRepository, FeedbackRepository>();
+        services.AddScoped<ISendFeedback, SendFeedback>();
+        services.AddScoped<IFeedbackQueries, FeedbackQueries>();
+        services.AddScoped<IPurgeFeedback, PurgeFeedback>();
+        services.AddScoped<IDomainEventHandler<PeopleMerged>, RepointMergedFeedback>();
         return services;
     }
 }

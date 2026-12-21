@@ -2,16 +2,26 @@
 @inject IJSRuntime JS
 @inject NavigationManager Nav
 @* The view line (#113; design-canvas shell.js viewLine): "Democracy night · view  Sheet view | Night page" at the top
-   of Sheet view and of the Night page, hidden when the club turns the view switch off. Choosing a view keeps it for a
-   known person (signed in, or the name this browser remembers); a visitor's choice lasts for this visit only. *@
+   of Sheet view, the Night page and My picks, hidden when the club turns the view switch off. Choosing a view keeps it
+   for a known person (signed in, or the name this browser remembers); a visitor's choice lasts for this visit only.
+   Switching back to Sheet view asks "How can we make the app better?" first (data-gk-open="fb"); switching to the
+   Night page asks nothing. *@
 
 @if (Show)
 {
     <div class="sv-viewline" data-view-line>
         <span class="sv-vl-label">Democracy night · view</span>
         <span class="sv-seg2">
-            <a href="@Href(DemocracyView.SheetView)" aria-current="@(Current == DemocracyView.SheetView ? "page" : null)" @onclick="() => Choose(DemocracyView.SheetView)" @onclick:preventDefault>Sheet view</a>
-            <a href="@Href(DemocracyView.NightPage)" aria-current="@(Current == DemocracyView.NightPage ? "page" : null)" @onclick="() => Choose(DemocracyView.NightPage)" @onclick:preventDefault>Night page</a>
+            @if (Asks)
+            {
+                @* Asks first (data-gk-open="fb"), so it is a button: following a link would leave before the question. *@
+                <button type="button" class="sv-seg-link" aria-haspopup="dialog" @onclick="ToSheet">Sheet view</button>
+            }
+            else
+            {
+                <a href="@SheetLink" aria-current="@(Current == DemocracyView.SheetView ? "page" : null)" @onclick="ToSheet" @onclick:preventDefault>Sheet view</a>
+            }
+            <a href="@NightLink" aria-current="@(Current == DemocracyView.NightPage ? "page" : null)" @onclick="ToNight" @onclick:preventDefault>Night page</a>
         </span>
     </div>
     @if (!SignedIn && !Remembered)
@@ -20,32 +30,73 @@
     }
 }
 
+@if (Asking)
+{
+    <SwitchBackSheet AskedWhere="@AskedWhere" SignedIn="SignedIn" OnClose="() => Asking = false" OnSwitched="() => Nav.NavigateTo(SheetLink)" />
+}
+
 @code {
-    /// <summary>The view on screen now.</summary>
+    /// <summary>The view on screen now: Sheet view, or the Night page (My picks counts as the Night page).</summary>
     [Parameter] public DemocracyView Current { get; set; }
     /// <summary>The club's "Show the view switch" setting.</summary>
     [Parameter] public bool Show { get; set; } = true;
     [Parameter] public bool SignedIn { get; set; }
     /// <summary>This browser remembers a name-only member (the club-link cookie).</summary>
     [Parameter] public bool Remembered { get; set; }
+    /// <summary>The night's own address (/n/{link}/nights/{id}); the current page's when left out.</summary>
+    [Parameter] public string? NightPath { get; set; }
+    /// <summary>Which page asks, kept with the answer: "Night page", "Host games" or "My picks".</summary>
+    [Parameter] public string AskedWhere { get; set; } = "Night page";
 
-    private string Href(DemocracyView view) => Nav.GetUriWithQueryParameter("view", view.ToString());
+    private bool Asking;
 
-    private async Task Choose(DemocracyView view)
+    /// <summary>Only a known person is asked: a visitor's answer would have nobody to belong to.</summary>
+    private bool Asks => Current == DemocracyView.NightPage && (SignedIn || Remembered);
+
+    private string SheetLink => Link(DemocracyView.SheetView);
+
+    private string NightLink => Link(DemocracyView.NightPage);
+
+    private string Link(DemocracyView view) => NightPath is { } path
+        ? $"{path}?view={view}"
+        : Nav.GetUriWithQueryParameter("view", view.ToString());
+
+    private void ToSheet()
     {
-        if (view != Current)
+        if (Current == DemocracyView.SheetView)
+        {
+            return;
+        }
+
+        if (Asks)
+        {
+            Asking = true;
+            return;
+        }
+
+        Nav.NavigateTo(SheetLink);
+    }
+
+    private async Task ToNight()
+    {
+        if (Current == DemocracyView.NightPage && NightPath is null)
+        {
+            return;
+        }
+
+        if (Current != DemocracyView.NightPage)
         {
             if (SignedIn)
             {
-                await Api.SetMyDemocracyViewAsync(view);
+                await Api.SetMyDemocracyViewAsync(DemocracyView.NightPage);
             }
             else if (Remembered)
             {
                 // The browser's own call, so the club-link cookie says who it is (no person id is sent).
-                await JS.InvokeAsync<bool>("gkSetDemocracyView", view.ToString());
+                await JS.InvokeAsync<bool>("gkSetDemocracyView", nameof(DemocracyView.NightPage));
             }
         }
 
-        Nav.NavigateTo(Href(view));
+        Nav.NavigateTo(NightLink);
     }
 }

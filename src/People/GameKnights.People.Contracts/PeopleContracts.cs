@@ -266,6 +266,24 @@ public sealed record MyAccountDto(
 /// A person's own Democracy view (#113, data-model.md Person.DemocracyView): accounts and name-only members alike. Null
 /// means the club's Default view. Only the person sets their own.
 /// </summary>
+/// <summary>Keep feedback about the app (#113); true when a row was kept (empty text with no tick keeps nothing).</summary>
+public interface ISendFeedback
+{
+    Task<Result<bool>> SendAsync(PersonId person, FeedbackRequest request, CancellationToken ct);
+}
+
+/// <summary>The feedback given, newest first (#113); system administrators only, checked by the caller.</summary>
+public interface IFeedbackQueries
+{
+    Task<IReadOnlyList<FeedbackDto>> ListAsync(DateTimeOffset? from, DateTimeOffset? to, CancellationToken ct);
+}
+
+/// <summary>Deletes feedback 365 days after it was given (#113); returns how many rows went.</summary>
+public interface IPurgeFeedback
+{
+    Task<int> PurgeAsync(CancellationToken ct);
+}
+
 public interface IDemocracyViews
 {
     Task<DemocracyView?> GetAsync(PersonId person, CancellationToken ct);

@@ -344,6 +344,7 @@ else
         ["Show"] = View?.ShowViewSwitch ?? true,
         ["SignedIn"] = SignedIn is not null,
         ["Remembered"] = SignedIn is null && Me is not null,
+        ["AskedWhere"] = Hosting ? "Host games" : "Night page",
     };
 
     private Dictionary<string, object?> NightViewParameters => new()

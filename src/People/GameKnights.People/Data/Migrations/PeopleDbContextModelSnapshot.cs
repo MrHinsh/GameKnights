@@ -17,6 +17,45 @@ namespace GameKnights.People.Data.Migrations
 #pragma warning disable 612, 618
             modelBuilder.HasAnnotation("ProductVersion", "10.0.15");
 
+            modelBuilder.Entity("GameKnights.People.Domain.Feedback", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Answer")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("AskedWhere")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("ContactOk")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTimeOffset>("GivenAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("PersonId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Question")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("GivenAt");
+
+                    b.HasIndex("PersonId");
+
+                    b.ToTable("people_Feedback", (string)null);
+                });
+
             modelBuilder.Entity("GameKnights.People.Domain.Person", b =>
                 {
                     b.Property<Guid>("Id")
@@ -165,6 +204,15 @@ namespace GameKnights.People.Data.Migrations
                     b.HasIndex("DispatchedAt");
 
                     b.ToTable("people_Outbox", (string)null);
+                });
+
+            modelBuilder.Entity("GameKnights.People.Domain.Feedback", b =>
+                {
+                    b.HasOne("GameKnights.People.Domain.Person", null)
+                        .WithMany()
+                        .HasForeignKey("PersonId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("GameKnights.People.Domain.Person", b =>

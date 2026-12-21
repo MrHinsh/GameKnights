@@ -13,6 +13,12 @@
 
 <p class="back"><a href="@NightHref"><span aria-hidden="true">‹ </span>Game night@(View is null ? "" : $", {View.Date:dddd d MMMM}")</a>@if (View is not null) {<span class="meta"> · @Places</span>}</p>
 
+@* #113: the view line, as drawn on My picks; switching back to Sheet view asks how the app could be better. *@
+@if (View is not null && Areas.For(ScreenAreas.NightViewSwitch) is { } viewLine)
+{
+    <DynamicComponent Type="viewLine" Parameters="ViewLineParameters" />
+}
+
 @if (Error is not null)
 {
     <p class="problem" role="alert">@Error</p>
@@ -45,6 +51,16 @@ else
     [Parameter] public Guid PersonId { get; set; }
 
     private OpenLinkView? View;
+
+    private Dictionary<string, object?> ViewLineParameters => new()
+    {
+        ["Current"] = DemocracyView.NightPage,
+        ["Show"] = View?.ShowViewSwitch ?? true,
+        ["SignedIn"] = View?.SignedInAs is not null,
+        ["Remembered"] = View?.SignedInAs is null,
+        ["NightPath"] = NightHref,
+        ["AskedWhere"] = "My picks",
+    };
     private ParticipantView? Who;
     /// <summary>True while the person isn't coming yet: Save signs them up before saving their picks (T200).</summary>
     private bool SignsUp;

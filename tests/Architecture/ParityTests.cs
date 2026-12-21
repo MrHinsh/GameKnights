@@ -111,6 +111,10 @@ public class ParityTests
         // Sheet view (#113): a Democracy night's own view, chosen inside the Night page (no route of its own).
         new("Selection", "See a Democracy night laid out like the sheet (Sheet view)", ["GetSheetViewAsync"], NightPage, ["get_sheet_view"]),
         new("People", "Choose my Democracy view", ["SetMyDemocracyViewAsync"], "/me", ["set_my_democracy_view"]),
+        // #113: the question is asked on the Night page (and its Host games part) and on My picks, by the view line.
+        new("People", "Say how the app could be better when switching back to Sheet view", ["SendFeedbackAsync", "SetMyDemocracyViewAsync"], NightPage, ["send_app_feedback"]),
+        new("People", "System admin: read the feedback about the app", ["ListFeedbackAsync"], null, ["list_feedback"],
+            NoScreenBecause: "No approved board shows the feedback: system administrators read it through the API and list_feedback."),
         new("Membership", "Organiser: set the club's Default view and the view switch", ["GetClubDefaultsAsync", "SaveClubDefaultsAsync"], "/organiser/club", ["get_club_defaults", "set_club_defaults"]),
         new("Selection", "Turn table teach on or off for my own table (M107)", ["SetTableTeachAsync"], HostCall, ["set_table_teach"]),
         new("Selection", "See how many voters need a teach for my nominated games, with no names", ["GetHostCallAsync"], HostCall, ["get_my_nominations"]),

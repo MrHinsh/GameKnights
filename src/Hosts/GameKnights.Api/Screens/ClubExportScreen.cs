@@ -31,6 +31,7 @@ public sealed class ClubExportScreen(
     IGameQueries games,
     IListClubGames library,
     GameKnights.Selection.Contracts.ISelectionQueries selection,
+    IFeedbackQueries feedback,
     TimeProvider clock)
 {
     private static readonly JsonSerializerOptions Json = new(FileJson)
@@ -132,7 +133,9 @@ public sealed class ClubExportScreen(
         var now = clock.GetUtcNow().UtcDateTime;
         var at = new DateTimeOffset(now.Ticks - (now.Ticks % TimeSpan.TicksPerSecond), TimeSpan.Zero);
         var file = new ClubFile(club, [.. everyone.Select(p => p.DisplayName).Order(StringComparer.OrdinalIgnoreCase)], gameData, nightData,
-            current.Data, seriesData, oneOffs, FormatVersion: CurrentFormatVersion, ExportedAt: at);
+            current.Data, seriesData, oneOffs, FormatVersion: CurrentFormatVersion, ExportedAt: at,
+            // #113: feedback about the app goes with the club's data (data-model.md Feedback), oldest first.
+            Feedback: [.. (await feedback.ListAsync(null, null, ct)).OrderBy(f => f.GivenAt).Select(f => new FeedbackData(f.Person.DisplayName, f.Question, f.AskedWhere, f.Answer, f.ContactOk, f.GivenAt))]);
         return (file, $"{Slug(s.Name)}-{at.UtcDateTime.ToString("yyyy-MM-dd-HHmmss", CultureInfo.InvariantCulture)}Z.json");
     }
 

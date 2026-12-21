@@ -29,7 +29,14 @@
     {
         if (firstRender)
         {
-            await Box.FocusAsync();
+            try
+            {
+                await Box.FocusAsync();
+            }
+            catch (JSException)
+            {
+                // The dialog was closed before it could take focus: nothing to focus.
+            }
         }
     }
 
