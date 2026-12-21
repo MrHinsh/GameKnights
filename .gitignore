@@ -50,9 +50,11 @@ private/*
 # Per-worker item pointer (current.json, worker.json): each worktree's own, never committed
 .specify/items/
 
-# Locally installed speckit assess and bug skills: not part of the repo
-.agents/skills/speckit-assess-*/
-.agents/skills/speckit-bug-*/
-
 # Playwright screenshots written to a folder named after the options type
 Microsoft.Playwright.BrowserNewContextOptions/
+
+# nkda-speckit: Spec Kit writes workflow skills during runs; they are never committed.
+/.*/skills/speckit-*/
+!/.*/skills/speckit-agent-evidence-*/
+!/.*/skills/speckit-workflow-gates-*/
+# end nkda-speckit
