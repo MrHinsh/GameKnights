@@ -4,7 +4,7 @@ using Microsoft.Playwright;
 namespace GameKnights.Tests.E2E;
 
 /// <summary>
-/// T055 to T058 (FR-315-1, FR-101-1): the responsive guard. Every page in the AccessibilityTests lists opens at 320x568,
+/// T055 to T058 (design canvas README rule 8, FR-101-1): the responsive guard. Every page in the AccessibilityTests lists opens at 320x568,
 /// 390x844 and 1280x800 on the seeded club and fails on sideways scrolling, an empty page or an error notice, and at
 /// 390 px on a page taller than its budget (night page, Members, Build tables 4 screens; every other page 6).
 /// <see cref="StillOverBudget"/> names the exceptions the spec allows, each with its reason; a listed page that passes
@@ -16,7 +16,7 @@ public class ResponsiveGuardTests(AccessibilityApp app)
 {
     internal static readonly int[] Widths = [320, 390, 1280];
 
-    /// <summary>Phone pages with a four-screen budget (FR-315-1); every other page has six.</summary>
+    /// <summary>Phone pages with a four-screen budget (design canvas README rule 8); every other page has six.</summary>
     private static readonly string[] FourScreens = ["{night}", "{picks}", "/organiser/members", "/organiser/build-tables"];
 
     /// <summary>
@@ -33,6 +33,7 @@ public class ResponsiveGuardTests(AccessibilityApp app)
         // Since the scenario's one-off (2026-12-19) passed, /host-call opens the Monday night the organiser hosts, so it
         // draws the Host games board's full game cards (Players, expansion and video rows each) and Find a game: 7.0 screens.
         ["signed-in /host-call 390 tall"] = "built to its board (Host games, HostGames.html): board conflict sent to the designer",
+        ["signed-in /organiser/club 390 tall"] = "design request 10: does not need to be more compact",
         ["signed-in /organiser/members 390 tall"] = "out of #101's scope (T306 removed 2026-12-19); unchanged layout",
     };
     public static TheoryData<string, bool, int> Pages()

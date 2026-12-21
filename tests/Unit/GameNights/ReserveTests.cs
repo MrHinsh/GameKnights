@@ -39,6 +39,47 @@ public class ReserveTests
         Assert.Equal("already-registered", night.JoinReserves(A, Channel.SignedIn, Now).Refusal!.Code);
     }
 
+    /// <summary>FR-008: after voting closes a freed place is kept for the reserves until the list is empty.</summary>
+    [Fact]
+    public void While_anyone_is_on_the_list_a_free_place_is_kept_for_the_reserves()
+    {
+        var night = Night(2, A, B);
+        Assert.True(night.JoinReserves(C, Channel.SignedIn, Now).IsSuccess);
+        Assert.Null(night.Withdraw(A, Now)); // voting closed: nobody moved up (no PromoteReserves)
+        Assert.False(night.IsFull);
+
+        // Someone who isn't a reserve is refused the free place, and may join the list instead.
+        Assert.Equal("night-full", night.Register(D, Channel.SignedIn, Now, byOrganiser: false).Refusal!.Code);
+        Assert.True(night.JoinReserves(D, Channel.SignedIn, Now).IsSuccess);
+
+        // A reserve takes it, and leaves the list.
+        Assert.True(night.Register(C, Channel.SignedIn, Now, byOrganiser: false).IsSuccess);
+        Assert.Equal([D], night.Reserves.Select(r => r.PersonId).ToArray());
+    }
+
+    [Fact]
+    public void An_organiser_signs_up_anyone_ahead_of_the_reserves()
+    {
+        var night = Night(2, A, B);
+        Assert.True(night.JoinReserves(C, Channel.SignedIn, Now).IsSuccess);
+        Assert.Null(night.Withdraw(A, Now));
+
+        Assert.True(night.Register(D, Channel.Proxy, Now, byOrganiser: true).IsSuccess);
+        Assert.Equal([C], night.Reserves.Select(r => r.PersonId).ToArray());
+    }
+
+    [Fact]
+    public void Once_the_list_is_empty_anyone_may_take_a_free_place()
+    {
+        var night = Night(2, A, B);
+        Assert.True(night.JoinReserves(C, Channel.SignedIn, Now).IsSuccess);
+        Assert.Null(night.Withdraw(A, Now));
+        Assert.Null(night.Withdraw(C, Now)); // the only reserve leaves
+
+        Assert.True(night.Register(D, Channel.SignedIn, Now, byOrganiser: false).IsSuccess);
+        Assert.Equal("not-full", Night(3, A).JoinReserves(D, Channel.SignedIn, Now).Refusal!.Code);
+    }
+
     [Fact]
     public void A_night_with_room_or_no_limit_or_not_open_takes_no_reserves()
     {

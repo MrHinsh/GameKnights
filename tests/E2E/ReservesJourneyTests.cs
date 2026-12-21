@@ -113,6 +113,66 @@ public class ReservesJourneyTests(RunningApp app)
         }
     }
 
+    /// <summary>
+    /// FR-008: once voting has closed a freed place is kept for the reserves. While anyone is on the list it stays on
+    /// show and "+ Join the reserves" replaces "I'm coming" and "+ Attending this week" on Sheet view, the Night page and
+    /// Nights; once the list is empty, "I'm coming" is back.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task After_voting_closes_a_freed_place_is_kept_for_the_reserves_until_the_list_is_empty(bool phone)
+    {
+        var organiser = await OrganiserAsync();
+        var (filler, reserve) = await UseAsync(async sp =>
+        {
+            var add = sp.GetRequiredService<IAddNameOnlyMember>();
+            var f = (await add.AddAsync($"Filler {Guid.NewGuid():N}"[..14], null, Channel.OpenLink, Ct)).Value!.Id;
+            var r = (await add.AddAsync($"Kept {Guid.NewGuid():N}"[..12], null, Channel.OpenLink, Ct)).Value!.Id;
+            Assert.True((await sp.GetRequiredService<IRegister>().RegisterAsync(Night, f, organiser, Channel.Proxy, Ct)).IsSuccess);
+            return (f, r);
+        });
+        try
+        {
+            await SetLimitAsync(await UseAsync(async sp => (await sp.GetRequiredService<IGameNightQueries>().GetAsync(Night, Ct))!.Registered));
+            await UseAsync(async sp => (await sp.GetRequiredService<IRegister>().JoinReservesAsync(Night, reserve, organiser, Channel.Proxy, Ct)).IsSuccess);
+            await UseAsync(async sp => (await sp.GetRequiredService<GameKnights.Selection.Contracts.IControlPhases>().CloseAsync(Night, "Voting", organiser, Ct)).IsSuccess);
+            await UseAsync(async sp => (await sp.GetRequiredService<IRegister>().WithdrawAsync(Night, filler, organiser, Channel.Proxy, Ct)).IsSuccess);
+            Assert.Single(await UseAsync(sp => sp.GetRequiredService<IGameNightQueries>().GetReservesAsync(Night, Ct)));
+
+            var page = await (await app.Browser.NewContextAsync(MyPagesTests.Size(phone))).NewPageAsync();
+
+            await page.GotoAsync(app.BaseUrl + app.NightPath + "?view=SheetView");
+            await Assertions.Expect(page.Locator("[data-sheet-live=true]")).ToBeAttachedAsync();
+            await Assertions.Expect(page.Locator("[data-reserves]")).ToBeVisibleAsync();
+            await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "+ Join the reserves" })).ToBeVisibleAsync();
+            await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "+ Attending this week" })).ToHaveCountAsync(0);
+
+            await page.GotoAsync(app.BaseUrl + app.NightPath + "?view=NightPage");
+            await Assertions.Expect(page.Locator("[data-live=true]").First).ToBeAttachedAsync();
+            await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "+ Join the reserves" })).ToBeVisibleAsync();
+            await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "I'm coming", Exact = true })).ToHaveCountAsync(0);
+
+            await page.GotoAsync(app.BaseUrl + app.ClubLinkPath);
+            var card = page.Locator("article").Filter(new() { Has = page.Locator($"a[href$='{Night.Value}']") }).First;
+            await Assertions.Expect(card.GetByRole(AriaRole.Button, new() { NameRegex = new System.Text.RegularExpressions.Regex("^\\+ Join the reserves") })).ToBeVisibleAsync();
+            await Assertions.Expect(card.GetByRole(AriaRole.Button, new() { NameRegex = new System.Text.RegularExpressions.Regex("^I'm coming") })).ToHaveCountAsync(0);
+
+            // The list empties: anyone may take the free place.
+            await UseAsync(async sp => (await sp.GetRequiredService<IRegister>().WithdrawAsync(Night, reserve, organiser, Channel.Proxy, Ct)).IsSuccess);
+            await page.GotoAsync(app.BaseUrl + app.NightPath + "?view=NightPage");
+            await Assertions.Expect(page.Locator("[data-live=true]").First).ToBeAttachedAsync();
+            await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "I'm coming", Exact = true })).ToBeVisibleAsync();
+            await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "+ Join the reserves" })).ToHaveCountAsync(0);
+        }
+        finally
+        {
+            await UseAsync(async sp => await sp.GetRequiredService<IRegister>().WithdrawAsync(Night, reserve, organiser, Channel.Proxy, Ct));
+            await UseAsync(async sp => await sp.GetRequiredService<GameKnights.Selection.Contracts.IControlPhases>().ReopenAsync(Night, "Voting", null, organiser, Ct));
+            await SetLimitAsync(0);
+        }
+    }
+
     [Fact]
     public async Task A_signed_in_member_joins_the_reserves_from_the_Night_page()
     {

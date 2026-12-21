@@ -140,13 +140,13 @@ else
                     <p class="note sv-more-note">Showing @ShownCount of @Data.Participants.Count</p>
                     <button type="button" class="sv-add sv-more" @onclick="() => ShownCount += PageSize">Show more</button>
                 }
-                @if (!n.Full && !n.Cancelled && Data.Participants.All(p => !IsMine(p.Id)))
+                @if (!Data.KeptForReserves && !n.Cancelled && Data.Participants.All(p => !IsMine(p.Id)))
                 {
                     <button type="button" class="sv-add" disabled="@Busy" @onclick="Attend">+ Attending this week</button>
                 }
-                @if (n.Full && !n.Cancelled)
+                @if (Data.KeptForReserves && !n.Cancelled)
                 {
-                    @* A full night (a limit set and reached): the Reserves List, then "+ Join the reserves" below it (#113). *@
+                    @* A full night, or anyone on the Reserves List (FR-008): the Reserves List, then "+ Join the reserves" below it (#113). *@
                     <div class="sv-card" data-reserves>
                         <div class="sv-r sv-t"><span>Reserves List</span><span></span></div>
                         @for (var k = 0; k < Math.Max(6, Data.Reserves.Count); k++)

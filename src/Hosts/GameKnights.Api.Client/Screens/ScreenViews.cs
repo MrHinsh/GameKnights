@@ -147,6 +147,12 @@ public sealed record AttendeeNightView(
     /// <summary>Full only when a limit (Capacity) is set and reached (#113): then "+ Join the reserves".</summary>
     public bool Full => Capacity is { } limit && Registered >= limit;
 
+    /// <summary>
+    /// Places are kept for the Reserves List (FR-008): the night is full, or anyone is on the list (after voting closes a
+    /// freed place waits for a reserve). Then "+ Join the reserves" replaces "I'm coming".
+    /// </summary>
+    public bool KeptForReserves => Full || (ReserveIds?.Count ?? 0) > 0;
+
     /// <summary>The phase open now, else the next to open, else the last (board 17: one phase per night).</summary>
     public PhaseView? CurrentPhase =>
         Phases.FirstOrDefault(p => p.State == "Open") ?? Phases.FirstOrDefault(p => p.State == "Pending") ?? (Phases.Count > 0 ? Phases[^1] : null);

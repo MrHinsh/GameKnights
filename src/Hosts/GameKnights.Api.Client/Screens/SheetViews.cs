@@ -26,6 +26,12 @@ public sealed record SheetView(
     Guid? SignedInAs = null,
     int MaxRanks = 3)
 {
+    /// <summary>
+    /// Places are kept for the Reserves List (FR-008): the night is full, or anyone is on the list (after voting closes a
+    /// freed place waits for a reserve). Then the list shows and "+ Join the reserves" replaces "+ Attending this week".
+    /// </summary>
+    public bool KeptForReserves => Night.Full || Reserves.Count > 0;
+
     /// <summary>The Tables column is filled only once the tables are published.</summary>
     public bool TablesPublished => Tables is not null;
 }

@@ -140,8 +140,23 @@ public sealed class ReservesApiTests(ApiApp app) : IClassFixture<ApiApp>
         Assert.DoesNotContain(reserve, after.Coming);
         Assert.Equal([reserve], after.Reserves.Select(r => r.PersonId).ToArray());
 
+        // The freed place is kept for the reserves (FR-008): a new name or anyone not a reserve is refused it, by register
+        // or by join; the list stays offered on the page; an organiser can still sign anyone up.
+        await app.Anonymous.Post($"{NightPage(night)}/registrations", new { name = $"Late {Guid.NewGuid():N}"[..13] }).Refused(HttpStatusCode.Conflict, "night-full");
+        var outsider = await UseAsync(async sp => (await sp.GetRequiredService<IAddNameOnlyMember>().AddAsync($"Out {Guid.NewGuid():N}"[..12], null, Channel.OpenLink, Ct)).Value!.Id);
+        await app.Anonymous.Post($"{NightPage(night)}/registrations", new { personId = outsider.Value }).Refused(HttpStatusCode.Conflict, "night-full");
+        var page = await app.Anonymous.Get(NightPage(night)).Ok();
+        Assert.Equal([reserve.Value], Ids(page.GetProperty("reserves")));
+        Assert.True(page.GetProperty("canJoinReserves").GetBoolean());
+        Assert.True((await UseAsync(sp => sp.GetRequiredService<IRegister>().RegisterAsync(night, outsider, app.Alex, Channel.Proxy, Ct))).IsSuccess);
+        await app.Organiser.Delete($"{NightPage(night)}/registrations/{outsider.Value}").Ok();
+
         // Raising the limit moves nobody up either.
         await app.Organiser.Put($"/api/game-nights/{night.Value}/settings", new { capacity = 0 }).Ok();
         Assert.Single(await UseAsync(sp => sp.GetRequiredService<IGameNightQueries>().GetReservesAsync(night, Ct)));
+
+        // Once the list is empty, anyone may take a free place.
+        Assert.True((await UseAsync(sp => sp.GetRequiredService<IRegister>().WithdrawAsync(night, reserve, app.Alex, Channel.Proxy, Ct))).IsSuccess);
+        await app.Anonymous.Post($"{NightPage(night)}/registrations", new { personId = outsider.Value }).Ok();
     }
 }

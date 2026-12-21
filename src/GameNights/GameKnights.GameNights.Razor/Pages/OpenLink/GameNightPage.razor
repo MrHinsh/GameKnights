@@ -105,7 +105,7 @@ else
                     }
                     else if (View.CanJoinReserves)
                     {
-                        @* A full night (a limit set and reached): "+ Join the reserves" instead of "I'm coming" (#113). *@
+                        @* A full night, or anyone on the Reserves List (FR-008): "+ Join the reserves" instead of "I'm coming" (#113). *@
                         @if (Who is not null)
                         {
                             <button type="button" class="np-btn np-primary" disabled="@(Busy || !Live)" @onclick="() => JoinReserves(null)">+ Join the reserves</button>
@@ -115,7 +115,7 @@ else
                             <button type="button" class="np-btn np-primary" disabled="@(Busy || !Live)" @onclick="() => JoinSheet = true">+ Join the reserves</button>
                         }
                     }
-                    else if (!full)
+                    else if (!full && (View.Reserves?.Count ?? 0) == 0)
                     {
                         @if (Who is not null)
                         {

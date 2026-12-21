@@ -124,7 +124,8 @@ public sealed class OpenLinkScreen(
         var caller = await viewer.CallerAsync(ct);
         var isReserve = caller is { } c && reserveList.Any(r => r.PersonId == c);
         var full = details.Capacity is { } limit && details.Registered >= limit;
-        var canJoinReserves = full && details.Status == GameNightStatusDto.Open && !isReserve && (caller is null || registrations.All(r => r.PersonId != caller));
+        // Places are kept for the reserves while anyone is on the list (FR-008), full or not.
+        var canJoinReserves = (full || reserveList.Count > 0) && details.Status == GameNightStatusDto.Open && !isReserve && (caller is null || registrations.All(r => r.PersonId != caller));
 
         // Votes are open, as on the sign-up sheet (FR-018, FR-032): everyone sees everyone's picks, by their "Your name".
         var ballots = (await selection.GetBallotsAsync(nightId, ct)).ToDictionary(b => b.PersonId);

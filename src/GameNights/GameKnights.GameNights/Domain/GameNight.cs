@@ -107,6 +107,13 @@ public sealed class GameNight
             return Refuse.Conflict("night-full", $"Sorry, this game night is full: the club set a limit of {limit}.");
         }
 
+        // While anyone is on the Reserves List a free place is theirs (FR-008): after voting closes a freed place waits
+        // for a reserve rather than going to whoever asks first. Organisers may still sign anyone up.
+        if (!byOrganiser && _reserves.Count > 0 && !IsReserve(person))
+        {
+            return Refuse.Conflict("night-full", "Sorry, this game night's free places are kept for the people on its Reserves List.");
+        }
+
         // An organiser's sign-up of a reserve takes them off the list (an organiser is never refused).
         _reserves.RemoveAll(r => r.PersonId == person);
         var existing = _registrations.FirstOrDefault(r => r.PersonId == person);
@@ -122,8 +129,8 @@ public sealed class GameNight
     }
 
     /// <summary>
-    /// Join the end of the Reserves List (#113): only on an open night whose limit is set and reached, by someone
-    /// neither coming nor already a reserve.
+    /// Join the end of the Reserves List (#113): only on an open night whose limit is set and reached, or whose
+    /// list already has anyone on it (FR-008), by someone neither coming nor already a reserve.
     /// </summary>
     public Result<GameNightReserve> JoinReserves(PersonId person, Channel channel, DateTimeOffset now)
     {
@@ -142,7 +149,8 @@ public sealed class GameNight
             return Refuse.Conflict("already-reserve", "You're already on the Reserves List for this game night.");
         }
 
-        if (!IsFull)
+        // The list takes names while the night is full or anyone is already on it (FR-008).
+        if (!IsFull && _reserves.Count == 0)
         {
             return Refuse.Conflict("not-full", "This game night has room: sign up instead.");
         }
