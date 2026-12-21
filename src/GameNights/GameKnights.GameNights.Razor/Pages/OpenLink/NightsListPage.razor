@@ -62,7 +62,7 @@ else
     var now = Clock.GetLocalNow().DateTime;
     var active = Nights.Nights.Where(n => n.IsActive(now)).ToList();
     var later = Nights.Nights.Where(n => !n.IsActive(now)).ToList();
-    <p class="help nl-help" role="note"><strong>Help:</strong> Every coming night of the club. Tap I'm coming to sign up, or open a night to pick your games and see who's coming. You don't need an account. A full night offers "+ Join the reserves".</p>
+    <p class="help nl-help" role="note"><strong>Help:</strong> Every coming night of the club. Tap I'm coming to sign up, or open a night to pick your games and see who's coming. You don't need an account.</p>
 
     @if (Nights.Nights.Count == 0)
     {

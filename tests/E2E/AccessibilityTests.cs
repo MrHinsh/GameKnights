@@ -70,6 +70,15 @@ public class AccessibilityApp : IAsyncLifetime
                 }
             }
 
+            // #113: a club starts on Sheet view. The budgets and boards here are the Night page's (and /host-call opens
+            // hosting on it), so this club's Default view is the Night page, as in RunningApp.
+            var view = await sp.GetRequiredService<IChangeClubSettings>().ChangeAsync(
+                new ClubSettingsChange(DemocracyDefaultView: DemocracyView.NightPage), organiser, ct);
+            if (!view.IsSuccess)
+            {
+                throw new InvalidOperationException(view.Refusal!.Message);
+            }
+
             var night = await ScenarioNight.GetAsync(sp, ct);
             Night = night.Id;
             Series = night.SeriesId;

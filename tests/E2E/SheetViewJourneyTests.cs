@@ -99,7 +99,8 @@ public class SheetViewJourneyTests(RunningApp app)
         await host.GetByLabel("Game name or BoardGameGeek link").FillAsync("Carcassonne");
         await host.GetByRole(AriaRole.Button, new() { Name = "Search", Exact = true }).ClickAsync();
         await host.GetByRole(AriaRole.Button, new() { Name = "Nominate Carcassonne" }).ClickAsync();
-        await Assertions.Expect(host.GetByRole(AriaRole.Heading, new() { Name = "Your games (1 of 3)" })).ToBeVisibleAsync();
+        // The count heading is the Night page's own since #101's Host games board; the shared finder lists the host's games.
+        await Assertions.Expect(host.GetByRole(AriaRole.List, new() { Name = "Your nominations" })).ToContainTextAsync("Carcassonne");
         await host.GetByRole(AriaRole.Button, new() { Name = "Close" }).ClickAsync();
 
         var mine = page.Locator(".sv-host .sv-mine");

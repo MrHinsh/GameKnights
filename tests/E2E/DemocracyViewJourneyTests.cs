@@ -52,11 +52,11 @@ public class DemocracyViewJourneyTests(RunningApp app)
 
         try
         {
-            var democracy = page.Locator("form[aria-labelledby=democracy]");
+            // Saved with the rest of My account from the page-wide save bar (#101, board S1).
+            var democracy = page.Locator("section[aria-labelledby=democracy]");
             await Assertions.Expect(democracy).ToContainTextAsync("Democracy nights open in");
             await democracy.GetByLabel("Sheet view").CheckAsync();
-            await democracy.GetByRole(AriaRole.Button, new() { Name = "Save" }).ClickAsync();
-            await Assertions.Expect(democracy.GetByRole(AriaRole.Button, new() { Name = "Save" })).ToBeDisabledAsync();
+            await SaveFromBarAsync(page);
 
             await page.GotoAsync(app.BaseUrl + app.NightPath);
             await Assertions.Expect(page.Locator("[data-sheet]")).ToBeVisibleAsync();
@@ -65,11 +65,18 @@ public class DemocracyViewJourneyTests(RunningApp app)
         {
             await page.GotoAsync(app.BaseUrl + "/me");
             await LiveAsync(page);
-            var democracy = page.Locator("form[aria-labelledby=democracy]");
+            var democracy = page.Locator("section[aria-labelledby=democracy]");
             await democracy.GetByLabel("Night page").CheckAsync();
-            await democracy.GetByRole(AriaRole.Button, new() { Name = "Save" }).ClickAsync();
-            await Assertions.Expect(democracy.GetByRole(AriaRole.Button, new() { Name = "Save" })).ToBeDisabledAsync();
+            await SaveFromBarAsync(page);
         }
+    }
+
+    private static async Task SaveFromBarAsync(IPage page)
+    {
+        var bar = page.GetByRole(AriaRole.Region, new() { Name = "Unsaved changes" });
+        await Assertions.Expect(bar).ToContainTextAsync("1 unsaved change");
+        await bar.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
+        await Assertions.Expect(bar).ToContainTextAsync("Saved ✓");
     }
 
     [Theory]

@@ -1,6 +1,8 @@
 @using SheetData = GameKnights.Api.Client.Screens.SheetView
 @inject IClubApi Api
 @inject IJSRuntime JS
+@* The name given in this live session, so the web host forwards it and the person's own saves are theirs (FR-305-9). *@
+@inject AttendeeSession Session
 @implements IDisposable
 @* Sheet view (#113; docs/design-canvas/selection/modes/democracy/SheetView.dc.html): a Democracy night laid out as
    the club's sign-up sheet. Four columns in order (Nominations, Voting, Tables, Useful links), every card seven rows,
@@ -381,6 +383,11 @@ else
     {
         var reserves = Popup?.Slot == ReservesSlot;
         Popup = null;
+        if (!person.HasAccount)
+        {
+            Session.Remember(person.Id);
+        }
+
         if (reserves)
         {
             if (!person.HasAccount)

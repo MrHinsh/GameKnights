@@ -77,10 +77,11 @@
         </section>
 
         @* #113 (board My account): the view Democracy nights open in, for this person only. *@
-        <form class="panel" aria-labelledby="democracy" novalidate @onsubmit="SaveView" @onsubmit:preventDefault>
+        @* Saved by the page-wide save bar with the rest of the page (board S1), like Club settings' Democracy fields. *@
+        <section class="panel" aria-labelledby="democracy" data-democracy>
             <h2 id="democracy">Democracy</h2>
             <fieldset class="me-choice">
-                <legend><strong>Democracy nights open in</strong></legend>
+                <legend><strong>Democracy nights open in</strong> <ChangedMark When="@ViewChanged" /></legend>
                 <label class="adm-tog"><input type="radio" name="dview" checked="@(ViewChoice == DemocracyView.SheetView)" @onchange="() => ViewChoice = DemocracyView.SheetView" /> Sheet view <span class="me-hint">· laid out like the sign-up sheet</span></label>
                 <label class="adm-tog"><input type="radio" name="dview" checked="@(ViewChoice == DemocracyView.NightPage)" @onchange="() => ViewChoice = DemocracyView.NightPage" /> Night page</label>
             </fieldset>
@@ -89,10 +90,7 @@
             {
                 <p class="problem" role="alert">@ViewError</p>
             }
-            <div class="row">
-                <button type="submit" class="primary" disabled="@(ViewBusy || ViewChoice == (View.DemocracyView ?? View.ClubDefaultView))">Save</button>
-            </div>
-        </form>
+        </section>
 
         <nav class="panel me-rows" aria-label="Your settings">
             <a href="/me/notifications">
@@ -132,20 +130,33 @@
 
     /// <summary>Each field, in either section, that differs from what is saved.</summary>
     private int Changes => View is null ? 0
-        : (Name.Trim() != View.Name ? 1 : 0) + (Bgg.Trim() != (View.BggUsername ?? "") ? 1 : 0) + (Bga.Trim() != (View.BgaUsername ?? "") ? 1 : 0) + (EmailChanged ? 1 : 0);
+        : (Name.Trim() != View.Name ? 1 : 0) + (Bgg.Trim() != (View.BggUsername ?? "") ? 1 : 0) + (Bga.Trim() != (View.BgaUsername ?? "") ? 1 : 0) + (EmailChanged ? 1 : 0) + (ViewChanged ? 1 : 0);
+
+    private bool ViewChanged => View is not null && ViewChoice != (View.DemocracyView ?? View.ClubDefaultView);
 
     private void CancelAll()
     {
         Reset();
         NotifyEmail = View?.NotificationsEmail?.Address ?? "";
         EmailError = null;
+        ViewError = null;
     }
 
-    /// <summary>Saves both sections in one go; the email is kept while You is saved, so neither is lost.</summary>
+    /// <summary>Saves every section in one go; the email and the view are kept while You is saved, so none is lost.</summary>
     private async Task<string?> SaveAll()
     {
         var email = NotifyEmail;
         var emailChanged = EmailChanged;
+        if (ViewChanged)
+        {
+            await SaveView();
+            if (ViewError is { } refused)
+            {
+                ViewError = null;
+                return refused;
+            }
+        }
+
         if (Changed)
         {
             await Save();
@@ -217,33 +228,24 @@
 
     private DemocracyView ViewChoice = DemocracyView.SheetView;
     private string? ViewError;
-    /// <summary>The Democracy view's Save is with the server, so it is not sent twice.</summary>
-    private bool ViewBusy;
 
     private static string Named(DemocracyView v) => v == DemocracyView.SheetView ? "Sheet view" : "Night page";
 
     private static DemocracyView Other(DemocracyView v) => v == DemocracyView.SheetView ? DemocracyView.NightPage : DemocracyView.SheetView;
 
+    /// <summary>The Democracy view's part of the save bar's Save.</summary>
     private async Task SaveView()
     {
-        ViewBusy = true;
         ViewError = null;
-        try
+        var r = await Api.SetMyDemocracyViewAsync(ViewChoice);
+        if (r.Ok)
         {
-            var r = await Api.SetMyDemocracyViewAsync(ViewChoice);
-            if (r.Ok)
-            {
-                View = View! with { DemocracyView = ViewChoice };
-                Status = $"Democracy nights open in {Named(ViewChoice)} for you.";
-            }
-            else
-            {
-                ViewError = r.Message;
-            }
+            View = View! with { DemocracyView = ViewChoice };
+            Status = $"Democracy nights open in {Named(ViewChoice)} for you.";
         }
-        finally
+        else
         {
-            ViewBusy = false;
+            ViewError = r.Message;
         }
     }
 
