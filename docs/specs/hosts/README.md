@@ -13,7 +13,12 @@ workers, and the one deployable that runs them. Only hosts reference strategies.
 
 Club settings (`ClubDefaultsScreen`) composes the club's defaults from their owners (#117): it checks every value,
 then writes Seating, Selection, GameNights and Membership's copy. The night operations' answers take their selection
-mode and table building strategy from Selection and Seating. A restore runs the same upgrade steps as a start-up.
+mode and table building strategy from Selection and Seating. The two host lines that name a default table building
+strategy, Club settings' "(default)" mark and Build tables' strategy when none is adopted, take Seating's default
+(`ClubTableBuildingDefaults.Unset.TableBuilding`), never their own string (#115). The strategy snapshot tests
+(`tests/Architecture/StrategySnapshotTests.cs`, `tests/Integration/StrategySnapshotTests.cs` and the shared kit in
+`tests/Integration/StrategyKitTests.cs`) prove that every strategy of an opened night is chosen from the night's
+snapshot through its slot registry, and hold every strategy to the same rules. A restore runs the same upgrade steps as a start-up.
 A restore keeps the backup's pending messages for delivery (#120): the upgrade steps run while they are pending, then
 each handler marked `IMessagesPeople` is recorded as having handled them, so nobody is told twice.
 

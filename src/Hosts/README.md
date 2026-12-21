@@ -8,7 +8,7 @@ Sign-in configuration remains deployment-managed; Admin readiness returns no cre
 
 [Approved decisions](../../docs/archive/001-first-slice/decisions-2026-12-13.md) · [Completion plan](../../docs/archive/001-first-slice/completion-plan.md). Requirements and recorded implementation status are separate; see the completion plan for remaining verification.
 
-The projects that run the app and wire it together. Only hosts reference strategies.
+The projects that run the app and wire it together. Only hosts reference strategies. Club settings' "(default)" mark (`GameKnights.Web`) and Build tables' strategy when none is adopted (`GameKnights.Api`, `SeatingScreen`) take Seating's default, `ClubTableBuildingDefaults.Unset.TableBuilding`, never their own string; `tests/Architecture/StrategySnapshotTests.cs`, `tests/Integration/StrategySnapshotTests.cs` and `tests/Integration/StrategyKitTests.cs` prove every strategy of an opened night comes from the night's snapshot (#115).
 
 | Project | What it does |
 | --- | --- |
