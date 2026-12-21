@@ -7,7 +7,11 @@ namespace GameKnights.Api.Client.Screens;
 /// (game, host and who was seated, by "Your name"), a page at a time. A search (a game, a host or a player) and a
 /// year narrow the list; Years are the years that have past nights, newest first, for the year filter.
 /// </summary>
-public sealed record PastNightsView(IReadOnlyList<PastNightView> Nights, int Matching, int Page, int PageSize, bool Older, IReadOnlyList<int>? Years = null);
+public sealed record PastNightsView(IReadOnlyList<PastNightView> Nights, int Matching, int Page, int PageSize, bool Older, IReadOnlyList<int>? Years = null)
+{
+    /// <summary>How many nights match (the shared paging contract's total, FR-101-6); the same as Matching.</summary>
+    public int Total => Matching;
+}
 
 /// <summary>
 /// One past night. Status is Closed, Cancelled or Open (a night whose phases were never closed); Tables is empty when

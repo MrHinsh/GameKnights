@@ -1,84 +1,148 @@
 @inject IClubApi Api
 @inject NavigationManager Nav
-@inject IJSRuntime JS
-@implements IAsyncDisposable
-@* Ranked choice's vote screen, to R01 (approved 2026-12-14): the ranked list is part of the page, never laid over the
-   games, with drag, ↑ ↓ and Remove on every pick at any count; each game has Pick, and OK and Not for me where the night
-   uses them (hidden on a night that starts as STV, FR-016b); teach answers and Save come after the games (FR-016, FR-033). *@
+@* My picks (docs/design-canvas/selection/participant-choice/ranked-choice/MyPicks.html): up to three picks in order at
+   the top, Games offered below; every game has Pick (1st, 2nd, 3rd on a night that is not a Democracy night), OK and
+   Not for me. Picks save as you go (FR-016, FR-101-11). *@
 
-<section aria-labelledby="mine" class="panel picks-panel">
-    @* The signed-in viewer's own name is given as "You": "Your picks", never "You's picks" (#51). *@
-    <h1 id="mine">@(Who.Name == "You" && Who.Id == View.SignedInAs ? "Your picks" : $"{Who.Name}'s picks")</h1>
-    <p>Choose up to @View.MaxRanks @(View.MaxRanks == 1 ? "game" : "games"), best first.@(View.ShowOkMarks ? " You can also mark games OK" + (View.ShowNoMarks ? " or Not for me." : ".") : "")@(View.VotingOpen ? "" : " Voting isn't open right now, so picks can't be saved.")</p>
-    @if (Who.PicksAreDefault && !_changed)
-    {
-        <p class="default-picks">These are your own nominations, as your picks until you change them.</p>
-    }
-    <h2 class="picks-h2">Your ranked picks</h2>
-    <p class="note">Best first. Drag to reorder or use the arrow buttons.</p>
-    <ol class="ranked" aria-label="Your ranked picks" @ref="_ranked">
-        @for (var i = 0; i < Ranks.Count; i++)
-        {
-            var index = i;
-            var name = NameOf(Ranks[index]);
-            <li @key="Ranks[index]" data-rank="@index">
-                @* Drag the grip to rank (FR-016): by mouse, pen or finger; focused, the arrow keys move it. The buttons stay. *@
-                <button class="drag-grip" data-drag-grip aria-label="@($"Drag {name} to change its rank, or use the arrow keys")" style="touch-action: none; cursor: grab"
-                        @onkeydown="e => GripKey(e, index)">⠿</button>
-                <span class="@($"pill p{Math.Min(index + 1, 4)}")">@Ordinal(index + 1)</span>
-                <span class="name">@name</span>
-                <button aria-label="@($"Move {name} up")" disabled="@(index == 0)" @onclick="() => Move(index, -1)">↑</button>
-                <button aria-label="@($"Move {name} down")" disabled="@(index == Ranks.Count - 1)" @onclick="() => Move(index, 1)">↓</button>
-                <button aria-label="@($"Remove: {name}")" @onclick="() => Unrank(Ranks[index])">Remove</button>
-            </li>
-        }
-        @if (Ranks.Count == 0)
-        {
-            <li class="empty">No picks yet. Choose a game below to start ranking.</li>
-        }
-    </ol>
-</section>
+<h1 class="mp-h1">My picks<span class="np-phone-only np-muted np-small"> · @Filled of @View.MaxRanks</span><span class="np-desk-only"> for @View.Date.ToString("dddd d MMMM")</span></h1>
+@Help
+<p class="np-muted np-small np-flat">@(Democracy ? $"Pick up to {View.MaxRanks} and put them in order." : $"Choose your {Places}.") Saved as you go.@(View.VotingOpen ? "" : " Voting isn't open right now, so picks can't be saved.")</p>
 
-<ul class="games" aria-label="Games to pick from">
-    @foreach (var g in Shown)
-    {
-        var id = g.Game.Id;
-        var rank = Ranks.IndexOf(id);
-        var full = rank < 0 && Ranks.Count >= View.MaxRanks;
-        <li class="@(rank >= 0 ? "ranked" : Ok.Contains(id) ? "ok" : No.Contains(id) ? "no" : null)">
-            @if (Card is not null)
+<div class="mp-grid">
+    <section class="np-card mp-games" aria-labelledby="mp-offered">
+        <div class="np-line">
+            <h2 id="mp-offered" class="np-h2">Games offered<span class="np-phone-only np-muted np-small"> · @Visible.Count of @View.OfferedGames.Count</span></h2>
+            <span class="np-muted np-small np-desk-only">(@Visible.Count of @View.OfferedGames.Count)</span>
+            @if (ShowNo || HiddenNo > 0)
             {
-                @Card(g)
+                <button type="button" class="np-link mp-toggle" @onclick="() => ShowNo = !ShowNo">@(ShowNo ? "Hide Not for me" : $"Show Not for me ({HiddenNo})")</button>
             }
-            else
+        </div>
+        @Finder
+        @if (Democracy && Filled >= View.MaxRanks)
+        {
+            <p class="np-muted np-small np-flat">You have @View.MaxRanks picks. Remove one to pick another.</p>
+        }
+        <ul class="np-list np-cols" aria-label="Games to pick from">
+            @foreach (var g in Paged)
             {
-                <h3>@g.Game.Name</h3>
+                var id = g.Game.Id;
+                var rank = Ranks.IndexOf(id);
+                <li class="@($"np-game mp-game{(No.Contains(id) ? " mp-no" : "")}")" id="@($"game-{id:N}")">
+                    @if (!string.IsNullOrEmpty(g.Game.ImageUrl))
+                    {
+                        <img class="np-art" src="@g.Game.ImageUrl" alt="" loading="lazy" />
+                    }
+                    else
+                    {
+                        <span class="np-art" aria-hidden="true"></span>
+                    }
+                    @* The name, underlined with dots, shows the BGG mechanism and type on hover, focus or tap. *@
+                    <strong><span class="mp-name" tabindex="0" role="button" aria-expanded="@(AboutFor == id ? "true" : "false")" title="@About(g)" @onclick="() => AboutFor = AboutFor == id ? null : id">@g.Game.Name</span></strong>
+                    <span class="np-meta">@Meta(g)@if (FromLast.Contains(id) && No.Contains(id)) {<text> · </text><b class="mp-last">Not for me from last time</b>} else if (FromLast.Contains(id) && Ok.Contains(id)) {<text> · </text><span class="mp-last">OK from last time</span>}</span>
+                    @if (AboutFor == id)
+                    {
+                        <span class="np-muted np-small mp-about">@About(g)</span>
+                    }
+                    <div class="np-act" role="group" aria-label="@($"Your choice for {g.Game.Name}")">
+                        @if (Democracy)
+                        {
+                            @if (rank >= 0)
+                            {
+                                <button type="button" class="np-btn np-primary" aria-pressed="true" disabled="@Closed" aria-label="@($"Picked {Ordinal(rank + 1)}: {g.Game.Name}")" @onclick="() => Pick(id)">Picked · @Ordinal(rank + 1) ✓</button>
+                            }
+                            else
+                            {
+                                var full = Filled >= View.MaxRanks || Closed;
+                                <button type="button" class="np-btn" aria-pressed="false" disabled="@full" title="@(Closed ? null : full ? "Remove one to pick another" : null)" aria-label="@($"Pick: {g.Game.Name}")" @onclick="() => Pick(id)">Pick</button>
+                            }
+                        }
+                        else
+                        {
+                            @for (var p = 0; p < View.MaxRanks; p++)
+                            {
+                                var place = p;
+                                var on = rank == place;
+                                <button type="button" class="@(on ? "np-btn np-primary" : "np-btn")" aria-pressed="@(on ? "true" : "false")" disabled="@Closed" aria-label="@($"{Ordinal(place + 1)}: {g.Game.Name}")" @onclick="() => Place(id, place)">@Ordinal(place + 1)@(on ? " ✓" : "")</button>
+                            }
+                        }
+                        @if (View.ShowOkMarks)
+                        {
+                            <button type="button" class="@(Ok.Contains(id) ? "np-btn np-on" : "np-btn")" aria-pressed="@(Ok.Contains(id) ? "true" : "false")" disabled="@Closed" aria-label="@($"OK: {g.Game.Name}")" @onclick="() => Mark(id, Ok, No)">OK@(Ok.Contains(id) ? " ✓" : "")</button>
+                        }
+                        @* A night that starts as STV shows OK but hides the no mark (FR-016b, T297). *@
+                        @if (View.ShowOkMarks && View.ShowNoMarks)
+                        {
+                            <button type="button" class="@(No.Contains(id) ? "np-btn np-on" : "np-btn")" aria-pressed="@(No.Contains(id) ? "true" : "false")" disabled="@Closed" aria-label="@($"Not for me: {g.Game.Name}")" @onclick="() => Mark(id, No, Ok)">Not for me@(No.Contains(id) ? " ✓" : "")</button>
+                        }
+                        @if (g.PickedBy.Count > 0)
+                        {
+                            <button type="button" class="np-link mp-who" aria-label="@($"Who picked {g.Game.Name}")" @onclick="() => WhoFor = id">who (@g.PickedBy.Count)</button>
+                        }
+                    </div>
+                    @if (WhoFor == id)
+                    {
+                        <div class="np-popover np-desk-only" role="dialog" aria-label="@WhoTitle(g)">
+                            <div class="np-sheet-head"><strong>@WhoTitle(g)</strong><button type="button" class="np-btn" @onclick="() => WhoFor = null">Close</button></div>
+                            @WhoList(g)
+                        </div>
+                    }
+                </li>
             }
-            <div class="row" role="group" aria-label="@($"Your choice for {g.Game.Name}")">
-                <button class="pick" aria-pressed="@(rank >= 0 ? "true" : "false")" disabled="@full" title="@(full ? $"You have {View.MaxRanks} picks: remove one first" : null)"
-                        aria-label="@(rank >= 0 ? $"Picked {Ordinal(rank + 1)}: {g.Game.Name}" : $"Pick: {g.Game.Name}")" @onclick="() => Pick(id)">@(rank >= 0 ? $"Picked {Ordinal(rank + 1)}" : "Pick")</button>
-                @if (View.ShowOkMarks)
-                {
-                    <button class="pick" aria-pressed="@(Ok.Contains(id) ? "true" : "false")" aria-label="@($"OK: {g.Game.Name}")" @onclick="() => Mark(id, Ok, No)">OK</button>
-                }
-                @* A night that starts as STV shows OK but hides the no mark (FR-016b, T297). *@
-                @if (View.ShowOkMarks && View.ShowNoMarks)
-                {
-                    <button class="pick" aria-pressed="@(No.Contains(id) ? "true" : "false")" aria-label="@($"Not for me: {g.Game.Name}")" @onclick="() => Mark(id, No, Ok)">Not for me</button>
-                }
-            </div>
-        </li>
-    }
-</ul>
+        </ul>
+        @if (Visible.Count > Paged.Count)
+        {
+            <p class="np-muted np-small np-flat np-center">Showing @Paged.Count of @Visible.Count</p>
+            <button type="button" class="np-btn np-self-center" @onclick="() => Pages++">Show more</button>
+        }
+    </section>
 
-<section class="panel picks-save" aria-label="Save your picks">
-    <TeachAnswers Games="Listed" PersonId="Who.Id" Answers="Teach" AnswersChanged="() => _changed = true" Busy="Busy" />
-    <div class="row">
-        <button class="primary" disabled="@(Busy || !View.VotingOpen)" @onclick="SaveBallot">Save picks</button>
-        <button disabled="@Busy" @onclick="() => Cancel.InvokeAsync()">Cancel</button>
+    <section class="np-card mp-mine" aria-labelledby="mine">
+        <div class="np-line np-desk-only"><h2 id="mine" class="np-h2">My picks</h2><span class="np-muted np-small">(@Filled of @View.MaxRanks)</span></div>
+        <ol class="mp-ranks" aria-label="Your ranked picks">
+            @for (var i = 0; i < Ranks.Count; i++)
+            {
+                var index = i;
+                @* A place with no game (a later place was chosen first) is left out; the picks keep their own place. *@
+                if (Ranks[index] == Guid.Empty)
+                {
+                    continue;
+                }
+
+                var name = NameOf(Ranks[index]);
+                <li @key="Ranks[index]" class="mp-rank">
+                    <b>@Ordinal(index + 1)</b>
+                    <span class="mp-rank-name">@name</span>
+                    @if (Democracy)
+                    {
+                        <button type="button" class="np-btn" aria-label="@($"Move {name} up")" disabled="@(index == 0 || Closed)" @onclick="() => Move(index, -1)">↑</button>
+                        <button type="button" class="np-btn" aria-label="@($"Move {name} down")" disabled="@(index == Ranks.Count - 1 || Closed)" @onclick="() => Move(index, 1)">↓</button>
+                    }
+                    <button type="button" class="np-btn" disabled="@Closed" aria-label="@($"Remove: {name}")" @onclick="() => Unrank(Ranks[index])">✕</button>
+                </li>
+            }
+        </ol>
+        @if (Filled == 0)
+        {
+            <p class="np-muted np-small np-flat">No picks yet.</p>
+        }
+    </section>
+</div>
+
+@* "Do you know these games?" follows the games: for each pick, "I know it" or "I need a teach". *@
+<TeachAnswers Games="Listed" PersonId="Who.Id" Answers="Teach" AnswersChanged="Persist" />
+
+@* Who picked it, a sheet on a phone (the desktop pop-over sits beside the card). *@
+@if (WhoFor is { } whoGame && View.OfferedGames.FirstOrDefault(g => g.Game.Id == whoGame) is { } picked)
+{
+    <div class="np-ov np-phone-only">
+        <div class="np-scrim" @onclick="() => WhoFor = null"></div>
+        <div class="np-sheet" role="dialog" aria-label="@WhoTitle(picked)">
+            <div class="np-sheet-head"><strong>@WhoTitle(picked)</strong><button type="button" class="np-btn" @onclick="() => WhoFor = null">Close</button></div>
+            @WhoList(picked)
+        </div>
     </div>
-    <p>@Who.Name can't come? <button class="link danger" disabled="@Busy" @onclick="() => Withdraw.InvokeAsync()">Withdraw from this night</button></p>
-</section>
+}
 @code {
     [Parameter, EditorRequired] public OpenLinkView View { get; set; } = default!;
 
@@ -88,39 +152,74 @@
     /// <summary>The games to show, after the page's search and filters (FR-018a); all of them when not given.</summary>
     [Parameter] public IReadOnlyList<OfferedGameView>? Games { get; set; }
 
-    /// <summary>How the page draws a game (its card, with BGG's details).</summary>
-    [Parameter] public RenderFragment<OfferedGameView>? Card { get; set; }
+    /// <summary>The page's search and filters, drawn under Games offered.</summary>
+    [Parameter] public RenderFragment? Finder { get; set; }
+
+    /// <summary>The page's Help card, drawn under the heading (MyPicks.html, "Help · My picks", closed).</summary>
+    [Parameter] public RenderFragment? Help { get; set; }
+
+    /// <summary>A phone-width screen: Games offered shows 20 at a time, then "Showing 20 of 33" and "Show more".</summary>
+    [Parameter] public bool IsPhone { get; set; }
 
     [Parameter] public bool Busy { get; set; }
 
-    [Parameter] public EventCallback<BallotInput> Save { get; set; }
+    /// <summary>The ballot, saved after every change (saved as you go); answers false when the save failed, and the change is then taken back.</summary>
+    [Parameter] public Func<BallotInput, Task<bool>>? Save { get; set; }
 
-    [Parameter] public EventCallback Cancel { get; set; }
+    /// <summary>Voting is closed: Pick, the places, OK and Not for me cannot be pressed.</summary>
+    private bool Closed => !View.VotingOpen;
 
-    /// <summary>The participant can't come after all.</summary>
-    [Parameter] public EventCallback Withdraw { get; set; }
+    /// <summary>The choices as last saved (or loaded), put back when a save fails.</summary>
+    private (List<Guid> Ranks, List<Guid> Ok, List<Guid> No, HashSet<Guid> FromLast) _saved = ([], [], [], []);
 
     private ParticipantView? _editing;
-    private bool _changed;
     private List<Guid> Ranks = [];
     private List<Guid> Ok = [];
     private List<Guid> No = [];
+    /// <summary>The marks carried from last time (FR-101-12), until the voter changes them.</summary>
+    private readonly HashSet<Guid> FromLast = [];
 
-    /// <summary>The teach answers being edited (FR-016d), saved with the picks as one ballot.</summary>
+    /// <summary>The teach answers (FR-016d), saved with the picks as one ballot.</summary>
     private Dictionary<Guid, string> Teach = [];
 
     /// <summary>The ballot's answers were read; until then, with none given here, saving keeps the ballot's own.</summary>
     private bool _teachLoaded;
 
+    private bool ShowNo;
+    private Guid? WhoFor;
+    /// <summary>The game whose BGG mechanism and type were tapped open under its name.</summary>
+    private Guid? AboutFor;
+    private int Pages = 1;
+    private bool _saving;
+    private bool _again;
+
+    private bool Democracy => View.Mode == "Democracy";
+
+    /// <summary>How many places hold a game.</summary>
+    private int Filled => Ranks.Count(g => g != Guid.Empty);
+
+    private string Places => string.Join(", ", Enumerable.Range(1, View.MaxRanks).Select(Ordinal)) is var all && View.MaxRanks > 1
+        ? all[..all.LastIndexOf(", ", StringComparison.Ordinal)] + " and " + Ordinal(View.MaxRanks)
+        : Ordinal(1);
+
     private IReadOnlyList<OfferedGameView> Shown => Games ?? View.OfferedGames;
+
+    /// <summary>The games listed: Not for me games are hidden until "Show Not for me".</summary>
+    private IReadOnlyList<OfferedGameView> Visible => ShowNo ? Shown : Shown.Where(g => !No.Contains(g.Game.Id)).ToList();
+
+    private int HiddenNo => Shown.Count(g => No.Contains(g.Game.Id));
+
+    private IReadOnlyList<OfferedGameView> Paged => IsPhone ? Visible.Take(Pages * 20).ToList() : Visible;
 
     protected override async Task OnParametersSetAsync()
     {
         if (_editing?.Id != Who.Id)
         {
             _editing = Who;
-            _changed = false;
-            Ranks = Who.Picks.Take(View.MaxRanks).ToList();
+            // Places keep an empty place before a later pick (1st, 2nd, 3rd); a Democracy night has none.
+            Ranks = Democracy
+                ? Who.Picks.Take(View.MaxRanks).ToList()
+                : RankPlaces.Trim((Who.Places ?? Who.Picks).Take(View.MaxRanks).ToList());
             Ok = View.ShowOkMarks ? Who.Ok.ToList() : [];
             No = View.ShowOkMarks && View.ShowNoMarks ? (Who.No ?? []).ToList() : [];
             Teach = [];
@@ -131,7 +230,19 @@
             {
                 Teach = new Dictionary<Guid, string>(r.Value.Teach ?? new Dictionary<Guid, string>());
                 _teachLoaded = true;
+                // FR-101-12: the voter's last OK or Not for me on a game with no mark tonight, shown as set "from last time"; it is written to tonight's ballot only once tapped here.
+                FromLast.Clear();
+                foreach (var (marks, into) in new[] { (r.Value.RememberedOk, Ok), (View.ShowNoMarks ? r.Value.RememberedNo : null, No) })
+                {
+                    foreach (var game in (marks ?? []).Where(g => View.ShowOkMarks && !Ranks.Contains(g) && !Ok.Contains(g) && !No.Contains(g)).ToList())
+                    {
+                        into.Add(game);
+                        FromLast.Add(game);
+                    }
+                }
             }
+
+            _saved = Snapshot();
         }
     }
 
@@ -145,122 +256,127 @@
         }
     }
 
-    /// <summary>The games the teach answers are for: those on the picks being edited, ranked then OK (FR-016d).</summary>
+    /// <summary>The games the teach answers are asked for: the picks being edited, in place order (FR-016d, MyPicks.html).</summary>
     private IReadOnlyList<OfferedGameView> Listed =>
-        Ranks.Concat(View.ShowOkMarks ? Ok : []).Distinct()
+        Ranks
             .Select(id => View.OfferedGames.FirstOrDefault(g => g.Game.Id == id)).OfType<OfferedGameView>().ToList();
 
-    /// <summary>Picks, marks and teach answers are saved together as one ballot.</summary>
-    private Task SaveBallot()
+    /// <summary>Saved as you go: each change saves the whole ballot; a change made while saving is saved straight after.</summary>
+    private async Task Persist()
     {
-        var ok = View.ShowOkMarks ? Ok : [];
-        var listed = Ranks.Concat(ok).ToHashSet();
-        var teach = Teach.Where(kv => listed.Contains(kv.Key)).ToDictionary(kv => kv.Key, kv => kv.Value);
-        return Save.InvokeAsync(new BallotInput(Ranks, ok, View.ShowOkMarks && View.ShowNoMarks ? No : [], _teachLoaded || teach.Count > 0 ? teach : null));
+        if (_saving)
+        {
+            _again = true;
+            return;
+        }
+
+        _saving = true;
+        try
+        {
+            do
+            {
+                _again = false;
+                // FR-101-12: marks carried from last time stay out of tonight's ballot until the voter taps them here.
+                var ok = View.ShowOkMarks ? Ok.Where(g => !FromLast.Contains(g)).ToList() : [];
+                var listed = Ranks.Concat(ok).ToHashSet();
+                var teach = Teach.Where(kv => listed.Contains(kv.Key)).ToDictionary(kv => kv.Key, kv => kv.Value);
+                var saving = Snapshot();
+                var ok2 = Save is null || await Save(new BallotInput(Ranks.ToList(), ok.ToList(), View.ShowOkMarks && View.ShowNoMarks ? No.Where(g => !FromLast.Contains(g)).ToList() : [], _teachLoaded || teach.Count > 0 ? teach : null));
+                if (!ok2)
+                {
+                    // A failed save (voting closed, say) takes the change back; the page shows why.
+                    (Ranks, Ok, No) = (_saved.Ranks.ToList(), _saved.Ok.ToList(), _saved.No.ToList());
+                    FromLast.Clear();
+                    FromLast.UnionWith(_saved.FromLast);
+                    _again = false;
+                    break;
+                }
+
+                _saved = saving;
+            }
+            while (_again);
+        }
+        finally
+        {
+            _saving = false;
+        }
     }
+
+    private (List<Guid>, List<Guid>, List<Guid>, HashSet<Guid>) Snapshot() => (Ranks.ToList(), Ok.ToList(), No.ToList(), FromLast.ToHashSet());
 
     private static string Ordinal(int n) => n switch { 1 => "1st", 2 => "2nd", 3 => "3rd", _ => $"{n}th" };
 
     private string NameOf(Guid id) => View.OfferedGames.FirstOrDefault(g => g.Game.Id == id)?.Game.Name ?? "?";
 
-    /// <summary>Pick adds a game as the next rank; pressing it on a picked game takes it out. A full list takes no more.</summary>
-    private void Pick(Guid id)
+    private static string Meta(OfferedGameView g) =>
+        (g.HostNames.Count > 0 ? $"Host {string.Join(" and ", g.HostNames)} · " : "")
+        + $"{g.MinPlayers ?? g.Game.MinPlayers}–{g.MaxPlayers ?? g.Game.MaxPlayers} players · {g.Game.PlayingTimeMinutes} min"
+        + (g.Game.Weight > 0 ? $" · Complexity {g.Game.Weight:0.0}" : "")
+        // The game's types, or Unclassified (T248).
+        + " · " + string.Join(", ", GameTypes.Shown(g.Game.GameTypes).Select(GameTypes.Label));
+
+    /// <summary>"BGG: {mechanisms}. {type} game." (MyPicks.html), then BGG's description (FR-013); a game not on BGG says so (FR-012d).</summary>
+    private static string About(OfferedGameView g) =>
+        (g.Game.Mechanisms is { Count: > 0 } m ? $"BGG: {string.Join(", ", m)}." : g.Game.OnBgg ? "BGG: no mechanisms yet." : "Not on BGG: no mechanisms or description.")
+        + $" {string.Join(", ", GameTypes.Shown(g.Game.GameTypes).Select(GameTypes.Label))} game."
+        + (string.IsNullOrEmpty(g.Game.Description) ? "" : "\n" + g.Game.Description);
+
+    private static string WhoTitle(OfferedGameView g) => $"Who picked {g.Game.Name} ({g.PickedBy.Count})";
+
+    private static RenderFragment WhoList(OfferedGameView g) => @<ul class="np-who-list">
+        @foreach (var p in g.PickedBy.OrderBy(p => p.Position).ThenBy(p => p.Name, StringComparer.CurrentCulture))
+        {
+            <li>@p.Name <span class="np-muted np-small">@Ordinal(p.Position)</span></li>
+        }
+    </ul>;
+
+    /// <summary>Democracy: Pick adds a game as the next place; pressing it on a picked game takes it out.</summary>
+    private Task Pick(Guid id)
     {
-        _changed = true;
         Ok.Remove(id);
         No.Remove(id);
+        FromLast.Remove(id);
         if (!Ranks.Remove(id) && Ranks.Count < View.MaxRanks)
         {
             Ranks.Add(id);
         }
-    }
-    private void Unrank(Guid id)
-    {
-        _changed = true;
-        Ranks.Remove(id);
+
+        return Persist();
     }
 
-    private void Move(int index, int by)
+    /// <summary>Other nights: 1st, 2nd or 3rd. Choosing a place that is taken moves that game off it; the same place again frees it.</summary>
+    private Task Place(Guid id, int place)
     {
-        _changed = true;
+        Ok.Remove(id);
+        No.Remove(id);
+        FromLast.Remove(id);
+        Ranks = RankPlaces.Choose(Ranks, id, place);
+        return Persist();
+    }
+
+    private Task Unrank(Guid id)
+    {
+        Ranks = Democracy ? Ranks.Where(g => g != id).ToList() : RankPlaces.Free(Ranks, id);
+        return Persist();
+    }
+
+    private Task Move(int index, int by)
+    {
         (Ranks[index], Ranks[index + by]) = (Ranks[index + by], Ranks[index]);
+        return Persist();
     }
 
-    /// <summary>A pick dragged from one rank to another: the same as pressing ↑ or ↓ that many times (FR-016).</summary>
-    [JSInvokable]
-    public Task MoveTo(int from, int to)
+    private Task Mark(Guid id, List<Guid> into, List<Guid> other)
     {
-        if (from < 0 || from >= Ranks.Count || to < 0 || to >= Ranks.Count || from == to)
-        {
-            return Task.CompletedTask;
-        }
-
-        for (var i = from; i != to; i += Math.Sign(to - from))
-        {
-            Move(i, Math.Sign(to - from));
-        }
-
-        return InvokeAsync(StateHasChanged);
-    }
-
-    /// <summary>The grip, focused, takes the arrow keys: up and down move the pick one rank, as the buttons do.</summary>
-    private void GripKey(KeyboardEventArgs e, int index)
-    {
-        if (e.Key == "ArrowUp" && index > 0)
-        {
-            Move(index, -1);
-        }
-        else if (e.Key == "ArrowDown" && index < Ranks.Count - 1)
-        {
-            Move(index, 1);
-        }
-    }
-
-    private ElementReference _ranked;
-    private IJSObjectReference? _drag;
-    private DotNetObjectReference<EditPicks>? _self;
-
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        if (firstRender)
-        {
-            try
-            {
-                _self = DotNetObjectReference.Create(this);
-                _drag = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/GameKnights.Selection.ParticipantChoice.RankedChoice.Razor/rankDrag.js");
-                await _drag.InvokeVoidAsync("attach", _ranked, _self);
-            }
-            catch (JSDisconnectedException)
-            {
-                // The page went away first; the buttons still rank.
-            }
-        }
-    }
-
-    public async ValueTask DisposeAsync()
-    {
-        if (_drag is not null)
-        {
-            try
-            {
-                await _drag.DisposeAsync();
-            }
-            catch (JSDisconnectedException)
-            {
-            }
-        }
-
-        _self?.Dispose();
-    }
-
-    private void Mark(Guid id, List<Guid> into, List<Guid> other)
-    {
-        _changed = true;
-        Ranks.Remove(id);
+        Ranks = Democracy ? Ranks.Where(g => g != id).ToList() : RankPlaces.Free(Ranks, id);
         other.Remove(id);
-        if (!into.Remove(id))
+        // Tapping a mark carried from last time keeps it and writes it to tonight's ballot (FR-101-12); otherwise it toggles.
+        var confirmed = FromLast.Remove(id) && into.Contains(id);
+        if (!confirmed && !into.Remove(id))
         {
             into.Add(id);
         }
+
+        return Persist();
     }
 }

@@ -51,9 +51,17 @@ public sealed record AuditEntryDto(DateTimeOffset At, PersonId? Actor, Channel C
 /// <summary>
 /// What to find in the audit trail (FR-031). SubjectPrefix finds a night's entries (their subject starts
 /// with the night's id); Person finds what a person did or what was done about them; Action is one kind;
-/// From is inclusive and To exclusive. Skip and Take page the newest-first list.
+/// From is inclusive and To exclusive. Skip and Take page the newest-first list. Search, when given, keeps only the
+/// entries whose shown text contains it (case ignored), never a match inside a raw id: the kind, the change (a
+/// restricted entry's only when SearchRestricted is true), a subject part that is not an id, the When text in
+/// SearchZone ("ddd d MMM yyyy, HH:mm", en-GB), an actor or whole subject part whose text, as the entry holds it, is one of SearchIds (the ids of the people,
+/// nights, series and games whose shown name contains it), an entry with no actor made through the club link when
+/// SearchClubLink, and one with no actor made any other way when SearchTheApp.
 /// </summary>
-public sealed record AuditFilter(string? SubjectPrefix, PersonId? Person, string? Action, DateTimeOffset? From, DateTimeOffset? To, int Skip, int Take);
+public sealed record AuditFilter(
+    string? SubjectPrefix, PersonId? Person, string? Action, DateTimeOffset? From, DateTimeOffset? To, int Skip, int Take,
+    string? Search = null, IReadOnlyCollection<string>? SearchIds = null, bool SearchRestricted = false,
+    string? SearchZone = null, bool SearchClubLink = false, bool SearchTheApp = false);
 
 /// <summary>One page of the audit trail, the number of entries that match, and every kind of action recorded.</summary>
 public sealed record AuditPageDto(IReadOnlyList<AuditEntryDto> Entries, int Total, IReadOnlyList<string> Actions);
@@ -70,6 +78,11 @@ public interface IMembershipQueries
     Task<IReadOnlyList<AuditEntryDto>> GetAuditTrailAsync(int take, CancellationToken ct);
     /// <summary>The audit trail filtered and paged, newest first (organisers only; the API checks the role).</summary>
     Task<AuditPageDto> FindAuditAsync(AuditFilter filter, CancellationToken ct);
+    /// <summary>
+    /// Every id an actor or subject part names in the entries this filter matches (its search ignored), as the text
+    /// the entry holds, so the audit viewer can name them as its rows do and find the ids whose shown text matches.
+    /// </summary>
+    Task<IReadOnlyCollection<string>> FindAuditIdsAsync(AuditFilter filter, CancellationToken ct);
     /// <summary>
     /// The organisers' newcomer marks (FR-022b): true marked new, false marked not new. Anyone not listed
     /// follows the automatic flag, which Seating works out from the nights each person came to.

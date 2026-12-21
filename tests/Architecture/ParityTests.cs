@@ -47,6 +47,7 @@ public class ParityTests
             NoScreenBecause: "Every page shows the signed-in name in the shared layout's top bar."),
         new("People", "See and change my account: my name and my BGG username", ["GetMyAccountAsync", "SaveMyAccountAsync"], "/me", ["get_my_account", "set_my_account"]),
         new("People", "See my sign-in (read only) and set, change or clear my notifications email (M120, FR-027b)", ["GetMyAccountAsync", "SetNotificationsEmailAsync"], "/me", ["who_am_i", "set_notifications_email"]),
+        new("People", "Join with one name field: club names starting like what I type, each with the date they last came (FR-314-1, FR-101-4, board 17d)", ["SuggestNamesAsync"], LinkPage, ["suggest_names"]),
         new("People", "Say which name on the list is me, or that I'm new, once (M108)", ["GetClaimStepAsync", "ClaimNameAsync"], NightPage, ["claim_name"]),
         new("People", "Organiser: see members' claims of names and dismiss them (M108)", ["GetClaimNoticesAsync", "DismissClaimNoticeAsync"], "/organiser", ["list_name_claims", "dismiss_name_claim"]),
         new("People", "Organiser: undo a member's claim, putting everything back as it was (M109)", ["UndoMemberMergeAsync"], Members, ["undo_member_merge"]),
@@ -54,6 +55,7 @@ public class ParityTests
         // GameNights
         new("GameNights", "See the upcoming nights", ["GetAttendeeNightsAsync", "GetMyNightsAsync"], LinkPage, ["list_upcoming_nights"]),
         new("GameNights", "See past nights, newest first, searched by game, host or player and by year, older nights a page at a time", ["GetPastNightsAsync"], "/past-nights", ["list_past_nights"]),
+        new("GameNights", "Search, filter and page past nights: 25 or 50 a page, with the total (T035, FR-309-2)", ["GetPastNightsAsync"], "/past-nights", ["list_past_nights"]),
         new("GameNights", "Open a past night: its tables, the games offered (ran or no table), who came, and the nights either side", ["GetPastNightAsync"], "/past-nights/{Date}", ["get_past_night"]),
 
         // Library
@@ -70,6 +72,10 @@ public class ParityTests
         new("GameNights", "Join by name through the club link", ["JoinByNameAsync", "RegisterNewNameAsync"], LinkPage, [], NoToolBecause: NameOnly),
         new("GameNights", "Organiser: the night at a glance", ["GetDashboardAsync"], "/organiser", ["get_organiser_dashboard"]),
         new("GameNights", "Organiser: see the series", ["GetSeriesAsync"], "/organiser/series", ["list_series"]),
+        new("GameNights", "Organiser: search, filter and page the series, with the total (T036, FR-309-2)", ["GetSeriesPageAsync"], null, ["list_series"],
+            NoScreenBecause: "The paged series list serves the API and the MCP tool; the Series page shows every series and has no paging on its board."),
+        new("GameNights", "Search, filter and page the nights list, with the total (T036, FR-309-2)", ["GetMyNightsAsync"], null, ["list_upcoming_nights"],
+            NoScreenBecause: "The paged nights list serves the API and the MCP tool; no board pages the nights list on a screen."),
         new("GameNights", "Organiser: create or edit a series", ["CreateSeriesAsync", "EditSeriesAsync"], "/organiser/series", ["create_series", "edit_series"]),
         new("GameNights", "Organiser: end a series", ["EndSeriesAsync"], "/organiser/series", ["end_series"]),
         new("GameNights", "Organiser: skip or unskip a series date", ["SkipDateAsync", "UnskipDateAsync"], "/organiser/series", ["skip_date", "unskip_date"]),
@@ -87,17 +93,23 @@ public class ParityTests
         // Selection
         new("Selection", "See the games offered", ["GetMyNightAsync", "GetNightAsync"], NightPage, ["list_offered_games"]),
         new("Selection", "See my picks", ["GetBallotAsync", "GetMyBallotAsync"], NightPage, ["get_my_picks"]),
-        new("Selection", "Set my picks", ["SaveBallotAsync", "SaveMyBallotAsync"], PicksPage, ["set_my_picks"]),
+        new("Selection", "Set my picks, and only mine: nobody changes anyone else's (FR-305-9)", ["SaveBallotAsync", "SaveMyBallotAsync"], PicksPage, ["set_my_picks"]),
+        new("Selection", "Rank on a Democracy night: Pick, OK and Not for me on each game, order or free my places (FR-101-11, board 1d)", ["GetBallotAsync", "SaveBallotAsync", "GetMyBallotAsync", "SaveMyBallotAsync"], PicksPage, ["get_my_picks", "set_my_picks"]),
+        new("Selection", "See my last OK or Not for me on a game carried to a later night, \"OK from last time\" (FR-101-12, board 1d D)", ["GetBallotAsync", "GetMyBallotAsync"], PicksPage, ["get_my_picks"]),
         new("Selection", "Say which games on my picks I need taught or already know", ["GetBallotAsync", "GetMyBallotAsync", "SaveBallotAsync", "SaveMyBallotAsync"], PicksPage, ["set_teach_answers"]),
         new("Selection", "Search, filter and sort the games offered", ["GetNightAsync", "GetMyNightAsync"], NightPage, ["list_offered_games"]),
         new("Selection", "Search, filter and sort the games while picking", ["GetNightAsync", "GetMyNightAsync"], PicksPage, ["list_offered_games"]),
         // Game type (T248, boards 32 and 32b): each game's type chips, and the shared finder's "Game type" filter.
-        new("Selection", "See each game's types, or Unclassified (T248)", ["GetNightAsync", "GetMyNightAsync"], NightPage, ["list_offered_games"]),
+        new("Selection", "See each game's types, or Unclassified (T248)", ["GetNightAsync", "GetMyNightAsync"], PicksPage, ["list_offered_games"]),
         new("Selection", "Filter the games offered by game type (T248)", ["GetNightAsync", "GetMyNightAsync"], NightPage, ["list_offered_games"]),
         new("Selection", "Filter the games by game type while picking (T248)", ["GetNightAsync", "GetMyNightAsync"], PicksPage, ["list_offered_games"]),
+        // FR-312-2 (T038): players, playing time, teaching and "hide what I've picked" on the offered games.
+        new("Selection", "Filter the games offered by players and playing time (FR-312-2)", ["GetNightAsync", "GetMyNightAsync"], NightPage, ["list_offered_games"]),
+        new("Selection", "Filter the games while picking by players, playing time and teaching, and hide what I've picked (FR-312-2)", ["GetNightAsync", "GetMyNightAsync"], PicksPage, ["list_offered_games"]),
         new("Selection", "When hosting, filter the games found by game type (T248)", ["SearchGamesAsync"], HostCall, ["search_games"]),
         new("Selection", "Give a game not on BGG its game types when adding or changing it (T248)", ["NominateAsync", "EditGameAsync"], HostCall, ["nominate_game", "edit_game"]),
         new("Library", "Filter the club's Collection by game type (T248)", ["GetCollectionAsync"], "/collection", ["get_collection"]),
+        new("Library", "Search the club's Collection, filter it by players and playing time and page it 25 or 50 at a time (T037, FR-312-2)", ["GetCollectionAsync"], "/collection", ["get_collection"]),
         new("GameNights", "Find a person or game in who's coming, me first and hosts marked", ["GetNightAsync", "GetMyNightAsync"], NightPage, ["get_night"]),
         new("Selection", "Find a game on BoardGameGeek", ["SearchGamesAsync"], HostCall, ["search_games"]),
         new("Selection", "When hosting, see for each game found how many members want to play it, which, and how many own it (board 7 v2)", ["SearchGamesAsync"], HostCall, ["search_games"]),
@@ -130,9 +142,9 @@ public class ParityTests
 
         // Seating
         new("Seating", "See where I am sitting", ["GetMyTableAsync", "GetNightAsync"], TablesPage, ["where_am_i_sitting"]),
-        new("Seating", "Organiser: turn the club's policies on or off and order them", ["GetPoliciesAsync", "SetPoliciesAsync"], "/organiser/placement-rules", ["get_policies", "set_policies"]),
-        new("Seating", "Organiser: change a policy's settings", ["SetPlacementRuleSettingsAsync"], "/organiser/placement-rules", ["set_placement_rule_settings"]),
-        new("Seating", "Organiser: keep two people apart", ["AddKeepApartPairAsync", "RemoveKeepApartPairAsync"], "/organiser/placement-rules", ["add_keep_apart_pair", "remove_keep_apart_pair"]),
+        new("Seating", "Organiser: turn the club's policies on or off and order them", ["GetPoliciesAsync", "SetPoliciesAsync"], "/organiser/policies", ["get_policies", "set_policies"]),
+        new("Seating", "Organiser: change a policy's settings", ["SetPlacementRuleSettingsAsync"], "/organiser/policies", ["set_placement_rule_settings"]),
+        new("Seating", "Organiser: keep two people apart", ["AddKeepApartPairAsync", "RemoveKeepApartPairAsync"], "/organiser/policies", ["add_keep_apart_pair", "remove_keep_apart_pair"]),
         new("Seating", "Organiser: a series' policies differ from the club's", ["GetPoliciesAsync", "SetPoliciesAsync"], "/organiser/series/{SeriesId:guid}/policies", ["get_policies", "set_policies"]),
         new("Seating", "Organiser: a night's policies differ, before or after it opens", ["GetPoliciesAsync", "SetPoliciesAsync"], "/organiser/nights/{NightId:guid}/policies", ["get_policies", "set_policies"]),
         new("Seating", "Organiser: change one night's placement rules", ["GetPlacementRulesAsync", "SetPlacementRulesAsync", "ClearNightPlacementRulesAsync"], BuildTables, ["get_placement_rules", "set_placement_rules", "clear_night_placement_rules"]),
@@ -180,6 +192,7 @@ public class ParityTests
         new("Membership", "Organiser: step down", ["StepDownAsync"], Members, ["step_down_organiser"]),
         new("Membership", "System admin: choose the club's theme", ["GetThemeSettingsAsync", "SetThemeAsync"], "/admin/theme", ["get_club_themes", "set_club_theme"]),
         new("Membership", "Organiser: see the audit trail, filtered by night, person, kind and dates", ["GetAuditLogAsync"], "/organiser/audit", ["get_audit_log"]),
+        new("Membership", "Organiser: search, filter by kind and page the audit trail, 25 or 50 a page, with the total (T034, FR-309-2)", ["GetAuditLogAsync"], "/organiser/audit", ["get_audit_log"]),
         new("Membership", "System admin: import club data (a dry run first), adding only what is missing: members and their BGG usernames, games, series, past nights with their tables, nominations and ballots, one-off nights and this week", ["ImportClubDataAsync", "GetLastImportAsync"], "/admin/import", ["import_club_data", "get_last_club_import"]),
         new("Membership", "System admin: see, add and remove system admins (the last one stays)", ["GetSystemAdminsAsync", "AddSystemAdminAsync", "RemoveSystemAdminAsync"], "/admin/people", ["list_system_admins", "add_system_admin", "remove_system_admin"]),
         new("Membership", "System admin: export the whole club's data as one JSON file, past nights' nominations and ballots included", ["GetClubExportSummaryAsync", "ExportClubDataAsync"], "/admin/export", ["export_club_data"]),

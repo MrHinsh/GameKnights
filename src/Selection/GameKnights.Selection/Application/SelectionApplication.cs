@@ -26,6 +26,10 @@ public interface ISelectionRepository
     /// <summary>The person's ballots on every game night.</summary>
     Task<IReadOnlyList<Ballot>> GetBallotsOfAsync(PersonId person, CancellationToken ct);
     void RemoveBallot(Ballot ballot);
+    /// <summary>The person's remembered OK and Not for me marks, one per game (FR-101-12).</summary>
+    Task<IReadOnlyList<RememberedMark>> GetRememberedMarksAsync(PersonId person, CancellationToken ct);
+    void AddRememberedMark(RememberedMark mark);
+    void RemoveRememberedMark(RememberedMark mark);
     /// <summary>Nominations the person hosts or brings a copy for, on every game night.</summary>
     Task<IReadOnlyList<Nomination>> GetNominationsOfAsync(PersonId person, CancellationToken ct);
     void AddBallot(Ballot ballot);
@@ -48,7 +52,7 @@ internal static class SelectionMap
     public static PhaseDto ToDto(this Phase p, DateTimeOffset now) =>
         new(p.Kind, p.OpensAt, p.ClosesAt, (PhaseStateDto)(int)p.StateAt(now), p.Locked);
 
-    public static BallotDto ToDto(this Ballot b) => new(b.PersonId, b.Ranks, b.Ok, b.No, b.Channel, b.IsProxy, b.UpdatedAt, b.Teach, b.IsDefault);
+    public static BallotDto ToDto(this Ballot b) => new(b.PersonId, b.Ranks, b.Ok, b.No, b.Channel, b.IsProxy, b.UpdatedAt, b.Teach, b.IsDefault, b.Places);
 
     public static OfferedHostDto ToHostDto(this Nomination n) => new(n.Id, n.HostPersonId, n.Preferred, n.MinPlayers, n.MaxPlayers,
         n.Expansions.Select(e => new ExpansionDto(e.BggId, e.Name, e.MaxPlayers)).ToList(), n.Teaching, n.TutorialLink, n.TableTeach);
@@ -314,6 +318,21 @@ public sealed class RankOfferedGames(
         if (isNew)
         {
             repo.AddBallot(ballot);
+        }
+
+        // FR-101-12: each OK or Not for me the member gives becomes their remembered mark for that game; marks an
+        // organiser casts for them (sign_up_for_member, an import) are not remembered as the member's own.
+        var remembered = isProxy ? [] : (await repo.GetRememberedMarksAsync(person, ct)).ToDictionary(m => m.GameId);
+        foreach (var (game, mark) in isProxy ? [] : RememberedMark.From(ballot.Ok, ballot.No))
+        {
+            if (remembered.TryGetValue(game, out var known))
+            {
+                known.Change(mark, context.Now);
+            }
+            else
+            {
+                repo.AddRememberedMark(RememberedMark.Give(person, game, mark, context.Now));
+            }
         }
 
         repo.Outbox.Add(new VotesChanged(nightId, person, actor, effectiveChannel,
@@ -697,6 +716,14 @@ public sealed class SelectionQueries(
         (await repo.GetBallotAsync(night, person, ct))?.ToDto()
             ?? (await CountingAsync(night, ct)).FirstOrDefault(b => b.PersonId == person)?.ToDto();
 
+    public async Task<RememberedMarksDto> GetRememberedMarksAsync(GameNightId night, PersonId person, CancellationToken ct)
+    {
+        var offered = SelectionContext.Offered(await repo.GetNominationsAsync(night, ct)).ToHashSet();
+        var ballot = await repo.GetBallotAsync(night, person, ct);
+        var (ok, no) = RememberedMark.Offered(await repo.GetRememberedMarksAsync(person, ct), offered, ballot?.Ranks ?? [], ballot?.Ok ?? [], ballot?.No ?? []);
+        return new RememberedMarksDto(ok, no);
+    }
+
     /// <summary>Every ballot that counts, hosts' defaults included (FR-016a).</summary>
     public async Task<IReadOnlyList<BallotDto>> GetBallotsAsync(GameNightId night, CancellationToken ct) =>
         (await CountingAsync(night, ct)).Select(b => b.ToDto()).ToList();
@@ -819,7 +846,20 @@ public sealed class RepointMergedSelection(ISelectionRepository repo, IMergeReco
             HostCall.Repoint(n, e.From, e.To);
         }
 
-        records.Add(e.From, e.To, JsonSerializer.Serialize(new MergedSelection(moved, lost, nominations), MergeJson.Options), clock.GetUtcNow());
+        // The name's last OK and Not for me marks go with it (FR-101-12); the later of two on one game is kept.
+        var (moveMarks, loseMarks) = RememberedMark.Merge(await repo.GetRememberedMarksAsync(e.From, cancellationToken), await repo.GetRememberedMarksAsync(e.To, cancellationToken));
+        var lostMarks = loseMarks.Select(m => m.Snapshot()).ToList();
+        foreach (var m in loseMarks)
+        {
+            repo.RemoveRememberedMark(m);
+        }
+
+        foreach (var m in moveMarks)
+        {
+            m.Repoint(e.To);
+        }
+
+        records.Add(e.From, e.To, JsonSerializer.Serialize(new MergedSelection(moved, lost, nominations, [.. moveMarks.Select(m => m.Id)], lostMarks), MergeJson.Options), clock.GetUtcNow());
         await repo.SaveAsync(cancellationToken);
     }
 }
@@ -857,6 +897,26 @@ public sealed class UndoMergedSelection(ISelectionRepository repo, IMergeRecords
             }
         }
 
+        var movedMarks = kept.MovedMarks ?? [];
+        var accountMarks = await repo.GetRememberedMarksAsync(e.Account, cancellationToken);
+        foreach (var m in accountMarks.Where(m => movedMarks.Contains(m.Id)))
+        {
+            m.Repoint(e.NameOnly);
+        }
+
+        // A lost mark comes back unless its person has marked that game again since.
+        var nameOnlyGames = (await repo.GetRememberedMarksAsync(e.NameOnly, cancellationToken)).Select(m => m.GameId)
+            .Concat(accountMarks.Where(m => movedMarks.Contains(m.Id)).Select(m => m.GameId)).ToHashSet();
+        var accountGames = accountMarks.Where(m => !movedMarks.Contains(m.Id)).Select(m => m.GameId).ToHashSet();
+        foreach (var s in kept.LostMarks ?? [])
+        {
+            var games = s.Person == e.NameOnly.Value ? nameOnlyGames : accountGames;
+            if (games.Add(new GameId(s.Game)))
+            {
+                repo.AddRememberedMark(RememberedMark.Restore(s));
+            }
+        }
+
         record.UndoneAt = clock.GetUtcNow();
         await repo.SaveAsync(cancellationToken);
     }
@@ -864,5 +924,6 @@ public sealed class UndoMergedSelection(ISelectionRepository repo, IMergeRecords
 
 public sealed record NominationPeople(Guid Id, Guid Host, Guid CopyOwner);
 
-/// <summary>What a merge did in Selection: ballots moved, ballots that lost a clash (kept whole) and nominations repointed.</summary>
-public sealed record MergedSelection(IReadOnlyList<Guid> MovedBallots, IReadOnlyList<BallotSnapshot> LostBallots, IReadOnlyList<NominationPeople> Nominations);
+/// <summary>What a merge did in Selection: ballots moved, ballots that lost a clash (kept whole), nominations repointed, and remembered marks moved or lost (kept whole).</summary>
+public sealed record MergedSelection(IReadOnlyList<Guid> MovedBallots, IReadOnlyList<BallotSnapshot> LostBallots, IReadOnlyList<NominationPeople> Nominations,
+    IReadOnlyList<Guid>? MovedMarks = null, IReadOnlyList<RememberedMarkSnapshot>? LostMarks = null);

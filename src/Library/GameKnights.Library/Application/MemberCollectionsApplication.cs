@@ -37,7 +37,7 @@ public interface IMemberCollectionRepository
 public sealed record CollectionSearch(
     string? Name, IReadOnlyList<WeightRange> Weights, bool MatchesNothing,
     IReadOnlyList<PersonId> Owners, IReadOnlyList<string> Mechanisms, IReadOnlyList<string> Types, bool Unclassified, int Skip, int Take,
-    string Sort = GameSorts.ByName, IReadOnlyList<PersonId>? HostOrder = null);
+    string Sort = GameSorts.ByName, IReadOnlyList<PersonId>? HostOrder = null, int? Players = null, int? MaxMinutes = null);
 
 /// <summary>
 /// One complexity band's weights: Over and Below are exclusive, From and AtMost inclusive; a game with no details has
@@ -228,8 +228,18 @@ public sealed class ClubCollection(IMemberCollectionRepository collections, IGam
             hostOrder = [.. everyone.OrderBy(p => byName.TryGetValue(p, out var n) ? n : "", StringComparer.OrdinalIgnoreCase)];
         }
 
+        // A page size asked for (25 or 50, FR-101-6) replaces the page's own 24; a page past the end gives the last.
+        var size = filter.Size ?? CollectionFilter.PageSize;
         var slice = await collections.FindAsync(
-            Query(filter, (page - 1) * CollectionFilter.PageSize, CollectionFilter.PageSize) with { Sort = sort, HostOrder = hostOrder }, ct);
+            Query(filter, (page - 1) * size, size) with { Sort = sort, HostOrder = hostOrder }, ct);
+        if (filter.Size is not null && slice.Page.Count == 0 && page > 1)
+        {
+            page = Math.Max(1, (slice.Matching + size - 1) / size);
+            if (slice.Matching > 0)
+            {
+                slice = await collections.FindAsync(Query(filter, (page - 1) * size, size) with { Sort = sort, HostOrder = hostOrder }, ct);
+            }
+        }
 
         var bggIds = slice.Page.Select(k => k.BggId).OfType<int>().ToList();
         var cached = (await games.GetByBggIdsAsync(bggIds, ct)).ToDictionary(g => g.BggId!.Value);
@@ -254,7 +264,7 @@ public sealed class ClubCollection(IMemberCollectionRepository collections, IGam
 
         var everyOwner = slice.Owners.Select(id => new PersonSummaryName(id, names.TryGetValue(id, out var n) ? n : "A member"))
             .OrderBy(p => p.Name, StringComparer.OrdinalIgnoreCase).ToList();
-        return new CollectionPageDto(shown, slice.Total, slice.Matching, page, everyOwner, slice.Mechanisms);
+        return new CollectionPageDto(shown, slice.Total, slice.Matching, page, everyOwner, slice.Mechanisms, size);
     }
 
     /// <summary>
@@ -269,7 +279,8 @@ public sealed class ClubCollection(IMemberCollectionRepository collections, IGam
         return new CollectionSearch(
             string.IsNullOrWhiteSpace(f.Name) ? null : f.Name.Trim(), weights, complexities.Count > 0 && weights.Count == 0,
             [.. (f.Owners ?? []).Distinct()], CollectionQuery.Values(f.Mechanisms),
-            [.. choices.Where(c => c != GameTypes.Unclassified)], choices.Contains(GameTypes.Unclassified), skip, take);
+            [.. choices.Where(c => c != GameTypes.Unclassified)], choices.Contains(GameTypes.Unclassified), skip, take,
+            Players: f.Players, MaxMinutes: f.MaxMinutes);
     }
 
     private static WeightRange? RangeOf(string band) => band switch

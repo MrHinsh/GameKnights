@@ -112,7 +112,7 @@ public class SchedulingJourneyTests(FreshApp app)
 
         // No night yet: the dashboard offers to create the first one.
         await organiser.GetByRole(AriaRole.Link, new() { Name = "Create the first game night" }).ClickAsync();
-        await Assertions.Expect(organiser.GetByRole(AriaRole.Heading, new() { Name = "One-off night" })).ToBeVisibleAsync();
+        await Assertions.Expect(organiser.GetByRole(AriaRole.Heading, new() { Name = "New night" })).ToBeVisibleAsync();
         await Assertions.Expect(organiser.Locator("[data-live=true]")).ToBeAttachedAsync();
         await organiser.GetByLabel("Name").FillAsync("First night");
         await organiser.GetByLabel("Date", new() { Exact = true }).FillAsync(date.ToString("yyyy-MM-dd"));
@@ -122,7 +122,7 @@ public class SchedulingJourneyTests(FreshApp app)
         // Wait until the form has the start time (the button turns on) before pressing it, or the press can be lost.
         await Assertions.Expect(organiser.GetByRole(AriaRole.Button, new() { Name = "Create night" })).ToBeEnabledAsync();
         await organiser.GetByRole(AriaRole.Button, new() { Name = "Create night" }).ClickAsync();
-        await Assertions.Expect(organiser.GetByRole(AriaRole.Heading, new() { Name = "One-off night" })).ToHaveCountAsync(0, new() { Timeout = 15000 });
+        await Assertions.Expect(organiser.GetByRole(AriaRole.Heading, new() { Name = "New night" })).ToHaveCountAsync(0, new() { Timeout = 15000 });
 
         // Night control: the host call is open until the organiser closes it; nobody is turned away.
         await SeriesJourneyTests.PhasesSetUpAsync(organiser);
@@ -145,9 +145,8 @@ public class SchedulingJourneyTests(FreshApp app)
         // The Night page itself: a Democracy night opens in Sheet view by default (#113).
         await attendee.GotoAsync(app.BaseUrl + app.ClubLinkPath() + "/nights/" + night.Value + "?view=NightPage");
         await Assertions.Expect(attendee.Locator("[data-live=true]")).ToBeAttachedAsync();
-        await attendee.GetByLabel("Not on the list? Type your name").FillAsync("Quinn");
-        await attendee.GetByRole(AriaRole.Button, new() { Name = "Add me" }).ClickAsync();
-        await Assertions.Expect(attendee.GetByRole(AriaRole.Heading, new() { Name = "Quinn's picks", Exact = true })).ToBeVisibleAsync();
+        await JoinStep.AddNameAndPickAsync(attendee, "Quinn");
+        await Assertions.Expect(attendee.GetByRole(AriaRole.Heading, new() { Level = 1, NameRegex = new System.Text.RegularExpressions.Regex("^My picks") })).ToBeVisibleAsync();
 
         // The organiser closes the host call by hand: voting opens.
         await organiser.GetByRole(AriaRole.Button, new() { Name = "Close now: host call" }).ClickAsync();
@@ -167,7 +166,7 @@ public class SchedulingJourneyTests(FreshApp app)
         }
 
         await first.ClickAsync();
-        await attendee.GetByRole(AriaRole.Button, new() { Name = "Save picks" }).ClickAsync();
+        await JoinStep.SavedAndBackAsync(attendee);
         await Assertions.Expect(attendee.GetByText("Quinn's picks saved.")).ToBeAttachedAsync();
 
         // The organiser closes voting by hand.
@@ -212,13 +211,13 @@ public class SeriesJourneyTests(RunningApp app)
         try
         {
             await page.GetByRole(AriaRole.Button, new() { Name = "New series" }).ClickAsync();
-            await page.GetByLabel("Name", new() { Exact = true }).FillAsync("Wednesday games");
-            await page.GetByLabel("On", new() { Exact = true }).SelectOptionAsync("Wednesday");
+            await page.Locator("#sname").FillAsync("Wednesday games");
+            await page.Locator("#son").SelectOptionAsync("Wednesday");
             // No built-in start time (Q4, 2026-12-10): the organiser sets it.
             await page.GetByLabel("Starts").FillAsync("19:00");
             await page.GetByLabel("First night").FillAsync(first.ToString("yyyy-MM-dd"));
             await Assertions.Expect(page.GetByText("every Wednesday from")).ToBeVisibleAsync();
-            await page.GetByRole(AriaRole.Button, new() { Name = "Save series" }).ClickAsync();
+            await page.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
 
             var row = page.GetByRole(AriaRole.Row).Filter(new() { HasText = "Wednesday games" });
             await Assertions.Expect(row).ToContainTextAsync(first.ToString("dddd d MMMM"));

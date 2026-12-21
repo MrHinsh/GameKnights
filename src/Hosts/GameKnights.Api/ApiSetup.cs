@@ -86,6 +86,9 @@ public static class ApiSetup
     public static IServiceCollection AddGameKnightsApi(this IServiceCollection services)
     {
         services.AddScoped<OpenLinkScreen>();
+        services.AddScoped<GameKnights.Api.Auth.MemberAsking>();
+        services.AddScoped<NameSuggestScreen>();
+        services.AddNameSuggestLimit();
         services.AddScoped<SeatingScreen>();
         services.AddScoped<HostCallScreen>();
         services.AddScoped<SheetViewScreen>();

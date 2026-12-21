@@ -71,10 +71,9 @@ A night has the phases its selection mode declares, in order (`ISelectionMode.Ph
 - **Voting only collects ballots.** Nothing is scored or chosen while voting is open or when it closes.
 - **A host's picks default to their own nominations**, preferred game first, until they change them. A night
   brought in by the club import counts only the ballots cast on the sheet; no default is added.
-- **Every reorder has buttons.** Picks are reordered by dragging or with Move up, Move down and Remove, and are
-  saved with an explicit Save or Cancel. (Constitution XII.)
-- **Teach answers are optional.** For each game on their ballot a voter may say "Needs a teach" or "Knows the
-  game". It is always the voter's own choice.
+- **Every reorder has buttons.** Picks are reordered with ↑ and ↓ and removed with ✕; there is no drag grip, and
+  they save as you go. (FR-016; Constitution XII.)
+- **Teach answers are optional.** For each pick a voter may say "I need a teach" or "I know it". It is always the voter's own choice.
 
 ## Table rules every draft keeps
 
@@ -193,7 +192,9 @@ Not a rule's data: Membership keeps the marks and Seating works out the flag.
 ## Audit
 
 - Every auditable change records who, when, what and how (signed in, the club link, for someone else, or the app).
-- The audit trail is for organisers, newest first, filtered by night, person, kind and dates.
+- The audit trail is for organisers, newest first, a page at a time, filtered by night, person, kind and dates.
+  `get_audit_log` and `GET /api/audit` also take the paging contract: `search`, `filter` (a kind), `page` and
+  `pageSize` (25 or 50; left out, 50), with `total`, and a page past the end gives the last.
 - Import, export, backup, restore, system admin and email setup changes are audited. The mail password is never
   recorded.
 

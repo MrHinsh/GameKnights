@@ -16,7 +16,10 @@ public sealed record BallotInput(IReadOnlyList<Guid> Ranks, IReadOnlyList<Guid> 
 /// A ballot as its voter and organisers see it, with the voter's teach answers (FR-016d). <c>IsDefault</c>:
 /// a host's own nominations, standing as their picks until they change them (FR-016a).
 /// </summary>
-public sealed record BallotView(Guid PersonId, IReadOnlyList<Guid> Ranks, IReadOnlyList<Guid> Ok, IReadOnlyList<Guid> No, DateTimeOffset? UpdatedAt, IReadOnlyDictionary<Guid, string>? Teach = null, bool IsDefault = false);
+/// <remarks><c>RememberedOk</c> and <c>RememberedNo</c> (FR-101-12): the voter's last OK or Not for me on games this night offers
+/// with no mark on it, returned to the voter alone; they are not on the ballot until the voter saves.</remarks>
+public sealed record BallotView(Guid PersonId, IReadOnlyList<Guid> Ranks, IReadOnlyList<Guid> Ok, IReadOnlyList<Guid> No, DateTimeOffset? UpdatedAt, IReadOnlyDictionary<Guid, string>? Teach = null, bool IsDefault = false,
+    IReadOnlyList<Guid>? RememberedOk = null, IReadOnlyList<Guid>? RememberedNo = null, IReadOnlyList<Guid>? Places = null);
 
 /// <summary>Reading a ballot's teach answers from text.</summary>
 public static class TeachAnswers

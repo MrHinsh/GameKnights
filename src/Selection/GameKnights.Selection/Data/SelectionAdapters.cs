@@ -26,6 +26,7 @@ public sealed class SelectionDbContext(DbContextOptions<SelectionDbContext> opti
     public DbSet<Nomination> Nominations => Set<Nomination>();
     public DbSet<Ballot> Ballots => Set<Ballot>();
     public DbSet<NightSettings> NightSettings => Set<NightSettings>();
+    public DbSet<RememberedMark> RememberedMarks => Set<RememberedMark>();
     public DbSet<ClubSelectionDefaults> ClubDefaults => Set<ClubSelectionDefaults>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) => configurationBuilder.UseIdConverters();
@@ -112,6 +113,14 @@ public sealed class SelectionDbContext(DbContextOptions<SelectionDbContext> opti
             e.HasKey(s => s.GameNightId);
             e.Property(s => s.Mode).HasMaxLength(64);
         });
+        modelBuilder.Entity<RememberedMark>(e =>
+        {
+            // FR-101-12: a member's last OK or Not for me on each game, never shown to others.
+            e.ToTable(TableName("RememberedMarks"));
+            e.HasKey(m => m.Id);
+            e.HasIndex(m => new { m.PersonId, m.GameId }).IsUnique();
+            e.Property(m => m.Mark).HasConversion<string>().HasMaxLength(8);
+        });
         modelBuilder.Entity<ClubSelectionDefaults>(e =>
         {
             e.ToTable(TableName("ClubSelectionDefaults"));
@@ -181,6 +190,13 @@ public sealed class SelectionRepository(SelectionDbContext db) : ISelectionRepos
         await db.Ballots.Where(b => b.PersonId == person).ToListAsync(ct);
 
     public void RemoveBallot(Ballot ballot) => db.Ballots.Remove(ballot);
+
+    public async Task<IReadOnlyList<RememberedMark>> GetRememberedMarksAsync(PersonId person, CancellationToken ct) =>
+        await db.RememberedMarks.Where(m => m.PersonId == person).ToListAsync(ct);
+
+    public void AddRememberedMark(RememberedMark mark) => db.RememberedMarks.Add(mark);
+
+    public void RemoveRememberedMark(RememberedMark mark) => db.RememberedMarks.Remove(mark);
 
     public async Task<IReadOnlyList<Nomination>> GetNominationsOfAsync(PersonId person, CancellationToken ct) =>
         await db.Nominations.Where(n => n.HostPersonId == person || n.CopyOwnerPersonId == person).ToListAsync(ct);

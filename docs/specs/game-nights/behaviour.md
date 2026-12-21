@@ -7,8 +7,21 @@ What the system does today. Rules it shares with other systems are in [rules.md]
 - `/n/{link}` is the whole attendee system with no account. It lists every upcoming night, from all series and
   one-offs. With exactly one active night it opens that night directly; with two or more it shows the list. A night
   is active from its host call opening until it has happened.
-- The person types a new name ("Add me") or picks an existing one ("That's me") once. After that they can sign up
-  for, withdraw from, pick games for and host on any night, and see its tables once published.
+- The person gives their name once, in the Join name sheet's one field: from 2 letters the club's names that start
+  like it are suggested (`suggest_names`, `GET /api/n/{link}/people/suggest`: at most 5, each with its id, the name
+  and "last came {date}"; 20 a minute per link and caller); picking one asks to confirm ("That's me"), and the last
+  choice adds a new name (names stay unique). No list of every name is sent to the page. The sheet then reads
+  "Welcome back, {name}. Opening {night}…" ("Welcome, …" for a new name), signs them up and closes on that night's
+  Night page. After that they can sign up for, withdraw from, pick games for and host on any night, and see its
+  tables once published.
+- Nights shows each night as a card: the date, times and venue, then pills for the phase, "{n} coming" and, when
+  full, "Full · {n} of {limit} places". Each open night has "I'm coming" and "Open this night": one tap signs up
+  through the existing operation, and the card then says "You're coming ✓" with "Change" (which opens the Night
+  page, where withdrawing is) and "Pick your games →"; a message offers Undo. A browser with no name gives it in the
+  Join name sheet first. A night not open yet says when it opens, with no button; a full night has no "I'm coming".
+- `list_upcoming_nights` and `GET /api/me/nights` take optional `search` (name, venue or date), `filter` (`all` or
+  `coming`), `page` and `pageSize` (25 or 50); with any of them the answer carries `total`, `page` and `pageSize`,
+  and a page past the end gives the last.
 - Everyone on the night (who's coming, who picked what) shows by their "Your name", exactly as stored. A hint under the name box suggests a first name or nickname.
 - **The attendee cookie.** Opening the link sets a first-party cookie (HttpOnly, SameSite=Lax, protected, one year,
   renewed on each visit) holding the link and, once given, the name-only member's id. A later visit to the home
@@ -21,24 +34,28 @@ What the system does today. Rules it shares with other systems are in [rules.md]
 
 ## Night page
 
-- "I'm coming" in the hero signs up; once coming it reads "You're coming ✓ · Change". "Change" opens "Can't come? Withdraw from this night".
-- "Who's coming and their picks": everyone registered, the viewer first and hosts marked, searchable by person or
-  game.
-- "Games offered": each game's card, with search, filters and sorting.
-- "Host games": opens Selection's nominating area in place. Nominating signs the host up: GameNights handles
-  Selection's `HostNominated` and registers the host unless they are already coming (a name-only host by the open
-  link). A refused sign-up, such as on a cancelled night, is logged; the nomination stands (#120).
+- The hero holds the date, "{time} · {venue} · {n} coming · {tables}", the current phase, and "I'm coming" with
+  "Host games". "I'm coming" signs up (a browser with no name gives it in the Join name sheet first); once coming
+  it reads "You're coming ✓" with "Change", and "Pick your games →" opens My picks. "Change" opens "Your place
+  tonight", which holds the only withdraw, "Can't come? Withdraw from this night".
+- Who's coming comes first: on a phone the first of two tabs, "Who's coming (n)" and "Games offered (n)"; on
+  desktop the left column, with Games offered on the right. It lists everyone registered, "Hosting" marked, with
+  their picks in order or "No picks yet"; the viewer's row is first and highlighted with "Edit my picks". "Find a
+  person or game" searches people and the games in anyone's picks. Lists show 25, then "Show all". Anyone with the
+  link sees it before saying they are coming.
+- Games offered: each game's card with its host and details, how many picked it 1st, 2nd and 3rd, and "who (n)",
+  which lists them by place (a sheet on a phone, a pop-over on desktop). "Find a game or host" searches; on desktop
+  the chips Complexity, Game type, Host, Mechanisms and "Most wanted" filter and sort, and on a phone Filters opens
+  the filter sheet, which also has players, playing time, teaching and "hide what I've picked". The Night page has
+  no ranking and no Pick, OK or Not for me: choosing and ranking happen on My picks.
+- "Host games" opens Selection's Host games in place above Who's coming; once hosting the button reads
+  "Hosting · n ✓", and Close folds it. Nominating signs the host up: GameNights handles Selection's `HostNominated`
+  and registers the host unless they are already coming (a name-only host by the open link). A refused sign-up,
+  such as on a cancelled night, is logged; the nomination stands (#120).
 - The published tables, once the organiser publishes.
 - A signed-in member not yet linked to a name-only record is asked once, on their first night, which name on the
   list is theirs (People's claim step).
-- Layout (Night page, approved 2026-12-17): "I'm coming" and "Host games" sit in the hero. On a phone a Who's
-  coming / Games offered switch opens on Who's coming; on desktop Who's coming is the left column and Games offered
-  the right. Who's coming lists everyone, hosts marked, with their picks in order or "No picks yet"; search finds a
-  person or a game in anyone's picks. Once you're coming your row is first with "Edit my picks", and "Pick your
-  games →" appears under the hero. Game cards show how many picked each game 1st, 2nd and 3rd; "who (n)" lists them
-  by place. Lists show 25, then "Show all". "Change" beside "You're coming" opens the only way to withdraw. There is
-  no ranking on the Night page: choosing and ranking happen on My picks, which links back with "← Back to {night}".
-  Each person changes only their own picks.
+- There is no breadcrumb. Each person changes only their own picks.
 
 ## Series
 
@@ -52,10 +69,14 @@ What the system does today. Rules it shares with other systems are in [rules.md]
   series has no open night from today on.
 - A date can be skipped, with an optional reason shown beside it, and put back.
 - Ending a series needs confirmation.
+- The Series page saves through the save bar.
+- `list_series` and `GET /api/series` take optional `search` (name or venue), `filter` (`all`, `running` or
+  `ended`), `page` and `pageSize` (25 or 50); with any of them the answer is one page with `items`, `total`, `page`
+  and `pageSize`, and with none every series as before.
 
-## One-off nights
+## New night
 
-A single night outside any series. It uses the club's times, venue, limit and phase schedule unless told otherwise.
+New night (`/organiser/nights/new`) makes a single night outside any series. It uses the club's times, venue, limit and phase schedule unless told otherwise.
 
 ## A night's table building strategy
 
@@ -104,7 +125,8 @@ A single night outside any series. It uses the club's times, venue, limit and ph
 ## Past nights
 
 - `/past-nights` lists past nights newest first, searched by game, host or player and by year, older nights a page
-  at a time.
+  at a time. `list_past_nights` and `GET /api/past-nights` take optional `search`, `filter`, `year`, `page` and
+  `pageSize` (25 or 50) and answer with `total`; a page past the end gives the last.
 - Past night shows its tables, the games offered (those that ran and those with no table), who came, and the
   nights either side.
 - Imported past nights appear as closed nights with their tables; nobody is told and no phase opens.

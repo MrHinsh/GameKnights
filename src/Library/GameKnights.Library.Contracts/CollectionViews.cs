@@ -49,7 +49,7 @@ public sealed record CollectionPageView(
         new(
             p.Games.Select(g => new CollectionGameView(
                 g.BggId, g.Name, g.Game is { } d ? GameSearchHitView.ToView(d) : null, ClubInterestView.From(g.Interest), g.AddedBy?.Name, band(g.Game?.Weight ?? 0m))).ToList(),
-            p.Total, p.Matching, p.Page, CollectionFilter.PageSize, complexities,
+            p.Total, p.Matching, p.Page, p.PageSize, complexities,
             p.Owners.Select(o => new CollectionOwnerView(o.Id.Value, o.Name)).ToList(),
             p.Mechanisms);
 }
@@ -81,6 +81,15 @@ public static class CollectionQuery
         IReadOnlyCollection<string>? gameTypes = null, string? sort = null) =>
         new(name, Values(complexities), [.. (owners ?? []).Distinct().Select(o => new PersonId(o))], Values(mechanisms), page ?? 1,
             GameTypes.NormaliseChoices(gameTypes), GameSorts.Parse(sort));
+
+    /// <summary>The playing-time bands (FR-312-2): short up to 30 minutes, medium up to 60, long up to 120; else null.</summary>
+    public static int? PlayTimeMinutes(string? band) => band?.Trim().ToLowerInvariant() switch
+    {
+        "short" or "30" => 30,
+        "medium" or "60" => 60,
+        "long" or "120" => 120,
+        _ => null,
+    };
 
     /// <summary>The values chosen, trimmed, blanks and repeats left out.</summary>
     public static IReadOnlyList<string> Values(IEnumerable<string?>? values) =>

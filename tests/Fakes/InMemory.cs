@@ -81,6 +81,8 @@ public sealed class InMemoryGameNights : IGameNightRepository
         Task.FromResult<IReadOnlyList<GameNight>>(All.Where(n => n.Registrations.Any(r => r.PersonId == person)).ToList());
     public Task<IReadOnlyList<GameNight>> GetBeforeAsync(DateOnly day, CancellationToken ct) =>
         Task.FromResult<IReadOnlyList<GameNight>>(All.Where(n => n.Date < day).ToList());
+    public Task<IReadOnlyList<GameNight>> GetManyAsync(IReadOnlyCollection<GameNightId> ids, CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<GameNight>>(All.Where(n => ids.Contains(n.Id)).ToList());
     public void Add(GameNight night) => All.Add(night);
     public Task<IReadOnlyList<GameNight>> GetOnDateAsync(DateOnly date, CancellationToken ct) =>
         Task.FromResult<IReadOnlyList<GameNight>>(All.Where(n => n.Date == date).ToList());
@@ -137,6 +139,7 @@ public sealed class FakeMembership : IMembershipQueries, IMarkNewcomers
         Task.FromResult<IReadOnlyList<AuditEntryDto>>([]);
     public Task<AuditPageDto> FindAuditAsync(AuditFilter filter, CancellationToken ct) =>
         Task.FromResult(new AuditPageDto([], 0, []));
+    public Task<IReadOnlyCollection<string>> FindAuditIdsAsync(AuditFilter filter, CancellationToken ct) => Task.FromResult<IReadOnlyCollection<string>>([]);
 }
 
 /// <summary>Unsigned club links for tests: "club:version".</summary>

@@ -16,6 +16,8 @@ public interface IGameNightRepository
     Task<IReadOnlyList<GameNight>> GetOpenAsync(CancellationToken ct);
     /// <summary>Every night dated before the day, of any status.</summary>
     Task<IReadOnlyList<GameNight>> GetBeforeAsync(DateOnly day, CancellationToken ct);
+    /// <summary>The nights among these ids, of any status, in one read.</summary>
+    Task<IReadOnlyList<GameNight>> GetManyAsync(IReadOnlyCollection<GameNightId> ids, CancellationToken ct);
     /// <summary>Every game night, past or coming, with a registration for the person.</summary>
     Task<IReadOnlyList<GameNight>> GetWithPersonAsync(PersonId person, CancellationToken ct);
     void Add(GameNight night);
@@ -210,6 +212,18 @@ public sealed class GameNightQueries(IGameNightRepository nights, IMembershipQue
 {
     public async Task<GameNightDto?> GetAsync(GameNightId id, CancellationToken ct) => (await nights.GetAsync(id, ct))?.ToDto(clock.GetUtcNow());
 
+    public async Task<IReadOnlyDictionary<GameNightId, GameNightDto>> GetManyAsync(IReadOnlyCollection<GameNightId> ids, CancellationToken ct)
+    {
+        if (ids.Count == 0)
+        {
+            return new Dictionary<GameNightId, GameNightDto>();
+        }
+
+        var wanted = ids.ToHashSet();
+        var now = clock.GetUtcNow();
+        return (await nights.GetManyAsync(wanted, ct)).ToDictionary(n => n.Id, n => n.ToDto(now));
+    }
+
     public Task<string> GetClubPhaseScheduleAsync(CancellationToken ct) => ClubSchedule.TextAsync(nights, ct);
 
     public async Task<GameNightDto?> GetCurrentAsync(CancellationToken ct)
@@ -276,6 +290,24 @@ public async Task<IReadOnlyList<GameNightDto>> GetPastAsync(CancellationToken ct
         }
 
         return counts;
+    }
+
+    public async Task<IReadOnlyDictionary<PersonId, DateOnly>> LastNightRegisteredAsync(IReadOnlyCollection<PersonId> people, DateOnly upTo, CancellationToken ct)
+    {
+        var wanted = people.ToHashSet();
+        var last = new Dictionary<PersonId, DateOnly>();
+        foreach (var night in (await nights.GetBeforeAsync(upTo.AddDays(1), ct)).Where(n => n.Status != GameNightStatus.Cancelled))
+        {
+            foreach (var person in night.Active.Select(r => r.PersonId).Where(wanted.Contains))
+            {
+                if (!last.TryGetValue(person, out var seen) || night.Date > seen)
+                {
+                    last[person] = night.Date;
+                }
+            }
+        }
+
+        return last;
     }
 }
 

@@ -11,7 +11,7 @@ The projects that run the app and wire it together: the API, the API client, the
 workers, and the one deployable that runs them. Only hosts reference strategies. See
 [architecture.md](../architecture.md) for each project's role.
 
-Club defaults (`ClubDefaultsScreen`) composes the club's defaults from their owners (#117): it checks every value,
+Club settings (`ClubDefaultsScreen`) composes the club's defaults from their owners (#117): it checks every value,
 then writes Seating, Selection, GameNights and Membership's copy. The night operations' answers take their selection
 mode and table building strategy from Selection and Seating. A restore runs the same upgrade steps as a start-up.
 A restore keeps the backup's pending messages for delivery (#120): the upgrade steps run while they are pending, then
@@ -23,11 +23,17 @@ each handler marked `IMessagesPeople` is recorded as having handled them, so nob
 
 - **Header:** Nights (the club's Nights page; for a signed-in member the app resolves the club's current link),
   Organise for organisers, Admin for system admins, and the person's "Your name" as a Me menu with Sign out (it reads "Me" until the name loads, never the sign-in service's name).
-- **Side menus:** Organise has Dashboard, Nights and series, Build tables, Members, Policies, Club settings and
-  Audit trail. Admin has Theme, Email, Import, Export, Backups and System admins. The current page is marked, and a
-  line above the page names the area and the menu item it is under ("Organise › Members"). The series pages
-  (`/organiser/series` and a series' policies) are under Nights and series.
-- **Phone:** up to three bottom tabs, Nights, Organise and Me, with Admin under Me.
+- **Side menus:** Organise has Organise, Night control, Series, Build tables, Members, Policies
+  (`/organiser/policies`), Club settings and Audit trail, as `docs/design-canvas/pages.md` names them. Admin has
+  Theme, Email, Import, Export, Backups and System admins. The current page is marked, and a line above the page
+  names the area and the menu item it is under ("Organise › Members"); Organise itself has none, only "← Back to
+  Home". New night is under Night control.
+- **Phone:** up to three bottom tabs, Nights, Organise and Me, with Admin under Me; the Me tab is lit on My account
+  and its pages, Past nights, Collection and Stats. On the Admin pages the side menu becomes one select labelled
+  "Admin" that opens the chosen page.
+- **Save bar:** Policies, Club settings, My account, Notifications, Theme, Email, Backups and Series save through
+  the one save bar (`SaveBar` in `GameKnights.Screens`): hidden until something changes, then "n unsaved changes"
+  with Cancel and Save; leaving with unsaved changes asks "Leave without saving?". No page keeps its own Save.
 - **Hidden, not disabled.** People without a role do not see its links.
 - **Footer on every page:** "Powered by BGG", linking to boardgamegeek.com, "Built with GameKnights", linking to
   the repository, "Feedback and issues on GitHub", linking to the project's GitHub Discussions in a new tab with a
@@ -82,13 +88,21 @@ and only then lets the workers go.
 | AI assistant | `/me/ai-assistant` | Signed-in members |
 | Notice, Not found, Error | `/notice/{code}`, `/not-found`, `/error` | Everyone |
 
-**Organise** shows names claimed (until dismissed), where the night stands, Night control and Build tables
-buttons for that night, and the WhatsApp reminder to copy.
+**Organise** is one layout on phone and desktop: names claimed (until dismissed), then the next night's card first,
+with its phase, "{n} coming · {x} of {n} have picked · {g} games offered", Build tables and Night control, and the
+WhatsApp reminder's summary with "Copy reminder for WhatsApp".
 
 ## Composed screens in the API
 
 `GameKnights.Api/Screens/` composes journeys that span systems: Night control, Organise, Club settings (club
-defaults), the club link's pages, email setup, system admins, the club import and the club export.
+defaults), the club link's pages, name suggestions for the Join name sheet (`NameSuggestScreen`: People's names
+with GameNights' last-came dates), the audit trail, past nights, your nights and the offered games' filters
+(`MeScreen`), email setup, system admins, the club import and the club export.
+
+Lists share one paging contract (FR-101-6), on the audit trail, past nights, series, the nights list and the
+Collection and their MCP tools: optional `search`, `filter`, `page` (from 1) and `pageSize` (25 or 50; anything
+else is refused), and the answer's `total` (`matching` on the Collection). A page past the end gives the last page. With none of them an operation
+answers as it did before. Exports are not paged.
 
 The club link's host call passes Selection who acts and how: the person signed in, or the chosen name when nobody
 is, through the club link. The club import nominates on the Import channel as the organiser who ran it, and the

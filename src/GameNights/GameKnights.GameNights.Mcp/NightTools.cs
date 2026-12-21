@@ -15,14 +15,23 @@ public sealed class NightTools
         int? Capacity, int Registered, bool YouAreComing, bool HostCallOpen, bool VotingOpen, bool TablesPublished,
         string? Name, string? Phase, string? PhaseState, DateTimeOffset? PhaseClosesAt, DateTimeOffset? OpensAt, bool YouAreHosting, bool Cancelled);
 
-    public sealed record UpcomingNights(string ClubName, IReadOnlyList<NightSummary> Nights);
+    /// <summary>The nights; Total, Page and PageSize only when a search, filter or page was asked for (FR-101-6).</summary>
+    public sealed record UpcomingNights(string ClubName, IReadOnlyList<NightSummary> Nights, int? Total = null, int? Page = null, int? PageSize = null);
 
     [McpServerTool(Name = "list_upcoming_nights", ReadOnly = true, Idempotent = true)]
-    [Description("Every upcoming game night of the club, soonest first: date, times, venue, places taken, whether you are coming or hosting, the one-off's name, and its phase with when it closes (host call for nominating games, voting for picks, tables published), or when it opens if not open yet. Use a night's gameNightId with the other tools.")]
-    public static async Task<UpcomingNights> ListUpcomingNights(IClubApi api, CancellationToken ct)
+    [Description("Every upcoming game night of the club, soonest first: date, times, venue, places taken, whether you are coming or hosting, the one-off's name, and its phase with when it closes (host call for nominating games, voting for picks, tables published), or when it opens if not open yet. Use a night's gameNightId with the other tools. Optionally search (name, venue or date), filter (all or coming) and page (25 or 50 a page; a page past the end gives the last; total says how many match).")]
+    public static async Task<UpcomingNights> ListUpcomingNights(
+        IClubApi api,
+        [Description("Part of a night's name, venue or date, as December; empty for all.")] string? search = null,
+        [Description("all, or coming for the nights you are coming to.")] string? filter = null,
+        [Description("The page, from 1.")] int? page = null,
+        [Description("Nights per page, 25 or 50; anything else is refused.")] int? pageSize = null,
+        CancellationToken ct = default)
     {
-        var view = Answer.From(await api.GetMyNightsAsync(ct));
-        return new UpcomingNights(view.ClubName, view.Nights.Select(n => Summary(n, view.SignedInAs)).ToList());
+        var view = Answer.From(search is null && filter is null && page is null && pageSize is null
+            ? await api.GetMyNightsAsync(ct)
+            : await api.GetMyNightsAsync(search, filter, page, pageSize, ct));
+        return new UpcomingNights(view.ClubName, view.Nights.Select(n => Summary(n, view.SignedInAs)).ToList(), view.Total, view.Page, view.PageSize);
     }
 
     [McpServerTool(Name = "get_night", ReadOnly = true, Idempotent = true)]
@@ -82,6 +91,15 @@ public sealed class NightTools
         return $"{me.Name} is on the Reserves List for the night {gameNightId}.";
     }
 
+    [McpServerTool(Name = "suggest_names", ReadOnly = true, Idempotent = true)]
+    [Description("Club names that start like what is typed (a first name or a surname, ignoring case and accents), as the club link's \"Join the club\" field suggests them: at most 5, each with its person id and lastCame, the date of the last night they came to (null if never). Needs at least 2 letters (else the error suggest-too-short); limited to 20 calls a minute (else suggest-rate-limited). People who sign in with an account are not listed.")]
+    public static async Task<IReadOnlyList<NameSuggestion>> SuggestNames(
+        IClubApi api,
+        [Description("The club link's token, the part after /n/ in the club link.")] string link,
+        [Description("What has been typed of the name: at least 2 letters.")] string q,
+        CancellationToken ct = default) =>
+        Answer.From(await api.SuggestNamesAsync(link, q, ct));
+
     private static NightSummary Summary(AttendeeNightView n, Guid? me) => new(
         n.GameNightId, n.Date, n.StartTime, n.ClosingTime, n.Venue, n.Capacity, n.Registered,
         me is { } id && n.RegisteredIds.Contains(id), n.HostCallOpen, n.VotingOpen, n.TablesPublished,
@@ -96,7 +114,7 @@ public sealed class NightResources
     [McpServerResource(UriTemplate = "club://nights/upcoming", Name = "upcoming_nights", MimeType = "application/json")]
     [Description("The club's upcoming game nights and whether you are coming to each (same as list_upcoming_nights).")]
     public static async Task<string> UpcomingNights(IClubApi api, CancellationToken ct) =>
-        System.Text.Json.JsonSerializer.Serialize(await NightTools.ListUpcomingNights(api, ct), Json);
+        System.Text.Json.JsonSerializer.Serialize(await NightTools.ListUpcomingNights(api, ct: ct), Json);
 
     private static readonly System.Text.Json.JsonSerializerOptions Json = new(System.Text.Json.JsonSerializerDefaults.Web);
 }

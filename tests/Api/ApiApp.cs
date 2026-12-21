@@ -150,6 +150,14 @@ public sealed class ApiApp : IAsyncLifetime
         return client;
     }
 
+    /// <summary>A browser that came through the club link and gave this name-only member's name: it is them (FR-305-9).</summary>
+    public async Task<HttpClient> AttendeeAsAsync(PersonId person)
+    {
+        var client = await AttendeeAsync();
+        await client.GetAsync(new Uri($"/attend/remember?link={Uri.EscapeDataString(ClubLink)}&person={person.Value}", UriKind.Relative));
+        return client;
+    }
+
     public HttpClient NewClient() =>
         _factory.CreateDefaultClient(new Uri("http://localhost"), new CookieContainerHandler(), new DeliverOutbox(Services, _dispatch));
 

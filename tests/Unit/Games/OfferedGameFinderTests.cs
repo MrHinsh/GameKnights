@@ -42,6 +42,20 @@ public class OfferedGameFinderTests
         Assert.Equal(["Wingspan", "Azul", "Brass"], Names(new()));
         Assert.Equal(["Wingspan", "Azul", "Brass"], Names(new(Sort: OfferedGameFinder.ByHost)));
         Assert.Equal(["Azul", "Brass", "Wingspan"], Names(new(Sort: OfferedGameFinder.ByName)));
+        Assert.Equal(["Azul", "Wingspan", "Brass"], Names(new(Sort: OfferedGameFinder.ByComplexity)));
+    }
+
+    /// <summary>The shared Sort sheet (shell.js GK.sortSheet) and My picks' Teaching choices; a chip shows Complexity as the sheet does.</summary>
+    [Fact]
+    public void The_Sort_sheet_offers_four_orders_and_Teaching_reads_Host_teaches_or_No_teach_offered()
+    {
+        Assert.Equal(["Most wanted", "By name", "Complexity", "Playing time"], OfferedGameFilters.Sorts.Select(s => s.Label));
+        Assert.Equal("By name", OfferedGameFilters.SortLabel(OfferedGameFinder.ByName));
+        Assert.Equal(["Host teaches", "No teach offered"], OfferedGameFilters.Choices(OfferedGameFilters.Teaching, []));
+        Assert.Equal("Light (1–2)", OfferedGameFilters.ChoiceLabel(OfferedGameFilters.Weight, "Light"));
+        var quick = Sized("Quick", 4, 20, "Watch a video");
+        var epic = Sized("Epic", 4, 180, "Willing to teach");
+        Assert.Equal(["Quick", "Epic"], new OfferedGameFinder(Sort: OfferedGameFinder.ByPlayingTime).Apply([epic, quick]).Select(g => g.Game.Name));
     }
 
     [Fact]
@@ -51,6 +65,31 @@ public class OfferedGameFinderTests
         Assert.StartsWith("No games match", OfferedGameFinder.Shown(0, 3), StringComparison.Ordinal);
         Assert.Equal("Showing 1 of 3 games", OfferedGameFinder.Shown(1, 3));
         Assert.Equal("Showing all 3 games", OfferedGameFinder.Shown(3, 3));
+    }
+
+    private static OfferedGameView Sized(string name, int max, int minutes, string teaching) =>
+        new(new GameView(Guid.NewGuid(), 1, name, null, 1, max, null, minutes, 2m, 7m, [], null), ["Dana"], 0, true, [], Teaching: teaching);
+
+    [Fact]
+    public void Players_playing_time_teaching_and_hide_what_I_have_picked_narrow_the_list()
+    {
+        // FR-312-1/2: "4+" is a game for at least four; short, medium and long are up to 30, 60 and 120 minutes.
+        var quick = Sized("Quick", 2, 20, "Watch a video");
+        var party = Sized("Party", 8, 45, "Willing to teach");
+        var epic = Sized("Epic", 4, 180, "Willing to teach");
+        OfferedGameView[] games = [quick, party, epic];
+        string[] Of(OfferedGameFinder f, Guid[]? mine = null) => f.Apply(games, mine).Select(g => g.Game.Name).Order().ToArray();
+
+        Assert.Equal(["Epic", "Party"], Of(new(Players: 4)));
+        Assert.Equal(["Quick"], Of(new(PlayTime: "short")));
+        Assert.Equal(["Party", "Quick"], Of(new(PlayTime: "medium")));
+        Assert.Equal(["Party", "Quick"], Of(new(PlayTime: "long")));
+        Assert.Equal(["Epic", "Party"], Of(new(Teaching: true)));
+        Assert.Equal(["Quick"], Of(new(Teaching: false)));
+        Assert.Equal(["Epic", "Quick"], Of(new(HidePicked: true), [party.Game.Id]));
+        Assert.Equal(["Epic", "Party", "Quick"], Of(new(HidePicked: false), [party.Game.Id]));
+        Assert.True(new OfferedGameFinder(Players: 3).AnyFilter);
+        Assert.Equal("Up to 60 min", OfferedGameFinder.PlayTimeWords("medium"));
     }
 
     [Fact]

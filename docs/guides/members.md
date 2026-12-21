@@ -5,13 +5,17 @@ How to come to a game night: sign up, pick the games you want, and find your tab
 ## Getting in
 
 1. Ask an organiser for **the club link**. It is usually in the club's WhatsApp group.
-2. Open it. You see the club's upcoming game nights. If only one night is active, it opens straight away.
-3. Say who you are, once:
-   - New to the club? Type your name and press **Add me**.
-   - Been before? Pick your name from the list and press **That's me**.
+2. Open it. You see **Nights**, the club's upcoming game nights as cards. If only one night is open, its Night
+   page opens straight away.
+3. Press **I'm coming** on a night. The first time, you say who you are in one field:
+   - Been before? Type the first two letters of your name, pick it from the names suggested ("last came …") and
+     press **That's me**.
+   - New to the club? Type your name and choose to add it as a new name.
 
-Your browser remembers you, so next time the link takes you straight in. On a shared device, use **Forget me on
-this device** when you finish.
+   You are signed up and taken to that night's Night page.
+
+Your browser remembers you, so next time the link takes you straight in. On a shared device, use **Not you? Forget
+me on this device** when you finish.
 
 If you open the club's website without the link, you see Home, which tells you about the club and when the
 next night is. Ask an organiser for the link to go further.
@@ -20,7 +24,9 @@ If someone already uses your name, add an initial or a nickname, for example "Sa
 
 ## Signing up for a night
 
-On the Night page, under **Coming along?**, press **I'm coming**. Plans changed? Press **Can't make it**.
+Press **I'm coming** on the night's card in Nights or at the top of its Night page. It then reads **You're coming
+✓**, with **Change** and **Pick your games →**. Plans changed? Press **Change** to open **Your place tonight**, and
+**Can't come? Withdraw from this night**.
 
 You can sign up while games are being offered, while picking is open, and even after picking has closed. If you
 sign up late you come with no picks, and the organiser finds you a seat.
@@ -41,25 +47,34 @@ could be better: **Just switch** sends nothing, **Send and switch** sends your a
 
 ## Seeing what is on offer
 
-**Games offered** shows every game a host is bringing. Each card shows the game's picture, players, playing time
-and weight, how it is learned, and who is bringing it. Hover over or tap a card for more about the game.
+The Night page has two lists, side by side on a desktop and as two tabs on a phone.
 
-You can search, filter (for example by game type) and sort the list.
+**Who's coming** shows everyone signed up, with hosts marked **Hosting**, and their picks in order or "No picks
+yet". Your own row comes first, with **Edit my picks**. Search it with **Find a person or game**. Picks are open:
+everyone with the club link can see them, by their "Your name".
 
-**Who's coming and their picks** shows everyone signed up and what they picked. Picks are open: everyone with the
-club link can see them, by their "Your name".
+**Games offered** shows every game a host is bringing: its card with the host and details, and how many picked it
+1st, 2nd and 3rd; **who** lists them. Search with **Find a game or host**. On a desktop, filter and sort with the
+Complexity, Game type, Host, Mechanisms and Most wanted chips; on a phone, **Filters** opens them all, with players,
+playing time, teaching and "hide what I've picked" as well.
+
+To bring games yourself, press **Host games** and search for them.
 
 ## Picking your games
 
 When voting is open:
 
-1. Open your picks from the Night page.
-2. Choose the games you most want, best first. By default you can rank up to three.
-3. Change the order by dragging, or with **Move up**, **Move down** and **Remove**.
-4. If you like, mark other games **OK** (you would happily play it) or **Not for me**.
-5. For each game you list, you can say **Needs a teach** or **Knows the game**. This is optional. Only you and the
-   organisers see it.
-6. Press **Save picks**. **Cancel** drops your changes.
+1. Open **My picks** from the Night page with **Pick your games →** or **Edit my picks**. Opening it does not
+   sign you up.
+2. Press **Pick** on the games you most want. Each fills your next empty place, best first. By default you have
+   three places.
+3. Change the order with **↑** and **↓**, and free a place with **✕**.
+4. If you like, mark other games **OK** (you would happily play it) or **Not for me**. Your marks are remembered:
+   the next time a game you marked is offered, it shows "OK from last time" or "Not for me from last time".
+5. Under **Do you know these games?**, you can say **I know it** or **I need a teach** for each pick. This is
+   optional. Only you and the organisers see it.
+
+Everything is saved as you go; there is no Save button.
 
 You can change your picks until voting closes. After that, ask an organiser.
 

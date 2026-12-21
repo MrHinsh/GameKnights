@@ -85,7 +85,7 @@ public sealed record PlacementRuleView(
 public sealed record KeepApartPairView(Guid Id, PersonView PersonA, PersonView PersonB);
 
 /// <summary>
-/// The Placement rules page (/organiser/placement-rules): the club's rules in order, or one night's when
+/// The Placement rules page (/organiser/policies): the club's rules in order, or one night's when
 /// <see cref="GameNightId"/> is set and <see cref="NightHasOwnRules"/> says whether it overrides the club's;
 /// the Keep-apart pairs, the people marked new and everyone to choose from.
 /// </summary>

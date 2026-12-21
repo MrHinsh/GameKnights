@@ -4,8 +4,8 @@
 @inject IClubApi Api
 @inject IJSRuntime Js
 
-@* The organiser dashboard (design board 8, FR-029): where the night stands, the counts and the WhatsApp reminder. *@
-<PageTitle>Dashboard</PageTitle>
+@* Organise (game-nights/core/Organise.html, FR-029): the next night, its counts and actions, and the WhatsApp reminder. *@
+<PageTitle>Organise</PageTitle>
 
 <div aria-live="polite" class="sr-status" data-live="@(Live ? "true" : "false")">@Status</div>
 
@@ -29,13 +29,13 @@
 
 @if (Error is not null)
 {
-    <h1>Dashboard</h1>
+    <h1>Organise</h1>
     <p class="problem" role="alert">@Error</p>
 }
 else if (NoNight is not null)
 {
     @* No game night yet: the organiser starts with a night or a series. *@
-    <h1>Dashboard</h1>
+    <h1>Organise</h1>
     <p>@NoNight</p>
     <div class="row">
         <a class="button primary" href="/organiser/nights/new">Create the first game night</a>
@@ -44,79 +44,33 @@ else if (NoNight is not null)
 }
 else if (View is null)
 {
-    <h1>Dashboard</h1>
+    <h1>Organise</h1>
     <p class="skeleton" role="status">Loading…</p>
 }
 else
 {
-    <div class="dash">
-        <div>
-            <p class="eyebrow">@View.ClubName</p>
-            <h1 class="dash-title">@View.Date.ToString("dddd d MMMM"), <span class="dash-time">@View.StartTime.ToString("HH:mm")</span></h1>
-        </div>
-
-        <section aria-labelledby="stages">
-            <h2 id="stages" class="dash-h2">Where the night stands</h2>
-            <ol class="dash-stages" aria-label="Where the night stands">
-                @foreach (var s in View.Stages)
-                {
-                    <li class="@($"dash-stage {s.State.ToLowerInvariant()}")">
-                        <span class="dash-stage-state">@StateLabel(s.State)</span>
-                        <span class="dash-stage-name">@s.Name</span>
-                        @if (!string.IsNullOrEmpty(s.When))
-                        {
-                            <span class="dash-stage-when">@s.When</span>
-                        }
-                    </li>
-                }
-                <li class="@($"dash-stage {(View.TablesPublished ? "closed" : "pending")}")">
-                    <span class="dash-stage-state">@(View.TablesPublished ? "Done" : "Not yet")</span>
-                    <span class="dash-stage-name">Tables announced</span>
-                </li>
-            </ol>
-        </section>
-
-        <dl class="dash-stats">
-            <div class="dash-stat lead">
-                <dt>Registered</dt>
-                <dd>@View.Registered@if (View.Capacity is { } cap)
-                    {<span class="dash-of"> / @cap</span>}</dd>
-            </div>
-            <div class="dash-stat">
-                <dt>Games offered</dt>
-                <dd>@View.Offered<span class="dash-sub"> from @View.Hosts @(View.Hosts == 1 ? "host" : "hosts")</span></dd>
-            </div>
-            <div class="dash-stat">
-                <dt>Picked</dt>
-                <dd>@View.Picked<span class="dash-sub"> of @View.Registered have picked</span></dd>
-            </div>
-        </dl>
-
-        @* R03 (approved 2026-12-15): the night's direct actions. *@
-        <nav class="row dash-actions" aria-label="Tonight's actions">
-            <a class="button" href="@($"/organiser/nights?night={View.GameNightId}")">Night control</a>
+    @* Organise.html: one layout on phone and desktop. The back link, "Organise", then the next night's card with its
+       phase, counts, Build tables and Night control, and the WhatsApp reminder. *@
+    <a class="org-back" href="/">← Back to Home</a>
+    <h1>Organise</h1>
+    <section class="panel org-next" aria-label="Next night">
+        <p class="eyebrow">Next: @View.Date.ToString("dddd d MMMM yyyy")</p>
+        @if (PhasePill is { } phase)
+        {
+            <p class="org-pills"><span class="pill org-phase">@phase</span></p>
+        }
+        <p class="org-counts"><strong>@View.Registered coming</strong> · @View.Picked of @View.Registered have picked · @View.Offered games offered</p>
+        <div class="row org-actions">
             <a class="button primary" href="@($"/organiser/build-tables?night={View.GameNightId}")">Build tables</a>
-        </nav>
-
-        <section class="dash-reminder" aria-labelledby="reminder">
-            <div class="dash-reminder-intro">
-                <h2 id="reminder">WhatsApp reminder</h2>
-                <p>Paste this into the club's WhatsApp group. It carries the open link, so people can register and vote without an account.</p>
-            </div>
-            <div class="dash-reminder-body">
-                <label for="remindertext" class="sr-only">Reminder text</label>
-                <textarea id="remindertext" readonly rows="5">@View.WhatsAppReminder</textarea>
-                <div class="row">
-                    <button class="primary" @onclick="Copy">Copy text</button>
-                    <a class="button dash-ghost" href="/organiser/seating">Seating</a>
-                    <a class="button dash-ghost" href="/organiser/members">Members</a>
-                </div>
-            </div>
-        </section>
-    </div>
+            <a class="button" href="@($"/organiser/nights?night={View.GameNightId}")">Night control</a>
+        </div>
+        <h2>WhatsApp reminder</h2>
+        <p class="org-reminder">@ReminderSummary</p>
+        <div><button type="button" @onclick="Copy">Copy reminder for WhatsApp</button></div>
+    </section>
 }
 
-<p class="help" role="note"><strong>Help:</strong> The next game night at a glance: which phase is open, who is coming and the reminder to send.</p>
+<p class="help" role="note"><strong>Help:</strong> Everything an organiser runs: the next night, nights and series, tables, members, policies and the club's settings.</p>
 
 @code {
     private DashboardView? View;
@@ -167,16 +121,31 @@ else
         }
     }
 
-    private static string StateLabel(string state) => state switch
-    {
-        "Open" => "Open now",
-        "Pending" => "Not open yet",
-        _ => "Closed",
-    };
-
     private async Task Copy()
     {
         await Js.InvokeVoidAsync("navigator.clipboard.writeText", View!.WhatsAppReminder);
         Status = "Reminder copied.";
     }
+
+    /// <summary>
+    /// The reminder as the card shows it (Organise.html): what is open and what to do, without the link. Copy still
+    /// copies the whole reminder, link included.
+    /// </summary>
+    private string ReminderSummary
+    {
+        get
+        {
+            var day = View!.Date.ToString("dddd d MMMM", System.Globalization.CultureInfo.GetCultureInfo("en-GB"));
+            return View.Stages.FirstOrDefault(s => s.State == "Open")?.Name switch
+            {
+                "Voting" => $"Voting is open for {day}. Open the club link to pick your games.",
+                "Host call" => $"Nominations are open for {day}. Open the club link to offer a game.",
+                _ => $"Game night {day}. Open the club link to say you're coming.",
+            };
+        }
+    }
+    /// <summary>The phase pill (Organise.html): "Voting open · until an organiser closes it", or its close time.</summary>
+    private string? PhasePill => View!.Stages.FirstOrDefault(s => s.State == "Open") is { } s
+        ? $"{(s.Name == "Host call" ? "Nominations" : s.Name)} open · " + (s.When is { } w && w.StartsWith("closes", StringComparison.Ordinal) ? w : s.Name == "Host call" ? "until an organiser closes them" : "until an organiser closes it")
+        : null;
 }

@@ -109,12 +109,86 @@ public sealed class MembershipRepository(MembershipDbContext db) : IMembershipRe
         await db.Audit.OrderByDescending(a => a.Id).Take(take).ToListAsync(ct);
 
     /// <summary>
-    /// Night, person and kind are filtered in the database; the date range in memory, because SQLite
-    /// cannot compare DateTimeOffset. A club's trail is small enough for that.
+    /// Night, person, kind and (to within a day either side) the date range are filtered in the database. With no
+    /// search and no date range, the database also counts and pages. Otherwise the remaining entries are streamed
+    /// one at a time, never held all at once: each is checked for the exact date range (SQLite cannot compare
+    /// DateTimeOffset) and the search (the shown text is worked out here), only the ids of those that match are
+    /// kept, and the page asked for is then read by id. Every matching entry counts, however old.
     /// </summary>
     public async Task<(IReadOnlyList<AuditEntry> Entries, int Total)> FindAuditAsync(AuditFilter filter, CancellationToken ct)
     {
+        var q = Filtered(filter).OrderByDescending(a => a.Id);
+        var search = string.IsNullOrWhiteSpace(filter.Search) ? null : filter.Search.Trim();
+        if (search is null && filter.From is null && filter.To is null)
+        {
+            return (await q.Skip(filter.Skip).Take(filter.Take).ToListAsync(ct), await q.CountAsync(ct));
+        }
+
+        var zone = search is not null && filter.SearchZone is { } z ? TimeZoneInfo.FindSystemTimeZoneById(z) : null;
+        var matching = new List<long>();
+        await foreach (var a in q.AsAsyncEnumerable().WithCancellation(ct))
+        {
+            if (InRange(a.At, filter) && (search is null || Shows(a, search, filter, zone)))
+            {
+                matching.Add(a.Id);
+            }
+        }
+
+        var page = matching.Skip(filter.Skip).Take(filter.Take).ToList();
+        var entries = await db.Audit.AsNoTracking().Where(a => page.Contains(a.Id)).OrderByDescending(a => a.Id).ToListAsync(ct);
+        return (entries, matching.Count);
+    }
+
+    /// <summary>Every id an actor or a subject part names, as the entry holds it, in the entries the filter matches (its search ignored).</summary>
+    public async Task<IReadOnlyCollection<string>> FindAuditIdsAsync(AuditFilter filter, CancellationToken ct)
+    {
+        var ids = new HashSet<string>(StringComparer.Ordinal);
+        await foreach (var a in Filtered(filter).Select(a => new { a.Actor, a.Subject, a.At }).AsAsyncEnumerable().WithCancellation(ct))
+        {
+            if (!InRange(a.At, filter))
+            {
+                continue;
+            }
+
+            if (a.Actor is { } actor)
+            {
+                ids.Add(actor.ToString());
+            }
+
+            foreach (var part in a.Subject.Split('/'))
+            {
+                if (Guid.TryParse(part, out _))
+                {
+                    ids.Add(part);
+                }
+            }
+        }
+
+        return ids;
+    }
+
+    private static bool InRange(DateTimeOffset at, AuditFilter filter) =>
+        (filter.From is not { } from || at >= from) && (filter.To is not { } to || at < to);
+
+    /// <summary>
+    /// The night, person and kind filters, and the date range widened by a day either side, which the database runs.
+    /// SQLite holds an instant as its local text ("yyyy-MM-dd HH:mm:ss..." then the offset), which no offset moves by
+    /// more than 14 hours, so comparing that text with bounds a day wider never drops an entry in range; the exact
+    /// range is then checked on each entry.
+    /// </summary>
+    private IQueryable<AuditEntry> Filtered(AuditFilter filter)
+    {
         var q = db.Audit.AsNoTracking().AsQueryable();
+        if (filter.From is not null || filter.To is not null)
+        {
+            var table = db.Model.FindEntityType(typeof(AuditEntry))!.GetTableName();
+            var lo = (filter.From ?? DateTimeOffset.MinValue.AddDays(1)).UtcDateTime.AddDays(-1).ToString("yyyy-MM-dd HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture);
+            var hi = (filter.To ?? DateTimeOffset.MaxValue.AddDays(-1)).UtcDateTime.AddDays(1).ToString("yyyy-MM-dd HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture);
+            // The table name is the model's own, never input; the bounds are parameters.
+            var sql = "SELECT * FROM \"" + table + "\" WHERE \"At\" >= {0} AND \"At\" <= {1}";
+            q = db.Audit.FromSqlRaw(sql, lo, hi).AsNoTracking();
+        }
+
         if (!string.IsNullOrEmpty(filter.SubjectPrefix))
         {
             q = q.Where(a => a.Subject.StartsWith(filter.SubjectPrefix));
@@ -131,10 +205,33 @@ public sealed class MembershipRepository(MembershipDbContext db) : IMembershipRe
             q = q.Where(a => a.Action == filter.Action);
         }
 
-        var matching = (await q.OrderByDescending(a => a.Id).ToListAsync(ct))
-            .Where(a => (filter.From is not { } from || a.At >= from) && (filter.To is not { } to || a.At < to))
-            .ToList();
-        return (matching.Skip(filter.Skip).Take(filter.Take).ToList(), matching.Count);
+        return q;
+    }
+
+    private static readonly System.Globalization.CultureInfo En = System.Globalization.CultureInfo.GetCultureInfo("en-GB");
+
+    /// <summary>Whether the entry's shown text contains the search; a raw id is matched only whole, through SearchIds.</summary>
+    private static bool Shows(AuditEntry a, string search, AuditFilter filter, TimeZoneInfo? zone)
+    {
+        bool Has(string? text) => text is not null && text.Contains(search, StringComparison.CurrentCultureIgnoreCase);
+        var ids = filter.SearchIds ?? [];
+        if (Has(a.Action)
+            || ((filter.SearchRestricted || a.Visibility != AuditVisibility.Restricted) && (Has(a.Before) || Has(a.After))))
+        {
+            return true;
+        }
+
+        if (a.Actor is { } actor ? ids.Contains(actor.ToString()) : a.Channel == Channel.OpenLink ? filter.SearchClubLink : filter.SearchTheApp)
+        {
+            return true;
+        }
+
+        if (a.Subject.Split('/').Any(part => Guid.TryParse(part, out _) ? ids.Contains(part) : Has(part)))
+        {
+            return true;
+        }
+
+        return zone is not null && Has(TimeZoneInfo.ConvertTime(a.At, zone).ToString("ddd d MMM yyyy, HH:mm", En));
     }
 
     public async Task<IReadOnlyList<string>> GetAuditActionsAsync(CancellationToken ct) =>

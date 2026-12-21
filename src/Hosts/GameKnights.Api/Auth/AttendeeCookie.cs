@@ -78,12 +78,12 @@ public static class AttendeeCookieEndpoints
                     // The club has one link: a token of the current version is the same link, whatever its
                     // signature, so the remembered name stays unless the link was reset since.
                     var same = held is not null && (held.Link == link || await screen.IsUsableLinkAsync(held.Link, context.RequestAborted));
-                    cookie.Write(context, new AttendeePass(link, same ? held!.PersonId : null));
+                    cookie.Write(context, new AttendeePass(link, same ? held!.PersonId : null, held?.Browser ?? Guid.NewGuid()));
                 }
             }
             else if (held is not null && segments.Length == 0)
             {
-                cookie.Write(context, held);
+                cookie.Write(context, held with { Browser = held.Browser ?? Guid.NewGuid() });
             }
         }
 
@@ -98,7 +98,7 @@ public static class AttendeeCookieEndpoints
         {
             if (await screen.IsUsableLinkAsync(link, ct) && await people.GetAsync(new PersonId(person), ct) is { Kind: PersonKindDto.NameOnly })
             {
-                cookie.Write(context, new AttendeePass(link, person));
+                cookie.Write(context, new AttendeePass(link, person, cookie.Read(context)?.Browser ?? Guid.NewGuid()));
             }
 
             return Results.Redirect(ReturnUrls.LocalOrHome(returnUrl));

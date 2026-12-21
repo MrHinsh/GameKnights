@@ -8,7 +8,7 @@ namespace GameKnights.Tests.Architecture;
 /// The layout rules from docs/archive/design.md (Project layout) and the constitution's Architecture Rules,
 /// checked on the compiled assemblies: each capability's core project with its layers kept apart by
 /// namespace and a Contracts project shared across the API; options in their own projects; front ends
-/// that reach the app only through GameKnights.Api.Client; and only the hosts wiring options in.
+/// that reach the app only through GameKnights.Api.Client and share parts through GameKnights.Screens; and only the hosts wiring options in.
 /// </summary>
 public class BoundaryTests
 {
@@ -87,6 +87,9 @@ public class BoundaryTests
     private static readonly string[] Hosts = ["GameKnights.Host", "GameKnights.Api", "GameKnights.Workers", "GameKnights.Web", McpHost];
 
     private const string ApiClient = "GameKnights.Api.Client";
+
+    /// <summary>The shared screen parts (sheet, save bar, compact list): every front end may use them (FR-101-9).</summary>
+    private const string Screens = "GameKnights.Screens";
 
     /// <summary>The front ends: the screen host and every .Razor and .Mcp project.</summary>
     private static IEnumerable<string> FrontEnds() =>
@@ -293,7 +296,7 @@ public class BoundaryTests
     }
 
     [Fact]
-    public void Front_ends_reference_only_Contracts_the_SharedKernel_and_the_API_client()
+    public void Front_ends_reference_only_Contracts_the_SharedKernel_the_API_client_and_Screens()
     {
         Assert.Contains(Web, FrontEnds());
         foreach (var frontEnd in FrontEnds())
@@ -304,7 +307,7 @@ public class BoundaryTests
                 : frontEnd == McpHost
                     ? FrontEnds().Where(f => f != McpHost && f.EndsWith(".Mcp", StringComparison.Ordinal)).ToHashSet()
                     : FrontEndExceptions.GetValueOrDefault(frontEnd, []).ToHashSet();
-            var bad = References(frontEnd).Where(r => r != SharedKernel && r != ApiClient && !IsContracts(r) && !allowed.Contains(r)).ToList();
+            var bad = References(frontEnd).Where(r => r != SharedKernel && r != ApiClient && r != Screens && !IsContracts(r) && !allowed.Contains(r)).ToList();
             Assert.True(bad.Count == 0, $"{frontEnd} references {string.Join(", ", bad)}; a front end reaches the app only through GameKnights.Api.Client.");
         }
     }
@@ -330,6 +333,14 @@ public class BoundaryTests
     {
         var bad = References(ApiClient).Where(r => r != SharedKernel && !IsContracts(r)).ToList();
         Assert.True(bad.Count == 0, $"{ApiClient} references {string.Join(", ", bad)}");
+    }
+
+    [Fact]
+    public void Screens_references_only_the_API_client()
+    {
+        // FR-101-9: the shared screen parts reach the app only through the API client.
+        var ours = References(Screens).Where(r => r.StartsWith("GameKnights.", StringComparison.Ordinal)).ToList();
+        Assert.Equal([ApiClient], ours);
     }
 
     [Fact]

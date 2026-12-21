@@ -224,6 +224,34 @@ namespace GameKnights.Selection.Data.Migrations
                     b.ToTable("selection_Ballot", (string)null);
                 });
 
+            modelBuilder.Entity("GameKnights.Selection.Domain.Votes.RememberedMark", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset>("At")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("GameId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Mark")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("PersonId")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PersonId", "GameId")
+                        .IsUnique();
+
+                    b.ToTable("selection_RememberedMarks", (string)null);
+                });
+
             modelBuilder.Entity("GameKnights.SharedKernel.Data.InboxRecord", b =>
                 {
                     b.Property<Guid>("EventId")

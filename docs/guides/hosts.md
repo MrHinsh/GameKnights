@@ -8,7 +8,9 @@ the [members' guide](members.md) first for how to get in.
 While the host call is open:
 
 1. Open the night from the club link.
-2. Press **Host games**. A search opens on the page, with the other hosts' games still in view.
+2. Press **Host games**. Host games opens on the page above Who's coming: **Find a game**, with its filters, and
+   your nominations, with the other hosts' games still in view. Once you host, the button reads **Hosting · n ✓**;
+   **Close** folds it.
 3. Find your game by name, or paste its BoardGameGeek (BGG) link. Each result shows how many members want to play
    it and how many own it.
 4. Nominate it.

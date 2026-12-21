@@ -14,11 +14,12 @@ public class NavigationTests(RunningApp app)
 {
     private static readonly (string Name, string Path, string Heading)[] OrganiseItems =
     [
-        ("Dashboard", "/organiser", ""),
-        ("Nights and series", "/organiser/nights", ""),
+        ("Organise", "/organiser", ""),
+        ("Night control", "/organiser/nights", ""),
+        ("Series", "/organiser/series", ""),
         ("Build tables", "/organiser/build-tables", ""),
         ("Members", "/organiser/members", "Members"),
-        ("Policies", "/organiser/placement-rules", ""),
+        ("Policies", "/organiser/policies", ""),
         ("Club settings", "/organiser/club", ""),
         ("Audit trail", "/organiser/audit", ""),
     ];
@@ -53,12 +54,12 @@ public class NavigationTests(RunningApp app)
         await nights.ClickAsync();
         await page.WaitForURLAsync(new System.Text.RegularExpressions.Regex("/n/"));
         await Assertions.Expect(page.Locator("#main")).ToBeAttachedAsync();
-        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Join the club" })).ToHaveCountAsync(0);
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Join name" })).ToHaveCountAsync(0);
 
         var first = page.Locator("a[href*='/nights/']").First;
         await first.ClickAsync();
         await page.WaitForURLAsync(new System.Text.RegularExpressions.Regex("/nights/"));
-        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Join the club" })).ToHaveCountAsync(0);
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Join name" })).ToHaveCountAsync(0);
         await Assertions.Expect(page.GetByText("on this device")).ToHaveCountAsync(0);
     }
 
@@ -74,11 +75,9 @@ public class NavigationTests(RunningApp app)
         var page = await (await app.Browser.NewContextAsync(options)).NewPageAsync();
         await page.GotoAsync(app.BaseUrl + app.ClubLinkPath);
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
-        var known = page.Locator("#joinknown");
-        var value = await known.Locator("option:not([value=''])").Nth(phone ? 3 : 4).GetAttributeAsync("value");
-        await known.SelectOptionAsync(value!);
-        await page.GetByRole(AriaRole.Button, new() { Name = "That's me" }).ClickAsync();
-        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Join the club" })).ToHaveCountAsync(0);
+        // One name field (board 17d): two letters suggest club names; pick one and confirm it.
+        await JoinStep.PickAsync(await JoinStep.NightsSheetAsync(page), phone ? "Gu" : "Ha", phone ? "Gus" : "Harper");
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Join name" })).ToHaveCountAsync(0);
 
         foreach (var reload in new[] { false, true })
         {
@@ -101,8 +100,9 @@ public class NavigationTests(RunningApp app)
             }
 
             await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
-            await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Who's coming and their picks" })).ToBeVisibleAsync();
-            await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Join the club" })).ToHaveCountAsync(0);
+            await JoinStep.ShowPeopleAsync(page);
+            await Assertions.Expect(page.Locator(".np-seg button").Filter(new() { HasTextRegex = new System.Text.RegularExpressions.Regex(@"^Who's coming \(\d+\)$") })).ToBeAttachedAsync();
+            await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Join name" })).ToHaveCountAsync(0);
             await Assertions.Expect(page.Locator("#newname")).ToHaveCountAsync(0);
             await Assertions.Expect(page.Locator("#known")).ToHaveCountAsync(0);
             await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "That's me" })).ToHaveCountAsync(0);
@@ -111,38 +111,21 @@ public class NavigationTests(RunningApp app)
 
         // A night they aren't coming to yet: one click, and their row is marked "(you)".
         await page.GotoAsync(app.BaseUrl + app.ClubLinkPath);
-        var other = await page.Locator("article").Filter(new() { HasText = "You're not signed up" }).Locator("a[href*='/nights/']").First.GetAttributeAsync("href");
+        var other = await page.Locator("article").Filter(new() { Has = page.Locator(".nl-im-coming") }).Locator("a.nl-open").First.GetAttributeAsync("href");
         await page.GotoAsync(app.BaseUrl + other);
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
         await Assertions.Expect(page.Locator("#newname")).ToHaveCountAsync(0);
-        // T200: while Voting is open the one action is "Pick your games" (the picks page's Save signs up); outside
-        // Voting a late sign-up stays the one "I'm coming" button (NM-8). Exactly one of the two is offered.
-        var pick = page.GetByRole(AriaRole.Link, new() { Name = "Pick your games" });
-        var coming = page.GetByRole(AriaRole.Button, new() { Name = "I'm coming" });
-        await Assertions.Expect(pick.Or(coming)).ToBeVisibleAsync();
-        if (await pick.IsVisibleAsync())
-        {
-            await Assertions.Expect(coming).ToHaveCountAsync(0);
-            await pick.ClickAsync();
-            await page.WaitForURLAsync(new System.Text.RegularExpressions.Regex("/picks/"));
-            await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
-            // By keyboard: with no picks the button can sit under the phone's tab bar, which a person scrolls past.
-            await page.GetByRole(AriaRole.Button, new() { Name = "Save picks" }).FocusAsync();
-            await page.Keyboard.PressAsync("Enter");
-            await page.WaitForURLAsync(new System.Text.RegularExpressions.Regex("/nights/[0-9a-f-]+(\\?|$)"));
-        }
-        else
-        {
-            await Assertions.Expect(pick).ToHaveCountAsync(0);
-            await coming.ClickAsync();
-            await page.WaitForURLAsync(new System.Text.RegularExpressions.Regex("/picks/"));
-        }
+        // Spec 101: "I'm coming" is always a button; it stays on the Night page and shows "You're coming ✓".
+        var coming = page.Locator(".np-hero").GetByRole(AriaRole.Button, new() { Name = "I'm coming" });
+        await Assertions.Expect(page.Locator(".np-hero").GetByRole(AriaRole.Link, new() { Name = "I'm coming" })).ToHaveCountAsync(0);
+        await coming.ClickAsync();
+        await Assertions.Expect(page.GetByText("You're coming ✓").First).ToBeVisibleAsync();
+        Assert.DoesNotContain("/picks/", page.Url);
 
         await page.GotoAsync(app.BaseUrl + other);
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
-        await Assertions.Expect(page.Locator("tr.me")).ToContainTextAsync("(you)");
+        await Assertions.Expect(page.Locator(".np-me:visible").First).ToContainTextAsync("You · ");
         await Assertions.Expect(coming).ToHaveCountAsync(0);
-        await Assertions.Expect(pick).ToHaveCountAsync(0);
     }
 
     [Theory]
@@ -157,7 +140,6 @@ public class NavigationTests(RunningApp app)
         await nights.ClickAsync();
         await page.WaitForURLAsync(new System.Text.RegularExpressions.Regex("/n/[^/]+$"));
         await Assertions.Expect(page.GetByRole(AriaRole.List, new() { Name = "Open now" }).GetByRole(AriaRole.Article)).ToHaveCountAsync(2);
-        await Assertions.Expect(page.Locator("[data-next-opens]")).ToHaveCountAsync(0);
 
         var options = phone
             ? new BrowserNewContextOptions { ViewportSize = new() { Width = 375, Height = 812 }, HasTouch = true, IsMobile = true }
@@ -181,12 +163,10 @@ public class NavigationTests(RunningApp app)
         await page.GotoAsync(app.BaseUrl + app.ClubLinkPath);
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
 
-        // Board 17 has no account tiles: sign-in is offered in the join box.
-        Assert.Contains("signin=1", await page.GetByRole(AriaRole.Link, new() { Name = "Sign in instead" }).GetAttributeAsync("href"));
+        // Board 17 has no account tiles: sign-in is offered under the list.
+        Assert.Contains("signin=1", await page.GetByText("Already have an account?").GetByRole(AriaRole.Link, new() { Name = "Sign in" }).GetAttributeAsync("href"));
 
-        var known = page.Locator("#joinknown");
-        await known.SelectOptionAsync((await known.Locator("option:not([value=''])").First.GetAttributeAsync("value"))!);
-        await page.GetByRole(AriaRole.Button, new() { Name = "That's me" }).ClickAsync();
+        await JoinStep.PickAsync(await JoinStep.NightsSheetAsync(page), "Fr", "Frankie");
         await Assertions.Expect(page.GetByText("on this device")).ToBeVisibleAsync();
         await Assertions.Expect(page.GetByText("Loading…")).ToHaveCountAsync(0);
         await page.ReloadAsync();
@@ -268,7 +248,8 @@ public class NavigationTests(RunningApp app)
         {
             await Organise(page).GetByRole(AriaRole.Link, new() { Name = name, Exact = true }).ClickAsync();
             await page.WaitForURLAsync(app.BaseUrl + path);
-            await Assertions.Expect(page.Locator(".crumb")).ToHaveTextAsync("Organise › " + name);
+            // Organise itself draws only "← Back to Home"; the pages under it carry the crumb.
+            if (path == "/organiser") { await Assertions.Expect(page.Locator(".crumb")).ToHaveCountAsync(0); } else { await Assertions.Expect(page.Locator(".crumb")).ToHaveTextAsync("Organise › " + name); }
             await Assertions.Expect(Organise(page).GetByRole(AriaRole.Link, new() { Name = name, Exact = true })).ToHaveClassAsync(new System.Text.RegularExpressions.Regex("active"));
             if (heading != "")
             {
@@ -377,8 +358,8 @@ public class NavigationTests(RunningApp app)
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Game night series" })).ToBeVisibleAsync();
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
 
-        await page.Locator(".page-head").GetByRole(AriaRole.Link, new() { Name = "One-off night" }).TapAsync();
-        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "One-off night" })).ToBeVisibleAsync();
+        await page.Locator(".page-head").GetByRole(AriaRole.Link, new() { Name = "New night" }).TapAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "New night" })).ToBeVisibleAsync();
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
 
         // The form's fields sit under each other at their own height, not 12rem apart.
@@ -391,7 +372,7 @@ public class NavigationTests(RunningApp app)
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Members", Exact = true })).ToBeVisibleAsync();
 
         await page.GoBackAsync();
-        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "One-off night" })).ToBeVisibleAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "New night" })).ToBeVisibleAsync();
         await page.GoBackAsync();
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Game night series" })).ToBeVisibleAsync();
     }

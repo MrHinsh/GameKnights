@@ -32,7 +32,7 @@ From NeedsATeachAtTeachingTablesSettings:
 
 ### Organiser
 
-- Turn it on or off and order it → Policies (/organiser/placement-rules), PUT /api/seating/placement-rules; MCP set_placement_rules.
+- Turn it on or off and order it → Policies (/organiser/policies), PUT /api/seating/placement-rules; MCP set_placement_rules.
 
 ### Host
 

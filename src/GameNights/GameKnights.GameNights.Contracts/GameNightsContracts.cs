@@ -37,6 +37,8 @@ public sealed record GameNightReserveDto(PersonId PersonId, DateTimeOffset Joine
 public interface IGameNightQueries
 {
     Task<GameNightDto?> GetAsync(GameNightId id, CancellationToken ct);
+    /// <summary>The nights among these ids, of any status, in one read; an id that is no night is left out.</summary>
+    Task<IReadOnlyDictionary<GameNightId, GameNightDto>> GetManyAsync(IReadOnlyCollection<GameNightId> ids, CancellationToken ct);
     /// <summary>The current night of the series: the next one not yet closed or cancelled.</summary>
     Task<GameNightDto?> GetCurrentAsync(CancellationToken ct);
     /// <summary>Every upcoming game night, of every series and one-offs, soonest first (the link's list).</summary>
@@ -60,6 +62,12 @@ public interface IGameNightQueries
     /// in one read of the nights (a read per person made Members wait about 10 seconds).
     /// </summary>
     Task<IReadOnlyDictionary<PersonId, int>> CountNightsRegisteredAsync(IReadOnlyCollection<PersonId> people, DateOnly upTo, CancellationToken ct);
+
+    /// <summary>
+    /// The date of the last game night, not cancelled, up to and including the date that each person was registered
+    /// for ("last came", board 17d). A person who never came has no entry.
+    /// </summary>
+    Task<IReadOnlyDictionary<PersonId, DateOnly>> LastNightRegisteredAsync(IReadOnlyCollection<PersonId> people, DateOnly upTo, CancellationToken ct);
 
     /// <summary>The club's phase schedule, GameNights' own (#117), as <see cref="PhaseRules"/> text; empty when none is set.</summary>
     Task<string> GetClubPhaseScheduleAsync(CancellationToken ct) => Task.FromResult("");

@@ -98,6 +98,9 @@ public sealed class GameNightRepository(GameNightsDbContext db) : IGameNightRepo
     public async Task<IReadOnlyList<GameNight>> GetBeforeAsync(DateOnly day, CancellationToken ct) =>
         await db.GameNights.Where(n => n.Date < day).ToListAsync(ct);
 
+    public async Task<IReadOnlyList<GameNight>> GetManyAsync(IReadOnlyCollection<GameNightId> ids, CancellationToken ct) =>
+        await db.GameNights.Where(n => ids.Contains(n.Id)).ToListAsync(ct);
+
     public async Task<IReadOnlyList<GameNight>> GetWithPersonAsync(PersonId person, CancellationToken ct) =>
         await db.GameNights.Where(n => n.Registrations.Any(r => r.PersonId == person) || n.Reserves.Any(r => r.PersonId == person)).ToListAsync(ct);
 

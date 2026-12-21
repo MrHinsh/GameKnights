@@ -4,7 +4,7 @@
 
 ## Scope and acceptance
 
-The proposed compact phone pick summary must avoid internal clipping and leave games browsable. Reorder/teaching move to explicit expandable controls with Save/Cancel preserved; teaching remains private to self/organisers and uses readable theme roles. Revised visual candidate is awaiting approval, not newly built.
+My picks (approved 2026-12-17) is built in #101: the picks at the top, moved by ↑ and ↓ and cleared by ✕ (touch and keyboard, no drag grip), then Games offered with Pick, OK and Not for me; picks, marks and teach answers save as you go, with no Save or Cancel. Teach answers stay private to the voter and organisers.
 
 [Approved decisions](../../../../docs/archive/001-first-slice/decisions-2026-12-13.md) · [Completion plan](../../../../docs/archive/001-first-slice/completion-plan.md). Requirements and recorded implementation status are separate; see the completion plan for remaining verification.
 
@@ -17,7 +17,7 @@ People want a seat at a game they chose. In the sheet, members ranked their top 
 ## What it allows
 
 - Attendees rank the games they most want to play, in order.
-- Attendees tick other games they would be happy to play.
+- Attendees mark other games OK or Not for me; the marks are remembered per member and game.
 - Attendees change their picks while voting is open, with or without an account.
 - Organisers change an attendee's picks for them.
 
@@ -25,8 +25,8 @@ People want a seat at a game they chose. In the sheet, members ranked their top 
 
 1. The host call closes and voting opens.
 2. An attendee opens the Night page from the club link and registers.
-3. They choose their picks in order and tick games they would also play.
-4. They save. A ballot may rank no game at all (some people sign up without picking); it marks each game once, and use only games still offered.
+3. On My picks they press Pick to fill the next place (↑ ↓ ✕ to reorder or clear), and mark other games OK or Not for me; OK and Not for me are remembered for the next night that offers the game.
+4. Each change saves as they go. A ballot may rank no game at all (some people sign up without picking); it marks each game once, and use only games still offered.
 5. Voting closes on the club's deadline. The ballots are kept for table building.
 
 ---

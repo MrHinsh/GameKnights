@@ -25,7 +25,7 @@ public class TargetSizeTests(RunningApp app)
         get
         {
             var data = new TheoryData<string, int, int>();
-            foreach (var path in new[] { "night", "/organiser/build-tables", "/organiser/club", "/collection", "/organiser/placement-rules", "/admin/email" })
+            foreach (var path in new[] { "night", "/organiser/build-tables", "/organiser/club", "/collection", "/organiser/policies", "/admin/email" })
             {
                 foreach (var (w, h) in new[] { (390, 844), (375, 812), (1280, 900) })
                 {

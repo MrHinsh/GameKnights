@@ -15,11 +15,26 @@ public sealed partial class HttpClubApi
 {
     public Task<ApiResult<AuditView>> GetAuditLogAsync(AuditQuery query, CancellationToken ct = default)
     {
-        var parts = new List<string>
+        var parts = new List<string>();
+        if (query.Page is { } page)
         {
-            $"page={query.Page.ToString(CultureInfo.InvariantCulture)}",
-            $"pageSize={query.PageSize.ToString(CultureInfo.InvariantCulture)}",
-        };
+            parts.Add($"page={page.ToString(CultureInfo.InvariantCulture)}");
+        }
+
+        if (query.PageSize is { } size)
+        {
+            parts.Add($"pageSize={size.ToString(CultureInfo.InvariantCulture)}");
+        }
+
+        if (!string.IsNullOrWhiteSpace(query.Search))
+        {
+            parts.Add($"search={Uri.EscapeDataString(query.Search)}");
+        }
+
+        if (!string.IsNullOrWhiteSpace(query.Filter))
+        {
+            parts.Add($"filter={Uri.EscapeDataString(query.Filter)}");
+        }
         if (query.NightId is { } night)
         {
             parts.Add($"night={night}");

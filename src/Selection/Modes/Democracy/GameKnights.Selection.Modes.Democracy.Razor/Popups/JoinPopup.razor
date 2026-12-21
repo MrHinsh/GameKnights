@@ -18,12 +18,12 @@
     else
     {
         <label for="sv-join-name">Your name</label>
-        <input id="sv-join-name" @bind="Name" @bind:event="oninput" autocomplete="given-name" maxlength="40" />
+        <input id="sv-join-name" value="@Name" @oninput="OnInput" autocomplete="given-name" maxlength="40" />
         <p class="note">How you show to everyone with the club link. A first name or nickname is fine.</p>
         <ul class="sv-names" aria-label="Club names">
-            @foreach (var k in Suggestions())
+            @foreach (var k in Suggestions)
             {
-                <li><button type="button" disabled="@Busy" @onclick="() => Confirm = k">@k.Name</button></li>
+                <li><button type="button" disabled="@Busy" @onclick="() => Confirm = new PersonView(k.Id, k.Name, false)">@k.Name</button></li>
             }
             <li><button type="button" class="primary" disabled="@(Busy || string.IsNullOrWhiteSpace(Name))" @onclick="New">I'm new</button></li>
         </ul>
@@ -39,19 +39,40 @@
     /// <summary>The person is now coming: the sheet remembers them on this browser and reloads.</summary>
     [Parameter] public EventCallback<PersonView> OnJoined { get; set; }
 
-    private IReadOnlyList<PersonView> Known = [];
+    private IReadOnlyList<NameSuggestion> Suggestions = [];
     private string Name = "";
     private PersonView? Confirm;
     private string? Error;
     private bool Busy;
+    private CancellationTokenSource? _typing;
 
-    protected override async Task OnInitializedAsync() =>
-        Known = (await Api.GetAttendeeNightsAsync(Link)).Value?.KnownNames ?? [];
-
-    private IEnumerable<PersonView> Suggestions()
+    /// <summary>
+    /// Club names as you type, from the club link's suggestion operation (at least 2 letters, at most 5 names; the club
+    /// link never lists every name: FR-314-2). Waits for a pause in typing, as the operation allows 20 calls a minute.
+    /// </summary>
+    private async Task OnInput(ChangeEventArgs e)
     {
-        var text = Name.Trim();
-        return text.Length == 0 ? [] : Known.Where(k => k.Name.Contains(text, StringComparison.CurrentCultureIgnoreCase)).Take(8);
+        Name = e.Value?.ToString() ?? "";
+        _typing?.Cancel();
+        if (NameSuggestions.TooShort(Name))
+        {
+            Suggestions = [];
+            return;
+        }
+
+        var mine = _typing = new CancellationTokenSource();
+        try
+        {
+            await Task.Delay(250, mine.Token);
+            var r = await Api.SuggestNamesAsync(Link, Name.Trim(), mine.Token);
+            if (!mine.IsCancellationRequested)
+            {
+                Suggestions = r.Value ?? [];
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
     }
 
     private Task New() => Run(() => Reserves ? Api.JoinByNameAsync(Link, Name.Trim()) : Api.RegisterNewNameAsync(Link, NightId, Name.Trim()));

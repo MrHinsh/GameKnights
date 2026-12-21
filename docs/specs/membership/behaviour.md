@@ -13,10 +13,8 @@ What the system does today. Role, audit and data-safety rules are in [rules.md](
 
 - The organiser's list of members with accounts and name-only members.
 - Add a name-only member; merge a name-only member into an account; undo a member's own claim ("Undo merge").
-- Layout (board 10b, approved 2026-12-16): search first; on a phone Accounts and Name-only tabs, opening on
-  Name-only, with each person's actions in a sheet; on desktop both lists side by side. Name-only can be
-  filtered to New or to names that match an account holder (the same full name, or the same first name and
-  surname initial), and the match is offered first when merging. Membership decides the match and returns it with the members list. 25 a page on a phone, 50 on desktop.
+- Board 10b (Members by search, approved 2026-12-16) is not built: #101 removed it on 2026-12-19, so Members keeps
+  its current layout, with no search, tabs, Matches filter or paging.
 - Make a member with an account an organiser, or step an organiser down, themself included.
 - Mark someone new or not new.
 - The person whose role another organiser changed gets an email saying so, unless they turned it off. Nobody is
@@ -57,6 +55,9 @@ The club's defaults for new nights, on `/organiser/club`. Nights already open ke
 - `/organiser/audit`: who did what, when and how (signed in, the club link, for someone else, or the app), newest
   first, 50 to a page, with Previous and Next.
 - Filters: night, person (who did it or whom it was about), kind, and a date range in the club's local dates.
+- `get_audit_log` and `GET /api/audit` also take the paging contract: `search` (words in who, kind or change),
+  `filter` (a kind), `page` and `pageSize` (25 or 50; left out, 50), with `total` in the answer and a page past the
+  end giving the last.
 - Hosting is audited: nominations (`Nominated`, or `NominatedForMember` for an organiser acting for a member),
   preferred marks (`NominationPreferred`), changes and withdrawals, each with the channel it was made through.
 - Every domain event is saved with where the change came from. Keep-apart details are restricted, and through the
@@ -97,7 +98,7 @@ the app (#113). Each download is audited.
 ## Backups
 
 - `/admin/backups`: the schedule (daily, or weekly on a day; kept for 1 to 365 days; the next backup), the backups
-  newest first (when, how, size, Restore) and "Take a backup now".
+  newest first (when, how, size, Restore) and "Take a backup now". The schedule saves through the save bar.
 - A new club starts weekly on Tuesday at 03:00 in the club's time zone, kept 30 days. The schedule is kept with
   the backups, so a restore does not change it.
 - The backup worker checks every 15 minutes, takes the backup that is due and removes those past the kept period.

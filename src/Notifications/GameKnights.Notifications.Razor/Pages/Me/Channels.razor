@@ -82,7 +82,7 @@
                     @foreach (var r in Rows)
                     {
                         <tr>
-                            <th scope="row">@r.Label
+                            <th scope="row">@r.Label <ChangedMark When="@(r.On != r.Was || r.Browser != r.BrowserWas)" />
                                 @if (r.Help is { Length: > 0 } d)
                                 {
                                     <span class="me-hint">@d</span>
@@ -96,12 +96,10 @@
                     }
                 </tbody>
             </table>
-            <div class="row">
-                <button class="primary" disabled="@(Busy || !Changed)" @onclick="Save">Save</button>
-                <a href="/me" class="button me-cancel">Cancel</a>
-            </div>
             <p class="me-hint">Every email has a link back here to turn it off. Only you can change these.</p>
         </section>
+
+        <SaveBar Changes="@Changes" PageName="Notifications" Save="Save" OnCancel="Cancel" />
     }
 </div>
 
@@ -133,7 +131,17 @@
     private IJSObjectReference? Push;
     private bool Busy;
 
-    private bool Changed => Rows?.Any(r => r.On != r.Was || r.Browser != r.BrowserWas) == true;
+    /// <summary>Each Email or Browser tick that differs from what is saved.</summary>
+    private int Changes => Rows?.Sum(r => (r.On != r.Was ? 1 : 0) + (r.Browser != r.BrowserWas ? 1 : 0)) ?? 0;
+
+    private void Cancel()
+    {
+        foreach (var r in Rows ?? [])
+        {
+            r.On = r.Was;
+            r.Browser = r.BrowserWas;
+        }
+    }
 
     protected override async Task OnInitializedAsync()
     {
@@ -202,7 +210,7 @@
         }
     }
 
-    private async Task Save()
+    private async Task<string?> Save()
     {
         Busy = true;
         Error = null;
@@ -215,8 +223,7 @@
                     var set = await Api.SetMyChannelAsync(r.Kind, r.On);
                     if (!set.Ok)
                     {
-                        Error = set.Message;
-                        return;
+                        return set.Message ?? "Your notifications were not saved.";
                     }
 
                     r.Was = r.On;
@@ -227,8 +234,7 @@
                     var set = await Api.SetMyBrowserNotificationAsync(r.Kind, r.Browser);
                     if (!set.Ok)
                     {
-                        Error = set.Message;
-                        return;
+                        return set.Message ?? "Your notifications were not saved.";
                     }
 
                     r.BrowserWas = r.Browser;
@@ -236,6 +242,7 @@
             }
 
             Status = "Your notifications are saved.";
+            return null;
         }
         finally
         {

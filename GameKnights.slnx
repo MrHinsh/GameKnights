@@ -6,6 +6,7 @@
     <Project Path="src/Hosts/GameKnights.AppHost/GameKnights.AppHost.csproj" />
     <Project Path="src/Hosts/GameKnights.Host/GameKnights.Host.csproj" />
     <Project Path="src/Hosts/GameKnights.Mcp/GameKnights.Mcp.csproj" />
+    <Project Path="src/Hosts/GameKnights.Screens/GameKnights.Screens.csproj" />
     <Project Path="src/Hosts/GameKnights.ServiceDefaults/GameKnights.ServiceDefaults.csproj" />
     <Project Path="src/Hosts/GameKnights.Web/GameKnights.Web.csproj" />
     <Project Path="src/Hosts/GameKnights.Workers/GameKnights.Workers.csproj" />

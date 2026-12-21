@@ -32,21 +32,26 @@ With an attendee limit, a full night takes a **Reserves List**. While voting is 
 first reserves are signed up at once; after voting closes they stay on the list; lower it and everyone already in stays. You can always sign anyone up past the limit, and take a
 host off a night.
 
-**Nights and series**:
+Club settings, Policies and Series save through the save bar at the foot of the form: it appears once you change
+something, shows how many changes are unsaved, and has **Save** and **Cancel**. Leaving with unsaved changes asks
+**Leave without saving?**.
+
+**Series** and **Night control**:
 
 - **A series** repeats: every week, every few weeks, or monthly on a weekday such as the second Monday. Give it a
   name, day, times, venue and first night. Its next night opens by itself each time.
 - **Skip a date**, with a reason if you like ("Christmas week"), or put it back.
 - **End a series** when it stops.
-- **A one-off night** is a single night outside any series.
+- **New night**, from Night control or Series, makes a single night outside any series.
 - **Move** or **cancel** a night. People signed up are told.
 
 ## Running the week
 
 A night has two phases: the **host call**, when hosts offer games, then **voting**, when people pick.
 
-**Organise** shows where the night stands and the counts. It also gives you a ready-made **WhatsApp
-reminder** to copy, with the club link.
+**Organise** looks the same on a phone and a desktop. It shows any names claimed, then the next night's card with
+its phase, "{n} coming · {x} of {n} have picked · {g} games offered", and **Build tables** and **Night control**.
+Below it is a summary of the ready-made WhatsApp reminder, with the club link; press **Copy reminder for WhatsApp**.
 
 In **Night control** you can:
 
@@ -108,7 +113,7 @@ told.
 
 ## Policies: who sits where
 
-**Policies** are rules that apply however you build the tables.
+**Policies** (`/organiser/policies`) are rules that apply however you build the tables.
 
 | Policy | What it does |
 | --- | --- |
@@ -117,7 +122,8 @@ told.
 | Newcomers at teaching tables | Prefers seating a newcomer where the host is willing to teach |
 | Players who need a teach at teaching tables | Prefers seating someone who said "Needs a teach" where the host is willing to teach |
 
-Turn each on or off, order them, and set the weight limit. A series or a single night can have its own list.
+Turn each on or off, order them, and set the weight limit. Policies is one page with a Club, Series and This night
+selector: a series or a single night can have its own list, and Series and Night control open it at their scope.
 
 On Build tables each seat shows a warning or a hint from the policies. You can seat anyone anywhere regardless;
 the seat keeps its warning and the audit trail records it.
@@ -129,7 +135,8 @@ can run from these if the app is unavailable.
 
 ## Looking back
 
-- **Audit trail**: who did what, when and how. Filter by night, person, kind and date.
+- **Audit trail**: who did what, when and how, newest first, a page at a time. Filter by night, person, kind and
+  date.
 - **Past nights** and **Stats**: see the [members' guide](members.md).
 
 ## With an AI assistant
@@ -137,12 +144,16 @@ can run from these if the app is unavailable.
 Connect an assistant from **My account** › **AI assistant**. It can do what you can do on the
 screens, and a few things that have no screen yet: change an open night's venue, closing time or limits; sign a
 member up or set their picks; nominate for a member; change a table's host and player limits; and compare drafts
-with the table analyses. Actions for someone else ask you to confirm.
+with the table analyses. Actions for someone else ask you to confirm. Through the assistant, the audit trail, past
+nights, series, the nights list and the Collection can also be searched, filtered and read 25 or 50 at a time.
 
 ## The Admin area (system admins)
 
 System admins look after the club's copy of the app. The first is whoever set the club up; they can name others.
 A system admin may also be an organiser.
+
+On a phone the Admin menu is one select labelled **Admin**; choose a page to open it. Theme, Email and Backups save
+through the save bar.
 
 - **Theme**: choose the club's colours, fonts and logo from the themes provided.
 - **Email**: enter the club's own mail account (server, port, from address, user name, password), switch email on
