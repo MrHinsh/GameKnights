@@ -110,6 +110,8 @@ public class ParityTests
         new("Selection", "Give a nominated game a tutorial link", ["SetTutorialLinkAsync"], HostCall, ["set_tutorial_link"]),
         // Sheet view (#113): a Democracy night's own view, chosen inside the Night page (no route of its own).
         new("Selection", "See a Democracy night laid out like the sheet (Sheet view)", ["GetSheetViewAsync"], NightPage, ["get_sheet_view"]),
+        new("People", "Choose my Democracy view", ["SetMyDemocracyViewAsync"], "/me", ["set_my_democracy_view"]),
+        new("Membership", "Organiser: set the club's Default view and the view switch", ["GetClubDefaultsAsync", "SaveClubDefaultsAsync"], "/organiser/club", ["get_club_defaults", "set_club_defaults"]),
         new("Selection", "Turn table teach on or off for my own table (M107)", ["SetTableTeachAsync"], HostCall, ["set_table_teach"]),
         new("Selection", "See how many voters need a teach for my nominated games, with no names", ["GetHostCallAsync"], HostCall, ["get_my_nominations"]),
         new("Selection", "Organiser: nominate or withdraw a game for a chosen member, at any time", ["NominateForMemberAsync", "WithdrawNominationForMemberAsync"], null, ["nominate_for_member"],

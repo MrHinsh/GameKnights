@@ -35,7 +35,8 @@ public sealed class OpenLinkScreen(
     HostCallScreen hostCall,
     CurrentMember current,
     OptionRegistry<ITableBuildingStrategy> tableBuilding,
-    ISeatingQueries seating)
+    ISeatingQueries seating,
+    NightViewer viewer)
 {
     /// <summary>What the club link gives access to: every upcoming night, the current one first.</summary>
     private sealed record LinkAccess(GameNightId? DefaultNight);
@@ -179,8 +180,8 @@ public sealed class OpenLinkScreen(
             TableCount: details.Tables,
             Cancelled: details.Status == GameNightStatusDto.Cancelled,
             ShowNoMarks: Uses(strategy, s => s.UsesNoMarks),
-            // #113: the view a Democracy night opens in. Until a person's own view is kept (US2), the club's Default view.
-            EffectiveView: settings.DemocracyDefaultView,
+            // #113: the view a Democracy night opens in: the caller's own, else the club's Default view.
+            EffectiveView: await viewer.EffectiveViewAsync(await viewer.CallerAsync(ct), settings, ct),
             ShowViewSwitch: settings.ShowViewSwitch));
     }
 

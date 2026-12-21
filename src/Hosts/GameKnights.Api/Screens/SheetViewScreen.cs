@@ -26,11 +26,10 @@ public sealed class SheetViewScreen(
     ISelectionQueries selection,
     IGameQueries games,
     IClubLink clubLink,
-    IAttendeePassReader pass,
-    ICurrentMember current,
+    NightViewer viewer,
     SeatingScreen seatingScreen)
 {
-    public const string SignInOrNameRequired = "sign-in-or-name-required";
+    public const string SignInOrNameRequired = NightViewer.SignInOrNameRequired;
 
     /// <summary>The Useful links column: the board's four text blocks. Text only; nothing on the sheet leads off it.</summary>
     public static readonly IReadOnlyList<SheetLinkView> UsefulLinks =
@@ -43,7 +42,7 @@ public sealed class SheetViewScreen(
 
     public async Task<ApiResult<SheetView>> GetAsync(Guid night, string? link, CancellationToken ct)
     {
-        var me = await CallerAsync(ct);
+        var me = await viewer.CallerAsync(ct);
         if (me is null)
         {
             if (string.IsNullOrWhiteSpace(link))
@@ -117,26 +116,9 @@ public sealed class SheetViewScreen(
             hosts,
             tables,
             UsefulLinks,
-            new SheetViewSettings(settings.DemocracyDefaultView, settings.ShowViewSwitch),
+            new SheetViewSettings(await viewer.EffectiveViewAsync(me, settings, ct), settings.ShowViewSwitch),
             new SheetPhaseView(votingOpen, hostCallOpen, reason),
             me?.Value,
             maxRanks));
-    }
-
-    /// <summary>The signed-in person, else the name-only member the current club-link cookie remembers.</summary>
-    private async Task<PersonId?> CallerAsync(CancellationToken ct)
-    {
-        if (await current.GetPersonIdAsync() is { } signedIn)
-        {
-            return signedIn;
-        }
-
-        if (pass.Read() is { PersonId: { } remembered } p && await clubLink.IsCurrentAsync(p.Link, ct)
-            && await people.GetAsync(new PersonId(remembered), ct) is { Kind: PersonKindDto.NameOnly })
-        {
-            return new PersonId(remembered);
-        }
-
-        return null;
     }
 }

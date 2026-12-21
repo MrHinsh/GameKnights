@@ -375,6 +375,29 @@ public sealed class RenameMember(IPeopleRepository people, TimeProvider clock) :
 }
 
 /// <summary>A signed-in member's own account (board 22): their name and optional BGG username, audited as themselves.</summary>
+/// <summary>A person's own Democracy view (#113): kept on the person, merged people answer for the one they joined.</summary>
+public sealed class DemocracyViews(IPeopleRepository people) : IDemocracyViews
+{
+    public async Task<DemocracyView?> GetAsync(PersonId person, CancellationToken ct) =>
+        await people.GetAsync(person, ct) is { MergedInto: null } p ? p.DemocracyView : null;
+
+    public async Task<Result<DemocracyView?>> SetAsync(PersonId person, DemocracyView? view, CancellationToken ct)
+    {
+        if (await people.GetAsync(person, ct) is not { MergedInto: null } me)
+        {
+            return Refuse.NotFound("person-not-found", "Give your name through the club link, or sign in, first.");
+        }
+
+        if (me.SetDemocracyView(view) is { } refused)
+        {
+            return refused;
+        }
+
+        await people.SaveAsync(ct);
+        return Result<DemocracyView?>.Ok(me.DemocracyView);
+    }
+}
+
 public sealed class MyAccount(IPeopleRepository people, TimeProvider clock) : IMyAccount
 {
     public async Task<MyAccountDto?> GetAsync(PersonId person, CancellationToken ct) =>

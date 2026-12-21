@@ -20,6 +20,9 @@ public sealed class ScreenAreas
     /// </summary>
     public const string NightView = "NightView";
 
+    /// <summary>The view line on the Night page (#113): switches to the mode's own view of the night, such as Sheet view.</summary>
+    public const string NightViewSwitch = "NightViewSwitch";
+
     private readonly Dictionary<string, Type> _areas = new(StringComparer.Ordinal);
 
     public ScreenAreas Add(string area, Type component)

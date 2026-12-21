@@ -89,6 +89,7 @@ public static class ApiSetup
         services.AddScoped<SeatingScreen>();
         services.AddScoped<HostCallScreen>();
         services.AddScoped<SheetViewScreen>();
+        services.AddScoped<NightViewer>();
         services.AddScoped<OrganiserOverrides>();
         services.AddScoped<MembersScreen>();
         services.AddScoped<EmailSetupScreen>();

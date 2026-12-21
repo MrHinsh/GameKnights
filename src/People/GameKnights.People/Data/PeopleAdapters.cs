@@ -126,6 +126,7 @@ public static class PeopleModule
         services.AddScoped<IUndoMerge>(sp => sp.GetRequiredService<ClaimName>());
         services.AddScoped<IClaimNotices>(sp => sp.GetRequiredService<ClaimName>());
         services.AddScoped<IMyAccount, MyAccount>();
+        services.AddScoped<IDemocracyViews, DemocracyViews>();
         return services;
     }
 }

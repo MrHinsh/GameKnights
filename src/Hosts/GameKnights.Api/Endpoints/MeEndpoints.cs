@@ -15,6 +15,8 @@ public static class MeEndpoints
         api.MapGet("/", async (MeScreen s, CancellationToken ct) => Http.From(await s.GetAsync(ct)));
         api.MapGet("/account", async (MeScreen s, CancellationToken ct) => Http.From(await s.GetAccountAsync(ct)));
         api.MapPut("/account", async (MyAccountChange body, MeScreen s, CancellationToken ct) => Http.From(await s.SaveAccountAsync(body, ct)));
+        // #113: my own Democracy view; a name-only member is known by the club-link cookie (no person id is sent).
+        api.MapPut("/democracy-view", async (DemocracyViewBody body, NightViewer v, CancellationToken ct) => SheetViewEndpoints.From(await v.SetMyViewAsync(body.View, ct)));
         api.MapPut("/notifications-email", async (NotificationsEmailChange body, MeScreen s, CancellationToken ct) => Http.From(await s.SetNotificationsEmailAsync(body, ct)));
         api.MapGet("/nights", async (MeScreen s, CancellationToken ct) => Http.From(await s.GetNightsAsync(ct)));
         api.MapGet("/nights/{id:guid}", async (Guid id, MeScreen s, CancellationToken ct) => Http.From(await s.GetNightAsync(id, ct)));
@@ -25,4 +27,7 @@ public static class MeEndpoints
         api.MapGet("/nights/{id:guid}/table", async (Guid id, MeScreen s, CancellationToken ct) => Http.From(await s.GetMyTableAsync(id, ct)));
         return app;
     }
+
+    /// <summary>The view as text, so an unknown one is refused as view-invalid rather than failing to read.</summary>
+    public sealed record DemocracyViewBody(string? View);
 }

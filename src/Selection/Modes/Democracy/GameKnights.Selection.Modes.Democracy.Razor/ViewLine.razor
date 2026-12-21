@@ -1,0 +1,51 @@
+@inject IClubApi Api
+@inject IJSRuntime JS
+@inject NavigationManager Nav
+@* The view line (#113; design-canvas shell.js viewLine): "Democracy night · view  Sheet view | Night page" at the top
+   of Sheet view and of the Night page, hidden when the club turns the view switch off. Choosing a view keeps it for a
+   known person (signed in, or the name this browser remembers); a visitor's choice lasts for this visit only. *@
+
+@if (Show)
+{
+    <div class="sv-viewline" data-view-line>
+        <span class="sv-vl-label">Democracy night · view</span>
+        <span class="sv-seg2">
+            <a href="@Href(DemocracyView.SheetView)" aria-current="@(Current == DemocracyView.SheetView ? "page" : null)" @onclick="() => Choose(DemocracyView.SheetView)" @onclick:preventDefault>Sheet view</a>
+            <a href="@Href(DemocracyView.NightPage)" aria-current="@(Current == DemocracyView.NightPage ? "page" : null)" @onclick="() => Choose(DemocracyView.NightPage)" @onclick:preventDefault>Night page</a>
+        </span>
+    </div>
+    @if (!SignedIn && !Remembered)
+    {
+        <p class="note sv-vl-note">Your choice isn't kept until you give your name.</p>
+    }
+}
+
+@code {
+    /// <summary>The view on screen now.</summary>
+    [Parameter] public DemocracyView Current { get; set; }
+    /// <summary>The club's "Show the view switch" setting.</summary>
+    [Parameter] public bool Show { get; set; } = true;
+    [Parameter] public bool SignedIn { get; set; }
+    /// <summary>This browser remembers a name-only member (the club-link cookie).</summary>
+    [Parameter] public bool Remembered { get; set; }
+
+    private string Href(DemocracyView view) => Nav.GetUriWithQueryParameter("view", view.ToString());
+
+    private async Task Choose(DemocracyView view)
+    {
+        if (view != Current)
+        {
+            if (SignedIn)
+            {
+                await Api.SetMyDemocracyViewAsync(view);
+            }
+            else if (Remembered)
+            {
+                // The browser's own call, so the club-link cookie says who it is (no person id is sent).
+                await JS.InvokeAsync<bool>("gkSetDemocracyView", view.ToString());
+            }
+        }
+
+        Nav.NavigateTo(Href(view));
+    }
+}

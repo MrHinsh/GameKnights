@@ -66,7 +66,9 @@ public sealed class ClubDefaultsScreen(
             Tables: body.Tables ?? 0, Capacity: body.Capacity ?? 0, PhaseSchedule: body.PhaseSchedule ?? "",
             SelectionMode: body.SelectionMode is { } m ? modes.Get(m).Name : null,
             TableBuilding: body.TableBuilding is { } t ? strategies.Get(t).Name : null,
-            Borda: body.Points, NewcomerNights: body.NewcomerNights);
+            Borda: body.Points, NewcomerNights: body.NewcomerNights,
+            // #113: the Democracy view every member starts on, and whether the view line shows; null keeps each.
+            DemocracyDefaultView: body.DemocracyDefaultView, ShowViewSwitch: body.ShowViewSwitch);
         // Every value is checked before any is written (#117, FR-004): Membership's own checks, in its order.
         if (await membership.GetRoleAsync(me, ct) != RoleDto.Organiser)
         {
@@ -122,6 +124,11 @@ public sealed class ClubDefaultsScreen(
             return Refuse.Invalid("option-invalid", "Choose one of the options offered.");
         }
 
+        if (c.DemocracyDefaultView is { } view && !Enum.IsDefined(view))
+        {
+            return Refuse.Invalid("view-invalid", "Choose Sheet view or Night page.");
+        }
+
         return c.TimeZone is not null && !TimeZoneInfo.TryFindSystemTimeZoneById(c.TimeZone, out _)
             ? Refuse.Invalid("time-zone", $"Unknown time zone \"{c.TimeZone}\".")
             : null;
@@ -137,7 +144,8 @@ public sealed class ClubDefaultsScreen(
             tableBuilding.NewcomerNights,
             modes.All.Select(m => new OptionChoiceView(m.Name, m.Description.Name, m.Description.HowItWorks)).ToList(),
             strategies.All.Select(x => new OptionChoiceView(x.Name, x.Description.Name, x.Description.HowItWorks)).ToList(),
-            s.MeetingDay, s.StartTime, MaxRanks: s.MaxRanks, TimeZone: s.TimeZone);
+            s.MeetingDay, s.StartTime, MaxRanks: s.MaxRanks, TimeZone: s.TimeZone,
+            DemocracyDefaultView: s.DemocracyDefaultView, ShowViewSwitch: s.ShowViewSwitch);
     }
 
     private async Task<Refusal?> OrganiserAsync(CancellationToken ct) =>

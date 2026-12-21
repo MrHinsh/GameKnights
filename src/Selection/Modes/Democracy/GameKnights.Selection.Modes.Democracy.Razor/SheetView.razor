@@ -24,6 +24,7 @@
 else
 {
     var n = Data.Night;
+    <ViewLine Current="DemocracyView.SheetView" Show="Data.ViewSettings.ShowViewSwitch" SignedIn="SignedIn is not null" Remembered="SignedIn is null && Who is not null" />
     <section class="gn-hero sv-hero" aria-labelledby="sv-title" data-sheet-hero>
         <div class="gn-hero-main">
             <h1 id="sv-title" class="display">@n.Date.ToString("dddd") <span class="date">@n.Date.ToString("d MMMM")</span></h1>
@@ -84,7 +85,7 @@ else
                         }
                     </div>
                 }
-                @if (CanHostNow && Data.Hosts.All(h => !IsMine(h.PersonId)))
+                @if (Data.MyPhase.HostCallOpen && Data.Hosts.All(h => !IsMine(h.PersonId)))
                 {
                     <button type="button" class="sv-add" @onclick="OpenHost">Host games</button>
                 }

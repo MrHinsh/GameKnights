@@ -72,6 +72,42 @@ public class SheetViewJourneyTests(RunningApp app)
     }
 
     [Fact]
+    public async Task A_host_nominates_from_the_game_finder_in_Host_games_and_their_card_shows_the_game()
+    {
+        // The second night has its host call open (sample club).
+        GameKnights.SharedKernel.GameNightId next;
+        using (var scope = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.CreateScope(app.Services))
+        {
+            var nights = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<GameKnights.GameNights.Contracts.IGameNightQueries>(scope.ServiceProvider);
+            next = (await nights.GetUpcomingAsync(TestContext.Current.CancellationToken)).Select(n => n.Id).First(id => id != app.CurrentNight);
+        }
+
+        var page = await PageAsync(1280, 800);
+        await page.GotoAsync(app.BaseUrl + app.ClubLinkPath + "/nights/" + next.Value + "?view=SheetView");
+        await Assertions.Expect(page.Locator("[data-sheet-live=true]")).ToBeAttachedAsync();
+
+        // No name yet: Host games asks for it first, then opens the shared game finder.
+        await page.GetByRole(AriaRole.Button, new() { Name = "Host games" }).ClickAsync();
+        var join = page.GetByRole(AriaRole.Dialog, new() { Name = "Join name" });
+        var name = "Host" + Guid.NewGuid().ToString("N")[..6];
+        await join.GetByLabel("Your name").FillAsync(name);
+        await join.GetByRole(AriaRole.Button, new() { Name = "I'm new" }).ClickAsync();
+        await Assertions.Expect(page.Locator("[data-mine=true]")).ToContainTextAsync(name);
+
+        await page.GetByRole(AriaRole.Button, new() { Name = "Host games" }).ClickAsync();
+        var host = page.GetByRole(AriaRole.Dialog, new() { Name = "Host games" });
+        await host.GetByLabel("Game name or BoardGameGeek link").FillAsync("Carcassonne");
+        await host.GetByRole(AriaRole.Button, new() { Name = "Search", Exact = true }).ClickAsync();
+        await host.GetByRole(AriaRole.Button, new() { Name = "Nominate Carcassonne" }).ClickAsync();
+        await Assertions.Expect(host.GetByRole(AriaRole.Heading, new() { Name = "Your games (1 of 3)" })).ToBeVisibleAsync();
+        await host.GetByRole(AriaRole.Button, new() { Name = "Close" }).ClickAsync();
+
+        var mine = page.Locator(".sv-host .sv-mine");
+        await Assertions.Expect(mine).ToContainTextAsync(name);
+        await Assertions.Expect(mine).ToContainTextAsync("Carcassonne");
+    }
+
+    [Fact]
     public async Task Joining_by_name_makes_your_card_and_one_tap_plus_one_choice_saves_a_pick()
     {
         var page = await PageAsync(390, 844);

@@ -262,6 +262,16 @@ public sealed record MyAccountDto(
 /// display name (the same rules as everywhere) and an optional BoardGameGeek username. The email is not theirs
 /// to change here; it is their sign-in. Each change is audited with the member as actor.
 /// </summary>
+/// <summary>
+/// A person's own Democracy view (#113, data-model.md Person.DemocracyView): accounts and name-only members alike. Null
+/// means the club's Default view. Only the person sets their own.
+/// </summary>
+public interface IDemocracyViews
+{
+    Task<DemocracyView?> GetAsync(PersonId person, CancellationToken ct);
+    Task<Result<DemocracyView?>> SetAsync(PersonId person, DemocracyView? view, CancellationToken ct);
+}
+
 public interface IMyAccount
 {
     Task<MyAccountDto?> GetAsync(PersonId person, CancellationToken ct);

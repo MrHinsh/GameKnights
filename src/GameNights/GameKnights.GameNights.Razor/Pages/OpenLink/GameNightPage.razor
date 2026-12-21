@@ -41,6 +41,10 @@ else
 {
     var hostCount = View.Participants.Count(p => p.Hosting);
     var actions = !View.NotOpenYet && !View.Cancelled;
+    @if (Areas.For(ScreenAreas.NightViewSwitch) is { } viewLine)
+    {
+        <DynamicComponent Type="viewLine" Parameters="ViewLineParameters" />
+    }
     @if (SignedIn is not null)
     {
         @* The one-time claim step (FR-006a, T234; UX-0003): a card over the night, in its own component. *@
@@ -326,7 +330,21 @@ else
 
     /// <summary>Sheet view shows in place of this page's own content when the night opens in it and a mode brings it.</summary>
     private bool ShowSheet => View is not null && Areas.For(ScreenAreas.NightView) is not null
-        && (Enum.TryParse<DemocracyView>(ViewQuery, ignoreCase: true, out var asked) ? asked : View.EffectiveView) == DemocracyView.SheetView;
+        && (Enum.TryParse<DemocracyView>(ViewQuery, ignoreCase: true, out var asked) ? asked : RememberedView ?? View.EffectiveView) == DemocracyView.SheetView;
+
+    /// <summary>
+    /// A name-only member's own view, read by the browser's own call once the page is live (the club-link cookie goes
+    /// with it; the page's server-side calls carry only a sign-in).
+    /// </summary>
+    private DemocracyView? RememberedView;
+
+    private Dictionary<string, object?> ViewLineParameters => new()
+    {
+        ["Current"] = DemocracyView.NightPage,
+        ["Show"] = View?.ShowViewSwitch ?? true,
+        ["SignedIn"] = SignedIn is not null,
+        ["Remembered"] = SignedIn is null && Me is not null,
+    };
 
     private Dictionary<string, object?> NightViewParameters => new()
     {
@@ -359,11 +377,17 @@ else
         ? opens.ToLocalTime().ToString("dddd d MMMM 'at' HH:mm")
         : "soon";
 
-    protected override void OnAfterRender(bool firstRender)
+    protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (firstRender)
         {
             Live = true;
+            if (SignedIn is null && Me is not null && ViewQuery is null
+                && Enum.TryParse<DemocracyView>(await JS.InvokeAsync<string?>("gkDemocracyView", NightId), out var own))
+            {
+                RememberedView = own;
+            }
+
             StateHasChanged();
         }
     }

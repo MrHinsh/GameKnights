@@ -83,6 +83,24 @@
             }
         </form>
 
+        @* #113 (board My account): the view Democracy nights open in, for this person only. *@
+        <form class="panel" aria-labelledby="democracy" novalidate @onsubmit="SaveView" @onsubmit:preventDefault>
+            <h2 id="democracy">Democracy</h2>
+            <fieldset class="me-choice">
+                <legend><strong>Democracy nights open in</strong></legend>
+                <label class="adm-tog"><input type="radio" name="dview" checked="@(ViewChoice == DemocracyView.SheetView)" @onchange="() => ViewChoice = DemocracyView.SheetView" /> Sheet view <span class="me-hint">· laid out like the sign-up sheet</span></label>
+                <label class="adm-tog"><input type="radio" name="dview" checked="@(ViewChoice == DemocracyView.NightPage)" @onchange="() => ViewChoice = DemocracyView.NightPage" /> Night page</label>
+            </fieldset>
+            <p class="me-hint">Just for you: nobody else's view changes. You start on the club's default view (@Named(View.ClubDefaultView), set in Club settings); choose @Named(Other(View.ClubDefaultView)) to try it instead. The line at the top of a night changes it too.</p>
+            @if (ViewError is not null)
+            {
+                <p class="problem" role="alert">@ViewError</p>
+            }
+            <div class="row">
+                <button type="submit" class="primary" disabled="@(Busy || ViewChoice == (View.DemocracyView ?? View.ClubDefaultView))">Save</button>
+            </div>
+        </form>
+
         <nav class="panel me-rows" aria-label="Your settings">
             <a href="/me/notifications">
                 <span><strong>Notifications</strong><span class="me-hint">@NotificationsHint</span></span>
@@ -99,7 +117,7 @@
     }
 </div>
 
-<p class="help" role="note"><strong>Help:</strong> Change the name the club sees and, if you like, add your BoardGameGeek and Board Game Arena usernames. Your sign-in is shown as it is and not changed here; choose where the club's emails go, or leave it empty for none. Sign out is in the Me menu.</p>
+<p class="help" role="note"><strong>Help:</strong> Change the name the club sees and, if you like, add your BoardGameGeek and Board Game Arena usernames. Your sign-in is shown as it is and not changed here; choose where the club's emails go, or leave it empty for none; and choose whether Democracy nights open for you in Sheet view or on the Night page. Sign out is in the Me menu.</p>
 
 @code {
     private MyAccountView? View;
@@ -164,8 +182,39 @@
         }
     }
 
+    private DemocracyView ViewChoice = DemocracyView.SheetView;
+    private string? ViewError;
+
+    private static string Named(DemocracyView v) => v == DemocracyView.SheetView ? "Sheet view" : "Night page";
+
+    private static DemocracyView Other(DemocracyView v) => v == DemocracyView.SheetView ? DemocracyView.NightPage : DemocracyView.SheetView;
+
+    private async Task SaveView()
+    {
+        Busy = true;
+        ViewError = null;
+        try
+        {
+            var r = await Api.SetMyDemocracyViewAsync(ViewChoice);
+            if (r.Ok)
+            {
+                View = View! with { DemocracyView = ViewChoice };
+                Status = $"Democracy nights open in {Named(ViewChoice)} for you.";
+            }
+            else
+            {
+                ViewError = r.Message;
+            }
+        }
+        finally
+        {
+            Busy = false;
+        }
+    }
+
     private void Reset()
     {
+        ViewChoice = View?.DemocracyView ?? View?.ClubDefaultView ?? DemocracyView.SheetView;
         Name = View?.Name ?? "";
         Bgg = View?.BggUsername ?? "";
         Bga = View?.BgaUsername ?? "";

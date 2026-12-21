@@ -28,5 +28,6 @@ public static class ScreenAssemblies
     public static ScreenAreas Areas() => new ScreenAreas()
         .Add(ScreenAreas.GameOffering, typeof(GameKnights.Selection.GameOffering.HostPicks.Razor.NominateGames))
         .Add(ScreenAreas.ParticipantChoice, typeof(GameKnights.Selection.ParticipantChoice.RankedChoice.Razor.EditPicks))
-        .Add(ScreenAreas.NightView, typeof(GameKnights.Selection.Modes.Democracy.Razor.SheetView));
+        .Add(ScreenAreas.NightView, typeof(GameKnights.Selection.Modes.Democracy.Razor.SheetView))
+        .Add(ScreenAreas.NightViewSwitch, typeof(GameKnights.Selection.Modes.Democracy.Razor.ViewLine));
 }

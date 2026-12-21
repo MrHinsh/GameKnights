@@ -1360,3 +1360,18 @@ a.button.wl-ghost { background: transparent; color: var(--ink); box-shadow: inse
   .sv-dialog { border-radius: var(--radius) var(--radius) 0 0; }
 }
 
+
+/* Club settings (#113): the Democracy group holds Table building, Points per rank, Default view and the view switch. */
+.panel fieldset.cd-democracy { border: 1px solid var(--line); border-radius: var(--radius); margin: 0; padding: .75rem; display: flex; flex-direction: column; gap: .75rem; }
+.cd-democracy > legend { font-weight: 600; padding: 0 .25rem; }
+/* My account (#113): the Democracy view choice. */
+.panel fieldset.me-choice { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .25rem; }
+.me-choice legend { padding: 0 0 .25rem; }
+/* The view line (#113; shell.js viewLine): Democracy night · view, Sheet view | Night page. */
+.sv-viewline { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: 0 0 .75rem; }
+.sv-vl-label { color: var(--ink-muted); }
+.sv-seg2 { display: inline-flex; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.sv-seg2 a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 .9rem; color: var(--link); text-decoration: none; }
+.sv-seg2 a + a { border-left: 1px solid var(--line); }
+.sv-seg2 a[aria-current=page] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.sv-vl-note { margin: -.5rem 0 .75rem; }
