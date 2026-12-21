@@ -7,6 +7,8 @@ are in its README under `src/Seating/TableBuilding/` and `src/Seating/PlacementR
 
 One workspace for the organiser, at `/organiser/build-tables`.
 
+- It opens for a night only once voting has closed. Before that it says when picking closes, and every building
+  or publishing operation is refused ("voting-open").
 - It opens on the soonest night not yet past. The date in the header switches between the open nights.
 - The header counts people seated, tables against the limit and first choices, says draft or published, and has
   the one Publish.
@@ -40,8 +42,9 @@ One workspace for the organiser, at `/organiser/build-tables`.
 ## Publishing
 
 - Publish counts the problems and asks for confirmation first. Problems warn and never block; publishing with no
-  tables is refused.
-- Publishing makes the tables visible to members, closes and locks the night's phases, and tells people: everyone
+  tables, or while voting is open ("voting-open"), is refused.
+- Publishing makes the tables visible to members, locks the night's phases (both have already closed; it closes
+  none), and tells people: everyone
   seated the first time, then only those whose table or game changed.
 - Changes after publishing stay a draft until Publish is clicked again.
 - Building tables is recorded in the audit trail with the strategy and, for STV, the seed of its draw.

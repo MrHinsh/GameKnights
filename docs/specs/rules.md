@@ -23,21 +23,34 @@ Words are used as in the [lexicon](lexicon.md).
 
 ## Phases
 
-A night has the phases its selection mode declares, in order (`ISelectionMode.Phases`). A Democracy night has two: the host call (`HostCall`), then voting (`Voting`). A phase operation takes only a name in the night's list, in any case, or the phase's position in that list ("0", "1"); any other is refused ("phase-not-found"). (`Selection/Domain/Phases/Phase.cs`, `Selection/Modes/Democracy/`.)
+Every night, in every selection mode (Ranked choice included), runs the same four steps: the host call (screen:
+"Offering games"), voting ("Picking games"), table building ("Building tables") and publishing ("Tables out"). The
+host call and voting are the night's phases; every selection mode declares them, in that order
+(`ISelectionMode.Phases`: `HostCall`, then `Voting`). Table building and publishing are Seating's steps, not
+phases. A phase operation takes only a name in the night's list, in any case, or the phase's position in that list
+("0", "1"); any other is refused ("phase-not-found"). (`Selection/Domain/Phases/Phase.cs`,
+`Selection/Modes/Democracy/`.)
 
-- **A phase closes by hand unless it has a scheduled close.** With no phase schedule, the default, nothing closes
-  until an organiser closes it. The worker only ever acts on a scheduled time.
-- **Each phase opens when the one before it closes** (voting when the host call closes), unless it was given a time or opened early.
-- **An organiser can** close a phase now, open one early, extend it to a new time or until closed by hand, and
-  reopen a closed one. A new close must be in the future and after the phase opens.
+- **Every phase opens and closes on the phase schedule.** The club's phase schedule is required and starts as: the
+  host call opens 13 days before the night at 09:00; voting opens, and the host call closes, 5 days before at 20:00;
+  voting closes the day before at 20:00; tables out by 17:00 on the day. The club sets it once (Club settings); an
+  organiser can change one night's times (Night control). The worker opens and closes each phase at its time.
+- **"Tables out by"** is a time shown to members (club default, changeable per night). If tables are not published
+  by then, organisers get a reminder. It closes nothing.
+- **An organiser can** close the current phase now (from Organise, which asks first), change one night's times, and
+  reopen a closed phase (Night control). A new close must be in the future and after the phase opens.
+- **Closing a phase early opens the next one at once** (closing the host call opens voting), overriding its
+  scheduled open.
 - **Closing a phase that has not opened** opens and closes it at once.
 - **Announced once.** People are told once when a phase opens and once when it closes. A reopened phase is not
   announced again.
-- **"Closes soon" reminders.** A phase with a scheduled close may carry up to three reminders, each a number of
+- **"Closes soon" reminders.** A phase's close may carry up to three reminders, each a number of
   minutes before the close. None is sent unless set. Each is sent once; reminders that fall due together go as one.
   Moving the close clears what was sent.
-- **Publishing tables closes and locks the phases.** A phase still open or not yet open closes quietly when tables
-  are published, with no "open" or "closed" message. After that, phase changes are refused ("tables-published").
+- **Tables are built after voting.** Build tables opens for a night only once voting has closed; before that,
+  building and publishing are refused ("voting-open"). Publishing closes no phase, since both have already closed.
+  After publishing, phase changes are refused ("tables-published").
+- **Scheduled changes are audited** with who "The schedule" and how "Automatic".
 - **Series open their own nights.** The next night of an active series opens once the series has no open night
   from today on. Running the worker twice opens nothing more.
 

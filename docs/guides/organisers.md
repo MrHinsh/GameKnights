@@ -39,34 +39,33 @@ they opened with.
 
 ## Running the week
 
-A night has two phases: the **host call**, when hosts offer games, then **voting**, when people pick.
+Every night runs four steps: **Offering games**, when hosts offer games; **Picking games**, when
+people pick; **Building tables**; and **Tables out**.
 
-**Organise** shows where the night stands and the counts. It also gives you a ready-made **WhatsApp
-reminder** to copy, with the club link.
+Each step opens and closes on the club's schedule, set once in **Club settings**: offering opens 13
+days before at 09:00, picking opens 5 days before at 20:00, picking closes the day before at 20:00,
+and tables are out by 17:00 on the day. If tables aren't out by then, you get a reminder.
 
-In **Night control** you can:
+**Organise** shows where the night stands, with one button for the next step: "Close offering now
+and open picking", "Close picking now" (it asks first and says who hasn't picked), "Build tables" and
+"Copy for WhatsApp". It also gives you a ready-made **WhatsApp reminder** to copy, with the club link.
 
-- **Close** a phase now. Closing the host call opens voting.
-- **Open** a phase early.
-- **Extend** a phase, to a time or until you close it.
-- **Reopen** a closed phase.
+In **Night control** you can change one night's times, or reopen a step.
 
-By default nothing closes until you close it. If you set a phase schedule, phases open and close at those times.
+People are told when each step opens or closes.
 
-People are told when nominations open and when voting opens.
-
-You can help anyone at any time: sign them up, set their picks or nominate a game for them. Today these are done
+You can help anyone at any time: sign them up, set their picks or offer a game for them. Today these are done
 through an AI assistant connected to your account, not from a screen.
 
 ## Building tables
 
-Open **Build tables** once voting has closed.
+Open **Build tables** once picking has closed.
 
 **What you see**
 
 - **Games by points**: every offered game with its points from the picks. Points are a guide; they choose nothing.
-- **Voters** for any game: who picked it, at what rank, whether they need a teach, and whether they are seated.
-- **Not seated**: everyone signed up without a seat, with what they picked or "Didn't vote". Late sign-ups appear
+- **Who wants this** for any game: who picked it, at what rank, whether they need a teach, and whether they are seated.
+- **Not seated**: everyone signed up without a seat, with what they picked or "Didn't pick". Late sign-ups appear
   here.
 
 **Ways to build**
@@ -97,7 +96,7 @@ limit caps the number of games, never the players at a table.
 Press **Publish**. The app counts any problems (someone unseated, a table below its minimum) and asks you to
 confirm. Problems warn you; they never stop you.
 
-Publishing shows the tables to everyone, tells people their table, and closes the host call and voting for good.
+Publishing shows the tables to everyone, and tells people their table. Offering and picking have already closed.
 
 Changes after publishing stay a draft until you publish again. Only the people whose table or game changed are
 told.
@@ -132,7 +131,7 @@ can run from these if the app is unavailable.
 
 Connect an assistant from **My account** › **AI assistant**. It can do what you can do on the
 screens, and a few things that have no screen yet: change an open night's venue, closing time or limits; sign a
-member up or set their picks; nominate for a member; change a table's host and player limits; and compare drafts
+member up or set their picks; offer a game for a member; change a table's host and player limits; and compare drafts
 with the table analyses. Actions for someone else ask you to confirm.
 
 ## The Admin area (system admins)

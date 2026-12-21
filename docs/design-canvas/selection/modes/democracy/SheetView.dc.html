@@ -124,14 +124,14 @@ GK.board({
       { label: 'Phone 1 · club visitor from the club link · "I\'m coming" tapped with no name', html: p1 },
       { label: 'Phone 2 · Sam · tapping your 2nd Choice', html: p2 },
       { label: 'Phone 3 · Thursday 31 December one-off · full · club visitor, no name yet', html: p3 },
-      { label: 'Phone 4 · Sam · 31 December, nominations open · tapping "Host games" · the shared game finder', html: p4 }
+      { label: 'Phone 4 · Sam · 31 December, hosts offering · tapping "Host games" · the shared game finder', html: p4 }
     ], notes: `<h3>The point: replace the Google Sheet with the app</h3><ul>
       <li>The club link goes to the app instead of the Google Sheet. Sheet view makes the move painless: it looks like the sheet, so nobody has to learn anything on day one.</li>
       <li>Sheet view is a view only: the same night, the same data and the same actions as the Night page, laid out differently. It adds no new data, no setting and nothing counted.</li>
       <li>Each person has their own Democracy view, Sheet view or Night page, on ${GK.a('My account')}. It is personal only: nobody else's view changes. Everyone starts on the club's Default view, set by an organiser under Democracy on ${GK.a('Club settings')}: Sheet view, as on the Google Sheet. They try the Night page; if they like it they stay, and if not they switch back.</li><li>A person set to Sheet view gets Sheet view on every Democracy night they open, from Nights or the club link. The line at the top switches it, the same as My account; an organiser can turn that line off on ${GK.a('Club settings')} ("Show the view switch"), and then a member changes their view only on My account. Switching to the Night page asks nothing; switching back to Sheet view asks "How can we make the app better?" first, so we learn what the Night page lacks ("Just switch" skips it). That question is asked when switching from the Night page, My picks or Host games, never on the sheet: the sheet has no free text.</li></ul>
       <h3>Laid out like the sheet</h3><ul>
       <li>Every card is the same size, seven rows, filled or empty, so Host 02, Participant 02 and Table 02 line up across the columns as on the sheet.</li>
-      <li>The columns are the night's phases, in this order on every frame: Nominations, Voting, Tables, Useful links.</li>
+      <li>The columns follow the night's steps, as on the club's own sheet, in this order on every frame: Nominations, Voting, Tables, Useful links.</li>
       <li>The "Host games" and "+ Attending this week" buttons are a card's size too, standing where the next card goes.</li>
       <li>Cards never grow to edit: tapping a cell of your own opens the shared sheet (a bottom sheet on a phone, a dialog on desktop) holding the same shared component the page uses, and the cell shows the result. Nothing in a popup is drawn for Sheet view alone.</li>
       <li>The Voting column shows the first cards, then "Showing n of N" and "Show more", as every list does.</li></ul>
@@ -140,18 +140,18 @@ GK.board({
       <li>"I'm coming" with no name opens the ${GK.a('Join name')} sheet over the page, with Close, as on the Night page (Phone 1): club names suggested as you type, "I'm new" last, a confirm before taking a name.</li>
       <li>Signing up: "+ Attending this week" at the bottom of the blue column (above Reserves), the same as "Host games" in the gold column. It adds your Participant card there, outlined in yellow, ready for your choices. With no name on this browser yet, it opens Join name first.</li>
       <li>A night has no sign-up limit unless an organiser sets one. Only then can it fill: on a full night "+ Attending this week" becomes "+ Join the reserves", below Reserves, (Phone 3, the 31 December one-off, limit 16).</li>
-      <li>Each button shows only while you have no card in that column and the phase is open.</li>
-      <li>The hero is the Night page's shared hero with the facts only: date, venue, phase and 42 coming (43 once Sam is coming: Phone 2 and the desktop). It has no buttons: the sheet's own cards sign you up, take your picks and add your games, so nothing takes you off the sheet.</li>
+      <li>Each button shows only while you have no card in that column and its step is open.</li>
+      <li>The hero is the Night page's shared hero with the facts only: date, venue, the step (with its four-part bar) and 42 coming (43 once Sam is coming: Phone 2 and the desktop). It has no buttons: the sheet's own cards sign you up, take your picks and add your games, so nothing takes you off the sheet.</li>
       <li>Once named, the sheet scrolls to your own cards. A signed-in person sees "Signed in as Sam · Participant 05"; a name remembered on this browser shows the one remembered-name line, with "Not you?".</li></ul>
       <h3>Picking (your Participant card)</h3><ul>
       <li>You never leave Sheet view, and each cell works like the sheet's dropdown: tapping one cell opens that cell only. Your 2nd Choice opens "Your 2nd choice": this week's nominations, the one chosen marked "2nd ✓", games in your other choices greyed ("Your 1st"), "Choose" on the rest. Choosing saves at once and the cell shows it.</li><li>"Also happy to play" opens every other nominated game with OK, the OK of ${GK.a('My picks')}. Each tick saves at once. There is no free text.</li><li>Both are the shared sheet with the shared game card.</li>
-      <li>Picking stays open until an organiser closes it; the cells then lose their ▾.</li></ul>
+      <li>Picking closes on the club's schedule (Sunday 27 December at 20:00); the cells then lose their ▾.</li></ul>
       <h3>Nominating (your Host card)</h3><ul>
-      <li>"Host games" at the bottom of the gold column adds your Host card, while nominations are open. Hosting also signs you up: your Participant card is added with it. Host NN and Participant NN are the same person, side by side in the same row: hosts take the first rows of the blue column in host order, everyone else follows.</li>
+      <li>"Host games" at the bottom of the gold column adds your Host card, while hosts are offering (step 1). Hosting also signs you up: your Participant card is added with it. Host NN and Participant NN are the same person, side by side in the same row: hosts take the first rows of the blue column in host order, everyone else follows.</li>
       <li>"Host games", or a Game cell of your own Host card, opens the shared sheet with the shared game finder, exactly as on ${GK.a('Host games')} (Phone 4). A Host card has no comment.</li></ul>
       <h3>Locked</h3><ul>
       <li>Everyone else's cards, the Tables column (filled when published) and Useful links.</li>
-      <li>On Monday 28 December nominations are closed (Robin closed them on Wed 23 Dec), so the Nominations column has no "Host games" card.</li>
+      <li>On Monday 28 December offering is closed (offering closed on schedule on Wed 23 Dec), so the Nominations column has no "Host games" card.</li>
       <li>Useful links are text only: nothing on the sheet takes you off it.</li><li>On the page itself, the only way off the sheet is "Night page" on the switch at the top. The app's header and phone tabs stay, as on every page.</li></ul>
       <h3>Colours</h3><ul>
       <li>The sheet's colours are the theme roles: the gold Nominations column is --accent on --accent-ink, the blue Voting column --accent-2 on --accent-2-ink, Tables --surface and Useful links --bar.</li></ul>` },

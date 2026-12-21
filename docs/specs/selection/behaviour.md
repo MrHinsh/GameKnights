@@ -5,13 +5,16 @@ a Democracy night runs.
 
 ## A Democracy night
 
-1. The night opens and the host call starts.
+Every night runs the same four steps in every mode; a Democracy night:
+
+1. The night opens and the host call starts on its scheduled open.
 2. Members nominate the games they will bring. Nominating makes a person a host and signs them up: Selection raises
    `HostNominated` with the nomination, and GameNights signs the host up (#120).
-3. The host call closes (by hand, or on its schedule) and voting opens.
+3. The host call closes on its schedule, or early from Organise, and voting opens at once.
 4. Participants rank the games they want and may mark others OK or "Not for me".
-5. Voting closes. The ballots are kept; nothing is scored here.
-6. The organiser builds and publishes the tables in Seating. Publishing closes and locks both phases.
+5. Voting closes on its schedule, or early from Organise. The ballots are kept; nothing is scored here.
+6. Only then can the organiser build tables in Seating, and publish them by the tables out by time. Publishing
+   closes no phase; after it, phases are locked.
 
 ## Hosting
 
@@ -45,8 +48,8 @@ a Democracy night runs.
 
 ## Phases and messages
 
-- Selection owns each phase's times and state. The minute worker announces phases that open or close on a schedule
-  and sends "closes soon" reminders; it never closes a phase that closes by hand.
+- Selection owns each phase's times and state. The minute worker opens and closes each phase at its scheduled time,
+  announces it, records it in the audit trail as "The schedule", "Automatic", and sends "closes soon" reminders.
 - A night's phases are the ones its selection mode declares, set up in that order when the night opens (Democracy:
   the host call, then voting). A night whose mode is no longer offered gets the default mode's phases.
 - Each stage strategy declares the messages for the phase it runs: open host call declares "nominations open",

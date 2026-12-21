@@ -27,12 +27,12 @@ const body = desk => `${GK.backToParent('Tables', 'Past night')}
 <div class="gk-card" style="background:var(--accent);color:var(--accent-ink)"><span class="gk-small" style="font-weight:600">You're at</span><strong class="gk-h2">Table ${mine.n}: ${mine.game}</strong><span class="gk-small">Hosted by ${mine.host}</span></div>
 <div class="${desk ? 'gk-grid3' : 'gk-stack'}">${tables.map(card).join('')}</div>
 <p class="gk-muted gk-small" style="margin:0">${n.games} games offered: the ${n.tables} that got a table, and ${D.noTable14.length} with no table (${D.noTable14.join(', ')}).</p>`;
-/* The next night once voting has closed: table building is open, so the tables are not out yet. */
+/* The next night once picking has closed: table building is open, so the tables are not out yet. */
 const n28 = D.night('2026-12-28');
 const body28 = `${GK.backToParent('Tables', 'Night page')}
 <h1 class="gk-h1">${n28.day} ${n28.date}</h1>
 <p class="gk-muted" style="margin:0">${D.club.venueLine}</p>
-<div class="gk-card"><strong class="gk-h2">Tables aren't out yet</strong><span class="gk-small">Voting has closed and the organisers are building the tables. You'll see your table here, and on the Night page, as soon as they're published.</span></div>`;
+<div class="gk-card"><strong class="gk-h2">Tables aren't out yet</strong><span class="gk-small">Picking has closed and the organisers are building the tables. They're out ${n28.tablesBy}. You'll see your table here, and on the Night page, as soon as they're published.</span></div>`;
 GK.board({ help: 'tables',
   page: 'Tables',
   title: 'Tables',
@@ -42,7 +42,7 @@ GK.board({ help: 'tables',
       { label: 'Phone · member Sam', html: GK.phone({ who: 'sam', tab: 'Nights', body: body(false) }) },
       { label: 'Desktop · member Sam', html: GK.desktop({ who: 'sam', current: 'Nights', body: body(true) }) }
     ]},
-    { label: 'Monday 28 December 2026 · after voting closes', frames: [
+    { label: 'Monday 28 December 2026 · Step 3, Building tables', frames: [
       { label: 'Phone · member Sam', html: GK.phone({ who: 'sam', tab: 'Nights', body: body28 }) },
       { label: 'Desktop · member Sam', html: GK.desktop({ who: 'sam', current: 'Nights', body: body28 }) }
     ]}

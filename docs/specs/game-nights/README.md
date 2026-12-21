@@ -44,13 +44,16 @@ Operations are under `/api`; the checked list is `tests/Architecture/ParityTests
 | Register, withdraw | registration operations | `register_for_night`, `withdraw_from_night` |
 | Join by name through the club link | join and register by name | none (name-only members have no account) |
 | Past nights; Past night | past-night reads | `list_past_nights`, `get_past_night` |
-| The night at a glance | `GET /api/night-control`, Organise read | `get_organiser_dashboard`, `get_night_control` |
+| The night at a glance (during voting: how many have picked and who hasn't) | `GET /api/night-control`, Organise read | `get_organiser_dashboard`, `get_night_control` |
 | See, create, edit, end a series | `GET`, `POST /api/series`, `PUT /api/series/{id}`, `POST /api/series/{id}/end` | `list_series`, `create_series`, `edit_series`, `end_series` |
 | Skip or unskip a date | `POST /api/series/{id}/skipped`, `DELETE /api/series/{id}/skipped/{date}` | `skip_date`, `unskip_date` |
 | Create a one-off night | `POST /api/game-nights` | `create_one_off_night` |
-| Close, open, reopen, extend a phase | `POST /api/game-nights/{id}/phases/{kind}/close`, `/open`, `/reopen`, `/extend` | `close_phase`, `open_phase`, `reopen_phase`, `extend_phase` |
+| Close the current phase now (Organise, asks first; opens the next at once) | `POST /api/game-nights/{id}/phases/{kind}/close` | `close_phase` |
+| Change one night's times: each phase's open and close, and tables out by (Night control) | `PUT /api/game-nights/{id}/schedule` | `set_night_schedule` |
+| Reopen a closed phase (Night control) | `POST /api/game-nights/{id}/phases/{kind}/reopen` | `reopen_phase` |
+| Open a phase now | `POST /api/game-nights/{id}/phases/{kind}/open` | `open_phase` (no screen) |
 | Move or cancel a night | `POST /api/game-nights/{id}/move`, `/cancel` | `move_night`, `cancel_night` |
-| Change an open night's venue, closing time or limits | `PUT /api/game-nights/{id}/settings` | `change_night` (no screen) |
+| Change an open night's venue, end time or limits | `PUT /api/game-nights/{id}/settings` | `change_night` (no screen) |
 | Sign a member up or off, set their picks | `PUT /api/game-nights/{id}/registrations/{personId}`, `PUT …/ballots/{personId}` | `sign_up_for_member` (no screen) |
 | Export registrations as CSV | `GET /api/game-nights/{id}/exports/registrations.csv` | `export_registrations_csv` |
 

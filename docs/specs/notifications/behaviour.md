@@ -8,7 +8,8 @@ What the system does today.
 | --- | --- |
 | Nominations open | The host call opens |
 | Voting open | Voting opens |
-| Voting closes soon (first, second, third) | A reminder set on a scheduled close falls due (the club's phase schedule is GameNights' own) |
+| Voting closes soon (first, second, third) | A reminder set on voting's close falls due (the club's phase schedule is GameNights' own) |
+| Tables not out yet | To organisers, when the night's tables out by time passes and tables are not published |
 | Tables published | The organiser publishes for the first time |
 | Your seat changed | A later publish changes a person's table or game |
 | Night cancelled | An organiser cancels a night |
@@ -21,7 +22,7 @@ What the system does today.
   are Notifications' own. The Notifications page lists the phase messages first, in the order the strategies
   declare, then Notifications' own.
 - A reopened phase is not announced again.
-- Publishing tables closes the phases quietly: the "tables published" message is the one people get.
+- Publishing closes no phase (voting has already closed): the "tables published" message is the one people get.
 - Nobody is told about a role change they made themselves.
 
 ## Channels and choices

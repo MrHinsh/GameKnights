@@ -76,15 +76,15 @@ by side. Build tables and Stats each keep their page drawing in one script (`sea
 | Home (signed in) | `Home.dc.html` | Approved 2026-12-10 ("All approved"); replaced board 6 |
 | Nights, with "I'm coming" on its cards | `NightsList.dc.html` | Approved 2026-12-10; 17c approved by Martin 2026-12-16, built in #101, build approved 2026-12-17 (on its branch, not yet on main) |
 | Join name: a sheet of the Night page, the one name step everywhere | `JoinName.dc.html` | Approved by Martin 2026-12-16; NEW |
-| Night page: Who's coming first, then Games offered; links to My picks. A Democracy night, so every frame has the Sheet view switcher; "I'm coming" opens Join name, "Host games" opens Host games | `NightPage.html` | Approved by Martin 2026-12-17 |
+| Night page: the hero shows the night's step (Offering games, Picking games, Building tables, Tables out) in one line with one button for the person looking; then Who's coming, then Games offered. A Democracy night, so every frame has the Sheet view switcher | `NightPage.html` | Approved by Martin 2026-12-17; the four steps (A1, #137) approved 2026-12-21 |
 | Tables | `Tables.dc.html` | Approved 2026-12-10 |
 | Past nights | `PastNights.dc.html` | Approved by Martin 2026-12-11 |
 | Past night | `PastNight.dc.html` (phone and desktop) | Approved by Martin 2026-12-11 |
-| Organise | `Organise.html` | Approved by Martin 2026-12-15 |
-| Night control | `NightControl.dc.html` (phone and desktop) | Approved 2026-12-10 |
+| Organise: one next-step button carries the night through its four steps | `Organise.html` | Approved by Martin 2026-12-15; next-step button (B1, #137) approved 2026-12-21 |
+| Night control | `NightControl.dc.html` (phone and desktop) | Approved 2026-12-10; steps and their times (B2, #137) approved 2026-12-21 |
 | Series | `Series.dc.html` | Approved 2026-12-10 |
 | New night | `NewNight.dc.html` | Approved 2026-12-10 |
-| Club settings | `ClubSettings.dc.html` | Approved 2026-12-10 |
+| Club settings | `ClubSettings.dc.html` | Approved 2026-12-10; the Schedule (B2, #137) approved 2026-12-21 |
 
 ### Extension · Selection › Game offering › Host picks — `selection/game-offering/host-picks/`
 
@@ -129,7 +129,7 @@ by side. Build tables and Stats each keep their page drawing in one script (`sea
 
 | Board | File | Approval |
 |---|---|---|
-| Notifications, with the name-only page | `Notifications.html` | Approved by Martin 2026-12-15; "When a phase opens or closes" approved by Martin; NEW |
+| Notifications, with the name-only page | `Notifications.html` | Approved by Martin 2026-12-15; "When a step opens or closes" approved by Martin; NEW |
 | Email | `AdminEmail.dc.html` | Approved 2026-12-10 |
 
 ### Core · Membership and admin — `membership/core/`

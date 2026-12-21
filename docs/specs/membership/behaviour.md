@@ -30,7 +30,9 @@ The club's defaults for new nights, on `/organiser/club`. Nights already open ke
 - Venue, usual weekday, start and end time (the weekday and start time are optional and only starting values for a
   new series or one-off night).
 - An optional table limit and an optional attendee limit; none by default.
-- An optional phase schedule; with none, every phase closes by hand.
+- The phase schedule, required: when each phase opens and closes and the tables out by time (default: host call
+  opens 13 days before at 09:00; voting opens 5 days before at 20:00; voting closes the day before at 20:00; tables
+  out by 17:00 on the day).
 - The selection mode, the table building strategy Build tables opens with, and the points per rank. These, the phase
   schedule and the newcomer nights are held by Selection, Seating and GameNights (#117); Club settings checks every
   value before writing any, writes each owner, then keeps Membership's copy up to date.
@@ -52,9 +54,10 @@ The club's defaults for new nights, on `/organiser/club`. Nights already open ke
 
 ## Audit trail
 
-- `/organiser/audit`: who did what, when and how (signed in, the club link, for someone else, or the app), newest
-  first, 50 to a page, with Previous and Next.
+- `/organiser/audit`: who did what, when and how (signed in, the club link, for someone else, the app, or
+  Automatic), newest first, 50 to a page, with Previous and Next.
 - Filters: night, person (who did it or whom it was about), kind, and a date range in the club's local dates.
+- A phase opened or closed by the worker on its time is recorded with who "The schedule" and how "Automatic".
 - Hosting is audited: nominations (`Nominated`, or `NominatedForMember` for an organiser acting for a member),
   preferred marks (`NominationPreferred`), changes and withdrawals, each with the channel it was made through.
 - Every domain event is saved with where the change came from. Keep-apart details are restricted, and through the

@@ -20,18 +20,19 @@ const state = x => x.phase || x.state || (x.mode === 'Ranked choice' ? 'Not open
 const title = x => x.state === 'Skipped' ? `<s>${x.short} ${x.id.slice(0,4)}</s>` : `${x.short} ${x.id.slice(0,4)}`;
 
 /* Desktop */
-const rows = up.map(x => ({ title: title(x), sub: series(x) + ' · ' + state(x), open: x.live, detail: x.live ? 'Its phases are on this page.' : `<a href="${GK.href('Night page')}">Open this night</a>` }));
+const rows = up.map(x => ({ title: title(x), sub: series(x) + ' · ' + state(x), open: x.live, detail: x.live ? 'Its steps are on this page.' : `<a href="${GK.href('Night page')}">Open this night</a>` }));
 const phase = (name, sub, st, when, act, on) => `<div class="gk-card" style="flex-direction:row;flex-wrap:wrap;align-items:center;gap:16px;${on ? 'box-shadow:inset 0 0 0 2px var(--accent-2)' : ''}"><div style="flex:1 1 220px"><h3 class="gk-h2">${name}</h3><p class="gk-muted gk-small" style="margin:0">${sub}</p></div>${on ? `<span class="gk-pill gk-phase">${st}</span>` : GK.statusPill(st, 'muted')}<span class="gk-small gk-muted" style="flex:1 1 200px">${when}</span>${act}</div>`;
 const help = GK.helpCard('Night control', GK.D.help.nightControl);
 const body = `${GK.backToParent('Night control')}<div class="gk-line" style="justify-content:space-between;align-items:flex-end"><div>${GK.parentEyebrow('Night control')}<h1 class="gk-h1">Night control</h1></div><div class="gk-line"><a class="gk-btn" href="${GK.href('Series')}">Series</a><a class="gk-btn gk-primary" href="${GK.href('New night')}">New night</a></div></div>
 ${help}
 <section class="gk-card"><h2 class="gk-h2">Nights</h2>${GK.compactList({ search: 'Search nights', chips: ['All', 'Open', 'Not open yet', 'Skipped'], total: up.length, rows })}</section>
-<section class="gk-stack"><div class="gk-line" style="justify-content:space-between"><h2 class="gk-h2">${n.day} ${n.date} · Phases</h2><span class="gk-muted gk-small">Monday meetup · ${D.club.venueLine} · Democracy · ${D.build.method}</span></div>
-${phase('Nominations', '13 hosts offered 33 games', 'Closed', n.nominationsClosed, '<button type="button" class="gk-btn gk-ghost">Reopen</button>')}
-${phase('Voting', `${n.coming} coming · ${n.picked}`, 'Open', 'Open until an organiser closes it', '<button type="button" class="gk-btn gk-on">Close now</button>', true)}
-${phase('Table building', n.tableBuilding, 'Not open yet', '', `<a class="gk-btn gk-ghost" href="${GK.href('Build tables')}">Build tables</a>`)}
-<p class="gk-muted gk-small" style="margin:0">The next phase opens when this one closes. ${GK.a('Policies', 'Policies for this night')}</p></section>
-<section class="gk-card"><h2 class="gk-h2">The whole night</h2><p class="gk-muted gk-small" style="margin:0">Moving keeps everyone's sign-ups and votes. Cancelling tells everyone signed up by email.</p><div class="gk-line"><button type="button" class="gk-btn gk-on">Move to another date</button><button type="button" class="gk-btn gk-ghost" style="color:var(--no);border-color:var(--no)">Cancel this night</button></div></section>
+<section class="gk-stack"><div class="gk-line" style="justify-content:space-between"><h2 class="gk-h2">${n.day} ${n.date} · Steps</h2><span class="gk-muted gk-small">Monday meetup · ${D.club.venueLine} · Democracy · ${D.build.method}</span></div>
+${phase('Step 1 · Offering games', '13 hosts offered 33 games', 'Closed', n.nominationsClosed, '<button type="button" class="gk-btn gk-ghost">Reopen</button>')}
+${phase('Step 2 · Picking games', `${n.coming} coming · ${n.picked}`, 'Open', `Closes ${n.closes}`, '<button type="button" class="gk-btn gk-ghost">Change</button>', true)}
+${phase('Step 3 · Building tables', 'Build and publish in Build tables', 'Not open yet', n.tableBuilding, '')}
+${phase('Step 4 · Tables out', 'Everyone sees their table', 'Not yet', `By ${n.tablesBy}`, '<button type="button" class="gk-btn gk-ghost">Change</button>')}
+<p class="gk-muted gk-small" style="margin:0">Each step opens and closes on the club's schedule (${GK.a('Club settings')}); Change sets this night's time. To close a step early, use the next-step button on ${GK.a('Organise')}. ${GK.a('Policies', 'Policies for this night')}</p></section>
+<section class="gk-card"><h2 class="gk-h2">The whole night</h2><p class="gk-muted gk-small" style="margin:0">Moving keeps everyone's sign-ups and picks. Cancelling tells everyone signed up by email.</p><div class="gk-line"><button type="button" class="gk-btn gk-on">Move to another date</button><button type="button" class="gk-btn gk-ghost" style="color:var(--no);border-color:var(--no)">Cancel this night</button></div></section>
 <section class="gk-card" style="background:var(--bar);color:var(--bar-ink)"><h2 class="gk-h2">Tell the WhatsApp group</h2><p class="gk-small" style="margin:0">Shown after a night is moved or cancelled. Everyone registered has been emailed. Paste this into the club's WhatsApp group too.</p><textarea class="gk-input" readonly rows="3">${D.club.name}: the game night on Mon 28 Dec 2026 has moved to Tue 29 Dec 2026, ${D.club.venueLine}. If you'd registered, you're still registered.</textarea><div><button type="button" class="gk-btn">Done</button></div></section>
 <section class="gk-card"><h2 class="gk-h2">On paper</h2><p class="gk-muted gk-small" style="margin:0">In case the app fails on the night: everyone registered with their picks, and the published tables, as CSV for a spreadsheet or as a page to print.</p><div class="gk-line"><button type="button" class="gk-btn gk-ghost">Registrations CSV</button><button type="button" class="gk-btn gk-ghost">Tables CSV</button><button type="button" class="gk-btn gk-ghost">Print the night</button></div></section>`;
 
@@ -42,9 +43,10 @@ const pBody = `${GK.backToParent('Night control')}${GK.parentEyebrow('Night cont
 ${help}
 <section class="gk-stack"><h2 class="gk-h2">Nights</h2>${GK.compactList({ phone: true, search: 'Search nights', chips: ['All', 'Open', 'Not open yet', 'Skipped'], total: up.length, rows: pRows })}</section>
 <h2 class="gk-h2">${n.day} ${n.date}</h2><p class="gk-muted gk-small" style="margin:0">Monday meetup · ${D.club.venueLine} · Democracy · ${D.build.method}</p>
-${pPhase('Nominations', 'Closed', n.nominationsClosed + ' · 33 games', '<button type="button" class="gk-btn gk-ghost">Reopen</button>')}
-${pPhase('Voting', 'Open', `Open until an organiser closes it · ${n.coming} coming · ${n.picked}`, '<button type="button" class="gk-btn gk-on gk-wide">Close now</button>', true)}
-${pPhase('Table building', 'Not open yet', n.tableBuilding, `<a class="gk-btn gk-ghost gk-wide" href="${GK.href('Build tables')}">Build tables</a>`)}
+${pPhase('Step 1 · Offering games', 'Closed', n.nominationsClosed + ' · 33 games', '<button type="button" class="gk-btn gk-ghost">Reopen</button>')}
+${pPhase('Step 2 · Picking games', 'Open', `Closes ${n.closes} · ${n.coming} coming · ${n.picked}`, '<button type="button" class="gk-btn gk-ghost gk-wide">Change</button>', true)}
+${pPhase('Step 3 · Building tables', 'Not open yet', n.tableBuilding, '')}
+${pPhase('Step 4 · Tables out', 'Not yet', `By ${n.tablesBy}`, '<button type="button" class="gk-btn gk-ghost gk-wide">Change</button>')}
 <a class="gk-back" href="${GK.href('Policies')}" style="text-decoration:none">Policies for this night ›</a>
 <button type="button" class="gk-btn gk-ghost gk-wide">Move to another date</button><button type="button" class="gk-btn gk-ghost gk-wide" style="color:var(--no);border-color:var(--no)">Cancel this night</button>
 <section class="gk-card"><h2 class="gk-h2">Tell the WhatsApp group</h2><span class="gk-muted gk-small">Shown after a night is moved or cancelled. Everyone registered has been emailed. Paste this into the club's WhatsApp group too.</span><p class="gk-small" style="margin:0;padding:10px;background:var(--surface-2);border-radius:8px">${D.club.name}: the game night on Mon 28 Dec 2026 has moved to Tue 29 Dec 2026, ${D.club.venueLine}. If you'd registered, you're still registered.</p><div><button type="button" class="gk-btn">Done</button></div></section>

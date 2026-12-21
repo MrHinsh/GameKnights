@@ -15,7 +15,7 @@ window.BuildTables = function (frame, mode) {
   let hist = [], fut = [], focus = null, onlyFocus = false, openT = new Set(), trayOpen = true;
   const clone = o => JSON.parse(JSON.stringify(o));
   const $ = s => frame.querySelector(s);
-  const LBL = { h: 'Host', r1: '1st', r2: '2nd', r3: '3rd', ok: 'OK', no: 'didn\'t vote' };
+  const LBL = { h: 'Host', r1: '1st', r2: '2nd', r3: '3rd', ok: 'OK', no: 'didn\'t pick' };
   const rankOf = (p, g) => p === g.host ? 'h' : g.r1.includes(p) ? 'r1' : g.r2.includes(p) ? 'r2' : g.r3.includes(p) ? 'r3' : g.ok.includes(p) ? 'ok' : 'no';
   const seatedSet = () => { const s = new Set(); S.tables.forEach(t => t.seats.forEach(p => s.add(p))); return s; };
   const unseated = () => { const s = seatedSet(); return P.filter(p => !s.has(p)); };
@@ -85,7 +85,7 @@ window.BuildTables = function (frame, mode) {
   function gamesSheet() {
     const running = new Set(S.tables.map(t => t.g));
     dialog('Games by points', sec('Games to run and points') + `<div class="gk-line" style="align-items:flex-end">${[['Games that run', S.tables.length], ['1st', PTS.p1], ['2nd', PTS.p2], ['3rd', PTS.p3], ['OK', PTS.ok]].map(([l, v]) => `<label class="gk-field" style="width:${l.length > 4 ? 110 : 64}px">${l}<input class="gk-input" type="number" value="${v}" inputmode="decimal"></label>`).join('')}</div><div class="gk-line"><button type="button" class="gk-btn">Save</button><button type="button" class="gk-link">Use the club's points</button></div>` +
-      sec('Games, best points first') + `<p class="gk-muted gk-small" style="margin:0">${D.club.pointsLine}. Tick a game to run it; untick to drop its table. ${PHONE ? 'Tap a game to see who voted.' : 'Click a row to see who voted.'} ${running.size} of ${LIMIT} tables.</p>` +
+      sec('Games, best points first') + `<p class="gk-muted gk-small" style="margin:0">${D.club.pointsLine}. Tick a game to run it; untick to drop its table. ${PHONE ? 'Tap a game to see who picked it.' : 'Click a row to see who picked it.'} ${running.size} of ${LIMIT} tables.</p>` +
       [...G].sort((a, b) => b.points - a.points).map(g => { const on = running.has(g.id), dis = !on && running.size >= LIMIT;
         return `<div class="gk-line" style="flex-wrap:nowrap;border-top:1px solid var(--line)"><input type="checkbox" data-run="${g.id}" ${on ? 'checked' : ''}${dis ? ' disabled' : ''} aria-label="Run ${GK.esc(g.name)}" style="width:22px;height:22px;accent-color:var(--accent)"><button type="button" class="gk-cl-sum" data-voters="${g.id}"><span class="gk-t"><b>${g.name}</b><small>${g.host} · ${g.min}–${g.max} players · ${g.points} points · who (${who(g)})${on ? ' · running' : ''}${dis ? ' · Not available: tonight\'s limit is ' + LIMIT + ' tables' : ''}</small></span><span class="gk-ch">›</span></button></div>`; }).join(''),
       `<button type="button" class="gk-btn gk-primary gk-wide" data-rebuild>Rebuild with these games</button>`);
@@ -94,7 +94,7 @@ window.BuildTables = function (frame, mode) {
     const g = G[id], ti = S.tables.findIndex(t => t.g === id);
     const rows = ['r1', 'r2', 'r3', 'ok'].map(k => g[k].map(p => { const at = S.tables.findIndex(t => t.seats.includes(p));
       return `<div class="gk-line" style="border-top:1px solid var(--line);min-height:52px;flex-wrap:nowrap"><span style="flex:1">${p} ${badge(k)}${NEWC.has(p) ? ' <span class="gk-pill gk-ok">New</span>' : ''}<br><small class="gk-muted">${at === ti && ti >= 0 ? 'here' : at < 0 ? 'not seated' : 'at ' + (at + 1) + '. ' + G[S.tables[at].g].name}</small></span>${ti >= 0 && at !== ti ? `<button type="button" class="gk-btn" data-seat="${p}" data-to="${ti}">Seat here</button>` : ''}</div>`; }).join('')).join('');
-    dialog(`Who wants ${g.name}`, `<p class="gk-muted gk-small" style="margin:0">who (${who(g)}) picked it 1st, 2nd or 3rd; ${g.ok.length} marked it OK.</p>` + (rows || '<p class="gk-muted">Nobody voted for it.</p>'));
+    dialog(`Who wants ${g.name}`, `<p class="gk-muted gk-small" style="margin:0">who (${who(g)}) picked it 1st, 2nd or 3rd; ${g.ok.length} marked it OK.</p>` + (rows || '<p class="gk-muted">Nobody picked it.</p>'));
   }
   function checksSheet() {
     const c = checks();
@@ -109,7 +109,7 @@ window.BuildTables = function (frame, mode) {
   function tableSheet(i) {
     const g = G[S.tables[i].g];
     dialog(`Table ${i + 1}, ${g.name}`, opt(focus === i ? 'Stop focusing' : 'Focus', 'Seat people here by tapping their names in Not seated', `data-focus="${i}"`) +
-      opt(`Who wants this (${who(g)})`, 'Its voters, to seat from there', `data-voters="${g.id}"`) + opt('Swap game…', 'The players stay; the game changes', `data-swap="${i}"`) +
+      opt(`Who wants this (${who(g)})`, 'The people who picked it, to seat from there', `data-voters="${g.id}"`) + opt('Swap game…', 'The players stay; the game changes', `data-swap="${i}"`) +
       opt('Teaching…', 'Now: ' + teachOf(g.name), `data-teach="${i}"`) + opt('Remove table', 'Its players go back to Not seated', `data-remove="${i}"`));
   }
   function swapSheet(i) {
@@ -122,15 +122,15 @@ window.BuildTables = function (frame, mode) {
   const confirmSheet = (title, text, label, attr) => dialog(title, `<p class="gk-muted" style="margin:0">${text}</p>`, `<button type="button" class="gk-btn" data-x>Cancel</button><button type="button" class="gk-btn gk-primary" ${attr} style="flex:1">${label}</button>`);
   function publishSheet() {
     const c = checks();
-    dialog('Publish tonight\'s tables?', `<p style="margin:0">${S.tables.length} tables · ${P.length - unseated().length} of ${P.length} seated · ${firsts()} got their 1st choice.</p>${c.probs.length ? `<p style="margin:0;color:var(--no)">${c.probs.length} problem${c.probs.length > 1 ? 's' : ''}:</p>` + c.probs.map(p => `<p class="gk-small" style="margin:0">• ${p.t}</p>`).join('') : '<p class="gk-muted">No problems.</p>'}<p class="gk-muted gk-small" style="margin:0">Everyone sees their table on the Night page and the club link, and voting closes. You can still change tables and publish again.</p>`,
+    dialog('Publish tonight\'s tables?', `<p style="margin:0">${S.tables.length} tables · ${P.length - unseated().length} of ${P.length} seated · ${firsts()} got their 1st choice.</p>${c.probs.length ? `<p style="margin:0;color:var(--no)">${c.probs.length} problem${c.probs.length > 1 ? 's' : ''}:</p>` + c.probs.map(p => `<p class="gk-small" style="margin:0">• ${p.t}</p>`).join('') : '<p class="gk-muted">No problems.</p>'}<p class="gk-muted gk-small" style="margin:0">Everyone sees their table on the Night page and the club link. You can still change tables and publish again.</p>`,
       `<button type="button" class="gk-btn" data-x>Keep editing</button><button type="button" class="gk-btn gk-primary" data-dopub style="flex:1">Publish${c.probs.length ? ' anyway' : ''}</button>`);
   }
-  const nightSheet = () => dialog('Which night?', opt('Monday 28 December', 'Table building open (after voting closes) · this one', 'data-x') + opt('Thursday 31 December · one-off', 'Nominations open · Table building not open yet'));
+  const nightSheet = () => dialog('Which night?', opt('Monday 28 December', 'Step 3, Building tables · this one', 'data-x') + opt('Thursday 31 December · one-off', 'Step 1, Offering games · Opens when picking closes, Wednesday 30 December at 20:00'));
   function toolsSheet() {
     const atLimit = S.tables.length >= LIMIT;
     dialog('Tools', opt('How to build…', 'Now: ' + S.method, 'data-t="method"') + opt('↻ Rebuild with ' + S.method, '', 'data-rebuild') +
       opt('↶ Undo', '', 'data-undo', hist.length ? '' : 'Nothing to undo yet.') + opt('↷ Redo', '', 'data-redo', fut.length ? '' : 'Nothing to redo.') +
-      sec('Games') + opt('Games by points', 'Which games run, points, and who voted for each', 'data-t="games"') + opt('＋ Add a table', 'For a game not running', 'data-t="add"', atLimit ? 'Not available: tonight\'s limit is ' + LIMIT + ' tables.' : '') +
+      sec('Games') + opt('Games by points', 'Which games run, points, and who picked each', 'data-t="games"') + opt('＋ Add a table', 'For a game not running', 'data-t="add"', atLimit ? 'Not available: tonight\'s limit is ' + LIMIT + ' tables.' : '') +
       sec('Check and keep') + opt('Checks', 'Problems and suggestions', 'data-t="checks"') + opt('History', 'Earlier builds, to restore', 'data-t="hist"') + opt('This night\'s policies', 'Placement rules in force tonight', 'data-t="pol"') + opt('On paper', 'Download as CSV, print', 'data-t="paper"') +
       sec('More') + opt('Clear all tables', '', 'data-t="clear"'));
   }
@@ -145,7 +145,7 @@ window.BuildTables = function (frame, mode) {
     const hard = c.probs.filter(p => p.i === i && p.hard);
     const flags = c.probs.filter(p => p.i === i && !p.p).map(p => `<div class="gk-small" style="color:var(--no)">● ${p.t.replace(/^Table \d+(, [^:]+)?: /, '')}</div>`).join('');
     const seats = t.seats.map(p => { const r = rankOf(p, g); const h = hard.find(x => x.hard[1] === p); const soft = c.sugs.find(s => s.p === p && s.i === i);
-      return `<div><button type="button" class="gk-chip" data-person="${p}" draggable="true" title="${p}: ${({ r1: '1st', r2: '2nd', r3: '3rd', ok: 'OK', h: 'host' })[r] || 'no vote'} for ${g.name}${NEWC.has(p) ? ' · new to the club' : ''}" style="width:${PHONE ? '100%' : 'auto'};justify-content:flex-start">${p}${NEWC.has(p) ? ' <span class="gk-pill gk-ok">New</span>' : ''} ${badge(r)}</button>${h ? `<div class="gk-pill gk-full" style="margin-top:2px">⚠ Kept apart from ${h.hard[0]} (hard rule)</div>` : ''}${soft ? `<div class="gk-pill gk-warn" style="margin-top:2px;white-space:normal">Hint: new to the club, and nobody at this table teaches it</div>` : ''}</div>`; }).join('');
+      return `<div><button type="button" class="gk-chip" data-person="${p}" draggable="true" title="${p}: ${({ r1: '1st', r2: '2nd', r3: '3rd', ok: 'OK', h: 'host' })[r] || 'not picked'} for ${g.name}${NEWC.has(p) ? ' · new to the club' : ''}" style="width:${PHONE ? '100%' : 'auto'};justify-content:flex-start">${p}${NEWC.has(p) ? ' <span class="gk-pill gk-ok">New</span>' : ''} ${badge(r)}</button>${h ? `<div class="gk-pill gk-full" style="margin-top:2px">⚠ Kept apart from ${h.hard[0]} (hard rule)</div>` : ''}${soft ? `<div class="gk-pill gk-warn" style="margin-top:2px;white-space:normal">Hint: new to the club, and nobody at this table teaches it</div>` : ''}</div>`; }).join('');
     const head = `<span class="gk-muted gk-small" style="width:18px">${i + 1}</span><strong style="flex:1;min-width:0;${PHONE ? 'white-space:nowrap;overflow:hidden;text-overflow:ellipsis' : ''}">${g.name}</strong>${hard.length ? '<span title="A hard rule is broken">⚠</span>' : ''}<span class="gk-pill ${bad ? 'gk-full' : n === g.max ? 'gk-ok' : 'gk-warn'}">${n}/${g.max}</span>`;
     return `<article class="gk-tablecard" data-card="${i}" style="${focus === i ? 'box-shadow:0 0 0 3px var(--accent-2)' : ''}">
       <div class="gk-line" style="flex-wrap:nowrap">${PHONE ? `<button type="button" data-toggle="${i}" class="gk-line" style="flex:1;min-width:0;flex-wrap:nowrap;background:none;border:0;padding:0;color:inherit;font:inherit;min-height:44px;text-align:left">${head}<span aria-hidden="true">${o ? '⌄' : '›'}</span></button>` : head}<button type="button" class="gk-btn gk-ghost" data-menu="${i}" aria-label="Table ${i + 1} actions">⋯</button></div>
@@ -156,9 +156,9 @@ window.BuildTables = function (frame, mode) {
     const shown = u.filter(p => !ff || ['r1', 'r2', 'r3'].includes(rankOf(p, ff)));
     const item = p => { const r = bestFor(p), b = r.a[0] || r.b[0]; const pk = G.filter(g => g.r1.includes(p))[0]; const nr = pk && !S.tables.some(t => t.g === pk.id) ? pk.name : null;
       if (focus != null) return `<button type="button" class="gk-btn gk-wide" data-seat="${p}" data-to="${focus}" style="justify-content:flex-start"><b>${p}</b>&nbsp;<span class="gk-small gk-muted">Seat at ${G[S.tables[focus].g].name}</span></button>`;
-      return `<div class="gk-card" data-person-tray="${p}" draggable="true" title="${G.filter(g => ['r1', 'r2', 'r3'].includes(rankOf(p, g))).map(g => ({ r1: '1st', r2: '2nd', r3: '3rd' })[rankOf(p, g)] + ' ' + g.name).join(' · ') || 'No votes'}" style="padding:8px;background:var(--surface-2)"><b>${p}${NEWC.has(p) ? ' <span class="gk-pill gk-ok">New</span>' : ''}</b><span class="gk-small gk-muted">${nr ? '1st pick ' + nr + ' is not running. ' : ''}Best: ${b ? b.g.name + (b.pick >= 0 ? ` (${['1st', '2nd', '3rd'][b.pick]} pick, has room)` : ' (has room)') : 'no room anywhere'}</span><div class="gk-line">${b ? `<button type="button" class="gk-btn gk-primary" data-seat="${p}" data-to="${b.i}" style="flex:1">Seat at ${b.g.name}</button>` : ''}<button type="button" class="gk-btn" data-other="${p}">Other table…</button></div></div>`; };
+      return `<div class="gk-card" data-person-tray="${p}" draggable="true" title="${G.filter(g => ['r1', 'r2', 'r3'].includes(rankOf(p, g))).map(g => ({ r1: '1st', r2: '2nd', r3: '3rd' })[rankOf(p, g)] + ' ' + g.name).join(' · ') || 'No picks'}" style="padding:8px;background:var(--surface-2)"><b>${p}${NEWC.has(p) ? ' <span class="gk-pill gk-ok">New</span>' : ''}</b><span class="gk-small gk-muted">${nr ? '1st pick ' + nr + ' is not running. ' : ''}Best: ${b ? b.g.name + (b.pick >= 0 ? ` (${['1st', '2nd', '3rd'][b.pick]} pick, has room)` : ' (has room)') : 'no room anywhere'}</span><div class="gk-line">${b ? `<button type="button" class="gk-btn gk-primary" data-seat="${p}" data-to="${b.i}" style="flex:1">Seat at ${b.g.name}</button>` : ''}<button type="button" class="gk-btn" data-other="${p}">Other table…</button></div></div>`; };
     return `<button type="button" data-tray class="gk-line" style="width:100%;background:none;border:0;color:inherit;font:inherit;min-height:48px;padding:0;flex-wrap:nowrap"><b style="flex:1;text-align:left">Not seated (${u.length})</b>${PHONE ? `<span>${trayOpen ? 'Hide ⌄' : 'Show ⌃'}</span>` : '<span class="gk-muted gk-small">Drag a name onto a table, or tap it and pick a table. Drop a seated name here to unseat.</span>'}</button>` +
-      (trayOpen || !PHONE ? `${focus != null ? `<label class="gk-check gk-small"><input type="checkbox" data-onlyfocus ${onlyFocus ? 'checked' : ''}> Only those who voted for Table ${focus + 1}, ${G[S.tables[focus].g].name}. Tap a name to seat them there.</label>` : ''}<div class="${PHONE ? 'gk-stack' : 'gk-grid3'}" style="gap:6px">${shown.map(item).join('') || `<p class="gk-muted gk-small">${u.length ? 'Nobody not seated voted for this game.' : 'Everyone is seated.'}</p>`}</div>` : '');
+      (trayOpen || !PHONE ? `${focus != null ? `<label class="gk-check gk-small"><input type="checkbox" data-onlyfocus ${onlyFocus ? 'checked' : ''}> Only those who picked Table ${focus + 1}, ${G[S.tables[focus].g].name}. Tap a name to seat them there.</label>` : ''}<div class="${PHONE ? 'gk-stack' : 'gk-grid3'}" style="gap:6px">${shown.map(item).join('') || `<p class="gk-muted gk-small">${u.length ? 'Nobody not seated picked this game.' : 'Everyone is seated.'}</p>`}</div>` : '');
   }
   function draw() {
     const c = checks();
