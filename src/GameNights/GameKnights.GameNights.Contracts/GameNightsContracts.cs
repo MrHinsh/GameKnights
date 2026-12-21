@@ -52,6 +52,9 @@ public interface IGameNightQueries
     Task<IReadOnlyList<GameNightDto>> GetPastAsync(CancellationToken ct);
     Task<IReadOnlyList<RegistrationDto>> GetRegistrationsAsync(GameNightId id, CancellationToken ct);
 
+    /// <summary>The night's Reserves List (#113), in join order; empty for a night with no limit.</summary>
+    Task<IReadOnlyList<GameNightReserveDto>> GetReservesAsync(GameNightId id, CancellationToken ct) => Task.FromResult<IReadOnlyList<GameNightReserveDto>>([]);
+
     /// <summary>
     /// How many game nights, not cancelled, each person is registered for up to and including the date (FR-022b),
     /// in one read of the nights (a read per person made Members wait about 10 seconds).
@@ -81,8 +84,15 @@ public interface IRegister
 {
     /// <summary>Register a person. Through the club link only name-only members may be changed.</summary>
     Task<Result<RegistrationDto>> RegisterAsync(GameNightId nightId, PersonId person, PersonId? actor, Channel channel, CancellationToken ct);
+    /// <summary>A participant gives up their place (the first reserve gets it at once), or a reserve leaves the list.</summary>
     Task<Result<bool>> WithdrawAsync(GameNightId nightId, PersonId person, PersonId? actor, Channel channel, CancellationToken ct);
+
+    /// <summary>Join the end of a full night's Reserves List (#113): <c>not-full</c>, <c>already-registered</c>, <c>already-reserve</c>, <c>night-not-open</c>.</summary>
+    Task<Result<GameNightReserveDto>> JoinReservesAsync(GameNightId nightId, PersonId person, PersonId? actor, Channel channel, CancellationToken ct);
 }
+
+/// <summary>A reserve got a place on the night (#113): they are now a participant; Notifications emails them where email is set up.</summary>
+public sealed record ReserveGotPlace(GameNightId GameNightId, PersonId PersonId) : DomainEvent;
 
 public sealed record GameNightOpened(
     GameNightId GameNightId,

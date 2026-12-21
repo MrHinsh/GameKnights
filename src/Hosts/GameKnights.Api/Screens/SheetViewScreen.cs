@@ -99,6 +99,11 @@ public sealed class SheetViewScreen(
                 .Select(x => new SheetNominationView(x.Host.NominationId, Game(x.Offer.GameId)!, x.Host.MinPlayers, x.Host.MaxPlayers))
                 .ToList())).ToList();
 
+        // The Reserves List (#113), in join order.
+        var reserveList = await nights.GetReservesAsync(nightId, ct);
+        var reserveNames = await people.GetManyAsync(reserveList.Select(r => r.PersonId), ct);
+        var reserves = reserveList.Where(r => reserveNames.ContainsKey(r.PersonId)).Select(r => OpenLinkScreen.ToView(reserveNames[r.PersonId])).ToList();
+
         var cancelled = details.Status == GameNightStatusDto.Cancelled;
         var tables = await seatingScreen.PublishedTablesAsync(nightId, ct);
         var votingOpen = !cancelled && tables is null && phases.Any(p => p.Kind == "Voting" && p.State == PhaseStateDto.Open);
@@ -112,7 +117,7 @@ public sealed class SheetViewScreen(
             new SheetNightView(nightId.Value, settings.Name, details.Name, details.Date, details.StartTime, details.ClosingTime, details.Venue,
                 details.Capacity, details.Registered, cancelled),
             participants,
-            [],
+            reserves,
             hosts,
             tables,
             UsefulLinks,

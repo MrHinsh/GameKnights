@@ -64,6 +64,9 @@ public class ParityTests
         new("GameNights", "Open one night", ["GetNightAsync", "GetMyNightAsync"], NightPage, ["get_night"]),
         new("GameNights", "Register for a night", ["RegisterExistingAsync", "RegisterMeAsync"], NightPage, ["register_for_night"]),
         new("GameNights", "Withdraw from a night", ["WithdrawAsync", "WithdrawMeAsync"], NightPage, ["withdraw_from_night"]),
+        // #113: the Reserves List on a full night (Sheet view, the Night page and Nights), and the 409 hosting refusal.
+        new("GameNights", "Join the reserves on a full night", ["JoinReservesAsync"], NightPage, ["join_reserves"]),
+        new("GameNights", "Withdraw a host as an organiser; refused for oneself while hosting (409 hosting)", ["WithdrawAsync", "WithdrawMeAsync"], NightPage, ["withdraw_from_night"]),
         new("GameNights", "Join by name through the club link", ["JoinByNameAsync", "RegisterNewNameAsync"], LinkPage, [], NoToolBecause: NameOnly),
         new("GameNights", "Organiser: the night at a glance", ["GetDashboardAsync"], "/organiser", ["get_organiser_dashboard"]),
         new("GameNights", "Organiser: see the series", ["GetSeriesAsync"], "/organiser/series", ["list_series"]),

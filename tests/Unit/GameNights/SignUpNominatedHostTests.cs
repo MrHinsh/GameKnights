@@ -79,6 +79,9 @@ public class SignUpNominatedHostTests
 
         public Task<Result<bool>> WithdrawAsync(GameNightId nightId, PersonId person, PersonId? actor, Channel channel, CancellationToken ct) =>
             throw new NotSupportedException();
+
+        public Task<Result<GameNightReserveDto>> JoinReservesAsync(GameNightId nightId, PersonId person, PersonId? actor, Channel channel, CancellationToken ct) =>
+            throw new NotSupportedException();
     }
 
     private sealed class RecordingLog : ILogger<SignUpNominatedHost>

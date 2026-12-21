@@ -133,4 +133,40 @@ public class SwitchBackFeedbackTests(RunningApp app)
             await NightPageAgainAsync(dana);
         }
     }
+
+    [Fact]
+    public async Task A_visitor_is_asked_too_and_gives_their_name_before_sending()
+    {
+        var page = await (await app.Browser.NewContextAsync(MyPagesTests.Size(true))).NewPageAsync();
+        var before = (await FeedbackAsync()).Count;
+        await page.GotoAsync(app.BaseUrl + app.NightPath);
+        await OpenQuestionAsync(page);
+        var dialog = page.GetByRole(AriaRole.Dialog, new() { Name = Question });
+        await dialog.GetByLabel(Question).FillAsync("Asked as a visitor");
+        await dialog.GetByRole(AriaRole.Button, new() { Name = "Send and switch" }).ClickAsync();
+
+        var join = page.GetByRole(AriaRole.Dialog, new() { Name = "Join name" });
+        await join.GetByLabel("Your name").FillAsync("Quinn Switchback");
+        await join.GetByRole(AriaRole.Button, new() { Name = "I'm new" }).ClickAsync();
+
+        await Assertions.Expect(page.Locator("[data-sheet]")).ToBeVisibleAsync();
+        var all = await FeedbackAsync();
+        Assert.Equal(before + 1, all.Count);
+        var row = all.Single(f => f.Answer == "Asked as a visitor");
+        Assert.Equal(("Quinn Switchback", "Switching back to Sheet view from Night page"), (row.Person.DisplayName, row.AskedWhere));
+    }
+
+    [Fact]
+    public async Task A_visitor_who_just_switches_gives_no_name_and_records_nothing()
+    {
+        var page = await (await app.Browser.NewContextAsync(MyPagesTests.Size(false))).NewPageAsync();
+        var before = (await FeedbackAsync()).Count;
+        await page.GotoAsync(app.BaseUrl + app.NightPath);
+        await OpenQuestionAsync(page);
+        await page.GetByRole(AriaRole.Button, new() { Name = "Just switch" }).ClickAsync();
+
+        await Assertions.Expect(page.Locator("[data-sheet]")).ToBeVisibleAsync();
+        Assert.Equal(0, await page.GetByRole(AriaRole.Dialog, new() { Name = "Join name" }).CountAsync());
+        Assert.Equal(before, (await FeedbackAsync()).Count);
+    }
 }

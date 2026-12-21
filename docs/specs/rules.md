@@ -15,8 +15,15 @@ Words are used as in the [lexicon](lexicon.md).
 - **Sign-up has no phase of its own.** People sign up while the host call or voting is open, and still can after
   voting closes; a late sign-up comes with no picks and the organiser seats them. (GameNights;
   `tests/E2E/LateSignUpJourneyTests.cs`.)
-- **No limit unless the club sets one.** With an attendee limit set, a sign-up past it is refused ("night-full").
-  An organiser can add anyone past the limit. (`GameNight.Register`.)
+- **No limit unless the club sets one.** With an attendee limit set, a sign-up past it is refused ("night-full")
+  and the member is offered "+ Join the reserves" instead: the Reserves List, in the order people joined
+  (`POST /api/nights/{nightId}/reserves`, `join_reserves`; `not-full` with room or no limit). When a place frees up, or
+  the limit is raised or removed, the first reserve is signed up at once and emailed where email is set up
+  (`ReserveGotPlace`). Lowering the limit keeps everyone already in. An organiser can add anyone past the limit and is
+  never refused. (`GameNight.JoinReserves`, `GameNight.PromoteReserves`; #113.)
+- **A host can't withdraw themself.** A person with a game nominated on a night who withdraws themself is refused
+  (409 `hosting`); an organiser can always withdraw them. A reserve who withdraws leaves the list, and the order of
+  the rest is kept. (`WithdrawFromNightScreen`; #113.)
 - **Nominating signs the host up.** A person who nominates a game is registered for that night.
 - **Organisers can act for anyone.** An organiser can sign a member up or off, set their picks and nominate for
   them at any time. These changes are marked as made for someone else in the audit trail. (Constitution III.)

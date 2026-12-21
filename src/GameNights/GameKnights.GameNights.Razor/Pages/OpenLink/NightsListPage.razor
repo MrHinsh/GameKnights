@@ -183,6 +183,7 @@ else
     {
         var coming = Who is { } me && n.RegisteredIds.Contains(me);
         var hosting = Who is { } h && (n.HostIds?.Contains(h) ?? false);
+        var reserve = Who is { } r && (n.ReserveIds?.Contains(r) ?? false);
         var href = $"/n/{Link}/nights/{n.GameNightId}";
         <article class="nl-card @(next ? "next" : null)" aria-label="@NightName(n)">
             <div class="nl-card-body">
@@ -205,6 +206,10 @@ else
                     <div class="pills">
                         <span class="pill @PhaseClass(n)">@PhaseText(n)</span>
                         <span class="fact">@n.Registered signed up</span>
+                        @if (n.Full)
+                        {
+                            <span class="pill dark" data-full>Full</span>
+                        }
                         @if (hosting)
                         {
                             <span class="pill p3">You're hosting</span>
@@ -213,6 +218,10 @@ else
                         {
                             <span class="pill p1">You're signed up</span>
                         }
+                        else if (reserve)
+                        {
+                            <span class="pill p1">You're on the Reserves List</span>
+                        }
                         else if (Who is not null)
                         {
                             <span class="fact">You're not signed up</span>
@@ -220,6 +229,11 @@ else
                     </div>
                 }
             </div>
+            @if (n.Full && !n.Cancelled && !n.NotOpenYet && !coming && !reserve)
+            {
+                @* A full night (#113): "+ Join the reserves"; a browser with no name gives it on the night's page first. *@
+                <button type="button" class="primary" disabled="@Busy" aria-label="@($"+ Join the reserves: {NightName(n)}")" @onclick="() => JoinReserves(n)">+ Join the reserves</button>
+            }
             <a class="button primary" href="@href" aria-label="@($"{(n.NotOpenYet ? "See this night" : "Open this night")}: {NightName(n)}")">@(n.NotOpenYet ? "See this night" : "Open this night")</a>
         </article>
     };
@@ -263,6 +277,33 @@ else
                 Me = r.Value!.Id;
                 JoinedName = r.Value!.Name;
                 Status = $"Welcome, {r.Value!.Name}. Pick a game night.";
+            }
+        }
+        finally
+        {
+            Busy = false;
+        }
+    }
+
+    /// <summary>"+ Join the reserves" on a full night (#113): as yourself; a name-only member by the browser's own call (the club-link cookie).</summary>
+    private async Task JoinReserves(AttendeeNightView n)
+    {
+        if (Who is null)
+        {
+            Nav.NavigateTo($"/n/{Link}/nights/{n.GameNightId}");
+            return;
+        }
+
+        Busy = true;
+        try
+        {
+            Error = SignedIn is not null
+                ? (await Api.JoinReservesAsync(n.GameNightId)) is { Ok: false } r ? r.Message : null
+                : await JS.InvokeAsync<string?>("gkJoinReserves", n.GameNightId);
+            if (Error is null)
+            {
+                await Reload();
+                Status = $"You're on the Reserves List for {NightName(n)}. If a place frees up, it's yours at once.";
             }
         }
         finally

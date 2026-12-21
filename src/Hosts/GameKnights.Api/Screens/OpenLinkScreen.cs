@@ -36,7 +36,8 @@ public sealed class OpenLinkScreen(
     CurrentMember current,
     OptionRegistry<ITableBuildingStrategy> tableBuilding,
     ISeatingQueries seating,
-    NightViewer viewer)
+    NightViewer viewer,
+    WithdrawFromNightScreen withdraw)
 {
     /// <summary>What the club link gives access to: every upcoming night, the current one first.</summary>
     private sealed record LinkAccess(GameNightId? DefaultNight);
@@ -66,7 +67,8 @@ public sealed class OpenLinkScreen(
                 await seatingScreen.PublishedTablesAsync(n.Id, ct) is not null,
                 n.Name,
                 (await selection.GetOfferedGamesAsync(n.Id, ct)).SelectMany(o => o.Hosts.Select(h => h.Host.Value)).Distinct().ToList(),
-                n.Status == GameNightStatusDto.Cancelled));
+                n.Status == GameNightStatusDto.Cancelled,
+                (await nights.GetReservesAsync(n.Id, ct)).Select(r => r.PersonId.Value).ToList()));
         }
 
         var known = await people.GetNameOnlyMembersAsync(ct);
@@ -108,6 +110,13 @@ public sealed class OpenLinkScreen(
         var hostIds = offered.SelectMany(o => o.Hosts.Select(h => h.Host));
         var names = await people.GetManyAsync(registrations.Select(r => r.PersonId).Concat(hostIds), ct);
         var nameOnly = await people.GetNameOnlyMembersAsync(ct);
+        // The Reserves List (#113), in join order, and what the caller may do on a full night.
+        var reserveList = await nights.GetReservesAsync(nightId, ct);
+        var reserveNames = await people.GetManyAsync(reserveList.Select(r => r.PersonId), ct);
+        var caller = await viewer.CallerAsync(ct);
+        var isReserve = caller is { } c && reserveList.Any(r => r.PersonId == c);
+        var full = details.Capacity is { } limit && details.Registered >= limit;
+        var canJoinReserves = full && details.Status == GameNightStatusDto.Open && !isReserve && (caller is null || registrations.All(r => r.PersonId != caller));
 
         // Votes are open, as on the sign-up sheet (FR-018, FR-032): everyone sees everyone's picks, by their "Your name".
         var ballots = (await selection.GetBallotsAsync(nightId, ct)).ToDictionary(b => b.PersonId);
@@ -181,7 +190,10 @@ public sealed class OpenLinkScreen(
             Cancelled: details.Status == GameNightStatusDto.Cancelled,
             ShowNoMarks: Uses(strategy, s => s.UsesNoMarks),
             // #113: the view a Democracy night opens in: the caller's own, else the club's Default view.
-            EffectiveView: await viewer.EffectiveViewAsync(await viewer.CallerAsync(ct), settings, ct),
+            Reserves: reserveList.Where(r => reserveNames.ContainsKey(r.PersonId)).Select(r => ToView(reserveNames[r.PersonId])).ToList(),
+            IsReserve: isReserve,
+            CanJoinReserves: canJoinReserves,
+            EffectiveView: await viewer.EffectiveViewAsync(caller, settings, ct),
             ShowViewSwitch: settings.ShowViewSwitch));
     }
 
@@ -238,7 +250,8 @@ public sealed class OpenLinkScreen(
             return Fail<bool>(nightId.Refusal!);
         }
 
-        var result = await register.WithdrawAsync(nightId.Value, new PersonId(personId), actor, channel, ct);
+        // A host can't withdraw themself (409 hosting); an organiser is never refused (#113).
+        var result = await withdraw.WithdrawAsync(nightId.Value, new PersonId(personId), actor, channel, ct);
         return result.IsSuccess ? ApiResult<bool>.Success(true) : Fail<bool>(result.Refusal!);
     }
 

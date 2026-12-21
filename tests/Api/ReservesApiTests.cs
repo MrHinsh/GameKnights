@@ -1,0 +1,115 @@
+using System.Net;
+using System.Text.Json;
+using GameKnights.GameNights.Contracts;
+using GameKnights.People.Contracts;
+using GameKnights.Selection.Contracts;
+using GameKnights.SharedKernel;
+using GameKnights.SharedKernel.Events;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace GameKnights.Tests.Api;
+
+/// <summary>
+/// The Reserves List (#113, User Story 4; contracts/api.md): on a full night a member joins the reserves; the first
+/// reserve gets the next place at once; a host can't withdraw themself (409 hosting) but an organiser can withdraw them.
+/// </summary>
+public sealed class ReservesApiTests(ApiApp app) : IClassFixture<ApiApp>
+{
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    private string NightPage(GameNightId night) => $"/api/n/{Uri.EscapeDataString(app.ClubLink)}/nights/{night.Value}";
+
+    private async Task<T> UseAsync<T>(Func<IServiceProvider, Task<T>> use)
+    {
+        using var scope = app.Services.CreateScope();
+        return await use(scope.ServiceProvider);
+    }
+
+    /// <summary>Signs up a new name-only member (by an organiser) and sets the night's limit to the number coming: it is full.</summary>
+    private async Task<PersonId> FillAsync(GameNightId night)
+    {
+        var filler = await UseAsync(async sp =>
+        {
+            var person = (await sp.GetRequiredService<IAddNameOnlyMember>().AddAsync($"Filler {Guid.NewGuid():N}"[..14], null, Channel.OpenLink, Ct)).Value!;
+            Assert.True((await sp.GetRequiredService<IRegister>().RegisterAsync(night, person.Id, app.Alex, Channel.Proxy, Ct)).IsSuccess);
+            return person.Id;
+        });
+        var coming = await UseAsync(async sp => (await sp.GetRequiredService<IGameNightQueries>().GetAsync(night, Ct))!.Registered);
+        await app.Organiser.Put($"/api/game-nights/{night.Value}/settings", new { capacity = coming }).Ok();
+        return filler;
+    }
+
+    private static Guid[] Ids(JsonElement list) => list.EnumerateArray().Select(p => p.GetProperty("id").GetGuid()).ToArray();
+
+    [Fact]
+    [Covers("POST", "/api/nights/{nightId:guid}/reserves")]
+    public async Task On_a_full_night_a_member_joins_the_reserves_and_gets_the_place_that_frees_up_at_once()
+    {
+        var night = app.NextNight;
+        var filler = await FillAsync(night);
+
+        await app.Member.Put($"/api/me/nights/{night.Value}/registration", new { }).Refused(HttpStatusCode.Conflict, "night-full");
+        var joined = await app.Member.Post($"/api/nights/{night.Value}/reserves", new { }).Ok();
+        Assert.Equal(app.Dana.Value, joined.GetProperty("id").GetGuid());
+        await app.Member.Post($"/api/nights/{night.Value}/reserves", new { }).Refused(HttpStatusCode.Conflict, "already-reserve");
+
+        var page = await app.Member.Get(NightPage(night)).Ok();
+        Assert.Equal([app.Dana.Value], Ids(page.GetProperty("reserves")));
+        Assert.True(page.GetProperty("isReserve").GetBoolean());
+        Assert.False(page.GetProperty("canJoinReserves").GetBoolean());
+        var sheet = await app.Member.Get($"/api/nights/{night.Value}/sheet").Ok();
+        Assert.Equal([app.Dana.Value], Ids(sheet.GetProperty("reserves")));
+
+        // A place frees up: Dana is coming at once and the list is empty.
+        await app.Organiser.Delete($"{NightPage(night)}/registrations/{filler.Value}").Ok();
+        var after = await UseAsync(async sp => (
+            Coming: (await sp.GetRequiredService<IGameNightQueries>().GetRegistrationsAsync(night, Ct)).Select(r => r.PersonId).ToList(),
+            Reserves: await sp.GetRequiredService<IGameNightQueries>().GetReservesAsync(night, Ct)));
+        Assert.Contains(app.Dana, after.Coming);
+        Assert.Empty(after.Reserves);
+    }
+
+    [Fact]
+    [Covers("POST", "/api/nights/{nightId:guid}/reserves")]
+    public async Task A_night_with_room_takes_no_reserves_and_nobody_known_is_asked_for_a_name()
+    {
+        // Someone known only by this browser's club-link cookie, not coming yet.
+        var newcomer = await UseAsync(async sp => (await sp.GetRequiredService<IAddNameOnlyMember>().AddAsync($"New {Guid.NewGuid():N}"[..12], null, Channel.OpenLink, Ct)).Value!.Id);
+        var browser = app.NewClient();
+        using (await browser.Get($"/attend/remember?link={Uri.EscapeDataString(app.ClubLink)}&person={newcomer.Value}")) { }
+        await app.Organiser.Put($"/api/game-nights/{app.Night.Value}/settings", new { capacity = 0 }).Ok();
+        await browser.Post($"/api/nights/{app.Night.Value}/reserves", new { }).Refused(HttpStatusCode.Conflict, "not-full");
+        await app.Anonymous.Post($"/api/nights/{app.Night.Value}/reserves", new { }).Refused(HttpStatusCode.Unauthorized, "sign-in-or-name-required");
+    }
+
+    [Fact]
+    [Covers("POST", "/api/nights/{nightId:guid}/reserves")]
+    public async Task A_reserve_who_withdraws_leaves_the_list()
+    {
+        var night = app.NextNight;
+        await FillAsync(night);
+        await app.As(app.Blair).Post($"/api/nights/{night.Value}/reserves", new { }).Ok();
+
+        await app.As(app.Blair).Delete($"/api/me/nights/{night.Value}/registration").Ok();
+        Assert.Empty(await UseAsync(sp => sp.GetRequiredService<IGameNightQueries>().GetReservesAsync(night, Ct)));
+    }
+
+    [Fact]
+    public async Task A_host_cant_withdraw_themself_but_an_organiser_can_withdraw_them()
+    {
+        var night = app.Night;
+        await UseAsync(async sp =>
+        {
+            var game = (await sp.GetRequiredService<ISelectionQueries>().GetOfferedGamesAsync(night, Ct))[0].GameId;
+            var nominated = await sp.GetRequiredService<INominate>()
+                .NominateForAsync(new NominateRequest(night, game, false, null, null), app.Casey, app.Alex, Channel.SignedIn, Ct);
+            Assert.True(nominated.IsSuccess, nominated.Refusal?.Message);
+            await sp.GetRequiredService<IRegister>().RegisterAsync(night, app.Casey, app.Alex, Channel.Proxy, Ct);
+            return true;
+        });
+
+        await app.Host.Delete($"/api/me/nights/{night.Value}/registration").Refused(HttpStatusCode.Conflict, "hosting");
+        await app.Organiser.Delete($"{NightPage(night)}/registrations/{app.Casey.Value}").Ok();
+        Assert.DoesNotContain(app.Casey, await UseAsync(async sp => (await sp.GetRequiredService<IGameNightQueries>().GetRegistrationsAsync(night, Ct)).Select(r => r.PersonId).ToList()));
+    }
+}

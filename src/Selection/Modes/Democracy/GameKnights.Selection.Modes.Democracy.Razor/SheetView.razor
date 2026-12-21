@@ -142,6 +142,21 @@ else
                 {
                     <button type="button" class="sv-add" disabled="@Busy" @onclick="Attend">+ Attending this week</button>
                 }
+                @if (n.Full && !n.Cancelled)
+                {
+                    @* A full night (a limit set and reached): the Reserves List, then "+ Join the reserves" below it (#113). *@
+                    <div class="sv-card" data-reserves>
+                        <div class="sv-r sv-t"><span>Reserves List</span><span></span></div>
+                        @for (var k = 0; k < Math.Max(6, Data.Reserves.Count); k++)
+                        {
+                            <div class="sv-r"><span>Reserve @(k + 1):</span><span>@Data.Reserves.ElementAtOrDefault(k)?.Name</span></div>
+                        }
+                    </div>
+                    @if (Data.Participants.All(p => !IsMine(p.Id)) && Data.Reserves.All(r => Who != r.Id))
+                    {
+                        <button type="button" class="sv-add" disabled="@Busy" @onclick="JoinReserves">+ Join the reserves</button>
+                    }
+                }
             </section>
 
             @* Tables *@
@@ -206,7 +221,7 @@ else
                                 OnClose="Close" OnChanged="Reload" OnStatus="s => Status = s" />
                 break;
             case PopupKind.Join:
-                <JoinPopup Link="@Link" NightId="NightId" OnClose="Close" OnJoined="Joined" />
+                <JoinPopup Link="@Link" NightId="NightId" Reserves="Popup.Slot == ReservesSlot" OnClose="Close" OnJoined="Joined" />
                 break;
         }
     }
@@ -221,6 +236,9 @@ else
     [Parameter] public Guid? SignedIn { get; set; }
 
     private const int PageSize = 6;
+
+    /// <summary>Join name opened by "+ Join the reserves": the name joins the reserves instead of signing up.</summary>
+    private const int ReservesSlot = 1;
 
     private enum PopupKind { Choice, Happy, Host, Join }
 
@@ -334,9 +352,47 @@ else
         });
     }
 
+    /// <summary>"+ Join the reserves" (#113): you go to the end of the list; with no name on this browser, Join name first.</summary>
+    private async Task JoinReserves()
+    {
+        if (Who is null)
+        {
+            Popup = new Open(PopupKind.Join, ReservesSlot);
+            return;
+        }
+
+        await Run(async () =>
+        {
+            // A name-only member joins by the browser's own call, so the club-link cookie says who it is.
+            var error = SignedIn is not null
+                ? (await Api.JoinReservesAsync(NightId)) is { Ok: false } r ? r.Message : null
+                : await JS.InvokeAsync<string?>("gkJoinReserves", NightId);
+            if (error is null)
+            {
+                await Reload();
+                Status = "You're on the Reserves List. If a place frees up, it's yours at once.";
+            }
+
+            return error;
+        });
+    }
+
     private async Task Joined(PersonView person)
     {
+        var reserves = Popup?.Slot == ReservesSlot;
         Popup = null;
+        if (reserves)
+        {
+            if (!person.HasAccount)
+            {
+                await JS.InvokeVoidAsync("fetch", AttendeePassPaths.Remember(Link, person.Id, "/"));
+                Remembered = person.Id;
+            }
+
+            await JoinReserves();
+            return;
+        }
+
         if (!person.HasAccount)
         {
             // The browser remembers the name (the club-link cookie, set by the API), as on the Night page.

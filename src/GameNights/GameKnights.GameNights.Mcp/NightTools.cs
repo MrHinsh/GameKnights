@@ -26,7 +26,7 @@ public sealed class NightTools
     }
 
     [McpServerTool(Name = "get_night", ReadOnly = true, Idempotent = true)]
-    [Description("One game night in full: the games offered with their hosts (and BGG mechanisms and description), who is coming with their picks (each by their \"Your name\"; you first, hosts marked Hosting, a host's untouched picks marked PicksAreDefault), the most games you may rank, and the tables once published.")]
+    [Description("One game night in full: the games offered with their hosts (and BGG mechanisms and description), who is coming with their picks (each by their \"Your name\"; you first, hosts marked Hosting, a host's untouched picks marked PicksAreDefault), the most games you may rank, the tables once published, and on a full night the Reserves List in order (reserves), whether you are on it (isReserve) and whether you can join it (canJoinReserves).")]
     public static async Task<OpenLinkView> GetNight(
         IClubApi api,
         [Description("The night's gameNightId from list_upcoming_nights.")] Guid gameNightId,
@@ -50,7 +50,7 @@ public sealed class NightTools
     }
 
     [McpServerTool(Name = "register_for_night", Idempotent = true)]
-    [Description("Say you are coming to a game night (registers you, the signed-in person, only). Open in the host call, while voting is open and after voting closes; a late sign-up comes with no picks and is fitted in at table building. Refused when the night is full.")]
+    [Description("Say you are coming to a game night (registers you, the signed-in person, only). Open in the host call, while voting is open and after voting closes; a late sign-up comes with no picks and is fitted in at table building. Refused with night-full when the club set a limit and it is reached: use join_reserves then.")]
     public static async Task<string> RegisterForNight(
         IClubApi api,
         [Description("The night's gameNightId from list_upcoming_nights.")] Guid gameNightId,
@@ -61,7 +61,7 @@ public sealed class NightTools
     }
 
     [McpServerTool(Name = "withdraw_from_night", Destructive = true, Idempotent = true)]
-    [Description("Say you are no longer coming to a game night (withdraws you, the signed-in person, only); your picks for that night are dropped with it.")]
+    [Description("Say you are no longer coming to a game night (withdraws you, the signed-in person, only); your picks for that night are dropped with it, and the first reserve gets your place at once. On the Reserves List, it takes you off the list. Refused with hosting (409) while you have a game nominated on the night: withdraw your games first, or ask an organiser.")]
     public static async Task<string> WithdrawFromNight(
         IClubApi api,
         [Description("The night's gameNightId from list_upcoming_nights.")] Guid gameNightId,
@@ -69,6 +69,17 @@ public sealed class NightTools
     {
         Answer.From(await api.WithdrawMeAsync(gameNightId, ct));
         return $"You are withdrawn from the night {gameNightId}.";
+    }
+
+    [McpServerTool(Name = "join_reserves", Idempotent = false)]
+    [Description("Join the end of a full game night's Reserves List (you, the signed-in person): when a place frees up, or an organiser raises or removes the limit, the first reserve is signed up at once and emailed where email is set up. Refused with not-full (the night has room or no limit: use register_for_night), already-registered, already-reserve or night-not-open.")]
+    public static async Task<string> JoinReserves(
+        IClubApi api,
+        [Description("The night's gameNightId from list_upcoming_nights.")] Guid gameNightId,
+        CancellationToken ct)
+    {
+        var me = Answer.From(await api.JoinReservesAsync(gameNightId, ct));
+        return $"{me.Name} is on the Reserves List for the night {gameNightId}.";
     }
 
     private static NightSummary Summary(AttendeeNightView n, Guid? me) => new(

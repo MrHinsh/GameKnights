@@ -269,6 +269,9 @@ public sealed class ScheduleNights(
                 nights.Outbox.Add(new GameNightChanged(n.Id, before, after, organiser) { OccurredAt = Now });
             }
 
+            // A raised or removed limit gives the first reserves their places at once; a lowered one keeps everyone (#113).
+            RegisterUseCase.Promote(n, nights.Outbox, Now);
+
             return null;
         }, ct);
 

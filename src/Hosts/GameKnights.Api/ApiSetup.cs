@@ -91,6 +91,8 @@ public static class ApiSetup
         services.AddScoped<SheetViewScreen>();
         services.AddScoped<NightViewer>();
         services.AddScoped<FeedbackScreen>();
+        services.AddScoped<ReservesScreen>();
+        services.AddScoped<WithdrawFromNightScreen>();
         services.AddScoped<OrganiserOverrides>();
         services.AddScoped<MembersScreen>();
         services.AddScoped<EmailSetupScreen>();
@@ -144,6 +146,7 @@ public static class ApiSetup
         app.MapMeEndpoints();
         app.MapSheetViewEndpoints();
         app.MapFeedbackEndpoints();
+        app.MapReserveEndpoints();
         app.MapClaimNameEndpoints();
         app.MapPastNightsEndpoints();
         app.MapExportEndpoints();

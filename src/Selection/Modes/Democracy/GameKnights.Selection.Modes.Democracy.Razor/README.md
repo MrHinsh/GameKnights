@@ -11,7 +11,9 @@ popups, the view line ("Sheet view | Night page") and the switch-back question. 
 - `Popups/`: `SheetDialog` (the shared modal), the cell popups (`ChoicePopup`, `HappyPopup`, `HostGamesPopup`,
   `JoinPopup`) and `SwitchBackSheet`, "How can we make the app better?", asked by the view line before switching back
   to Sheet view ("Just switch" sends nothing; a failed send keeps the text and does not switch).
-- A name-only member's view and feedback go by the browser's own call (`gkSetDemocracyView`, `gkSendFeedback` and
+- A full night (a limit set and reached) shows the Reserves List in the Voting column and "+ Join the reserves" in
+  place of "+ Attending this week"; with no name on this browser, Join name comes first (`JoinPopup` with `Reserves`).
+- A name-only member's view, feedback and reserves go by the browser's own call (`gkSetDemocracyView`, `gkSendFeedback` and
   `gkDemocracyView` in `App.razor`), so the club-link cookie says who it is; the screens' server-side calls carry only a
   sign-in.
 - A front end: it references only the SharedKernel, Contracts, `GameKnights.Api.Client` and `GameKnights.Library.Razor`

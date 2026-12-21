@@ -53,7 +53,7 @@ public sealed class SendMessages(
         {
             PhaseMessageLink.Nominate => links.HostCall(),
             PhaseMessageLink.NightPage => await links.ClubLinkAsync(nightId, ct),
-            _ => kind is MessageKind.NightCancelled or MessageKind.NightMoved ? await links.ClubLinkAsync(nightId, ct) : await links.TablesLinkAsync(nightId, ct),
+            _ => kind is MessageKind.NightCancelled or MessageKind.NightMoved or MessageKind.ReserveGotPlace ? await links.ClubLinkAsync(nightId, ct) : await links.TablesLinkAsync(nightId, ct),
         };
         var by = Local(deadline, settings.TimeZone);
         var text = declared is not null
@@ -187,6 +187,8 @@ public static class MessageText
                 $"The tables for {club} on {day} are published. See which game you're playing and who with.", "See the tables"),
             MessageKind.NightCancelled => ($"Cancelled: game night on {day}",
                 $"The {club} game night on {day} is cancelled. You were registered, so we're letting you know.", "See the next game night"),
+            MessageKind.ReserveGotPlace => ($"You have a place on {day}",
+                $"You were on the Reserves List for {club} on {day}, and a place came free: you're coming now. If you can't make it, withdraw so the next reserve gets it.", "See the game night"),
             MessageKind.NightMoved => ($"Moved: game night now on {day}",
                 $"The {club} game night on {was} has moved to {day}. Your registration moves with it.", "See the game night"),
             _ => ($"Your seat changed for {day}",
@@ -225,6 +227,7 @@ public static class MessageText
         MessageKind.NightMoved => "Game night moved",
         MessageKind.RoleChanged => "Your role in the club",
         MessageKind.NameClaimed => "A member claimed a name",
+        MessageKind.ReserveGotPlace => "You have a place",
         _ => "Your seat changed",
     };
 }
@@ -237,6 +240,13 @@ public sealed class TellRegisteredNightCancelled(SendMessages send, IGameNightQu
         var registered = (await nights.GetRegistrationsAsync(e.GameNightId, cancellationToken)).Select(r => r.PersonId);
         await send.SendAsync(e.EventId, MessageKind.NightCancelled, e.GameNightId, await send.AccountsAmongAsync(registered, cancellationToken), null, cancellationToken);
     }
+}
+
+/// <summary>A reserve who got a place hears at once, where email is set up (#113, User Story 4).</summary>
+public sealed class TellReserveGotPlace(SendMessages send) : IDomainEventHandler<ReserveGotPlace>, IMessagesPeople
+{
+    public Task HandleAsync(ReserveGotPlace e, CancellationToken cancellationToken) =>
+        send.SendAsync(e.EventId, MessageKind.ReserveGotPlace, e.GameNightId, [e.PersonId], null, cancellationToken);
 }
 
 /// <summary>Everyone registered for a night hears when it moves to another date (FR-010, T072).</summary>

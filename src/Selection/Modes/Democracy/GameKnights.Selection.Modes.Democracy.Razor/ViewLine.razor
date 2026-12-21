@@ -32,7 +32,7 @@
 
 @if (Asking)
 {
-    <SwitchBackSheet AskedWhere="@AskedWhere" SignedIn="SignedIn" OnClose="() => Asking = false" OnSwitched="() => Nav.NavigateTo(SheetLink)" />
+    <SwitchBackSheet AskedWhere="@AskedWhere" SignedIn="SignedIn" Remembered="Remembered" Link="@Link" NightId="NightId" OnClose="() => Asking = false" OnSwitched="() => Nav.NavigateTo(SheetLink)" />
 }
 
 @code {
@@ -47,17 +47,20 @@
     [Parameter] public string? NightPath { get; set; }
     /// <summary>Which page asks, kept with the answer: "Night page", "Host games" or "My picks".</summary>
     [Parameter] public string AskedWhere { get; set; } = "Night page";
+    /// <summary>The club link and night, so a visitor can give their name before sending (Join name).</summary>
+    [Parameter] public string Link { get; set; } = "";
+    [Parameter] public Guid NightId { get; set; }
 
     private bool Asking;
 
-    /// <summary>Only a known person is asked: a visitor's answer would have nobody to belong to.</summary>
-    private bool Asks => Current == DemocracyView.NightPage && (SignedIn || Remembered);
+    /// <summary>The switch back to Sheet view always asks (FR-007); a visitor gives their name only if they send.</summary>
+    private bool Asks => Current == DemocracyView.NightPage;
 
-    private string SheetLink => Link(DemocracyView.SheetView);
+    private string SheetLink => ViewLink(DemocracyView.SheetView);
 
-    private string NightLink => Link(DemocracyView.NightPage);
+    private string NightLink => ViewLink(DemocracyView.NightPage);
 
-    private string Link(DemocracyView view) => NightPath is { } path
+    private string ViewLink(DemocracyView view) => NightPath is { } path
         ? $"{path}?view={view}"
         : Nav.GetUriWithQueryParameter("view", view.ToString());
 

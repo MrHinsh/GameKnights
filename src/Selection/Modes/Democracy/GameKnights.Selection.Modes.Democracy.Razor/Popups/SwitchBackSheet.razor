@@ -4,6 +4,13 @@
    switches back to Sheet view from the Night page, its Host games part or My picks. "Just switch" sends nothing;
    "Send and switch" keeps the answer first, and a failed send keeps the text and does not switch. *@
 
+@if (Naming)
+{
+    @* A visitor sends: their name first, as Host games asks it (Join name), then the answer goes and the view switches. *@
+    <JoinPopup Link="@Link" NightId="NightId" OnClose="() => Naming = false" OnJoined="Named" />
+}
+else
+{
 <SheetDialog Title="@Question" OnClose="OnClose">
     <textarea class="sv-fb-text" aria-label="@Question" maxlength="@MaxLength" @bind="Answer" @bind:event="oninput" rows="5"></textarea>
     <label class="adm-tog"><input type="checkbox" @bind="ContactOk" /> It's okay to contact me for more details on my comments.</label>
@@ -16,6 +23,7 @@
         <button type="button" class="primary" disabled="@Busy" @onclick="SendAndSwitch">Send and switch</button>
     </div>
 </SheetDialog>
+}
 
 @code {
     public const string Question = "How can we make the app better?";
@@ -24,6 +32,10 @@
     /// <summary>Where it was asked, kept with the answer: "Night page", "Host games" or "My picks".</summary>
     [Parameter, EditorRequired] public string AskedWhere { get; set; } = "";
     [Parameter] public bool SignedIn { get; set; }
+    /// <summary>This browser remembers a name-only member.</summary>
+    [Parameter] public bool Remembered { get; set; }
+    [Parameter] public string Link { get; set; } = "";
+    [Parameter] public Guid NightId { get; set; }
     [Parameter] public EventCallback OnClose { get; set; }
     /// <summary>The view is now Sheet view: the caller goes there.</summary>
     [Parameter] public EventCallback OnSwitched { get; set; }
@@ -32,6 +44,23 @@
     private bool ContactOk;
     private string? Error;
     private bool Busy;
+    private bool Naming;
+    private bool NamedNow;
+
+    /// <summary>The visitor gave their name (and is now coming): the browser remembers it, then the answer goes.</summary>
+    private async Task Named(PersonView person)
+    {
+        Naming = false;
+        if (person.HasAccount)
+        {
+            Error = "That name has an account: sign in to send this.";
+            return;
+        }
+
+        await JS.InvokeVoidAsync("fetch", AttendeePassPaths.Remember(Link, person.Id, "/"));
+        NamedNow = true;
+        await Run(send: true);
+    }
 
     private Task JustSwitch() => Run(send: false);
 
@@ -43,6 +72,12 @@
         Error = null;
         try
         {
+            if (send && !SignedIn && !Remembered && !NamedNow)
+            {
+                Naming = true;
+                return;
+            }
+
             if (send && (Answer.Trim().Length > 0 || ContactOk))
             {
                 var request = new FeedbackRequest(Question, $"Switching back to Sheet view from {AskedWhere}", Answer, ContactOk);

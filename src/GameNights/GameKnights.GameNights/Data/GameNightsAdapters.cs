@@ -40,6 +40,17 @@ public sealed class GameNightsDbContext(DbContextOptions<GameNightsDbContext> op
                 r.Property(x => x.Channel).HasConversion<string>().HasMaxLength(16);
             });
             e.Navigation(n => n.Registrations).HasField("_registrations");
+            // The Reserves List (#113): GameNightReserve(NightId, PersonId, JoinedAt), owned by the night.
+            e.Ignore(n => n.IsFull);
+            e.OwnsMany(n => n.Reserves, r =>
+            {
+                r.ToTable(TableName("Reserve"));
+                r.WithOwner().HasForeignKey("NightId");
+                r.Property<int>("Id");
+                r.HasKey("Id");
+                r.Property(x => x.Channel).HasConversion<string>().HasMaxLength(16);
+            });
+            e.Navigation(n => n.Reserves).HasField("_reserves");
             e.Property(n => n.Name).HasMaxLength(200);
             e.Property(n => n.SelectionMode).HasMaxLength(64);
             e.Property(n => n.TableBuilding).HasMaxLength(64);
@@ -88,7 +99,7 @@ public sealed class GameNightRepository(GameNightsDbContext db) : IGameNightRepo
         await db.GameNights.Where(n => n.Date < day).ToListAsync(ct);
 
     public async Task<IReadOnlyList<GameNight>> GetWithPersonAsync(PersonId person, CancellationToken ct) =>
-        await db.GameNights.Where(n => n.Registrations.Any(r => r.PersonId == person)).ToListAsync(ct);
+        await db.GameNights.Where(n => n.Registrations.Any(r => r.PersonId == person) || n.Reserves.Any(r => r.PersonId == person)).ToListAsync(ct);
 
     public void Add(GameNight night) => db.GameNights.Add(night);
 

@@ -34,6 +34,8 @@
     [Parameter, EditorRequired] public string Link { get; set; } = "";
     [Parameter] public Guid NightId { get; set; }
     [Parameter] public EventCallback OnClose { get; set; }
+    /// <summary>Opened by "+ Join the reserves" (#113): the name is kept and returned, not signed up (the night is full).</summary>
+    [Parameter] public bool Reserves { get; set; }
     /// <summary>The person is now coming: the sheet remembers them on this browser and reloads.</summary>
     [Parameter] public EventCallback<PersonView> OnJoined { get; set; }
 
@@ -52,9 +54,9 @@
         return text.Length == 0 ? [] : Known.Where(k => k.Name.Contains(text, StringComparison.CurrentCultureIgnoreCase)).Take(8);
     }
 
-    private Task New() => Run(() => Api.RegisterNewNameAsync(Link, NightId, Name.Trim()));
+    private Task New() => Run(() => Reserves ? Api.JoinByNameAsync(Link, Name.Trim()) : Api.RegisterNewNameAsync(Link, NightId, Name.Trim()));
 
-    private Task Take(PersonView pick) => Run(() => Api.RegisterExistingAsync(Link, NightId, pick.Id));
+    private Task Take(PersonView pick) => Run(() => Reserves ? Task.FromResult(ApiResult<PersonView>.Success(pick)) : Api.RegisterExistingAsync(Link, NightId, pick.Id));
 
     private async Task Run(Func<Task<ApiResult<PersonView>>> call)
     {

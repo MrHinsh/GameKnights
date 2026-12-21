@@ -179,7 +179,22 @@ else
                 {
                     @* A known viewer (account, or the name this browser remembers) is never asked who they are again,
                        and sees only their own status: "Add your name" is for a browser with no name (UX-0002, FR-055d). *@
-                    @if (View.Participants.FirstOrDefault(p => p.Id == known) is not { } coming)
+                    @if (View.IsReserve)
+                    {
+                        @* #113: on the Reserves List; the first reserve gets the next place at once. *@
+                        <p class="ok" data-reserve>You're on the Reserves List. If a place frees up, it's yours at once.</p>
+                        <div class="row">
+                            <button disabled="@Busy" @onclick="NotComing">Leave the reserves</button>
+                        </div>
+                    }
+                    else if (View.Participants.All(p => p.Id != known) && View.CanJoinReserves)
+                    {
+                        @* A full night (a limit set and reached): "+ Join the reserves" instead of signing up (#113). *@
+                        <div class="row">
+                            <button class="primary" disabled="@Busy" @onclick="() => JoinReserves(null)">+ Join the reserves</button>
+                        </div>
+                    }
+                    else if (View.Participants.FirstOrDefault(p => p.Id == known) is not { } coming)
                     {
                         @* Signing up and picking are one act (T200, row M23): the picks page's Save signs them up. Whether
                            it is offered outside Voting is NM-8; until then a late sign-up stays a plain sign-up. *@
@@ -213,7 +228,7 @@ else
                     <label for="newname">Not on the list? Type your name</label>
                     <div class="row">
                         <input id="newname" @bind="NewName" @bind:event="oninput" autocomplete="given-name" maxlength="40" />
-                        <button class="primary" disabled="@(string.IsNullOrWhiteSpace(NewName) || Busy)" @onclick="AddMe">Add me</button>
+                        <button class="primary" disabled="@(string.IsNullOrWhiteSpace(NewName) || Busy)" @onclick="AddMe">@(View.CanJoinReserves ? "+ Join the reserves" : "Add me")</button>
                     </div>
                     <p class="note">How you show to everyone with the club link. Use a first name or nickname if you'd rather not show your surname.</p>
                     @if (View.KnownNames.Any(k => View.Participants.All(p => p.Id != k.Id)))
@@ -345,6 +360,8 @@ else
         ["SignedIn"] = SignedIn is not null,
         ["Remembered"] = SignedIn is null && Me is not null,
         ["AskedWhere"] = Hosting ? "Host games" : "Night page",
+        ["Link"] = Link,
+        ["NightId"] = NightId,
     };
 
     private Dictionary<string, object?> NightViewParameters => new()
@@ -551,7 +568,50 @@ else
         Status = "Club link copied.";
     }
 
-    private async Task AddMe() => await Run(async () =>
+    /// <summary>
+    /// "+ Join the reserves" on a full night (#113): a signed-in member joins as themself; a name-only member by the
+    /// browser's own call, so the club-link cookie says who it is. A new name is remembered on this browser first.
+    /// </summary>
+    private async Task JoinReserves(PersonView? named) => await Run(async () =>
+    {
+        if (named is not null)
+        {
+            await RememberAsync(named);
+        }
+
+        var error = SignedIn is not null
+            ? (await Api.JoinReservesAsync(NightId)) is { Ok: false } r ? r.Message : null
+            : await JS.InvokeAsync<string?>("gkJoinReserves", NightId);
+        if (error is null)
+        {
+            NewName = "";
+            KnownId = null;
+            await Reload();
+            Status = "You're on the Reserves List. If a place frees up, it's yours at once.";
+        }
+
+        return error;
+    });
+
+    private async Task AddMe()
+    {
+        if (View?.CanJoinReserves == true)
+        {
+            var named = await Api.JoinByNameAsync(Link, NewName.Trim());
+            if (!named.Ok)
+            {
+                Error = named.Message;
+                return;
+            }
+
+            await JoinReserves(named.Value!);
+            return;
+        }
+
+        await AddMeComing();
+    }
+
+    private async Task AddMeComing() => await Run(async () =>
     {
         var r = await Api.RegisterNewNameAsync(Link, NightId, NewName.Trim());
         if (r.Ok)
@@ -563,7 +623,18 @@ else
         return r.Ok ? null : r.Message;
     });
 
-    private async Task AddKnown() => await Run(async () =>
+    private async Task AddKnown()
+    {
+        if (View?.CanJoinReserves == true && View.KnownNames.FirstOrDefault(k => k.Id == KnownId) is { } known)
+        {
+            await JoinReserves(known);
+            return;
+        }
+
+        await AddKnownComing();
+    }
+
+    private async Task AddKnownComing() => await Run(async () =>
     {
         var r = await Api.RegisterExistingAsync(Link, NightId, KnownId!.Value);
         if (r.Ok)

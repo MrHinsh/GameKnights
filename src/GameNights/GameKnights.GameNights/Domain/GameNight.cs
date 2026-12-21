@@ -17,6 +17,7 @@ public enum GameNightStatus
 public sealed class GameNight
 {
     private readonly List<Registration> _registrations = [];
+    private readonly List<GameNightReserve> _reserves = [];
 
     private GameNight() { }
 
@@ -40,6 +41,14 @@ public sealed class GameNight
     public IReadOnlyList<Registration> Registrations => _registrations;
 
     public IEnumerable<Registration> Active => _registrations.Where(r => !r.Withdrawn);
+
+    /// <summary>The Reserves List (#113), in join order: the first gets the next place at once.</summary>
+    public IReadOnlyList<GameNightReserve> Reserves => _reserves;
+
+    /// <summary>Full only when a limit is set and reached; a night with no limit (the default) never fills.</summary>
+    public bool IsFull => Capacity is { } limit && Active.Count() >= limit;
+
+    public bool IsReserve(PersonId person) => _reserves.Any(r => r.PersonId == person);
 
     public static GameNight Schedule(
         DateOnly date, TimeOnly start, TimeOnly closing, string venue, int? tables, int? capacity, Guid? seriesId = null, string? name = null,
@@ -98,6 +107,8 @@ public sealed class GameNight
             return Refuse.Conflict("night-full", $"Sorry, this game night is full: the club set a limit of {limit}.");
         }
 
+        // An organiser's sign-up of a reserve takes them off the list (an organiser is never refused).
+        _reserves.RemoveAll(r => r.PersonId == person);
         var existing = _registrations.FirstOrDefault(r => r.PersonId == person);
         if (existing is not null)
         {
@@ -110,8 +121,75 @@ public sealed class GameNight
         return Result<Registration>.Ok(reg);
     }
 
+    /// <summary>
+    /// Join the end of the Reserves List (#113): only on an open night whose limit is set and reached, by someone
+    /// neither coming nor already a reserve.
+    /// </summary>
+    public Result<GameNightReserve> JoinReserves(PersonId person, Channel channel, DateTimeOffset now)
+    {
+        if (Status != GameNightStatus.Open)
+        {
+            return Refuse.Conflict("night-not-open", "This game night is not taking registrations.");
+        }
+
+        if (IsRegistered(person))
+        {
+            return Refuse.Conflict("already-registered", "You're already registered for this game night.");
+        }
+
+        if (IsReserve(person))
+        {
+            return Refuse.Conflict("already-reserve", "You're already on the Reserves List for this game night.");
+        }
+
+        if (!IsFull)
+        {
+            return Refuse.Conflict("not-full", "This game night has room: sign up instead.");
+        }
+
+        var reserve = new GameNightReserve(person, now, channel, _reserves.Count == 0 ? 1 : _reserves.Max(r => r.Place) + 1);
+        _reserves.Add(reserve);
+        return Result<GameNightReserve>.Ok(reserve);
+    }
+
+    /// <summary>Leave the Reserves List; the order of the rest is kept. False when the person wasn't on it.</summary>
+    public bool LeaveReserves(PersonId person) => _reserves.RemoveAll(r => r.PersonId == person) > 0;
+
+    /// <summary>
+    /// While the night has room (or no limit), the first reserve becomes a participant at once. Runs after a
+    /// withdraw and after the limit is raised or removed; lowering the limit never removes anyone.
+    /// </summary>
+    public IReadOnlyList<PersonId> PromoteReserves(DateTimeOffset now)
+    {
+        var promoted = new List<PersonId>();
+        while (Status == GameNightStatus.Open && !IsFull && _reserves.Count > 0)
+        {
+            var first = _reserves.OrderBy(r => r.Place).First();
+            _reserves.Remove(first);
+            var existing = _registrations.FirstOrDefault(r => r.PersonId == first.PersonId);
+            if (existing is not null)
+            {
+                existing.Reinstate(first.Channel, now);
+            }
+            else
+            {
+                _registrations.Add(new Registration(first.PersonId, now, first.Channel));
+            }
+
+            promoted.Add(first.PersonId);
+        }
+
+        return promoted;
+    }
+
+    /// <summary>Withdraw a person: a participant gives up their place, a reserve leaves the list.</summary>
     public Refusal? Withdraw(PersonId person, DateTimeOffset now)
     {
+        if (LeaveReserves(person))
+        {
+            return null;
+        }
+
         var reg = Active.FirstOrDefault(r => r.PersonId == person);
         if (reg is null)
         {
@@ -162,6 +240,18 @@ public sealed class GameNight
             if (own is not null)
             {
                 _registrations.Remove(own);
+            }
+
+            r.Repoint(to);
+        }
+
+        // Reserve entries move too; the account's own entry (a place or a reserve) wins.
+        foreach (var r in _reserves.Where(r => r.PersonId == from).ToList())
+        {
+            if (IsRegistered(to) || IsReserve(to))
+            {
+                _reserves.Remove(r);
+                continue;
             }
 
             r.Repoint(to);
@@ -221,4 +311,30 @@ public sealed class Registration
 
     internal static Registration From(RegistrationSnapshot s) =>
         new(new PersonId(s.Person), s.RegisteredAt, s.Channel) { Withdrawn = s.Withdrawn, WithdrawnAt = s.WithdrawnAt };
+}
+
+/// <summary>
+/// One person on a full night's Reserves List (#113, data-model.md GameNightReserve.NightId, GameNightReserve.PersonId,
+/// GameNightReserve.JoinedAt). Ordered by when they joined; ties by insertion (Place).
+/// </summary>
+public sealed class GameNightReserve
+{
+    private GameNightReserve() { }
+
+    internal GameNightReserve(PersonId person, DateTimeOffset joinedAt, Channel channel, int place)
+    {
+        PersonId = person;
+        JoinedAt = joinedAt;
+        Channel = channel;
+        Place = place;
+    }
+
+    public PersonId PersonId { get; private set; }
+    public DateTimeOffset JoinedAt { get; private set; }
+    /// <summary>How they joined, kept for the registration they get.</summary>
+    public Channel Channel { get; private set; }
+    /// <summary>Their place in the order of joining.</summary>
+    public int Place { get; private set; }
+
+    internal void Repoint(PersonId to) => PersonId = to;
 }

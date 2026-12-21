@@ -277,7 +277,42 @@ namespace GameKnights.GameNights.Data.Migrations
                                 .HasForeignKey("GameNightId");
                         });
 
+                    b.OwnsMany("GameKnights.GameNights.Domain.GameNightReserve", "Reserves", b1 =>
+                        {
+                            b1.Property<int>("Id")
+                                .ValueGeneratedOnAdd()
+                                .HasColumnType("INTEGER");
+
+                            b1.Property<string>("Channel")
+                                .IsRequired()
+                                .HasMaxLength(16)
+                                .HasColumnType("TEXT");
+
+                            b1.Property<DateTimeOffset>("JoinedAt")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<Guid>("NightId")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<Guid>("PersonId")
+                                .HasColumnType("TEXT");
+
+                            b1.Property<int>("Place")
+                                .HasColumnType("INTEGER");
+
+                            b1.HasKey("Id");
+
+                            b1.HasIndex("NightId");
+
+                            b1.ToTable("gamenights_Reserve", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("NightId");
+                        });
+
                     b.Navigation("Registrations");
+
+                    b.Navigation("Reserves");
                 });
 #pragma warning restore 612, 618
         }

@@ -16,8 +16,11 @@ Seating fixes the night's strategy when it opens and reads it, and every open ni
 before the club's defaults change). The night
 operations' answers show the night's mode and strategy as before: the host fills them from Selection and Seating.
 
-Not here: reserves, guests, check-in and the Going, Maybe, Can't make it answer are not built (Feature issues #11
-and #12).
+A full night has a Reserves List (#113): `GameNightReserve` (NightId, PersonId, JoinedAt), owned by the night, with
+`JoinReserves`, `LeaveReserves` and `PromoteReserves` on `GameNight`; `Capacity` stays the attendee limit, with no new
+column. `ReserveGotPlace` is raised for each reserve who gets a place.
+
+Not here: guests, check-in and the Going, Maybe, Can't make it answer are not built (Feature issues #11 and #12).
 
 ## Screens
 

@@ -158,8 +158,46 @@ public sealed class RegisterUseCase(IGameNightRepository nights, IPeopleQueries 
 
         nights.Outbox.Add(new RegistrationChanged(night.Id, person, false, actor, isOrganiser && actor != person ? Channel.Proxy : channel)
         { OccurredAt = clock.GetUtcNow() });
+        Promote(night, nights.Outbox, clock.GetUtcNow());
         await nights.SaveAsync(ct);
         return Result<bool>.Ok(true);
+    }
+
+    public async Task<Result<GameNightReserveDto>> JoinReservesAsync(GameNightId nightId, PersonId person, PersonId? actor, Channel channel, CancellationToken ct)
+    {
+        var night = await nights.GetAsync(nightId, ct);
+        if (night is null)
+        {
+            return Refuse.NotFound("night-not-found", "That game night doesn't exist.");
+        }
+
+        var (_, refused) = await Permissions.CheckAsync(people, membership, person, actor, channel, ct);
+        if (refused is not null)
+        {
+            return refused;
+        }
+
+        var joined = night.JoinReserves(person, channel, clock.GetUtcNow());
+        if (!joined.IsSuccess)
+        {
+            return joined.Refusal!;
+        }
+
+        await nights.SaveAsync(ct);
+        return Result<GameNightReserveDto>.Ok(new GameNightReserveDto(person, joined.Value!.JoinedAt));
+    }
+
+    /// <summary>
+    /// The first reserves get the places that are free, in the same unit of work as the change that freed them
+    /// (research R7); each is now registered and gets the "you have a place" email.
+    /// </summary>
+    internal static void Promote(GameNight night, IOutbox outbox, DateTimeOffset now)
+    {
+        foreach (var promoted in night.PromoteReserves(now))
+        {
+            outbox.Add(new RegistrationChanged(night.Id, promoted, true, null, Channel.System) { OccurredAt = now });
+            outbox.Add(new ReserveGotPlace(night.Id, promoted) { OccurredAt = now });
+        }
     }
 }
 
@@ -212,6 +250,12 @@ public async Task<IReadOnlyList<GameNightDto>> GetPastAsync(CancellationToken ct
     {
         var night = await nights.GetAsync(id, ct);
         return night is null ? [] : night.Active.OrderBy(r => r.RegisteredAt).Select(r => r.ToDto()).ToList();
+    }
+
+    public async Task<IReadOnlyList<GameNightReserveDto>> GetReservesAsync(GameNightId id, CancellationToken ct)
+    {
+        var night = await nights.GetAsync(id, ct);
+        return night is null ? [] : night.Reserves.OrderBy(r => r.Place).Select(r => new GameNightReserveDto(r.PersonId, r.JoinedAt)).ToList();
     }
 
     public async Task<IReadOnlyDictionary<PersonId, int>> CountNightsRegisteredAsync(IReadOnlyCollection<PersonId> people, DateOnly upTo, CancellationToken ct)
