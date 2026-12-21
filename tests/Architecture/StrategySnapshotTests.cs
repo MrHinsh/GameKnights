@@ -22,6 +22,9 @@ public class StrategySnapshotTests
     private static readonly string[] LiveDefaultReads =
     [
         "GetClubSettingsAsync", "ClubNowAsync", "ClubModeAsync", "GetClubDefaultsAsync", "ClubStrategyKey", "ClubPointsKey", "TableBuildingData.Club(", "Club(all)",
+        // Other routes to the same values: the raw keys of Seating's club defaults, Selection's club defaults table and
+        // Seating's read of its club defaults, so a strategy can't be chosen from them by another name.
+        "\"club:", ".ClubDefaults", "AddClubDefaults", "GetClubTableBuildingDefaultsAsync", "GetClubSelectionModeAsync", "ClubSelectionDefaults.Unset",
     ];
 
     /// <summary>Every place core code may read the club's live defaults: file, the line's code, and why it is not a strategy choice for an opened night.</summary>
@@ -41,7 +44,11 @@ public class StrategySnapshotTests
         ("src/Selection/GameKnights.Selection/Application/SelectionApplication.cs", "public Task<SelectionClubSettings> ClubNowAsync(CancellationToken ct) => snapshots.ClubNowAsync(ct);", "The phase list for what no night has yet (the My messages list)."),
         ("src/Selection/GameKnights.Selection/Application/SelectionApplication.cs", "public Task<string> GetClubSelectionModeAsync(CancellationToken ct) => NightSettingsSnapshot.ClubModeAsync(repo, ct);", "Club settings shows the club's default mode."),
         ("src/Selection/GameKnights.Selection/Application/SelectionApplication.cs", "messages.For(night is { } n ? await snapshots.GetAsync(n, ct) : await phaseList.ClubNowAsync(ct));", "Phase messages with no night read the club; a night reads its snapshot."),
+        ("src/Selection/GameKnights.Selection/Application/SelectionApplication.cs", "void AddClubDefaults(ClubSelectionDefaults defaults);", "The repository port that adds the club's default mode."),
+        ("src/Selection/GameKnights.Selection/Application/SelectionApplication.cs", "repo.AddClubDefaults(ClubSelectionDefaults.Start(mode));", "Setting the club's default mode, not choosing one for a night."),
         ("src/Selection/GameKnights.Selection/Data/SelectionAdapters.cs", "public async Task<ClubSelectionDefaults?> GetClubDefaultsAsync(CancellationToken ct) =>", "The repository adapter that stores the club's default mode."),
+        ("src/Selection/GameKnights.Selection/Data/SelectionAdapters.cs", "db.ClubDefaults.Local.FirstOrDefault() ?? await db.ClubDefaults.FirstOrDefaultAsync(ct);", "The body of the adapter's GetClubDefaultsAsync."),
+        ("src/Selection/GameKnights.Selection/Data/SelectionAdapters.cs", "public void AddClubDefaults(ClubSelectionDefaults defaults) => db.ClubDefaults.Add(defaults);", "The repository adapter that adds the club's default mode."),
 
         // Seating: its own club defaults store, fixing a night once, and settings that are not strategy choices.
         ("src/Seating/GameKnights.Seating/Application/ClubTableBuildingDefaultsApplication.cs", "public const string ClubStrategyKey = \"club:table-building\";", "Defines the key of the club's default strategy."),
@@ -61,6 +68,8 @@ public class StrategySnapshotTests
         ("src/Seating/GameKnights.Seating/Application/ClubTableBuildingDefaultsApplication.cs", "var club = TableBuildingData.Club(all).TableBuilding;", "The upgrade that fixes, once, open nights opened before a night kept its own strategy (#55 FR-004a)."),
         ("src/Seating/GameKnights.Seating/Application/PlacementRulesApplication.cs", "var limit = TableBuildingData.Club(await repo.GetAllAsync(ct)).NewcomerNights;", "Newcomer nights is a club setting for placement rules, not a strategy choice."),
         ("src/Seating/GameKnights.Seating/Application/PlacementRulesApplication.cs", "if (TableBuildingData.Club(all).NewcomerNights > 0)", "Newcomer nights is a club setting for placement rules, not a strategy choice."),
+        ("src/Seating/GameKnights.Seating/Application/ClubTableBuildingDefaultsApplication.cs", "public const string ClubNewcomerNightsKey = \"club:newcomer-nights\";", "Newcomer nights is a club setting for placement rules, not a strategy choice."),
+        ("src/Seating/GameKnights.Seating/Application/SeatingApplication.cs", "public async Task<ClubTableBuildingDefaults> GetClubTableBuildingDefaultsAsync(CancellationToken ct) =>", "Club settings shows the club's defaults; no night reads it."),
         ("src/Seating/GameKnights.Seating/Application/SeatingApplication.cs", "TableBuildingData.Club(await settings.GetAllAsync(ct));", "GetClubTableBuildingDefaultsAsync: Club settings shows the club's defaults."),
     ];
 

@@ -2,10 +2,13 @@ using System.Net.Http.Json;
 using GameKnights.GameNights.Contracts;
 using GameKnights.Membership.Contracts;
 using GameKnights.Seating.Contracts;
+using GameKnights.Seating.Data;
 using GameKnights.Selection.Application;
 using GameKnights.Selection.Contracts;
+using GameKnights.Selection.Data;
 using GameKnights.SharedKernel;
 using GameKnights.SharedKernel.Options;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace GameKnights.Tests.Integration;
@@ -13,8 +16,10 @@ namespace GameKnights.Tests.Integration;
 /// <summary>
 /// #55 WP4 (#115) FR-005, User Story 1: an organiser changes the club's defaults after a night opens, and the night
 /// keeps its strategies. For each table building strategy, on a one-off night and on a series night: the night's
-/// fixed strategy, the strategy Build tables opens with, the night's points and its selection mode are the same after
-/// the change as before. Real stores on SQLite, through the host.
+/// fixed strategy, the strategy Build tables opens with, its points, its selection mode, its phase list, its MayHost
+/// answers and its host-call points are the same after the change as before; and the seeded night, which has ballots,
+/// builds the same tables with its own points. A night opened after the change takes the new defaults, and a night
+/// opened before snapshots were kept fixes its snapshot once and keeps it. Real stores on SQLite, through the host.
 /// </summary>
 [Trait("Category", "Integration")]
 public class StrategySnapshotTests(StrategySnapshotTests.App app) : IClassFixture<StrategySnapshotTests.App>
@@ -25,8 +30,17 @@ public class StrategySnapshotTests(StrategySnapshotTests.App app) : IClassFixtur
 
     private PersonId Organiser => app.Accounts["Alex Organiser"];
 
-    /// <summary>What a night runs with, as Selection and Seating answer it.</summary>
-    private sealed record NightStrategies(string TableBuilding, string BuildTablesOpensWith, PointsPerRank Points, PointsPerRank? NightPoints, string Mode);
+    private static readonly BordaWeights OpenedPoints = new(3, 2, 1, 0.5m);
+    private static readonly BordaWeights ChangedPoints = new(4, 2, 1, 0.5m);
+    private static readonly bool[] Both = [false, true];
+
+    /// <summary>What a night runs with, as Selection and Seating answer it; lists are joined so the record compares by value.</summary>
+    private sealed record NightStrategies(
+        string TableBuilding, string BuildTablesOpensWith, PointsPerRank Points, PointsPerRank? NightPoints, string Mode,
+        string Phases, string MayHost, PointsPerRank HostCallPoints);
+
+    /// <summary>What Build tables builds on a night with ballots: the points it builds with, each offer's points and the tables.</summary>
+    private sealed record Built(PointsPerRank Points, string OfferPoints, string Tables);
 
     [Theory]
     [Trait("Category", "Integration")]
@@ -39,24 +53,103 @@ public class StrategySnapshotTests(StrategySnapshotTests.App app) : IClassFixtur
     public async Task A_change_to_the_club_defaults_after_a_night_opens_changes_none_of_its_strategies(string strategy, bool series, int inDays, DayOfWeek day)
     {
         using var organiser = await app.SignedInAsync("Alex Organiser");
-        var defaults = (await organiser.GetFromJsonAsync<ClubDefaultsView>("/api/club/defaults", Ct))!;
-        var opened = defaults with { TableBuilding = strategy, Points = new BordaWeights(3, 2, 1, 0.5m) };
-        var set = await organiser.PutAsJsonAsync("/api/club/defaults", opened, Ct);
-        Assert.True(set.IsSuccessStatusCode, await set.Content.ReadAsStringAsync(Ct));
+        var opened = await SetDefaultsAsync(organiser, "Democracy", strategy, OpenedPoints);
 
         var night = series ? await OpenSeriesNightAsync(organiser, strategy, day) : await OpenOneOffNightAsync(organiser, inDays);
         await app.DeliverAsync();
         var before = await StrategiesAsync(night);
-        Assert.Equal((strategy, strategy, new PointsPerRank(3, 2, 1, 0.5m)), (before.TableBuilding, before.BuildTablesOpensWith, before.Points));
+        Assert.Equal((strategy, strategy, Points(OpenedPoints), "Democracy"), (before.TableBuilding, before.BuildTablesOpensWith, before.Points, before.Mode));
+        Assert.Equal(Points(OpenedPoints), before.HostCallPoints);
+        Assert.NotEmpty(before.Phases);
+        var builtBefore = await BuildAsync(app.Night, strategy);
+        var seededBefore = await StrategiesAsync(app.Night);
 
-        // The club's defaults change after the night opened: another strategy, other points and, where one is offered, another mode.
+        // The club's defaults change after the night opened: another strategy, points 4/2/1/0.5 and, where one is offered, another mode.
         var (otherStrategy, otherMode) = Others(strategy, before.Mode);
-        var changed = opened with { TableBuilding = otherStrategy, SelectionMode = otherMode, Points = new BordaWeights(9, 7, 5, 1) };
-        var saved = await organiser.PutAsJsonAsync("/api/club/defaults", changed, Ct);
-        Assert.True(saved.IsSuccessStatusCode, await saved.Content.ReadAsStringAsync(Ct));
+        await SetDefaultsAsync(organiser, otherMode, otherStrategy, ChangedPoints, opened);
         await app.DeliverAsync();
 
         Assert.Equal(before, await StrategiesAsync(night));
+        Assert.Equal(seededBefore, await StrategiesAsync(app.Night));
+
+        // Build tables builds with the night's points, not the club's new ones, and builds the same tables.
+        var builtAfter = await BuildAsync(app.Night, strategy);
+        Assert.Equal(builtBefore, builtAfter);
+        Assert.Equal(seededBefore.Points, builtAfter.Points);
+        Assert.NotEqual(Points(ChangedPoints), builtAfter.Points);
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task A_night_not_yet_opened_opens_with_the_new_defaults()
+    {
+        using var organiser = await app.SignedInAsync("Alex Organiser");
+        var opened = await SetDefaultsAsync(organiser, "Democracy", "Borda", OpenedPoints);
+        var first = await OpenOneOffNightAsync(organiser, 60);
+        await app.DeliverAsync();
+
+        await SetDefaultsAsync(organiser, "Democracy", "Stv", ChangedPoints, opened);
+        await app.DeliverAsync();
+        var next = await OpenOneOffNightAsync(organiser, 61);
+        await app.DeliverAsync();
+
+        var (was, now) = (await StrategiesAsync(first), await StrategiesAsync(next));
+        Assert.Equal(("Borda", "Borda", Points(OpenedPoints)), (was.TableBuilding, was.BuildTablesOpensWith, was.Points));
+        Assert.Equal(("Stv", "Stv", Points(ChangedPoints), "Democracy"), (now.TableBuilding, now.BuildTablesOpensWith, now.Points, now.Mode));
+        Assert.Equal(Points(ChangedPoints), now.HostCallPoints);
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task A_night_opened_before_snapshots_were_kept_fixes_its_snapshot_once_and_keeps_it_after_the_defaults_change()
+    {
+        using var organiser = await app.SignedInAsync("Alex Organiser");
+        var opened = await SetDefaultsAsync(organiser, "Democracy", "Borda", OpenedPoints);
+        var night = await OpenOneOffNightAsync(organiser, 70);
+        await app.DeliverAsync();
+
+        // As if the night opened before snapshots were kept: neither Selection nor Seating holds anything for it.
+        using (var scope = app.Services.CreateScope())
+        {
+            var sp = scope.ServiceProvider;
+            await sp.GetRequiredService<SelectionDbContext>().NightSettings.Where(s => s.GameNightId == night).ExecuteDeleteAsync(Ct);
+            var keys = new[] { $"night:{night.Value}:table-building", $"night:{night.Value}:points" };
+            await sp.GetRequiredService<SeatingDbContext>().PlacementSettings.Where(s => keys.Contains(s.Key)).ExecuteDeleteAsync(Ct);
+        }
+
+        Assert.False(await HeldAsync(night));
+
+        // The first read fixes the snapshot from the defaults in force, and stores it.
+        var first = await StrategiesAsync(night);
+        Assert.Equal(("Borda", Points(OpenedPoints), "Democracy"), (first.TableBuilding, first.Points, first.Mode));
+        Assert.True(await HeldAsync(night));
+
+        await SetDefaultsAsync(organiser, "Democracy", "Stv", ChangedPoints, opened);
+        await app.DeliverAsync();
+
+        Assert.Equal(first, await StrategiesAsync(night));
+    }
+
+    /// <summary>Whether Selection's snapshot and Seating's fixed strategy and points are all stored for the night.</summary>
+    private async Task<bool> HeldAsync(GameNightId night)
+    {
+        using var scope = app.Services.CreateScope();
+        var sp = scope.ServiceProvider;
+        var selection = await sp.GetRequiredService<ISelectionRepository>().GetNightSettingsAsync(night, Ct) is not null;
+        var keys = new[] { $"night:{night.Value}:table-building", $"night:{night.Value}:points" };
+        var seating = await sp.GetRequiredService<SeatingDbContext>().PlacementSettings.CountAsync(s => keys.Contains(s.Key), Ct) == 2;
+        return selection && seating;
+    }
+
+    private static PointsPerRank Points(BordaWeights w) => new(w.First, w.Second, w.Third, w.Ok);
+
+    private static async Task<ClubDefaultsView> SetDefaultsAsync(HttpClient organiser, string mode, string strategy, BordaWeights points, ClubDefaultsView? start = null)
+    {
+        start ??= (await organiser.GetFromJsonAsync<ClubDefaultsView>("/api/club/defaults", Ct))!;
+        var set = start with { SelectionMode = mode, TableBuilding = strategy, Points = points };
+        var saved = await organiser.PutAsJsonAsync("/api/club/defaults", set, Ct);
+        Assert.True(saved.IsSuccessStatusCode, await saved.Content.ReadAsStringAsync(Ct));
+        return set;
     }
 
     private (string Strategy, string Mode) Others(string strategy, string mode)
@@ -80,13 +173,37 @@ public class StrategySnapshotTests(StrategySnapshotTests.App app) : IClassFixtur
         while (first.DayOfWeek != day) { first = first.AddDays(1); }
         var made = await organiser.PostAsJsonAsync("/api/series", new SeriesRequest(
             $"Snapshot series {strategy}", day, 1, new TimeOnly(19, 0), new TimeOnly(22, 0), null, null, first, null, null,
-            SelectionMode: null, TableBuilding: strategy), Ct);
+            SelectionMode: "Democracy", TableBuilding: strategy), Ct);
         Assert.True(made.IsSuccessStatusCode, await made.Content.ReadAsStringAsync(Ct));
         var id = (await made.Content.ReadFromJsonAsync<GameNightSeriesDto>(Ct))!.Id;
         using var scope = app.Services.CreateScope();
         await scope.ServiceProvider.GetRequiredService<IOpenNextNights>().OpenDueAsync(Ct);
         var upcoming = await scope.ServiceProvider.GetRequiredService<IGameNightQueries>().GetUpcomingAsync(Ct);
         return upcoming.Single(n => n.SeriesId == id).Id;
+    }
+
+    /// <summary>Runs <paramref name="strategy"/> on the night as Build tables does and answers what it built with.</summary>
+    private async Task<Built> BuildAsync(GameNightId night, string strategy)
+    {
+        using var scope = app.Services.CreateScope();
+        var arrange = scope.ServiceProvider.GetRequiredService<IArrangeSeating>();
+        var proposed = await arrange.ProposeAsync(night, strategy, null, Organiser, Ct);
+        Assert.True(proposed.IsSuccess, proposed.Refusal?.Message);
+        var proposal = proposed.Value!.Proposals!.Where(p => p.Strategy == strategy).OrderBy(p => p.At).Last();
+        var voters = (await arrange.GetVotersAsync(night, Organiser, Ct)).Value!;
+        Assert.NotEmpty(voters.Ballots);
+
+        // Each offer's points are the points it builds with, applied to the ballots.
+        foreach (var offer in voters.Offers)
+        {
+            var p = voters.Points;
+            Assert.Equal(p.First * offer.First.Count + p.Second * offer.Second.Count + p.Third * offer.Third.Count + p.Ok * offer.Ok.Count, offer.Points);
+        }
+
+        return new Built(
+            voters.Points,
+            string.Join(";", voters.Offers.Select(o => $"{o.OfferId}={o.Points}")),
+            string.Join(";", proposal.Tables.Select(t => $"{t.TableNo}:{t.GameId.Value}:{t.Host.Value}:{string.Join(",", t.Seats.Select(s => s.Value))}")));
     }
 
     private async Task<NightStrategies> StrategiesAsync(GameNightId night)
@@ -98,11 +215,22 @@ public class StrategySnapshotTests(StrategySnapshotTests.App app) : IClassFixtur
         Assert.True(voters.IsSuccess, voters.Refusal?.Message);
         var draft = await arrange.GetDraftAsync(night, Organiser, Ct);
         Assert.True(draft.IsSuccess, draft.Refusal?.Message);
+        var selection = sp.GetRequiredService<ISelectionQueries>();
+        var seating = sp.GetRequiredService<ISeatingQueries>();
+        var phases = await selection.GetPhaseListAsync(night, Ct);
+        var chosen = await sp.GetRequiredService<SelectionOptions>().ChosenAsync(night, Ct);
+        var mayHost = from member in Both
+                      from organiser in Both
+                      from open in Both
+                      select chosen.HostSelection.MayHost(new HostCandidate(member, organiser, open), chosen.Club)?.Code ?? "yes";
         return new NightStrategies(
-            await sp.GetRequiredService<ISeatingQueries>().GetNightTableBuildingAsync(night, Ct),
+            await seating.GetNightTableBuildingAsync(night, Ct),
             voters.Value!.DefaultStrategy,
             voters.Value.Points,
             draft.Value!.NightPoints,
-            (await sp.GetRequiredService<ISelectionQueries>().GetNightSettingsAsync(night, Ct)).Mode);
+            (await selection.GetNightSettingsAsync(night, Ct)).Mode,
+            string.Join(";", phases.Select(p => $"{p.Id}:{p.RunBy}")),
+            $"{chosen.HostSelection.Name}:{string.Join(",", mayHost)}",
+            await seating.GetNightPointsAsync(night, Ct) ?? await seating.GetNightOpeningPointsAsync(night, Ct));
     }
 }

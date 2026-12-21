@@ -1,6 +1,8 @@
 using System.Text.Json;
 using GameKnights.GameNights.Contracts;
 using GameKnights.Seating.Contracts;
+using GameKnights.Seating.Data;
+using Microsoft.EntityFrameworkCore;
 using GameKnights.Selection.Application;
 using GameKnights.Selection.Contracts;
 using GameKnights.Selection.Domain.Settings;
@@ -45,13 +47,19 @@ public class StrategyKitTests(StrategyKitTests.App app) : IClassFixture<Strategy
 
     [Fact]
     [Trait("Category", "Integration")]
-    public void Every_strategys_settings_build_with_defaults_and_survive_a_round_trip()
+    public void Every_strategys_settings_build_with_defaults_and_selections_survive_a_round_trip()
     {
         Assert.All(Strategies(), s =>
         {
             var ctor = s.Option.SettingsType.GetConstructors().FirstOrDefault(c => c.GetParameters().All(p => p.HasDefaultValue));
             Assert.True(ctor is not null, $"{s.Slot} {s.Option.Name}: {s.Option.SettingsType.Name} has a setting with no default.");
             var defaults = ctor!.Invoke(ctor.GetParameters().Select(p => p.DefaultValue).ToArray());
+            if (s.Slot == "TableBuilding")
+            {
+                // A table building strategy's night values round trip through Seating's night store (the test below).
+                return;
+            }
+
             var back = JsonSerializer.Deserialize(JsonSerializer.Serialize(defaults, s.Option.SettingsType), s.Option.SettingsType);
             Assert.True(Equals(defaults, back), $"{s.Slot} {s.Option.Name}: its settings change on a round trip.");
         });
@@ -96,17 +104,31 @@ public class StrategyKitTests(StrategyKitTests.App app) : IClassFixture<Strategy
             }
 
             await app.DeliverAsync();
+
+            // The round trip goes through Seating's night store: the stored rows, then a fresh scope reading them back.
+            using (var store = app.Services.CreateScope())
+            {
+                var held = await store.ServiceProvider.GetRequiredService<SeatingDbContext>().PlacementSettings.AsNoTracking()
+                    .Where(s => s.Key.StartsWith($"night:{night.Value}:")).ToDictionaryAsync(s => s.Key, s => s.Value, Ct);
+                Assert.Equal(strategy, held[$"night:{night.Value}:table-building"]);
+                Assert.True(held.ContainsKey($"night:{night.Value}:points"), $"{strategy}: the night's points are not in Seating's night store.");
+            }
+
             using var read = app.Services.CreateScope();
-            Assert.Equal(strategy, await read.ServiceProvider.GetRequiredService<ISeatingQueries>().GetNightTableBuildingAsync(night, Ct));
+            var queries = read.ServiceProvider.GetRequiredService<ISeatingQueries>();
+            Assert.Equal(strategy, await queries.GetNightTableBuildingAsync(night, Ct));
             var arrange = read.ServiceProvider.GetRequiredService<IArrangeSeating>();
             var voters = (await arrange.GetVotersAsync(night, organiser, Ct)).Value!;
-            var draft = (await arrange.GetDraftAsync(night, organiser, Ct)).Value!;
-
-            // Build tables opens with the night's strategy; no other strategy has drafted, been adopted or been proposed there.
             Assert.Equal(strategy, voters.DefaultStrategy);
+            Assert.Equal(await queries.GetNightOpeningPointsAsync(night, Ct), voters.Points);
+
+            // The night runs its strategy; no other strategy has then been proposed or adopted there.
+            var proposed = await arrange.ProposeAsync(night, strategy, null, organiser, Ct);
+            Assert.True(proposed.IsSuccess, proposed.Refusal?.Message);
+            var draft = (await arrange.GetDraftAsync(night, organiser, Ct)).Value!;
+            Assert.Contains(draft.Proposals ?? [], p => p.Strategy == strategy);
             foreach (var other in all.Where(o => o != strategy))
             {
-                Assert.NotEqual(other, voters.DefaultStrategy);
                 Assert.NotEqual(other, draft.AdoptedStrategy);
                 Assert.DoesNotContain(draft.Proposals ?? [], p => p.Strategy == other);
             }

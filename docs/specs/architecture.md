@@ -66,6 +66,10 @@ Each capability folder, `src/<Capability>/`, holds:
   capabilities, no folder is named after a technical layer, cores use no infrastructure).
 - `OptionTests`: every strategy implements one extension point interface, has a settings record with defaults and a
   README, and no capability code names a strategy.
+- `StrategySnapshotTests` (#115): Selection's and Seating's cores read the club's live defaults (by call, key or
+  table) only at the listed places, each with its reason; no strategy reaches Membership or the club's defaults; no
+  shared screen or host page names a strategy. The integration kit runs every registered strategy through the same
+  checks, and `Integration/StrategySnapshotTests` proves a change to the defaults leaves an opened night as it was.
 - `ParityTests`: every journey moment is an API operation, a page and an MCP tool, or says why not.
 - `HelpTests`: every page has plain-language help.
 
@@ -146,6 +150,7 @@ All under `src/Hosts/` ([hosts](hosts/README.md)):
 - **A night runs from its own settings:** its table building strategy and policy list are fixed when it opens, and
   each kept draft stores the rule data it was built with. Seating fixes a night's strategy and points when it opens
   (`GameNightOpened`): the night's own, else Seating's default then; GameNights stores only a strategy an organiser chose.
+  A night opened before this fixes them once, on first read. The `StrategySnapshotTests` above prove the rule.
 - **Backups:** copies of the database in Azure Blob Storage (a folder locally), on a schedule and on demand.
 - **Stats:** stored sheets, recomputed by a worker when something they count changes; never computed per visit.
 - **Secrets:** in the deployment's Key Vault. The club's mail password is stored encrypted in the database with
