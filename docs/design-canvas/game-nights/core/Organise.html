@@ -21,7 +21,7 @@ const body = () => `${GK.backToParent('Organise')}<h1 class="gk-h1">Organise</h1
 <h2 class="gk-h2">WhatsApp reminder</h2><p style="margin:0">Voting is open for ${n.day} ${n.date.replace(' 2026','')}. Open the club link to pick your games.</p><div><button type="button" class="gk-btn">Copy reminder for WhatsApp</button></div></section>
 <section class="gk-card"><h2 class="gk-h2">Members</h2><p style="margin:0">${D.counts.nameOnlyMatches} name-only members match an account.</p>${GK.a('Members','Open Members')}</section>
 <section class="gk-card"><h2 class="gk-h2">Next nights</h2><p style="margin:0">${n31.day} ${n31.date} (one-off, ${D.club.secondVenue}) · ${n11.day} ${n11.date} (Monday 21 December and Monday 4 January are skipped)</p>${GK.a('Series','Open Series')}</section>`;
-GK.board({
+GK.board({ help: 'organise',
   page: 'Organise',
   title: 'Organise',
   rows: [

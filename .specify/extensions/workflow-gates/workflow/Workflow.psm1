@@ -260,6 +260,19 @@ function New-GitHubBoardAdapter {
 }
 function Get-BoardAdapter {
     param($Config, [string]$Root = '.')
+    $ad = Get-RawBoardAdapter $Config $Root
+    # itemTypes in workflow.json maps the repo's own item types to the workflow's three (Bug, Product Backlog Item,
+    # Feedback), for example { "Feature": "Product Backlog Item" }: every script then reads the mapped type.
+    $map = if ($Config -is [System.Collections.IDictionary] -and $Config.ContainsKey('itemTypes') -and $Config.itemTypes) { $Config.itemTypes } else { $null }
+    if ($map -and $map.Count) {
+        $getItems = $ad.GetItems; $getItem = $ad.GetItem
+        $conv = { param($i) if ($i -and $i.type -and $map.ContainsKey("$($i.type)")) { $i.type = "$($map["$($i.type)"])" }; $i }.GetNewClosure()
+        $ad.GetItems = { @(& $getItems) | ForEach-Object { & $conv $_ } }.GetNewClosure()
+        $ad.GetItem = { param($id) & $conv (& $getItem $id) }.GetNewClosure()
+    }
+    $ad
+}
+function Get-RawBoardAdapter($Config, [string]$Root = '.') {
     switch ($Config.board.adapter) {
         'file'   { New-FileBoardAdapter -Path (Join-Path $Root $Config.board.path) }
         'github' {
@@ -323,7 +336,7 @@ function Get-ItemArtifacts([string]$Root = '.', $Id) {
     $r = Get-ItemDocsRepoArgs $Root
     Push-Location $Root
     try {
-        $j = gh issue artifact list $Id @r --json number,name 2>$null
+        $j = gh issue artifact list $Id @r --limit 1000 --json number,name 2>$null
         if ($LASTEXITCODE -ne 0) { throw "could not list the artifacts on #$Id" }
         @($j | ConvertFrom-Json)
     } finally { Pop-Location }
@@ -368,7 +381,14 @@ function Publish-ItemDocs([string]$Root = '.', $Id) {
     $retroOnly = (Get-ItemDocsMode $Root) -ne 'artifacts'
     if ($retroOnly -and -not @(Get-ItemDocFiles $Root $Id | Where-Object { $_.rel -eq 'retro.md' })) { return @() }
     $r = Get-ItemDocsRepoArgs $Root
+    # One publish per item at a time, across every worktree of the repo: two at once on a new issue each create a set.
+    $common = "$(git -C $Root rev-parse --path-format=absolute --git-common-dir 2>$null)".Trim()
+    $lockPath = Join-Path $(if ($common) { $common } else { [IO.Path]::GetTempPath() }) "publish-item-docs-$Id.lock"
+    $lock = $null
+    foreach ($i in 1..120) { try { $lock = [IO.File]::Open($lockPath, 'OpenOrCreate', 'ReadWrite', 'None'); break } catch { Start-Sleep -Milliseconds 500 } }
+    if (-not $lock) { throw "another publish of #$Id is still running ($lockPath); try again when it ends" }
     $existing = @(Get-ItemArtifacts $Root $Id)
+    $dups = @($existing | Group-Object name | Where-Object Count -gt 1 | ForEach-Object { "$($_.Name) ($((@($_.Group.number) | Sort-Object { [int]$_ }) -join ', '))" })
     $done = @()
     Push-Location $Root
     try {
@@ -391,7 +411,8 @@ function Publish-ItemDocs([string]$Root = '.', $Id) {
                 }
             } finally { Remove-Item $tmp -ErrorAction SilentlyContinue }
         }
-    } finally { Pop-Location }
+    } finally { Pop-Location; $lock.Dispose() }
+    if ($dups.Count) { throw "#$Id has duplicate artifacts: $($dups -join '; '). Only the first of each was updated; delete the later ones, then publish again." }
     $done
 }
 
@@ -772,19 +793,29 @@ function Get-ApprovalLineProblem([string]$Text) {
 # Whether the change from $Old to $New only removes approval wording (an item specified before #397 or Hub #563 carries
 # it): every line removed says who approved or answered, and every line changed is the old line with such words taken
 # out. Such a fix changes nothing that is built, whatever its size.
-function Test-OnlyApprovalWordingRemoved([string]$Old, [string]$New) {
+function Test-OnlyApprovalWordingRemoved([string]$Old, [string]$New, [string]$Root = '.') {
     $said = '(?i)\b(approv\w*|agreed|accept\w*|answered|decided|signed off)\b|\(\s*[A-Z][\w-]+,\s*\d{4}-\d{2}-\d{2}'
+    # The operator's name (git's user.name here) in the removed text also marks it as attribution.
+    $name = "$(git -C $Root config user.name 2>$null)".Trim()
+    $who = @(@(if ($name) { $name; ($name -split '\s+')[0] }) | Where-Object { $_.Length -ge 2 } | Select-Object -Unique | ForEach-Object { [regex]::Escape($_) })
+    if ($who.Count) { $said += "|\b(?:$($who -join '|'))\b" }
     $d = @(Compare-Object @(("$Old" -replace "`r`n", "`n") -split "`n") @(("$New" -replace "`r`n", "`n") -split "`n"))
     $gone = [Collections.Generic.List[string]]::new(); @($d | Where-Object SideIndicator -eq '<=' | ForEach-Object { $gone.Add("$($_.InputObject)") })
     $added = @($d | Where-Object SideIndicator -eq '=>' | ForEach-Object { "$($_.InputObject)" } | Where-Object { $_.Trim() })
     if (-not $gone.Count) { return $false }
     foreach ($a in $added) {
-        $tok = @($a -split '\s+' | Where-Object { $_ })
+        # The changed line is the old one with text taken out: a character subsequence of it, the removed text attribution.
         $hit = $null
         foreach ($g in $gone) {
-            $gt = @($g -split '\s+' | Where-Object { $_ }); $i = 0; $dropped = @()
-            foreach ($w in $gt) { if ($i -lt $tok.Count -and $w -eq $tok[$i]) { $i++ } else { $dropped += $w } }
-            if ($i -eq $tok.Count -and $dropped.Count -and (($dropped -join ' ') -match $said)) { $hit = $g; break }
+            # Each stretch of removed text, other than spaces and punctuation, must itself be attribution.
+            $i = 0; $runs = [Collections.Generic.List[string]]::new(); $cur = [Text.StringBuilder]::new()
+            foreach ($ch in $g.ToCharArray()) {
+                if ($i -lt $a.Length -and $ch -eq $a[$i]) { $i++; if ($cur.Length) { $runs.Add($cur.ToString()); [void]$cur.Clear() } }
+                else { [void]$cur.Append($ch) }
+            }
+            if ($cur.Length) { $runs.Add($cur.ToString()) }
+            $words = @($runs | Where-Object { $_ -match '\w' })
+            if ($i -eq $a.Length -and $words.Count -and -not @($words | Where-Object { $_ -notmatch $said }).Count) { $hit = $g; break }
         }
         if (-not $hit) { return $false }
         [void]$gone.Remove($hit)

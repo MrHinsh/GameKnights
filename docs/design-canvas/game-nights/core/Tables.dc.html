@@ -33,7 +33,7 @@ const body28 = `${GK.backToParent('Tables', 'Night page')}
 <h1 class="gk-h1">${n28.day} ${n28.date}</h1>
 <p class="gk-muted" style="margin:0">${D.club.venueLine}</p>
 <div class="gk-card"><strong class="gk-h2">Tables aren't out yet</strong><span class="gk-small">Voting has closed and the organisers are building the tables. You'll see your table here, and on the Night page, as soon as they're published.</span></div>`;
-GK.board({
+GK.board({ help: 'tables',
   page: 'Tables',
   title: 'Tables',
   intro: 'For the next night, the Night page\'s "Your table" opens this page and its back link returns to the Night page. For a past night, opened from Past nights or Past night ("See the tables"), the back link returns to Past night. Each table opens its game\'s detail.',

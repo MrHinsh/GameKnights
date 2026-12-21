@@ -20,7 +20,7 @@ const card = phone => `${phone ? '' : `<p class="gk-muted">Export gives you the 
 <p class="gk-muted gk-small" style="margin:0">The file holds people's names and, for those with an account, their email. Keep it safe and delete it when you're done with it.</p>
 <div><button type="button" class="gk-btn gk-primary">Download export</button></div>
 <p class="gk-muted gk-small" style="margin:0">Saved as ${D.files.exportFile}. The export is recorded in the audit trail.</p></section>`;
-GK.board({
+GK.board({ help: 'export',
   page: 'Export',
   title: 'Export',
   rows: [

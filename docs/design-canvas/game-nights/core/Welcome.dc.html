@@ -33,7 +33,7 @@ const pBody = `<section class="gk-card" style="box-shadow:0 0 0 3px var(--accent
 <section class="gk-card"><h2 class="gk-h2" style="font-size:20px">About</h2><div class="gk-chips"><span class="gk-pill">Mondays 18:30–22:30</span><span class="gk-pill">Free</span><span class="gk-pill">${C.venueFull}</span></div><span class="gk-link" role="link">Map</span></section>
 <section class="gk-card"><h2 class="gk-h2" style="font-size:20px">How a night works</h2><p style="margin:0">Sign up and say which games you'd like to play, 1st, 2nd and 3rd. The games with the most points get tables, and you're seated at the one you wanted most where there's room.</p></section>
 <section class="gk-card"><h2 class="gk-h2" style="font-size:20px">Find us</h2>${C.findUs.map(f => `<span class="gk-link" role="link">${f}</span>`).join('')}</section>`;
-GK.board({
+GK.board({ help: 'homeOut',
   page: 'Home (signed out)',
   title: 'Home (signed out)',
   intro: 'What someone with neither the club link nor an account sees: the welcome, how to join, and one line naming the next night, with no link. On a phone: no tabs, only the club bar with Sign in.',

@@ -17,7 +17,7 @@ public sealed class TellPersonRoleChanged(
     IPeopleQueries people,
     IMembershipQueries membership,
     IMessageLinks links,
-    TimeProvider clock) : IDomainEventHandler<RoleChanged>
+    TimeProvider clock) : IDomainEventHandler<RoleChanged>, IMessagesPeople
 {
     public async Task HandleAsync(RoleChanged e, CancellationToken cancellationToken)
     {
@@ -66,7 +66,7 @@ public sealed class TellOrganisersNameClaimed(
     IPeopleQueries people,
     IMembershipQueries membership,
     IMessageLinks links,
-    TimeProvider clock) : IDomainEventHandler<NameClaimed>
+    TimeProvider clock) : IDomainEventHandler<NameClaimed>, IMessagesPeople
 {
     public async Task HandleAsync(NameClaimed e, CancellationToken cancellationToken)
     {

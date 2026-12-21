@@ -22,7 +22,7 @@ const title = x => x.state === 'Skipped' ? `<s>${x.short} ${x.id.slice(0,4)}</s>
 /* Desktop */
 const rows = up.map(x => ({ title: title(x), sub: series(x) + ' · ' + state(x), open: x.live, detail: x.live ? 'Its phases are on this page.' : `<a href="${GK.href('Night page')}">Open this night</a>` }));
 const phase = (name, sub, st, when, act, on) => `<div class="gk-card" style="flex-direction:row;flex-wrap:wrap;align-items:center;gap:16px;${on ? 'box-shadow:inset 0 0 0 2px var(--accent-2)' : ''}"><div style="flex:1 1 220px"><h3 class="gk-h2">${name}</h3><p class="gk-muted gk-small" style="margin:0">${sub}</p></div>${on ? `<span class="gk-pill gk-phase">${st}</span>` : GK.statusPill(st, 'muted')}<span class="gk-small gk-muted" style="flex:1 1 200px">${when}</span>${act}</div>`;
-const help = GK.helpCard('Help', 'Each phase stays open until an organiser closes it. Close it when you\'re ready, or reopen it if someone missed out. Attendees see the change on the club link straight away.');
+const help = GK.helpCard('Night control', GK.D.help.nightControl);
 const body = `${GK.backToParent('Night control')}<div class="gk-line" style="justify-content:space-between;align-items:flex-end"><div>${GK.parentEyebrow('Night control')}<h1 class="gk-h1">Night control</h1></div><div class="gk-line"><a class="gk-btn" href="${GK.href('Series')}">Series</a><a class="gk-btn gk-primary" href="${GK.href('New night')}">New night</a></div></div>
 ${help}
 <section class="gk-card"><h2 class="gk-h2">Nights</h2>${GK.compactList({ search: 'Search nights', chips: ['All', 'Open', 'Not open yet', 'Skipped'], total: up.length, rows })}</section>
@@ -51,7 +51,7 @@ ${pPhase('Table building', 'Not open yet', n.tableBuilding, `<a class="gk-btn gk
 <section class="gk-card"><h2 class="gk-h2">On paper</h2><span class="gk-muted gk-small">In case the app fails on the night: everyone registered with their picks, and the published tables, as CSV or as a page to print.</span><button type="button" class="gk-btn gk-ghost">Registrations CSV</button><button type="button" class="gk-btn gk-ghost">Tables CSV</button><button type="button" class="gk-btn gk-ghost">Print the night</button></section>
 <div class="gk-line"><a class="gk-btn gk-ghost" style="flex:1" href="${GK.href('Series')}">Series</a><a class="gk-btn gk-primary" style="flex:1" href="${GK.href('New night')}">New night</a></div>`;
 
-GK.board({
+GK.board({ help: 'nightControl',
   page: 'Night control',
   title: 'Night control',
   rows: [{ frames: [

@@ -34,12 +34,11 @@ const page = state => `
   <section class="gk-card"><h2 class="gk-h2">Democracy</h2><strong>Democracy nights open in</strong>
     <label class="gk-check"><input type="radio" name="dv-${state}" checked> Sheet view <span class="gk-muted gk-small">· laid out like the sign-up sheet</span></label>
     <label class="gk-check"><input type="radio" name="dv-${state}"> Night page</label>
-    <p class="gk-muted gk-small" style="margin:0">Changing it here or with the line at the top of a night does the same. Everyone starts on ${GK.a('Sheet view')}.</p></section>
-  <nav class="gk-menu" aria-label="Your settings">
+    <p class="gk-muted gk-small" style="margin:0">Just for you: nobody else's view changes. You start on the club's default view (${GK.a('Sheet view')}, set in ${GK.a('Club settings')}); choose Night page to try the app instead. The line at the top of a night changes it too.</p></section>  <nav class="gk-menu" aria-label="Your settings">
     <a href="${GK.href('Notifications')}"><span><strong style="display:block">Notifications</strong><span class="gk-muted gk-small">Email and browser notifications for each step of a night · all ${GK.notifTypes.length} on</span></span></a>
     <a href="${GK.href('AI assistant')}"><span><strong style="display:block">AI assistant</strong><span class="gk-muted gk-small">How to connect an AI assistant to the club through MCP</span></span></a>
   </nav>`;
-GK.board({
+GK.board({ help: 'myAccount',
   page: 'My account',
   title: 'My account',
   intro: 'The save bar is the only save on this page: it appears once something changes, saves You, Notifications email and Democracy together, and asks before you leave with unsaved changes.',

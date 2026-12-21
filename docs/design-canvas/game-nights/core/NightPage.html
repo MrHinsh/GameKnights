@@ -35,28 +35,27 @@ const picksOf = p => GK.rankPills(p[2]) || '<span class="gk-muted gk-small">No p
 const edit = `<a class="gk-link gk-small" href="${GK.href('My picks')}" style="margin-left:auto">Edit my picks</a>`;
 const whoPhone = s => `<span class="gk-input gk-ph">Find a person or game</span><ul class="gk-games">${people(s).map(p => `<li class="gk-card" style="${p[3] ? 'box-shadow:0 0 0 2px var(--accent)' : ''}"><span class="gk-line"><b>${p[0]}</b>${p[1] ? '<span class="gk-tag">Hosting</span>' : ''}${p[3] ? edit : ''}</span><span class="gk-chips">${picksOf(p)}</span></li>`).join('')}</ul>${showAll(comingN(s), 0)}`;
 const whoDesk = s => `<div class="gk-card"><div class="gk-line"><h2 class="gk-h2">Who's coming</h2><span class="gk-muted">(${comingN(s)})</span></div><span class="gk-input gk-ph">Find a person or game</span><table class="gk-table"><thead><tr><th>Name</th><th>Picks</th></tr></thead><tbody>${people(s).map(p => `<tr${p[3] ? ' style="box-shadow:inset 3px 0 0 var(--accent)"' : ''}><td><b>${p[0]}</b>${p[1] ? ' <span class="gk-tag">Hosting</span>' : ''}${p[3] ? '<br>' + edit : ''}</td><td><span class="gk-chips">${picksOf(p)}</span></td></tr>`).join('')}</tbody></table>${showAll(comingN(s), 1)}</div>`;
-const fchips = s => s.filtered ? `<div class="gk-line"><span class="gk-chip gk-on">Light ✕</span><span class="gk-chip gk-on">Medium ✕</span><span class="gk-muted gk-small">${LM.length} of 33 games</span></div>` : '';
-const gamesPhone = s => `<div class="gk-line" style="flex-wrap:nowrap"><span class="gk-input gk-ph">Find a game or host</span><button type="button" class="gk-btn gk-on" data-gk-open="fs">Filters${s.filtered ? ' · 2' : ''}</button></div><div class="gk-line">${s.filtered ? '<span class="gk-chip gk-on">Light ✕</span><span class="gk-chip gk-on">Medium ✕</span>' : ''}<span class="gk-chip" style="margin-left:auto">Most wanted ▾</span></div>${s.filtered ? `<p class="gk-muted gk-small" style="margin:0">${LM.length} of 33 games</p>` : ''}${gameList(s)}${s.full ? '' : showAll(s.filtered ? LM.length : 33, 0)}`;
-const gamesDesk = s => `<div class="gk-card"><div class="gk-line"><h2 class="gk-h2">Games offered</h2><span class="gk-muted">(${nGames(s)})</span></div><div class="gk-line"><span class="gk-input gk-ph" style="flex:0 0 220px;min-height:36px">Find a game or host</span>${['Game type', 'Players', 'Playing time', 'Complexity', 'Host', 'Mechanisms'].map(c => `<span class="gk-chip"${c === 'Complexity' ? ' data-gk-open="cx"' : ''}>${c} ▾</span>`).join('')}<span class="gk-chip">Most wanted ▾</span></div>${fchips(s)}${gameList(s)}${s.full ? '' : showAll(s.filtered ? LM.length : 33, 1)}</div>`;
+const fchips = s => s.filtered ? `<div class="gk-line">${GK.activeChips(['Light (1–2)', 'Medium (2–3)'])}<span class="gk-muted gk-small">${LM.length} of 33 games</span></div>` : '';
+const gamesPhone = s => `<div class="gk-line" style="flex-wrap:nowrap"><span class="gk-input gk-ph">Find a game or host</span><button type="button" class="gk-btn gk-on" data-gk-open="fs">Filters${s.filtered ? ' · 2' : ''}</button></div><div class="gk-line">${s.filtered ? GK.activeChips(['Light (1–2)', 'Medium (2–3)']) : ''}<button type="button" class="gk-chip" style="margin-left:auto" data-gk-open="sort">Most wanted ▾</button></div>${s.filtered ? `<p class="gk-muted gk-small" style="margin:0">${LM.length} of 33 games</p>` : ''}${gameList(s)}${s.full ? '' : showAll(s.filtered ? LM.length : 33, 0)}`;
+const gamesDesk = s => `<div class="gk-card"><div class="gk-line"><h2 class="gk-h2">Games offered</h2><span class="gk-muted">(${nGames(s)})</span></div><div class="gk-line"><span class="gk-input gk-ph" style="flex:0 0 220px;min-height:36px">Find a game or host</span>${['Game type', 'Players', 'Playing time', 'Complexity', 'Host', 'Mechanisms'].map(c => `<span class="gk-chip"${c === 'Complexity' ? ' data-gk-open="cx"' : ''}>${c} ▾</span>`).join('')}<button type="button" class="gk-chip" data-gk-open="sort">Most wanted ▾</button></div>${fchips(s)}${gameList(s)}${s.full ? '' : showAll(s.filtered ? LM.length : 33, 1)}</div>`;
 
 /* Overlays */
-const fbBody = `<textarea class="gk-input" aria-label="How can we make the app better?"></textarea><label class="gk-check"><input type="checkbox"> It's okay to contact me for more details on my comments.</label><div class="gk-line"><a class="gk-btn gk-on" href="${GK.href('Sheet view')}" style="flex:1;color:var(--paper)">Send and switch</a><a class="gk-btn" href="${GK.href('Sheet view')}" style="flex:1">Just switch</a></div>`;
 /* Who picked it: the shell's one form, a sheet on a phone and a pop-over beside the Games offered card on desktop. */
 const whoOv = (s, desk) => desk ? `<div style="position:absolute;right:348px;top:330px;z-index:20">${GK.whoPicked('Galactic Cruise', {})}</div>` : GK.whoPicked('Galactic Cruise', { phone: true });
 const leaveBody = `<p style="margin:0">You're coming to Monday 28 December.</p><button type="button" class="gk-btn gk-danger">Can't come? Withdraw from this night</button><p class="gk-muted gk-small" style="margin:0">Your picks are removed with you. You can say you're coming again while the night is open.</p>`;
 const fs = GK.filterSheet({ groups: GK.gameFilterGroups({ weight: ['Light', 'Medium'] }).concat([['Host', hosts]]), more: [['Mechanisms', mechs]], count: `Show ${LM.length} games` });
 const cx = GK.sheet('cx', 'Complexity', ['Light (1–2)', 'Medium (2–3)', 'Heavy (3+)'].map((t, i) => `<label class="gk-check"><input type="checkbox"${i < 2 ? ' checked' : ''}> ${t}</label>`).join('') + '<button type="button" class="gk-btn">Clear</button>');
 const reserves = '<button type="button" class="gk-btn gk-primary" data-gk-open="join">+ Join the reserves</button>';
-const ovs = s => GK.sheet('fb', 'How can we make the app better?', fbBody) + (s.coming ? '' : GK.joinSheet('typing')) + whoOv(s, s.desk) + (s.coming ? GK.sheet('change', 'Your place tonight', leaveBody) : '') + (s.desk ? cx : fs);
+const ovs = s => GK.feedbackSheet() + GK.sortSheet('Most wanted') + (s.coming ? '' : GK.joinSheet('typing')) + whoOv(s, s.desk) + (s.coming ? GK.sheet('change', 'Your place tonight', leaveBody) : '') + (s.desk ? cx : fs);
 
 const nightId = s => s.full ? '2026-12-31' : '2026-12-28';
 const phone = (s, tab, open) => GK.phone({ who: s.full ? 'visitor' : 'sam', tab: 'Nights', open,
   before: GK.viewLine('Night page') + GK.hero({ phone: true, night: nightId(s), coming: s.coming, actions: s.full ? reserves : null }),
-  body: `${GK.helpCard('Help', D.help.nightPage)}<div class="gk-seg"><span class="${tab === 'who' ? 'gk-on' : ''}">Who's coming (${comingN(s)})</span><span class="${tab === 'games' ? 'gk-on' : ''}">Games offered (${nGames(s)})</span></div>${tab === 'who' ? whoPhone(s) : gamesPhone(s)}`,
+  body: `${GK.helpCard('Night page', D.help.nightPage)}<div class="gk-seg"><span class="${tab === 'who' ? 'gk-on' : ''}">Who's coming (${comingN(s)})</span><span class="${tab === 'games' ? 'gk-on' : ''}">Games offered (${nGames(s)})</span></div>${tab === 'who' ? whoPhone(s) : gamesPhone(s)}`,
   overlay: ovs(s) });
 const desk = (s, open) => GK.desktop({ who: s.full ? 'visitor' : 'sam', current: 'Nights', open,
   before: GK.viewLine('Night page') + GK.hero({ night: nightId(s), coming: s.coming, actions: s.full ? reserves : null }),
-  body: `${GK.helpCard('Help', D.help.nightPage)}<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:20px;align-items:start">${whoDesk(s)}${gamesDesk(Object.assign({ desk: 1 }, s))}</div>`,
+  body: `${GK.helpCard('Night page', D.help.nightPage)}<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:20px;align-items:start">${whoDesk(s)}${gamesDesk(Object.assign({ desk: 1 }, s))}</div>`,
   overlay: ovs(Object.assign({ desk: 1 }, s)) });
 const pair = (label, ph, dk) => ({ label, frames: [{ label: 'Phone · 390', html: ph }, { label: 'Desktop · 1280', html: dk }] });
 
@@ -77,13 +76,13 @@ GK.board({
       <li><b>Who's coming</b> is visible to everyone with the club link, before they say they're coming. Someone with no picks shows "No picks yet".</li>
       <li>Each person changes only their own picks. Everyone picks at most three games, in order (a 1st, a 2nd and a 3rd), and may mark any others OK or Not for me. There is no 4th or 5th, and nobody ranks the whole list.</li>
       <li><b>The counts on each game</b> say how many people picked it 1st, 2nd and 3rd: "Picked 1st by 6 · 2nd by 2 · 3rd by 0". "who (8)" lists those people, a sheet on a phone and a pop-over on desktop.</li>
-      <li>"Most wanted ▾" sorts by points: 1st 3 · 2nd 2 · 3rd 1 · OK 0.5.</li>
+      <li>"Most wanted ▾" opens the shared Sort sheet: Most wanted (by points: 1st 3 · 2nd 2 · 3rd 1 · OK 0.5), By name, Complexity, Playing time. The chip shows the order in use ("By name ▾").</li><li>Filters in use show as removable chips under the search ("Light (1–2) ✕"); tapping one removes it.</li><li>A long game name in a rank pill ends in "…", with the full name as its tooltip.</li>
       <li>With filters on, the count line reads how many match, "${LM.length} of 33 games" for Light and Medium.</li>
       <li>A phone opens on Who's coming.</li>
       <li>Lists show 25 on a phone and 50 on desktop, with "Showing 25 of 42" and "Show more".</li>
       <li>"Change" opens the withdraw sheet; it is the only place to withdraw.</li>
-      <li>On the Thursday 31 December one-off, which is full at 16, "+ Join the reserves" puts you on the reserve list; a reserve gets the next place that frees up.</li>
-      <li>The example night is a Democracy night, so every frame has the "Democracy night · view" line with "Sheet view | Night page" (Night page selected). Tapping "Sheet view" asks "How can we make the app better?" (a bottom sheet on a phone, a dialog on desktop) before switching to ${GK.a('Sheet view')}; "Just switch" skips it. Switching to the Night page asks nothing. A Democracy night opens in each person's default view.</li>
+      <li>On the Thursday 31 December one-off, which is full at 16, "+ Join the reserves" puts you on the Reserves List; a reserve gets the next place that frees up.</li>
+      <li>The example night is a Democracy night, so every frame has the "Democracy night · view" line with "Sheet view | Night page" (Night page selected). Tapping "Sheet view" asks "How can we make the app better?" (a bottom sheet on a phone, a dialog on desktop) before switching to ${GK.a('Sheet view')}; "Just switch" skips it. Switching to the Night page asks nothing. Each person's Democracy view is set on ${GK.a('My account')}, and the switch changes it.</li>
       <li>"I'm coming" with no name in this browser opens the Join name sheet; after "That's me" it shows the confirmation drawn on ${GK.a('Join name')}, "${D.join.welcomeBack}". "Host games" opens the Host games page part in place.</li></ol></section>`,
     pair('Who\'s coming (the tab a phone opens on) · Sam not coming yet', phone({}, 'who'), desk({})),
     pair('Games offered · Sam not coming yet · 2 filters on (Light, Medium)', phone({ filtered: 1 }, 'games', 'fs'), desk({ filtered: 1 }, 'cx')),
@@ -92,6 +91,7 @@ GK.board({
     pair('"who (8)" on a game · Sam coming', phone({ coming: 1 }, 'games', 'who'), desk({ coming: 1 }, 'who')),
     pair('"Change" next to You\'re coming', phone({ coming: 1 }, 'who', 'change'), desk({ coming: 1 }, 'change')),
     pair('"I\'m coming" with no name in this browser · the Join name sheet', phone({}, 'who', 'join'), desk({}, 'join')),
+    pair('Games offered · tapping "Most wanted ▾" · the Sort sheet', phone({}, 'games', 'sort'), desk({}, 'sort')),
     pair('Tapping "Sheet view" · "How can we make the app better?"', phone({}, 'who', 'fb'), desk({}, 'fb'))
   ]
 });

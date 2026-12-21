@@ -63,8 +63,7 @@ details.gk-card summary{min-height:44px;display:flex;align-items:center;cursor:p
       [`Attendance per night · ${y === 'all' ? 'All time' : y}`, `People signed up and not withdrawn, each night ${L}. Busiest: ${c.busiest}.`, `<div class="st-cols" role="group" aria-label="Attendance per night, on a scale of 0 to 60 people">${c.att.map(a => `<div style="height:${Math.round(a[1] / 60 * 100)}%" tabindex="0" title="Mon ${a[0]} · ${a[1]} people" aria-label="Mon ${a[0]} · ${a[1]} people"></div>`).join('')}</div><div class="gk-line gk-muted gk-small" style="justify-content:space-between"><span>Mon ${c.att[0][0]}</span><span>Mon ${c.att[c.att.length - 1][0]}</span></div>`],
       ['Weight trend', `Average BGG weight of the games run, by month (${L}).`, `<div class="st-mo" role="img" aria-label="Average weight by month">${c.weight.map(m => `<div><span>${m[1].toFixed(1)}</span><b style="height:${Math.round(m[1] / 3.2 * 100)}%"></b><span class="gk-muted"><span class="l">${m[0]}</span><span class="s">${MON1[m[0]]}</span></span></div>`).join('')}</div>`],
       ['Top hosts', `Tables hosted, ${L}. Thank you. Top 5 only.`, or(c.hosts, r => list(r.map((h, i) => [`${i + 1}. ${h[0]}`, `<strong>${h[1]} tables</strong>`])))],
-      ['Play streaks', 'Games run the most club nights in a row.', or(c.streaks, r => list(r.map(s => [s[0], `<span><strong>${s[1]} nights</strong> <span class="gk-muted">${s[2]}</span></span>`])))],
-      ['Democracy view, last 4 weeks', `Organisers only. Counts people by the view they last used, and picks by where they were made. See ${GK.a('Sheet view')}.`, `<div class="st-nums">${num(S.democracy.sheet.people, `Sheet view · people · ${S.democracy.sheet.picks} picks`)}${num(S.democracy.night.people, `Night page · people · ${S.democracy.night.picks} picks`)}</div><p class="gk-muted gk-small" style="margin:0">${S.democracy.switched}</p><p class="gk-eyebrow" style="color:var(--ink-muted)">How can we make the app better?</p>${list(S.democracy.feedback.map(f => [`"${f[0]}"`, f[1].startsWith('Happy') ? `<strong>${f[1]}</strong>` : `<span class="gk-muted">${f[1]}</span>`]))}`]
+      ['Play streaks', 'Games run the most club nights in a row.', or(c.streaks, r => list(r.map(s => [s[0], `<span><strong>${s[1]} nights</strong> <span class="gk-muted">${s[2]}</span></span>`])))]
     ];
     if (y === '2025' && who !== 'sam') return [['p', `<p class="gk-muted gk-small" style="margin:0">Signed in as ${me.who}. Only you see this tab.</p>`], ['none', `<section class="gk-card"><h2 class="gk-h2">2025</h2><p class="gk-muted" style="margin:0">— · You came to no club night in 2025.</p></section>`]];
     if (tab === 'me') return [
@@ -91,9 +90,9 @@ details.gk-card summary{min-height:44px;display:flex;align-items:center;cursor:p
   const block = c => c[0] === 'nums' ? `<div class="st-nums">${c[1]}</div>` : c[1];
   const help = h => h ? `<p class="gk-muted gk-small" style="margin:0">${h}</p>` : '';
   const card = c => c.length === 2 ? block(c) : `<section class="gk-card"><h2 class="gk-h2">${c[0]}</h2>${help(c[1])}${c[2]}</section>`;
-  /* On a phone each card collapses; the first is open. */
+  /* On a phone each card collapses; the first three are open. */
   const pcard = (c, i) => c.length === 2 ? block(c) : `<details class="gk-card"${i < 3 ? ' open' : ''}><summary><h2 class="gk-h2">${c[0]}</h2></summary>${help(c[1])}${c[2]}</details>`;
-  const LAYOUT = { club: [1, 2, 3, 1, 2, 2, 1], me: [1, 1, 2, 3, 2, 1], col: [1, 1, 2, 1, 1] };
+  const LAYOUT = { club: [1, 2, 3, 1, 2, 2], me: [1, 1, 2, 3, 2, 1], col: [1, 1, 2, 1, 1] };
   const grid = (cs, layout) => { let out = '', i = 0; layout.forEach(n => { const part = cs.slice(i, i + n); i += n; out += n === 1 ? card(part[0]) : `<div class="gk-grid${n}">${part.map(card).join('')}</div>`; }); return out + cs.slice(i).map(card).join(''); };
   function content(tab, y, who, phone) {
     const yr = `<label class="gk-field" style="width:${phone ? '100%' : '180px'}">Year<select class="gk-select" data-st-year>${[['2026', '2026'], ['2025', '2025'], ['all', 'All time']].map(([v, n]) => `<option value="${v}"${y === v ? ' selected' : ''}>${n}</option>`).join('')}</select></label>`;

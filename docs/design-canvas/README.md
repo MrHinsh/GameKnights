@@ -27,6 +27,7 @@ Every board in it was approved by Martin, and it holds exactly one design for ea
    not left beside the new.
 5. Every approved change is reconciled across the whole canvas before it is shown: each page board draws the page as it is, with every approved part in place in every frame where it applies. No frame or board exists only to show a feature. A shared part's board draws the pattern only and lists the pages that use it. Before anything goes to Martin, every board is checked against pages.md and every other board, and each conflict is fixed first.
 6. **Tags.** **NEW** on a board means approved and not built yet. Anything untagged is built.
+7. **The screens and the system are designed apart.** The design canvas is the UX spec: what each screen shows, and the words it uses for the club. The API, the MCP tools, the data and the code follow the API and system spec, not the UX spec. A screen's words or look may match the system's terms, but they don't have to. A club's theme may rename any label on screen (for example "Participant" for the system's attendee). Changing something visual changes no API operation, MCP tool, data or code unless the screen needs something the system doesn't yet do. The boards show SSBG, the club we're designing for now.
 
 ## Layout: core or extension
 
@@ -42,9 +43,8 @@ The folders follow the code's own layout (`src/<Capability>/<Slot>/<Name>/`, see
 [`EXAMPLE-DATA.md`](EXAMPLE-DATA.md) is the one source of every example fact (club, people, nights, games and
 picks); every board uses its values and no others.
 
-`canvas.json` lays the boards out in the same sections, with the titles of this register. Boards
-marked `R..` came from the 2026-12-13 review package; their originals and the unapproved candidates
-of that package are in the archive.
+`canvas.json` lays the boards out in the same sections, with the titles of this register; each board's
+heading is the same title.
 
 Every board is drawn on one shell: it loads the live `app.css` from `src/Hosts/GameKnights.Web/wwwroot`,
 then [`shared/shell.css`](shared/shell.css), [`shared/data.js`](shared/data.js) and
@@ -64,9 +64,9 @@ by side. Build tables and Stats each keep their page drawing in one script (`sea
 | Navigation: header, side menus, phone tabs | `Navigation.dc.html` | Approved by Martin 2026-12-16; the Past nights header link is NEW, tagged on every board |
 | Footer, with "Feedback and issues on GitHub" | `Footer.dc.html` | Approved by Martin 2026-12-16 (#75) |
 | One save bar for every form | `SaveBar.dc.html` | Approved by Martin 2026-12-16: "Approve as drawn"; the pattern only, with the pages that use it (Policies, Club settings, My account, Notifications, Theme, Email, Backups, Series); NEW |
-| One compact list for every long list | `CompactList.dc.html` | Approved by Martin 2026-12-16: "Approve as drawn"; the pattern only, with the pages that use it (Members, Audit trail, Past nights, Night control); NEW |
+| One compact list for every long list | `CompactList.dc.html` | Approved by Martin 2026-12-16: "Approve as drawn"; the pattern only, with the pages that use it (Members, Audit trail, Past nights, Night control, Import, Backups); NEW |
 | Organiser and admin on a phone | `OrganiserPhone.dc.html` | Approved by Martin 2026-12-16; the pattern only (the phone Organise menu and Admin menu), with the pages that use it; NEW |
-| Game list filters on a phone | `FilterSheet.dc.html` | Approved by Martin 2026-12-16: "Approve as drawn"; redrawn for the Night page and My picks, approved 2026-12-17; the pattern only, with the pages that use it (Night page, My picks, Collection), each drawing its filters in its own frames; NEW |
+| Game list filters on a phone | `FilterSheet.dc.html` | Approved by Martin 2026-12-16: "Approve as drawn"; redrawn for the Night page and My picks, approved 2026-12-17; the pattern only, with the pages that use it (Night page, My picks, Host games, Collection), each drawing its filters in its own frames; NEW |
 
 ### Core · Game nights — `game-nights/core/`
 
@@ -102,7 +102,7 @@ by side. Build tables and Stats each keep their page drawing in one script (`sea
 
 | Board | File | Approval |
 |---|---|---|
-| Sheet view: the Night page on a Democracy night, laid out as the sign-up sheet | `SheetView.dc.html` | Approved by Martin 2026-12-17: "Approve as drawn"; placed and renamed 2026-12-17; NEW |
+| Sheet view: the Night page on a Democracy night, laid out as the sign-up sheet | `SheetView.dc.html` | Approved by Martin 2026-12-17: "Approve as drawn"; placed and renamed 2026-12-17; redrawn as a view only, with the shared popups and its own help note, approved 2026-12-18; design requests 2–6 for #113 integrated 2026-12-19; NEW |
 
 ### Core · Seating — `seating/core/`
 
