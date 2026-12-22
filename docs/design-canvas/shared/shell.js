@@ -20,7 +20,7 @@
      GK.helpCard(page, html)           -> the one Help card, closed: "Help · {page}", tap to open
      GK.whoPickedBody(game)            -> the who-picked list for a game
      GK.whoPicked(game, {phone, open, k}) -> pop-over beside the card on desktop, sheet on a phone
-     GK.notifTypes                     -> the 6 notification types (D.notifyTypes, held once in data.js)
+     GK.notifTypes                     -> a member's notification types (D.notifyTypes, held once in data.js)
      GK.compactList({... total, shown, phone}) -> "Showing n of N", "Show more", 25 a page on a phone, 50 on desktop
      GK.board({page, ...})             -> with page set, the eyebrow comes from boardHead(page) */
 window.GK = (function () {
@@ -206,7 +206,7 @@ window.GK = (function () {
     return `<div class="gk-popover" role="dialog" aria-label="${esc(title)}" data-gk-k="${k}"${o.open ? '' : ' hidden'}><div class="gk-sheet-head"><strong>${title}</strong><button type="button" class="gk-btn" data-gk-close>Close</button></div>${whoPickedBody(game)}</div>`;
   }
 
-  /* The six notification types. */
+  /* A member's notification types. */
   const notifTypes = D.notifyTypes;
 
   /* In-page parent eyebrow, used on every Organise child. */

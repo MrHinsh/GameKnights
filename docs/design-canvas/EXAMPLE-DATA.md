@@ -74,8 +74,12 @@ Join name suggestions (one set, everywhere): typing "sam" suggests **Sam Pike ·
 **Samuel Turner · last came 7 Dec**, then "I'm new: join as “Sam”"; the confirm reads "Join as Sam Pike?". The step
 is called **"Join name"** everywhere (Night page, Nights, Sheet view: a sheet on a phone, a dialog on desktop, with Close).
 
-Notifications: 6 types, in this order, each with Email and Browser: Offering opens · Picking opens · When a step
-opens or closes · Tables published · Your seat changed · Organiser announcements (My account says 6).
+Notifications: a row for each message, in this order, each with Email and Browser, so any email can be turned off:
+Offering opens · Picking opens · Picking closes soon · 1st reminder, 2nd reminder and 3rd reminder · You have a place ·
+Tables published · No table yet · Your seat changed · Night moved · Night cancelled · Your role changed · Organiser
+announcements. That is 13 for a member (My account says 13). Organisers have two more: Tables not out yet · A member
+claimed a name. A name-only participant has 12, with no Your role changed. Robin's notifications email is
+**robin@example.org**.
 
 Join name's suggestion list (the names Join name's working field searches; full names, as people type them, with
 the dataset's first names and surname initials where it has them; "last came" is always a club Monday, never 23

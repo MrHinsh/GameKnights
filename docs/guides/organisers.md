@@ -52,7 +52,7 @@ and open picking", "Close picking now" (it asks first and says who hasn't picked
 
 In **Night control** you can change one night's times, or reopen a step.
 
-People are told when each step opens or closes.
+People are told when offering and picking open, and get any reminders you set before picking closes.
 
 You can help anyone at any time: sign them up, set their picks or offer a game for them. Today these are done
 through an AI assistant connected to your account, not from a screen.

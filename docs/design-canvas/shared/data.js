@@ -103,8 +103,11 @@ window.GKD = (function () {
     systemAdmins: "System admins can use these Admin pages. Pick them from the club's members who have an account. There is always at least one.",
     stats: "Members see this page. Club shows what the club has played, offered and picked; Me shows your own nights, and only you see it; My collection shows the games you own on BGG, and only you see it. Pick a year or All time. The stats are worked out again shortly after tables are published, a night is imported or cancelled, or people are merged. A table's players are its host and the people seated, the host counted once."
   };
-  /* Notifications: the 6 types, in this order, each with Email and Browser. */
-  const notifyTypes = ['Offering opens', 'Picking opens', 'When a step opens or closes', 'Tables published', 'Your seat changed', 'Organiser announcements'];
+  /* Notifications: one row for each message the club sends, in this order, each with Email and Browser, so any
+     email can be turned off. Organisers have two more; a name-only participant has no role to change. */
+  const notifyTypes = ['Offering opens', 'Picking opens', 'Picking closes soon · 1st reminder', 'Picking closes soon · 2nd reminder', 'Picking closes soon · 3rd reminder', 'You have a place', 'Tables published', 'No table yet', 'Your seat changed', 'Night moved', 'Night cancelled', 'Your role changed', 'Organiser announcements'];
+  const notifyTypesOrganiser = ['Tables not out yet', 'A member claimed a name'];
+  const notifyTypesNameOnly = notifyTypes.filter(t => t !== 'Your role changed');
 
   /* Join name: one set of suggestions everywhere. */
   const join = {
@@ -492,7 +495,7 @@ window.GKD = (function () {
     const me = n => n === 'Sam' ? 'You · Sam' : n;
     whoPicked[g] = [].concat(p.firsts.map(n => [me(n), '1st']), (p.seconds || []).map(n => [me(n), '2nd']), (p.thirds || []).map(n => [me(n), '3rd'])); });
 
-  return { policyNames, whoPicked, club, people, roles, organiseMenu, adminMenu, counts, nameOnly, nameOnlyMatching, nameOnlyExample, help, notifyTypes, oneOffs2025, join, series, nights, night,
+  return { policyNames, whoPicked, club, people, roles, organiseMenu, adminMenu, counts, nameOnly, nameOnlyMatching, nameOnlyExample, help, notifyTypes, notifyTypesOrganiser, notifyTypesNameOnly, oneOffs2025, join, series, nights, night,
     games, games31, game, art, weight, picks, picksWithoutSam, coming28, notPicked, sam28, sheetOrder, hostCount, coming31,
     tables14, noTable14, sam14, pastNights, build, collection, gameTypes, admins, emails, stats, aiPrompts, audit, members,
     seats14, noTable14Hosts, pastList, pastWho, collectionCards, emailSetup, backups, files, sheet28, hostGames };

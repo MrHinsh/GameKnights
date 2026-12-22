@@ -131,7 +131,7 @@ by side. Build tables and Stats each keep their page drawing in one script (`sea
 
 | Board | File | Approval |
 |---|---|---|
-| Notifications, with the name-only page | `Notifications.html` | Approved by Martin 2026-12-15; "When a step opens or closes" approved by Martin; NEW |
+| Notifications, with the name-only page | `Notifications.html` | Approved by Martin 2026-12-15; a row for every message, so any email can be turned off, with two more for organisers (design request 9) approved 2026-12-22; NEW |
 | Email | `AdminEmail.dc.html` | Approved 2026-12-10 |
 
 ### Core · Membership and admin — `membership/core/`

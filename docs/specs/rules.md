@@ -42,8 +42,8 @@ phases. A phase operation takes only a name in the night's list, in any case, or
 - **Closing a phase early opens the next one at once** (closing the host call opens voting), overriding its
   scheduled open.
 - **Closing a phase that has not opened** opens and closes it at once.
-- **Announced once.** People are told once when a phase opens and once when it closes. A reopened phase is not
-  announced again.
+- **Announced once.** People are told once when a phase opens, and by its "closes soon" reminders before it closes.
+  Nobody is told that it has closed. A reopened phase is not announced again.
 - **"Closes soon" reminders.** A phase's close may carry up to three reminders, each a number of
   minutes before the close. None is sent unless set. Each is sent once; reminders that fall due together go as one.
   Moving the close clears what was sent.
@@ -103,8 +103,8 @@ These hold under every table building strategy and for changes by hand.
   refusal is publishing with no tables at all ("no-tables").
 - **Tables stay a draft until published.** Members see nothing until the organiser publishes. Later changes stay a
   draft until published again.
-- **Who is told.** The first publish tells everyone seated. A later publish tells only the people whose table or
-  game changed.
+- **Who is told.** The first publish tells everyone seated. A later publish tells only the people it seats, or whose
+  table or game changed. Anyone coming who is left without a seat is told an organiser is sorting it out.
 - **Building again never replaces the tables.** Once there are tables, a strategy's new draft is kept to compare,
   and the tables change only when the organiser uses it. Every build is kept in History and can be restored.
 
