@@ -62,7 +62,7 @@ public class SignedInComingTests(RunningApp app)
         var page = await (await app.Browser.NewContextAsync()).NewPageAsync();
         await page.GotoAsync(app.BaseUrl + app.ClubLinkPath);
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
-        var night = page.Locator("a[href*='/nights/']:not([href*='#'])").First;
+        var night = page.Locator("a[href*='/nights/']:not([href*='#']):not([href*='/picks/'])").First;
         if (await night.CountAsync() > 0 && !page.Url.Contains("/nights/", StringComparison.Ordinal))
         {
             await night.ClickAsync();

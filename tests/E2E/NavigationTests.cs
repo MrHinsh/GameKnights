@@ -56,7 +56,7 @@ public class NavigationTests(RunningApp app)
         await Assertions.Expect(page.Locator("#main")).ToBeAttachedAsync();
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Join name" })).ToHaveCountAsync(0);
 
-        var first = page.Locator("a[href*='/nights/']:not([href*='#'])").First;
+        var first = page.Locator("a[href*='/nights/']:not([href*='#']):not([href*='/picks/'])").First;
         await first.ClickAsync();
         await page.WaitForURLAsync(new System.Text.RegularExpressions.Regex("/nights/"));
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Join name" })).ToHaveCountAsync(0);
@@ -87,7 +87,7 @@ public class NavigationTests(RunningApp app)
                 await page.GotoAsync(app.BaseUrl + app.ClubLinkPath);
             }
 
-            var night = page.Locator("a[href*='/nights/']:not([href*='#'])").First;
+            var night = page.Locator("a[href*='/nights/']:not([href*='#']):not([href*='/picks/'])").First;
             var href = await night.GetAttributeAsync("href");
             if (reload)
             {

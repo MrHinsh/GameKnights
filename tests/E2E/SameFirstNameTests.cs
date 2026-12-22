@@ -66,7 +66,7 @@ public class SameFirstNameTests(RunningApp app)
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
         if (!page.Url.Contains("/nights/", StringComparison.Ordinal))
         {
-            await page.Locator("a[href*='/nights/']:not([href*='#'])").First.ClickAsync();
+            await page.Locator("a[href*='/nights/']:not([href*='#']):not([href*='/picks/'])").First.ClickAsync();
             await Assertions.Expect(page.Locator(".np-hero")).ToBeVisibleAsync();
         }
     }
