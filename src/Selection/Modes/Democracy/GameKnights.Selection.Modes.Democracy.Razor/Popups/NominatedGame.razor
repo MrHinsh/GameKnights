@@ -1,19 +1,9 @@
-@* The shared game card as the boards draw it (shell.js gameCard; the Night page's np-game): art, name, one line of facts
-   and the cell's own buttons. The facts include BGG's rating, as the Useful links column says. *@
+@* One of this week's nominations as the shared game card (Library's GameCard), with the cell's own buttons. The details
+   include BGG's rating, as the Useful links column says. *@
 
-<li class="np-game">
-    @if (!string.IsNullOrEmpty(Game.ImageUrl))
-    {
-        <img class="np-art" src="@Game.ImageUrl" alt="" loading="lazy" />
-    }
-    else
-    {
-        <span class="np-art" aria-hidden="true"></span>
-    }
-    <strong>@Game.Name</strong>
-    <span class="np-meta">@Meta</span>
+<GameCard Name="@Game.Name" ImageUrl="@Game.ImageUrl" Details="@Details" TutorialLink="@Nominated.TutorialLink">
     <div class="np-act">@ChildContent</div>
-</li>
+</GameCard>
 
 @code {
     [Parameter, EditorRequired] public SheetNomination Nominated { get; set; } = default!;
@@ -21,7 +11,7 @@
 
     private GameView Game => Nominated.Game;
 
-    private string Meta =>
+    private string Details =>
         (Nominated.Hosts.Count > 0 ? $"Host {string.Join(" and ", Nominated.Hosts)} · " : "")
         + $"{Nominated.MinPlayers}–{Nominated.MaxPlayers} players · {Game.PlayingTimeMinutes} min"
         + (Game.Weight > 0 ? $" · Complexity {Game.Weight:0.0}" : "")

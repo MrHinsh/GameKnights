@@ -36,7 +36,7 @@ public class SheetViewGuardTests(SheetDefaultApp app)
 
     private static readonly string[] States =
     [
-        "visitor", "coming", "reserves", "closed", "Join name", "Your 2nd choice", "Also happy to play", "Host games", "Host games, no place", "Your 2nd choice, closed", "How can we make the app better?",
+        "visitor", "coming", "reserves", "closed", "Join name", "Your 2nd choice", "Also happy to play", "Host games", "Host games, no place", "Your 2nd choice, closed", "Game 1", "Can't come?", "Can't come?, hosting", "How can we make the app better?",
     ];
 
     public static TheoryData<string, int> Pages()
@@ -76,6 +76,15 @@ public class SheetViewGuardTests(SheetDefaultApp app)
             }
         }
 
+        // A game an earlier state's host offered goes, so each state is measured on the scenario night alone.
+        foreach (var offered in (await sp.GetRequiredService<ISelectionQueries>().GetOfferedGamesAsync(app.Night, Ct)).SelectMany(o => o.Hosts).ToList())
+        {
+            if ((await sp.GetRequiredService<IPeopleQueries>().GetAsync(offered.Host, Ct))?.DisplayName.StartsWith("Guard", StringComparison.Ordinal) == true)
+            {
+                Assert.True((await sp.GetRequiredService<INominate>().WithdrawAsync(app.Night, offered.NominationId, organiser, Channel.SignedIn, Ct)).IsSuccess);
+            }
+        }
+
         var register = sp.GetRequiredService<IRegister>();
         var nights = sp.GetRequiredService<IGameNightQueries>();
         foreach (var r in await nights.GetWaitingListAsync(app.Night, Ct))
@@ -111,6 +120,18 @@ public class SheetViewGuardTests(SheetDefaultApp app)
         var noPlace = state is "Host games, no place" or "reserves";
         var person = await ArrangeAsync(open: !closed, coming: known && !noPlace, reserves: noPlace);
 
+        if (state is "Game 1" or "Can't come?, hosting")
+        {
+            await UseAsync(async sp =>
+            {
+                var organiser = (await sp.GetRequiredService<IMembershipQueries>().GetOrganisersAsync(Ct))[0];
+                var game = await sp.GetRequiredService<GameKnights.Library.Contracts.IFindAGame>().AddNotOnBggAsync(new("Guard game " + Guid.NewGuid().ToString("N")[..6], 2, 4, 60), person, Ct);
+                var offered = await sp.GetRequiredService<INominate>().NominateForAsync(new NominateRequest(app.Night, game.Value!.Id, false, null, null), person, organiser, Channel.SignedIn, Ct);
+                Assert.True(offered.IsSuccess, offered.Refusal?.Message);
+                return true;
+            });
+        }
+
         var phone = width < 768;
         var page = await (await app.Browser.NewContextAsync(new() { ViewportSize = new() { Width = width, Height = ResponsiveGuardTests.HeightOf(width) }, IsMobile = phone, HasTouch = phone })).NewPageAsync();
         if (known)
@@ -126,6 +147,8 @@ public class SheetViewGuardTests(SheetDefaultApp app)
         ILocator Mine(string cell) => page.Locator("[data-mine=true]").GetByRole(AriaRole.Button, new() { NameRegex = new(cell) });
         switch (state)
         {
+            case "Game 1": await page.Locator("[data-card=host].sv-mine").GetByRole(AriaRole.Button, new() { NameRegex = new("^Game 1") }).ClickAsync(); break;
+            case "Can't come?" or "Can't come?, hosting": await Mine("^Participant").ClickAsync(); break;
             case "Join name": await page.GetByRole(AriaRole.Button, new() { Name = "+ Attending this week" }).ClickAsync(); break;
             case "Your 2nd choice" or "Your 2nd choice, closed": await Mine("^2nd Choice").ClickAsync(); break;
             case "Also happy to play": await Mine("^Also happy").ClickAsync(); break;

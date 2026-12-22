@@ -7,8 +7,13 @@
     <p class="problem" role="alert">@Error</p>
 }
 
+@if (!FinderOnly)
+{
 <p class="hg-muted hg-small hg-flat">Each shows on the Night page as "@(View.Mine.FirstOrDefault() is { } first ? $"{first.Game.Name} · {first.MinPlayers}–{first.MaxPlayers} players" : "Game · 2–4 players")".</p>
-<div class="@(View.CanNominate ? "hg-split" : null)">
+}
+<div class="@(View.CanNominate && !FinderOnly ? "hg-split" : null)">
+@if (!FinderOnly)
+{
 <section aria-label="Your games" class="hg-mine">
     @if (View.Mine.Count == 0)
     {
@@ -123,6 +128,7 @@
         }
     </ul>
 </section>
+}
 
 @if (View.CanNominate)
 {
@@ -165,7 +171,7 @@
             @OwnForm
         }
         <label class="hg-check"><input type="checkbox" @bind="Preferred" /> Make the next game my preferred one</label>
-        @if (View.Mine.Count >= View.MaxNominations)
+        @if (Full)
         {
             <span class="hg-small hg-warn">You host @View.Mine.Count of @View.MaxNominations, the most a host can bring; withdraw one to nominate another.</span>
         }
@@ -195,7 +201,7 @@
                                 <ClubInterestLines Interest="@(h.Interest ?? ClubInterestView.None)" />
                             }
                         }
-                        <button type="button" class="hg-btn hg-start" disabled="@(Busy || View.Mine.Count >= View.MaxNominations)" aria-label="@($"Nominate {h.Name}")" @onclick="() => Nominate(h)">Nominate</button>
+                        <button type="button" class="hg-btn hg-start" disabled="@(Busy || Full)" aria-label="@($"Nominate {h.Name}")" @onclick="() => Nominate(h)">Nominate</button>
                     </li>
                 }
                 @if (Hits.Count >= GameSearchHitView.MaxHits)
@@ -264,6 +270,18 @@
 
     /// <summary>The name-only member acting through the link.</summary>
     [Parameter] public Guid? PersonId { get; set; }
+
+    /// <summary>Only Find a game, with none of the host's own games: Sheet view shows those in their own cells (#113).</summary>
+    [Parameter] public bool FinderOnly { get; set; }
+
+    /// <summary>
+    /// Which of the host's games is being chosen (#113, FR-019): one already there is replaced. Null takes the lowest free
+    /// number and replaces nothing.
+    /// </summary>
+    [Parameter] public int? Number { get; set; }
+
+    /// <summary>The host has the most games they can bring, and this choice replaces none of them.</summary>
+    private bool Full => View.Mine.Count >= View.MaxNominations && (Number is null || View.Mine.All(m => m.Number != Number));
 
     private bool ByLink => Link is not null && PersonId is not null;
 
@@ -404,7 +422,7 @@
         h.BggId is { } bggId ? GameChoiceInput.Bgg(bggId) : new GameChoiceInput(GameId: h.Game!.Id), $"{h.Name} nominated.");
 
     private Task Nominate(GameChoiceInput game, string done) =>
-        Run(() => ByLink ? Api.NominateAsync(Link!, View.GameNightId, PersonId!.Value, game, Preferred) : Api.NominateAsync(View.GameNightId, game, Preferred), done);
+        Run(() => ByLink ? Api.NominateAsync(Link!, View.GameNightId, PersonId!.Value, game, Preferred, Number) : Api.NominateAsync(View.GameNightId, game, Preferred, Number), done);
 
     /// <summary>The "Not on BGG" form (FR-012d, NM-28): name, players and playing time; weight, a link and a picture optional.</summary>
     private sealed class OwnGame
@@ -488,7 +506,7 @@
             </fieldset>
             <p class="note">It's saved in the club's games, so anyone can nominate it again. Without a weight, rules that use weight don't apply to it.</p>
             <div class="row">
-                <button type="submit" class="primary" disabled="@(Busy || string.IsNullOrWhiteSpace(own.Name) || (EditingId is null && View.Mine.Count >= View.MaxNominations))">@(EditingId is null ? "Add and nominate" : "Save details")</button>
+                <button type="submit" class="primary" disabled="@(Busy || string.IsNullOrWhiteSpace(own.Name) || (EditingId is null && Full))">@(EditingId is null ? "Add and nominate" : "Save details")</button>
                 <button type="button" disabled="@Busy" @onclick="() => { Own = null; EditingId = null; }">Cancel</button>
             </div>
         </form>

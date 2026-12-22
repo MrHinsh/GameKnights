@@ -64,7 +64,7 @@ public class McpJourneyTests(RunningApp app)
             rows.Select(r => Text(r, "kind")));
         Assert.Equal(
             ["When the Host call opens and hosts can put games forward", "When sign-up and picks open", "Only where voting's close is scheduled", null, null,
-             "If you're on the Reserves List and a place comes free", "Which table you're at, with a link to the tables", "If an organiser moves you after the tables are out", "If a night you're coming to is cancelled",
+             "When you're on the Reserves List and a place comes free.", "Which table you're at, with a link to the tables", "If an organiser moves you after the tables are out", "If a night you're coming to is cancelled",
              "If a night you're coming to moves to another date", "If you become an organiser or step down", "Organisers: when a member says which name on the list is theirs"],
             rows.Select(r => Text(r, "help")));
         Assert.Equal(

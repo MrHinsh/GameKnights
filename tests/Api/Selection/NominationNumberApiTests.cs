@@ -43,6 +43,24 @@ public sealed class NominationNumberApiTests(ApiApp app) : IClassFixture<ApiApp>
 
     private static (string Name, int Number)[] Mine(HostCallView view) => [.. view.Mine.Select(m => (m.Game.Name, m.Number))];
 
+    /// <summary>Each host's game comes with that host's own tutorial, not the last one given for the game on any night.</summary>
+    [Fact]
+    [Covers("GET", "/api/nights/{nightId:guid}/democracy")]
+    public async Task A_hosts_game_carries_the_tutorial_that_host_gave_and_none_when_they_gave_none()
+    {
+        var night = await NightAsync();
+        var url = $"/api/game-nights/{night.Value}/nominations";
+        await app.Member.Post(url, Own("With tutorial")).Ok();
+        var mine = (await app.Member.Post(url, Own("Without tutorial")).Ok<HostCallView>()).Mine;
+        await app.Member.Put($"{url}/{mine[0].NominationId}/tutorial", new { tutorialLink = "https://example.test/how" }).Ok();
+        await UseAsync(sp => sp.GetRequiredService<IFindAGame>().SetTutorialLinkAsync(new GameId(mine[1].Game.Id), "https://example.test/another-night", Ct));
+
+        var sheet = await app.Organiser.Get($"/api/nights/{night.Value}/democracy").Ok();
+        var links = sheet.GetProperty("hosts").EnumerateArray().Single(h => h.GetProperty("personId").GetGuid() == app.Dana.Value).GetProperty("games").EnumerateArray()
+            .Select(g => g.GetProperty("game").TryGetProperty("tutorialLink", out var l) ? l.GetString() : null).ToArray();
+        Assert.Equal(["https://example.test/how", null], links);
+    }
+
     [Fact]
     [Covers("POST", "/api/game-nights/{id:guid}/nominations")]
     [Covers("GET", "/api/nights/{nightId:guid}/democracy")]

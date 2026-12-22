@@ -155,14 +155,12 @@ else
                 </div>
                 @if (HostCall.HostCall is { State: "Closed" } && !HostCall.CanNominate)
                 {
-                    <p class="np-small np-warn">Nominations have closed, so no game can be added or changed.</p>
+                    <p class="np-small np-warn">@ScreenWords.OfferingClosed</p>
                 }
                 @if (NoPlaceToHost)
                 {
                     @* Hosts count towards the limit (FR-008): they can join the reserves instead. *@
-                    <p class="np-flat" data-no-place>@(View.CallerIsWaiting
-                        ? "You're on the Reserves List. You can offer games once you have a place."
-                        : $"{(full ? "This night is full" : "This night's free places are kept for the people on its Reserves List")}, so you can't offer a game. Join the reserves instead: you can offer games once you have a place.")</p>
+                    <p class="np-flat" data-no-place>@ScreenWords.NoPlaceToOffer(View.CallerIsWaiting, full)</p>
                 }
                 else if (Areas.For(ScreenAreas.GameOffering) is { } offering)
                 {
@@ -260,17 +258,7 @@ else
                     {
                         var id = g.Game.Id;
                         var by = Counts(g);
-                        <li class="np-game" id="@($"game-{id:N}")">
-                            @if (!string.IsNullOrEmpty(g.Game.ImageUrl))
-                            {
-                                <img class="np-art" src="@g.Game.ImageUrl" alt="" loading="lazy" />
-                            }
-                            else
-                            {
-                                <span class="np-art" aria-hidden="true"></span>
-                            }
-                            <strong>@g.Game.Name</strong>
-                            <span class="np-meta">@Meta(g)</span>
+                        <GameCard @key="id" Id="@($"game-{id:N}")" Name="@g.Game.Name" ImageUrl="@g.Game.ImageUrl" Details="@Meta(g)" TutorialLink="@g.TutorialLink">
                             @if (g.PickedBy.Count > 0)
                             {
                                 <div class="np-act">
@@ -288,7 +276,7 @@ else
                                     @WhoList(g)
                                 </div>
                             }
-                        </li>
+                        </GameCard>
                     }
                 </ul>
                 @if (Matching.Count > ShownGames.Count)
@@ -545,7 +533,12 @@ else
         (p.Places ?? p.Picks).Select((g, i) => (g, i + 1)).Where(x => x.g != Guid.Empty).ToList();
 
     private RenderFragment RankPills(ParticipantView p) => @<text>
-        @if (p.Picks.Count == 0)
+        @if (p.AnyGame)
+        {
+            @* In place of picks (FR-021): they have chosen, so never "No picks yet"; it is no rank, so no rank pill. *@
+            <span class="np-small">@ScreenWords.AnyGame</span>
+        }
+        else if (p.Picks.Count == 0)
         {
             <span class="np-muted np-small">No picks yet</span>
         }

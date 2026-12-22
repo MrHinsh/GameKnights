@@ -424,9 +424,9 @@ public class SheetViewDefaultTests(RunningApp app)
             await Assertions.Expect(page.Locator("[data-no-place]")).ToHaveTextAsync(text);
         }
 
-        await SaysAsync("This night is full, so you can't offer a game. Join the reserves instead: you can offer games once you have a place.");
+        await SaysAsync("This night is full. Join the reserves, and once you have a place you can offer a game.");
         await UseAsync(async sp => (await sp.GetRequiredService<IRegister>().WithdrawAsync(night.Id, coming, night.Organiser, Channel.Proxy, Ct)).IsSuccess);
-        await SaysAsync("This night's free places are kept for the people on its Reserves List, so you can't offer a game. Join the reserves instead: you can offer games once you have a place.");
+        await SaysAsync("This night's free places are kept for the people on the Reserves List. Join the reserves, and once you have a place you can offer a game.");
     }
 
     /// <summary>The Audit trail says in words who joined the Reserves List, left it or was taken off it, on a phone and a desktop.</summary>

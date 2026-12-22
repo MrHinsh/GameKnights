@@ -40,13 +40,17 @@ same sign-ups, picks and nominations.
   empty places left out. My picks is different on a Democracy night: its picks move up, so saving
   there closes any gap made on Sheet view.
 - **Game 1, 2 and 3 on a Host card do the same** (#113): a game goes into the cell tapped, replacing the one there, and
-  clearing the cell withdraws that game. See "A host's games by number".
+  clearing the cell withdraws that game. Tapping a cell opens that game alone, with Clear, then the finder to choose another; the
+  limit on games does not refuse a replacement. Your own Host card is outlined in blue. A club that lets hosts bring more than
+  three shows a cell for each game they have. See "A host's games by number".
 - **From your own name** you withdraw from the night, or leave the Reserves List; a host is told why they can't. The API and
   the assistant do the same with the existing withdraw (`withdraw_from_night`), refused `hosting` for a host.
-- **A closed phase** leaves your cells open to look at: the ▾ goes, and each popup is read only and says why.
-- **"Host games"** opens the shared game finder. With no place on the night it says so instead, before asking a
+- **A closed phase** leaves your cells open to look at: the ▾ goes, and each popup is read only and says why. Your own name keeps
+  its ▾. Before picking opens, your Choice cells look as they will then, and their popups say it isn't open.
+- **"Host games"** opens the shared game finder alone; the game goes into the lowest free cell (Game 1), which is then the one open. A
+  game's players, expansions, teaching and tutorial are set in Host games on the Night page. With no place on the night it says so instead, before asking a
   visitor for a name, and offers "+ Join the reserves": it says the night is full only when it is, and otherwise that
-  its free places are kept for the people on its Reserves List. The hosting links (`/host-call` and `?host=1`) open it
+  its free places are kept for the people on the Reserves List. The hosting links (`/host-call` and `?host=1`) open it
   at once, on Sheet view as on the Night page.
 - **Three cells, whatever the night ranks.** A night may let people rank more than three games (My picks); the sheet
   shows and changes the first three, and a game ranked 4th or lower can be chosen into a cell.
@@ -54,7 +58,7 @@ same sign-ups, picks and nominations.
 - **The Night page** is the other view, unchanged.
 - **Which view opens:** a `?view=` in the Night page's address for the visit (the page reads it, not the API), else the
   person's own presentation (`whole-night` is Sheet view, `guided` the Night page), else the club's. "Change" on Nights and the "You have a place" message open the
-  Night page this way (`?view=guided`), where "Can't come? Withdraw from this night" is; nothing is kept.
+  Night page this way (`?view=guided`), for that visit; nothing is kept.
   A known person's choice is kept (`PUT /api/me/night-presentation`, `set_my_night_presentation`, and My account); a
   visitor's lasts for the visit.
 - **The view line** "Democracy night · view  Sheet view | Night page" sits at the top of Sheet view, the Night page
@@ -128,7 +132,10 @@ same sign-ups, picks and nominations.
   from the night clears it. No remembered OK mark is offered beside it. It counts as having picked and adds no points.
 - A game its host withdraws leaves its own place on a ballot empty and moves nothing else. A ballot whose games have all gone is
   not any game.
-- An offered game's card ends its details with "Tutorial ↗" when its host added a link; it opens in a new tab.
+- An offered game's card, on the Night page and in Sheet view's popups, ends its details with "Tutorial ↗" when its host added a
+  link; it opens in a new tab. It is that host's own link for the night: none shows when they gave none.
+- Someone on any game shows "Any Game (No Preference)" in place of picks on the Night page, never "No picks yet", and Home's tile
+  for their picks says "Change until picking closes", never "0 of 3 picked".
 - A host's picks start as their own nominations, the preferred one first and then by number, from the 1st down, and count as picks until they change one. A night the club import brought in was never opened
   for voting, so it counts only the ballots cast on the sheet; no default is added.
 - Everyone with the club link sees who picked what. Teach answers are shown only to the voter and organisers.

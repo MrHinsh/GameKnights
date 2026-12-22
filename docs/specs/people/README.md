@@ -21,7 +21,8 @@ seeing each other's profiles (Feature issues #2 and #29).
 - **Sign-in.** One address, `/sign-in`, goes on to the configured sign-in strategy: Auth0 (Google, Microsoft or an
   emailed one-time code; no passwords), or the development sign-in locally and in tests.
 - **My account** (`/me`): the sign-in shown read-only; the person's name, BGG username and Board Game Arena
-  username; the notifications email; My want to play; and links to Notifications and AI assistant.
+  username; the notifications email; the view Democracy nights open in; My want to play; and links to Notifications and AI assistant.
+  One save bar saves every section together; a section that is refused, and anything not saved yet, stays as an unsaved change.
 - **Notifications email.** Where the club's emails go. It defaults to the email from sign-in; the member can
   change or clear it. With none, they get no emails and My account says so. A typed address is format-checked and
   stored as entered. A change is audited without the address.

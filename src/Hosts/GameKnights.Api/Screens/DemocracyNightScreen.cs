@@ -99,7 +99,8 @@ public sealed class DemocracyNightScreen(
                 .Where(x => gameDetails.ContainsKey(x.Offer.GameId))
                 // By number, so marking one preferred or withdrawing one moves no other (FR-019).
                 .OrderBy(x => x.Host.Number)
-                .Select(x => new DemocracyNightNomination(x.Host.NominationId, Game(x.Offer.GameId)!, x.Host.MinPlayers, x.Host.MaxPlayers, x.Host.Number))
+                // The game with this host's own tutorial, not the one last given for it: none when they gave none.
+                .Select(x => new DemocracyNightNomination(x.Host.NominationId, Game(x.Offer.GameId)! with { TutorialLink = x.Host.TutorialLink }, x.Host.MinPlayers, x.Host.MaxPlayers, x.Host.Number))
                 .ToList())).ToList();
 
         // The waiting list (#113), in join order.

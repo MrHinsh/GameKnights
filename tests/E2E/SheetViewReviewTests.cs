@@ -217,7 +217,9 @@ public class SheetViewReviewTests(RunningApp app)
             await SheetAsync(page);
             var mine = page.Locator("[data-mine=true]");
             // The cells lose their ▾ (SheetView.dc.html, Picking).
-            await Assertions.Expect(mine.Locator(".sv-ed")).ToHaveCountAsync(0);
+            await Assertions.Expect(mine.Locator(".sv-ed:not(.sv-t)")).ToHaveCountAsync(0);
+            // Your name keeps its own: you can still say you can't come.
+            await Assertions.Expect(mine.Locator(".sv-ed.sv-t")).ToHaveCountAsync(1);
 
             foreach (var (cell, title) in new[] { ("^2nd Choice", "Your 2nd choice"), ("^Also happy to play", "Also happy to play") })
             {
@@ -233,8 +235,8 @@ public class SheetViewReviewTests(RunningApp app)
             }
 
             await page.Locator("[data-card=host].sv-mine button").First.ClickAsync();
-            var host = page.GetByRole(AriaRole.Dialog, new() { Name = "Host games" });
-            await Assertions.Expect(host.Locator("[data-read-only]")).ToHaveTextAsync("Nominations have closed, so no game can be added or changed.");
+            var host = page.GetByRole(AriaRole.Dialog, new() { Name = "Game 1" });
+            await Assertions.Expect(host.Locator("[data-read-only]")).ToHaveTextAsync("Offering has closed, so no game can be added or changed.");
             await Assertions.Expect(host.GetByLabel("Game name or BoardGameGeek link")).ToHaveCountAsync(0);
         }
         finally

@@ -1,0 +1,38 @@
+@* "Can't come?" (board: SheetView, Phones 8 to 10; shell.js leaveSheet), opened from your own name: withdraw from the night,
+   or leave the Reserves List. Someone with a game on the night is told what to do first. Nothing goes until they press it. *@
+
+<SheetDialog Title="Can't come?" OnClose="OnClose" Error="@Error">
+    @if (Hosting)
+    {
+        <p class="np-flat">You're hosting on this night. Withdraw your games first, or ask an organiser.</p>
+    }
+    else if (ReservePlace is { } place)
+    {
+        <p class="np-flat">You're @place on the Reserves List for @Day.</p>
+        <button type="button" class="np-btn np-danger" disabled="@Busy" @onclick="() => OnLeave.InvokeAsync()">Leave the Reserves List</button>
+        <p class="np-muted np-small np-flat">You can join it again while the night is open.</p>
+    }
+    else
+    {
+        <p class="np-flat">You're coming to @Day.</p>
+        <button type="button" class="np-btn np-danger" disabled="@Busy" @onclick="() => OnLeave.InvokeAsync()">Withdraw from this night</button>
+        <p class="np-muted np-small np-flat">Your picks are removed with you. @(PlaceIsKept ? "Your place is kept for the reserves." : "You can say you're coming again while the night is open.")</p>
+    }
+</SheetDialog>
+
+@code {
+    [Parameter, EditorRequired] public DateOnly Date { get; set; }
+    /// <summary>They have a game on the night, so they can't take themself off it.</summary>
+    [Parameter] public bool Hosting { get; set; }
+    /// <summary>"1st": their place on the Reserves List; null when they are coming.</summary>
+    [Parameter] public string? ReservePlace { get; set; }
+    /// <summary>Someone is on the Reserves List, so the place goes to them.</summary>
+    [Parameter] public bool PlaceIsKept { get; set; }
+    [Parameter] public bool Busy { get; set; }
+    /// <summary>Why they could not be taken off.</summary>
+    [Parameter] public string? Error { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+    [Parameter] public EventCallback OnLeave { get; set; }
+
+    private string Day => Date.ToString("dddd d MMMM");
+}

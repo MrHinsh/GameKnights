@@ -1,11 +1,21 @@
 @* "Your 2nd choice" (board: SheetView, Phone 2): this week's nominations as the shared game card; the one chosen
-   marked, games in your other choices greyed ("Your 1st"), Choose on the rest. Choosing saves at once. A game ranked 4th or
-   lower on My picks has no cell here, so it can be chosen into this one. *@
+   marked, games in your other choices greyed ("Your 1st"), Choose on the rest. Choosing saves at once. "Any Game (No
+   Preference)" is first: it replaces every pick and shows as the 1st Choice. A game ranked 4th or lower on My picks has no
+   cell here, so it can be chosen into this one. *@
 
 <SheetDialog Title="@($"Your {Ordinal(Slot)} choice")" OnClose="OnClose" ReadOnlyReason="@ReadOnlyReason" Error="@Error">
     <h3 class="sv-section">Chosen</h3>
     <ul class="np-list">
-        @if (Picks.ElementAtOrDefault(Slot) is { } chosen)
+        @if (AnyGame && Slot == 0)
+        {
+            <GameCard Name="@ScreenWords.AnyGame" Details="@AnyGameDetails">
+                <div class="np-act">
+                    <button type="button" class="np-btn np-primary" aria-disabled="true">@Ordinal(Slot) ✓</button>
+                    <button type="button" class="np-btn" disabled="@(Busy || ReadOnlyReason is not null)" @onclick="() => OnClear.InvokeAsync(Slot)">Clear</button>
+                </div>
+            </GameCard>
+        }
+        else if (Picks.ElementAtOrDefault(Slot) is { } chosen)
         {
             <NominatedGame Nominated="@Card(chosen)">
                 <button type="button" class="np-btn np-primary" aria-disabled="true">@Ordinal(Slot) ✓</button>
@@ -20,6 +30,21 @@
     <h3 class="sv-section">Choose another</h3>
     <p class="np-muted np-small np-flat">This week's nominations. Choosing one saves it at once.</p>
     <ul class="np-list np-cols">
+        @if (!AnyGame || Slot != 0)
+        {
+            <GameCard Name="@ScreenWords.AnyGame" Details="@AnyGameDetails">
+                <div class="np-act">
+                    @if (AnyGame)
+                    {
+                        <button type="button" class="np-btn" disabled>Your @Ordinal(0)</button>
+                    }
+                    else
+                    {
+                        <button type="button" class="np-btn" disabled="@(Busy || ReadOnlyReason is not null)" aria-label="@($"Choose {ScreenWords.AnyGame}")" @onclick="() => OnChooseAnyGame.InvokeAsync()">Choose</button>
+                    }
+                </div>
+            </GameCard>
+        }
         @foreach (var g in Nominations.Where(g => Picks.ElementAtOrDefault(Slot)?.Id != g.Game.Id))
         {
             var other = Picks.Take(Cells).Select((p, i) => (p, i)).FirstOrDefault(x => x.p?.Id == g.Game.Id);
@@ -41,7 +66,12 @@
     /// <summary>A Participant card's Choice cells: three, whatever more a night lets people rank on My picks.</summary>
     public const int Cells = 3;
 
+    private const string AnyGameDetails = "Seat me anywhere. This replaces all your picks.";
+
     [Parameter] public int Slot { get; set; }
+    /// <summary>They will play any game, in place of picks (FR-021).</summary>
+    [Parameter] public bool AnyGame { get; set; }
+    [Parameter] public EventCallback OnChooseAnyGame { get; set; }
     [Parameter] public IReadOnlyList<GameView?> Picks { get; set; } = [];
     [Parameter] public IReadOnlyList<SheetNomination> Nominations { get; set; } = [];
     [Parameter] public bool Busy { get; set; }

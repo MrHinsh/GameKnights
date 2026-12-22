@@ -189,6 +189,62 @@ public class MyPagesTests(RunningApp app)
         await Assertions.Expect(page.GetByRole(AriaRole.Link, new() { NameRegex = new Regex("^My account") })).ToContainTextAsync("BGG username not set");
     }
 
+    /// <summary>
+    /// #113, MyAccount.dc.html: one save bar for the whole page. It counts and saves You, Notifications email and Democracy
+    /// together; when one is refused it says why and keeps that change, and what had been changed elsewhere is not lost.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task My_account_saves_every_section_from_one_bar_and_a_refused_one_loses_nothing(bool phone)
+    {
+        var page = await SignInAsync("Dana Player", "/me", phone);
+        await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
+        var bar = page.GetByRole(AriaRole.Region, new() { Name = "Unsaved changes" });
+        var save = bar.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true });
+        var bga = page.GetByLabel("Board Game Arena username (optional)");
+        var email = page.GetByLabel("Send the club's emails to");
+        var view = page.Locator("[data-democracy] input[type=radio]");
+        // The bar's is the page's only Save, and the page draws the board's words.
+        await Assertions.Expect(page.Locator("button").Filter(new() { HasTextRegex = new Regex("^Save") })).ToHaveCountAsync(1);
+        await Assertions.Expect(page.Locator(".me-page details.help-card summary")).ToHaveTextAsync("Help · My account");
+        await Assertions.Expect(page.GetByText("The new address is used at once. No confirmation email is sent. Organisers see only whether a member can get email and its delivery status, never the address.")).ToBeVisibleAsync();
+        var (wasEmail, wasView) = (await email.InputValueAsync(), await view.First.IsCheckedAsync());
+        try
+        {
+            await bga.FillAsync("dana_one_bar");
+            await email.FillAsync("not an email");
+            await view.Nth(wasView ? 1 : 0).CheckAsync();
+            await Assertions.Expect(bar).ToContainTextAsync("3 unsaved changes");
+            await save.ClickAsync();
+            await Assertions.Expect(bar).ToContainTextAsync("Enter an email address");
+            await Assertions.Expect(email).ToHaveValueAsync("not an email");
+            await Assertions.Expect(bga).ToHaveValueAsync("dana_one_bar");
+            await Assertions.Expect(view.Nth(wasView ? 1 : 0)).ToBeCheckedAsync();
+
+            await email.FillAsync("dana.bar@example.net");
+            await save.ClickAsync();
+            await Assertions.Expect(bar).ToContainTextAsync("Saved ✓");
+            await page.ReloadAsync();
+            await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
+            await Assertions.Expect(bga).ToHaveValueAsync("dana_one_bar");
+            await Assertions.Expect(email).ToHaveValueAsync("dana.bar@example.net");
+            await Assertions.Expect(view.Nth(wasView ? 1 : 0)).ToBeCheckedAsync();
+            await Assertions.Expect(page.Locator("[data-state]")).ToHaveTextAsync("Saved. The club's emails go to dana.bar@example.net.");
+        }
+        finally
+        {
+            await bga.FillAsync("");
+            await email.FillAsync(wasEmail);
+            await view.Nth(wasView ? 0 : 1).CheckAsync();
+            if (await save.IsVisibleAsync())
+            {
+                await save.ClickAsync();
+                await Assertions.Expect(bar).ToContainTextAsync("Saved ✓");
+            }
+        }
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -260,7 +316,7 @@ public class MyPagesTests(RunningApp app)
         // #114 SC-004a: today's help and "when" text, which the page now takes from the API and holds none of itself.
         await Assertions.Expect(page.Locator(".nt-table tbody th .me-hint")).ToHaveTextAsync([
             "When the Host call opens and hosts can put games forward", "When sign-up and picks open", "Only where voting's close is scheduled",
-            "If you're on the Reserves List and a place comes free", "Which table you're at, with a link to the tables", "If an organiser moves you after the tables are out", "If a night you're coming to is cancelled",
+            "When you're on the Reserves List and a place comes free.", "Which table you're at, with a link to the tables", "If an organiser moves you after the tables are out", "If a night you're coming to is cancelled",
             "If a night you're coming to moves to another date", "If you become an organiser or step down", "Organisers: when a member says which name on the list is theirs"]);
         var reminder = new Regex("^(.+ before the close|The club doesn't send this reminder)$");
         await Assertions.Expect(page.Locator(".nt-table tbody td.nt-when")).ToHaveTextAsync([

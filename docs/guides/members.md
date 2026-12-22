@@ -26,7 +26,8 @@ If someone already uses your name, add an initial or a nickname, for example "Sa
 
 Press **I'm coming** on the night's card in Nights or at the top of its Night page. It then reads **You're coming
 ✓**, with **Change** and **Pick your games →**. Plans changed? Press **Change** to open **Your place tonight**, and
-**Can't come? Withdraw from this night**.
+**Can't come? Withdraw from this night**. On Sheet view, tap your own name instead. If you have a game on the night,
+withdraw your games first, or ask an organiser.
 
 You can sign up while games are being offered, while picking is open, and even after picking has closed. If you
 sign up late you come with no picks, and the organiser finds you a seat.
@@ -35,7 +36,7 @@ If the club has set a limit for the night and it is full, press **+ Join the res
 night's Reserves List, in the order people joined. While voting is open, when a place frees up or an organiser
 raises the limit, the first reserve is signed up at once and gets the "You have a place" message, by email and in the
 browser as they chose on **Notifications**. Its link opens the Night page, where you can withdraw. To leave the list,
-press **Leave the reserves** on the night's page.
+press **Leave the reserves** on the night's page, or on Sheet view tap your own name and **Leave the Reserves List**.
 
 ## Sheet view
 
@@ -43,7 +44,8 @@ A Democracy night can also be seen as **Sheet view**, laid out like the club's s
 games, then everyone's cards with their 1st, 2nd and 3rd Choice and "Also happy to play", then the tables once
 they're out. Press **+ Attending this week** to sign up, then tap your own card to pick. Each choice stays in the cell you
 put it in, so you can fill in only your 3rd, or clear your 1st and keep the others where they are. (My picks moves your picks up
-to fill a gap.) The line at the top,
+to fill a gap.) Happy with anything? Choose **Any Game (No Preference)**, first in every Choice list: it replaces all your picks,
+and choosing a game later replaces it. The line at the top,
 **Sheet view | Night page**, switches between the two. With an account, or once this browser knows your name, your
 choice is kept; you can also set it on My account. When you switch back to Sheet view you're asked how the app
 could be better: **Just switch** sends nothing, **Send and switch** sends your answer to the people who build

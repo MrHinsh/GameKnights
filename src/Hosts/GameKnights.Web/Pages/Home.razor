@@ -363,7 +363,9 @@
         {
             var mine = full.Participants.FirstOrDefault(p => p.Id == full.SignedInAs);
             var closes = Close(night, "Voting");
-            PicksStatus = $"{mine?.Picks.Count ?? 0} of {full.MaxRanks} picked" + (closes is null ? "" : $" · change until {closes}");
+            // Someone on any game has chosen (#113), so never "0 of 3 picked": the board's other line for this tile.
+            PicksStatus = mine?.AnyGame == true ? "Change until picking closes"
+                : $"{mine?.Picks.Count ?? 0} of {full.MaxRanks} picked" + (closes is null ? "" : $" · change until {closes}");
         }
 
         if (night.HostCallOpen && await Api.GetHostCallAsync() is { Ok: true, Value: { } call } && call.GameNightId == night.GameNightId)

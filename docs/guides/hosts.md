@@ -15,6 +15,9 @@ While the host call is open:
    it and how many own it.
 4. Nominate it.
 
+On **Sheet view**, press **Host games** to find your first game; it goes into Game 1 on your Host card. Tap Game 1, 2 or 3 to
+fill it, swap its game for another, or **Clear** it; your other games stay where they are.
+
 Offering a game makes you a host and signs you up for the night. By default you can offer up to three games. Hosts
 count towards the night's limit like everyone else: if the night is full and you aren't coming yet, join its reserves
 first; you can offer games once you have a place, or an organiser can sign you up.

@@ -124,7 +124,7 @@ public class SheetViewJourneyTests(RunningApp app)
 
             await page.GetByRole(AriaRole.Button, new() { Name = "Host games" }).ClickAsync();
             var host = page.GetByRole(AriaRole.Dialog, new() { Name = "Host games" });
-            await Assertions.Expect(host.Locator("[data-no-place]")).ToContainTextAsync("This night is full, so you can't offer a game.");
+            await Assertions.Expect(host.Locator("[data-no-place]")).ToContainTextAsync("This night is full. Join the reserves, and once you have a place you can offer a game.");
             await Assertions.Expect(host.GetByLabel("Game name or BoardGameGeek link")).ToHaveCountAsync(0);
             await host.GetByRole(AriaRole.Button, new() { Name = "+ Join the reserves" }).ClickAsync();
 
@@ -167,8 +167,9 @@ public class SheetViewJourneyTests(RunningApp app)
         await Assertions.Expect(host.Locator(".hg-card").Filter(new() { Has = host.Page.GetByRole(AriaRole.Button, new() { Name = "Nominate Carcassonne" }) }).Last)
             .ToContainTextAsync(new System.Text.RegularExpressions.Regex(@"BGG \d\.\d(?!\d)"));
         await host.GetByRole(AriaRole.Button, new() { Name = "Nominate Carcassonne" }).ClickAsync();
-        // The count heading is the Night page's own since #101's Host games board; the shared finder lists the host's games.
-        await Assertions.Expect(host.GetByRole(AriaRole.List, new() { Name = "Your nominations" })).ToContainTextAsync("Carcassonne");
+        // The game goes into Game 1, and its own cell is open from then on, with the game in it.
+        host = page.GetByRole(AriaRole.Dialog, new() { Name = "Game 1" });
+        await Assertions.Expect(host.Locator(".np-game")).ToContainTextAsync("Carcassonne");
         await host.GetByRole(AriaRole.Button, new() { Name = "Close" }).ClickAsync();
 
         var mine = page.Locator(".sv-host .sv-mine");
@@ -229,7 +230,7 @@ public class SheetViewJourneyTests(RunningApp app)
         // A hosting link to it (/host-call goes to the soonest night, open or not) never says nominations have closed.
         await JoinedAsync(page);
         await page.GotoAsync(app.BaseUrl + app.ClubLinkPath + "/nights/" + night.Value + "?view=whole-night&host=1");
-        await Assertions.Expect(page.GetByRole(AriaRole.Dialog, new() { Name = "Host games" }).Locator("[data-read-only]")).ToHaveTextAsync("Nominations aren't open yet, so no game can be added.");
+        await Assertions.Expect(page.GetByRole(AriaRole.Dialog, new() { Name = "Host games" }).Locator("[data-read-only]")).ToHaveTextAsync("Offering isn't open yet, so no game can be added.");
 
         // The open night still offers it.
         await OpenAsync(page);

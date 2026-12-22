@@ -376,7 +376,7 @@ public sealed class ChannelPreferences(INotificationsRepository repo, IGameNight
     /// </summary>
     private static readonly (MessageKind Kind, string When, string Help)[] Own =
     [
-        (MessageKind.PlaceOnNight, "When it happens", "If you're on the Reserves List and a place comes free"),
+        (MessageKind.PlaceOnNight, "When it happens", "When you're on the Reserves List and a place comes free."),
         (MessageKind.TablesPublished, "When an organiser publishes", "Which table you're at, with a link to the tables"),
         (MessageKind.SeatChanged, "When it happens", "If an organiser moves you after the tables are out"),
         (MessageKind.NightCancelled, "When it happens", "If a night you're coming to is cancelled"),
