@@ -105,6 +105,19 @@ public class SignUpNominatedHostTests
         Assert.Contains("night-full", Assert.Single(_log.Warnings), StringComparison.Ordinal);
     }
 
+    /// <summary>A place kept for the people waiting, the host among them, is refused already-waiting: Selection is told then too.</summary>
+    [Fact]
+    public async Task A_host_already_waiting_gets_no_kept_place_and_their_game_is_taken_back()
+    {
+        var kept = FullWithPeopleWaiting();
+        Assert.Null(kept.Withdraw(kept.Active.Single().PersonId, _clock.GetUtcNow())); // voting closed: nobody moved up
+
+        await NominatedFor(kept, byOrganiser: false);
+
+        Assert.Equal("already-waiting", Assert.Single(_nights.Events.Events.OfType<HostRegistrationRefused>()).Reason);
+        Assert.False(kept.IsRegistered(_host));
+    }
+
     /// <summary>FR-008: an organiser can still sign a host up past the limit; someone waiting they sign up leaves the list.</summary>
     [Fact]
     public async Task A_host_an_organiser_nominates_for_gets_a_place_on_a_full_night_and_leaves_the_list()

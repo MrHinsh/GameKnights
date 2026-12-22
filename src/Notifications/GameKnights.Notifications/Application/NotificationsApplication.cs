@@ -248,7 +248,7 @@ public sealed class TellRegisteredNightCancelled(SendMessages send, IGameNightQu
 public sealed class TellPlaceOnNight(SendMessages send) : IDomainEventHandler<WaitingListChanged>, IMessagesPeople
 {
     public Task HandleAsync(WaitingListChanged e, CancellationToken cancellationToken) =>
-        e.Reason != WaitingListReason.GivenPlace ? Task.CompletedTask : send.SendAsync(e.EventId, MessageKind.PlaceOnNight, e.GameNightId, [e.PersonId], null, cancellationToken);
+        e.Reason != WaitingListReason.GotPlace ? Task.CompletedTask : send.SendAsync(e.EventId, MessageKind.PlaceOnNight, e.GameNightId, [e.PersonId], null, cancellationToken);
 }
 
 /// <summary>Everyone registered for a night hears when it moves to another date (FR-010, T072).</summary>

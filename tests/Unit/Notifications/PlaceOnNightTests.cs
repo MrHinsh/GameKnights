@@ -48,7 +48,7 @@ public class PlaceOnNightTests
         var ann = Person.CreateAccount("Ann", "ann@example.test", new SignInIdentity("test", "ann"), _clock.GetUtcNow()).Value!;
         _people.Add(ann);
         var night = await NightAsync();
-        var e = new WaitingListChanged(night.Id, ann.Id, WaitingListChange.Left, WaitingListReason.GivenPlace, null, Channel.System);
+        var e = new WaitingListChanged(night.Id, ann.Id, WaitingListChange.Left, WaitingListReason.GotPlace, null, Channel.System);
         var handler = new TellPlaceOnNight(_send);
 
         await handler.HandleAsync(e, Ct);
@@ -67,7 +67,7 @@ public class PlaceOnNightTests
         _people.Add(sam);
         var night = await NightAsync();
 
-        await new TellPlaceOnNight(_send).HandleAsync(new WaitingListChanged(night.Id, sam.Id, WaitingListChange.Left, WaitingListReason.GivenPlace, null, Channel.System), Ct);
+        await new TellPlaceOnNight(_send).HandleAsync(new WaitingListChanged(night.Id, sam.Id, WaitingListChange.Left, WaitingListReason.GotPlace, null, Channel.System), Ct);
 
         Assert.Empty(_messages.Queued);
     }
@@ -97,7 +97,7 @@ public class PlaceOnNightTests
         Assert.Equal(("You have a place", email, browser), (row.Label, row.On, row.Browser));
 
         var night = await NightAsync();
-        await new TellPlaceOnNight(new SendMessages(store, new Links(), _people, queries, _membership, _clock, store)).HandleAsync(new WaitingListChanged(night.Id, ann.Id, WaitingListChange.Left, WaitingListReason.GivenPlace, null, Channel.System), Ct);
+        await new TellPlaceOnNight(new SendMessages(store, new Links(), _people, queries, _membership, _clock, store)).HandleAsync(new WaitingListChanged(night.Id, ann.Id, WaitingListChange.Left, WaitingListReason.GotPlace, null, Channel.System), Ct);
 
         Assert.Equal(email, store.Messages.Any(m => m.Channel == MessageChannel.Email));
         Assert.Equal(browser, store.Messages.Any(m => m.Channel == MessageChannel.Browser));

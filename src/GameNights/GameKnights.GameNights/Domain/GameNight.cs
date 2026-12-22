@@ -103,7 +103,13 @@ public sealed class GameNight
 
         // While anyone is on the waiting list a free place is theirs (FR-008): after voting closes a freed place waits
         // for someone waiting rather than going to whoever asks first, and they get it by moving up in order, never by
-        // signing themself up (person #2 can't jump #1). Only an organiser signs anyone up then.
+        // signing themself up (person #2 can't jump #1). Only an organiser signs anyone up then. Someone waiting is told
+        // that first; anyone else that the place is kept.
+        if (IsWaiting(person))
+        {
+            return Refuse.Conflict("already-waiting", "You're already on the Reserves List for this game night. You move up in order, or an organiser signs you up.");
+        }
+
         return _waitingList.Count > 0
             ? Refuse.Conflict("people-waiting", "Sorry, this game night's free places are kept for the people on its Reserves List.")
             : null;

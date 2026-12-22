@@ -65,7 +65,7 @@ public class GivePlacesTests
         Assert.False(night.IsRegistered(first));
         Assert.Empty(night.Active);
         Assert.Equal([first, second], night.WaitingList.Select(r => r.PersonId).ToArray());
-        Assert.DoesNotContain(_nights.Events.Events.OfType<WaitingListChanged>(), e => e.Reason == WaitingListReason.GivenPlace);
+        Assert.DoesNotContain(_nights.Events.Events.OfType<WaitingListChanged>(), e => e.Reason == WaitingListReason.GotPlace);
     }
 
     [Fact]
@@ -106,7 +106,7 @@ public class GivePlacesTests
 
         Assert.True((await register.WaitForPlaceAsync(night.Id, person, actor, channel, Ct)).IsSuccess);
         var first = Assert.Single(_nights.Events.Events.OfType<WaitingListChanged>());
-        Assert.Equal((night.Id, person, WaitingListChange.Joined, WaitingListReason.Asked, actor, recorded, joined), (first.GameNightId, first.PersonId, first.Change, first.Reason, first.Actor, first.Channel, first.After));
+        Assert.Equal((night.Id, person, WaitingListChange.Joined, (WaitingListReason?)null, actor, recorded, joined), (first.GameNightId, first.PersonId, first.Change, first.Reason, first.Actor, first.Channel, first.After));
         Assert.Equal("WaitingListChanged", first.Action);
 
         // Refused, so nothing is recorded.
@@ -114,9 +114,36 @@ public class GivePlacesTests
         Assert.Single(_nights.Events.Events.OfType<WaitingListChanged>());
 
         Assert.True((await register.WithdrawAsync(night.Id, person, actor, channel, Ct)).IsSuccess);
+        // Why they left: they stopped waiting, or an organiser took them off (the approved values).
+        WaitingListReason? reason = by == "an organiser" ? WaitingListReason.TakenOff : WaitingListReason.Stopped;
         var last = _nights.Events.Events.OfType<WaitingListChanged>().Skip(1).Single();
-        Assert.Equal((night.Id, person, WaitingListChange.Left, WaitingListReason.Withdrew, actor, recorded, left), (last.GameNightId, last.PersonId, last.Change, last.Reason, last.Actor, last.Channel, last.After));
+        Assert.Equal((night.Id, person, WaitingListChange.Left, reason, actor, recorded, left), (last.GameNightId, last.PersonId, last.Change, last.Reason, last.Actor, last.Channel, last.After));
         Assert.Empty(_nights.Events.Events.OfType<RegistrationChanged>());
+    }
+
+    /// <summary>The reasons are exactly the approved ones, and joining the list has none.</summary>
+    [Fact]
+    public void A_waiting_list_change_has_a_reason_only_when_someone_leaves()
+    {
+        Assert.Equal(["Stopped", "TakenOff", "GotPlace"], Enum.GetNames<WaitingListReason>());
+        Assert.True(new WaitingListChanged(GameNightId.New(), PersonId.New(), WaitingListChange.Joined, null, null, Channel.OpenLink).Audited);
+        Assert.False(new WaitingListChanged(GameNightId.New(), PersonId.New(), WaitingListChange.Left, WaitingListReason.GotPlace, null, Channel.System).Audited);
+    }
+
+    /// <summary>An organiser who stops waiting themself stopped: nobody took them off.</summary>
+    [Fact]
+    public async Task An_organiser_leaving_the_list_themself_stopped_waiting()
+    {
+        var (night, _, _, _) = FullNight();
+        var organiser = Person.CreateAccount("Org", "org@example.test", new SignInIdentity("test", "Org"), _clock.GetUtcNow()).Value!;
+        _people.Add(organiser);
+        _membership.Roles[organiser.Id] = GameKnights.Membership.Contracts.RoleDto.Organiser;
+        night.WaitForPlace(organiser.Id, Channel.SignedIn, _clock.GetUtcNow());
+
+        Assert.True((await new RegisterUseCase(_nights, _people, _membership, _clock, new Voting(open: true)).WithdrawAsync(night.Id, organiser.Id, organiser.Id, Channel.SignedIn, Ct)).IsSuccess);
+
+        var left = Assert.Single(_nights.Events.Events.OfType<WaitingListChanged>());
+        Assert.Equal((WaitingListReason.Stopped, Channel.SignedIn), (left.Reason, left.Channel));
     }
 
     /// <summary>Someone waiting who gets a place leaves one record, their sign-up: moved up by the app, or signed up by an organiser.</summary>

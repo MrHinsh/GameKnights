@@ -236,6 +236,86 @@ public sealed class WaitingListApiTests(ApiApp app) : IClassFixture<ApiApp>
         Assert.Empty(after.WaitingList);
     }
 
+    /// <summary>
+    /// contracts/api.md "Refusals: a place", for a sign-up and an offer to host alike: full first, then the caller's own
+    /// wait, then other people's. Nothing is saved, and the night says the same code ahead of time.
+    /// </summary>
+    [Fact]
+    [Covers("PUT", "/api/me/nights/{id:guid}/registration")]
+    [Covers("POST", "/api/game-nights/{id:guid}/nominations")]
+    public async Task A_sign_up_and_an_offer_to_host_are_refused_in_the_same_order()
+    {
+        var night = await UseAsync(async sp => (await sp.GetRequiredService<IScheduleNights>().CreateOneOffAsync(
+            new OneOffNightRequest(DateOnly.FromDateTime(DateTime.UtcNow).AddDays(158), new TimeOnly(19, 0), null, "Refusal order", null, null), app.Alex, Ct)).Value!.Id);
+        await app.Services.GetRequiredService<GameKnights.Workers.Dispatch.OutboxDispatcher>().DispatchPendingAsync(Ct);
+        var filler = await FillAsync(night);
+        await app.Member.Put($"/api/nights/{night.Value}/wait", new { }).NoContent();
+
+        async Task RefusedAsync(HttpClient who, string code)
+        {
+            await who.Put($"/api/me/nights/{night.Value}/registration", new { }).Refused(HttpStatusCode.Conflict, code);
+            await who.Post($"/api/game-nights/{night.Value}/nominations", new { bggId = 13, preferred = false }).Refused(HttpStatusCode.Conflict, code);
+            Assert.Equal(code, (await who.Get($"/api/nights/{night.Value}/democracy").Ok()).GetProperty("refusals").GetProperty("nomination").GetString());
+            var tool = await Assert.ThrowsAnyAsync<Exception>(() => GameKnights.GameNights.Mcp.NightTools.RegisterForNight(ToolApi.For(who), night.Value, Ct));
+            Assert.Contains(code, tool.Message, StringComparison.Ordinal);
+        }
+
+        await RefusedAsync(app.Member, "night-full");
+        await RefusedAsync(app.As(app.Ellis), "night-full");
+
+        // Voting is not open, so the place that frees up is kept: Dana is waiting, and Ellis is kept out by her wait.
+        await app.Organiser.Delete($"{NightPage(night)}/registrations/{filler.Value}").Ok();
+        await RefusedAsync(app.Member, "already-waiting");
+        await RefusedAsync(app.As(app.Ellis), "people-waiting");
+        Assert.Equal([app.Dana], (await UseAsync(sp => sp.GetRequiredService<IGameNightQueries>().GetWaitingListAsync(night, Ct))).Select(r => r.PersonId).ToArray());
+        Assert.Empty(await UseAsync(sp => sp.GetRequiredService<ISelectionQueries>().GetOfferedGamesAsync(night, Ct)));
+    }
+
+    /// <summary>
+    /// FR-022: a person withdraws from the night, or leaves the waiting list, through the API and the assistant's
+    /// withdraw_from_night; a host is refused <c>hosting</c> and stays.
+    /// </summary>
+    [Fact]
+    [Covers("DELETE", "/api/me/nights/{id:guid}/registration")]
+    [Covers("DELETE", "/api/n/{link}/nights/{nightId:guid}/registrations/{personId:guid}")]
+    public async Task Anyone_withdraws_or_stops_waiting_through_the_API_and_the_assistant_and_a_host_is_refused()
+    {
+        var night = await UseAsync(async sp => (await sp.GetRequiredService<IScheduleNights>().CreateOneOffAsync(
+            new OneOffNightRequest(DateOnly.FromDateTime(DateTime.UtcNow).AddDays(159), new TimeOnly(19, 0), null, "Withdrawing", null, null), app.Alex, Ct)).Value!.Id);
+        await app.Services.GetRequiredService<GameKnights.Workers.Dispatch.OutboxDispatcher>().DispatchPendingAsync(Ct);
+        async Task<PersonId[]> ComingAsync() => [.. (await UseAsync(sp => sp.GetRequiredService<IGameNightQueries>().GetRegistrationsAsync(night, Ct))).Select(r => r.PersonId)];
+        var tools = ToolApi.For(app.Member);
+
+        // Signed in, by the assistant and by the API.
+        await GameKnights.GameNights.Mcp.NightTools.RegisterForNight(tools, night.Value, Ct);
+        Assert.Contains(app.Dana, await ComingAsync());
+        await GameKnights.GameNights.Mcp.NightTools.WithdrawFromNight(tools, night.Value, Ct);
+        Assert.DoesNotContain(app.Dana, await ComingAsync());
+
+        // A name-only member, through the club link.
+        var name = await UseAsync(async sp => (await sp.GetRequiredService<IAddNameOnlyMember>().AddAsync($"Wdr{Guid.NewGuid():N}"[..12], null, Channel.OpenLink, Ct)).Value!.Id);
+        var browser = await app.AttendeeAsAsync(name);
+        await browser.Post($"{NightPage(night)}/registrations", new { personId = name.Value }).Ok();
+        await browser.Delete($"{NightPage(night)}/registrations/{name.Value}").Ok();
+        Assert.DoesNotContain(name, await ComingAsync());
+
+        // Waiting: the same withdraw takes them off the list.
+        await FillAsync(night);
+        await GameKnights.GameNights.Mcp.NightTools.WaitForPlace(tools, night.Value, Ct);
+        await GameKnights.GameNights.Mcp.NightTools.WithdrawFromNight(tools, night.Value, Ct);
+        Assert.Empty(await UseAsync(sp => sp.GetRequiredService<IGameNightQueries>().GetWaitingListAsync(night, Ct)));
+
+        // A host is told why they can't, by every way of withdrawing.
+        await app.Organiser.Put($"/api/game-nights/{night.Value}/settings", new { capacity = 0 }).Ok();
+        await app.Member.Post($"/api/game-nights/{night.Value}/nominations", new { bggId = 13, preferred = false }).Ok();
+        Assert.Contains(app.Dana, await ComingAsync());
+        await app.Member.Delete($"/api/me/nights/{night.Value}/registration").Refused(HttpStatusCode.Conflict, "hosting");
+        await app.Member.Delete($"{NightPage(night)}/registrations/{app.Dana.Value}").Refused(HttpStatusCode.Conflict, "hosting");
+        var refused = await Assert.ThrowsAnyAsync<Exception>(() => GameKnights.GameNights.Mcp.NightTools.WithdrawFromNight(tools, night.Value, Ct));
+        Assert.Contains("hosting", refused.Message, StringComparison.Ordinal);
+        Assert.Contains(app.Dana, await ComingAsync());
+    }
+
     /// <summary>The audit trail says who joined, left or was taken off the waiting list, and marks an organiser acting for someone.</summary>
     [Fact]
     [Covers("GET", "/api/audit")]

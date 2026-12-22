@@ -113,7 +113,7 @@ internal static class NightOpener
 }
 /// <summary>
 /// Signs up a host who nominated a game (FR-012, US1 scenario 4). Hosts count towards the limit like everyone else
-/// (FR-008): refused <c>night-full</c> unless an organiser offered the game for them.
+/// (FR-008): refused as any sign-up is when there is no place for them, unless an organiser offered the game for them.
 /// </summary>
 public interface ISignUpHost
 {
@@ -194,10 +194,11 @@ public sealed class RegisterUseCase(IGameNightRepository nights, IPeopleQueries 
             return withdrawn;
         }
 
-        var recorded = isOrganiser && actor != person ? Channel.Proxy : channel;
+        var byAnOrganiser = isOrganiser && actor != person;
+        var recorded = byAnOrganiser ? Channel.Proxy : channel;
         nights.Outbox.Add(wasRegistered
             ? new RegistrationChanged(night.Id, person, false, actor, recorded) { OccurredAt = clock.GetUtcNow() }
-            : new WaitingListChanged(night.Id, person, WaitingListChange.Left, WaitingListReason.Withdrew, actor, recorded) { OccurredAt = clock.GetUtcNow() });
+            : new WaitingListChanged(night.Id, person, WaitingListChange.Left, byAnOrganiser ? WaitingListReason.TakenOff : WaitingListReason.Stopped, actor, recorded) { OccurredAt = clock.GetUtcNow() });
         // The first person waiting moves up only while voting is open (FR-008); after it closes, people waiting stay on the list.
         if (voting is null || await voting.IsVotingOpenAsync(night.Id, ct))
         {
@@ -228,7 +229,7 @@ public sealed class RegisterUseCase(IGameNightRepository nights, IPeopleQueries 
             return joined.Refusal!;
         }
 
-        nights.Outbox.Add(new WaitingListChanged(night.Id, person, WaitingListChange.Joined, WaitingListReason.Asked, actor, joined.Value!.Channel) { OccurredAt = clock.GetUtcNow() });
+        nights.Outbox.Add(new WaitingListChanged(night.Id, person, WaitingListChange.Joined, null, actor, joined.Value!.Channel) { OccurredAt = clock.GetUtcNow() });
         await nights.SaveAsync(ct);
         return Result<WaitingListEntryDto>.Ok(new WaitingListEntryDto(person, joined.Value!.AskedAt));
     }
@@ -242,7 +243,7 @@ public sealed class RegisterUseCase(IGameNightRepository nights, IPeopleQueries 
         foreach (var promoted in night.GiveFreePlaces(now))
         {
             outbox.Add(new RegistrationChanged(night.Id, promoted, true, null, Channel.System) { OccurredAt = now });
-            outbox.Add(new WaitingListChanged(night.Id, promoted, WaitingListChange.Left, WaitingListReason.GivenPlace, null, Channel.System) { OccurredAt = now });
+            outbox.Add(new WaitingListChanged(night.Id, promoted, WaitingListChange.Left, WaitingListReason.GotPlace, null, Channel.System) { OccurredAt = now });
         }
     }
 }

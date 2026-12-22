@@ -17,7 +17,7 @@ What the system does today. Rules it shares with other systems are in [rules.md]
 - Nights shows each night as a card: the date, times and venue, then pills for the phase, "{n} coming" and, when
   full, "Full · {n} of {limit} places". Each open night has "I'm coming" and "Open this night": one tap signs up
   through the existing operation, and the card then says "You're coming ✓" with "Change" (which opens the Night
-  page, where withdrawing is) and "Pick your games →"; a message offers Undo. A browser with no name gives it in the
+  page, where you can withdraw, as you can from your own name on Sheet view) and "Pick your games →"; a message offers Undo. A browser with no name gives it in the
   Join name sheet first. A night not open yet says when it opens, with no button; a full night has no "I'm coming".
 - `list_upcoming_nights` and `GET /api/me/nights` take optional `search` (name, venue or date), `filter` (`all` or
   `coming`), `page` and `pageSize` (25 or 50); with any of them the answer carries `total`, `page` and `pageSize`,
@@ -141,15 +141,17 @@ New night (`/organiser/nights/new`) makes a single night outside any series. It 
   reopens (by an organiser or on its schedule), the first reserves get the free places at once. While anyone is on the
   Reserves List, the list stays on show, "+ Join the reserves" replaces "I'm coming" and "+ Attending this week" even
   with a place free, and a sign-up (`register`, or joining by name) by anyone, a reserve included, is refused with
-  `night-full` while the night is full and `people-waiting` when it has room: reserves move up in order, so only an organiser signs anyone up then. Once the list is empty, anyone may take a free place. Lowering
+  `night-full` while the night is full; when it has room, a reserve is refused `already-waiting` and anyone else `people-waiting`: reserves move up in order, so only an organiser signs anyone up then. Once the list is empty, anyone may take a free place. Lowering
   the limit keeps everyone already in. A night that never had a limit has no Reserves List; one whose limit is removed
   while voting is closed keeps the list it has, until voting opens or the list empties.
 - Joining the Reserves List, leaving it and being taken off it are each in the audit trail (`WaitingListChanged`), with who
-  did it and how; a reserve who gets a place is there once, as registered.
+  did it and how; a reserve who gets a place is there once, as registered. Coming off the list has a reason: `Stopped` (they
+  left it themselves), `TakenOff` (an organiser took them off) or `GotPlace` (a place is theirs); joining has none.
+- Withdrawing clears any game: someone who comes back says again what they will play. Their picks stay.
 - A reserve who withdraws leaves the list. A person withdrawing themself while they have a game nominated on the night
   is refused (409 `hosting`), an organiser included; an organiser can always withdraw someone else.
 - Hosts count towards the limit: while the night is full, or anyone is on the Reserves List, a person who isn't coming
-  can't offer a game (`night-full` or `people-waiting`, nothing saved). An organiser can still sign a host up. In the rare case that the
+  can't offer a game (`night-full`, `already-waiting` or `people-waiting` as for a sign-up, nothing saved). An organiser can still sign a host up. In the rare case that the
   last place goes between an offer and its sign-up, GameNights raises `HostRegistrationRefused` and Selection takes the offer back.
 - A person who withdraws and signs up again gets their registration back.
 - Organisers can add or remove anyone at any time; the change is audited.
@@ -165,4 +167,5 @@ New night (`/organiser/nights/new`) makes a single night outside any series. It 
 
 ## Exports
 
-The registrations CSV lists everyone registered for a night with their picks, and when and how each signed up.
+The registrations CSV lists everyone registered for a night with when and how each signed up, and their picks, each in the
+column of the place it holds (a 3rd choice alone is under 3rd), or "Yes" under Any game.

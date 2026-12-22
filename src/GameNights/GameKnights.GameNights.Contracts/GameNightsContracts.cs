@@ -114,14 +114,14 @@ public interface INightVotingState
 /// </summary>
 public interface INightPlaces
 {
-    /// <summary>Null when the person is coming or could sign up now; otherwise the same refusal signing up gets: <c>night-full</c>, or <c>people-waiting</c> when it has room that is kept for the waiting list.</summary>
+    /// <summary>Null when the person is coming or could sign up now; otherwise the same refusal signing up gets: <c>night-full</c> when it has no room, else <c>already-waiting</c> for someone on the waiting list, or <c>people-waiting</c> when its room is kept for other people waiting.</summary>
     Task<Refusal?> NoPlaceForAsync(GameNightId nightId, PersonId person, CancellationToken ct);
 }
 
 /// <summary>
 /// The last place went between a person's offer to host and their sign-up (#113, FR-008): they are not coming, so
-/// Selection takes their games back off the night. <paramref name="Reason"/> is the refusal's code: <c>night-full</c> or
-/// <c>people-waiting</c>.
+/// Selection takes their games back off the night. <paramref name="Reason"/> is the refusal's code: <c>night-full</c>,
+/// <c>already-waiting</c> or <c>people-waiting</c>.
 /// </summary>
 public sealed record HostRegistrationRefused(GameNightId GameNightId, PersonId Host, string Reason) : DomainEvent;
 
@@ -159,24 +159,24 @@ public enum WaitingListChange
     Left,
 }
 
-/// <summary>Why a night's waiting list changed (#113).</summary>
+/// <summary>Why someone came off a night's waiting list (#113). Going on it has no reason.</summary>
 public enum WaitingListReason
 {
-    /// <summary>They asked to wait for a place, or an organiser asked for them.</summary>
-    Asked,
-    /// <summary>They stopped waiting, or an organiser took them off the list.</summary>
-    Withdrew,
+    /// <summary>They left the list themselves.</summary>
+    Stopped,
+    /// <summary>An organiser took them off the list.</summary>
+    TakenOff,
     /// <summary>A place on the night was free and it is now theirs: they are coming.</summary>
-    GivenPlace,
+    GotPlace,
 }
 
 /// <summary>
-/// Someone went on a night's waiting list or came off it, and why (#113), saved with the change. <see cref="Channel.Proxy"/>
-/// when an organiser did it for them. Someone who is given a place is audited by their <see cref="RegistrationChanged"/>
+/// Someone went on a night's waiting list or came off it (#113), saved with the change. <paramref name="Reason"/> says why
+/// they came off it, and is null when they went on it. <see cref="Channel.Proxy"/> when an organiser did it for them. Someone who is given a place is audited by their <see cref="RegistrationChanged"/>
 /// alone; Notifications tells them by email and in the browser, as they chose.
 /// </summary>
 public sealed record WaitingListChanged(
-    GameNightId GameNightId, PersonId PersonId, WaitingListChange Change, WaitingListReason Reason, PersonId? Actor, Channel Channel)
+    GameNightId GameNightId, PersonId PersonId, WaitingListChange Change, WaitingListReason? Reason, PersonId? Actor, Channel Channel)
     : DomainEvent, IAuditableEvent
 {
     public string Action => nameof(WaitingListChanged);
@@ -186,11 +186,11 @@ public sealed record WaitingListChanged(
     {
         (WaitingListChange.Joined, _, Channel.Proxy) => "added to the waiting list by an organiser",
         (WaitingListChange.Joined, _, _) => "joined the waiting list",
-        (_, WaitingListReason.GivenPlace, _) => "given a place from the waiting list",
-        (_, _, Channel.Proxy) => "taken off the waiting list by an organiser",
+        (_, WaitingListReason.GotPlace, _) => "given a place from the waiting list",
+        (_, WaitingListReason.TakenOff, _) => "taken off the waiting list by an organiser",
         _ => "left the waiting list",
     };
-    public bool Audited => Reason != WaitingListReason.GivenPlace;
+    public bool Audited => Reason != WaitingListReason.GotPlace;
 }
 
 public sealed record GameNightCancelled(GameNightId GameNightId, PersonId? Actor) : DomainEvent, IAuditableEvent

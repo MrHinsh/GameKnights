@@ -19,9 +19,9 @@ operations' answers show the night's mode and strategy as before: the host fills
 A full night has a waiting list (#113; the screens call it the Reserves List): `WaitingListEntry` (NightId, PersonId, AskedAt, Channel: how they asked, kept for the registration they get, and
 Sequence: their place in the order the list keeps), owned by the night, with
 `WaitForPlace`, `LeaveWaitingList` and `GiveFreePlaces` on `GameNight`; `Capacity` stays the attendee limit, with no new
-column. `WaitingListChanged` says who went on the list or came off it (`Change`: `Joined`, `Left`) and why (`Reason`: `Asked`, `Withdrew`, `GivenPlace`); it audits all but `GivenPlace`, whose audit is the registration. `GameNight.NoPlaceFor` is the one rule for who can
+column. `WaitingListChanged` says who went on the list or came off it (`Change`: `Joined`, `Left`) and, for someone who came off it, why (`Reason`: `Stopped`, `TakenOff`, `GotPlace`; none on joining); it audits all but `GotPlace`, whose audit is the registration. `GameNight.NoPlaceFor` is the one rule for who can
 take a place themself; signing up asks it, and Selection asks it through `INightPlaces` before it takes an offer to host
-(`night-full`, or `people-waiting` when the night has room that is kept for the waiting list, FR-008). `HostRegistrationRefused` is raised when the last place went before a nominating host was signed up, with the refusal's code as its `Reason`.
+(`night-full`; or, when the night has room that is kept for the waiting list, `already-waiting` for someone on it and `people-waiting` for anyone else, FR-008). `HostRegistrationRefused` is raised when the last place went before a nominating host was signed up, with the refusal's code as its `Reason`.
 
 Not here: guests, check-in and the Going, Maybe, Can't make it answer are not built (Feature issues #11 and #12).
 

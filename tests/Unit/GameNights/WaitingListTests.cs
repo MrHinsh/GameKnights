@@ -52,8 +52,9 @@ public class WaitingListTests
         Assert.Equal("people-waiting", night.Register(D, Channel.SignedIn, Now, byOrganiser: false).Refusal!.Code);
         Assert.True(night.WaitForPlace(D, Channel.SignedIn, Now).IsSuccess);
 
-        // Someone waiting can't sign themself up for it either: only an organiser signs someone waiting up then.
-        Assert.Equal("people-waiting", night.Register(C, Channel.SignedIn, Now, byOrganiser: false).Refusal!.Code);
+        // Someone waiting can't sign themself up for it either, and is told why: they are waiting already. Only an organiser
+        // signs someone waiting up then.
+        Assert.Equal("already-waiting", night.Register(C, Channel.SignedIn, Now, byOrganiser: false).Refusal!.Code);
         Assert.Equal([C, D], night.WaitingList.Select(r => r.PersonId).ToArray());
         Assert.True(night.Register(C, Channel.Proxy, Now, byOrganiser: true).IsSuccess);
         Assert.Equal([D], night.WaitingList.Select(r => r.PersonId).ToArray());
@@ -68,12 +69,29 @@ public class WaitingListTests
         Assert.True(night.WaitForPlace(D, Channel.SignedIn, Now).IsSuccess);
         Assert.Null(night.Withdraw(A, Now)); // voting closed: the place is kept
 
-        Assert.Equal("people-waiting", night.Register(D, Channel.SignedIn, Now, byOrganiser: false).Refusal!.Code);
+        Assert.Equal("already-waiting", night.Register(D, Channel.SignedIn, Now, byOrganiser: false).Refusal!.Code);
         Assert.Equal([C, D], night.WaitingList.Select(r => r.PersonId).ToArray());
 
         // While voting is open, the first person waiting moves up in order.
         Assert.Equal([C], night.GiveFreePlaces(Now));
         Assert.Equal([D], night.WaitingList.Select(r => r.PersonId).ToArray());
+    }
+
+    /// <summary>contracts/api.md "Refusals: a place": no room first, then the caller's own wait, then other people's.</summary>
+    [Fact]
+    public void A_place_is_refused_in_order_full_then_already_waiting_then_people_waiting()
+    {
+        var night = Night(2, A, B);
+        Assert.True(night.WaitForPlace(C, Channel.SignedIn, Now).IsSuccess);
+
+        // Full: that is why, for the person waiting too.
+        Assert.Equal("night-full", night.NoPlaceFor(C)!.Code);
+        Assert.Equal("night-full", night.NoPlaceFor(D)!.Code);
+
+        Assert.Null(night.Withdraw(A, Now)); // voting closed: the place is kept
+        Assert.Equal("already-waiting", night.NoPlaceFor(C)!.Code);
+        Assert.Equal("people-waiting", night.NoPlaceFor(D)!.Code);
+        Assert.Null(night.NoPlaceFor(B)); // coming already
     }
 
     [Fact]
