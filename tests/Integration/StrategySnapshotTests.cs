@@ -25,7 +25,40 @@ namespace GameKnights.Tests.Integration;
 [Trait("Category", "Integration")]
 public class StrategySnapshotTests(StrategySnapshotTests.App app) : IClassFixture<StrategySnapshotTests.App>
 {
-    public sealed class App : ClubApp;
+    /// <summary>
+    /// The test host also offers a second selection mode, so a change to the club's default mode really changes it:
+    /// KitMode runs one phase of its own with a host selection that refuses everyone.
+    /// </summary>
+    public sealed class App : ClubApp
+    {
+        protected override void ConfigureServices(IServiceCollection services)
+        {
+            services.AddSingleton<ISelectionMode, KitMode>();
+            services.AddSingleton<IHostSelectionPolicy, KitHostSelection>();
+        }
+    }
+
+    /// <summary>The settings of the test host's own mode and host selection: none.</summary>
+    public sealed record KitSettings;
+
+    /// <summary>A second selection mode: one phase, "KitPhase", run by <see cref="KitHostSelection"/>.</summary>
+    public sealed class KitMode : ISelectionMode
+    {
+        public string Name => "KitMode";
+        public OptionDescription Description { get; } = new("Kit mode", "Only the snapshot tests register it.", ["Kit phase"]);
+        public Type SettingsType => typeof(KitSettings);
+        public SelectionStages Stages(SelectionClubSettings club) => new("KitHostSelection", "HostPicks", "RankedChoice");
+        public IReadOnlyList<ModePhase> Phases(SelectionClubSettings club) => [new("KitPhase", SelectionStage.HostSelection)];
+    }
+
+    /// <summary>A host selection that refuses everyone, so MayHost under KitMode differs from Democracy's.</summary>
+    public sealed class KitHostSelection : IHostSelectionPolicy
+    {
+        public string Name => "KitHostSelection";
+        public OptionDescription Description { get; } = new("Kit host selection", "Only the snapshot tests register it.", []);
+        public Type SettingsType => typeof(KitSettings);
+        public Refusal? MayHost(HostCandidate candidate, SelectionClubSettings club) => Refuse.Forbidden("kit-only", "Kit only.");
+    }
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
@@ -70,7 +103,13 @@ public class StrategySnapshotTests(StrategySnapshotTests.App app) : IClassFixtur
 
         // The club's defaults change after the night opened: another strategy, points 4/2/1/0.5 and, where one is offered, another mode.
         var (otherStrategy, otherMode) = Others(strategy, before.Mode);
+        Assert.NotEqual(before.Mode, otherMode);
         await SetDefaultsAsync(organiser, otherMode, otherStrategy, ChangedPoints, opened);
+        using (var club = app.Services.CreateScope())
+        {
+            // The club's default mode really changed, so the night's phases and MayHost answers below are its own.
+            Assert.Equal(otherMode, await club.ServiceProvider.GetRequiredService<ISelectionQueries>().GetClubSelectionModeAsync(Ct));
+        }
         await app.DeliverAsync();
 
         Assert.Equal(before, await StrategiesAsync(night));

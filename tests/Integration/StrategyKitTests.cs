@@ -150,9 +150,24 @@ public class StrategyKitTests(StrategyKitTests.App app) : IClassFixture<Strategy
             }
 
             Assert.Equal(written, back);
+
+            // Every field the snapshot stores, as written and as read back from the store in a fresh scope, for each
+            // option that reads the snapshot; each written value differs from its default, so a lost value shows.
+            var fields = typeof(SelectionClubSettings).GetProperties().Where(p => p.Name != "EqualityContract").ToList();
+            var defaults = new SelectionClubSettings();
+            // The mode is each registered mode in turn, the default one among them; every other field is off its default.
+            Assert.All(fields.Where(p => p.Name != nameof(SelectionClubSettings.Mode)), p => Assert.NotEqual(p.GetValue(defaults), p.GetValue(written)));
             Assert.All(Strategies().Where(s => s.Slot != "TableBuilding"), s =>
+            {
+                foreach (var field in fields)
+                {
+                    Assert.True(Equals(field.GetValue(written), field.GetValue(back)),
+                        $"{s.Slot} {s.Option.Name}: the snapshot's {field.Name} changes on a round trip through the store ({mode.Name}).");
+                }
+
                 Assert.True(Equals(ReadFrom(s.Slot, s.Option, written), ReadFrom(s.Slot, s.Option, back)),
-                    $"{s.Slot} {s.Option.Name}: its settings change on a round trip through the night's snapshot ({mode.Name})."));
+                    $"{s.Slot} {s.Option.Name}: its settings change on a round trip through the night's snapshot ({mode.Name}).");
+            });
 
             var stages = mode.Stages(back);
             Assert.Contains(stages.HostSelection, hosts);
@@ -169,6 +184,14 @@ public class StrategyKitTests(StrategyKitTests.App app) : IClassFixture<Strategy
         var all = registry.All.Select(s => s.Name).ToList();
         var organiser = app.Accounts["Alex Organiser"];
         using var screen = await app.SignedInAsync("Alex Organiser");
+
+        // The points every night opened below fixes in Seating's night store: none of them the default.
+        var start = (await screen.GetFromJsonAsync<GameKnights.Membership.Contracts.ClubDefaultsView>("/api/club/defaults", Ct))!;
+        var stored = new PointsPerRank(5, 3, 1.5m, 0.25m);
+        Assert.NotEqual(new PointsPerRank(), stored);
+        var saved = await screen.PutAsJsonAsync("/api/club/defaults", start with { Points = new(stored.First, stored.Second, stored.Third, stored.Ok) }, Ct);
+        Assert.True(saved.IsSuccessStatusCode, await saved.Content.ReadAsStringAsync(Ct));
+        await app.DeliverAsync();
         var inDays = 80;
         foreach (var strategy in all)
         {
@@ -202,7 +225,8 @@ public class StrategyKitTests(StrategyKitTests.App app) : IClassFixture<Strategy
                 Assert.Equal(registry.Get(strategy).SettingsType, registry.Get(back).SettingsType);
                 Assert.Equal(Activator.CreateInstance(registry.Get(strategy).SettingsType), Activator.CreateInstance(registry.Get(back).SettingsType));
                 var voters = (await read.ServiceProvider.GetRequiredService<IArrangeSeating>().GetVotersAsync(night, organiser, Ct)).Value!;
-                Assert.Equal(await queries.GetNightOpeningPointsAsync(night, Ct), voters.Points);
+                Assert.Equal(stored, await queries.GetNightOpeningPointsAsync(night, Ct));
+                Assert.Equal(stored, voters.Points);
             }
 
             // What Build tables shows for the night, after running its strategy there: it opens with that strategy,
