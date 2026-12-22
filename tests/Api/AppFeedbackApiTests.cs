@@ -62,9 +62,9 @@ public sealed class AppFeedbackApiTests(ApiApp app) : IClassFixture<ApiApp>
     [Covers("GET", "/api/app-feedback")]
     public async Task Only_system_administrators_read_feedback()
     {
-        await app.Member.Get("/api/app-feedback").Refused(HttpStatusCode.Forbidden, "system-admin-only");
-        await app.PlainOrganiser.Get("/api/app-feedback").Refused(HttpStatusCode.Forbidden, "system-admin-only");
-        await app.Anonymous.Get("/api/app-feedback").Refused(HttpStatusCode.Forbidden, "system-admin-only");
+        await app.Member.Get("/api/app-feedback").Refused(HttpStatusCode.Forbidden, "not-system-admin");
+        await app.PlainOrganiser.Get("/api/app-feedback").Refused(HttpStatusCode.Forbidden, "not-system-admin");
+        await app.Anonymous.Get("/api/app-feedback").Refused(HttpStatusCode.Forbidden, "not-system-admin");
     }
 
     [Fact]
@@ -165,5 +165,16 @@ public sealed class AppFeedbackApiTests(ApiApp app) : IClassFixture<ApiApp>
         Assert.True(await Has("By tool"));
         var refused = await Assert.ThrowsAnyAsync<Exception>(() => GameKnights.People.Mcp.AppFeedbackTools.GiveAppFeedback(api, "Q", "An assistant", new string('x', 1001), false, ct));
         Assert.Contains("answer-too-long", refused.Message, StringComparison.Ordinal);
+    }
+
+    /// <summary>The tool's description gives an assistant the three moments the app itself sends, each in full, and every quote it opens it closes.</summary>
+    [Fact]
+    public void The_give_app_feedback_tool_describes_every_moment_the_app_sends()
+    {
+        var says = typeof(GameKnights.People.Mcp.AppFeedbackTools).GetMethod(nameof(GameKnights.People.Mcp.AppFeedbackTools.GiveAppFeedback))!
+            .GetCustomAttributes(typeof(System.ComponentModel.DescriptionAttribute), false).Cast<System.ComponentModel.DescriptionAttribute>().Single().Description;
+        Assert.All([GameKnights.People.Contracts.AppFeedbackMoments.ViewingNight, GameKnights.People.Contracts.AppFeedbackMoments.OfferingGames, GameKnights.People.Contracts.AppFeedbackMoments.RankingGames],
+            m => Assert.Contains($"\"{m}\"", says, StringComparison.Ordinal));
+        Assert.Equal(0, says.Count(c => c == '"') % 2);
     }
 }

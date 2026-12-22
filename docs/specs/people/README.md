@@ -66,7 +66,7 @@ People has no `.Razor` project of its own; its operations are in screens compose
 | Organiser: undo a member's claim | `POST /api/members/{id}/undo-merge` | `undo_member_merge` |
 | Choose how Democracy nights are presented to me | `PUT /api/me/night-presentation` | `set_my_night_presentation` |
 | Give feedback about the app when choosing the whole night again | `POST /api/app-feedback` | `give_app_feedback` |
-| System admin: read the feedback | `GET /api/app-feedback` (403 `system-admin-only` otherwise) | `list_app_feedback` |
+| System admin: read the feedback | `GET /api/app-feedback` (403 `not-system-admin` otherwise) | `list_app_feedback` |
 
 ## Extension points
 

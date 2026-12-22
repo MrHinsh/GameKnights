@@ -26,7 +26,7 @@ public sealed class AppFeedbackScreen(NightViewer viewer, IGiveAppFeedback give,
     {
         if (await current.GetPersonIdAsync() is not { } me || !await membership.IsSystemAdminAsync(me, ct))
         {
-            return OpenLinkScreen.Fail<IReadOnlyList<AppFeedbackDto>>(Refuse.Forbidden("system-admin-only", "Only system administrators can read the feedback."));
+            return OpenLinkScreen.Fail<IReadOnlyList<AppFeedbackDto>>(Refuse.Forbidden("not-system-admin", "Only system administrators can read the feedback."));
         }
 
         return ApiResult<IReadOnlyList<AppFeedbackDto>>.Success(await feedback.ListAsync(from, to, ct));

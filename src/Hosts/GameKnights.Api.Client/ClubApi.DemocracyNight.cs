@@ -22,7 +22,7 @@ public partial interface IClubApi
     Task<ApiResult<bool>> GiveAppFeedbackAsync(AppFeedbackRequest request, CancellationToken ct = default);
     /// <summary>Join the end of a full night's waiting list (<c>night-has-room</c>, <c>already-registered</c>, <c>already-waiting</c>, <c>night-not-open</c>).</summary>
     Task<ApiResult<bool>> WaitForPlaceAsync(Guid nightId, CancellationToken ct = default);
-    /// <summary>System administrators only (<c>system-admin-only</c>): the feedback given, newest first, optionally between two times.</summary>
+    /// <summary>System administrators only (<c>not-system-admin</c>): the feedback given, newest first, optionally between two times.</summary>
     Task<ApiResult<IReadOnlyList<AppFeedbackDto>>> ListAppFeedbackAsync(DateTimeOffset? from = null, DateTimeOffset? to = null, CancellationToken ct = default);
 }
 
