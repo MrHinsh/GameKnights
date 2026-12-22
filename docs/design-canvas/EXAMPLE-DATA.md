@@ -118,7 +118,7 @@ Democracy view: the club's Default view (Club settings › Democracy) is **Sheet
 Drawn with the one Help card in every frame of their page.
 
 - Night page: "This is the club's page for this night. Tap I'm coming and give your name once; this browser remembers you. Pick your 1st, 2nd and 3rd games, offer to host one if you like, and come back when the tables are published to see where you're sitting. You don't need an account."
-- Sheet view: "This is the club's sign-up sheet for this night. Tap "+ Attending this week" and give your name once; this browser remembers you. Then tap your own 1st, 2nd and 3rd Choice to pick from this week's games, and "Also happy to play" to tick any others you'd play. Hosting? Tap "Host games" to add up to 3 games. Everything saves as you go. Tables appear in the Tables column once they're published."
+- Sheet view: "This is the club's sign-up sheet for this night. Tap "+ Attending this week" and give your name once; this browser remembers you. Then tap your own 1st, 2nd and 3rd Choice to pick from this week's games, and "Also happy to play" to tick any others you'd play. Hosting? Tap "Host games" to add up to 3 games. Everything saves as you go. Can't come? Tap your own name. Tables appear in the Tables column once they're published."
 - Club settings: "These are the starting values for every new game night. A series or a single night can change any of them; changing a default here doesn't touch nights already set up."
 - New night: "A single night that isn't part of a series. It shows up on the club link like any other night."
 - Series: "A series sets up nights that repeat. Each night takes the club defaults unless you change them here. Skip a date and that night is never created."
@@ -262,6 +262,9 @@ Planet Unknown, Terraforming Mars, Codenames: Critical Role Adventures.
 Sam with only a 3rd choice so far (Sheet view: Phone 6 and the second desktop): Sankoré: The Pride of Mansa Musa in the
 3rd cell, the 1st and 2nd cells empty, "Also happy to play" Terraforming Mars.
 
+Sam on any game (what-if, Sheet view: Phone 11 and the last desktop): "Any Game (No Preference)" in the 1st cell, every other
+cell empty. In the Choice popup (Phone 2) it comes first, with "Seat me anywhere. This replaces all your picks."
+
 Sam's "Not for me" marks on 28 Dec: Takenoko and Camel Up (2), so My picks reads "31 of 33" with "Show Not for
 me (2)", and "33 of 33" once shown.
 
@@ -272,6 +275,9 @@ Host games (Hannah, hosting 3 of 3 on 28 Dec): Galactic Cruise is her preferred 
 tutorial video from last time; Sankoré players 2 to 4, no video yet; Space Cadets players 3 to 6, video from last
 time. Find a game's example search "Cascadia" finds "Cascadia (2021)", BGG 7.9, Want to play 3, owned by 2
 members; the phone count reads "1 of 2,730 games".
+
+Tutorial links: every offered game on 28 and 31 December has one except Sankoré, whose host has added none; its card shows
+no "Tutorial ↗".
 
 Everyone else's picks are in the Build tables list. While picking is open, 40 of 43 have picked; by the time
 picking closes all 43 have.
@@ -403,10 +409,13 @@ Finn · 8 Dec 2025 Alex, Daisy, Sam, Jasmine. Filters show "Showing n of 27".
 have picks: their own games stand in, in the order they are listed, and nobody has marked one preferred. Each game is
 picked once, who (1): 1st Wingspan, Just One, Everdell; 2nd Azul, Pandemic, Dixit; 3rd Ticket to Ride, Heat: Pedal to
 the Metal, which is also the Most wanted order. "Who picked Wingspan (1)" lists Robin, 1st. Drawn under the full-night
-hero on the Night page and Sheet view (Phones 3, 4, 5 and 7 and the third desktop). What-if on Sheet view (Phones 5 and
-7, the third desktop): Sam is Host 04 with only Game 2 filled, Isle of Skye, which stands in as Sam's 1st choice; Sam is
+hero on the Night page and Sheet view (Phones 3, 4, 5, 7, 9 and 10 and the third desktop). What-if on Sheet view (Phones 5, 7
+and 10, the third desktop): Sam is Host 04 with only Game 2 filled, Isle of Skye, which stands in as Sam's 1st choice; Sam is
 Participant 04. Sheet view's Nominations column ends with the "Host games" card while the person looking hosts nothing
-(Phones 3 and 4), and its intro reads "Happy to host this coming Thursday?".
+(Phones 3, 4 and 9), and its intro reads "Happy to host this coming Thursday?".
+
+"Can't come?" on Sheet view: Sam on 28 December (Phone 8); Kim, Reserve 1 on 31 December (what-if, Phone 9), "You're 1st on the
+Reserves List for Thursday 31 December."; Sam hosting Isle of Skye on 31 December (Phone 10), told to withdraw the game first.
 
 Coming: Robin (hosting), Ellis (hosting), Isla (hosting), Sam, Amber, Chloe, Martin, Oscar, Tara, Finn, Grace,
 Maya, Leo, Quinn, Nina, William.

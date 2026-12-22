@@ -103,6 +103,10 @@ same sign-ups, picks and nominations.
 - `get_my_picks` returns the places, the marks and the remembered marks; `list_offered_games` (and
   `GET /api/me/nights/{id}`) takes optional `players`, `playTime` (`short`, `medium` or `long`), `teaching` and
   `hidePicked`.
+- Any game (#113) is a state of the person's attendance, not a game on their ballot: they have any game or picks, never both.
+  It is chosen on Sheet view, as "Any Game (No Preference)", and replaces their picks and OK marks; picking a game or
+  marking one OK replaces it, and the earlier picks do not come back.
+- An offered game's card ends its details with "Tutorial ↗" when its host added a link; it opens in a new tab.
 - A host's picks start as their own nominations, preferred first. A night the club import brought in was never opened
   for voting, so it counts only the ballots cast on the sheet; no default is added.
 - Everyone with the club link sees who picked what. Teach answers are shown only to the voter and organisers.

@@ -94,6 +94,10 @@ phases. A phase operation takes only a name in the night's list, in any case, or
   rank nothing.
 - **Sheet view keeps each choice in its cell.** A 3rd choice is the 3rd choice, even with no 1st or 2nd. Clearing a
   cell, or a host withdrawing its game, empties that cell and moves nothing else. (Comes with Sheet view, #113.)
+- **Any game or picks.** Someone coming has either any game or picks, never both. Any game adds no points and counts
+  as having chosen. Borda and STV seat these people after everyone with picks, wherever there is room, but
+  never at a game they marked "Not for me". They can fill a table that is short of players. (Comes with Sheet view,
+  #113.)
 - **Voting only collects ballots.** Nothing is scored or chosen while voting is open or when it closes.
 - **A host's picks default to their own nominations**, preferred game first, until they change them. A night
   brought in by the club import counts only the ballots cast on the sheet; no default is added.
@@ -138,8 +142,8 @@ These hold under every table building strategy and for changes by hand.
   by default. The club sets the points per rank and the organiser can change them for a night. Points are a view;
   they choose no game.
 - **Borda** runs the best-scored games that can reach their minimum players, then seats people in rounds: 1st
-  choices, then 2nd, then 3rd, then OK, in the order they registered. People who did not vote stay unseated. The
-  same ballots always give the same tables.
+  choices, then 2nd, then 3rd, then OK, in the order they registered. People who did not vote, and are not on any
+  game, stay unseated. The same ballots always give the same tables.
 - **STV** treats each host's offer as its own table whose quota is its seat limit. Each person backs their
   highest-ranked game still running; a full table keeps those who ranked it higher and passes the rest on as whole
   people; when no table fills, the weakest drops out. OK marks count as an equal last choice. Ties go to a seeded

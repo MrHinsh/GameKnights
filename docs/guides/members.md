@@ -57,7 +57,7 @@ The Night page has two lists, side by side on a desktop and as two tabs on a pho
 yet". Your own row comes first, with **Edit my picks**. Search it with **Find a person or game**. Picks are open:
 everyone with the club link can see them, by their "Your name".
 
-**Games offered** shows every game a host is bringing: its card with the host and details, and how many picked it
+**Games offered** shows every game a host is bringing: its card with the host, details and a tutorial link if the host added one, and how many picked it
 1st, 2nd and 3rd; **who** lists them. Search with **Find a game or host**. On a desktop, filter and sort with the
 Complexity, Game type, Host, Mechanisms and Most wanted chips; on a phone, **Filters** opens them all, with players,
 playing time, teaching and "hide what I've picked" as well.
