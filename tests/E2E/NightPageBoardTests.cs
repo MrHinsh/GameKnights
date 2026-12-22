@@ -46,8 +46,8 @@ public class NightPageBoardTests(RunningApp app)
         // Withdraw, then open My picks again by its link: still not coming.
         await page.GotoAsync(app.BaseUrl + app.NightPath);
         await Live(page);
-        await page.Locator(".np-hero").GetByRole(AriaRole.Button, new() { Name = "Change" }).ClickAsync();
-        await page.GetByRole(AriaRole.Dialog, new() { Name = "Your place tonight" }).GetByRole(AriaRole.Button, new() { Name = "Can't come? Withdraw from this night" }).ClickAsync();
+        await page.Locator(".np-hero").GetByRole(AriaRole.Button, new() { Name = "Can't come?" }).ClickAsync();
+        await page.GetByRole(AriaRole.Dialog, new() { Name = "Can't come?" }).GetByRole(AriaRole.Button, new() { Name = "Withdraw from this night" }).ClickAsync();
         await Assertions.Expect(page.Locator(".np-hero").GetByRole(AriaRole.Button, new() { Name = "I'm coming" })).ToBeVisibleAsync();
         await page.GotoAsync(picks);
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();

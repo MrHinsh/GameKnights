@@ -37,12 +37,13 @@ same sign-ups, picks and nominations.
   cell empty. Everyone's sheet, the API and `get_democracy_night` show the same: `ranks` has one entry a place, null
   where it is empty. A choice counts as the place it holds, on every kind of night: scoring, table building, stats and exports
   read the ballot's `places`, so a 3rd choice alone earns a 3rd's points. A ballot's `ranks` are the same games in order with the
-  empty places left out. My picks is different on a Democracy night: its picks move up, so saving
-  there closes any gap made on Sheet view.
+  empty places left out. My picks saves each choice in the place it holds too: marking
+  another game, answering a teach question or picking another game moves none of them. On a Democracy night it lists the
+  picks one after another; taking one out moves the later ones up only when no place was empty.
 - **Game 1, 2 and 3 on a Host card do the same** (#113): a game goes into the cell tapped, replacing the one there, and
   clearing the cell withdraws that game. Tapping a cell opens that game alone, with Clear, then the finder to choose another; the
-  limit on games does not refuse a replacement. Your own Host card is outlined in blue. A club that lets hosts bring more than
-  three shows a cell for each game they have. See "A host's games by number".
+  limit on games does not refuse a replacement. Your own Host card is outlined in blue. A card has a cell for each
+  game the club lets a host bring (1 to 10), and for any higher number a host's game already holds. See "A host's games by number".
 - **From your own name** you withdraw from the night, or leave the Reserves List; a host is told why they can't. The API and
   the assistant do the same with the existing withdraw (`withdraw_from_night`), refused `hosting` for a host.
 - **A closed phase** leaves your cells open to look at: the ▾ goes, and each popup is read only and says why. Your own name keeps
@@ -57,7 +58,7 @@ same sign-ups, picks and nominations.
 - **A refused change says why**, and the message stays through live updates until the person does something else.
 - **The Night page** is the other view, unchanged.
 - **Which view opens:** a `?view=` in the Night page's address for the visit (the page reads it, not the API), else the
-  person's own presentation (`whole-night` is Sheet view, `guided` the Night page), else the club's. "Change" on Nights and the "You have a place" message open the
+  person's own presentation (`whole-night` is Sheet view, `guided` the Night page), else the club's. "Can't come?" on Nights and the "You have a place" message open the
   Night page this way (`?view=guided`), for that visit; nothing is kept.
   A known person's choice is kept (`PUT /api/me/night-presentation`, `set_my_night_presentation`, and My account); a
   visitor's lasts for the visit.

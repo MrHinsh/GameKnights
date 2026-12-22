@@ -8,25 +8,26 @@ popups, the view line ("Sheet view | Night page") and the switch-back question. 
 - `ViewLine.razor`: "Democracy night · view  Sheet view | Night page" on Sheet view, the Night page and My picks (the
   `ScreenAreas.NightViewSwitch` area), hidden when the club turns the view switch off. Choosing keeps the view for a
   known person; a visitor's choice lasts for the visit.
-- `Popups/`: `SheetDialog` (the shared modal), the cell popups (`ChoicePopup`, `HappyPopup`, `HostGamesPopup`,
-  `LeavePopup`, `JoinPopup`) and `SwitchBackSheet`, "How can we make the app better?", asked by the view line before switching back
+- `Popups/`: the cell popups (`ChoicePopup`, `HappyPopup`, `HostGamesPopup`, `JoinPopup`), each in the shared modal
+  (`SheetDialog` in `GameKnights.Screens`), and `SwitchBackSheet`, "How can we make the app better?", asked by the view line before switching back
   to Sheet view ("Just switch" sends nothing; a failed send, or a view that can't be kept, says so, keeps the text and
   does not switch). `NominatedGame` is Library's `GameCard` with a nomination's details and its host's
   tutorial. Join name's field is the Night page's
   own (`ScreenAreas.JoinName`), and Host games' finder is the game offering option's (`ScreenAreas.GameOffering`).
 - Each choice stays in the cell it was made in (`RankPlaces`, `BallotView.Places`); a game its host withdrew is an empty
   cell and never stops another cell being saved. Once a phase closes, your cells open read-only popups that say why.
+- A Host card has the club's number of Game cells (`DemocracyNight.MaxNominations`), and never fewer than a host's highest number.
 - Each of a host's games is in the cell of its `Number`. `HostGamesPopup` with a `Number` is that cell: its game with Clear, then
   the finder (`NominateGames` with `FinderOnly`), which replaces it there; with none it is "Host games", the finder alone.
 - "Any Game (No Preference)" (`ScreenWords.AnyGame`) is first in every Choice popup and shows as the 1st Choice.
-- `LeavePopup` is "Can't come?", opened from your own name on your Participant card or the Reserves List; a host is told to
+- `LeavePopup` (in `GameKnights.Screens`, as the Night page uses it too) is "Can't come?", opened from your own name on your Participant card or the Reserves List; a host is told to
   withdraw their games first.
 - Three Choice cells whatever the night ranks (`ChoicePopup.Cells`): a game ranked 4th or lower on My picks can be chosen
   into a cell. Why a change was refused stays on show through live updates until the person acts again.
 - The hero is the Night page's `NightHero`, facts only, passed in as `Hero`. "Host games" with no place on the night says
   so and offers "+ Join the reserves" (`HostGamesPopup`); it says the night is full only when it is. A hosting link
   (`/host-call`, `?host=1`) opens it at once (`OpenHosting`).
-- "Change" on Nights and the "You have a place" message open the Night page with `?view=guided`, for that visit only.
+- "Can't come?" on Nights and the "You have a place" message open the Night page with `?view=guided`, for that visit only.
 - Both choices on the view line that change the view are buttons, not links: following a link, the page leaves before the
   view is saved.
 - A full night (a limit set and reached) shows the Reserves List in the Voting column and "+ Join the reserves" in

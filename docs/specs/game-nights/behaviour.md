@@ -16,8 +16,8 @@ What the system does today. Rules it shares with other systems are in [rules.md]
   tables once published.
 - Nights shows each night as a card: the date, times and venue, then pills for the phase, "{n} coming" and, when
   full, "Full · {n} of {limit} places". Each open night has "I'm coming" and "Open this night": one tap signs up
-  through the existing operation, and the card then says "You're coming ✓" with "Change" (which opens the Night
-  page, where you can withdraw, as you can from your own name on Sheet view) and "Pick your games →"; a message offers Undo. A browser with no name gives it in the
+  through the existing operation, and the card then says "You're coming ✓" with "Can't come?" (which opens the Night
+  page with its withdraw sheet, as you can withdraw from your own name on Sheet view) and "Pick your games →"; a message offers Undo. A browser with no name gives it in the
   Join name sheet first. A night not open yet says when it opens, with no button; a full night has no "I'm coming".
 - `list_upcoming_nights` and `GET /api/me/nights` take optional `search` (name, venue or date), `filter` (`all` or
   `coming`), `page` and `pageSize` (25 or 50); with any of them the answer carries `total`, `page` and `pageSize`,
@@ -36,9 +36,10 @@ What the system does today. Rules it shares with other systems are in [rules.md]
 
 - The hero holds the date, "{time} · {venue} · {n} coming · {tables}", the current phase, and "I'm coming" with
   "Host games". "I'm coming" signs up (a browser with no name gives it in the Join name sheet first); once coming
-  it reads "You're coming ✓" with "Change", and "Pick your games →" opens My picks. "Change" opens "Your place
-  tonight", which holds "Can't come? Withdraw from this night". Sheet view opens the same sheet from your own name, and there a
-  reserve can leave the Reserves List (#113). Nobody with a game on the night can withdraw themself.
+  it reads "You're coming ✓" with "Can't come?", and "Pick your games →" opens My picks. "Can't come?" opens the one
+  sheet of that name (`LeavePopup`) with "Withdraw from this night"; while anyone is on the Reserves List it says "Your place
+  is kept for the reserves." Sheet view opens the same sheet from your own name, and there a reserve can leave the Reserves
+  List (#113). Nobody with a game on the night can withdraw themself: the sheet tells them what to do first.
 - Who's coming comes first: on a phone the first of two tabs, "Who's coming (n)" and "Games offered (n)"; on
   desktop the left column, with Games offered on the right. It lists everyone registered, "Hosting" marked, with
   their picks in order or "No picks yet" (a host's own games until they pick; "Any Game (No Preference)" for someone on any game, #113); the viewer's row is first and highlighted with "Edit my picks". "Find a
@@ -53,7 +54,8 @@ What the system does today. Rules it shares with other systems are in [rules.md]
   "Hosting · n ✓", and Close folds it. Nominating signs the host up: GameNights handles Selection's `HostNominated`
   and registers the host unless they are already coming (a name-only host by the open link). A refused sign-up,
   such as on a cancelled night, is logged; the nomination stands (#120). On a full night, or while anyone is on the
-  Reserves List, someone who isn't coming is told they can't offer a game and can join the reserves instead (FR-008).
+  Reserves List, someone who isn't coming is told they can't offer a game, with "+ Join the reserves" under it (FR-008). Before offering opens it
+  says "Offering isn't open yet, so no game can be added."
 - The published tables, once the organiser publishes.
 - A signed-in member not yet linked to a name-only record is asked once, on their first night, which name on the
   list is theirs (People's claim step).
@@ -143,10 +145,11 @@ New night (`/organiser/nights/new`) makes a single night outside any series. It 
   with a place free, and a sign-up (`register`, or joining by name) by anyone, a reserve included, is refused with
   `night-full` while the night is full; when it has room, a reserve is refused `already-waiting` and anyone else `people-waiting`: reserves move up in order, so only an organiser signs anyone up then. Once the list is empty, anyone may take a free place. Lowering
   the limit keeps everyone already in. A night that never had a limit has no Reserves List; one whose limit is removed
-  while voting is closed keeps the list it has, until voting opens or the list empties.
+  while voting is closed keeps the list it has, until voting opens or the list empties. A merge of two people who are both
+  coming frees a place, given in the same way; someone the merge leaves coming is taken off the list.
 - Joining the Reserves List, leaving it and being taken off it are each in the audit trail (`WaitingListChanged`), with who
   did it and how; a reserve who gets a place is there once, as registered. Coming off the list has a reason: `Stopped` (they
-  left it themselves), `TakenOff` (an organiser took them off) or `GotPlace` (a place is theirs); joining has none.
+  left it themselves), `TakenOff` (an organiser took them off) or `GotPlace` (a place is theirs, an organiser's sign-up included, and they get the message); joining has none.
 - Withdrawing clears any game: someone who comes back says again what they will play. Their picks stay.
 - A reserve who withdraws leaves the list. A person withdrawing themself while they have a game nominated on the night
   is refused (409 `hosting`), an organiser included; an organiser can always withdraw someone else.

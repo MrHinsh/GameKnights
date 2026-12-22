@@ -137,6 +137,7 @@ public sealed class DemocracyNightScreen(
             hostCallOpen,
             refusals,
             me?.Value,
-            maxRanks));
+            maxRanks,
+            nightSettings.MaxNominationsPerHost));
     }
 }

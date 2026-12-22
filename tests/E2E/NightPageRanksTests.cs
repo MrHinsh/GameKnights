@@ -80,7 +80,7 @@ public class NightPageRanksTests(RunningApp app)
 
     [Theory]
     [MemberData(nameof(Sizes))]
-    public async Task Coming_shows_you_are_coming_with_change_and_pick_your_games(int width, int height)
+    public async Task Coming_shows_you_are_coming_with_cant_come_and_pick_your_games(int width, int height)
     {
         var page = await JoinedAsync(width, height, $"Comer{width}");
         await page.GotoAsync(app.BaseUrl + app.NightPath);
@@ -92,10 +92,10 @@ public class NightPageRanksTests(RunningApp app)
         await Assertions.Expect(page.Locator(width < 768 ? ".np-person.np-me" : "tr.np-me").GetByRole(AriaRole.Link, new() { Name = "Edit my picks" })).ToBeVisibleAsync();
         await MyPagesTests.NoSideScrollAsync(page);
 
-        await hero.GetByRole(AriaRole.Button, new() { Name = "Change" }).ClickAsync();
-        var sheet = page.GetByRole(AriaRole.Dialog, new() { Name = "Your place tonight" });
+        await hero.GetByRole(AriaRole.Button, new() { Name = "Can't come?" }).ClickAsync();
+        var sheet = page.GetByRole(AriaRole.Dialog, new() { Name = "Can't come?" });
         await Assertions.Expect(sheet).ToContainTextAsync("You're coming to ");
-        await sheet.GetByRole(AriaRole.Button, new() { Name = "Can't come? Withdraw from this night" }).ClickAsync();
+        await sheet.GetByRole(AriaRole.Button, new() { Name = "Withdraw from this night" }).ClickAsync();
         await Assertions.Expect(sheet).ToHaveCountAsync(0);
         await Assertions.Expect(hero.GetByRole(AriaRole.Button, new() { Name = "I'm coming" }).Or(hero.GetByRole(AriaRole.Link, new() { Name = "I'm coming" }))).ToBeVisibleAsync();
     }

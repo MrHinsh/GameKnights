@@ -37,7 +37,7 @@ else
 
     <details class="help-card sv-help">
         <summary><strong>Help · Sheet view</strong></summary>
-        <p class="help" role="note"><strong>Help:</strong> This is the club's sign-up sheet for this night. Tap "+ Attending this week" and give your name once; this browser remembers you. Then tap your own 1st, 2nd and 3rd Choice to pick from this week's games, and "Also happy to play" to tick any others you'd play. Hosting? Tap "Host games" to add up to 3 games. Everything saves as you go. Can't come? Tap your own name. Tables appear in the Tables column once they're published.</p>
+        <p class="help" role="note"><strong>Help:</strong> This is the club's sign-up sheet for this night. Tap "+ Attending this week" and give your name once; this browser remembers you. Then tap your own 1st, 2nd and 3rd Choice to pick from this week's games, and "Also happy to play" to tick any others you'd play. Hosting? Tap "Host games" to add @UpToGames. Everything saves as you go. Can't come? Tap your own name. Tables appear in the Tables column once they're published.</p>
     </details>
 
     <p class="sv-sw"><span class="sv-hint-phone">swipe sideways</span><span class="sv-hint-desk">Tap your own cards to fill them in; changes save as you go.</span></p>
@@ -58,7 +58,7 @@ else
             @* Nominations *@
             <section class="sv-col sv-host" aria-labelledby="sv-h-host">
                 <h2 id="sv-h-host" class="sv-hd">Nominations<small>Host Nominations Only</small></h2>
-                <div class="sv-intro">Happy to host this coming @n.Date.ToString("dddd")? List up to 3 games you'd be eager to bring and teach.<i>Hosting is totally optional – no pressure!</i></div>
+                <div class="sv-intro">Happy to host this coming @n.Date.ToString("dddd")? List @UpToGames you'd be eager to bring and teach.<i>Hosting is totally optional – no pressure!</i></div>
                 @for (var i = 0; i < Data.Hosts.Count; i++)
                 {
                     var h = Data.Hosts[i];
@@ -74,7 +74,8 @@ else
                         {
                             var at = number;
                             var game = h.Games.FirstOrDefault(x => x.Number == at);
-                            @if (mine)
+                            @* An empty cell past the most the club lets a host bring now takes no game. *@
+                            @if (mine && (game is not null || at <= Data.MaxNominations))
                             {
                                 @* Once nominations close the cell loses its marker, and its popup is read only and says why. *@
                                 <button type="button" class="sv-r @(CanHostNow ? "sv-ed sv-srch" : "sv-ro") @(CanHostNow && game is null ? "sv-empty" : null)" aria-haspopup="dialog" @onclick="() => OpenPopup(PopupKind.Host, at)"><span>Game @at:</span><span>@(game?.Game.Name ?? (CanHostNow ? "Find a game…" : ""))</span></button>
@@ -288,8 +289,14 @@ else
 
     private enum PopupKind { Choice, Happy, Host, Leave, Join }
 
-    /// <summary>A Host card's Game cells: three, or as many as hold a game where the club lets a host bring more.</summary>
-    private static int GameCells(DemocracyNightHost host) => Math.Max(3, host.Games.Select(g => g.Number).DefaultIfEmpty(0).Max());
+    /// <summary>
+    /// A Host card's Game cells: as many as the club lets a host bring, and never fewer than the highest number a game of theirs
+    /// holds, as the club may have lowered it since. Up to six the card keeps its seven rows.
+    /// </summary>
+    private int GameCells(DemocracyNightHost host) => Math.Max(Data!.MaxNominations, host.Games.Select(g => g.Number).DefaultIfEmpty(0).Max());
+
+    /// <summary>"up to 3 games": the most the club lets a host bring.</summary>
+    private string UpToGames => $"up to {Data!.MaxNominations} {(Data.MaxNominations == 1 ? "game" : "games")}";
 
     private sealed record Open(PopupKind Kind, int Slot);
 

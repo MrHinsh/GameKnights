@@ -75,7 +75,7 @@ else
                 {
                     <div class="np-line np-you">
                         <span class="np-pill np-coming">You're coming ✓</span>
-                        <button type="button" class="np-change" disabled="@(!Live)" @onclick="() => Open = ChangeSheet">Change</button>
+                        <button type="button" class="np-change" disabled="@(!Live)" @onclick="OpenLeave">Can't come?</button>
                     </div>
                 }
                 <div class="np-line np-acts">
@@ -92,14 +92,7 @@ else
                     else if (View.CallerMayWait)
                     {
                         @* A full night, or anyone on the Reserves List (FR-008): "+ Join the reserves" instead of "I'm coming" (#113). *@
-                        @if (Who is not null)
-                        {
-                            <button type="button" class="np-btn np-primary" disabled="@(Busy || !Live)" @onclick="() => JoinReserves(null)">+ Join the reserves</button>
-                        }
-                        else
-                        {
-                            <button type="button" class="np-btn np-primary" disabled="@(Busy || !Live)" @onclick="() => JoinSheet = true">+ Join the reserves</button>
-                        }
+                        <button type="button" class="np-btn np-primary" disabled="@(Busy || !Live)" @onclick="StartJoiningReserves">+ Join the reserves</button>
                     }
                     else if (!full && (View.WaitingList?.Count ?? 0) == 0)
                     {
@@ -140,7 +133,8 @@ else
     </BottomSheet>
 
     <div class="np-main">
-        @if (Error is not null)
+        @* Why they could not be taken off the night is said in the sheet, which covers this. *@
+        @if (Error is not null && Open != ChangeSheet)
         {
             <p class="problem" role="alert">@Error</p>
         }
@@ -157,12 +151,20 @@ else
                 {
                     <p class="np-small np-warn">@ScreenWords.OfferingClosed</p>
                 }
+                @if (OfferingNotOpenYet)
+                {
+                    <p class="np-small np-warn">@ScreenWords.OfferingNotOpen</p>
+                }
                 @if (NoPlaceToHost)
                 {
                     @* Hosts count towards the limit (FR-008): they can join the reserves instead. *@
                     <p class="np-flat" data-no-place>@ScreenWords.NoPlaceToOffer(View.CallerIsWaiting, full)</p>
+                    @if (!View.CallerIsWaiting)
+                    {
+                        <div class="np-line"><button type="button" class="np-btn np-primary" disabled="@(Busy || !Live)" @onclick="StartJoiningReserves">+ Join the reserves</button></div>
+                    }
                 }
-                else if (Areas.For(ScreenAreas.GameOffering) is { } offering)
+                else if (!(OfferingNotOpenYet && HostCall.Mine.Count == 0) && Areas.For(ScreenAreas.GameOffering) is { } offering)
                 {
                     <DynamicComponent Type="offering" Parameters="OfferingParameters" />
                 }
@@ -302,15 +304,9 @@ else
 
     @if (Open == ChangeSheet && me is not null)
     {
-        <div class="np-ov">
-            <div class="np-scrim" @onclick="() => Open = null"></div>
-            <div class="np-sheet" role="dialog" aria-label="Your place tonight">
-                <div class="np-sheet-head"><strong>Your place tonight</strong><button type="button" class="np-btn" @onclick="() => Open = null">Close</button></div>
-                <p class="np-flat">You're coming to @View.Date.ToString("dddd d MMMM").</p>
-                <button type="button" class="np-btn np-danger" disabled="@Busy" @onclick="NotComing">Can't come? Withdraw from this night</button>
-                <p class="np-muted np-small np-flat">Your picks are removed with you. You can say you're coming again while the night is open.</p>
-            </div>
-        </div>
+        @* The one "Can't come?" sheet (shell.js leaveSheet), as on Sheet view: a host is told what to do first. *@
+        <LeavePopup Date="View.Date" Hosting="me.Hosting" PlaceIsKept="View.WaitingList is { Count: > 0 }" Busy="Busy" Error="@Error"
+                    OnClose="() => Open = null" OnLeave="NotComing" />
     }
 
     @* "Most wanted ▾" is a chip (NightPage.html); it opens the shared Sort sheet: Most wanted, By name, Complexity, Playing time. *@
@@ -488,6 +484,9 @@ else
     /// </summary>
     private bool NoPlaceToHost => HostCall is { CanNominate: false, HostCall.State: "Open", Mine.Count: 0 };
 
+    /// <summary>Offering has not opened, and this person can't offer before it does: one line says so, with no game finder (HostGames.html). A game an organiser offered for them already shows under it, read only.</summary>
+    private bool OfferingNotOpenYet => HostCall is { CanNominate: false, HostCall.State: "Pending" };
+
     private string OpensText => View!.Phases.FirstOrDefault(p => p.Kind == "HostCall")?.OpensAt is { } opens
         ? opens.ToLocalTime().ToString("dddd d MMMM 'at' HH:mm")
         : "soon";
@@ -632,6 +631,12 @@ else
                 && NightPresentationName.Parse(await JS.InvokeAsync<string?>("gkNightPresentation", NightId)) is { } own)
             {
                 RememberedPresentation = own;
+            }
+
+            // "Can't come?" on Nights opens this page with its sheet (NightsList.dc.html).
+            if (new Uri(Nav.Uri).Fragment == "#" + ChangeSheet)
+            {
+                Open = ChangeSheet;
             }
 
             Live = true;
@@ -884,7 +889,26 @@ else
         return r.Ok ? null : r.Message;
     });
 
-    /// <summary>"Can't come? Withdraw from this night" in the Change sheet, and "Leave the reserves": the viewer takes their own name off this night.</summary>
+    /// <summary>"Can't come?": opening the sheet is acting again, so what the last change was refused for goes.</summary>
+    private void OpenLeave()
+    {
+        Error = null;
+        Open = ChangeSheet;
+    }
+
+    /// <summary>"+ Join the reserves", in the hero and in Host games: as the person this browser knows, or by giving a name first.</summary>
+    private async Task StartJoiningReserves()
+    {
+        if (Who is null)
+        {
+            JoinSheet = true;
+            return;
+        }
+
+        await JoinReserves(null);
+    }
+
+    /// <summary>"Withdraw from this night" in the "Can't come?" sheet, and "Leave the reserves": the viewer takes their own name off this night.</summary>
     private async Task NotComing() => await Run(async () =>
     {
         var wasReserve = View!.CallerIsWaiting;

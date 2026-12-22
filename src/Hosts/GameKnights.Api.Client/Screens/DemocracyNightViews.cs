@@ -17,6 +17,7 @@ namespace GameKnights.Api.Client.Screens;
 /// <param name="NightOpened">False while the night is not open for sign-up yet (its Host call has not started, FR-055d).</param>
 /// <param name="VotingOpen">Voting is open, on a night neither cancelled nor with its tables published.</param>
 /// <param name="HostCallOpen">The host call is open, on a night neither cancelled nor with its tables published.</param>
+/// <param name="MaxNominations">The most games a host may bring on this night: a nomination's number is from 1 to this.</param>
 /// <param name="Refusals">The code each change would be refused with now; null where it would be taken.</param>
 public sealed record DemocracyNight(
     DemocracyNightFacts Night,
@@ -31,7 +32,8 @@ public sealed record DemocracyNight(
     bool HostCallOpen,
     DemocracyNightRefusals Refusals,
     Guid? SignedInAs = null,
-    int MaxRanks = 3)
+    int MaxRanks = 3,
+    int MaxNominations = 3)
 {
     /// <summary>
     /// Places are kept for the waiting list (FR-008): the night is full, or anyone is on the list (after voting closes a

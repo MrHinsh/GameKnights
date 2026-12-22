@@ -37,12 +37,12 @@ public class SignedInComingTests(RunningApp app)
         await Assertions.Expect(me).ToContainTextAsync("(has an account)");
         await Assertions.Expect(me).Not.ToContainTextAsync("🔒");
         await Assertions.Expect(box.GetByRole(AriaRole.Link, new() { Name = "Pick your games →" })).ToHaveAttributeAsync("href", new System.Text.RegularExpressions.Regex("/picks/"));
-        await Assertions.Expect(box.GetByRole(AriaRole.Button, new() { Name = "Change" })).ToBeVisibleAsync();
+        await Assertions.Expect(box.GetByRole(AriaRole.Button, new() { Name = "Can't come?" })).ToBeVisibleAsync();
         await Assertions.Expect(box).Not.ToContainTextAsync("No account needed");
 
-        // Withdrawing in the Change sheet takes the name off; "I'm coming" and Save put it back (and leave the club as it was).
-        await box.GetByRole(AriaRole.Button, new() { Name = "Change" }).ClickAsync();
-        await page.GetByRole(AriaRole.Button, new() { Name = "Can't come? Withdraw from this night" }).ClickAsync();
+        // Withdrawing in the "Can't come?" sheet takes the name off; "I'm coming" and Save put it back (and leave the club as it was).
+        await box.GetByRole(AriaRole.Button, new() { Name = "Can't come?" }).ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Withdraw from this night" }).ClickAsync();
         await Assertions.Expect(box.GetByRole(AriaRole.Button, new() { Name = "I'm coming" })).ToBeVisibleAsync();
         await SignUpByPickingAsync(page, box.GetByRole(AriaRole.Button, new() { Name = "I'm coming" }));
         await Assertions.Expect(box).ToContainTextAsync("You're coming ✓");
@@ -62,7 +62,7 @@ public class SignedInComingTests(RunningApp app)
         var page = await (await app.Browser.NewContextAsync()).NewPageAsync();
         await page.GotoAsync(app.BaseUrl + app.ClubLinkPath);
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
-        var night = page.Locator("a[href*='/nights/']").First;
+        var night = page.Locator("a[href*='/nights/']:not([href*='#'])").First;
         if (await night.CountAsync() > 0 && !page.Url.Contains("/nights/", StringComparison.Ordinal))
         {
             await night.ClickAsync();

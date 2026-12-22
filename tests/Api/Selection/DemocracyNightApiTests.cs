@@ -48,6 +48,9 @@ public sealed class DemocracyNightApiTests(ApiApp app) : IClassFixture<ApiApp>
         Assert.True(sheet.GetProperty("votingOpen").GetBoolean());
         Assert.False(sheet.GetProperty("hostCallOpen").GetBoolean());
 
+        // The most games a host may bring, as the host call says it.
+        Assert.Equal((await app.Host.Get($"/api/game-nights/{app.Night.Value}/host-call").Ok()).GetProperty("maxNominations").GetInt32(), sheet.GetProperty("maxNominations").GetInt32());
+
         // The code a change would be refused with now: Dana may rank, and nobody may nominate.
         Assert.Equal(JsonValueKind.Null, sheet.GetProperty("refusals").GetProperty("ballot").ValueKind);
         Assert.Equal("host-call-closed", sheet.GetProperty("refusals").GetProperty("nomination").GetString());

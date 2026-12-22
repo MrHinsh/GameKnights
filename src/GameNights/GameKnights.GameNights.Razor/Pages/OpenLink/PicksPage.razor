@@ -13,14 +13,14 @@
 
 <div aria-live="polite" class="sr-status" data-live="@(Live ? "true" : "false")">@Status</div>
 
+@* #113: the view line, as drawn on My picks; switching back to Sheet view asks how the app could be better. *@
+@if (View is not null && NightPresentationChoice.IsDemocracy(View.Mode) && Areas.For(ScreenAreas.NightViewSwitch) is { } viewLine)
+{
+    <DynamicComponent Type="viewLine" Parameters="ViewLineParameters" />
+}
+
 <div class="mp-page">
     <a class="mp-back" href="@BackHref" data-enhance-nav="false">← Back to @(View is null ? "the night" : View.Date.ToString("dddd d MMMM"))</a>
-
-    @* #113: the view line, as drawn on My picks; switching back to Sheet view asks how the app could be better. *@
-    @if (View is not null && NightPresentationChoice.IsDemocracy(View.Mode) && Areas.For(ScreenAreas.NightViewSwitch) is { } viewLine)
-    {
-        <DynamicComponent Type="viewLine" Parameters="ViewLineParameters" />
-    }
 
     @if (Error is not null)
     {

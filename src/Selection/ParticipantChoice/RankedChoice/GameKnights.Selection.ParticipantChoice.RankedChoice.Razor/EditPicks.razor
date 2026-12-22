@@ -39,7 +39,7 @@
                     }
                     @* The name, underlined with dots, shows the BGG mechanism and type on hover, focus or tap. *@
                     <strong><span class="mp-name" tabindex="0" role="button" aria-expanded="@(AboutFor == id ? "true" : "false")" title="@About(g)" @onclick="() => AboutFor = AboutFor == id ? null : id">@g.Game.Name</span></strong>
-                    <span class="np-meta">@Meta(g)@if (FromLast.Contains(id) && No.Contains(id)) {<text> · </text><b class="mp-last">Not for me from last time</b>} else if (FromLast.Contains(id) && Ok.Contains(id)) {<text> · </text><span class="mp-last">OK from last time</span>}</span>
+                    <span class="np-meta">@Meta(g)@if (FromLast.Contains(id) && No.Contains(id)) {<text> · </text><b class="mp-last">Not for me from last time</b>} else if (FromLast.Contains(id) && Ok.Contains(id)) {<text> · </text><span class="mp-last">OK from last time</span>}@if (!string.IsNullOrEmpty(g.TutorialLink)) {<text> · </text><a class="np-tutorial" href="@g.TutorialLink" target="_blank" rel="noopener nofollow" aria-label="@($"Tutorial for {g.Game.Name} (opens in a new tab)")">Tutorial ↗</a>}</span>
                     @if (AboutFor == id)
                     {
                         <span class="np-muted np-small mp-about">@About(g)</span>
@@ -49,7 +49,7 @@
                         {
                             @if (rank >= 0)
                             {
-                                <button type="button" class="np-btn np-primary" aria-pressed="true" disabled="@Closed" aria-label="@($"Picked {Ordinal(rank + 1)}: {g.Game.Name}")" @onclick="() => Pick(id)">Picked · @Ordinal(rank + 1) ✓</button>
+                                <button type="button" class="np-btn np-primary" aria-pressed="true" disabled="@Closed" aria-label="@($"Picked {Ordinal(Shows(rank))}: {g.Game.Name}")" @onclick="() => Pick(id)">Picked · @Ordinal(Shows(rank)) ✓</button>
                             }
                             else
                             {
@@ -100,6 +100,11 @@
     <section class="np-card mp-mine" aria-labelledby="mine">
         <div class="np-line np-desk-only"><h2 id="mine" class="np-h2">My picks</h2><span class="np-muted np-small">(@Filled of @View.MaxRanks)</span></div>
         <ol class="mp-ranks" aria-label="Your ranked picks">
+            @if (AnyGame)
+            {
+                @* Any game in place of picks (#113, FR-021), chosen on Sheet view: picking a game, or marking one OK, replaces it. *@
+                <li class="mp-rank"><span class="mp-rank-name">@ScreenWords.AnyGame</span></li>
+            }
             @for (var i = 0; i < Ranks.Count; i++)
             {
                 var index = i;
@@ -111,18 +116,18 @@
 
                 var name = NameOf(Ranks[index]);
                 <li @key="Ranks[index]" class="mp-rank">
-                    <b>@Ordinal(index + 1)</b>
+                    <b>@Ordinal(Shows(index))</b>
                     <span class="mp-rank-name">@name</span>
                     @if (Democracy)
                     {
-                        <button type="button" class="np-btn" aria-label="@($"Move {name} up")" disabled="@(index == 0 || Closed)" @onclick="() => Move(index, -1)">↑</button>
-                        <button type="button" class="np-btn" aria-label="@($"Move {name} down")" disabled="@(index == Ranks.Count - 1 || Closed)" @onclick="() => Move(index, 1)">↓</button>
+                        <button type="button" class="np-btn" aria-label="@($"Move {name} up")" disabled="@(Shows(index) == 1 || Closed)" @onclick="() => Move(index, -1)">↑</button>
+                        <button type="button" class="np-btn" aria-label="@($"Move {name} down")" disabled="@(Shows(index) == Filled || Closed)" @onclick="() => Move(index, 1)">↓</button>
                     }
                     <button type="button" class="np-btn" disabled="@Closed" aria-label="@($"Remove: {name}")" @onclick="() => Unrank(Ranks[index])">✕</button>
                 </li>
             }
         </ol>
-        @if (Filled == 0)
+        @if (Filled == 0 && !AnyGame)
         {
             <p class="np-muted np-small np-flat">No picks yet.</p>
         }
@@ -170,10 +175,13 @@
     private bool Closed => !View.VotingOpen;
 
     /// <summary>The choices as last saved (or loaded), put back when a save fails.</summary>
-    private (List<Guid> Ranks, List<Guid> Ok, List<Guid> No, HashSet<Guid> FromLast) _saved = ([], [], [], []);
+    private (List<Guid> Ranks, List<Guid> Ok, List<Guid> No, HashSet<Guid> FromLast, bool AnyGame) _saved = ([], [], [], [], false);
 
     private ParticipantView? _editing;
+    /// <summary>The 1st, 2nd and 3rd places as the ballot holds them, an empty one kept as an empty id: a change to anything else saves them so (FR-017).</summary>
     private List<Guid> Ranks = [];
+    /// <summary>They will play any game, in place of picks (FR-021), until they pick a game or mark one OK.</summary>
+    private bool AnyGame;
     private List<Guid> Ok = [];
     private List<Guid> No = [];
     /// <summary>The marks carried from last time (FR-101-12), until the voter changes them.</summary>
@@ -194,6 +202,12 @@
     private bool _again;
 
     private bool Democracy => View.Mode == "Democracy";
+
+    /// <summary>
+    /// The place a pick is shown at. On a Democracy night the picks are listed one after another, whichever places they hold: how
+    /// this page shows an empty place waits for its board, so nothing here says there is one.
+    /// </summary>
+    private int Shows(int index) => Democracy ? Ranks.Take(index + 1).Count(g => g != Guid.Empty) : index + 1;
 
     /// <summary>How many places hold a game.</summary>
     private int Filled => Ranks.Count(g => g != Guid.Empty);
@@ -216,10 +230,9 @@
         if (_editing?.Id != Who.Id)
         {
             _editing = Who;
-            // Places keep an empty place before a later pick (1st, 2nd, 3rd); a Democracy night has none.
-            Ranks = Democracy
-                ? Who.Picks.Take(View.MaxRanks).ToList()
-                : RankPlaces.Trim((Who.Places ?? Who.Picks).Take(View.MaxRanks).ToList());
+            // Each pick in the place it holds, on every kind of night: a 3rd choice made on Sheet view is saved back as the 3rd.
+            Ranks = RankPlaces.Trim((Who.Places ?? Who.Picks).Take(View.MaxRanks).ToList());
+            AnyGame = Who.AnyGame;
             Ok = View.ShowOkMarks ? Who.Ok.ToList() : [];
             No = View.ShowOkMarks && View.ShowNoMarks ? (Who.No ?? []).ToList() : [];
             Teach = [];
@@ -281,11 +294,11 @@
                 var listed = Ranks.Concat(ok).ToHashSet();
                 var teach = Teach.Where(kv => listed.Contains(kv.Key)).ToDictionary(kv => kv.Key, kv => kv.Value);
                 var saving = Snapshot();
-                var ok2 = Save is null || await Save(new BallotInput(Ranks.ToList(), ok.ToList(), View.ShowOkMarks && View.ShowNoMarks ? No.Where(g => !FromLast.Contains(g)).ToList() : [], _teachLoaded || teach.Count > 0 ? teach : null));
+                var ok2 = Save is null || await Save(new BallotInput(Ranks.ToList(), ok.ToList(), View.ShowOkMarks && View.ShowNoMarks ? No.Where(g => !FromLast.Contains(g)).ToList() : [], _teachLoaded || teach.Count > 0 ? teach : null, AnyGame ? true : null));
                 if (!ok2)
                 {
                     // A failed save (voting closed, say) takes the change back; the page shows why.
-                    (Ranks, Ok, No) = (_saved.Ranks.ToList(), _saved.Ok.ToList(), _saved.No.ToList());
+                    (Ranks, Ok, No, AnyGame) = (_saved.Ranks.ToList(), _saved.Ok.ToList(), _saved.No.ToList(), _saved.AnyGame);
                     FromLast.Clear();
                     FromLast.UnionWith(_saved.FromLast);
                     _again = false;
@@ -302,7 +315,7 @@
         }
     }
 
-    private (List<Guid>, List<Guid>, List<Guid>, HashSet<Guid>) Snapshot() => (Ranks.ToList(), Ok.ToList(), No.ToList(), FromLast.ToHashSet());
+    private (List<Guid>, List<Guid>, List<Guid>, HashSet<Guid>, bool) Snapshot() => (Ranks.ToList(), Ok.ToList(), No.ToList(), FromLast.ToHashSet(), AnyGame);
 
     private static string Ordinal(int n) => n switch { 1 => "1st", 2 => "2nd", 3 => "3rd", _ => $"{n}th" };
 
@@ -330,19 +343,31 @@
         }
     </ul>;
 
-    /// <summary>Democracy: Pick adds a game as the next place; pressing it on a picked game takes it out.</summary>
+    /// <summary>Democracy: Pick adds a game as the next place, or in the first empty one when the last is taken; pressing it on a picked game takes it out.</summary>
     private Task Pick(Guid id)
     {
         Ok.Remove(id);
         No.Remove(id);
         FromLast.Remove(id);
-        if (!Ranks.Remove(id) && Ranks.Count < View.MaxRanks)
+        AnyGame = false;
+        if (Ranks.Contains(id))
         {
-            Ranks.Add(id);
+            TakeOut(id);
+        }
+        else if (Filled < View.MaxRanks)
+        {
+            Ranks = RankPlaces.Choose(Ranks, id, Ranks.Count < View.MaxRanks ? Ranks.Count : Ranks.IndexOf(Guid.Empty));
         }
 
         return Persist();
     }
+
+    /// <summary>
+    /// Takes a game off its place. On a Democracy night with no empty place the later picks move up, as the list shows them
+    /// doing; where there already is one, and on other nights, every other pick keeps the place it holds.
+    /// </summary>
+    private void TakeOut(Guid id) =>
+        Ranks = Democracy && Filled == Ranks.Count ? Ranks.Where(g => g != id).ToList() : RankPlaces.Free(Ranks, id);
 
     /// <summary>Other nights: 1st, 2nd or 3rd. Choosing a place that is taken moves that game off it; the same place again frees it.</summary>
     private Task Place(Guid id, int place)
@@ -350,26 +375,39 @@
         Ok.Remove(id);
         No.Remove(id);
         FromLast.Remove(id);
+        AnyGame = false;
         Ranks = RankPlaces.Choose(Ranks, id, place);
         return Persist();
     }
 
     private Task Unrank(Guid id)
     {
-        Ranks = Democracy ? Ranks.Where(g => g != id).ToList() : RankPlaces.Free(Ranks, id);
+        TakeOut(id);
         return Persist();
     }
 
+    /// <summary>↑ and ↓ change places with the pick listed next to it; an empty place between them stays empty.</summary>
     private Task Move(int index, int by)
     {
-        (Ranks[index], Ranks[index + by]) = (Ranks[index + by], Ranks[index]);
+        var other = index + by;
+        while (Ranks[other] == Guid.Empty)
+        {
+            other += by;
+        }
+
+        (Ranks[index], Ranks[other]) = (Ranks[other], Ranks[index]);
         return Persist();
     }
 
     private Task Mark(Guid id, List<Guid> into, List<Guid> other)
     {
-        Ranks = Democracy ? Ranks.Where(g => g != id).ToList() : RankPlaces.Free(Ranks, id);
+        TakeOut(id);
         other.Remove(id);
+        if (into == Ok)
+        {
+            AnyGame = false;
+        }
+
         // Tapping a mark carried from last time keeps it and writes it to tonight's ballot (FR-101-12); otherwise it toggles.
         var confirmed = FromLast.Remove(id) && into.Contains(id);
         if (!confirmed && !into.Remove(id))
