@@ -198,6 +198,15 @@ public class ReservesJourneyTests(RunningApp app)
 
             await Assertions.Expect(page.Locator("[data-reserve]")).ToContainTextAsync("You're on the Reserves List");
             Assert.Contains(await UseAsync(sp => sp.GetRequiredService<IGameNightQueries>().GetReservesAsync(Night, Ct)), r => r.PersonId == dana);
+
+            // On Nights, "Leave the reserves" sits beside the pill, as on the Night page, and takes Dana off the list.
+            await page.GotoAsync(app.BaseUrl + app.ClubLinkPath);
+            await Assertions.Expect(page.Locator("[data-live=true]").First).ToBeAttachedAsync();
+            var card = page.Locator("article").Filter(new() { Has = page.Locator($"a[href$='{Night.Value}']") }).First;
+            await Assertions.Expect(card.Locator("[data-reserve]")).ToContainTextAsync("You're on the Reserves List");
+            await card.GetByRole(AriaRole.Button, new() { NameRegex = new System.Text.RegularExpressions.Regex("^Leave the reserves") }).ClickAsync();
+            await Assertions.Expect(card.Locator("[data-reserve]")).ToHaveCountAsync(0);
+            Assert.DoesNotContain(await UseAsync(sp => sp.GetRequiredService<IGameNightQueries>().GetReservesAsync(Night, Ct)), r => r.PersonId == dana);
         }
         finally
         {

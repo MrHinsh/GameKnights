@@ -13,7 +13,7 @@ namespace GameKnights.GameNights.Application;
 /// are; a name-only host is signed up by the open link, anyone else as signed in. A refusal (for example a cancelled
 /// night) is logged and the event is handled: the nomination stands, and nobody is signed up who would not be.
 /// </summary>
-public sealed class SignUpNominatedHost(IGameNightQueries nights, IRegister register, IPeopleQueries people, ILogger<SignUpNominatedHost> log)
+public sealed class SignUpNominatedHost(IGameNightQueries nights, ISignUpHost register, IPeopleQueries people, ILogger<SignUpNominatedHost> log)
     : IDomainEventHandler<HostNominated>
 {
     public async Task HandleAsync(HostNominated domainEvent, CancellationToken cancellationToken)
@@ -26,7 +26,7 @@ public sealed class SignUpNominatedHost(IGameNightQueries nights, IRegister regi
 
         var host = await people.GetAsync(domainEvent.Host, cancellationToken);
         var channel = host is { Kind: PersonKindDto.NameOnly } ? Channel.OpenLink : Channel.SignedIn;
-        var result = await register.RegisterAsync(domainEvent.GameNightId, domainEvent.Host, domainEvent.Host, channel, cancellationToken);
+        var result = await register.SignUpHostAsync(domainEvent.GameNightId, domainEvent.Host, channel, cancellationToken);
         if (!result.IsSuccess)
         {
             log.LogWarning("The nominating host {Host} was not signed up for night {Night}: {Code}.",

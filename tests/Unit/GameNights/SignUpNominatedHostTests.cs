@@ -34,7 +34,7 @@ public class SignUpNominatedHostTests
         _membership.Roles[_host] = RoleDto.Member;
     }
 
-    private Task Nominated(IRegister? register = null) =>
+    private Task Nominated(ISignUpHost? register = null) =>
         new SignUpNominatedHost(new GameNightQueries(_nights, _membership, _clock), register ?? new RegisterUseCase(_nights, _people, _membership, _clock), _people, _log)
             .HandleAsync(new HostNominated(_night.Id, _host), TestContext.Current.CancellationToken);
 
@@ -72,16 +72,29 @@ public class SignUpNominatedHostTests
         Assert.False(_night.IsRegistered(_host));
     }
 
-    private sealed class RefusingRegister : IRegister
+    /// <summary>#113: a host who nominates on a full night, with reserves waiting, still gets a place and leaves the list.</summary>
+    [Fact]
+    public async Task A_host_who_nominates_on_a_full_night_with_reserves_is_signed_up_and_leaves_the_list()
     {
-        public Task<Result<RegistrationDto>> RegisterAsync(GameNightId nightId, PersonId person, PersonId? actor, Channel channel, CancellationToken ct) =>
+        var full = GameNight.Schedule(new DateOnly(2026, 12, 14), new TimeOnly(19, 0), new TimeOnly(23, 0), "Hall", null, 1);
+        _nights.Add(full);
+        Assert.True(full.Register(PersonId.New(), Channel.SignedIn, _clock.GetUtcNow(), byOrganiser: false).IsSuccess);
+        Assert.True(full.JoinReserves(PersonId.New(), Channel.SignedIn, _clock.GetUtcNow()).IsSuccess);
+        Assert.True(full.JoinReserves(_host, Channel.OpenLink, _clock.GetUtcNow()).IsSuccess);
+
+        await new SignUpNominatedHost(new GameNightQueries(_nights, _membership, _clock), new RegisterUseCase(_nights, _people, _membership, _clock), _people, _log)
+            .HandleAsync(new HostNominated(full.Id, _host), TestContext.Current.CancellationToken);
+
+        Assert.True(full.IsRegistered(_host));
+        Assert.DoesNotContain(full.Reserves, r => r.PersonId == _host);
+        Assert.Single(full.Reserves);
+        Assert.Empty(_log.Warnings);
+    }
+
+    private sealed class RefusingRegister : ISignUpHost
+    {
+        public Task<Result<RegistrationDto>> SignUpHostAsync(GameNightId nightId, PersonId host, Channel channel, CancellationToken ct) =>
             Task.FromResult<Result<RegistrationDto>>(Refuse.Conflict("night-cancelled", "That night is cancelled."));
-
-        public Task<Result<bool>> WithdrawAsync(GameNightId nightId, PersonId person, PersonId? actor, Channel channel, CancellationToken ct) =>
-            throw new NotSupportedException();
-
-        public Task<Result<GameNightReserveDto>> JoinReservesAsync(GameNightId nightId, PersonId person, PersonId? actor, Channel channel, CancellationToken ct) =>
-            throw new NotSupportedException();
     }
 
     private sealed class RecordingLog : ILogger<SignUpNominatedHost>

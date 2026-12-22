@@ -52,8 +52,27 @@ public class ReserveTests
         Assert.Equal("night-full", night.Register(D, Channel.SignedIn, Now, byOrganiser: false).Refusal!.Code);
         Assert.True(night.JoinReserves(D, Channel.SignedIn, Now).IsSuccess);
 
-        // A reserve takes it, and leaves the list.
-        Assert.True(night.Register(C, Channel.SignedIn, Now, byOrganiser: false).IsSuccess);
+        // A reserve can't sign themself up for it either: only an organiser signs a reserve up then.
+        Assert.Equal("night-full", night.Register(C, Channel.SignedIn, Now, byOrganiser: false).Refusal!.Code);
+        Assert.Equal([C, D], night.Reserves.Select(r => r.PersonId).ToArray());
+        Assert.True(night.Register(C, Channel.Proxy, Now, byOrganiser: true).IsSuccess);
+        Assert.Equal([D], night.Reserves.Select(r => r.PersonId).ToArray());
+    }
+
+    /// <summary>FR-008: reserve #2 can't jump #1 by signing themself up for a kept place.</summary>
+    [Fact]
+    public void The_second_reserve_is_refused_a_kept_place_ahead_of_the_first()
+    {
+        var night = Night(2, A, B);
+        Assert.True(night.JoinReserves(C, Channel.SignedIn, Now).IsSuccess);
+        Assert.True(night.JoinReserves(D, Channel.SignedIn, Now).IsSuccess);
+        Assert.Null(night.Withdraw(A, Now)); // voting closed: the place is kept
+
+        Assert.Equal("night-full", night.Register(D, Channel.SignedIn, Now, byOrganiser: false).Refusal!.Code);
+        Assert.Equal([C, D], night.Reserves.Select(r => r.PersonId).ToArray());
+
+        // While voting is open, the first reserve moves up in order.
+        Assert.Equal([C], night.PromoteReserves(Now));
         Assert.Equal([D], night.Reserves.Select(r => r.PersonId).ToArray());
     }
 

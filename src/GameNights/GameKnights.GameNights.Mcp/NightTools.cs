@@ -59,7 +59,7 @@ public sealed class NightTools
     }
 
     [McpServerTool(Name = "register_for_night", Idempotent = true)]
-    [Description("Say you are coming to a game night (registers you, the signed-in person, only). Open in the host call, while voting is open and after voting closes; a late sign-up comes with no picks and is fitted in at table building. Refused with night-full when the club set a limit and it is reached, or while anyone is on the Reserves List (a freed place is kept for them): use join_reserves then.")]
+    [Description("Say you are coming to a game night (registers you, the signed-in person, only). Open in the host call, while voting is open and after voting closes; a late sign-up comes with no picks and is fitted in at table building. Refused with night-full when the club set a limit and it is reached, or while anyone is on the Reserves List, a reserve included (a freed place is kept for the reserves, who move up in order; only an organiser signs anyone up then): use join_reserves then.")]
     public static async Task<string> RegisterForNight(
         IClubApi api,
         [Description("The night's gameNightId from list_upcoming_nights.")] Guid gameNightId,
@@ -81,7 +81,7 @@ public sealed class NightTools
     }
 
     [McpServerTool(Name = "join_reserves", Idempotent = false)]
-    [Description("Join the end of a full game night's Reserves List (you, the signed-in person): while voting is open, when a place frees up or an organiser raises or removes the limit, the first reserve is signed up at once (after voting closes, reserves stay on the list) and emailed where email is set up. Refused with not-full (the night has room and nobody on its Reserves List, or no limit: use register_for_night), already-registered, already-reserve or night-not-open.")]
+    [Description("Join the end of a full game night's Reserves List (you, the signed-in person): while voting is open, when a place frees up or an organiser raises or removes the limit, the first reserve is signed up at once and emailed where email is set up. After voting closes, reserves stay on the list in order and a freed place is kept for them until voting opens or reopens, when the first reserves get the free places; a reserve can't sign themself up for it (register_for_night is refused with night-full), only an organiser can. Refused with not-full (the night has room and nobody on its Reserves List, or no limit: use register_for_night), already-registered, already-reserve or night-not-open.")]
     public static async Task<string> JoinReserves(
         IClubApi api,
         [Description("The night's gameNightId from list_upcoming_nights.")] Guid gameNightId,

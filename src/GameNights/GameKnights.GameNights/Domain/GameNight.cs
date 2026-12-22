@@ -108,8 +108,9 @@ public sealed class GameNight
         }
 
         // While anyone is on the Reserves List a free place is theirs (FR-008): after voting closes a freed place waits
-        // for a reserve rather than going to whoever asks first. Organisers may still sign anyone up.
-        if (!byOrganiser && _reserves.Count > 0 && !IsReserve(person))
+        // for a reserve rather than going to whoever asks first, and a reserve gets it by moving up in order, never by
+        // signing themself up (reserve #2 can't jump #1). Only an organiser signs anyone up then.
+        if (!byOrganiser && _reserves.Count > 0)
         {
             return Refuse.Conflict("night-full", "Sorry, this game night's free places are kept for the people on its Reserves List.");
         }

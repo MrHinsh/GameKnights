@@ -4,7 +4,7 @@ using Microsoft.Playwright;
 namespace GameKnights.Tests.E2E;
 
 /// <summary>
-/// T055 to T058 (design canvas README rule 8, FR-101-1): the responsive guard. Every page in the AccessibilityTests lists opens at 320x568,
+/// T055 to T058 (design canvas README rule 9, FR-101-1): the responsive guard. Every page in the AccessibilityTests lists opens at 320x568,
 /// 390x844 and 1280x800 on the seeded club and fails on sideways scrolling, an empty page or an error notice, and at
 /// 390 px on a page taller than its budget (night page, Members, Build tables 4 screens; every other page 6).
 /// <see cref="StillOverBudget"/> names the exceptions the spec allows, each with its reason; a listed page that passes
@@ -16,7 +16,7 @@ public class ResponsiveGuardTests(AccessibilityApp app)
 {
     internal static readonly int[] Widths = [320, 390, 1280];
 
-    /// <summary>Phone pages with a four-screen budget (design canvas README rule 8); every other page has six.</summary>
+    /// <summary>Phone pages with a four-screen budget (design canvas README rule 9); every other page has six.</summary>
     private static readonly string[] FourScreens = ["{night}", "{picks}", "/organiser/members", "/organiser/build-tables"];
 
     /// <summary>

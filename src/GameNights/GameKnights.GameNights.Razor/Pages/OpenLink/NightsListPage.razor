@@ -236,6 +236,8 @@ else
                     else if (reserve)
                     {
                         <span class="pill p1" data-reserve>You're on the Reserves List</span>
+                        @* "Leave the reserves" beside the pill, as on the Night page (#113). *@
+                        <button type="button" class="link nl-change" disabled="@Busy" aria-label="@($"Leave the reserves: {NightName(n)}")" @onclick="() => LeaveReserves(n)">Leave the reserves</button>
                     }
                     else if (n.KeptForReserves)
                     {
@@ -309,6 +311,19 @@ else
             return error;
         });
     }
+
+    /// <summary>"Leave the reserves" beside the pill (#113): the same withdraw as the Night page's; you leave the list.</summary>
+    private async Task LeaveReserves(AttendeeNightView n) => await Run(async () =>
+    {
+        var r = await Api.WithdrawAsync(Link, n.GameNightId, Who!.Value);
+        if (r.Ok)
+        {
+            await Reload();
+            Status = $"You've left the Reserves List for {NightName(n)}.";
+        }
+
+        return r.Ok ? null : r.Message;
+    });
 
     private async Task SignUpAsync(AttendeeNightView n, Guid person) => await Run(async () =>
     {

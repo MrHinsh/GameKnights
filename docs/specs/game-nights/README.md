@@ -16,7 +16,8 @@ Seating fixes the night's strategy when it opens and reads it, and every open ni
 before the club's defaults change). The night
 operations' answers show the night's mode and strategy as before: the host fills them from Selection and Seating.
 
-A full night has a Reserves List (#113): `GameNightReserve` (NightId, PersonId, JoinedAt), owned by the night, with
+A full night has a Reserves List (#113): `GameNightReserve` (NightId, PersonId, JoinedAt, Channel: how they joined, kept for the registration they get, and
+Place: their place on the list, which is ordered by Place), owned by the night, with
 `JoinReserves`, `LeaveReserves` and `PromoteReserves` on `GameNight`; `Capacity` stays the attendee limit, with no new
 column. `ReserveGotPlace` is raised for each reserve who gets a place.
 

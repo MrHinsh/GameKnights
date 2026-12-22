@@ -111,8 +111,35 @@ internal static class NightOpener
         return night;
     }
 }
-public sealed class RegisterUseCase(IGameNightRepository nights, IPeopleQueries people, IMembershipQueries membership, TimeProvider clock, INightVotingState? voting = null) : IRegister
+/// <summary>
+/// Signs up a host who nominated a game (FR-012, US1 scenario 4). A host's place is never refused for the limit or
+/// the Reserves List (#113): the night needs its hosts, so a host on the list leaves it.
+/// </summary>
+public interface ISignUpHost
 {
+    Task<Result<RegistrationDto>> SignUpHostAsync(GameNightId nightId, PersonId host, Channel channel, CancellationToken ct);
+}
+
+public sealed class RegisterUseCase(IGameNightRepository nights, IPeopleQueries people, IMembershipQueries membership, TimeProvider clock, INightVotingState? voting = null) : IRegister, ISignUpHost
+{
+    public async Task<Result<RegistrationDto>> SignUpHostAsync(GameNightId nightId, PersonId host, Channel channel, CancellationToken ct)
+    {
+        if (await nights.GetAsync(nightId, ct) is not { } night)
+        {
+            return Refuse.NotFound("night-not-found", "That game night doesn't exist.");
+        }
+
+        var result = night.Register(host, channel, clock.GetUtcNow(), byOrganiser: true);
+        if (!result.IsSuccess)
+        {
+            return result.Refusal!;
+        }
+
+        nights.Outbox.Add(new RegistrationChanged(night.Id, host, true, host, result.Value!.Channel) { OccurredAt = clock.GetUtcNow() });
+        await nights.SaveAsync(ct);
+        return Result<RegistrationDto>.Ok(result.Value.ToDto());
+    }
+
     public async Task<Result<RegistrationDto>> RegisterAsync(GameNightId nightId, PersonId person, PersonId? actor, Channel channel, CancellationToken ct)
     {
         var night = await nights.GetAsync(nightId, ct);

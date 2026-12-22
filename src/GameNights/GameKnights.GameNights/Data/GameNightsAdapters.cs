@@ -138,7 +138,9 @@ public static class GameNightsModule
         services.AddScoped<IScheduleGameNight, ScheduleGameNightUseCase>();
         services.AddScoped<IScheduleNights, ScheduleNights>();
         services.AddScoped<IOpenNextNights, OpenNextNights>();
-        services.AddScoped<IRegister, RegisterUseCase>();
+        services.AddScoped<RegisterUseCase>();
+        services.AddScoped<IRegister>(sp => sp.GetRequiredService<RegisterUseCase>());
+        services.AddScoped<ISignUpHost>(sp => sp.GetRequiredService<RegisterUseCase>());
         services.AddScoped<IRecordPastNights, RecordPastNights>();
         services.AddScoped<IMergeRecords<GameNight>>(sp => new MergeRecords<GameNight>(sp.GetRequiredService<GameNightsDbContext>()));
         services.AddScoped<IDomainEventHandler<PeopleMerged>, RepointMergedRegistrations>();

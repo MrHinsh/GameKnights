@@ -118,8 +118,8 @@ New night (`/organiser/nights/new`) makes a single night outside any series. It 
   limit leaves the reserves on the list in order, and the freed place is kept for them (FR-008); when voting opens or
   reopens (by an organiser or on its schedule), the first reserves get the free places at once. While anyone is on the
   Reserves List, the list stays on show, "+ Join the reserves" replaces "I'm coming" and "+ Attending this week" even
-  with a place free, and a sign-up (`register`, or joining by name) by anyone who isn't a reserve is refused with
-  `night-full`; an organiser can still sign anyone up. Once the list is empty, anyone may take a free place. Lowering
+  with a place free, and a sign-up (`register`, or joining by name) by anyone, a reserve included, is refused with
+  `night-full`: reserves move up in order, so only an organiser signs anyone up then. Once the list is empty, anyone may take a free place. Lowering
   the limit keeps everyone already in. A night with no limit has no Reserves List.
 - A reserve who withdraws leaves the list. A person withdrawing themself while they have a game nominated on the night
   is refused (409 `hosting`); an organiser can always withdraw them.

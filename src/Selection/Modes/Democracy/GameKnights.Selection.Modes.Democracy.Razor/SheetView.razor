@@ -223,7 +223,7 @@ else
                                 OnClose="Close" OnChanged="Reload" OnStatus="s => Status = s" />
                 break;
             case PopupKind.Join:
-                <JoinPopup Link="@Link" NightId="NightId" NameOnly="Popup.Slot == ReservesSlot" OnClose="Close" OnJoined="Joined" />
+                <JoinPopup Link="@Link" NightId="NightId" NameOnly="Popup.Slot is ReservesSlot or HostSlot" OnClose="Close" OnJoined="Joined" />
                 break;
         }
     }
@@ -241,6 +241,12 @@ else
 
     /// <summary>Join name opened by "+ Join the reserves": the name joins the reserves instead of signing up.</summary>
     private const int ReservesSlot = 1;
+
+    /// <summary>
+    /// Join name opened by "Host games" (US1 scenario 4): the name is only remembered, then Host games opens at once;
+    /// choosing a game signs them up as host, even on a full night or one with reserves.
+    /// </summary>
+    private const int HostSlot = 2;
 
     private enum PopupKind { Choice, Happy, Host, Join }
 
@@ -330,7 +336,7 @@ else
 
     private void Close() => Popup = null;
 
-    private void OpenHost() => Popup = Who is null ? new Open(PopupKind.Join, 0) : new Open(PopupKind.Host, 0);
+    private void OpenHost() => Popup = Who is null ? new Open(PopupKind.Join, HostSlot) : new Open(PopupKind.Host, 0);
 
     /// <summary>"+ Attending this week": one tap signs you up; with no name on this browser, Join name first.</summary>
     private async Task Attend()
@@ -382,10 +388,24 @@ else
     private async Task Joined(PersonView person)
     {
         var reserves = Popup?.Slot == ReservesSlot;
+        var hosting = Popup?.Slot == HostSlot;
         Popup = null;
         if (!person.HasAccount)
         {
             Session.Remember(person.Id);
+        }
+
+        if (hosting)
+        {
+            if (!person.HasAccount)
+            {
+                await JS.InvokeVoidAsync("fetch", AttendeePassPaths.Remember(Link, person.Id, "/"));
+                Remembered = person.Id;
+            }
+
+            await Reload();
+            Popup = new Open(PopupKind.Host, 0);
+            return;
         }
 
         if (reserves)

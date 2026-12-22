@@ -21,10 +21,10 @@ Words are used as in the [lexicon](lexicon.md).
   voting is open, when a place frees up or the limit is raised or removed, the first reserve is signed up at once and
   emailed where email is set up (`ReserveGotPlace`). Once voting has closed, nobody moves up: reserves stay on the list in
   order, and a freed place is kept for them (FR-008); when voting opens or reopens, the first reserves get the free
-  places at once. While anyone is on the Reserves List the list stays on show and
-  "+ Join the reserves" replaces "I'm coming" and "+ Attending this week", even with a place free; a sign-up by anyone who
-  isn't a reserve is refused with `night-full`. Once the list is empty, anyone may take a free place. Lowering the limit
-  keeps everyone already in. An organiser can add anyone past the limit or ahead of the reserves and is never refused. (`GameNight.JoinReserves`, `GameNight.PromoteReserves`; #113.)
+  places at once. While anyone is on the Reserves List the list stays on show and "+ Join the reserves" replaces
+  "I'm coming" and "+ Attending this week", even with a place free; a sign-up by anyone, a reserve included, is
+  refused with `night-full`: reserves move up in order, so only an organiser signs anyone up then. Once the list is
+  empty, anyone may take a free place. Lowering the limit keeps everyone already in. An organiser can add anyone past the limit or ahead of the reserves and is never refused. (`GameNight.JoinReserves`, `GameNight.PromoteReserves`; #113.)
 - **A host can't withdraw themself.** A person with a game nominated on a night who withdraws themself is refused
   (409 `hosting`); an organiser can always withdraw them. A reserve who withdraws leaves the list, and the order of
   the rest is kept. (`WithdrawFromNightScreen`; #113.)

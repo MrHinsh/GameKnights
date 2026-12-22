@@ -86,16 +86,58 @@ public class SheetViewJourneyTests(RunningApp app)
         await page.GotoAsync(app.BaseUrl + app.ClubLinkPath + "/nights/" + next.Value + "?view=SheetView");
         await Assertions.Expect(page.Locator("[data-sheet-live=true]")).ToBeAttachedAsync();
 
-        // No name yet: Host games asks for it first, then opens the shared game finder.
+        await HostFromSheetAsync(page);
+    }
+
+    /// <summary>US1 scenario 4 on a full night with reserves waiting: the host still gets a place by nominating.</summary>
+    [Fact]
+    public async Task A_visitor_hosts_from_Host_games_on_a_full_night_with_reserves()
+    {
+        // The second night has its host call open (sample club); it is made full, with a reserve waiting, for this test.
+        var ct = TestContext.Current.CancellationToken;
+        using var scope = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.CreateScope(app.Services);
+        var sp = scope.ServiceProvider;
+        T Get<T>() where T : notnull => Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<T>(sp);
+        var nights = Get<GameKnights.GameNights.Contracts.IGameNightQueries>();
+        var night = (await nights.GetUpcomingAsync(ct)).Select(n => n.Id).First(id => id != app.CurrentNight);
+        var organiser = (await Get<GameKnights.Membership.Contracts.IMembershipQueries>().GetOrganisersAsync(ct))[0];
+        var schedule = Get<GameKnights.GameNights.Contracts.IScheduleNights>();
+        var register = Get<GameKnights.GameNights.Contracts.IRegister>();
+        var reserve = (await Get<GameKnights.People.Contracts.IAddNameOnlyMember>().AddAsync("Wait" + Guid.NewGuid().ToString("N")[..6], null, GameKnights.SharedKernel.Events.Channel.OpenLink, ct)).Value!.Id;
+        try
+        {
+            var full = await schedule.ChangeAsync(night, new GameKnights.GameNights.Contracts.NightChange(Capacity: (await nights.GetAsync(night, ct))!.Registered), organiser, ct);
+            Assert.True(full.IsSuccess, full.Refusal?.Message);
+            Assert.True((await register.JoinReservesAsync(night, reserve, organiser, GameKnights.SharedKernel.Events.Channel.Proxy, ct)).IsSuccess);
+
+            var page = await PageAsync(1280, 800);
+            await page.GotoAsync(app.BaseUrl + app.ClubLinkPath + "/nights/" + night.Value + "?view=SheetView");
+            await Assertions.Expect(page.Locator("[data-sheet-live=true]")).ToBeAttachedAsync();
+            await Assertions.Expect(page.Locator("[data-reserves]")).ToBeVisibleAsync();
+
+            await HostFromSheetAsync(page);
+        }
+        finally
+        {
+            await register.WithdrawAsync(night, reserve, organiser, GameKnights.SharedKernel.Events.Channel.Proxy, ct);
+            await schedule.ChangeAsync(night, new GameKnights.GameNights.Contracts.NightChange(Capacity: 0), organiser, ct);
+        }
+    }
+
+    /// <summary>
+    /// No name yet: Host games asks for it (the name is only remembered), then opens Host games at once; nominating a
+    /// game signs them up as host, and their card shows it.
+    /// </summary>
+    private static async Task HostFromSheetAsync(IPage page)
+    {
         await page.GetByRole(AriaRole.Button, new() { Name = "Host games" }).ClickAsync();
         var join = page.GetByRole(AriaRole.Dialog, new() { Name = "Join name" });
         var name = "Host" + Guid.NewGuid().ToString("N")[..6];
         await join.GetByLabel("Your name").FillAsync(name);
         await join.GetByRole(AriaRole.Button, new() { Name = "I'm new" }).ClickAsync();
-        await Assertions.Expect(page.Locator("[data-mine=true]")).ToContainTextAsync(name);
 
-        await page.GetByRole(AriaRole.Button, new() { Name = "Host games" }).ClickAsync();
         var host = page.GetByRole(AriaRole.Dialog, new() { Name = "Host games" });
+        await Assertions.Expect(host).ToBeVisibleAsync();
         await host.GetByLabel("Game name or BoardGameGeek link").FillAsync("Carcassonne");
         await host.GetByRole(AriaRole.Button, new() { Name = "Search", Exact = true }).ClickAsync();
         await host.GetByRole(AriaRole.Button, new() { Name = "Nominate Carcassonne" }).ClickAsync();
@@ -106,6 +148,16 @@ public class SheetViewJourneyTests(RunningApp app)
         var mine = page.Locator(".sv-host .sv-mine");
         await Assertions.Expect(mine).ToContainTextAsync(name);
         await Assertions.Expect(mine).ToContainTextAsync("Carcassonne");
+        // Nominating signed them up (GameNights handles HostNominated): after a reload their Participant card is on the sheet.
+        var card = page.Locator("[data-card=participant][data-mine=true]");
+        for (var i = 0; i < 10 && !(await card.CountAsync() > 0 && (await card.InnerTextAsync()).Contains(name, StringComparison.Ordinal)); i++)
+        {
+            await Task.Delay(500);
+            await page.ReloadAsync();
+            await Assertions.Expect(page.Locator("[data-sheet-live=true]")).ToBeAttachedAsync();
+        }
+
+        await Assertions.Expect(card).ToContainTextAsync(name);
     }
 
     [Fact]

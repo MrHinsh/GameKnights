@@ -34,6 +34,7 @@ same sign-ups, picks and nominations.
 - **Switching back to Sheet view always asks** "How can we make the app better?" (a bottom sheet on a phone, a
   dialog on desktop). "Just switch" sends nothing; "Send and switch" keeps the answer first, and a visitor gives
   their name first. Switching to the Night page asks nothing.
+
 ## Hosting
 
 - "Host games" on the Night page opens Host games in place above Who's coming: a search ("Find a game") with every
