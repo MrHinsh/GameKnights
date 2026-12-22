@@ -123,7 +123,7 @@ by side. Build tables and Stats each keep their page drawing in one script (`sea
 
 | Board | File | Approval |
 |---|---|---|
-| My account | `MyAccount.dc.html` | Approved by Martin 2026-12-11 |
+| My account | `MyAccount.dc.html` | Approved by Martin 2026-12-11; one save bar for the whole page, as drawn, settled by Martin 2026-12-22 (design request 8) |
 | AI assistant | `AiAssistant.dc.html` | Approved 2026-12-10 |
 | Theme | `AdminTheme.dc.html` | Approved 2026-12-10 |
 
