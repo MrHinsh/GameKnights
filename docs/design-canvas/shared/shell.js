@@ -189,6 +189,12 @@ window.GK = (function () {
   const feedbackSheet = (open, k) => sheet(k || 'fb', 'How can we make the app better?', `<textarea class="gk-input" aria-label="How can we make the app better?"></textarea><label class="gk-check"><input type="checkbox"> It's okay to contact me for more details on my comments.</label>`, `<a class="gk-btn" href="${href('Sheet view')}" style="flex:1">Just switch</a><a class="gk-btn gk-primary" href="${href('Sheet view')}" style="flex:1">Send and switch</a>`, open);
   /* The one Previous link. With no page to go to, it is plain text. */
   const previous = (name, text) => name ? `<a class="gk-btn gk-prev" href="${href(name)}">‹ Previous: ${text}</a>` : `<span class="gk-muted gk-small gk-prev">‹ Previous: ${text}</span>`;
+  /* The one "Can't come?" sheet (Night page and Sheet view). o.day; o.reserve: their place on the Reserves List; o.hosting: they have a game on the night; o.kept: someone is on the Reserves List, so the place goes to them. */
+  const leaveSheet = (o, open) => sheet('change', 'Can\'t come?', o.hosting
+    ? `<p style="margin:0">You\'re hosting on this night. Withdraw your games first, or ask an organiser.</p>`
+    : o.reserve
+    ? `<p style="margin:0">You\'re ${o.reserve} on the Reserves List for ${o.day}.</p><button type="button" class="gk-btn gk-danger">Leave the Reserves List</button><p class="gk-muted gk-small" style="margin:0">You can join it again while the night is open.</p>`
+    : `<p style="margin:0">You\'re coming to ${o.day}.</p><button type="button" class="gk-btn gk-danger">Withdraw from this night</button><p class="gk-muted gk-small" style="margin:0">Your picks are removed with you. ${o.kept ? 'Your place is kept for the reserves.' : 'You can say you\'re coming again while the night is open.'}</p>`, '', open);
   /* "+ Join the reserves" opens Join name, everywhere. */
   const reservesButton = () => '<button type="button" class="gk-btn gk-primary" data-gk-open="join">+ Join the reserves</button>';
 
@@ -298,8 +304,8 @@ window.GK = (function () {
   /* Table card: "Table n", game, "Hosted by X · n players", players. */
   const tableCard = o => `<article class="gk-tablecard${o.mine ? ' gk-mine' : ''}"><span class="gk-tn">Table ${o.n}${o.mine ? ' · Your table' : ''}</span><strong>${o.game}</strong><span class="gk-muted gk-small">Hosted by ${o.host} · ${o.seated} players</span>${o.people ? `<span class="gk-small">${o.people.join(', ')}</span>` : ''}</article>`;
 
-  /* Game card. */
-  const gameCard = (g, act) => `<li class="gk-game"><span class="gk-art" style="background:${g.art || 'var(--surface-2)'}"></span><strong>${g.name}</strong><span class="gk-meta">${g.meta}</span>${act ? `<div class="gk-act">${act}</div>` : ''}</li>`;
+  /* Game card. An offered game whose host gave a tutorial link ends its details line with "Tutorial", which opens it in a new tab. */
+  const gameCard = (g, act) => `<li class="gk-game"><span class="gk-art" style="background:${g.art || 'var(--surface-2)'}"></span><strong>${g.name}</strong><span class="gk-meta">${g.meta}${g.tutorial ? ` · <a class="gk-link" style="white-space:nowrap" href="#tutorial" target="_blank" rel="noopener" aria-label="Tutorial for ${esc(String(g.name).replace(/<[^>]+>/g, ''))} (opens in a new tab)">Tutorial ↗</a>` : ''}</span>${act ? `<div class="gk-act">${act}</div>` : ''}</li>`;
 
   /* The one pick card (My picks, and Sheet view's picks popup): the game card with Sam's marks and "who (n)". dem: Democracy (Pick) or Ranked choice (1st/2nd/3rd). */
   const PRK = { p1: '1st', p2: '2nd', p3: '3rd' };
@@ -404,5 +410,5 @@ window.GK = (function () {
     saveBar, changed, sheet, phone, desktop, phasePill, fullPill, comingPill, rememberedLine, signInLine, rankPills, hero, stepLine, STEPS, viewLine, joinBody, joinSheet,
     chipGroup, filterSheet, gameFilterGroups, activeChips, sortSheet, compactList, back, tableCard, gameCard, board,
     pageInfo, boardHead, parentEyebrow, backToParent, statusPill, signedOutTop, toast, helpCard, feedbackSheet, pickCard, pickMarks, findGame,
-    whoPickedBody, whoPicked, notifTypes, previous, reservesButton, complexityFilter, parentTab };
+    whoPickedBody, whoPicked, notifTypes, previous, reservesButton, leaveSheet, complexityFilter, parentTab };
 })();

@@ -78,7 +78,7 @@ window.GKD = (function () {
     series: "A series sets up nights that repeat. Each night takes the club defaults unless you change them here. Skip a date and that night is never created.",
     aiAssistant: "An AI assistant can do what you can do here, for you: sign up for a night, offer games, pick games. It acts as you, and only as you.",
     collection: "Built by syncing members' BGG collections; games not on BGG come from hosts, labelled \"Not on BGG\", with no BGG link. Expansions are not listed as games. A chip with choices shows them. A game matches any game type chosen and every other filter. A game not on BGG has the game types its host set.",
-    sheetView: 'This is the club\'s sign-up sheet for this night. Tap "+ Attending this week" and give your name once; this browser remembers you. Then tap your own 1st, 2nd and 3rd Choice to pick from this week\'s games, and "Also happy to play" to tick any others you\'d play. Hosting? Tap "Host games" to add up to 3 games. Everything saves as you go. Tables appear in the Tables column once they\'re published.',
+    sheetView: 'This is the club\'s sign-up sheet for this night. Tap "+ Attending this week" and give your name once; this browser remembers you. Then tap your own 1st, 2nd and 3rd Choice to pick from this week\'s games, and "Also happy to play" to tick any others you\'d play. Hosting? Tap "Host games" to add up to 3 games. Everything saves as you go. Can\'t come? Tap your own name. Tables appear in the Tables column once they\'re published.',
     nightPage: "This is the club's page for this night. Tap I'm coming and give your name once; this browser remembers you. Pick your 1st, 2nd and 3rd games, offer to host one if you like, and come back when the tables are published to see where you're sitting. You don't need an account.",
     nights: "Every coming night of the club. Tap I'm coming to sign up, or open a night to pick your games and see who's coming. You don't need an account.",
     homeOut: "This is the start page. If you have the club's link, open it to sign up for game night; no account is needed. If you host or organise, sign in to see your own pages.",
@@ -193,9 +193,11 @@ window.GKD = (function () {
     'Space Cadets': '#2E3E7A', 'Wingspan': '#4A7A8C', 'Azul': '#2E5E9E', 'Ticket to Ride': '#9E2E6E', 'Just One': '#C27C2E',
     'Pandemic': '#1F6E7A', 'Everdell': '#5E7A3B', 'Dixit': '#C2A22E', 'Heat: Pedal to the Metal': '#5A2E8E'
   };
+  /* An offered game's host has given a tutorial link, except: */
+  const NO_TUTORIAL = ['Sankoré: The Pride of Mansa Musa'];
   const weight = c => c < 2 ? 'Light' : c < 3 ? 'Medium' : 'Heavy';
   const toGame = r => ({ name: r[0], host: r[1], players: r[2], time: r[3], complexity: r[4], weight: weight(r[4]), type: r[5], mechanism: r[6], art: art[r[0]] || null,
-    meta: 'Host ' + r[1] + ' · ' + r[2] + ' players · ' + r[3] + ' · Complexity ' + r[4].toFixed(1) });
+    meta: 'Host ' + r[1] + ' · ' + r[2] + ' players · ' + r[3] + ' · Complexity ' + r[4].toFixed(1), tutorial: !NO_TUTORIAL.includes(r[0]) });
   const games = G.map(toGame);
   const game = n => games.concat(games31).find(g => g.name === n);
 
@@ -239,6 +241,8 @@ window.GKD = (function () {
   /* Sam's marks on 28 Dec: Not for me is 2 games (Takenoko, Camel Up), so My picks reads "31 of 33" and
      "Show Not for me (2)". */
   const sam28 = { p1: 'Galactic Cruise', p2: 'WunderWaffen', p3: 'Sankoré: The Pride of Mansa Musa', ok: ['Terraforming Mars'], notForMe: ['Takenoko', 'Camel Up'], notForMeCount: 2 };
+  /* Someone coming has either picks or any game, never both. These are the club's sheet's own words. */
+  const anyGame = 'Any Game (No Preference)';
   /* Sam a moment earlier on 28 Dec: only a 3rd choice so far. The 1st and 2nd places are empty. */
   const sam28Third = Object.assign({}, sam28, { p1: '', p2: '' });
   /* Sam's Host card on 31 Dec: only Game 2 is filled. */
@@ -501,7 +505,7 @@ window.GKD = (function () {
 
   whoPicked['Wingspan'] = [['Robin', '1st']]; /* 31 December: Robin's own games stand in as Robin's picks. */
   return { policyNames, whoPicked, club, people, roles, organiseMenu, adminMenu, counts, nameOnly, nameOnlyMatching, nameOnlyExample, help, notifyTypes, notifyTypesOrganiser, notifyTypesNameOnly, oneOffs2025, join, series, nights, night,
-    games, games31, game, art, weight, picks, picksWithoutSam, coming28, notPicked, sam28, sam28Third, sheet31Sam, sheetOrder, hostCount, coming31,
+    games, games31, game, art, weight, picks, picksWithoutSam, coming28, notPicked, sam28, anyGame, sam28Third, sheet31Sam, sheetOrder, hostCount, coming31,
     tables14, noTable14, sam14, pastNights, build, collection, gameTypes, admins, emails, stats, aiPrompts, audit, members,
     seats14, noTable14Hosts, pastList, pastWho, collectionCards, emailSetup, backups, files, sheet28, hostGames };
 })();

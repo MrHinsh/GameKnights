@@ -23,8 +23,11 @@ What the system does today. Rules it shares with other systems are in [rules.md]
 
 - The hero shows the night's step ("Step N of 4": Offering games, Picking games, Building tables, Tables out), one line
   for the person looking and at most one main button. "I'm coming" signs up; once coming it reads "You're coming ✓"
-  with "Can't come?" beside it, which opens "Withdraw from this night", the only way to withdraw.
-- While picking, someone coming with 3 picks sees "You're done", their picks and when tables are out. My picks shows
+  with "Can't come?" beside it, which opens "Withdraw from this night". Sheet view opens the same sheet from your
+  own name, there a reserve can leave the Reserves List, and nobody with a game on the night can withdraw themself (all
+  with #113).
+- While picking, someone coming with 3 picks, or on any game (#113), sees "You're done", their picks or "Any Game (No
+  Preference)", and when tables are out. My picks shows
   a "You're done" status card the moment the 3rd pick is made.
 - Once tables are out, the hero says where you sit: your table, its game, the host and who's with you. With no seat
   it says an organiser is sorting it out and you'll get a message; once seated, "You have a seat now". If your
@@ -41,7 +44,7 @@ What the system does today. Rules it shares with other systems are in [rules.md]
 - Layout (Night page, approved 2026-12-17; steps and your table #137, 2026-12-21): the hero, with its one button, is
   the first thing under the header on every Night page. On a phone a Who's
   coming / Games offered switch opens on Who's coming; on desktop Who's coming is the left column and Games offered
-  the right. Who's coming lists everyone, hosts marked, with their picks in order or "No picks yet" (a host's own games until they pick); search finds a
+  the right. Who's coming lists everyone, hosts marked, with their picks in order or "No picks yet" (a host's own games until they pick; "Any Game (No Preference)" for someone on any game, #113); search finds a
   person or a game in anyone's picks. Once you're coming your row is first with "Edit my picks", and "Pick your
   games →" appears under the hero. Game cards show how many picked each game 1st, 2nd and 3rd; "who (n)" lists them
   by place. Lists show 25, then "Show all". There is

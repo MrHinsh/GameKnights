@@ -30,7 +30,7 @@ If the club has set a limit for the night and it is full, you are told so. Speak
 ## Seeing what is on offer
 
 **Games offered** shows every game a host is bringing. Each card shows the game's picture, players, playing time
-and weight, how it is learned, and who is bringing it. Hover over or tap a card for more about the game.
+and weight, how it is learned, a tutorial link if the host added one, and who is bringing it. Hover over or tap a card for more about the game.
 
 You can search, filter (for example by game type) and sort the list.
 
