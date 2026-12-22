@@ -52,14 +52,18 @@ public sealed record DemocracyNightFacts(
     public bool Full => Capacity is { } limit && Registered >= limit;
 }
 
-/// <summary>Someone coming: their name, the games they ranked by place (1st to 3rd, null where a place is empty) and the other games they marked OK.</summary>
+/// <summary>
+/// Someone coming: their name, the games they ranked by place (1st to 3rd, null where a place is empty) and the other games they
+/// marked OK; or <c>AnyGame</c>, when they will play any game in place of picks (FR-021).
+/// </summary>
 public sealed record DemocracyNightParticipant(
-    Guid Id, string Name, bool IsCaller, IReadOnlyList<GameView?> Ranks, IReadOnlyList<GameView> OkGames, bool Hosting = false);
+    Guid Id, string Name, bool IsCaller, IReadOnlyList<GameView?> Ranks, IReadOnlyList<GameView> OkGames, bool Hosting = false, bool AnyGame = false);
 
-/// <summary>A host and the games they nominated, each with its player range.</summary>
+/// <summary>A host and the games they nominated, by number.</summary>
 public sealed record DemocracyNightHost(Guid PersonId, string Name, bool IsCaller, IReadOnlyList<DemocracyNightNomination> Games);
 
-public sealed record DemocracyNightNomination(Guid NominationId, GameView Game, int MinPlayers, int MaxPlayers);
+/// <summary>A nominated game with its player range and which of the host's games it is: its number stays when another goes (FR-019).</summary>
+public sealed record DemocracyNightNomination(Guid NominationId, GameView Game, int MinPlayers, int MaxPlayers, int Number = 0);
 
 /// <summary>The refusal code a change to the caller's ballot, or a nomination of theirs, would get now; null when it would be taken.</summary>
 public sealed record DemocracyNightRefusals(string? Ballot, string? Nomination);

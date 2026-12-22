@@ -87,7 +87,7 @@ public sealed class DemocracyNightScreen(
             var places = b?.Places ?? b?.Ranks ?? [];
             var ranks = Enumerable.Range(0, maxRanks).Select(i => i < places.Count ? Game(places[i]) : null).ToList();
             var ok = (b?.Ok ?? []).Select(Game).OfType<GameView>().ToList();
-            return new DemocracyNightParticipant(r.PersonId.Value, shown(r.PersonId), r.PersonId == me, ranks, ok, hostIds.Contains(r.PersonId));
+            return new DemocracyNightParticipant(r.PersonId.Value, shown(r.PersonId), r.PersonId == me, ranks, ok, hostIds.Contains(r.PersonId), b?.AnyGame ?? false);
         }).ToList();
 
         var hostOrder = ordered.Select(r => r.PersonId).Where(hostIds.Contains)
@@ -97,8 +97,9 @@ public sealed class DemocracyNightScreen(
             h.Value, shown(h), h == me,
             offered.SelectMany(o => o.Hosts.Where(x => x.Host == h).Select(x => (Offer: o, Host: x)))
                 .Where(x => gameDetails.ContainsKey(x.Offer.GameId))
-                .OrderByDescending(x => x.Host.Preferred)
-                .Select(x => new DemocracyNightNomination(x.Host.NominationId, Game(x.Offer.GameId)!, x.Host.MinPlayers, x.Host.MaxPlayers))
+                // By number, so marking one preferred or withdrawing one moves no other (FR-019).
+                .OrderBy(x => x.Host.Number)
+                .Select(x => new DemocracyNightNomination(x.Host.NominationId, Game(x.Offer.GameId)!, x.Host.MinPlayers, x.Host.MaxPlayers, x.Host.Number))
                 .ToList())).ToList();
 
         // The waiting list (#113), in join order.

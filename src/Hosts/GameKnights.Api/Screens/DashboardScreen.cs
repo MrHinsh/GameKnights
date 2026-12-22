@@ -61,7 +61,7 @@ public sealed class DashboardScreen(
         return ApiResult<DashboardView>.Success(new DashboardView(
             night.Id.Value, settings.Name, night.Date, night.StartTime, night.Venue,
             stages, published, night.Registered, night.Capacity, offered.Count,
-            ballots.Count(b => b.Ranks.Count > 0), reminder,
+            ballots.Count(b => b.HasChosen), reminder,
             offered.SelectMany(o => o.Hosts).Select(h => h.Host).Distinct().Count()));
     }
 

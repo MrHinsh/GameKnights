@@ -10,14 +10,15 @@ namespace GameKnights.Selection.Mcp;
 public sealed class NominateForMemberTools
 {
     [McpServerTool(Name = "nominate_for_member")]
-    [Description("Organisers: nominate a game for a chosen member to host, or withdraw one of their nominations, on their behalf (a proxy change in the audit trail). Works at any time, not only while the host call is open; the member is signed up for the night by nominating. Give bggId to nominate (find it with search_games), or nominationId to withdraw. Find the member's personId with list_members.")]
+    [Description("Organisers: nominate a game for a chosen member to host, or withdraw one of their nominations, on their behalf (a proxy change in the audit trail). Works at any time, not only while the host call is open; the member is signed up for the night by nominating. Give bggId to nominate (find it with search_games), or nominationId to withdraw. With a number, the game is that one of the member's games: one in use is withdrawn for it (replacedNominationId says which), and left out it takes the lowest free number and replaces nothing. A number outside 1 to the most games a host may bring is refused with nomination-number-invalid. Find the member's personId with list_members.")]
     public static async Task<HostCallView> NominateForMember(
         IClubApi api,
         [Description("The night's gameNightId from list_upcoming_nights.")] Guid gameNightId,
         [Description("The member's personId, from list_members.")] Guid personId,
         [Description("To nominate: the game's BoardGameGeek id.")] int? bggId = null,
         [Description("To nominate: whether this is the member's preferred game.")] bool preferred = false,
-        [Description("To withdraw: the nomination's id, from get_night or the member's host call.")] Guid? nominationId = null,
+        [Description("To withdraw: the nomination's id, from get_night (offeredGames.nominations) or the member's host call.")] Guid? nominationId = null,
+        [Description("To nominate, optional: which of the member's games it is, from 1; one in use is replaced.")] int? number = null,
         CancellationToken ct = default)
     {
         if ((bggId is null) == (nominationId is null))
@@ -27,6 +28,6 @@ public sealed class NominateForMemberTools
 
         return nominationId is { } nid
             ? Answer.From(await api.WithdrawNominationForMemberAsync(gameNightId, personId, nid, ct))
-            : Answer.From(await api.NominateForMemberAsync(gameNightId, personId, bggId!.Value, preferred, ct));
+            : Answer.From(await api.NominateForMemberAsync(gameNightId, personId, bggId!.Value, preferred, number, ct));
     }
 }

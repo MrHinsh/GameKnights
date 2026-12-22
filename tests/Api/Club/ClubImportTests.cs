@@ -27,7 +27,7 @@ public sealed class ClubImportTests(ApiApp app) : IClassFixture<ApiApp>
         }
 
         var exported = JsonNode.Parse(json)!.AsObject();
-        Assert.Equal(2, (int)exported["formatVersion"]!);
+        Assert.Equal(3, (int)exported["formatVersion"]!);
         Assert.True(DateTimeOffset.TryParse((string)exported["exportedAt"]!, out var at) && at.Offset == TimeSpan.Zero);
 
         // Another club (its own sample club) takes the export: a dry run first, then the import.
@@ -107,4 +107,89 @@ public sealed class ClubImportTests(ApiApp app) : IClassFixture<ApiApp>
     }
 
     private static string PersonNamesKey(string name) => GameKnights.People.Contracts.PersonNames.MatchKey(name);
+
+    /// <summary>
+    /// #113, FR-018, FR-019, FR-021: a game's number, each choice's place and any game survive an export and an import, on a
+    /// past night and on the active one; a ballot holding both any game and picks is reported, on a dry run too, and left out.
+    /// </summary>
+    [Fact]
+    [Covers("POST", "/api/import")]
+    public async Task Numbers_places_and_any_game_survive_a_round_trip_and_a_ballot_with_both_is_reported()
+    {
+        var past = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-45);
+        var coming = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(2); // before the sample club's own nights, so it is the active one exported
+        static object Game(int id) => new { bggId = id, name = $"Round trip {id}", minPlayers = 2, maxPlayers = 4, playingTimeMinutes = 60, weight = 2.0, bggRating = 7.0 };
+        object Night(DateOnly date) => new
+        {
+            date, start = "19:00:00",
+            hosts = new[] { new { name = "Rt Host", games = new object[] { new { bggId = 990002, number = 3 }, new { bggId = 990001, number = 1 }, 990003 } } },
+            nominations = new[] { new { host = "Rt Host", games = new object[] { new { bggId = 990002, number = 3 }, new { bggId = 990001, number = 1 }, 990003 } } },
+            ballots = new object[]
+            {
+                new { voter = "Rt Third", top = new int?[] { null, null, 990001 }, happy = new[] { 990002 } },
+                new { voter = "Rt Gap", top = new int?[] { null, 990003 } },
+                new { voter = "Rt Any", anyGame = true },
+                new { voter = "Rt Both", top = new int?[] { 990001 }, anyGame = true },
+                new { voter = "Rt Both Ok", happy = new[] { 990001 }, anyGame = true },
+            },
+        };
+        var file = JsonSerializer.Deserialize<JsonElement>(JsonSerializer.Serialize(new
+        {
+            formatVersion = 3,
+            club = new { name = "Club", venue = "Hall", start = "19:00:00", close = "22:00:00", timeZone = "Europe/London", tables = 4 },
+            games = new[] { Game(990001), Game(990002), Game(990003) },
+            history = new[] { Night(past) },
+            current = Night(coming),
+        }));
+
+        // Each club has the active night already, its host call open: an import adds to it.
+        async Task OpenAsync(ApiApp club)
+        {
+            await club.InitializeAsync();
+            await club.Organiser.Post("/api/game-nights", new { date = coming, startTime = "19:00:00", name = "Round trip" }).Ok();
+        }
+
+        await using var first = new ApiApp();
+        await OpenAsync(first);
+        var dry = await first.SystemAdmin.Post("/api/import?dryRun=true", file).Ok<ImportSummaryView>();
+        var imported = await first.SystemAdmin.Post("/api/import", file).Ok<ImportSummaryView>();
+        foreach (var summary in new[] { dry, imported })
+        {
+            Assert.Equal(4, summary.Warnings.Count(w => w.Contains("both any game and picks", StringComparison.Ordinal)));
+            Assert.Contains(summary.Warnings, w => w.Contains("Rt Both Ok", StringComparison.Ordinal));
+            Assert.Equal((3, 3), (Added(summary, "Past ballots"), Added(summary, "Ballots")));
+        }
+
+        async Task<string> ExportedAsync(ApiApp from)
+        {
+            using var response = await from.SystemAdmin.Get("/api/admin/export/club.json");
+            return await response.Content.ReadAsStringAsync(Ct);
+        }
+
+        void Holds(JsonNode night, string hosts)
+        {
+            var games = night[hosts]!.AsArray().Single(h => (string?)(h!["name"] ?? h["host"]) == "Rt Host")!["games"]!.AsArray();
+            // The preferred game first; the one given no number took the lowest free one.
+            Assert.Equal([(990002, 3), (990001, 1), (990003, 2)], games.Select(g => ((int)g!["bggId"]!, (int)g["number"]!)).ToArray());
+            JsonNode Ballot(string voter) => night["ballots"]!.AsArray().Single(b => (string)b!["voter"]! == voter)!;
+            Assert.Equal([null, null, 990001], Ballot("Rt Third")["top"]!.AsArray().Select(g => (int?)g).ToArray());
+            Assert.Equal([null, 990003], Ballot("Rt Gap")["top"]!.AsArray().Select(g => (int?)g).ToArray());
+            Assert.True((bool)Ballot("Rt Any")["anyGame"]!);
+            Assert.Null(Ballot("Rt Third")["anyGame"]);
+            Assert.DoesNotContain(night["ballots"]!.AsArray(), b => ((string)b!["voter"]!).StartsWith("Rt Both", StringComparison.Ordinal));
+        }
+
+        var json = await ExportedAsync(first);
+        // Into another club, and out again: the same.
+        await using var second = new ApiApp();
+        await OpenAsync(second);
+        await second.SystemAdmin.Post("/api/import", JsonSerializer.Deserialize<JsonElement>(json)).Ok<ImportSummaryView>();
+        foreach (var export in new[] { json, await ExportedAsync(second) })
+        {
+            var all = JsonNode.Parse(export)!;
+            Holds(all["history"]!.AsArray().Single(n => (string)n!["date"]! == past.ToString("yyyy-MM-dd"))!, "nominations");
+            Assert.Equal(coming.ToString("yyyy-MM-dd"), (string)all["current"]!["date"]!);
+            Holds(all["current"]!, "hosts");
+        }
+    }
 }

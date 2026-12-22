@@ -189,4 +189,21 @@ public class StatsCalculatorTests
         Assert.Contains(P[6], StatsCalculator.PeopleIn(History(), 2026));
         Assert.DoesNotContain(P[6], StatsCalculator.PeopleIn(History(), 2025));
     }
+
+    /// <summary>FR-018 (#113): a choice counts as the place it holds: a lone 3rd earns a 3rd's points and, seated there, is a 3rd.</summary>
+    [Fact]
+    public void A_lone_3rd_is_a_3rd_in_points_and_in_got_their_pick()
+    {
+        var empty = new GameId(Guid.Empty);
+        var h = History();
+        // P3 and P5 sit at A: P3's only choice is A as their 3rd, and P5's 1st is empty and A their 2nd.
+        var night = h.Nights[0] with { Tables = [new PlayedTable(A, P[1], [P[3], P[5]])], Votes = [new Vote(P[3], [empty, empty, A]), new Vote(P[5], [empty, A, D])] };
+
+        var c = StatsCalculator.Club(h with { Nights = [night] }, null);
+
+        Assert.Equal(new PickShares(2, 0, 1, 1, 0), c.Picks);
+        Assert.Equal([("Azul", 3), ("Dune", 1)], Rows(c.MostWanted));
+        // An empty place is no wish for a game.
+        Assert.Equal([("Dune", 1)], Rows(StatsCalculator.Member(h with { Nights = [night] }, P[5], null, 0).WishList));
+    }
 }

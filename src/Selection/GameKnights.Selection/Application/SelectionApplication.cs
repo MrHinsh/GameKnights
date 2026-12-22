@@ -52,10 +52,17 @@ internal static class SelectionMap
     public static PhaseDto ToDto(this Phase p, DateTimeOffset now) =>
         new(p.Kind, p.OpensAt, p.ClosesAt, (PhaseStateDto)(int)p.StateAt(now), p.Locked);
 
-    public static BallotDto ToDto(this Ballot b) => new(b.PersonId, b.Ranks, b.Ok, b.No, b.Channel, b.IsProxy, b.UpdatedAt, b.Teach, b.IsDefault, b.Places);
+    public static BallotDto ToDto(this Ballot b) => new(b.PersonId, b.Ranks, b.Ok, b.No, b.Channel, b.IsProxy, b.UpdatedAt, b.Teach, b.IsDefault, b.Places, b.AnyGame);
+
+    /// <summary>The ballot with each game its host has withdrawn gone, its own place left empty (FR-017).</summary>
+    public static BallotDto ToDto(this Ballot b, IReadOnlySet<GameId> offered) => b.ToDto() with
+    {
+        Ranks = b.EffectiveRanks(offered), Places = b.EffectivePlaces(offered), Ok = b.EffectiveOk(offered),
+        No = b.No.Where(offered.Contains).ToList(), Teach = b.EffectiveTeach(offered),
+    };
 
     public static OfferedHostDto ToHostDto(this Nomination n) => new(n.Id, n.HostPersonId, n.Preferred, n.MinPlayers, n.MaxPlayers,
-        n.Expansions.Select(e => new ExpansionDto(e.BggId, e.Name, e.MaxPlayers)).ToList(), n.Teaching, n.TutorialLink, n.TableTeach);
+        n.Expansions.Select(e => new ExpansionDto(e.BggId, e.Name, e.MaxPlayers)).ToList(), n.Teaching, n.TutorialLink, n.TableTeach, n.Number);
 
 }
 
@@ -268,7 +275,7 @@ public sealed class RankOfferedGames(
 {
     public async Task<Result<BallotDto>> CastAsync(
         GameNightId nightId, PersonId person, IReadOnlyList<GameId> ranks, IReadOnlyList<GameId> ok, IReadOnlyList<GameId> no,
-        PersonId? actor, Channel channel, CancellationToken ct, IReadOnlyDictionary<GameId, TeachAnswer>? teach = null)
+        PersonId? actor, Channel channel, CancellationToken ct, IReadOnlyDictionary<GameId, TeachAnswer>? teach = null, bool? anyGame = null)
     {
         var isOrganiser = await context.IsOrganiserAsync(actor, ct);
         if (!isOrganiser)
@@ -312,7 +319,7 @@ public sealed class RankOfferedGames(
         var isProxy = isOrganiser && actor != person;
         // An import keeps its own channel, so the audit trail shows where the votes came from.
         var effectiveChannel = isProxy && channel != Channel.Import ? Channel.Proxy : channel;
-        var refused = ballot.Cast(chosen.ParticipantChoice, chosen.Club, ranks, ok, no, offered, effectiveChannel, isProxy, context.Now, teach);
+        var refused = ballot.Cast(chosen.ParticipantChoice, chosen.Club, ranks, ok, no, offered, effectiveChannel, isProxy, context.Now, teach, anyGame);
         if (refused is not null)
         {
             return refused;
@@ -338,10 +345,35 @@ public sealed class RankOfferedGames(
             }
         }
 
-        repo.Outbox.Add(new VotesChanged(nightId, person, actor, effectiveChannel,
-            JsonSerializer.Serialize(new { ranks = ballot.Ranks, ok = ballot.Ok, no = ballot.No, teach = ballot.Teach.ToDictionary(kv => kv.Key.ToString(), kv => kv.Value.ToString()) })) { OccurredAt = context.Now });
+        repo.Outbox.Add(new VotesChanged(nightId, person, actor, effectiveChannel, Audited(ballot)) { OccurredAt = context.Now });
         await repo.SaveAsync(ct);
         return Result<BallotDto>.Ok(ballot.ToDto());
+    }
+
+    /// <summary>The ballot as the audit trail keeps it: each rank in its own place (an all-zeros id where empty), the marks, the teach answers and any game.</summary>
+    internal static string Audited(Ballot ballot) => JsonSerializer.Serialize(new
+    {
+        ranks = ballot.Places, ok = ballot.Ok, no = ballot.No,
+        teach = ballot.Teach.ToDictionary(kv => kv.Key.ToString(), kv => kv.Value.ToString()), anyGame = ballot.AnyGame,
+    });
+}
+
+/// <summary>
+/// Withdrawing from a night clears any game (#113, FR-021): someone who comes back says again what they will play. Their
+/// picks stay as they were.
+/// </summary>
+public sealed class ClearAnyGameOnWithdrawal(ISelectionRepository repo) : IDomainEventHandler<RegistrationChanged>
+{
+    public async Task HandleAsync(RegistrationChanged domainEvent, CancellationToken cancellationToken)
+    {
+        if (domainEvent.Registered || await repo.GetBallotAsync(domainEvent.GameNightId, domainEvent.PersonId, cancellationToken) is not { } ballot
+            || !ballot.WithdrawFromNight(domainEvent.OccurredAt))
+        {
+            return;
+        }
+
+        repo.Outbox.Add(new VotesChanged(domainEvent.GameNightId, domainEvent.PersonId, null, Channel.System, RankOfferedGames.Audited(ballot)) { OccurredAt = domainEvent.OccurredAt });
+        await repo.SaveAsync(cancellationToken);
     }
 }
 
@@ -355,7 +387,7 @@ public sealed class Nominate(
     public async Task<Result<OfferedHostDto>> NominateForAsync(NominateRequest request, PersonId host, PersonId organiser, Channel channel, CancellationToken ct) =>
         await context.IsOrganiserAsync(organiser, ct)
             ? await NominateCoreAsync(request, host, organiser, channel, forMember: true, ct)
-            : Refuse.Forbidden("organisers-only", "Only organisers can nominate for someone else.");
+            : NotAnOrganiser;
 
     /// <summary>
     /// Who may act for a host (the shape of Permissions.CheckAsync): an organiser; the host themselves; anyone through the
@@ -375,10 +407,18 @@ public sealed class Nominate(
     private static Channel Recorded(bool isOrganiser, PersonId? actor, PersonId host, Channel channel) =>
         isOrganiser && actor is { } a && a != host && channel != Channel.Import ? Channel.Proxy : channel;
 
-    public Task<Refusal?> MayOfferAsync(GameNightId nightId, PersonId host, PersonId? actor, Channel channel, CancellationToken ct) =>
-        MayOfferAsync(nightId, host, actor, channel, forMember: false, ct);
+    public Task<Refusal?> MayOfferAsync(GameNightId nightId, PersonId host, PersonId? actor, Channel channel, int? number, CancellationToken ct) =>
+        MayOfferAsync(nightId, host, actor, channel, number, forMember: false, ct);
 
-    private async Task<Refusal?> MayOfferAsync(GameNightId nightId, PersonId host, PersonId? actor, Channel channel, bool forMember, CancellationToken ct)
+    public async Task<Refusal?> MayOfferForAsync(GameNightId nightId, PersonId host, PersonId organiser, int? number, CancellationToken ct) =>
+        await context.IsOrganiserAsync(organiser, ct)
+            ? await MayOfferAsync(nightId, host, organiser, Channel.SignedIn, number, forMember: true, ct)
+            : NotAnOrganiser;
+
+    private static readonly Refusal NotAnOrganiser = Refuse.Forbidden("organisers-only", "Only organisers can nominate for someone else.");
+
+    /// <summary>The refusals known before the game is looked at, in order (contracts/api.md): who may offer now, a place, then the number.</summary>
+    private async Task<Refusal?> MayOfferAsync(GameNightId nightId, PersonId host, PersonId? actor, Channel channel, int? number, bool forMember, CancellationToken ct)
     {
         var (allowed, isOrganiser) = await MayActForAsync(host, actor, channel, ct);
         if (!allowed)
@@ -401,14 +441,15 @@ public sealed class Nominate(
 
         // Hosting takes a place (FR-012), and hosts count towards the limit like everyone else (#113, FR-008): someone who
         // isn't coming can't offer a game to a full night, or while anyone waits. An organiser's sign-up is never refused.
-        return isOrganiser || channel is Channel.System or Channel.Import ? null : await places.NoPlaceForAsync(nightId, host, ct);
+        var noPlace = isOrganiser || channel is Channel.System or Channel.Import ? null : await places.NoPlaceForAsync(nightId, host, ct);
+        return noPlace ?? HostCall.NumberRefusal(chosen.Club, number);
     }
 
     // An organiser acting for a member may do so at any time, so the host call need not be open (M21).
     private async Task<Result<OfferedHostDto>> NominateCoreAsync(
         NominateRequest request, PersonId host, PersonId? actor, Channel channel, bool forMember, CancellationToken ct)
     {
-        if (await MayOfferAsync(request.NightId, host, actor, channel, forMember, ct) is { } refused)
+        if (await MayOfferAsync(request.NightId, host, actor, channel, request.Number, forMember, ct) is { } refused)
         {
             return refused;
         }
@@ -427,14 +468,26 @@ public sealed class Nominate(
 
         var all = await repo.GetNominationsAsync(request.NightId, ct);
         var hostsActive = all.Where(n => n.HostPersonId == host && !n.Withdrawn).ToList();
+        // A number in use takes that game off the night, so it is held to the rule for withdrawing one: not once voting has closed.
+        var replacing = request.Number is null ? null : hostsActive.FirstOrDefault(n => n.Number == request.Number);
+        if (replacing is not null && !isOrganiser && await VotingHasClosedAsync(request.NightId, ct))
+        {
+            return VotingClosed;
+        }
+
         var nomination = HostCall.Nominate(chosen.GameOffering, chosen.Club, hostsActive, request.NightId, host, game.Value!.Id,
-            new PlayerRange(game.Value.MinPlayers, game.Value.MaxPlayers), request.MinPlayers, request.MaxPlayers, request.Preferred);
+            new PlayerRange(game.Value.MinPlayers, game.Value.MaxPlayers), request.MinPlayers, request.MaxPlayers, request.Preferred, request.Number);
         if (!nomination.IsSuccess)
         {
             return nomination.Refusal!;
         }
 
         repo.AddNomination(nomination.Value!);
+        if (replacing is not null)
+        {
+            repo.Outbox.Add(new NominationWithdrawn(request.NightId, replacing.GameId, host, actor, recorded) { OccurredAt = context.Now });
+        }
+
         repo.Outbox.Add(new GamesOffered(request.NightId, game.Value.Id, host) { OccurredAt = context.Now });
         // GameNights signs the host up from this (FR-012; #120).
         repo.Outbox.Add(new HostNominated(request.NightId, host, isOrganiser || channel is Channel.System or Channel.Import) { OccurredAt = context.Now });
@@ -443,9 +496,15 @@ public sealed class Nominate(
             ? new NominatedForMember(request.NightId, game.Value.Id, host, actor) { OccurredAt = context.Now }
             : new Nominated(request.NightId, game.Value.Id, host, actor, recorded) { OccurredAt = context.Now });
 
+        // The withdrawal and the new nomination are one save (FR-019): both happen, or neither.
         await repo.SaveAsync(ct);
-        return Result<OfferedHostDto>.Ok(nomination.Value!.ToHostDto());
+        return Result<OfferedHostDto>.Ok(nomination.Value!.ToHostDto() with { ReplacedNominationId = replacing?.Id });
     }
+
+    private async Task<bool> VotingHasClosedAsync(GameNightId nightId, CancellationToken ct) =>
+        await context.PhaseAsync(nightId, SelectionStage.ParticipantChoice, ct) is { } voting && voting.StateAt(context.Now) == PhaseState.Closed;
+
+    private static readonly Refusal VotingClosed = Refuse.Conflict("voting-closed", "Voting has closed; ask an organiser to change the games.");
 
     public async Task<Result<bool>> WithdrawAsync(GameNightId nightId, Guid nominationId, PersonId? actor, Channel channel, CancellationToken ct)
     {
@@ -463,10 +522,9 @@ public sealed class Nominate(
         }
 
         // The app itself takes back the games of a host who got no place at any time (TakeBackUnplacedHostsGames, #113).
-        var voting = await context.PhaseAsync(nightId, SelectionStage.ParticipantChoice, ct);
-        if (!isOrganiser && channel != Channel.System && voting is not null && voting.StateAt(context.Now) == PhaseState.Closed)
+        if (!isOrganiser && channel != Channel.System && await VotingHasClosedAsync(nightId, ct))
         {
-            return Refuse.Conflict("voting-closed", "Voting has closed; ask an organiser to change the games.");
+            return VotingClosed;
         }
 
         HostCall.Withdraw(nomination);
@@ -534,10 +592,9 @@ public sealed class Nominate(
             return Refuse.Forbidden("not-yours", "You can only change your own nominations.");
         }
 
-        var voting = await context.PhaseAsync(nightId, SelectionStage.ParticipantChoice, ct);
-        if (!isOrganiser && !afterVoting && voting is not null && voting.StateAt(context.Now) == PhaseState.Closed)
+        if (!isOrganiser && !afterVoting && await VotingHasClosedAsync(nightId, ct))
         {
-            return Refuse.Conflict("voting-closed", "Voting has closed; ask an organiser to change the games.");
+            return VotingClosed;
         }
 
         var game = await games.GetAsync(nomination.GameId, ct);
@@ -740,7 +797,7 @@ public sealed class SelectionQueries(
     {
         var nominations = (await repo.GetNominationsAsync(night, ct)).Where(n => !n.Withdrawn).ToList();
         var offered = SelectionContext.Offered(nominations);
-        var ballots = Ballot.WithHostDefaults(night, await repo.GetBallotsAsync(night, ct), nominations.Select(n => (n.HostPersonId, n.GameId, n.Preferred)), await repo.GetPhasesAsync(night, ct), await ChoicePhaseAsync(night, ct));
+        var ballots = Ballot.WithHostDefaults(night, await repo.GetBallotsAsync(night, ct), nominations.Select(n => (n.HostPersonId, n.GameId, n.Preferred, n.Number)), await repo.GetPhasesAsync(night, ct), await ChoicePhaseAsync(night, ct));
         return nominations.GroupBy(n => n.GameId)
             .Select(g => new OfferedGameDto(
                 g.Key,
@@ -750,7 +807,8 @@ public sealed class SelectionQueries(
     }
 
     public async Task<BallotDto?> GetBallotAsync(GameNightId night, PersonId person, CancellationToken ct) =>
-        (await repo.GetBallotAsync(night, person, ct))?.ToDto()
+        // A game its host withdrew leaves its own place empty, so the ballot read can be saved again as it is.
+        (await repo.GetBallotAsync(night, person, ct))?.ToDto(SelectionContext.Offered(await repo.GetNominationsAsync(night, ct)))
             ?? (await CountingAsync(night, ct)).FirstOrDefault(b => b.PersonId == person)?.ToDto();
 
     public async Task<RememberedMarksDto> GetRememberedMarksAsync(GameNightId night, PersonId person, CancellationToken ct)
@@ -758,7 +816,8 @@ public sealed class SelectionQueries(
         var offered = SelectionContext.Offered(await repo.GetNominationsAsync(night, ct)).ToHashSet();
         var ballot = await repo.GetBallotAsync(night, person, ct);
         var (ok, no) = RememberedMark.Offered(await repo.GetRememberedMarksAsync(person, ct), offered, ballot?.Ranks ?? [], ballot?.Ok ?? [], ballot?.No ?? []);
-        return new RememberedMarksDto(ok, no);
+        // Never offered to someone on any game (FR-021): an OK would replace it. What is remembered is not changed.
+        return new RememberedMarksDto(ballot is { AnyGame: true } ? [] : ok, no);
     }
 
     /// <summary>Every ballot that counts, hosts' defaults included (FR-016a).</summary>
@@ -768,7 +827,7 @@ public sealed class SelectionQueries(
     private async Task<IReadOnlyList<Ballot>> CountingAsync(GameNightId night, CancellationToken ct)
     {
         var nominations = (await repo.GetNominationsAsync(night, ct)).Where(n => !n.Withdrawn);
-        return Ballot.WithHostDefaults(night, await repo.GetBallotsAsync(night, ct), nominations.Select(n => (n.HostPersonId, n.GameId, n.Preferred)), await repo.GetPhasesAsync(night, ct), await ChoicePhaseAsync(night, ct));
+        return Ballot.WithHostDefaults(night, await repo.GetBallotsAsync(night, ct), nominations.Select(n => (n.HostPersonId, n.GameId, n.Preferred, n.Number)), await repo.GetPhasesAsync(night, ct), await ChoicePhaseAsync(night, ct));
     }
 }
 
@@ -800,7 +859,9 @@ public sealed class RecordPastSelection(ISelectionRepository repo, SelectionCont
                     continue;
                 }
 
-                var nomination = Nomination.Create(night, host.Key, p.GameId, p.MinPlayers, p.MaxPlayers, host.Key);
+                var theirs = all.Where(n => n.HostPersonId == host.Key).ToList();
+                var number = p.Number is { } n and > 0 && theirs.All(t => t.Number != n) ? n : HostCall.LowestFreeNumber(theirs);
+                var nomination = Nomination.Create(night, host.Key, p.GameId, number, p.MinPlayers, p.MaxPlayers, host.Key);
                 if (!hasPreferred)
                 {
                     nomination.SetPreferred(true);
@@ -827,8 +888,8 @@ public sealed class RecordPastSelection(ISelectionRepository repo, SelectionCont
                 continue;
             }
 
-            var ballot = Ballot.Record(night, b.Voter, b.Top, b.Happy, offered, context.Now);
-            if (ballot.Ranks.Count + ballot.Ok.Count == 0)
+            var ballot = Ballot.Record(night, b.Voter, b.Top, b.Happy, offered, context.Now, b.AnyGame);
+            if (ballot.Ranks.Count + ballot.Ok.Count == 0 && !ballot.AnyGame)
             {
                 continue;
             }
@@ -877,10 +938,10 @@ public sealed class RepointMergedSelection(ISelectionRepository repo, IMergeReco
         }
 
         var nominations = new List<NominationPeople>();
-        foreach (var n in await repo.GetNominationsOfAsync(e.From, cancellationToken))
+        foreach (var n in (await repo.GetNominationsOfAsync(e.From, cancellationToken)).OrderBy(n => n.Number))
         {
-            nominations.Add(new NominationPeople(n.Id, n.HostPersonId.Value, n.CopyOwnerPersonId.Value));
-            HostCall.Repoint(n, e.From, e.To);
+            nominations.Add(new NominationPeople(n.Id, n.HostPersonId.Value, n.CopyOwnerPersonId.Value, n.Number));
+            HostCall.Repoint(n, e.From, e.To, await repo.GetNominationsAsync(n.GameNightId, cancellationToken));
         }
 
         // The name's last OK and Not for me marks go with it (FR-101-12); the later of two on one game is kept.
@@ -930,7 +991,7 @@ public sealed class UndoMergedSelection(ISelectionRepository repo, IMergeRecords
         {
             if (nominations.TryGetValue(n.Id, out var nomination))
             {
-                nomination.GiveBack(new PersonId(n.Host), new PersonId(n.CopyOwner));
+                nomination.GiveBack(new PersonId(n.Host), new PersonId(n.CopyOwner), n.Number);
             }
         }
 
@@ -959,7 +1020,8 @@ public sealed class UndoMergedSelection(ISelectionRepository repo, IMergeRecords
     }
 }
 
-public sealed record NominationPeople(Guid Id, Guid Host, Guid CopyOwner);
+/// <summary>A nomination's people and number as they were before a merge; no number in a record from before there were any.</summary>
+public sealed record NominationPeople(Guid Id, Guid Host, Guid CopyOwner, int? Number = null);
 
 /// <summary>What a merge did in Selection: ballots moved, ballots that lost a clash (kept whole), nominations repointed, and remembered marks moved or lost (kept whole).</summary>
 public sealed record MergedSelection(IReadOnlyList<Guid> MovedBallots, IReadOnlyList<BallotSnapshot> LostBallots, IReadOnlyList<NominationPeople> Nominations,

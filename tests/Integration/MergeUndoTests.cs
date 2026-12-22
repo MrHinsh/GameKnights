@@ -65,7 +65,7 @@ public sealed class MergeUndoTests : IDisposable
             db.Add(Ballot.Restore(Snapshot(_clash, _to, _game2)));
             db.Add(Ballot.Restore(Snapshot(_only, _from, _game)));
             var create = typeof(Nomination).GetMethod("Create", BindingFlags.NonPublic | BindingFlags.Static)!;
-            db.Add((Nomination)create.Invoke(null, [_only, _from, _game, 2, 4, _from])!);
+            db.Add((Nomination)create.Invoke(null, [_only, _from, _game, 1, 2, 4, _from])!);
             // Remembered marks (FR-101-12): one moves; on _game2 the name's later mark beats the account's.
             db.Add(RememberedMark.Give(_from, _game, Mark.Ok, Now));
             db.Add(RememberedMark.Give(_from, _game2, Mark.No, Now.AddMinutes(5)));
@@ -239,7 +239,7 @@ public sealed class MergeUndoTests : IDisposable
         using (var db = Selection())
         {
             state.Add((await db.Ballots.ToListAsync(TestContext.Current.CancellationToken)).OrderBy(b => b.Id).Select(b => b.Snapshot()).ToList());
-            state.Add((await db.Nominations.ToListAsync(TestContext.Current.CancellationToken)).Select(n => new { n.Id, n.HostPersonId, n.CopyOwnerPersonId }).ToList());
+            state.Add((await db.Nominations.ToListAsync(TestContext.Current.CancellationToken)).Select(n => new { n.Id, n.HostPersonId, n.CopyOwnerPersonId, n.Number }).ToList());
             state.Add((await db.RememberedMarks.ToListAsync(TestContext.Current.CancellationToken)).OrderBy(m => m.Id).Select(m => m.Snapshot()).ToList());
         }
 

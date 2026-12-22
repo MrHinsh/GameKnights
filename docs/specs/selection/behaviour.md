@@ -11,7 +11,7 @@ Every night runs the same four steps in every mode; a Democracy night:
 2. Members nominate the games they will bring. Nominating makes a person a host and signs them up: Selection raises
    `HostNominated` with the nomination, and GameNights signs the host up (#120). Hosts count towards the night's limit:
    on a full night, or while anyone is on the Reserves List, an offer from someone who isn't coming is refused with
-   `night-full`, or `people-waiting` when the night has room that is kept for them, before anything is saved, by every route (Sheet view, the Night page, the API and `nominate_game`).
+   `night-full`, or when the night has room that is kept for them `already-waiting` (you are one of them) or `people-waiting`, before anything is saved, by every route (Sheet view, the Night page, the API and `nominate_game`).
 3. The host call closes on its schedule, or early from Organise, and voting opens at once.
 4. Participants rank the games they want and may mark others OK or "Not for me".
 5. Voting closes on its schedule, or early from Organise. The ballots are kept; nothing is scored here.
@@ -35,11 +35,14 @@ same sign-ups, picks and nominations.
 - **On Sheet view each choice stays in the cell it was made in** (#113). A 3rd choice alone is shown 3rd, with the 1st
   and 2nd empty; clearing the 1st leaves the 2nd and 3rd where they are; and a game its host withdraws leaves its own
   cell empty. Everyone's sheet, the API and `get_democracy_night` show the same: `ranks` has one entry a place, null
-  where it is empty. The ballot keeps the places (`Ballot.Places`); `Ballot.Ranks`, which scoring, table building and
-  stats read, still leaves the empty ones out. My picks is different on a Democracy night: its picks move up, so saving
+  where it is empty. A choice counts as the place it holds, on every kind of night: scoring, table building, stats and exports
+  read the ballot's `places`, so a 3rd choice alone earns a 3rd's points. A ballot's `ranks` are the same games in order with the
+  empty places left out. My picks is different on a Democracy night: its picks move up, so saving
   there closes any gap made on Sheet view.
 - **Game 1, 2 and 3 on a Host card do the same** (#113): a game goes into the cell tapped, replacing the one there, and
-  clearing the cell withdraws that game.
+  clearing the cell withdraws that game. See "A host's games by number".
+- **From your own name** you withdraw from the night, or leave the Reserves List; a host is told why they can't. The API and
+  the assistant do the same with the existing withdraw (`withdraw_from_night`), refused `hosting` for a host.
 - **A closed phase** leaves your cells open to look at: the ▾ goes, and each popup is read only and says why.
 - **"Host games"** opens the shared game finder. With no place on the night it says so instead, before asking a
   visitor for a name, and offers "+ Join the reserves": it says the night is full only when it is, and otherwise that
@@ -51,7 +54,7 @@ same sign-ups, picks and nominations.
 - **The Night page** is the other view, unchanged.
 - **Which view opens:** a `?view=` in the Night page's address for the visit (the page reads it, not the API), else the
   person's own presentation (`whole-night` is Sheet view, `guided` the Night page), else the club's. "Change" on Nights and the "You have a place" message open the
-  Night page this way (`?view=guided`), as withdrawing is only there; nothing is kept.
+  Night page this way (`?view=guided`), where "Can't come? Withdraw from this night" is; nothing is kept.
   A known person's choice is kept (`PUT /api/me/night-presentation`, `set_my_night_presentation`, and My account); a
   visitor's lasts for the visit.
 - **The view line** "Democracy night · view  Sheet view | Night page" sits at the top of Sheet view, the Night page
@@ -59,6 +62,20 @@ same sign-ups, picks and nominations.
 - **Switching back to Sheet view always asks** "How can we make the app better?" (a bottom sheet on a phone, a
   dialog on desktop). "Just switch" sends nothing; "Send and switch" keeps the answer first, and a visitor gives
   their name first. Switching to the Night page asks nothing.
+
+## A host's games by number
+
+- A host's games are numbered 1 to the most a host may bring (#113). A game keeps its number when another is withdrawn or
+  marked preferred; the host's own list, Sheet view and the API show them in that order.
+- Nominating with a `number` puts the game there (`nominate_game`, `nominate_for_member`, `POST …/nominations`, signed in, for a
+  member or through the club link). A number in use replaces the game there: every refusal is checked first, then the
+  old game is withdrawn and the new one saved in one step, and the answer's `replacedNominationId` names it. So a refused choice
+  costs the host nothing. The game being replaced does not count towards the limit, and a preferred one does not pass
+  that mark on. Once voting has closed only an organiser can replace one, as with withdrawing.
+- With no number the game takes the lowest free one and never replaces a game. A number outside 1 to the most is refused
+  `nomination-number-invalid`, before the game is looked up.
+- When a name is merged into an account, the account's numbers stay; a game that moves keeps its number if it is free there,
+  else takes the lowest free one, and undoing the merge gives it back.
 
 ## Hosting
 
@@ -104,11 +121,15 @@ same sign-ups, picks and nominations.
 - `get_my_picks` returns the places, the marks and the remembered marks; `list_offered_games` (and
   `GET /api/me/nights/{id}`) takes optional `players`, `playTime` (`short`, `medium` or `long`), `teaching` and
   `hidePicked`.
-- Any game (#113) is a state of the person's attendance, not a game on their ballot: they have any game or picks, never both.
-  It is chosen on Sheet view, as "Any Game (No Preference)", and replaces their picks and OK marks; picking a game or
-  marking one OK replaces it, and the earlier picks do not come back.
+- Any game (#113) is something the person says in place of picks, not a game on their ballot: they have any game or picks, never both.
+  It is chosen on Sheet view, as "Any Game (No Preference)", or with `anyGame` on the picks API and `set_my_picks`, and replaces
+  their picks, OK marks and teach answers; their "Not for me" marks stay. Sent with a filled place or an OK mark it is refused
+  `any-game-with-picks`. Picking a game or marking one OK replaces it, and the earlier picks do not come back; withdrawing
+  from the night clears it. No remembered OK mark is offered beside it. It counts as having picked and adds no points.
+- A game its host withdraws leaves its own place on a ballot empty and moves nothing else. A ballot whose games have all gone is
+  not any game.
 - An offered game's card ends its details with "Tutorial ↗" when its host added a link; it opens in a new tab.
-- A host's picks start as their own nominations, preferred first. A night the club import brought in was never opened
+- A host's picks start as their own nominations, the preferred one first and then by number, from the 1st down, and count as picks until they change one. A night the club import brought in was never opened
   for voting, so it counts only the ballots cast on the sheet; no default is added.
 - Everyone with the club link sees who picked what. Teach answers are shown only to the voter and organisers.
 

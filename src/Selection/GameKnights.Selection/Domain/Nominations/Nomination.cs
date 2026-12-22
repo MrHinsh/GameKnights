@@ -12,6 +12,12 @@ public sealed class Nomination
     public GameNightId GameNightId { get; private set; }
     public PersonId HostPersonId { get; private set; }
     public GameId GameId { get; private set; }
+
+    /// <summary>
+    /// Which of the host's games this is (#113, FR-019): 1 to the most a host may bring, unique among their nominations
+    /// on the night that are not withdrawn. It never changes when another game is withdrawn or marked preferred.
+    /// </summary>
+    public int Number { get; private set; }
     public bool Preferred { get; private set; }
     public int MinPlayers { get; private set; }
     public int MaxPlayers { get; private set; }
@@ -32,8 +38,8 @@ public sealed class Nomination
     /// <summary>The expansions the host will bring, from BGG's list or as free text (FR-037).</summary>
     public IReadOnlyList<NominationExpansion> Expansions => _expansions;
 
-    internal static Nomination Create(GameNightId night, PersonId host, GameId game, int min, int max, PersonId copyOwner) =>
-        new() { Id = Guid.NewGuid(), GameNightId = night, HostPersonId = host, GameId = game, MinPlayers = min, MaxPlayers = max, CopyOwnerPersonId = copyOwner };
+    internal static Nomination Create(GameNightId night, PersonId host, GameId game, int number, int min, int max, PersonId copyOwner) =>
+        new() { Id = Guid.NewGuid(), GameNightId = night, HostPersonId = host, GameId = game, Number = number, MinPlayers = min, MaxPlayers = max, CopyOwnerPersonId = copyOwner };
 
     internal void SetPreferred(bool preferred) => Preferred = preferred;
 
@@ -59,6 +65,8 @@ public sealed class Nomination
         Preferred = false;
     }
 
+    internal void Renumber(int number) => Number = number;
+
     internal void Repoint(PersonId from, PersonId to)
     {
         if (HostPersonId == from)
@@ -72,11 +80,15 @@ public sealed class Nomination
         }
     }
 
-    /// <summary>Undo a merge (FR-006a): host and copy owner go back to who they were.</summary>
-    public void GiveBack(PersonId host, PersonId copyOwner)
+    /// <summary>
+    /// Undo a merge (FR-006a): host, copy owner and number go back to what they were; a merge from before nominations had
+    /// numbers kept none, so the number stays.
+    /// </summary>
+    public void GiveBack(PersonId host, PersonId copyOwner, int? number = null)
     {
         HostPersonId = host;
         CopyOwnerPersonId = copyOwner;
+        Number = number ?? Number;
     }
 }
 
@@ -92,18 +104,48 @@ public static class HostCall
     public static OfferState ToOffer(this Nomination n) =>
         new(n.Id, n.GameId, n.Preferred, n.MinPlayers, n.MaxPlayers, n.Expansions.Select(e => new ExpansionDto(e.BggId, e.Name, e.MaxPlayers)).ToList());
 
-    /// <summary>Add a nomination if the game offering accepts it; a new preferred game replaces the host's old one.</summary>
+    /// <summary>Why a number can't be given to a nomination (FR-019), or null: it is 1 to the club's most games a host may bring.</summary>
+    public static Refusal? NumberRefusal(SelectionClubSettings club, int? number) =>
+        number is { } n && (n < 1 || n > club.MaxNominationsPerHost)
+            ? Refuse.Invalid("nomination-number-invalid", $"Give a number from 1 to {club.MaxNominationsPerHost}: the most games you can bring.")
+            : null;
+
+    /// <summary>The lowest number none of these nominations has.</summary>
+    public static int LowestFreeNumber(IEnumerable<Nomination> active)
+    {
+        var used = active.Select(n => n.Number).ToHashSet();
+        return Enumerable.Range(1, used.Count + 1).First(n => !used.Contains(n));
+    }
+
+    /// <summary>
+    /// Add a nomination if the game offering accepts it; a new preferred game replaces the host's old one. With no
+    /// <paramref name="number"/> it takes the lowest free one and replaces nothing. With a number in use, the game there is
+    /// withdrawn, once nothing refuses the new one, and it does not count towards the limit (FR-019).
+    /// </summary>
     public static Result<Nomination> Nominate(
         IGameOfferingPolicy offering, SelectionClubSettings club, IReadOnlyList<Nomination> hostsActive,
-        GameNightId night, PersonId host, GameId game, PlayerRange bgg, int? min, int? max, bool preferred)
+        GameNightId night, PersonId host, GameId game, PlayerRange bgg, int? min, int? max, bool preferred, int? number = null)
     {
-        var offer = offering.Offer(hostsActive.Select(ToOffer).ToList(), game, bgg, min, max, preferred, club);
+        if (NumberRefusal(club, number) is { } invalid)
+        {
+            return invalid;
+        }
+
+        var replaced = number is null ? null : hostsActive.FirstOrDefault(n => n.Number == number);
+        // The same game at its own number is no change: refused as any game offered twice, so its details are not lost.
+        if (replaced?.GameId == game)
+        {
+            return Refuse.Conflict("already-nominated", "You've already nominated that game.");
+        }
+
+        var offer = offering.Offer(hostsActive.Where(n => n != replaced).Select(ToOffer).ToList(), game, bgg, min, max, preferred, club);
         if (!offer.IsSuccess)
         {
             return offer.Refusal!;
         }
 
-        var nomination = Nomination.Create(night, host, game, offer.Value!.MinPlayers, offer.Value.MaxPlayers, host);
+        replaced?.Withdraw();
+        var nomination = Nomination.Create(night, host, game, number ?? LowestFreeNumber(hostsActive), offer.Value!.MinPlayers, offer.Value.MaxPlayers, host);
         if (offer.Value.Preferred)
         {
             foreach (var n in hostsActive)
@@ -127,7 +169,23 @@ public static class HostCall
         }
     }
 
-    public static void Repoint(Nomination nomination, PersonId from, PersonId to) => nomination.Repoint(from, to);
+    /// <summary>
+    /// A merged name's nomination becomes their account's. The account's own numbers stay; a game that moves keeps its number
+    /// when it is free there, else takes the lowest free one (FR-019). <paramref name="onNight"/>: the night's nominations.
+    /// </summary>
+    public static void Repoint(Nomination nomination, PersonId from, PersonId to, IReadOnlyList<Nomination> onNight)
+    {
+        if (nomination.HostPersonId == from && !nomination.Withdrawn)
+        {
+            var theirs = onNight.Where(n => n != nomination && n.HostPersonId == to && !n.Withdrawn).ToList();
+            if (theirs.Any(n => n.Number == nomination.Number))
+            {
+                nomination.Renumber(LowestFreeNumber(theirs));
+            }
+        }
+
+        nomination.Repoint(from, to);
+    }
 
     public static Result<bool> SetPlayers(IGameOfferingPolicy offering, Nomination nomination, PlayerRange bgg, int min, int max)
     {

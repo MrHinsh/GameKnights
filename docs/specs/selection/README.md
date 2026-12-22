@@ -40,7 +40,7 @@ The checked list is `tests/Architecture/ParityTests.cs`.
 | Say which games I need taught or already know | `set_teach_answers` |
 | Find a game on BGG, with how many members own or want it | `search_games` |
 | See my nominations, and how many voters need a teach | `get_my_nominations` |
-| Nominate a game (on BGG, not on BGG, or a club game added before); `night-full` or `people-waiting` for someone who isn't coming and has no place | `nominate_game` |
+| Nominate a game (on BGG, not on BGG, or a club game added before); `night-full`, `already-waiting` or `people-waiting` for someone who isn't coming and has no place; with a `number`, in place of the game there (`nomination-number-invalid`) | `nominate_game` |
 | Change a game I added that is not on BGG | `edit_game` |
 | Withdraw; mark preferred; set players | `withdraw_nomination`, `mark_preferred_nomination`, `set_nomination_players` |
 | Add or remove an expansion | `add_expansion`, `remove_expansion` |

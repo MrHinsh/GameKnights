@@ -140,7 +140,7 @@ public sealed class OpenLinkScreen(
                 return new ParticipantView(
                     r.PersonId.Value, First(r.PersonId), names[r.PersonId].Kind == PersonKindDto.Account,
                     b?.Ranks.Select(g => g.Value).ToList() ?? [], b?.Ok.Select(g => g.Value).ToList() ?? [],
-                    b?.IsDefault ?? false, hosting.Contains(r.PersonId), b?.No.Select(g => g.Value).ToList() ?? [], b?.Places?.Select(g => g.Value).ToList());
+                    b?.IsDefault ?? false, hosting.Contains(r.PersonId), b?.No.Select(g => g.Value).ToList() ?? [], b?.Places?.Select(g => g.Value).ToList(), b?.AnyGame ?? false);
             })
             .ToList();
 
@@ -168,7 +168,8 @@ public sealed class OpenLinkScreen(
                     (o.Hosts.Any(h => h.Teaching == TeachingChoice.WillingToTeach) ? TeachingChoice.WillingToTeach : o.Hosts.Select(h => h.Teaching).FirstOrDefault()).Words(),
                     o.Hosts.Select(h => h.TutorialLink).FirstOrDefault(l => l is not null),
                     // A host's first choice is the one most likely to run (board 1).
-                    o.Hosts.Any(h => h.Preferred));
+                    o.Hosts.Any(h => h.Preferred),
+                    o.Hosts.Select(h => new NightNomination(h.NominationId, First(h.Host) is var n && n != "?" ? n : "a host", h.Number)).ToList());
             })
             .OrderBy(o => o.Game.Name)
             .ToList();
@@ -320,13 +321,14 @@ public sealed class OpenLinkScreen(
         var result = await rank.CastAsync(
             nightId.Value,
             new PersonId(personId),
-            input.Ranks.Select(g => new GameId(g)).ToList(),
-            input.Ok.Select(g => new GameId(g)).ToList(),
-            input.No.Select(g => new GameId(g)).ToList(),
+            Games(input.Ranks),
+            Games(input.Ok),
+            Games(input.No),
             actor,
             channel,
             ct,
-            TeachAnswers.Parse(input.Teach));
+            TeachAnswers.Parse(input.Teach),
+            input.AnyGame);
         return result.IsSuccess ? ApiResult<BallotView>.Success(ToView(result.Value!.PersonId, result.Value)) : Fail<BallotView>(result.Refusal!);
     }
 
@@ -350,8 +352,8 @@ public sealed class OpenLinkScreen(
     public Task<ApiResult<HostCallView>> GetHostCallAsync(string link, Guid night, Guid personId, CancellationToken ct) =>
         AsHostAsync(link, night, personId, (n, me, _, _) => hostCall.GetForAsync(n, me, ct), ct);
 
-    public Task<ApiResult<HostCallView>> NominateAsync(string link, Guid night, Guid personId, GameChoiceInput choice, bool preferred, int? minPlayers, int? maxPlayers, CancellationToken ct) =>
-        AsHostAsync(link, night, personId, (n, me, actor, channel) => hostCall.NominateForAsync(n, choice, preferred, minPlayers, maxPlayers, me, actor, channel, ct), ct);
+    public Task<ApiResult<HostCallView>> NominateAsync(string link, Guid night, Guid personId, GameChoiceInput choice, bool preferred, int? minPlayers, int? maxPlayers, int? number, CancellationToken ct) =>
+        AsHostAsync(link, night, personId, (n, me, actor, channel) => hostCall.NominateForAsync(n, choice, preferred, minPlayers, maxPlayers, number, me, actor, channel, ct), ct);
 
     /// <summary>A name-only host changes a game they added that is not on BGG (FR-012d).</summary>
     public Task<ApiResult<HostCallView>> EditGameAsync(string link, Guid night, Guid personId, Guid gameId, OwnGameInput input, CancellationToken ct) =>
@@ -464,7 +466,10 @@ public sealed class OpenLinkScreen(
 
     internal static GameView ToView(GameDto g) => GameSearchHitView.ToView(g);
 
-    private static BallotView ToView(PersonId person, BallotDto? b) =>
+    /// <summary>A ballot's games as sent; a list left out holds none.</summary>
+    internal static List<GameId> Games(IReadOnlyList<Guid>? ids) => (ids ?? []).Select(g => new GameId(g)).ToList();
+
+    internal static BallotView ToView(PersonId person, BallotDto? b) =>
         new(person.Value,
             b?.Ranks.Select(g => g.Value).ToList() ?? [],
             b?.Ok.Select(g => g.Value).ToList() ?? [],
@@ -472,5 +477,6 @@ public sealed class OpenLinkScreen(
             b is { IsDefault: true } ? null : b?.UpdatedAt,
             TeachAnswers.ToText(b?.Teach),
             b?.IsDefault ?? false,
-            Places: b?.Places?.Select(g => g.Value).ToList());
+            Places: b?.Places?.Select(g => g.Value).ToList(),
+            AnyGame: b?.AnyGame ?? false);
 }

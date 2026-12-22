@@ -20,14 +20,15 @@ Borda runs the most popular games but can leave a popular game oversubscribed. S
 ## How it works
 
 1. Each host's offer is its own table. Its quota is its seat limit: the host's maximum players (the host takes one seat).
-2. Each person backs their highest-ranked game still running. Their OK marks are an equal last choice: once all their ranked games are out, their vote is split equally across their OK games still running (T281). The split is for counting only: seats go to whole people, nobody is seated twice, and the count is exact and the same whatever order the ballots come in.
-3. A table whose backers fill its seats is elected. Who stays: those who ranked it higher (OK backers come after everyone who ranked it), then those with no other choice left, then soft policies in the organiser's order, then a seeded draw. The rest move on, as whole people, to their next choice. A split backer seated at one table no longer counts for another; a table that falls short without them waits for the next round, and a split backer still waiting at the end takes one seat at the emptiest of their OK tables with room.
+2. Each person backs their highest-ranked game still running; an empty place is passed over. Their OK marks are an equal last choice: once all their ranked games are out, their vote is split equally across their OK games still running (T281). The split is for counting only: seats go to whole people, nobody is seated twice, and the count is exact and the same whatever order the ballots come in.
+3. A table whose backers fill its seats is elected. Who stays: those who ranked it higher, by the place it holds on their ballot (a 3rd alone is a 3rd, #113, FR-018; OK backers come after everyone who ranked it), then those with no other choice left, then soft policies in the organiser's order, then a seeded draw. The rest move on, as whole people, to their next choice. A split backer seated at one table no longer counts for another; a table that falls short without them waits for the next round, and a split backer still waiting at the end takes one seat at the emptiest of their OK tables with room.
 4. A host runs one game: once one of their tables is elected, their other offers drop out.
-5. When no table fills, the weakest (fewest backers) drops out; a tie goes to the seeded draw.
+5. When no table fills, the weakest (fewest backers) drops out; a tie goes to the seeded draw. A table short of players that people who will play any game can bring up to its minimum, the best backed first, is not the one to drop (#113, FR-021).
 6. It stops when the games left all reach their minimum players and are no more than the number of games to run (the organiser's number and the table limit, where set).
-7. People with no game left, and people who didn't vote, stay on the Not seated yet list.
-8. The seed comes from the night and is in the audit trail (TablesBuilt), so the same ballots give the same tables.
-9. A night that allows 3 ranks or fewer gets a warning: STV will likely leave many people unseated.
+7. People who will play any game are no part of the count. Once everyone with picks is seated they fill the tables short of players, then each takes a seat at the table the soft rules prefer for them, else the one with the fewest people; never at a game they marked "Not for me" (read under STV for them alone), and hard rules hold. If a rule keeps them from filling a table counted on them, the count is run again without it.
+8. People with no game left, and people who didn't vote, stay on the Not seated yet list.
+9. The seed comes from the night and is in the audit trail (TablesBuilt), so the same ballots give the same tables.
+10. A night that allows 3 ranks or fewer gets a warning: STV will likely leave many people unseated.
 
 ---
 
@@ -68,4 +69,4 @@ remains nonblocking.
 - **Messages:** none.
 - **Data:** none of its own.
 - **Projects:** GameKnights.Seating.TableBuilding.Stv (core).
-- **Status:** built. Placement rules (FR-045) are not applied yet: no placement rules exist in code. The old Selection/VoteScoring/Stv (minimum-players quota, fractional surplus) is removed (T135).
+- **Status:** built. Hard placement rules keep a person from a seat; soft rules order who stays at a full table (FR-045). The old Selection/VoteScoring/Stv (minimum-players quota, fractional surplus) is removed (T135).

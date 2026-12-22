@@ -3,11 +3,17 @@ using GameKnights.SharedKernel.Events;
 
 namespace GameKnights.Selection.Contracts;
 
-/// <summary>A game a host offered on a past night; the first of a host's games is their preferred one.</summary>
-public sealed record PastNomination(PersonId Host, GameId GameId, int MinPlayers, int MaxPlayers);
+/// <summary>
+/// A game a host offered on a past night; the first of a host's games is their preferred one. <c>Number</c> is which of their
+/// games it was; none, or one already in use, takes the lowest free one.
+/// </summary>
+public sealed record PastNomination(PersonId Host, GameId GameId, int MinPlayers, int MaxPlayers, int? Number = null);
 
-/// <summary>A ballot cast on a past night: its ranked games, best first, and the games marked OK ("would play").</summary>
-public sealed record PastBallot(PersonId Voter, IReadOnlyList<GameId> Top, IReadOnlyList<GameId> Happy);
+/// <summary>
+/// A ballot cast on a past night: its ranked games, each in its own place (an empty id where a place is empty), the games marked
+/// OK ("would play"), and whether they said any game instead.
+/// </summary>
+public sealed record PastBallot(PersonId Voter, IReadOnlyList<GameId> Top, IReadOnlyList<GameId> Happy, bool AnyGame = false);
 
 /// <summary>What recording a past night's nominations and ballots added and found already there.</summary>
 public sealed record PastSelectionOutcome(int NominationsAdded, int NominationsSkipped, int BallotsAdded, int BallotsSkipped);

@@ -20,8 +20,8 @@ popups, the view line ("Sheet view | Night page") and the switch-back question. 
 - The hero is the Night page's `NightHero`, facts only, passed in as `Hero`. "Host games" with no place on the night says
   so and offers "+ Join the reserves" (`HostGamesPopup`); it says the night is full only when it is. A hosting link
   (`/host-call`, `?host=1`) opens it at once (`OpenHosting`).
-- Withdrawing is only on the Night page: "Change" on Nights and the "You have a place" message open it with
-  `?view=guided`, for that visit only.
+- "Change" on Nights and the "You have a place" message open the Night page with `?view=guided`, for that visit only, where
+  you can withdraw.
 - Both choices on the view line that change the view are buttons, not links: following a link, the page leaves before the
   view is saved.
 - A full night (a limit set and reached) shows the Reserves List in the Voting column and "+ Join the reserves" in

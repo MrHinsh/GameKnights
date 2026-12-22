@@ -179,17 +179,17 @@ public sealed class ClubExportScreen(
             known[id] = game;
         }
 
-        int[] Bgg(IEnumerable<GameId> games) => [.. games.Select(g => known.TryGetValue(g, out var d) ? d.BggId : null).OfType<int>()];
+        int? BggOf(GameId id) => known.TryGetValue(id, out var d) ? d.BggId : null;
         var hosts = offered.SelectMany(o => o.Hosts.Select(h => (o.GameId, h)))
             .GroupBy(x => x.h.Host)
-            .Select(g => (Name: name(g.Key), Games: Bgg(g.OrderByDescending(x => x.h.Preferred).Select(x => x.GameId))))
+            .Select(g => (Name: name(g.Key), Games: Nominated(g.Select(x => (x.GameId, x.h)), BggOf)))
             .Where(h => h.Name is not null)
             .OrderBy(h => h.Name, StringComparer.OrdinalIgnoreCase)
             .Select(h => new HostData(h.Name!, h.Games)).ToArray();
         var cast = ballots.Where(b => !b.IsDefault).Select(b => (Name: name(b.PersonId), b))
             .Where(b => b.Name is not null)
             .OrderBy(b => b.Name, StringComparer.OrdinalIgnoreCase)
-            .Select(b => new BallotData(b.Name!, Bgg(b.b.Ranks), Bgg(b.b.Ok))).ToArray();
+            .Select(b => Cast(b.Name!, b.b, BggOf)).ToArray();
         var registered = (await nights.GetRegistrationsAsync(night.Id, ct)).Select(r => name(r.PersonId)).OfType<string>()
             .Order(StringComparer.OrdinalIgnoreCase).ToArray();
         return (new CurrentData(null, hosts, cast, night.Date, night.StartTime, registered), ids);
@@ -201,7 +201,7 @@ public sealed class ClubExportScreen(
     {
         var hosts = offered.SelectMany(o => o.Hosts.Select(h => (o.GameId, h)))
             .GroupBy(x => x.h.Host)
-            .Select(g => (Name: name(g.Key), Games: g.OrderByDescending(x => x.h.Preferred).Select(x => bgg(x.GameId)).OfType<int>().ToArray()))
+            .Select(g => (Name: name(g.Key), Games: Nominated(g.Select(x => (x.GameId, x.h)), bgg)))
             .Where(h => h.Name is not null && h.Games.Length > 0)
             .OrderBy(h => h.Name, StringComparer.OrdinalIgnoreCase)
             .Select(h => new PastNominationData(h.Name!, h.Games)).ToArray();
@@ -213,10 +213,28 @@ public sealed class ClubExportScreen(
         IReadOnlyList<GameKnights.Selection.Contracts.BallotDto> ballots, Func<PersonId, string?> name, Func<GameId, int?> bgg)
     {
         var cast = ballots.Select(b => (Name: name(b.PersonId), b))
-            .Where(b => b.Name is not null && b.b.Ranks.Count + b.b.Ok.Count > 0)
+            .Where(b => b.Name is not null && (b.b.HasChosen || b.b.Ok.Count > 0))
             .OrderBy(b => b.Name, StringComparer.OrdinalIgnoreCase)
-            .Select(b => new BallotData(b.Name!, [.. b.b.Ranks.Select(bgg).OfType<int>()], [.. b.b.Ok.Select(bgg).OfType<int>()])).ToArray();
+            .Select(b => Cast(b.Name!, b.b, bgg)).ToArray();
         return cast.Length == 0 ? null : cast;
+    }
+
+    /// <summary>A host's games by BGG id, the preferred one first, each with its number (#113, FR-019); one that isn't on BGG is left out.</summary>
+    private static NominatedGame[] Nominated(
+        IEnumerable<(GameId Game, GameKnights.Selection.Contracts.OfferedHostDto Host)> games, Func<GameId, int?> bgg) =>
+        [.. games.OrderByDescending(x => x.Host.Preferred).ThenBy(x => x.Host.Number)
+            .Select(x => bgg(x.Game) is { } id ? new NominatedGame(id, x.Host.Number) : null).OfType<NominatedGame>()];
+
+    /// <summary>A ballot by BGG id, each choice in its own place: null where a place is empty, or its game isn't on BGG (#113, FR-018); or any game.</summary>
+    private static BallotData Cast(string voter, GameKnights.Selection.Contracts.BallotDto b, Func<GameId, int?> bgg)
+    {
+        var top = (b.Places ?? b.Ranks).Select(g => g.Value == Guid.Empty ? null : bgg(g)).ToList();
+        while (top.Count > 0 && top[^1] is null)
+        {
+            top.RemoveAt(top.Count - 1);
+        }
+
+        return new BallotData(voter, [.. top], [.. b.Ok.Select(bgg).OfType<int>()], b.AnyGame ? true : null);
     }
 
     private static string Slug(string name)

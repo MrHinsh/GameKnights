@@ -15,7 +15,7 @@ public class HostDefaultPicksTests
     [Fact]
     public void A_host_who_has_not_voted_counts_with_their_nominations_preferred_first()
     {
-        var ballots = Ballot.WithHostDefaults(Night, [], [(Host, A, false), (Host, B, true)], Opened, "Voting");
+        var ballots = Ballot.WithHostDefaults(Night, [], [(Host, A, false, 1), (Host, B, true, 2)], Opened, "Voting");
 
         var host = Assert.Single(ballots);
         Assert.Equal(Host, host.PersonId);
@@ -23,12 +23,33 @@ public class HostDefaultPicksTests
         Assert.True(host.IsDefault);
     }
 
+    /// <summary>FR-020: the preferred game first, then the rest by their numbers, whatever order they were offered in.</summary>
+    [Fact]
+    public void A_hosts_own_games_stand_in_preferred_first_then_by_number_from_the_1st_down()
+    {
+        var ballots = Ballot.WithHostDefaults(Night, [], [(Host, A, false, 3), (Host, B, false, 1), (Host, C, true, 2)], Opened, "Voting");
+
+        Assert.Equal([C, B, A], Assert.Single(ballots).Places);
+    }
+
+    [Fact]
+    public void A_host_on_any_game_has_chosen_so_their_games_do_not_stand_in()
+    {
+        var own = Ballot.Start(Night, Host);
+        Assert.Null(own.Cast(new GameKnights.Selection.ParticipantChoice.RankedChoice.RankedChoice(), new(), [], [], [], new HashSet<GameId> { A }, GameKnights.SharedKernel.Events.Channel.OpenLink, false, DateTimeOffset.UnixEpoch, anyGame: true));
+
+        var counted = Assert.Single(Ballot.WithHostDefaults(Night, [own], [(Host, A, true, 1)], Opened, "Voting"));
+
+        Assert.True(counted.AnyGame);
+        Assert.Empty(counted.Ranks);
+    }
+
     [Fact]
     public void A_host_who_has_voted_keeps_their_own_ballot()
     {
         var own = Ballot.Start(Night, Host);
 
-        var ballots = Ballot.WithHostDefaults(Night, [own], [(Host, A, true)], Opened, "Voting");
+        var ballots = Ballot.WithHostDefaults(Night, [own], [(Host, A, true, 1)], Opened, "Voting");
 
         Assert.Same(own, Assert.Single(ballots));
         Assert.False(own.IsDefault);
@@ -39,7 +60,7 @@ public class HostDefaultPicksTests
     {
         var voter = Ballot.Start(Night, Voter);
 
-        var ballots = Ballot.WithHostDefaults(Night, [voter], [(Host, C, true)], Opened, "Voting");
+        var ballots = Ballot.WithHostDefaults(Night, [voter], [(Host, C, true, 1)], Opened, "Voting");
 
         Assert.Equal(2, ballots.Count);
         Assert.DoesNotContain(ballots, b => b.PersonId == Voter && b.IsDefault);
@@ -51,7 +72,7 @@ public class HostDefaultPicksTests
     {
         var voter = Ballot.Start(Night, Voter);
 
-        var ballots = Ballot.WithHostDefaults(Night, [voter], [(Host, A, true)], [], "Voting");
+        var ballots = Ballot.WithHostDefaults(Night, [voter], [(Host, A, true, 1)], [], "Voting");
 
         Assert.Same(voter, Assert.Single(ballots));
     }

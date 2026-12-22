@@ -41,17 +41,10 @@ public sealed class OrganiserOverrides(IRegister register, WithdrawFromNightScre
 
         var result = await rank.CastAsync(
             night, person,
-            input.Ranks.Select(g => new GameId(g)).ToList(),
-            input.Ok.Select(g => new GameId(g)).ToList(),
-            input.No.Select(g => new GameId(g)).ToList(),
-            organiser, Channel.Proxy, ct, TeachAnswers.Parse(input.Teach));
-        if (!result.IsSuccess)
-        {
-            return OpenLinkScreen.Fail<BallotView>(result.Refusal!);
-        }
-
-        var b = result.Value!;
-        return ApiResult<BallotView>.Success(new BallotView(
-            b.PersonId.Value, b.Ranks.Select(g => g.Value).ToList(), b.Ok.Select(g => g.Value).ToList(), b.No.Select(g => g.Value).ToList(), b.UpdatedAt, TeachAnswers.ToText(b.Teach), Places: b.Places?.Select(g => g.Value).ToList()));
+            OpenLinkScreen.Games(input.Ranks), OpenLinkScreen.Games(input.Ok), OpenLinkScreen.Games(input.No),
+            organiser, Channel.Proxy, ct, TeachAnswers.Parse(input.Teach), input.AnyGame);
+        return result.IsSuccess
+            ? ApiResult<BallotView>.Success(OpenLinkScreen.ToView(result.Value!.PersonId, result.Value))
+            : OpenLinkScreen.Fail<BallotView>(result.Refusal!);
     }
 }

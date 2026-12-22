@@ -40,7 +40,7 @@ For each game you offer you can:
 
   This is a suggestion to players. The app does not enforce it.
 - **Add a tutorial link**, such as a how-to-play video. It must start with `https://`.
-- **Withdraw it** if you can no longer bring it.
+- **Withdraw it** if you can no longer bring it. Your other games keep their places.
 
 While you have a game on a night, you can't take yourself off that night: withdraw your games first, or ask an
 organiser.
@@ -49,7 +49,7 @@ After voting closes, only an organiser can change a game's players or expansions
 
 ## Your own picks
 
-Hosts pick games too. Your picks start as your own games, preferred first. You can change them like anyone else.
+Hosts pick games too. Your picks start as your own games, the preferred one first and then in the order of their numbers. You can change them like anyone else.
 
 ## Seeing interest
 

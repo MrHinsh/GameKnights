@@ -84,6 +84,10 @@ Open **Build tables** once picking has closed.
   OK.
 - **STV**: fills each table from the people who want it most and passes everyone else to their next choice.
 
+A pick counts as the place it was given: someone with only a 3rd choice counts as a 3rd. People who said they will play any
+game add no points. Borda and STV seat them last, first to fill a game that is short of players, never at one they marked Not
+for me; with By hand you seat them yourself.
+
 Borda and STV give you a draft. Once you have tables, running a method again shows a preview you can use or
 discard; it never replaces your tables without you.
 

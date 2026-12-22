@@ -22,8 +22,16 @@ By hand is the default. Nothing is drafted until you choose an autobuilder and c
 2. The games with the most points run, up to the night's table limit.
 3. People are seated in rounds: everyone's 1st choice where there's room, then their 2nd, then their 3rd.
 
+A pick scores for the place it was given, so a 3rd choice on its own scores 1.
+
 A game's points are fixed before anyone is seated. A game that many people put 2nd or 3rd can beat one that a few
 people put 1st.
+
+## People who will play any game
+
+Someone can say they will play any game in place of picks. They add no points and no votes. Both autobuilders seat them after
+everyone with picks: first to bring a game that is short of players up to its fewest, so it can run, then wherever there is a
+seat. They are never put at a game they marked Not for me.
 
 ## How Runoff (STV) works
 

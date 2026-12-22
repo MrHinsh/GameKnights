@@ -25,11 +25,11 @@ public sealed class GameChoiceTools
 
     /// <summary>
     /// Your ballot as the night page's "Your ranking" shows it (board 1d, FR-101-11): the night's mode, its places (one per
-    /// rank the night allows), the ranked games filling them in order, how many are still empty, and the OK and Not for me marks.
+    /// rank the night allows), the ranked games filling them in order, how many are still empty, and the OK and Not for me marks; or anyGame, any game in place of picks (#113, FR-021).
     /// </summary>
     public sealed record MyPicks(Guid GameNightId, IReadOnlyList<string> Ranked, IReadOnlyList<string> Ok, IReadOnlyList<string> No, bool IsDefault, BallotView Ballot,
         string Mode = "Democracy", int Places = 0, int PlacesEmpty = 0, IReadOnlyList<string>? RememberedOk = null, IReadOnlyList<string>? RememberedNo = null,
-        IReadOnlyList<string?>? RankedByPlace = null);
+        IReadOnlyList<string?>? RankedByPlace = null, bool AnyGame = false);
 
     [McpServerTool(Name = "list_offered_games", ReadOnly = true, Idempotent = true)]
     [Description("The games offered on a game night (nominated by the people hosting them): BoardGameGeek details, game types (gameTypes, empty means Unclassified), hosts, how many have ranked each, and whether it fits the night. Pass a gameId to set_my_picks.")]
@@ -70,12 +70,12 @@ public sealed class GameChoiceTools
         CancellationToken ct = default) => Answer.From(await api.SearchGamesAsync(query, gameTypes, sort, ct));
 
     [McpServerTool(Name = "get_my_nominations", ReadOnly = true, Idempotent = true)]
-    [Description("The current night's host call: whether it is open, how many games you may nominate, and the games you have nominated to host (with player range, expansions, how players learn it, its tutorial link, needsTeach: how many voters said they need a teach for it, never who, and points: its points so far from the ballots with the night's points per rank, shown only to its host).")]
+    [Description("The current night's host call: whether it is open, how many games you may nominate, and the games you have nominated to host, by number (which of your games each is, from 1; it stays when another is withdrawn or marked preferred), with player range, expansions, how players learn it, its tutorial link, needsTeach: how many voters said they need a teach for it, never who, and points: its points so far from the ballots with the night's points per rank, shown only to its host.")]
     public static async Task<HostCallView> GetMyNominations(IClubApi api, CancellationToken ct) =>
         Answer.From(await api.GetHostCallAsync(ct));
 
     [McpServerTool(Name = "nominate_game")]
-    [Description("Nominate a game for a night (you bring it and host its table). Nominating signs you up for the night, and the game counts as one of your picks. Only while that night's host call is open, and up to the club's limit. Hosts count towards the night's limit: if you aren't coming yet and the night is full it is refused with night-full, or while anyone is on its waiting list with people-waiting, and nothing is saved (use wait_for_place). Give one of: bggId (from search_games), gameId (a club game from search_games, such as one not on BGG added before), or name with minPlayers, maxPlayers and playingTimeMinutes for a game that is not on BoardGameGeek (weight, link, imageUrl and gameTypes optional); that game is saved in the club's games so anyone can nominate it again.")]
+    [Description("Nominate a game for a night (you bring it and host its table). Nominating signs you up for the night, and the game counts as one of your picks. Only while that night's host call is open, and up to the club's limit. Hosts count towards the night's limit: if you aren't coming yet, it is refused with night-full when the night has no room, else with already-waiting if you are on its waiting list or people-waiting if other people are, and nothing is saved (use wait_for_place). Your games are numbered from 1: give a number to put the game there, which withdraws the one that has it once nothing refuses the new one (replacedNominationId says which it was); left out, it takes the lowest free number and replaces nothing. A number outside 1 to the most games a host may bring is refused with nomination-number-invalid. Give one of: bggId (from search_games), gameId (a club game from search_games, such as one not on BGG added before), or name with minPlayers, maxPlayers and playingTimeMinutes for a game that is not on BoardGameGeek (weight, link, imageUrl and gameTypes optional); that game is saved in the club's games so anyone can nominate it again.")]
     public static async Task<HostCallView> NominateGame(
         IClubApi api,
         [Description("The night's gameNightId from list_upcoming_nights.")] Guid gameNightId,
@@ -90,9 +90,10 @@ public sealed class GameChoiceTools
         [Description("Not on BGG, optional: a link about the game.")] string? link = null,
         [Description("Not on BGG, optional: a picture's address.")] string? imageUrl = null,
         [Description("Not on BGG, optional: its game types, any of Strategy, Thematic, Wargames, Family, Party, Abstract, Customizable, ChildrensGames; none means Unclassified.")] string[]? gameTypes = null,
+        [Description("Optional: which of your games it is, from 1; one in use is replaced.")] int? number = null,
         CancellationToken ct = default) =>
         Answer.From(await api.NominateAsync(gameNightId, new GameChoiceInput(bggId, gameId,
-            name is null ? null : new OwnGameInput(name, minPlayers ?? 0, maxPlayers ?? 0, playingTimeMinutes ?? 0, weight, link, imageUrl, gameTypes)), preferred, ct));
+            name is null ? null : new OwnGameInput(name, minPlayers ?? 0, maxPlayers ?? 0, playingTimeMinutes ?? 0, weight, link, imageUrl, gameTypes)), preferred, number, ct));
 
     [McpServerTool(Name = "edit_game", Idempotent = true)]
     [Description("Change a game you added that is not on BoardGameGeek: its name, player range, playing time, and optional weight, link, picture and game types. Refused for a BGG game or a game someone else added. The gameId is in get_my_nominations (game.id).")]
@@ -184,7 +185,7 @@ public sealed class GameChoiceTools
         CancellationToken ct) => Answer.From(await api.SetTutorialLinkAsync(gameNightId, nominationId, tutorialLink, ct));
 
     [McpServerTool(Name = "get_my_picks", ReadOnly = true, Idempotent = true)]
-    [Description("Your picks for a night, as the night page's \"Your ranking\" shows them: the night's mode, its places (one per rank it allows) and how many are empty, the games you ranked, in order, the ones you are OK to play and the ones not for you, and rememberedOk / rememberedNo: your last OK or Not for me on games offered with no mark tonight (\"OK from last time\"; only you see them, and they are not on your picks until you set them). If you host and have not changed them, your picks are your own nominations, preferred first (ballot.isDefault is true).")]
+    [Description("Your picks for a night, as the night page's \"Your ranking\" shows them: the night's mode, its places (one per rank it allows) and how many are empty, the games you ranked, in order, the ones you are OK to play and the ones not for you, and rememberedOk / rememberedNo: your last OK or Not for me on games offered with no mark tonight (\"OK from last time\"; only you see them, and they are not on your picks until you set them). rankedByPlace and ballot.places hold each pick in its own place, empty where there is none, and a pick counts as the place it holds: a 3rd alone is a 3rd. anyGame is true when you said you will play any game, in place of picks. If you host and have not changed them, your picks are your own nominations, preferred first and then by number (ballot.isDefault is true).")]
     public static async Task<MyPicks> GetMyPicks(
         IClubApi api,
         [Description("The night's gameNightId.")] Guid gameNightId,
@@ -195,16 +196,17 @@ public sealed class GameChoiceTools
     }
 
     [McpServerTool(Name = "set_my_picks", Idempotent = true)]
-    [Description("Set your picks for a night while voting is open, replacing any you had (a host's default picks included); everything the night page's Pick, OK, Not for me, up, down and remove do is done by sending the whole ballot again: up to the night's most-ranks games in order of preference, and, where list_offered_games says okAndNoMarks, any others you would be OK to play and any that are not for you. You must be registered for the night. Use gameIds from list_offered_games.")]
+    [Description("Set your picks for a night while voting is open, replacing any you had (a host's default picks included); everything the night page's Pick, OK, Not for me, up, down and remove do is done by sending the whole ballot again: up to the night's most-ranks games in order of preference, and, where list_offered_games says okAndNoMarks, any others you would be OK to play and any that are not for you. Or anyGame true, to play any game in place of picks: it clears your ranks, OK marks and teach answers, keeps your Not for me marks, and is refused with any-game-with-picks if sent with a ranked or OK game; ranking a game or marking one OK later replaces it, and withdrawing from the night clears it. You must be registered for the night. Use gameIds from list_offered_games.")]
     public static async Task<MyPicks> SetMyPicks(
         IClubApi api,
         [Description("The night's gameNightId.")] Guid gameNightId,
-        [Description("The gameIds you want most, best first. Each entry is that exact place (1st, 2nd, 3rd), on a Democracy night too: send 00000000-0000-0000-0000-000000000000 for an empty place, so [empty, empty, gameId] picks a game 3rd only.")] Guid[] ranked,
+        [Description("The gameIds you want most, best first. Each entry is that exact place (1st, 2nd, 3rd), on every kind of night: send 00000000-0000-0000-0000-000000000000 for an empty place, so [empty, empty, gameId] picks a game 3rd only.")] Guid[] ranked,
         [Description("Further gameIds you would be OK to play, in any order; may be empty.")] Guid[]? ok,
         [Description("gameIds that are not for you (\"Not for me\"); may be empty.")] Guid[]? no = null,
+        [Description("true: any game, in place of picks (send no ranked or OK games); false clears it; left out, a ranked or OK game replaces it.")] bool? anyGame = null,
         CancellationToken ct = default)
     {
-        var ballot = Answer.From(await api.SaveMyBallotAsync(gameNightId, new BallotInput(ranked, ok ?? [], no ?? []), ct));
+        var ballot = Answer.From(await api.SaveMyBallotAsync(gameNightId, new BallotInput(ranked, ok ?? [], no ?? [], AnyGame: anyGame), ct));
         return await NamedAsync(api, gameNightId, ballot, ct);
     }
 
@@ -217,6 +219,6 @@ public sealed class GameChoiceTools
         return new MyPicks(night, ballot.Ranks.Select(Name).ToList(), ballot.Ok.Select(Name).ToList(), ballot.No.Select(Name).ToList(), ballot.IsDefault, ballot,
             view?.Mode ?? "Democracy", places, Math.Max(0, places - ballot.Ranks.Count),
             (ballot.RememberedOk ?? []).Select(Name).ToList(), (ballot.RememberedNo ?? []).Select(Name).ToList(),
-            (ballot.Places ?? ballot.Ranks).Select(g => g == Guid.Empty ? null : Name(g)).ToList());
+            (ballot.Places ?? ballot.Ranks).Select(g => g == Guid.Empty ? null : Name(g)).ToList(), ballot.AnyGame);
     }
 }

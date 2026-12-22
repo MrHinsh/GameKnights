@@ -198,12 +198,18 @@ public sealed class SeatingScreen(
 
         string Picks(PersonId p)
         {
-            if (!ballots.TryGetValue(p, out var b) || (b.Ranks.Count == 0 && b.Ok.Count == 0))
+            // How someone on any game shows here waits for its board (#113, FR-021); they did vote, so it doesn't say they didn't.
+            if (ballots.TryGetValue(p, out var b) && b.AnyGame)
+            {
+                return "";
+            }
+
+            if (b is null || (b.Ranks.Count == 0 && b.Ok.Count == 0))
             {
                 return "Didn't vote";
             }
 
-            var picks = b.Ranks.Take(3).Select((g, i) => $"{places[i]} {GameName(g)}{(runningGames.Contains(g) ? "" : " (not running)")}");
+            var picks = b.Choices.Where(c => c.Place < 3).Select(c => $"{places[c.Place]} {GameName(c.Game)}{(runningGames.Contains(c.Game) ? "" : " (not running)")}");
             var line = string.Join(" · ", picks);
             return line.Length > 0 ? line : "OK with " + string.Join(", ", b.Ok.Select(GameName));
         }
@@ -251,7 +257,8 @@ public sealed class SeatingScreen(
 
             IEnumerable<PickView> At(GameId g, int place) =>
                 voters.Offers.Where(o => o.GameId == g).Select(o => new PickView(o.OfferId, tableName(o.GameId, o.Host), place));
-            return [.. b.Ranks.Take(3).SelectMany(At), .. b.Ok.Where(g => !b.Ranks.Take(3).Contains(g)).SelectMany(g => At(g, 3))];
+            // Each choice at the place it holds (#113, FR-018).
+            return [.. b.Choices.Where(c => c.Place < 3).SelectMany(c => At(c.Game, c.Place)), .. b.Ok.Where(g => b.PlaceOf(g) is not < 3).SelectMany(g => At(g, 3))];
         }
 
         decimal PointsOf(GameId g) => voters.Offers.FirstOrDefault(o => o.GameId == g)?.Points ?? 0;
@@ -365,7 +372,8 @@ public sealed class SeatingScreen(
             };
         }
 
-        var firsts = voters.Ballots.Where(b => b.Ranks.Count > 0).ToDictionary(b => b.Voter, b => b.Ranks[0]);
+        // Only a 1st choice is a first choice to meet: a lone 3rd is not one (#113, FR-018).
+        var firsts = voters.Ballots.SelectMany(b => b.Choices.Where(c => c.Place == 0).Select(c => (b.Voter, c.Game))).ToDictionary(x => x.Voter, x => x.Game);
         var met = s.Draft.Sum(t => t.Seats.Count(p => firsts.TryGetValue(p, out var g) && g == t.GameId));
         return new BoardView(
             s.AdoptedStrategy ?? "ByHand", s.AdoptedProposal, s.HandChanges, met, firsts.Count,

@@ -90,6 +90,8 @@ contrast, checked by a test. Each theme has an accent colour for text on the dar
   who have none, games, the file's series and one-off nights, past nights as closed nights with their tables,
   nominations and ballots, and this week's night with name-only people's nominations, registrations and ballots.
 - Accounts, roles, the club link and the club's settings stay as they are.
+- A game takes its number in the file when that is free, else the lowest free one: an import never replaces a game. A ballot
+  holding both any game and picks is reported among the warnings, on a dry run too, and left out (#113).
 - The file may be up to 20 MB. The same file twice adds nothing.
 - Every addition is audited on the Import channel by the person who ran it. The import runs apart from the
   request; the last run's result can be read back.
@@ -98,7 +100,7 @@ contrast, checked by a test. Each theme has an accent colour for text on the dar
 
 `/admin/export`: says what the file holds and downloads one JSON file in the import file's shape, with a format
 version and the time it was made, named `<club>-YYYY-MM-DD-HHmmssZ.json`. It includes the feedback people gave about
-the app (#113). Each download is audited.
+the app, and carries each nomination's number, each choice in its own place and any game (#113; format 3). Each download is audited.
 
 ## Backups
 

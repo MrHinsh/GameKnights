@@ -125,6 +125,8 @@ public class ParityTests
         new("Selection", "Give a nominated game a tutorial link", ["SetTutorialLinkAsync"], HostCall, ["set_tutorial_link"]),
         // #113: the whole-night presentation of a Democracy night, chosen inside the Night page (no route of its own).
         new("Selection", "See the whole of a Democracy night at once", ["GetDemocracyNightAsync"], NightPage, ["get_democracy_night"]),
+        new("Selection", "Say I will play any game, in place of picks", ["SaveBallotAsync", "SaveMyBallotAsync"], NightPage, ["set_my_picks"]),
+        new("Selection", "Put a game at Game 1, 2 or 3, in place of the one there", ["NominateAsync"], NightPage, ["nominate_game"]),
         new("People", "Choose how Democracy nights are presented to me", ["SetMyNightPresentationAsync"], "/me", ["set_my_night_presentation"]),
         // #113: the question is asked on the Night page (and its Host games part) and on My picks, by the view line.
         new("People", "Give feedback about the app when choosing the whole night again", ["GiveAppFeedbackAsync", "SetMyNightPresentationAsync"], NightPage, ["give_app_feedback"]),
