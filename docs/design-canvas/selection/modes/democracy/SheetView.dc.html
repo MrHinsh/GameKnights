@@ -114,6 +114,13 @@ const p4 = GK.phone({ who: 'sam', tab: 'Nights', before: GK.viewLine('Sheet view
   body: sheet({ day: 'Thursday', me: 'Sam', full: true, nomsOpen: true, hosts: Object.keys(h31).map(k => [k, [0, 1, 2].map(i => h31[k][i] || ''), '']), att: D.coming31.map(p => [p[0], ['', '', ''], '']), total: n31.coming }),
   overlay: findPop });
 
+/* Sam with only a 3rd Choice: it stays the 3rd, as on the sheet. The phone is scrolled to Sam's own card. */
+const third = SH.participants.map(x => x[0] === 'Sam' ? ['Sam', [D.sam28Third.p1, D.sam28Third.p2, D.sam28Third.p3], x[2]] : x);
+const p5 = GK.phone({ who: 'sam', tab: 'Nights', before: GK.viewLine('Sheet view') + GK.hero({ bare: true, phone: true, coming: true }) + '<div style="display:flex;flex-direction:column">' + GK.helpCard('Sheet view', D.help.sheetView) + '</div>' + sw('swipe sideways') + meLine,
+  body: sheet({ day: 'Monday', me: 'Sam', saved: true, hosts: SH.hosts, att: third, total: n28.coming }).replace('class="sv-sheet"', 'class="sv-sheet sv-at-mine"') });
+const d2 = GK.desktop({ who: 'sam', current: 'Nights', before: GK.viewLine('Sheet view') + GK.hero({ bare: true, coming: true }) + '<div style="display:flex;flex-direction:column">' + GK.helpCard('Sheet view', D.help.sheetView) + '</div>' + sw('Tap your own cards to fill them in; changes save as you go.') + meLine,
+  body: sheet({ day: 'Monday', me: 'Sam', saved: true, hosts: SH.hosts, att: third, total: n28.coming }) });
+
 GK.board({
   eyebrow: 'Extension · Selection › Modes › Democracy · a page part of the Night page',
   isNew: true,
@@ -141,10 +148,10 @@ GK.board({
       <li>Signing up: "+ Attending this week" at the bottom of the blue column (above Reserves), the same as "Host games" in the gold column. It adds your Participant card there, outlined in yellow, ready for your choices. With no name on this browser yet, it opens Join name first.</li>
       <li>A night has no sign-up limit unless an organiser sets one. Only then can it fill: on a full night "+ Attending this week" becomes "+ Join the reserves", below Reserves, (Phone 3, the 31 December one-off, limit 16).</li>
       <li>Each button shows only while you have no card in that column and its step is open.</li>
-      <li>The hero is the Night page's shared hero with the facts only: date, venue, the step (with its four-part bar) and 42 coming (43 once Sam is coming: Phone 2 and the desktop). It has no buttons: the sheet's own cards sign you up, take your picks and add your games, so nothing takes you off the sheet.</li>
+      <li>The hero is the Night page's shared hero with the facts only: date, venue, the step (with its four-part bar) and 42 coming (43 once Sam is coming: Phones 2 and 5 and both desktops). It has no buttons: the sheet's own cards sign you up, take your picks and add your games, so nothing takes you off the sheet.</li>
       <li>Once named, the sheet scrolls to your own cards. A signed-in person sees "Signed in as Sam · Participant 05"; a name remembered on this browser shows the one remembered-name line, with "Not you?".</li></ul>
       <h3>Picking (your Participant card)</h3><ul>
-      <li>You never leave Sheet view, and each cell works like the sheet's dropdown: tapping one cell opens that cell only. Your 2nd Choice opens "Your 2nd choice": this week's nominations, the one chosen marked "2nd ✓", games in your other choices greyed ("Your 1st"), "Choose" on the rest. Choosing saves at once and the cell shows it.</li><li>"Also happy to play" opens every other nominated game with OK, the OK of ${GK.a('My picks')}. Each tick saves at once. There is no free text.</li><li>Both are the shared sheet with the shared game card.</li>
+      <li>You never leave Sheet view, and each cell works like the sheet's dropdown: tapping one cell opens that cell only. Your 2nd Choice opens "Your 2nd choice": this week's nominations, the one chosen marked "2nd ✓", games in your other choices greyed ("Your 1st"), "Choose" on the rest. Choosing saves at once and the cell shows it.</li><li><b>A choice stays in the cell you put it in, as on the sheet.</b> Your 3rd Choice is your 3rd, even with no 1st or 2nd. Clear empties that cell only: nothing moves up. If a host withdraws a game, its cell empties and your other choices stay where they are.</li><li>"Also happy to play" opens every other nominated game with OK, the OK of ${GK.a('My picks')}. Each tick saves at once. There is no free text.</li><li>Both are the shared sheet with the shared game card.</li>
       <li>Picking closes on the club's schedule (Sunday 27 December at 20:00); the cells then lose their ▾.</li></ul>
       <h3>Nominating (your Host card)</h3><ul>
       <li>"Host games" at the bottom of the gold column adds your Host card, while hosts are offering (step 1). Hosting also signs you up: your Participant card is added with it. Host NN and Participant NN are the same person, side by side in the same row: hosts take the first rows of the blue column in host order, everyone else follows.</li>
@@ -155,9 +162,11 @@ GK.board({
       <li>Useful links are text only: nothing on the sheet takes you off it.</li><li>On the page itself, the only way off the sheet is "Night page" on the switch at the top. The app's header and phone tabs stay, as on every page.</li></ul>
       <h3>Colours</h3><ul>
       <li>The sheet's colours are the theme roles: the gold Nominations column is --accent on --accent-ink, the blue Voting column --accent-2 on --accent-2-ink, Tables --surface and Useful links --bar.</li></ul>` },
-    { frames: [{ label: 'Desktop · Sam, signed in · tapping your "Also happy to play"', html: d1 }] }
+    { frames: [{ label: 'Desktop · Sam, signed in · tapping your "Also happy to play"', html: d1 }] },
+    { frames: [{ label: 'Phone 5 · Sam · only a 3rd Choice so far', html: p5 }, { label: 'Desktop · Sam · only a 3rd Choice so far', html: d2 }] }
   ]
 });
+document.querySelectorAll('.sv-at-mine').forEach(e => { e.scrollLeft = e.querySelector('.sv-vote').offsetLeft - e.querySelector('.sv-host').offsetLeft; let s = e.parentElement; while (s && !(s.scrollHeight > s.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(s).overflowY))) s = s.parentElement; if (s) s.scrollTop += e.querySelector('.sv-mine').getBoundingClientRect().top - s.getBoundingClientRect().top - 200; });
 }
 </script>
 </body>

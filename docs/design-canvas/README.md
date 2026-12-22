@@ -104,7 +104,7 @@ by side. Build tables and Stats each keep their page drawing in one script (`sea
 
 | Board | File | Approval |
 |---|---|---|
-| Sheet view: the Night page on a Democracy night, laid out as the sign-up sheet | `SheetView.dc.html` | Approved by Martin 2026-12-17: "Approve as drawn"; placed and renamed 2026-12-17; redrawn as a view only, with the shared popups and its own help note, approved 2026-12-18; design requests 2–6 for #113 integrated 2026-12-19; NEW |
+| Sheet view: the Night page on a Democracy night, laid out as the sign-up sheet | `SheetView.dc.html` | Approved by Martin 2026-12-17: "Approve as drawn"; placed and renamed 2026-12-17; redrawn as a view only, with the shared popups and its own help note, approved 2026-12-18; design requests 2–6 for #113 integrated 2026-12-19; each choice stays in the cell it was put in (design request 13) approved 2026-12-22; NEW |
 
 ### Core · Seating — `seating/core/`
 

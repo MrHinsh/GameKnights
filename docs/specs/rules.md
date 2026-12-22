@@ -73,6 +73,8 @@ phases. A phase operation takes only a name in the night's list, in any case, or
 - **Ranked picks.** A participant ranks up to three games by default (a club setting), best first, and may mark
   other games OK or "Not for me". A ballot marks each game once and uses only games still offered. A ballot may
   rank nothing.
+- **Sheet view keeps each choice in its cell.** A 3rd choice is the 3rd choice, even with no 1st or 2nd. Clearing a
+  cell, or a host withdrawing its game, empties that cell and moves nothing else. (Comes with Sheet view, #113.)
 - **Voting only collects ballots.** Nothing is scored or chosen while voting is open or when it closes.
 - **A host's picks default to their own nominations**, preferred game first, until they change them. A night
   brought in by the club import counts only the ballots cast on the sheet; no default is added.

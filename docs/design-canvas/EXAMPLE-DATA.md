@@ -259,6 +259,9 @@ Hall; Alex Greenwood, Terraforming Mars, Rebirth; Amber Luthier, Cascadia, Froma
 Jasmine Santa's Workshop (Second Edition); Isaac Smartphone Inc., Lords of Waterdeep, The Fox Experiment; Alex
 Planet Unknown, Terraforming Mars, Codenames: Critical Role Adventures.
 
+Sam with only a 3rd choice so far (Sheet view: Phone 5 and the second desktop): Sankoré: The Pride of Mansa Musa in the
+3rd cell, the 1st and 2nd cells empty, "Also happy to play" Terraforming Mars.
+
 Sam's "Not for me" marks on 28 Dec: Takenoko and Camel Up (2), so My picks reads "31 of 33" with "Show Not for
 me (2)", and "33 of 33" once shown.
 
