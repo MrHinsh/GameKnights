@@ -229,8 +229,9 @@ else
                     @if (coming)
                     {
                         <span class="nl-coming" data-coming>You're coming ✓</span>
-                        @* "Change" beside the pill; withdrawing is only on the Night page, so it opens that night. *@
-                        <a class="link nl-change" href="@href" aria-label="@($"Change: {NightName(n)}")">Change</a>
+                        @* "Change" beside the pill; withdrawing is only on the Night page, so it opens that page for this visit,
+                           whatever view the person or the club keeps (#113). *@
+                        <a class="link nl-change" href="@($"{href}?view=NightPage")" aria-label="@($"Change: {NightName(n)}")">Change</a>
                         <a class="button primary" href="@($"{href}/picks/{Who}")" aria-label="@($"Pick your games: {NightName(n)}")">Pick your games →</a>
                     }
                     else if (reserve)

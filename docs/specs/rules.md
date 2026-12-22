@@ -17,14 +17,15 @@ Words are used as in the [lexicon](lexicon.md).
   `tests/E2E/LateSignUpJourneyTests.cs`.)
 - **No limit unless the club sets one.** With an attendee limit set, a sign-up past it is refused ("night-full")
   and the member is offered "+ Join the reserves" instead: the Reserves List, in the order people joined
-  (`POST /api/nights/{nightId}/reserves`, `join_reserves`; `not-full` with room and nobody on the list, or no limit). While
+  (`POST /api/nights/{nightId}/reserves`, `join_reserves`; `not-full` while nobody is on the list and the night has room or no limit). While
   voting is open, when a place frees up or the limit is raised or removed, the first reserve is signed up at once and
-  emailed where email is set up (`ReserveGotPlace`). Once voting has closed, nobody moves up: reserves stay on the list in
+  told by email and in the browser, as they chose on Notifications ("You have a place", `ReserveGotPlace`). Once voting has closed, nobody moves up: reserves stay on the list in
   order, and a freed place is kept for them (FR-008); when voting opens or reopens, the first reserves get the free
   places at once. While anyone is on the Reserves List the list stays on show and "+ Join the reserves" replaces
   "I'm coming" and "+ Attending this week", even with a place free; a sign-up by anyone, a reserve included, is
   refused with `night-full`: reserves move up in order, so only an organiser signs anyone up then. Once the list is
-  empty, anyone may take a free place. Lowering the limit keeps everyone already in. An organiser can add anyone past the limit or ahead of the reserves and is never refused. (`GameNight.JoinReserves`, `GameNight.PromoteReserves`; #113.)
+  empty, anyone may take a free place. Lowering the limit keeps everyone already in. A limit removed while
+  voting is closed leaves the list as it is, until voting opens or the list empties. An organiser can add anyone past the limit or ahead of the reserves and is never refused. (`GameNight.JoinReserves`, `GameNight.PromoteReserves`; #113.)
 - **Hosts count towards the limit like everyone else.** While a night is full, or anyone is on its Reserves List, a
   person who isn't coming can't offer a game: the offer is refused with `night-full`, nothing is saved (no nomination,
   no sign-up, no new game), and they can join the reserves instead. Someone already coming offers as usual, and an
@@ -200,6 +201,8 @@ Not a rule's data: Membership keeps the marks and Seating works out the flag.
 ## Audit
 
 - Every auditable change records who, when, what and how (signed in, the club link, for someone else, or the app).
+- Joining, leaving and being taken off a night's Reserves List are recorded (`ReservesChanged`). A reserve who gets a
+  place is recorded once, as registered: by the app when they move up, or by the organiser who signed them up.
 - The audit trail is for organisers, newest first, a page at a time, filtered by night, person, kind and dates.
   `get_audit_log` and `GET /api/audit` also take the paging contract: `search`, `filter` (a kind), `page` and
   `pageSize` (25 or 50; left out, 50), with `total`, and a page past the end gives the last.

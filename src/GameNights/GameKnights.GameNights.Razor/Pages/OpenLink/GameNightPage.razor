@@ -162,7 +162,7 @@ else
                     @* Hosts count towards the limit (FR-008): they can join the reserves instead. *@
                     <p class="np-flat" data-no-place>@(View.IsReserve
                         ? "You're on the Reserves List. You can offer games once you have a place."
-                        : "This night is full, so you can't offer a game. Join the reserves instead: you can offer games once you have a place.")</p>
+                        : $"{(full ? "This night is full" : "This night's free places are kept for the people on its Reserves List")}, so you can't offer a game. Join the reserves instead: you can offer games once you have a place.")</p>
                 }
                 else if (Areas.For(ScreenAreas.GameOffering) is { } offering)
                 {
@@ -438,6 +438,8 @@ else
         ["SignedIn"] = SignedIn,
         // The one remembered-name line, for a name that is not on the night yet.
         ["MyName"] = MyName,
+        // ?host=1 (and the old hosting pages, which come here): the sheet opens its own Host games.
+        ["OpenHosting"] = HostQuery is "1" or "true",
         // The shared hero, its facts only; the sheet's own count follows its own sign-ups.
         ["Hero"] = (RenderFragment<SheetNightView>)SheetHero,
     };
@@ -656,6 +658,7 @@ else
         {
             Status = $"{saved}'s picks saved.";
         }
+        // Sheet view opens its own Host games popup instead (OpenHosting).
         if (HostQuery is "1" or "true" && !Hosting && Who is not null && View is { Cancelled: false })
         {
             await ToggleHosting();
@@ -724,7 +727,10 @@ else
             // Someone's picks or games changed: reload so everyone's picks are current (FR-018).
             _watch = Api.WatchRankedCounts(View.GameNightId, changed => _ = InvokeAsync(async () =>
             {
+                // A refused change's message stays until the person acts again: an update is not their doing (#113).
+                var said = View is null ? null : Error;
                 await Reload();
+                Error ??= said;
                 StateHasChanged();
             }));
         }
@@ -809,11 +815,23 @@ else
         var error = SignedIn is not null
             ? (await Api.JoinReservesAsync(NightId)) is { Ok: false } r ? r.Message : null
             : await JS.InvokeAsync<string?>("gkJoinReserves", NightId);
-        if (error is null)
+        if (error is null || named is not null)
         {
             JoinSheet = false;
             await Reload();
+        }
+
+        // Refused because the name just given already has its place here, or its place on the list: the page now shows it as theirs.
+        if (error is not null && named is not null && MeAsParticipant is { } coming)
+        {
+            Status = $"{coming.Name}, you're coming to this night.";
+            return null;
+        }
+
+        if (error is null || (named is not null && View?.IsReserve == true))
+        {
             Status = "You're on the Reserves List. If a place frees up while voting is open, it's yours at once.";
+            return null;
         }
 
         return error;
@@ -873,15 +891,16 @@ else
         return r.Ok ? null : r.Message;
     });
 
-    /// <summary>"Can't come? Withdraw from this night" in the Change sheet: the viewer takes their own name off this night.</summary>
+    /// <summary>"Can't come? Withdraw from this night" in the Change sheet, and "Leave the reserves": the viewer takes their own name off this night.</summary>
     private async Task NotComing() => await Run(async () =>
     {
+        var wasReserve = View!.IsReserve;
         var r = await Api.WithdrawAsync(Link, NightId, Who!.Value);
         if (r.Ok)
         {
             Open = null;
             await Reload();
-            Status = "You're no longer coming to this night.";
+            Status = wasReserve ? "You've left the Reserves List for this night." : "You're no longer coming to this night.";
         }
 
         return r.Ok ? null : r.Message;

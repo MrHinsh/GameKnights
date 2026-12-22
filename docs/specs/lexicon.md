@@ -19,7 +19,7 @@ listed. The fuller glossary, with words for things not built, is in [docs/archiv
 | Participant | A member registered for a given game night | Attendee |
 | Host | A member running a game on a given game night. Nominating a game makes a person a host | |
 | Player | A participant seated at a table | |
-| Feedback | What someone tells the club about the app, with the question, where it was asked and whether they're happy to be contacted. Read by system admins; kept 365 days | Review, rating |
+| Feedback | What someone tells the people who build GameKnights about the app, not the club, with the question, where it was asked and whether they're happy to be contacted. Read by system admins; kept 365 days | Review, rating |
 | Newcomer | A member flagged as new: automatically for their first game nights, or marked by an organiser. A hint for placement rules; it never blocks the person | |
 
 ## Nights
@@ -42,7 +42,7 @@ listed. The fuller glossary, with words for things not built, is in [docs/archiv
 | Term | Meaning | Not |
 | --- | --- | --- |
 | Selection mode | The recipe a night runs: one strategy for each stage. Democracy is the one built | Mode 1 |
-| Sheet view | A Democracy night laid out like the club's paper sign-up sheet: Nominations, Voting and Tables columns, then Useful links | Spreadsheet view, grid |
+| Sheet view | A Democracy night laid out like the club's sign-up sheet (its Google Sheet): Nominations, Voting and Tables columns, then Useful links | Spreadsheet view, grid |
 | Night page view | A Democracy night shown on the Night page, the other way to see it | Classic view |
 | Democracy view | The view a person's Democracy nights open in: Sheet view or the Night page. Each person's own, else the club's Default view | Layout, theme |
 | Default view | The club's Democracy view for anyone who hasn't chosen one, set on Club settings | |

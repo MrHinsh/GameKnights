@@ -16,7 +16,7 @@ namespace GameKnights.Tests.E2E;
 /// 3rd, clearing the 1st leaves the 2nd and 3rd where they are, and a game its host withdrew leaves its own cell empty. It
 /// holds after a reload, on everyone else's sheet, and when "Also happy to play" is ticked.
 /// </summary>
-[Collection(AppCollection.Name)]
+[Collection(OwnNightsAppCollection.Name)]
 public class SheetChoicesTests(RunningApp app)
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;

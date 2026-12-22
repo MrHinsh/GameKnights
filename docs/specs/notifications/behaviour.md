@@ -9,13 +9,13 @@ What the system does today.
 | Nominations open | The host call opens |
 | Voting open | Voting opens |
 | Voting closes soon (first, second, third) | A reminder set on a scheduled close falls due (the club's phase schedule is GameNights' own) |
+| You have a place | A reserve gets a place on a night (`ReserveGotPlace`, #113). Its link opens the Night page (`?view=NightPage`), where withdrawing is |
 | Tables published | The organiser publishes for the first time |
 | Your seat changed | A later publish changes a person's table or game |
 | Night cancelled | An organiser cancels a night |
 | Night moved | An organiser moves a night |
 | Role changed | Another organiser makes someone an organiser or steps them down |
 | Name claimed | To organisers, when a member says which name on the list is theirs |
-| You have a place | A reserve gets a place on a full night (`ReserveGotPlace`, #113), where email is set up |
 
 - The phase messages (nominations open, voting open, the three "closes soon" reminders) are worded by the stage
   strategy that runs the phase and sent for the night's strategies; Notifications keeps no phase list. The others

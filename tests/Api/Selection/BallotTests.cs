@@ -62,6 +62,27 @@ public sealed class BallotTests(ApiApp app) : IClassFixture<ApiApp>
         await asGus.Put($"{Link}/ballots/{gus}", new BallotInput([Guid.Empty, Guid.Empty, Guid.Empty, azul], [], [])).Refused(HttpStatusCode.BadRequest, "too-many-ranks");
     }
 
+    /// <summary>
+    /// The assistant's set_my_picks on a Democracy night (#113): an empty place is kept, so a game picked 3rd only stays the
+    /// 3rd, as on Sheet view, and get_my_picks and the sheet say the same.
+    /// </summary>
+    [Fact]
+    public async Task Set_my_picks_keeps_empty_places_on_a_Democracy_night()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var azul = await app.GameAsync("Azul");
+        var api = ToolApi.For(app.Member);
+        Assert.Equal("Democracy", (await api.GetMyNightAsync(app.Night.Value, ct)).Value!.Mode);
+
+        var saved = await GameKnights.Selection.Mcp.GameChoiceTools.SetMyPicks(api, app.Night.Value, [Guid.Empty, Guid.Empty, azul], null, null, ct);
+
+        Assert.Equal([Guid.Empty, Guid.Empty, azul], saved.Ballot.Places);
+        Assert.Equal([azul], saved.Ballot.Ranks);
+        Assert.Equal([Guid.Empty, Guid.Empty, azul], (await GameKnights.Selection.Mcp.GameChoiceTools.GetMyPicks(api, app.Night.Value, ct)).Ballot.Places);
+        var mine = (await api.GetSheetViewAsync(app.Night.Value, ct: ct)).Value!.Participants.Single(p => p.Id == app.Dana.Value);
+        Assert.Equal([null, null, azul], mine.Picks.Select(g => g?.Id));
+    }
+
     [Fact]
     public async Task An_account_holders_ballot_is_changed_by_them_alone()
     {

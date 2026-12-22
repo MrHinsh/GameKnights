@@ -15,8 +15,13 @@ popups, the view line ("Sheet view | Night page") and the switch-back question. 
   own (`ScreenAreas.JoinName`), and Host games' finder is the game offering option's (`ScreenAreas.GameOffering`).
 - Each choice stays in the cell it was made in (`RankPlaces`, `BallotView.Places`); a game its host withdrew is an empty
   cell and never stops another cell being saved. Once a phase closes, your cells open read-only popups that say why.
+- Three Choice cells whatever the night ranks (`ChoicePopup.Cells`): a game ranked 4th or lower on My picks can be chosen
+  into a cell. Why a change was refused stays on show through live updates until the person acts again.
 - The hero is the Night page's `NightHero`, facts only, passed in as `Hero`. "Host games" with no place on the night says
-  so and offers "+ Join the reserves" (`HostGamesPopup`).
+  so and offers "+ Join the reserves" (`HostGamesPopup`); it says the night is full only when it is. A hosting link
+  (`/host-call`, `?host=1`) opens it at once (`OpenHosting`).
+- Withdrawing is only on the Night page: "Change" on Nights and the "You have a place" message open it with
+  `?view=NightPage`, for that visit only.
 - Both choices on the view line that change the view are buttons, not links: following a link, the page leaves before the
   view is saved.
 - A full night (a limit set and reached) shows the Reserves List in the Voting column and "+ Join the reserves" in

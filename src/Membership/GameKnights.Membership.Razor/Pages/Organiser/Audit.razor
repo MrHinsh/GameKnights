@@ -197,7 +197,10 @@
         _ => e.Channel == "System" ? "The app" : "Website",
     };
 
-    private static string What(AuditRowView e) => string.IsNullOrEmpty(e.Subject) ? KindLabel(e.Kind) : e.Subject;
+    /// <summary>What changed; for the Reserves List also how, as its one kind covers joining, leaving and being taken off (#113).</summary>
+    private static string What(AuditRowView e) => string.IsNullOrEmpty(e.Subject) ? KindLabel(e.Kind)
+        : e is { Kind: "ReservesChanged", After: { Length: > 0 } how } ? $"{e.Subject}: {how}"
+        : e.Subject;
 
     /// <summary>
     /// A kind in plain words, made from its code name ("PhaseChanged" is "Phase changed", "HostCall" is "Host call").

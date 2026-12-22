@@ -13,7 +13,7 @@ none. It reads the club's phase schedule from GameNights (`IGameNightQueries.Get
 from Membership.
 
 Not here: browser notifications for people without an account, default reminder times, organiser messages to the
-club, and messages for reserves or day-of changes (Feature issues #13 and #14).
+club, and messages for day-of changes (Feature issues #13 and #14). "You have a place", for reserves, came with #113.
 
 ## Screens
 

@@ -58,6 +58,8 @@ The club's defaults for new nights, on `/organiser/club`. Nights already open ke
 - `get_audit_log` and `GET /api/audit` also take the paging contract: `search` (words in who, kind or change),
   `filter` (a kind), `page` and `pageSize` (25 or 50; left out, 50), with `total` in the answer and a page past the
   end giving the last.
+- Changes to a night's Reserves List are audited (`ReservesChanged`, #113): the page says after the person's name whether
+  they joined it, left it, or were added or taken off by an organiser.
 - Hosting is audited: nominations (`Nominated`, or `NominatedForMember` for an organiser acting for a member),
   preferred marks (`NominationPreferred`), changes and withdrawals, each with the channel it was made through.
 - Every domain event is saved with where the change came from. Keep-apart details are restricted, and through the

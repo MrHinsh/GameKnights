@@ -46,19 +46,19 @@ public sealed class MeTests(ApiApp app) : IClassFixture<ApiApp>
     [Covers("PUT", "/api/me/channels")]
     public async Task A_member_turns_an_email_off_and_on(string path)
     {
-        // #114 SC-004a: the list is today's eleven, in today's order, the phase messages as the strategies declare them.
+        // #114 SC-004a: the list is today's twelve, in today's order, the phase messages as the strategies declare them.
         var rows = (await app.Member.Get(path).Ok<JsonElement>()).EnumerateArray().ToList();
         Assert.Equal(
-            ["NominationsOpen", "VotingOpen", "VotingClosesSoon", "VotingClosesSoon2", "VotingClosesSoon3", "TablesPublished", "SeatChanged", "NightCancelled", "NightMoved", "RoleChanged", "NameClaimed"],
+            ["NominationsOpen", "VotingOpen", "VotingClosesSoon", "VotingClosesSoon2", "VotingClosesSoon3", "ReserveGotPlace", "TablesPublished", "SeatChanged", "NightCancelled", "NightMoved", "RoleChanged", "NameClaimed"],
             rows.Select(s => s.GetProperty("kind").GetString()));
         string? Text(JsonElement row, string name) => row.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
         Assert.Equal(
             ["When the Host call opens and hosts can put games forward", "When sign-up and picks open", "Only where voting's close is scheduled", null, null,
-             "Which table you're at, with a link to the tables", "If an organiser moves you after the tables are out", "If a night you're coming to is cancelled",
+             "If you're on the Reserves List and a place comes free", "Which table you're at, with a link to the tables", "If an organiser moves you after the tables are out", "If a night you're coming to is cancelled",
              "If a night you're coming to moves to another date", "If you become an organiser or step down", "Organisers: when a member says which name on the list is theirs"],
             rows.Select(r => Text(r, "help")));
         Assert.Equal(
-            ["When it opens", "When it opens", "When an organiser publishes", "When it happens", "When it happens", "When it happens", "When it happens", "When it happens"],
+            ["When it opens", "When it opens", "When it happens", "When an organiser publishes", "When it happens", "When it happens", "When it happens", "When it happens", "When it happens"],
             rows.Where((_, i) => i is < 2 or > 4).Select(r => Text(r, "when")));
         Assert.All(rows.Skip(2).Take(3), r => Assert.Matches("^(.+ before the close|The club doesn't send this reminder)$", Text(r, "when")!));
 
@@ -74,6 +74,32 @@ public sealed class MeTests(ApiApp app) : IClassFixture<ApiApp>
 
         await app.Anonymous.Get(path).Forbidden();
         await app.Anonymous.Put(path, new { kind, on }).Forbidden();
+    }
+
+    /// <summary>"You have a place" (#113) has its own row: the API and the assistant's tools list it and set each channel.</summary>
+    [Fact]
+    [Covers("PUT", "/api/me/notifications")]
+    public async Task A_member_turns_You_have_a_place_off_and_on_by_email_and_in_the_browser()
+    {
+        const string kind = "ReserveGotPlace";
+        async Task<(string? Label, bool On, bool Browser)> RowAsync()
+        {
+            var row = (await app.Member.Get("/api/me/notifications").Ok()).EnumerateArray().Single(r => r.GetProperty("kind").GetString() == kind);
+            return (row.GetProperty("label").GetString(), row.GetProperty("on").GetBoolean(), row.GetProperty("browser").GetBoolean());
+        }
+
+        var ct = TestContext.Current.CancellationToken;
+        Assert.Equal(("You have a place", true, false), await RowAsync());
+        await app.Member.Put("/api/me/notifications", new { kind, on = false }).Ok();
+        Assert.Equal(("You have a place", false, false), await RowAsync());
+
+        var api = ToolApi.For(app.Member);
+        Assert.Single(await GameKnights.Notifications.Mcp.EmailTools.GetMyEmails(api, ct), r => r.Kind == kind && !r.On);
+        await GameKnights.Notifications.Mcp.EmailTools.SetMyBrowserNotification(api, kind, true, ct);
+        await GameKnights.Notifications.Mcp.EmailTools.SetMyEmail(api, kind, true, ct);
+        Assert.Equal(("You have a place", true, true), await RowAsync());
+        await GameKnights.Notifications.Mcp.EmailTools.SetMyBrowserNotification(api, kind, false, ct);
+        Assert.Equal(("You have a place", true, false), await RowAsync());
     }
 
     [Fact]

@@ -20,7 +20,7 @@ a Democracy night runs.
 A Democracy night has two views of the same night (#113). Neither adds a fact of its own: both read and change the
 same sign-ups, picks and nominations.
 
-- **Sheet view** lays the night out like the club's paper sign-up sheet: Nominations (each host's games), Voting
+- **Sheet view** lays the night out like the club's sign-up sheet (its Google Sheet): Nominations (each host's games), Voting
   (every Participant's card with their 1st to 3rd Choice and "Also happy to play"), Tables (filled once published)
   and Useful links. "+ Attending this week" signs you up; with no name on this browser, Join name comes first. Your
   own cards open popups to pick; everyone else's are read-only. It is composed in one call (`GET
@@ -36,9 +36,16 @@ same sign-ups, picks and nominations.
   there closes any gap made on Sheet view.
 - **A closed phase** leaves your cells open to look at: the ▾ goes, and each popup is read only and says why.
 - **"Host games"** opens the shared game finder. With no place on the night it says so instead, before asking a
-  visitor for a name, and offers "+ Join the reserves".
+  visitor for a name, and offers "+ Join the reserves": it says the night is full only when it is, and otherwise that
+  its free places are kept for the people on its Reserves List. The hosting links (`/host-call` and `?host=1`) open it
+  at once, on Sheet view as on the Night page.
+- **Three cells, whatever the night ranks.** A night may let people rank more than three games (My picks); the sheet
+  shows and changes the first three, and a game ranked 4th or lower can be chosen into a cell.
+- **A refused change says why**, and the message stays through live updates until the person does something else.
 - **The Night page** is the other view, unchanged.
-- **Which view opens:** a `?view=` for the visit, else the person's own Democracy view, else the club's Default view.
+- **Which view opens:** a `?view=` in the Night page's address for the visit (the page reads it, not the API), else the
+  person's own Democracy view, else the club's Default view. "Change" on Nights and the "You have a place" message open the
+  Night page this way (`?view=NightPage`), as withdrawing is only there; nothing is kept.
   A known person's choice is kept (`PUT /api/me/democracy-view`, `set_my_democracy_view`, and My account); a
   visitor's lasts for the visit.
 - **The view line** "Democracy night · view  Sheet view | Night page" sits at the top of Sheet view, the Night page
@@ -86,7 +93,8 @@ same sign-ups, picks and nominations.
 - "Do you know these games?" (the teach card) follows the games: for each pick, "I know it" or "I need a teach",
   saved as you go.
 - Picks can be changed while voting is open, each person only their own: the picks API and `set_my_picks` refuse a
-  change to anyone else's. An organiser can set anyone's picks at any time through `sign_up_for_member`, audited.
+  change to anyone else's. On any night, Democracy included, `set_my_picks` keeps an empty place (an all-zeros id), as
+  Sheet view does. An organiser can set anyone's picks at any time through `sign_up_for_member`, audited.
 - `get_my_picks` returns the places, the marks and the remembered marks; `list_offered_games` (and
   `GET /api/me/nights/{id}`) takes optional `players`, `playTime` (`short`, `medium` or `long`), `teaching` and
   `hidePicked`.

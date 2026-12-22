@@ -34,6 +34,11 @@ public class AccessibilityApp : IAsyncLifetime
     /// <summary>The club data file the app is seeded from.</summary>
     protected virtual string SeedFile() => Path.Combine(AppContext.BaseDirectory, "assets", "senario-democracy-01.json");
 
+    /// <summary>The view the club's Democracy nights open in; <see cref="SheetDefaultApp"/> is the club as it starts, on Sheet view.</summary>
+    protected virtual DemocracyView DefaultView => DemocracyView.NightPage;
+
+    public IServiceProvider Services => _factory.Services;
+
     public async ValueTask InitializeAsync()
     {
         _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(b => b
@@ -73,7 +78,7 @@ public class AccessibilityApp : IAsyncLifetime
             // #113: a club starts on Sheet view. The budgets and boards here are the Night page's (and /host-call opens
             // hosting on it), so this club's Default view is the Night page, as in RunningApp.
             var view = await sp.GetRequiredService<IChangeClubSettings>().ChangeAsync(
-                new ClubSettingsChange(DemocracyDefaultView: DemocracyView.NightPage), organiser, ct);
+                new ClubSettingsChange(DemocracyDefaultView: DefaultView), organiser, ct);
             if (!view.IsSuccess)
             {
                 throw new InvalidOperationException(view.Refusal!.Message);
@@ -165,7 +170,7 @@ public class AccessibilityTests(AccessibilityApp app)
     private async Task<IPage> NewPageAsync(bool phone) =>
         await (await app.Browser.NewContextAsync(MyPagesTests.Size(phone))).NewPageAsync();
 
-    private static async Task NoViolationsAsync(IPage page, string path)
+    internal static async Task NoViolationsAsync(IPage page, string path)
     {
         await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
         await Assertions.Expect(page.Locator("h1").First).ToBeAttachedAsync();

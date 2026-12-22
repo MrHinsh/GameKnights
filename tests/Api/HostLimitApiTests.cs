@@ -133,4 +133,37 @@ public sealed class HostLimitApiTests(ApiApp app) : IClassFixture<ApiApp>
         Assert.DoesNotContain(await UseAsync(sp => sp.GetRequiredService<IGameNightQueries>().GetRegistrationsAsync(night, Ct)), r => r.PersonId == host);
         Assert.Empty(await UseAsync(sp => sp.GetRequiredService<ISelectionQueries>().GetOfferedGamesAsync(night, Ct)));
     }
+
+    /// <summary>
+    /// The same once voting has closed (review 5, finding 12): nobody hosts without a place then either, while a person
+    /// still can't take a game back themself after voting closes.
+    /// </summary>
+    [Fact]
+    public async Task An_offer_whose_place_went_is_taken_back_after_voting_has_closed_too()
+    {
+        var (night, coming) = await NightAsync(limit: 2);
+        var (host, quicker) = (await NameAsync(), await NameAsync());
+        var (game, kept) = (new GameId(await app.GameAsync("Azul")), new GameId(await app.GameAsync("Catan")));
+        Assert.True((await UseAsync(sp => sp.GetRequiredService<INominate>().NominateAsync(new NominateRequest(night, kept, false, null, null), coming, coming, Channel.OpenLink, Ct))).IsSuccess);
+        Assert.True((await UseAsync(sp => sp.GetRequiredService<INominate>().NominateAsync(new NominateRequest(night, game, false, null, null), host, host, Channel.OpenLink, Ct))).IsSuccess);
+        Assert.True((await UseAsync(sp => sp.GetRequiredService<IRegister>().RegisterAsync(night, quicker, null, Channel.OpenLink, Ct))).IsSuccess);
+        foreach (var phase in new[] { "HostCall", "Voting" })
+        {
+            var closed = await UseAsync(sp => sp.GetRequiredService<IControlPhases>().CloseAsync(night, phase, app.Alex, Ct));
+            Assert.True(closed.IsSuccess, closed.Refusal?.Message);
+        }
+
+        await DeliverAsync();
+        await DeliverAsync();
+
+        var left = Assert.Single(await UseAsync(sp => sp.GetRequiredService<ISelectionQueries>().GetOfferedGamesAsync(night, Ct)));
+        Assert.Equal(kept, left.GameId);
+
+        // The rule for people is as it was: the club link and a signed-in host are refused once voting has closed.
+        foreach (var channel in new[] { Channel.OpenLink, Channel.SignedIn })
+        {
+            var refused = await UseAsync(sp => sp.GetRequiredService<INominate>().WithdrawAsync(night, left.Hosts[0].NominationId, coming, channel, Ct));
+            Assert.Equal("voting-closed", refused.Refusal?.Code);
+        }
+    }
 }

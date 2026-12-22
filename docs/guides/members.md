@@ -33,19 +33,21 @@ sign up late you come with no picks, and the organiser finds you a seat.
 
 If the club has set a limit for the night and it is full, press **+ Join the reserves** instead. You go on the
 night's Reserves List, in the order people joined. While voting is open, when a place frees up or an organiser
-raises the limit, the first reserve is signed up at once and gets an email where email is set up. To leave the list, press **Leave the
-reserves**.
+raises the limit, the first reserve is signed up at once and gets the "You have a place" message, by email and in the
+browser as they chose on **Notifications**. Its link opens the Night page, where you can withdraw. To leave the list,
+press **Leave the reserves**.
 
 ## Sheet view
 
-A Democracy night can also be seen as **Sheet view**, laid out like the club's paper sign-up sheet: each host's
+A Democracy night can also be seen as **Sheet view**, laid out like the club's sign-up sheet (its Google Sheet): each host's
 games, then everyone's cards with their 1st, 2nd and 3rd Choice and "Also happy to play", then the tables once
 they're out. Press **+ Attending this week** to sign up, then tap your own card to pick. Each choice stays in the cell you
 put it in, so you can fill in only your 3rd, or clear your 1st and keep the others where they are. (My picks moves your picks up
 to fill a gap.) The line at the top,
 **Sheet view | Night page**, switches between the two. With an account, or once this browser knows your name, your
 choice is kept; you can also set it on My account. When you switch back to Sheet view you're asked how the app
-could be better: **Just switch** sends nothing, **Send and switch** sends your answer.
+could be better: **Just switch** sends nothing, **Send and switch** sends your answer to the people who build
+GameKnights, not to the club.
 
 ## Seeing what is on offer
 
@@ -118,9 +120,9 @@ On **My account** you can:
 - Choose whether your Democracy nights open in Sheet view or on the Night page.
 
 On **Notifications** you choose, for each kind of message, whether you get an email, a browser notification, or
-both. The messages are: nominations open, voting open, voting closes soon, tables published, your seat changed,
-and a night cancelled or moved. To get browser notifications, press **Turn on notifications** in each browser you
-use.
+both. The messages are: nominations open, voting open, voting closes soon, you have a place, tables published, your
+seat changed, and a night cancelled or moved. To get browser notifications, press **Turn on notifications** in each
+browser you use.
 
 **AI assistant**, reached from My account, explains how to connect an AI assistant. Through it you
 can see nights, sign up, pick games and ask where you are sitting.

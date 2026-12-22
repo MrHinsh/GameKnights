@@ -122,7 +122,6 @@ public sealed record NominateRequest(GameNightId NightId, GameId GameId, bool Pr
 public interface INominate
 {
     Task<Result<OfferedHostDto>> NominateAsync(NominateRequest request, PersonId host, PersonId? actor, Channel channel, CancellationToken ct);
-    /// <summary>An organiser nominates for a chosen member (proxy, audited), at any time (M21; NM-17).</summary>
     /// <summary>
     /// Why this person can't offer a game to the night at all now (not theirs to offer, nominations closed, or
     /// <c>night-full</c> for someone who isn't coming, FR-008); null when they can. Asked before the game is looked up or
@@ -130,6 +129,7 @@ public interface INominate
     /// </summary>
     Task<Refusal?> MayOfferAsync(GameNightId nightId, PersonId host, PersonId? actor, Channel channel, CancellationToken ct);
 
+    /// <summary>An organiser nominates for a chosen member (proxy, audited), at any time (M21; NM-17).</summary>
     Task<Result<OfferedHostDto>> NominateForAsync(NominateRequest request, PersonId host, PersonId organiser, Channel channel, CancellationToken ct);
     Task<Result<bool>> WithdrawAsync(GameNightId nightId, Guid nominationId, PersonId? actor, Channel channel, CancellationToken ct);
     Task<Result<bool>> MarkPreferredAsync(GameNightId nightId, Guid nominationId, PersonId host, PersonId? actor, Channel channel, CancellationToken ct);

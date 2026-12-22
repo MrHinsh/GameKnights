@@ -100,6 +100,13 @@ public sealed class AppCollection : ICollectionFixture<RunningApp>
     public const string Name = "app";
 }
 
+/// <summary>The same app apart, for journeys that open nights of their own: the shared app's Nights list keeps its two.</summary>
+[CollectionDefinition(Name, DisableParallelization = true)]
+public sealed class OwnNightsAppCollection : ICollectionFixture<RunningApp>
+{
+    public const string Name = "own-nights-app";
+}
+
 [Collection(AppCollection.Name)]
 public class OpenLinkJourneyTests(RunningApp app)
 {

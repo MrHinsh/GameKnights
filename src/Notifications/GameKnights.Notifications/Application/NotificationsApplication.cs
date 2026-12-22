@@ -53,7 +53,9 @@ public sealed class SendMessages(
         {
             PhaseMessageLink.Nominate => links.HostCall(),
             PhaseMessageLink.NightPage => await links.ClubLinkAsync(nightId, ct),
-            _ => kind is MessageKind.NightCancelled or MessageKind.NightMoved or MessageKind.ReserveGotPlace ? await links.ClubLinkAsync(nightId, ct) : await links.TablesLinkAsync(nightId, ct),
+            // It says "withdraw", which is only on the Night page: this visit opens there, whatever view the person keeps (#113).
+            _ when kind is MessageKind.ReserveGotPlace => await links.ClubLinkAsync(nightId, ct) + "?view=NightPage",
+            _ => kind is MessageKind.NightCancelled or MessageKind.NightMoved ? await links.ClubLinkAsync(nightId, ct) : await links.TablesLinkAsync(nightId, ct),
         };
         var by = Local(deadline, settings.TimeZone);
         var text = declared is not null
@@ -242,7 +244,7 @@ public sealed class TellRegisteredNightCancelled(SendMessages send, IGameNightQu
     }
 }
 
-/// <summary>A reserve who got a place hears at once, where email is set up (#113, User Story 4).</summary>
+/// <summary>A reserve who got a place hears at once, by email and in the browser as they chose on Notifications (#113, User Story 4).</summary>
 public sealed class TellReserveGotPlace(SendMessages send) : IDomainEventHandler<ReserveGotPlace>, IMessagesPeople
 {
     public Task HandleAsync(ReserveGotPlace e, CancellationToken cancellationToken) =>
@@ -374,6 +376,7 @@ public sealed class ChannelPreferences(INotificationsRepository repo, IGameNight
     /// </summary>
     private static readonly (MessageKind Kind, string When, string Help)[] Own =
     [
+        (MessageKind.ReserveGotPlace, "When it happens", "If you're on the Reserves List and a place comes free"),
         (MessageKind.TablesPublished, "When an organiser publishes", "Which table you're at, with a link to the tables"),
         (MessageKind.SeatChanged, "When it happens", "If an organiser moves you after the tables are out"),
         (MessageKind.NightCancelled, "When it happens", "If a night you're coming to is cancelled"),

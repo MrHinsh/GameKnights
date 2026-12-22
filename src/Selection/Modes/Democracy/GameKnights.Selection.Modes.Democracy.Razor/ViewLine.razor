@@ -3,7 +3,7 @@
 @inject NavigationManager Nav
 @* The view line (#113; design-canvas shell.js viewLine): "Democracy night · view  Sheet view | Night page" at the top
    of Sheet view, the Night page and My picks, hidden when the club turns the view switch off. Choosing a view keeps it
-   for a known person (signed in, or the name this browser remembers), and says so when it can't; a visitor's choice lasts for this visit only.
+   for a known person (signed in, or the name this browser remembers), and says so when it can't be; a visitor's choice lasts for this visit only.
    Switching back to Sheet view asks "How can we make the app better?" first (data-gk-open="fb"); switching to the
    Night page asks nothing. *@
 
@@ -25,10 +25,6 @@
             <button type="button" class="sv-seg-link" aria-current="@(Current == DemocracyView.NightPage ? "page" : null)" @onclick="ToNight">Night page</button>
         </span>
     </div>
-    @if (!SignedIn && !Remembered)
-    {
-        <p class="note sv-vl-note">Your choice isn't kept until you give your name.</p>
-    }
     @if (Error is not null)
     {
         <p class="problem" role="alert">@Error</p>

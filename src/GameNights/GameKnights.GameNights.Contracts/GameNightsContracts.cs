@@ -54,7 +54,7 @@ public interface IGameNightQueries
     Task<IReadOnlyList<GameNightDto>> GetPastAsync(CancellationToken ct);
     Task<IReadOnlyList<RegistrationDto>> GetRegistrationsAsync(GameNightId id, CancellationToken ct);
 
-    /// <summary>The night's Reserves List (#113), in join order; empty for a night with no limit.</summary>
+    /// <summary>The night's Reserves List (#113), in join order; empty unless the night has, or had, a limit.</summary>
     Task<IReadOnlyList<GameNightReserveDto>> GetReservesAsync(GameNightId id, CancellationToken ct) => Task.FromResult<IReadOnlyList<GameNightReserveDto>>([]);
 
     /// <summary>
@@ -131,7 +131,7 @@ public sealed record HostNotSignedUp(GameNightId GameNightId, PersonId Host) : D
 /// </summary>
 public sealed record VotingOpened(GameNightId GameNightId) : DomainEvent;
 
-/// <summary>A reserve got a place on the night (#113): they are now a participant; Notifications emails them where email is set up.</summary>
+/// <summary>A reserve got a place on the night (#113): they are now a participant; Notifications tells them by email and in the browser, as they chose.</summary>
 public sealed record ReserveGotPlace(GameNightId GameNightId, PersonId PersonId) : DomainEvent;
 
 public sealed record GameNightOpened(
@@ -152,6 +152,25 @@ public sealed record RegistrationChanged(GameNightId GameNightId, PersonId Perso
     public string Subject => $"{GameNightId}/{PersonId}";
     public string? Before => null;
     public string? After => Registered ? "registered" : "withdrawn";
+}
+
+/// <summary>
+/// Someone joined a night's Reserves List, left it or was taken off it (#113), saved with the change. A reserve who gets a
+/// place is audited by their <see cref="RegistrationChanged"/> alone. <see cref="Channel.Proxy"/> when an organiser did it for them.
+/// </summary>
+public sealed record ReservesChanged(GameNightId GameNightId, PersonId PersonId, bool Joined, PersonId? Actor, Channel Channel)
+    : DomainEvent, IAuditableEvent
+{
+    public string Action => nameof(ReservesChanged);
+    public string Subject => $"{GameNightId}/{PersonId}";
+    public string? Before => null;
+    public string? After => (Joined, Channel) switch
+    {
+        (true, Channel.Proxy) => "added to the Reserves List by an organiser",
+        (true, _) => "joined the Reserves List",
+        (false, Channel.Proxy) => "taken off the Reserves List by an organiser",
+        _ => "left the Reserves List",
+    };
 }
 
 public sealed record GameNightCancelled(GameNightId GameNightId, PersonId? Actor) : DomainEvent, IAuditableEvent

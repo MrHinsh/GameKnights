@@ -29,7 +29,8 @@ public class DemocracyViewJourneyTests(RunningApp app)
         var line = page.Locator("[data-view-line]");
         await Assertions.Expect(line).ToContainTextAsync("Democracy night · view");
         await Assertions.Expect(line.GetByRole(AriaRole.Button, new() { Name = "Night page" })).ToHaveAttributeAsync("aria-current", "page");
-        await Assertions.Expect(page.GetByText("Your choice isn't kept until you give your name.")).ToBeVisibleAsync();
+        // The line says only what its board draws; a visitor's choice still lasts for this visit alone (below).
+        await Assertions.Expect(page.GetByText("until you give your name")).ToHaveCountAsync(0);
 
         // The switch back to Sheet view always asks (FR-007); "Just switch" needs no name.
         await line.GetByRole(AriaRole.Button, new() { Name = "Sheet view" }).ClickAsync();
@@ -38,6 +39,13 @@ public class DemocracyViewJourneyTests(RunningApp app)
         Assert.Contains("view=SheetView", page.Url, StringComparison.Ordinal);
         await Assertions.Expect(page.Locator("[data-view-line]").GetByRole(AriaRole.Link, new() { Name = "Sheet view" })).ToHaveAttributeAsync("aria-current", "page");
 
+        // Not remembered: a new visit opens in the club's Default view (the Night page here), not the Sheet view just chosen.
+        await page.GotoAsync(app.BaseUrl + app.NightPath);
+        await LiveAsync(page);
+        await Assertions.Expect(page.Locator("[data-sheet]")).ToHaveCountAsync(0);
+
+        await page.GotoAsync(app.BaseUrl + app.NightPath + "?view=SheetView");
+        await Assertions.Expect(page.Locator("[data-sheet-live=true]")).ToBeAttachedAsync();
         await page.Locator("[data-view-line]").GetByRole(AriaRole.Button, new() { Name = "Night page" }).ClickAsync();
         await Assertions.Expect(page.Locator("[data-sheet]")).ToHaveCountAsync(0);
     }

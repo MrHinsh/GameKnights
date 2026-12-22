@@ -285,6 +285,10 @@ public class NightsAndSeriesBoardTests(RunningApp app)
         var page = await OrganiserAsync("/organiser/nights", width, height);
         await SeriesJourneyTests.PhasesSetUpAsync(page);
 
+        // "Participant" is the screens' word (FR-012), in the phone's and the desktop's help alike.
+        await Assertions.Expect(page.Locator("p.help.nc-wide")).ToContainTextAsync("Participants see the change on the club link straight away.");
+        await Assertions.Expect(page.Locator("body")).Not.ToContainTextAsync("ttendee");
+
         var phone = width < 640;
         await Assertions.Expect(page.GetByRole(AriaRole.Navigation, new() { Name = "Upcoming nights" })).ToBeVisibleAsync(new() { Visible = !phone });
         await Assertions.Expect(page.GetByLabel("Night", new() { Exact = true })).ToBeVisibleAsync(new() { Visible = phone });

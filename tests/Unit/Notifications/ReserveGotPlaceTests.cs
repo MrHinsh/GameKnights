@@ -55,7 +55,7 @@ public class ReserveGotPlaceTests
         await handler.HandleAsync(e, Ct);
 
         var m = Assert.Single(_messages.Queued);
-        Assert.Equal((MessageKind.ReserveGotPlace, ann.Id, "/club"), (m.Kind, m.PersonId, m.Link));
+        Assert.Equal((MessageKind.ReserveGotPlace, ann.Id, "/club?view=NightPage"), (m.Kind, m.PersonId, m.Link));
         Assert.Contains("You have a place", m.Subject, StringComparison.Ordinal);
         Assert.Contains("a place came free", m.Body, StringComparison.Ordinal);
     }
@@ -70,6 +70,37 @@ public class ReserveGotPlaceTests
         await new TellReserveGotPlace(_send).HandleAsync(new ReserveGotPlace(night.Id, sam.Id), Ct);
 
         Assert.Empty(_messages.Queued);
+    }
+
+    /// <summary>
+    /// Its own row on Notifications (approved board, design request 9): each channel turned off there stops that one only.
+    /// </summary>
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(false, false)]
+    public async Task Turning_You_have_a_place_off_by_email_or_in_the_browser_stops_that_channel(bool email, bool browser)
+    {
+        var ann = Person.CreateAccount("Ann", "ann@example.test", new SignInIdentity("test", "ann"), _clock.GetUtcNow()).Value!;
+        _people.Add(ann);
+        var store = new BrowserPushTests.Store();
+        var queries = new GameNightQueries(_nights, _membership, _clock);
+        var preferences = new ChannelPreferences(store, queries, new DemocracyMessages());
+        await new BrowserPush(store, new BrowserPushTests.FakePush(), _clock).SubscribeAsync(ann.Id, "https://push.example.test/ann", "k", "a", Ct);
+        // Both on first, then as the member leaves them.
+        await preferences.SetBrowserAsync(ann.Id, nameof(MessageKind.ReserveGotPlace), true, Ct);
+        await preferences.SetAsync(ann.Id, nameof(MessageKind.ReserveGotPlace), email, Ct);
+        var rows = (await preferences.SetBrowserAsync(ann.Id, nameof(MessageKind.ReserveGotPlace), browser, Ct)).Value!;
+
+        var row = Assert.Single(rows, r => r.Kind == nameof(MessageKind.ReserveGotPlace));
+        Assert.Equal(("You have a place", email, browser), (row.Label, row.On, row.Browser));
+
+        var night = await NightAsync();
+        await new TellReserveGotPlace(new SendMessages(store, new Links(), _people, queries, _membership, _clock, store)).HandleAsync(new ReserveGotPlace(night.Id, ann.Id), Ct);
+
+        Assert.Equal(email, store.Messages.Any(m => m.Channel == MessageChannel.Email));
+        Assert.Equal(browser, store.Messages.Any(m => m.Channel == MessageChannel.Browser));
     }
 
     private sealed class Links : IMessageLinks

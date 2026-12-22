@@ -84,6 +84,60 @@ public class ReserveMoveUpTests
         Assert.False(changed.Registered);
     }
 
+    /// <summary>Who joined, left or was taken off the Reserves List, who did it and how: one record for each change, saved with it.</summary>
+    [Theory]
+    [InlineData("themself, by the club link", Channel.OpenLink, "joined the Reserves List", "left the Reserves List")]
+    [InlineData("themself, signed in", Channel.SignedIn, "joined the Reserves List", "left the Reserves List")]
+    [InlineData("an organiser", Channel.Proxy, "added to the Reserves List by an organiser", "taken off the Reserves List by an organiser")]
+    public async Task Joining_and_leaving_the_Reserves_List_are_each_audited_once(string by, Channel recorded, string joined, string left)
+    {
+        var (night, _, _, _) = FullNight();
+        var organiser = PersonId.New();
+        _membership.Roles[organiser] = GameKnights.Membership.Contracts.RoleDto.Organiser;
+        var account = Person.CreateAccount("Dot", "dot@example.test", new SignInIdentity("test", "Dot"), _clock.GetUtcNow()).Value!;
+        _people.Add(account);
+        var (person, actor, channel) = by switch
+        {
+            "an organiser" => (NameOnly("Eve"), (PersonId?)organiser, Channel.SignedIn),
+            "themself, signed in" => (account.Id, account.Id, Channel.SignedIn),
+            _ => (NameOnly("Eve"), null, Channel.OpenLink),
+        };
+        var register = new RegisterUseCase(_nights, _people, _membership, _clock, new Voting(open: true));
+
+        Assert.True((await register.JoinReservesAsync(night.Id, person, actor, channel, Ct)).IsSuccess);
+        var first = Assert.Single(_nights.Events.Events.OfType<ReservesChanged>());
+        Assert.Equal((night.Id, person, true, actor, recorded, joined), (first.GameNightId, first.PersonId, first.Joined, first.Actor, first.Channel, first.After));
+        Assert.Equal("ReservesChanged", first.Action);
+
+        // Refused, so nothing is recorded.
+        Assert.False((await register.JoinReservesAsync(night.Id, person, actor, channel, Ct)).IsSuccess);
+        Assert.Single(_nights.Events.Events.OfType<ReservesChanged>());
+
+        Assert.True((await register.WithdrawAsync(night.Id, person, actor, channel, Ct)).IsSuccess);
+        var last = _nights.Events.Events.OfType<ReservesChanged>().Skip(1).Single();
+        Assert.Equal((night.Id, person, false, actor, recorded, left), (last.GameNightId, last.PersonId, last.Joined, last.Actor, last.Channel, last.After));
+        Assert.Empty(_nights.Events.Events.OfType<RegistrationChanged>());
+    }
+
+    /// <summary>A reserve who gets a place leaves one record, their sign-up: moved up by the app, or signed up by an organiser.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_reserve_who_gets_a_place_is_audited_once_as_registered(bool byOrganiser)
+    {
+        var (night, coming, first, _) = FullNight();
+        var organiser = PersonId.New();
+        _membership.Roles[organiser] = GameKnights.Membership.Contracts.RoleDto.Organiser;
+        var register = new RegisterUseCase(_nights, _people, _membership, _clock, new Voting(open: true));
+
+        Assert.True(byOrganiser
+            ? (await register.RegisterAsync(night.Id, first, organiser, Channel.SignedIn, Ct)).IsSuccess
+            : (await register.WithdrawAsync(night.Id, coming, null, Channel.OpenLink, Ct)).IsSuccess);
+
+        var theirs = Assert.Single(_nights.Events.Events.OfType<IAuditableEvent>(), e => e.Subject.EndsWith(first.ToString(), StringComparison.Ordinal));
+        Assert.Equal(("Registered", byOrganiser ? organiser : null, byOrganiser ? Channel.Proxy : Channel.System), (theirs.Action, theirs.Actor, theirs.Channel));
+    }
+
     private sealed class Voting(bool open) : INightVotingState
     {
         public Task<bool> IsVotingOpenAsync(GameNightId nightId, CancellationToken ct) => Task.FromResult(open);

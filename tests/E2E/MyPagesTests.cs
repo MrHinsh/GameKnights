@@ -256,15 +256,15 @@ public class MyPagesTests(RunningApp app)
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { NameRegex = new Regex("^Email goes to .+@") })).ToBeVisibleAsync();
         await Assertions.Expect(page.Locator(".nt-table tbody th")).ToContainTextAsync([
             "Nominations open", "Voting open", "Voting closes soon · 1st reminder", "Voting closes soon · 2nd reminder",
-            "Voting closes soon · 3rd reminder", "Tables published", "Your seat changed"]);
+            "Voting closes soon · 3rd reminder", "You have a place", "Tables published", "Your seat changed"]);
         // #114 SC-004a: today's help and "when" text, which the page now takes from the API and holds none of itself.
         await Assertions.Expect(page.Locator(".nt-table tbody th .me-hint")).ToHaveTextAsync([
             "When the Host call opens and hosts can put games forward", "When sign-up and picks open", "Only where voting's close is scheduled",
-            "Which table you're at, with a link to the tables", "If an organiser moves you after the tables are out", "If a night you're coming to is cancelled",
+            "If you're on the Reserves List and a place comes free", "Which table you're at, with a link to the tables", "If an organiser moves you after the tables are out", "If a night you're coming to is cancelled",
             "If a night you're coming to moves to another date", "If you become an organiser or step down", "Organisers: when a member says which name on the list is theirs"]);
         var reminder = new Regex("^(.+ before the close|The club doesn't send this reminder)$");
         await Assertions.Expect(page.Locator(".nt-table tbody td.nt-when")).ToHaveTextAsync([
-            new Regex("^When it opens$"), new Regex("^When it opens$"), reminder, reminder, reminder, new Regex("^When an organiser publishes$"),
+            new Regex("^When it opens$"), new Regex("^When it opens$"), reminder, reminder, reminder, new Regex("^When it happens$"), new Regex("^When an organiser publishes$"),
             new Regex("^When it happens$"), new Regex("^When it happens$"), new Regex("^When it happens$"), new Regex("^When it happens$"), new Regex("^When it happens$")]);
 
         // The banner turns this browser on; then it says so and offers to turn it off.

@@ -33,7 +33,6 @@ public class ResponsiveGuardTests(AccessibilityApp app)
         // Since the scenario's one-off (2026-12-19) passed, /host-call opens the Monday night the organiser hosts, so it
         // draws the Host games board's full game cards (Players, expansion and video rows each) and Find a game: 7.0 screens.
         ["signed-in /host-call 390 tall"] = "built to its board (Host games, HostGames.html): board conflict sent to the designer",
-        ["signed-in /organiser/club 390 tall"] = "design request 10: does not need to be more compact",
         ["signed-in /organiser/members 390 tall"] = "out of #101's scope (T306 removed 2026-12-19); unchanged layout",
     };
     public static TheoryData<string, bool, int> Pages()

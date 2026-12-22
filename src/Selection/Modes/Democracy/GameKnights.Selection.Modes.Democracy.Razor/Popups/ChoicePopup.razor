@@ -1,5 +1,6 @@
 @* "Your 2nd choice" (board: SheetView, Phone 2): this week's nominations as the shared game card; the one chosen
-   marked, games in your other choices greyed ("Your 1st"), Choose on the rest. Choosing saves at once. *@
+   marked, games in your other choices greyed ("Your 1st"), Choose on the rest. Choosing saves at once. A game ranked 4th or
+   lower on My picks has no cell here, so it can be chosen into this one. *@
 
 <SheetDialog Title="@($"Your {Ordinal(Slot)} choice")" OnClose="OnClose" ReadOnlyReason="@ReadOnlyReason" Error="@Error">
     <h3 class="sv-section">Chosen</h3>
@@ -21,7 +22,7 @@
     <ul class="np-list np-cols">
         @foreach (var g in Nominations.Where(g => Picks.ElementAtOrDefault(Slot)?.Id != g.Game.Id))
         {
-            var other = Picks.Select((p, i) => (p, i)).FirstOrDefault(x => x.p?.Id == g.Game.Id);
+            var other = Picks.Take(Cells).Select((p, i) => (p, i)).FirstOrDefault(x => x.p?.Id == g.Game.Id);
             <NominatedGame @key="g.Game.Id" Nominated="g">
                 @if (other.p is not null)
                 {
@@ -37,6 +38,9 @@
 </SheetDialog>
 
 @code {
+    /// <summary>A Participant card's Choice cells: three, whatever more a night lets people rank on My picks.</summary>
+    public const int Cells = 3;
+
     [Parameter] public int Slot { get; set; }
     [Parameter] public IReadOnlyList<GameView?> Picks { get; set; } = [];
     [Parameter] public IReadOnlyList<SheetNomination> Nominations { get; set; } = [];

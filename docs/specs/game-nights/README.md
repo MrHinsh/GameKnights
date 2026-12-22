@@ -19,7 +19,7 @@ operations' answers show the night's mode and strategy as before: the host fills
 A full night has a Reserves List (#113): `GameNightReserve` (NightId, PersonId, JoinedAt, Channel: how they joined, kept for the registration they get, and
 Place: their place on the list, which is ordered by Place), owned by the night, with
 `JoinReserves`, `LeaveReserves` and `PromoteReserves` on `GameNight`; `Capacity` stays the attendee limit, with no new
-column. `ReserveGotPlace` is raised for each reserve who gets a place. `GameNight.NoPlaceFor` is the one rule for who can
+column. `ReserveGotPlace` is raised for each reserve who gets a place. `ReservesChanged` audits joining, leaving and being taken off the list. `GameNight.NoPlaceFor` is the one rule for who can
 take a place themself; signing up asks it, and Selection asks it through `INightPlaces` before it takes an offer to host
 (`night-full`, FR-008). `HostNotSignedUp` is raised when the last place went before a nominating host was signed up.
 

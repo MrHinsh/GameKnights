@@ -114,14 +114,16 @@ New night (`/organiser/nights/new`) makes a single night outside any series. It 
 - On a full night (a limit set and reached) a member joins the Reserves List instead ("+ Join the reserves" on Sheet
   view, the Night page and Nights; `join_reserves`). The list keeps the order people joined. While voting is open, when
   a place frees up or an organiser raises or removes the limit, the first reserve is signed up at once, in the same
-  change, and gets the
-  "you have a place" email where email is set up. Once voting has closed, nobody moves up: a withdrawal or a raised
+  change, and gets the "You have a place" message by email and in the browser, as they chose on Notifications. Once voting has closed, nobody moves up: a withdrawal or a raised
   limit leaves the reserves on the list in order, and the freed place is kept for them (FR-008); when voting opens or
   reopens (by an organiser or on its schedule), the first reserves get the free places at once. While anyone is on the
   Reserves List, the list stays on show, "+ Join the reserves" replaces "I'm coming" and "+ Attending this week" even
   with a place free, and a sign-up (`register`, or joining by name) by anyone, a reserve included, is refused with
   `night-full`: reserves move up in order, so only an organiser signs anyone up then. Once the list is empty, anyone may take a free place. Lowering
-  the limit keeps everyone already in. A night with no limit has no Reserves List.
+  the limit keeps everyone already in. A night that never had a limit has no Reserves List; one whose limit is removed
+  while voting is closed keeps the list it has, until voting opens or the list empties.
+- Joining the Reserves List, leaving it and being taken off it are each in the audit trail (`ReservesChanged`), with who
+  did it and how; a reserve who gets a place is there once, as registered.
 - A reserve who withdraws leaves the list. A person withdrawing themself while they have a game nominated on the night
   is refused (409 `hosting`), an organiser included; an organiser can always withdraw someone else.
 - Hosts count towards the limit: while the night is full, or anyone is on the Reserves List, a person who isn't coming

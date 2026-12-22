@@ -13,7 +13,7 @@ namespace GameKnights.Tests.Unit.Notifications;
 
 /// <summary>
 /// #114 SC-002, SC-004a: the phase messages come from what the strategies declare, and every one is what members got
-/// before, field by field, by email and in the browser; the My messages list is today's eleven, in today's order.
+/// before, field by field, by email and in the browser; the My messages list is today's twelve, in today's order.
 /// </summary>
 [Trait("Category", "Unit")]
 public class PhaseMessagesTests
@@ -124,16 +124,16 @@ public class PhaseMessagesTests
     }
 
     [Fact]
-    public async Task My_messages_lists_todays_eleven_in_todays_order_with_todays_labels_and_reminder_times()
+    public async Task My_messages_lists_todays_twelve_in_todays_order_with_todays_labels_and_reminder_times()
     {
         var view = await new ChannelPreferences(_store, new GameNightQueries(_nights, _membership, _clock), new DemocracyMessages()).GetAsync(PersonId.New(), Ct);
 
         Assert.Equal(
-            ["NominationsOpen", "VotingOpen", "VotingClosesSoon", "VotingClosesSoon2", "VotingClosesSoon3", "TablesPublished", "SeatChanged", "NightCancelled", "NightMoved", "RoleChanged", "NameClaimed"],
+            ["NominationsOpen", "VotingOpen", "VotingClosesSoon", "VotingClosesSoon2", "VotingClosesSoon3", "ReserveGotPlace", "TablesPublished", "SeatChanged", "NightCancelled", "NightMoved", "RoleChanged", "NameClaimed"],
             view.Select(v => v.Kind));
         Assert.Equal(
             ["Nominations open", "Voting open", "Voting closes soon · 1st reminder", "Voting closes soon · 2nd reminder", "Voting closes soon · 3rd reminder",
-             "Tables published", "Your seat changed", "Game night cancelled", "Game night moved", "Your role in the club", "A member claimed a name"],
+             "You have a place", "Tables published", "Your seat changed", "Game night cancelled", "Game night moved", "Your role in the club", "A member claimed a name"],
             view.Select(v => v.Label));
         Assert.Equal(Today.When, view.Select(v => v.When));
         Assert.Equal(Today.Help, view.Select(v => v.Help));

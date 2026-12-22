@@ -235,4 +235,41 @@ public sealed class ReservesApiTests(ApiApp app) : IClassFixture<ApiApp>
         Assert.Contains(reserve, after.Coming);
         Assert.Empty(after.Reserves);
     }
+
+    /// <summary>The audit trail says who joined, left or was taken off the Reserves List, and marks an organiser acting for someone.</summary>
+    [Fact]
+    [Covers("GET", "/api/audit")]
+    public async Task The_audit_trail_records_each_change_to_the_Reserves_List()
+    {
+        var night = app.NextNight;
+        await FillAsync(night);
+        var name = $"Aud{Guid.NewGuid():N}"[..12];
+        var person = await UseAsync(async sp => (await sp.GetRequiredService<IAddNameOnlyMember>().AddAsync(name, null, Channel.OpenLink, Ct)).Value!.Id);
+        var browser = await app.AttendeeAsAsync(person);
+        async Task<List<JsonElement>> TrailAsync()
+        {
+            await app.Services.GetRequiredService<GameKnights.Workers.Dispatch.OutboxDispatcher>().DispatchPendingAsync(Ct);
+            return [.. (await app.Organiser.Get($"/api/audit?person={person.Value}&kind=ReservesChanged").Ok()).GetProperty("entries").EnumerateArray()];
+        }
+
+        // Themself, by the club link: they join, then leave.
+        await browser.Post($"/api/nights/{night.Value}/reserves", new { }).NoContent();
+        await browser.Delete($"{NightPage(night)}/registrations/{person.Value}").Ok();
+        // They join again, and an organiser takes them off.
+        await browser.Post($"/api/nights/{night.Value}/reserves", new { }).NoContent();
+        await app.Organiser.Delete($"{NightPage(night)}/registrations/{person.Value}").Ok();
+
+        var trail = await TrailAsync();
+        Assert.Equal(
+            [("taken off the Reserves List by an organiser", "Proxy", "Alex Organiser"),
+             ("joined the Reserves List", "OpenLink", null),
+             ("left the Reserves List", "OpenLink", null),
+             ("joined the Reserves List", "OpenLink", null)],
+            trail.Select(e => (e.GetProperty("after").GetString()!, e.GetProperty("channel").GetString()!, e.GetProperty("channel").GetString() == "Proxy" ? e.GetProperty("actor").GetString() : null)).ToList());
+        Assert.All(trail, e => Assert.EndsWith($" / {name}", e.GetProperty("subject").GetString(), StringComparison.Ordinal));
+
+        // The assistant's get_audit_log gives the same.
+        var tool = await GameKnights.Membership.Mcp.AuditTools.GetAuditLog(ToolApi.For(app.Organiser), personId: person.Value, kind: "ReservesChanged", ct: Ct);
+        Assert.Equal(trail.Select(e => e.GetProperty("after").GetString()), tool.Entries.Select(e => e.After));
+    }
 }

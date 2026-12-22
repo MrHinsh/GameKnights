@@ -199,7 +199,7 @@ public sealed class GameChoiceTools
     public static async Task<MyPicks> SetMyPicks(
         IClubApi api,
         [Description("The night's gameNightId.")] Guid gameNightId,
-        [Description("The gameIds you want most, best first. On a night that is not a Democracy night each entry is that exact place (1st, 2nd, 3rd): send 00000000-0000-0000-0000-000000000000 for an empty place, so [empty, empty, gameId] picks a game 3rd only.")] Guid[] ranked,
+        [Description("The gameIds you want most, best first. Each entry is that exact place (1st, 2nd, 3rd), on a Democracy night too: send 00000000-0000-0000-0000-000000000000 for an empty place, so [empty, empty, gameId] picks a game 3rd only.")] Guid[] ranked,
         [Description("Further gameIds you would be OK to play, in any order; may be empty.")] Guid[]? ok,
         [Description("gameIds that are not for you (\"Not for me\"); may be empty.")] Guid[]? no = null,
         CancellationToken ct = default)

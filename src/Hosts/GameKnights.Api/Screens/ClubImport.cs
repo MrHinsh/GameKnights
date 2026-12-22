@@ -566,7 +566,7 @@ public sealed class ClubImport(
 
         if (counted > 0)
         {
-            warnings.Add($"{counted} past nights carry attendee and cancellation counts; the app has nowhere to keep those counts, so only who sat at each table is recorded.");
+            warnings.Add($"{counted} past nights carry participant and cancellation counts; the app has nowhere to keep those counts, so only who sat at each table is recorded.");
         }
     }
 

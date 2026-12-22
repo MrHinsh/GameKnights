@@ -15,9 +15,9 @@
 
 @if (Data is null)
 {
-    @if (Error is not null)
+    @if (LoadError is not null)
     {
-        <p class="problem" role="alert">@Error</p>
+        <p class="problem" role="alert">@LoadError</p>
     }
     else
     {
@@ -53,9 +53,9 @@ else
     }
 
     @* A choice that could not be saved says so in its own popup, which covers this. *@
-    @if (Error is not null && Popup?.Kind is not (PopupKind.Choice or PopupKind.Happy))
+    @if ((Error ?? LoadError) is { } problem && Popup?.Kind is not (PopupKind.Choice or PopupKind.Happy))
     {
-        <p class="problem" role="alert">@Error</p>
+        <p class="problem" role="alert">@problem</p>
     }
 
     <div class="sv-wrap"><div class="sv-sheet" tabindex="0" role="region" aria-label="The sign-up sheet" data-sheet>
@@ -98,7 +98,7 @@ else
             @* Voting *@
             <section class="sv-col sv-vote" aria-labelledby="sv-h-vote">
                 <h2 id="sv-h-vote" class="sv-hd">Voting<small>General Sign-up &amp; Voting</small></h2>
-                <div class="sv-intro">Pick your top @Data.MaxRanks from the list of nominations. Open to other games? Tick them under "Also happy to play": it helps muchly with table sorting.</div>
+                <div class="sv-intro">Pick your top @Math.Min(ChoicePopup.Cells, Data.MaxRanks) from the list of nominations. Open to other games? Tick them under "Also happy to play": it helps muchly with table sorting.</div>
                 @foreach (var (p, i) in ShownCards())
                 {
                     var mine = IsMine(p.Id);
@@ -109,14 +109,14 @@ else
                             <span class="np-pill sv-saved">Saved</span>
                         }
                         <div class="sv-r sv-t"><span>Participant @Two(i + 1):</span><span>@p.Name</span></div>
-                        @for (var s = 0; s < 3; s++)
+                        @for (var s = 0; s < ChoicePopup.Cells; s++)
                         {
                             var slot = s;
                             var pick = p.Picks.ElementAtOrDefault(s);
                             @if (mine && s < Data.MaxRanks)
                             {
                                 @* Once voting closes the cell loses its ▾, and its popup is read only and says why. *@
-                                <button type="button" class="sv-r @(edit ? "sv-ed" : "sv-ro") @(edit && pick is null ? "sv-empty" : null)" aria-haspopup="dialog" @onclick="() => Popup = new Open(PopupKind.Choice, slot)">
+                                <button type="button" class="sv-r @(edit ? "sv-ed" : "sv-ro") @(edit && pick is null ? "sv-empty" : null)" aria-haspopup="dialog" @onclick="() => OpenPopup(PopupKind.Choice, slot)">
                                     <span>@ChoicePopup.Ordinal(s) Choice:</span><span>@(pick?.Name ?? (edit ? "Choose…" : ""))</span>
                                 </button>
                             }
@@ -128,8 +128,8 @@ else
                         <div class="sv-c">Also happy to play:</div>
                         @if (mine)
                         {
-                            <button type="button" class="sv-cm @(edit ? "sv-ed" : "sv-ro")" aria-haspopup="dialog" aria-label="@($"Also happy to play: {string.Join(", ", p.AlsoHappyToPlay.Select(g => g.Name))}")" @onclick="() => Popup = new Open(PopupKind.Happy, 0)">
-                                <span>@if (p.AlsoHappyToPlay.Count > 0) {@string.Join(", ", p.AlsoHappyToPlay.Select(g => g.Name))} else if (edit) {<span class="sv-ph">Tap to tick other games you'd play…</span>}</span>
+                            <button type="button" class="sv-cm @(edit ? "sv-ed" : "sv-ro")" aria-haspopup="dialog" aria-label="@($"Also happy to play: {(p.AlsoHappyToPlay.Count > 0 ? string.Join(", ", p.AlsoHappyToPlay.Select(g => g.Name)) : edit ? TapToTick : "none")}")" @onclick="() => OpenPopup(PopupKind.Happy, 0)">
+                                <span>@if (p.AlsoHappyToPlay.Count > 0) {@string.Join(", ", p.AlsoHappyToPlay.Select(g => g.Name))} else if (edit) {<span class="sv-ph">@TapToTick</span>}</span>
                             </button>
                         }
                         else
@@ -223,7 +223,7 @@ else
                             OnClose="Close" OnToggle="ToggleOk" />
                 break;
             case PopupKind.Host:
-                <HostGamesPopup Link="@Link" NightId="NightId" PersonId="Who" ReadOnlyReason="@HostClosedReason" IsReserve="Data.Reserves.Any(r => r.Id == Who)"
+                <HostGamesPopup Link="@Link" NightId="NightId" PersonId="Who" ReadOnlyReason="@HostClosedReason" IsReserve="Data.Reserves.Any(r => r.Id == Who)" Full="n.Full"
                                 OnClose="Close" OnChanged="Reload" OnStatus="s => Status = s" OnJoinReserves="JoinReservesInstead" />
                 break;
             case PopupKind.Join:
@@ -245,7 +245,14 @@ else
     /// <summary>The Night page's shared hero with the facts only, drawn from this sheet's own counts.</summary>
     [Parameter] public RenderFragment<SheetNightView>? Hero { get; set; }
 
+    /// <summary>Open Host games at once, for a hosting link (?host=1); once only, so closing it is final.</summary>
+    [Parameter] public bool OpenHosting { get; set; }
+
     private const int PageSize = 6;
+
+    /// <summary>Shown in, and part of the name of, your own "Also happy to play" cell while nothing is ticked.</summary>
+    private const string TapToTick = "Tap to tick other games you'd play…";
+
 
     /// <summary>Join name opened by "+ Join the reserves": the name joins the reserves instead of signing up.</summary>
     private const int ReservesSlot = 1;
@@ -264,7 +271,11 @@ else
     private Open? Popup;
     private Guid? Remembered;
     private int ShownCount = PageSize;
+    /// <summary>Why the person's last change was refused; it stays until they act again, through any live update.</summary>
     private string? Error;
+    /// <summary>Why the sheet could not be read; the next read that works clears it.</summary>
+    private string? LoadError;
+    private bool _hostingOpened;
     private string? Status;
     private DateTimeOffset? SavedAt;
     private bool Busy;
@@ -279,6 +290,7 @@ else
     /// <summary>Why a Host card can't be changed now; null while nominations are open.</summary>
     private string? HostClosedReason => CanHostNow ? null
         : Data is { Night.Cancelled: true } ? "This night is cancelled."
+        : Data is { MyPhase.NotOpenYet: true } ? "Nominations aren't open yet, so no game can be added."
         : "Nominations have closed, so no game can be added or changed.";
 
     /// <summary>Set once someone is named or signs up: the next render brings their own cards into view.</summary>
@@ -311,7 +323,16 @@ else
     private string Place(Guid person) =>
         Data!.Participants.Select((p, i) => (p.Id, At: i + 1)).FirstOrDefault(x => x.Id == person) is { At: > 0 } found ? $" · Participant {Two(found.At)}" : "";
 
-    protected override async Task OnParametersSetAsync() => await Reload();
+    protected override async Task OnParametersSetAsync()
+    {
+        await Reload();
+        // A visitor with nothing to offer yet is not asked their name for a closed Host call.
+        if (OpenHosting && !_hostingOpened && Data is { Night.Cancelled: false } && (Who is not null || CanHostNow))
+        {
+            _hostingOpened = true;
+            OpenHost();
+        }
+    }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -332,7 +353,7 @@ else
     {
         var r = await Api.GetSheetViewAsync(NightId, Link);
         Data = r.Value ?? Data;
-        Error = r.Ok ? null : r.Message ?? "This game night can't be shown.";
+        LoadError = r.Ok ? null : r.Message ?? "This game night can't be shown.";
         if (_watch is null && Data is not null)
         {
             // Someone's picks or games changed: reload so everyone's cards are current.
@@ -348,11 +369,27 @@ else
 
     private void Close() => Popup = null;
 
+    /// <summary>Opening a cell is acting again: what the last change was refused for goes.</summary>
+    private void OpenPopup(PopupKind kind, int slot)
+    {
+        Error = null;
+        Popup = new Open(kind, slot);
+    }
+
     /// <summary>
     /// "Host games": with no name on this browser, Join name first; but on a full night, or while reserves wait, nobody new can
     /// host (FR-008), so it says so at once rather than take a name for nothing.
     /// </summary>
-    private void OpenHost() => Popup = Who is null && !Data!.KeptForReserves ? new Open(PopupKind.Join, HostSlot) : new Open(PopupKind.Host, 0);
+    private void OpenHost()
+    {
+        if (Who is null && !Data!.KeptForReserves)
+        {
+            OpenPopup(PopupKind.Join, HostSlot);
+            return;
+        }
+
+        OpenPopup(PopupKind.Host, 0);
+    }
 
     private async Task JoinReservesInstead()
     {
@@ -398,14 +435,18 @@ else
             var error = SignedIn is not null
                 ? (await Api.JoinReservesAsync(NightId)) is { Ok: false } r ? r.Message : null
                 : await JS.InvokeAsync<string?>("gkJoinReserves", NightId);
-            if (error is null)
+            await Reload();
+            // Refused because the name just given already has its place here, or its place on the list: the sheet shows it as theirs.
+            var coming = MyCard() is not null;
+            if (error is not null && !coming && Data!.Reserves.All(p => p.Id != Who))
             {
-                await Reload();
-                _showOwn = true;
-                Status = "You're on the Reserves List. If a place frees up while voting is open, it's yours at once.";
+                return error;
             }
 
-            return error;
+            _showOwn = true;
+            Status = coming ? "You're coming. Tap your own cards to pick your games."
+                : "You're on the Reserves List. If a place frees up while voting is open, it's yours at once.";
+            return null;
         });
     }
 

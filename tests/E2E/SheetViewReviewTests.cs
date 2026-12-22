@@ -305,6 +305,8 @@ public class SheetViewReviewTests(RunningApp app)
         const string beside = "l => { const b = l.querySelector('input').getBoundingClientRect(), w = l.querySelector('span').getBoundingClientRect(); return w.left >= b.right && w.top < b.bottom; }";
         Assert.True(await page.Locator("[data-democracy] label").Filter(new() { HasText = "laid out like the sign-up sheet" }).EvaluateAsync<bool>(beside));
         await page.GotoAsync(app.BaseUrl + "/organiser/club");
+        // Measured once live: the prerendered label is replaced then, and one that is gone measures nothing.
+        await Assertions.Expect(page.Locator("[data-live=true]").First).ToBeAttachedAsync();
         await Assertions.Expect(page.Locator("#cswitch")).ToBeVisibleAsync();
         Assert.True(await page.Locator("label[for=cswitch]").EvaluateAsync<bool>(beside));
     }

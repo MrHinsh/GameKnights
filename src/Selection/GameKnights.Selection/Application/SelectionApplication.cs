@@ -462,8 +462,9 @@ public sealed class Nominate(
             return Refuse.Forbidden("not-yours", "You can only withdraw your own nominations.");
         }
 
+        // The app itself takes back the games of a host who got no place at any time (TakeBackUnplacedHostsGames, #113).
         var voting = await context.PhaseAsync(nightId, SelectionStage.ParticipantChoice, ct);
-        if (!isOrganiser && voting is not null && voting.StateAt(context.Now) == PhaseState.Closed)
+        if (!isOrganiser && channel != Channel.System && voting is not null && voting.StateAt(context.Now) == PhaseState.Closed)
         {
             return Refuse.Conflict("voting-closed", "Voting has closed; ask an organiser to change the games.");
         }

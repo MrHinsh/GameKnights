@@ -1733,6 +1733,5 @@ body:has(.sv-backdrop) .topbar { position: relative; z-index: 46; }
 .sv-seg2 { display: inline-flex; gap: 2px; margin-left: auto; padding: 2px; border: 1px solid var(--ink); border-radius: 999px; }
 .sv-seg2 a, .sv-seg2 .sv-seg-link { display: inline-flex; align-items: center; min-height: 0; min-width: 0; padding: 6px 12px; border: 0; border-radius: 999px; background: none; color: var(--ink); font: inherit; text-decoration: none; cursor: pointer; }
 .sv-seg2 [aria-current=page] { background: var(--ink); color: var(--paper); }
-.sv-vl-note { margin: 8px 16px; }
 /* How can we make the app better? (#113; shell.js feedbackSheet). */
 .np-input.sv-fb-text { flex: none; min-height: 96px; padding: 10px 12px; resize: vertical; }

@@ -10,7 +10,7 @@ namespace GameKnights.People.Mcp;
 public sealed class FeedbackTools
 {
     [McpServerTool(Name = "send_app_feedback")]
-    [Description("Tell the club's app team how the app could be better, as yourself (the app adds who you are and when). question is the question being answered, for example \"How can we make the app better?\"; askedWhere says where, for example \"Switching back to Sheet view\"; answer is plain text, at most 1000 characters; contactOk says whether you're happy to be contacted for more details (by your notifications email, where you have one). Empty text with contactOk false is accepted but keeps nothing. Says when it is done; refused feedback comes back as an error with the reason.")]
+    [Description("Tell the people who build GameKnights (not the club) how the app could be better, as yourself (the app adds who you are and when). question is the question being answered, for example \"How can we make the app better?\"; askedWhere says where, for example \"Switching back to Sheet view\"; answer is plain text, at most 1000 characters; contactOk says whether you're happy to be contacted for more details (by your notifications email, where you have one). Empty text with contactOk false is accepted but keeps nothing. Says when it is done; refused feedback comes back as an error with the reason.")]
     public static async Task<string> SendAppFeedback(
         IClubApi api,
         [Description("The question being answered.")] string question,

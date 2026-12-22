@@ -14,7 +14,7 @@
         @* Hosts count towards the limit (FR-008): nobody who isn't coming can offer a game; they can join the reserves instead. *@
         <p class="np-flat" data-no-place>@(IsReserve
             ? "You're on the Reserves List. You can offer games once you have a place."
-            : "This night is full, so you can't offer a game. Join the reserves instead: you can offer games once you have a place.")</p>
+            : $"{(Full ? "This night is full" : "This night's free places are kept for the people on its Reserves List")}, so you can't offer a game. Join the reserves instead: you can offer games once you have a place.")</p>
         @if (!IsReserve)
         {
             <button type="button" class="np-btn np-primary" @onclick="() => OnJoinReserves.InvokeAsync()">+ Join the reserves</button>
@@ -40,6 +40,8 @@
     [Parameter] public Guid? PersonId { get; set; }
     /// <summary>The person is on the night's Reserves List.</summary>
     [Parameter] public bool IsReserve { get; set; }
+    /// <summary>Every place is taken; when not, the free places are kept for the Reserves List.</summary>
+    [Parameter] public bool Full { get; set; }
     [Parameter] public EventCallback OnJoinReserves { get; set; }
     [Parameter] public string? ReadOnlyReason { get; set; }
     [Parameter] public EventCallback OnClose { get; set; }

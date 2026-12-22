@@ -186,7 +186,7 @@ public sealed class RegisterUseCase(IGameNightRepository nights, IPeopleQueries 
             return refused;
         }
 
-        // A reserve leaving the list had no registration: only a removed registration is a registration change.
+        // A reserve leaving the list had no registration, so it is audited as a change to the Reserves List instead.
         var wasRegistered = night.IsRegistered(person);
         var withdrawn = night.Withdraw(person, clock.GetUtcNow());
         if (withdrawn is not null)
@@ -194,11 +194,10 @@ public sealed class RegisterUseCase(IGameNightRepository nights, IPeopleQueries 
             return withdrawn;
         }
 
-        if (wasRegistered)
-        {
-            nights.Outbox.Add(new RegistrationChanged(night.Id, person, false, actor, isOrganiser && actor != person ? Channel.Proxy : channel)
-            { OccurredAt = clock.GetUtcNow() });
-        }
+        var recorded = isOrganiser && actor != person ? Channel.Proxy : channel;
+        nights.Outbox.Add(wasRegistered
+            ? new RegistrationChanged(night.Id, person, false, actor, recorded) { OccurredAt = clock.GetUtcNow() }
+            : new ReservesChanged(night.Id, person, false, actor, recorded) { OccurredAt = clock.GetUtcNow() });
         // The first reserve moves up only while voting is open (FR-008); after it closes, reserves stay on the list.
         if (voting is null || await voting.IsVotingOpenAsync(night.Id, ct))
         {
@@ -217,25 +216,26 @@ public sealed class RegisterUseCase(IGameNightRepository nights, IPeopleQueries 
             return Refuse.NotFound("night-not-found", "That game night doesn't exist.");
         }
 
-        var (_, refused) = await Permissions.CheckAsync(people, membership, person, actor, channel, ct);
+        var (isOrganiser, refused) = await Permissions.CheckAsync(people, membership, person, actor, channel, ct);
         if (refused is not null)
         {
             return refused;
         }
 
-        var joined = night.JoinReserves(person, channel, clock.GetUtcNow());
+        var joined = night.JoinReserves(person, isOrganiser && actor != person && channel != Channel.Import ? Channel.Proxy : channel, clock.GetUtcNow());
         if (!joined.IsSuccess)
         {
             return joined.Refusal!;
         }
 
+        nights.Outbox.Add(new ReservesChanged(night.Id, person, true, actor, joined.Value!.Channel) { OccurredAt = clock.GetUtcNow() });
         await nights.SaveAsync(ct);
         return Result<GameNightReserveDto>.Ok(new GameNightReserveDto(person, joined.Value!.JoinedAt));
     }
 
     /// <summary>
     /// The first reserves get the places that are free, in the same unit of work as the change that freed them
-    /// (research R7); each is now registered and gets the "you have a place" email.
+    /// (research R7); each is now registered and gets the "You have a place" message.
     /// </summary>
     internal static void Promote(GameNight night, IOutbox outbox, DateTimeOffset now)
     {

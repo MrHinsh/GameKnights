@@ -224,9 +224,23 @@ public class SheetViewJourneyTests(RunningApp app)
         Assert.Equal(0, await page.GetByRole(AriaRole.Button, new() { Name = "+ Attending this week" }).CountAsync());
         Assert.Equal(0, await page.GetByRole(AriaRole.Button, new() { Name = "+ Join the reserves" }).CountAsync());
 
+        // A hosting link to it (/host-call goes to the soonest night, open or not) never says nominations have closed.
+        await JoinedAsync(page);
+        await page.GotoAsync(app.BaseUrl + app.ClubLinkPath + "/nights/" + night.Value + "?view=SheetView&host=1");
+        await Assertions.Expect(page.GetByRole(AriaRole.Dialog, new() { Name = "Host games" }).Locator("[data-read-only]")).ToHaveTextAsync("Nominations aren't open yet, so no game can be added.");
+
         // The open night still offers it.
         await OpenAsync(page);
         await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "+ Attending this week" })).ToBeVisibleAsync();
+    }
+
+    /// <summary>This browser remembers a new name-only member.</summary>
+    private async Task JoinedAsync(IPage page)
+    {
+        using var scope = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.CreateScope(app.Services);
+        var person = (await Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<GameKnights.People.Contracts.IAddNameOnlyMember>(scope.ServiceProvider)
+            .AddAsync("Early" + Guid.NewGuid().ToString("N")[..6], null, GameKnights.SharedKernel.Events.Channel.OpenLink, TestContext.Current.CancellationToken)).Value!.Id;
+        await page.GotoAsync($"{app.BaseUrl}/attend/remember?link={Uri.EscapeDataString(app.ClubLinkPath[3..])}&person={person.Value}&returnUrl=%2F");
     }
 
     /// <summary>A one-off night of its own whose Host call opens in ten days: no phase has started.</summary>
