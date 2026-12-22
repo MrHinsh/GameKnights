@@ -1705,7 +1705,7 @@ button.sv-r:focus-visible, button.sv-cm:focus-visible { outline: 3px solid var(-
 .sv-section { margin: 0; padding-top: 14px; border-top: 3px solid var(--ink); font-size: 1.25rem; }
 body:has(.sv-backdrop) .topbar { position: relative; z-index: 46; }
 /* On desktop the popup stays clear of the header, however tall it is. */
-@media (min-width: 768px) { .sv-backdrop { top: 4rem; } }
+@media (min-width: 768px) { .sv-backdrop { box-sizing: border-box; padding-top: 4rem; } }
 
 @media (max-width: 767px) {
   .sv-hint-phone { display: inline; }

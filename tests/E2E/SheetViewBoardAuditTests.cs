@@ -181,6 +181,13 @@ public sealed class SheetViewBoardAuditTests : IAsyncLifetime
         var past = await page.EvaluateAsync<string[]>("() => [...document.querySelectorAll('body *')].filter(e => !e.closest('[data-sheet]') && e.getBoundingClientRect().width > 0 && e.getBoundingClientRect().right > document.documentElement.clientWidth + 0.5).map(e => e.tagName + '.' + e.className)");
         Assert.True(past.Length == 0, $"{name} at {width}: past the right edge: {string.Join(", ", past)}");
         await MyPagesTests.NoSideScrollAsync(page);
+        // A popup dims everything behind it, scrolled or not, and its Close is never under the header.
+        Assert.True(await page.EvaluateAsync<bool>("""
+            () => {
+              const b = document.querySelector('.sv-backdrop'), h = document.querySelector('.topbar').getBoundingClientRect(), d = document.querySelector('.sv-dialog')?.getBoundingClientRect();
+              return !b || (b.getBoundingClientRect().top === 0 && (h.bottom <= 0 || d.top >= h.bottom));
+            }
+            """), $"{name} at {width}: the popup is under the header, or leaves part of the page undimmed.");
         if (Environment.GetEnvironmentVariable("AUDIT_SHOTS") is not { Length: > 0 } folder)
         {
             return;
