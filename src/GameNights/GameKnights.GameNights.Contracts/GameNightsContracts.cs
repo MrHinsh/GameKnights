@@ -108,6 +108,13 @@ public interface INightVotingState
     Task<bool> IsVotingOpenAsync(GameNightId nightId, CancellationToken ct);
 }
 
+/// <summary>
+/// A night's voting opened or reopened (#113, FR-008): an organiser opened or reopened it, closed the phase before it,
+/// or its scheduled time came. Selection, which owns the phases, raises it; GameNights then gives the first reserves
+/// the free places. GameNights reads no later capability.
+/// </summary>
+public sealed record VotingOpened(GameNightId GameNightId) : DomainEvent;
+
 /// <summary>A reserve got a place on the night (#113): they are now a participant; Notifications emails them where email is set up.</summary>
 public sealed record ReserveGotPlace(GameNightId GameNightId, PersonId PersonId) : DomainEvent;
 

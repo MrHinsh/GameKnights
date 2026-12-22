@@ -115,7 +115,8 @@ New night (`/organiser/nights/new`) makes a single night outside any series. It 
   a place frees up or an organiser raises or removes the limit, the first reserve is signed up at once, in the same
   change, and gets the
   "you have a place" email where email is set up. Once voting has closed, nobody moves up: a withdrawal or a raised
-  limit leaves the reserves on the list in order, and the freed place is kept for them (FR-008). While anyone is on the
+  limit leaves the reserves on the list in order, and the freed place is kept for them (FR-008); when voting opens or
+  reopens (by an organiser or on its schedule), the first reserves get the free places at once. While anyone is on the
   Reserves List, the list stays on show, "+ Join the reserves" replaces "I'm coming" and "+ Attending this week" even
   with a place free, and a sign-up (`register`, or joining by name) by anyone who isn't a reserve is refused with
   `night-full`; an organiser can still sign anyone up. Once the list is empty, anyone may take a free place. Lowering

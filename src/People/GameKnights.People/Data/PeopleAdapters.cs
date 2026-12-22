@@ -58,10 +58,16 @@ public sealed class PeopleDbContext(DbContextOptions<PeopleDbContext> options) :
             e.Property(f => f.Question).HasMaxLength(Domain.Feedback.MaxQuestionLength);
             e.Property(f => f.AskedWhere).HasMaxLength(Domain.Feedback.MaxQuestionLength);
             e.Property(f => f.Answer).HasMaxLength(Domain.Feedback.MaxAnswerLength);
+            // Kept as UTC ticks, so the database compares it: listing by date and the yearly purge run in SQL
+            // (SQLite can't compare DateTimeOffset text).
+            e.Property(f => f.GivenAt).HasConversion(v => v.UtcTicks, v => new DateTimeOffset(v, TimeSpan.Zero));
             e.HasIndex(f => f.GivenAt);
             e.HasIndex(f => f.PersonId);
             e.HasOne<Person>().WithMany().HasForeignKey(f => f.PersonId).OnDelete(DeleteBehavior.Cascade);
         });
+
+        // #113: what a merge changed in People (the Democracy view the account took, the feedback moved), so an undo puts it back.
+        MapMergeRecords(modelBuilder);
         modelBuilder.Entity<TestAccountLink>(e =>
         {
             e.ToTable(TableName("TestAccountLink"));
@@ -128,21 +134,27 @@ public sealed class FeedbackRepository(PeopleDbContext db) : IFeedbackRepository
 
     public async Task<IReadOnlyList<Feedback>> ListAsync(DateTimeOffset? from, DateTimeOffset? to, CancellationToken ct)
     {
-        // SQLite can't order or compare DateTimeOffset in SQL: read the rows and filter here (feedback is a small table, purged yearly).
-        var all = await db.Feedback.AsNoTracking().ToListAsync(ct);
-        return [.. all.Where(f => (from is null || f.GivenAt >= from) && (to is null || f.GivenAt < to)).OrderByDescending(f => f.GivenAt)];
+        // GivenAt is stored as UTC ticks, so the filter and the order run in SQL.
+        var query = db.Feedback.AsNoTracking();
+        if (from is { } f0)
+        {
+            query = query.Where(f => f.GivenAt >= f0);
+        }
+
+        if (to is { } t0)
+        {
+            query = query.Where(f => f.GivenAt < t0);
+        }
+
+        return await query.OrderByDescending(f => f.GivenAt).ToListAsync(ct);
     }
 
     public async Task<IReadOnlyList<Feedback>> ForPersonAsync(PersonId person, CancellationToken ct) =>
         await db.Feedback.Where(f => f.PersonId == person).ToListAsync(ct);
 
-    public async Task<int> DeleteGivenBeforeAsync(DateTimeOffset cutoff, CancellationToken ct)
-    {
-        var old = (await db.Feedback.ToListAsync(ct)).Where(f => f.GivenAt < cutoff).ToList();
-        db.Feedback.RemoveRange(old);
-        await db.SaveChangesAsync(ct);
-        return old.Count;
-    }
+    /// <summary>Deletes in the database, one statement: nothing is loaded.</summary>
+    public Task<int> DeleteGivenBeforeAsync(DateTimeOffset cutoff, CancellationToken ct) =>
+        db.Feedback.Where(f => f.GivenAt < cutoff).ExecuteDeleteAsync(ct);
 
     public Task SaveAsync(CancellationToken ct) => db.SaveChangesAsync(ct);
 }
@@ -170,7 +182,10 @@ public static class PeopleModule
         services.AddScoped<ISendFeedback, SendFeedback>();
         services.AddScoped<IFeedbackQueries, FeedbackQueries>();
         services.AddScoped<IPurgeFeedback, PurgeFeedback>();
+        services.AddScoped<IMergeRecords<Person>>(sp => new MergeRecords<Person>(sp.GetRequiredService<PeopleDbContext>()));
+        services.AddScoped<IMergeRecords<Feedback>>(sp => new MergeRecords<Feedback>(sp.GetRequiredService<PeopleDbContext>()));
         services.AddScoped<IDomainEventHandler<PeopleMerged>, RepointMergedFeedback>();
+        services.AddScoped<IDomainEventHandler<NameClaimUndone>, UndoMergedFeedback>();
         return services;
     }
 }

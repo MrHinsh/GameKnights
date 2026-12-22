@@ -70,9 +70,30 @@ public sealed class FeedbackTests
         var (nameOnly, account) = (PersonId.New(), PersonId.New());
         repo.Add(Feedback.Give(nameOnly, Switching, Now).Value!);
 
-        await new RepointMergedFeedback(repo).HandleAsync(new PeopleMerged(nameOnly, account, account, Channel.SignedIn), TestContext.Current.CancellationToken);
+        await new RepointMergedFeedback(repo, new MergeRecordList<Feedback>(), new FakeTimeProvider(Now)).HandleAsync(new PeopleMerged(nameOnly, account, account, Channel.SignedIn), TestContext.Current.CancellationToken);
 
         Assert.Equal(account, Assert.Single(repo.All).PersonId);
+    }
+
+    [Fact]
+    public async Task Undoing_a_claim_gives_the_moved_feedback_back_and_keeps_the_account_s_own()
+    {
+        var repo = new Rows();
+        var records = new MergeRecordList<Feedback>();
+        var clock = new FakeTimeProvider(Now);
+        var (nameOnly, account) = (PersonId.New(), PersonId.New());
+        var theirs = Feedback.Give(nameOnly, Switching, Now).Value!;
+        var mine = Feedback.Give(account, Switching with { Answer = "The account's own" }, Now).Value!;
+        repo.Add(theirs);
+        repo.Add(mine);
+
+        await new RepointMergedFeedback(repo, records, clock).HandleAsync(new PeopleMerged(nameOnly, account, account, Channel.SignedIn), TestContext.Current.CancellationToken);
+        Assert.Equal(account, theirs.PersonId);
+
+        await new UndoMergedFeedback(repo, records, clock).HandleAsync(new NameClaimUndone(account, nameOnly, PersonId.New()), TestContext.Current.CancellationToken);
+
+        Assert.Equal(nameOnly, theirs.PersonId);
+        Assert.Equal(account, mine.PersonId);
     }
 
     internal sealed class Rows : IFeedbackRepository

@@ -122,7 +122,8 @@ public sealed class SheetViewScreen(
             tables,
             UsefulLinks,
             new SheetViewSettings(await viewer.EffectiveViewAsync(me, settings, ct), settings.ShowViewSwitch),
-            new SheetPhaseView(votingOpen, hostCallOpen, reason),
+            // Not open yet: its Host call has not started (FR-055d), as the Night page's NotOpenYet; nobody signs up.
+            new SheetPhaseView(votingOpen, hostCallOpen, reason, NotOpenYet: !phases.Any(p => p.Kind == "HostCall" && p.State != PhaseStateDto.Pending)),
             me?.Value,
             maxRanks));
     }

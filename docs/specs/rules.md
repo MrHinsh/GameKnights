@@ -20,7 +20,8 @@ Words are used as in the [lexicon](lexicon.md).
   (`POST /api/nights/{nightId}/reserves`, `join_reserves`; `not-full` with room and nobody on the list, or no limit). While
   voting is open, when a place frees up or the limit is raised or removed, the first reserve is signed up at once and
   emailed where email is set up (`ReserveGotPlace`). Once voting has closed, nobody moves up: reserves stay on the list in
-  order, and a freed place is kept for them (FR-008). While anyone is on the Reserves List the list stays on show and
+  order, and a freed place is kept for them (FR-008); when voting opens or reopens, the first reserves get the free
+  places at once. While anyone is on the Reserves List the list stays on show and
   "+ Join the reserves" replaces "I'm coming" and "+ Attending this week", even with a place free; a sign-up by anyone who
   isn't a reserve is refused with `night-full`. Once the list is empty, anyone may take a free place. Lowering the limit
   keeps everyone already in. An organiser can add anyone past the limit or ahead of the reserves and is never refused. (`GameNight.JoinReserves`, `GameNight.PromoteReserves`; #113.)

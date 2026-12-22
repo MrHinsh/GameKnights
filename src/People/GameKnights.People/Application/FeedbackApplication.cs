@@ -1,3 +1,4 @@
+using System.Text.Json;
 using GameKnights.People.Contracts;
 using GameKnights.People.Domain;
 using GameKnights.SharedKernel;
@@ -56,22 +57,48 @@ public sealed class PurgeFeedback(IFeedbackRepository feedback, TimeProvider clo
     public Task<int> PurgeAsync(CancellationToken ct) => feedback.DeleteGivenBeforeAsync(Feedback.KeptSince(clock.GetUtcNow()), ct);
 }
 
-/// <summary>A merge repoints the name-only member's feedback to the account (data-model.md Feedback.PersonId).</summary>
-public sealed class RepointMergedFeedback(IFeedbackRepository feedback) : IDomainEventHandler<PeopleMerged>
+/// <summary>
+/// A merge repoints the name-only member's feedback to the account (data-model.md Feedback.PersonId). A merge record
+/// keeps which rows moved, so <see cref="UndoMergedFeedback"/> can give them back (FR-006a).
+/// </summary>
+public sealed class RepointMergedFeedback(IFeedbackRepository feedback, IMergeRecords<Feedback> records, TimeProvider clock) : IDomainEventHandler<PeopleMerged>
 {
     public async Task HandleAsync(PeopleMerged domainEvent, CancellationToken cancellationToken)
     {
         var rows = await feedback.ForPersonAsync(domainEvent.From, cancellationToken);
-        if (rows.Count == 0)
-        {
-            return;
-        }
-
         foreach (var row in rows)
         {
             row.Repoint(domainEvent.To);
         }
 
+        records.Add(domainEvent.From, domainEvent.To, JsonSerializer.Serialize(new MovedFeedback([.. rows.Select(r => r.Id)]), MergeJson.Options), clock.GetUtcNow());
         await feedback.SaveAsync(cancellationToken);
     }
 }
+
+/// <summary>An organiser undid a claim: the feedback the merge moved goes back to the name-only member.</summary>
+public sealed class UndoMergedFeedback(IFeedbackRepository feedback, IMergeRecords<Feedback> records, TimeProvider clock) : IDomainEventHandler<NameClaimUndone>
+{
+    public async Task HandleAsync(NameClaimUndone domainEvent, CancellationToken cancellationToken)
+    {
+        if (await records.FindAsync(domainEvent.NameOnly, domainEvent.Account, cancellationToken) is not { } record)
+        {
+            return;
+        }
+
+        var moved = (JsonSerializer.Deserialize<MovedFeedback>(record.Payload, MergeJson.Options)?.Ids ?? []).ToHashSet();
+        foreach (var row in await feedback.ForPersonAsync(domainEvent.Account, cancellationToken))
+        {
+            if (moved.Contains(row.Id))
+            {
+                row.Repoint(domainEvent.NameOnly);
+            }
+        }
+
+        record.UndoneAt = clock.GetUtcNow();
+        await feedback.SaveAsync(cancellationToken);
+    }
+}
+
+/// <summary>The feedback rows a merge moved, as its merge record keeps them.</summary>
+public sealed record MovedFeedback(IReadOnlyList<Guid> Ids);

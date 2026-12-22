@@ -23,7 +23,8 @@ same sign-ups, picks and nominations.
   and Useful links. "+ Attending this week" signs you up; with no name on this browser, Join name comes first. Your
   own cards open popups to pick; everyone else's are read-only. It is composed in one call (`GET
   /api/nights/{nightId}/sheet`, `get_sheet_view`). On a full night the Voting column ends with the Reserves List and
-  "+ Join the reserves" in place of "+ Attending this week".
+  "+ Join the reserves" in place of "+ Attending this week". A night not open yet (its Host call has not started)
+  offers neither, as the Night page offers no actions then (`myPhase.notOpenYet`).
 - **The Night page** is the other view, unchanged.
 - **Which view opens:** a `?view=` for the visit, else the person's own Democracy view, else the club's Default view.
   A known person's choice is kept (`PUT /api/me/democracy-view`, `set_my_democracy_view`, and My account); a

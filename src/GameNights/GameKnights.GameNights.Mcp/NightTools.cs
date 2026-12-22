@@ -87,8 +87,8 @@ public sealed class NightTools
         [Description("The night's gameNightId from list_upcoming_nights.")] Guid gameNightId,
         CancellationToken ct)
     {
-        var me = Answer.From(await api.JoinReservesAsync(gameNightId, ct));
-        return $"{me.Name} is on the Reserves List for the night {gameNightId}.";
+        Answer.From(await api.JoinReservesAsync(gameNightId, ct));
+        return $"You are on the Reserves List for the night {gameNightId}.";
     }
 
     [McpServerTool(Name = "suggest_names", ReadOnly = true, Idempotent = true)]

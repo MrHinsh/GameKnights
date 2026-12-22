@@ -42,6 +42,15 @@ public static class Api
         return JsonSerializer.Deserialize<T>(text, Json)!;
     }
 
+    /// <summary>204 with no body (the contract's write-only operations).</summary>
+    public static async Task NoContent(this Task<HttpResponseMessage> call)
+    {
+        using var response = await call;
+        var text = await response.Content.ReadAsStringAsync(Ct);
+        Assert.True(response.StatusCode == HttpStatusCode.NoContent, $"Expected 204, got {(int)response.StatusCode}: {text}");
+        Assert.Equal("", text);
+    }
+
     /// <summary>200 and the body as JSON.</summary>
     public static Task<JsonElement> Ok(this Task<HttpResponseMessage> call) => call.Ok<JsonElement>();
 

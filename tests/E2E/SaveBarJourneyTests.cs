@@ -108,6 +108,48 @@ public class SaveBarJourneyTests(OwnClubApp app) : IClassFixture<OwnClubApp>
         await Assertions.Expect(bar.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true })).ToBeVisibleAsync();
     }
 
+    /// <summary>#113: Club settings' Default view is saved from the bar on its own, and the switch too.</summary>
+    [Theory]
+    [InlineData(390, 844)]
+    [InlineData(1280, 900)]
+    public async Task Changing_only_the_Default_view_is_saved_from_the_bar(int width, int height)
+    {
+        var page = await app.OrganiserAtAsync("/organiser/club", "/organiser/club");
+        await page.SetViewportSizeAsync(width, height);
+        var bar = Bar(page);
+        var view = page.Locator("#cview");
+        var was = await view.InputValueAsync();
+        var other = was == "SheetView" ? "NightPage" : "SheetView";
+        try
+        {
+            await view.SelectOptionAsync(other);
+            await Assertions.Expect(bar).ToContainTextAsync("1 unsaved change");
+            await bar.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
+            await Assertions.Expect(bar).ToContainTextAsync("Saved ✓");
+            await page.ReloadAsync();
+            await Assertions.Expect(page.Locator("#cview")).ToHaveValueAsync(other);
+
+            var toggle = page.Locator("#cswitch");
+            var on = await toggle.IsCheckedAsync();
+            await toggle.SetCheckedAsync(!on);
+            await Assertions.Expect(bar).ToContainTextAsync("1 unsaved change");
+            await bar.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
+            await Assertions.Expect(bar).ToContainTextAsync("Saved ✓");
+            await page.ReloadAsync();
+            Assert.Equal(!on, await page.Locator("#cswitch").IsCheckedAsync());
+            await page.Locator("#cswitch").SetCheckedAsync(on);
+        }
+        finally
+        {
+            await page.Locator("#cview").SelectOptionAsync(was);
+            if (await Bar(page).IsVisibleAsync())
+            {
+                await Bar(page).GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
+                await Assertions.Expect(Bar(page)).ToContainTextAsync("Saved ✓");
+            }
+        }
+    }
+
     [Theory]
     [InlineData(390, 844)]
     [InlineData(1280, 900)]

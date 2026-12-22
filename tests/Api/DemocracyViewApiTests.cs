@@ -42,7 +42,7 @@ public sealed class DemocracyViewApiTests(ApiApp app) : IClassFixture<ApiApp>
             Assert.Equal("NightPage", (await app.Member.Get(OpenLink).Ok()).GetProperty("effectiveView").GetString());
 
             // Dana chooses Sheet view for herself: her nights open in it; nobody else's view changes.
-            await app.Member.Put("/api/me/democracy-view", new { view = "SheetView" }).Ok();
+            await app.Member.Put("/api/me/democracy-view", new { view = "SheetView" }).NoContent();
             Assert.Equal("SheetView", View(await app.Member.Get(Sheet).Ok()));
             Assert.Equal("SheetView", (await app.Member.Get(OpenLink).Ok()).GetProperty("effectiveView").GetString());
             Assert.Equal("SheetView", (await app.Member.Get("/api/me/account").Ok()).GetProperty("democracyView").GetString());
@@ -50,7 +50,7 @@ public sealed class DemocracyViewApiTests(ApiApp app) : IClassFixture<ApiApp>
         }
         finally
         {
-            await app.Member.Put("/api/me/democracy-view", new { view = "NightPage" }).Ok();
+            await app.Member.Put("/api/me/democracy-view", new { view = "NightPage" }).NoContent();
             await SetClubAsync("SheetView", showSwitch: true);
         }
     }
@@ -83,7 +83,7 @@ public sealed class DemocracyViewApiTests(ApiApp app) : IClassFixture<ApiApp>
         try
         {
             // No person id is sent: the cookie says who it is.
-            await browser.Put("/api/me/democracy-view", new { view = "NightPage" }).Ok();
+            await browser.Put("/api/me/democracy-view", new { view = "NightPage" }).NoContent();
             Assert.Equal("NightPage", View(await browser.Get(Sheet).Ok()));
 
             // A browser with no cookie opens the night in the club's Default view.
@@ -91,7 +91,7 @@ public sealed class DemocracyViewApiTests(ApiApp app) : IClassFixture<ApiApp>
         }
         finally
         {
-            await browser.Put("/api/me/democracy-view", new { view = "SheetView" }).Ok();
+            await browser.Put("/api/me/democracy-view", new { view = "SheetView" }).NoContent();
         }
     }
 }

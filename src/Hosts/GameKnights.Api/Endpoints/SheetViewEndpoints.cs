@@ -23,4 +23,7 @@ public static class SheetViewEndpoints
         result is { Ok: false, Code: SheetViewScreen.SignInOrNameRequired }
             ? Results.Problem(title: result.Message, statusCode: StatusCodes.Status401Unauthorized, extensions: new Dictionary<string, object?> { ["code"] = result.Code })
             : Http.From(result);
+
+    /// <summary>As <see cref="From{T}"/>, but a success is 204 with no body (contracts/api.md: the write-only operations).</summary>
+    internal static IResult NoContent<T>(ApiResult<T> result) => result.Ok ? Results.NoContent() : From(result);
 }

@@ -223,6 +223,8 @@ else
         Form?.First.ToString(System.Globalization.CultureInfo.InvariantCulture), Form?.Second.ToString(System.Globalization.CultureInfo.InvariantCulture),
         Form?.Third.ToString(System.Globalization.CultureInfo.InvariantCulture), Form?.Ok.ToString(System.Globalization.CultureInfo.InvariantCulture),
         Welcome?.Markdown, Welcome?.Cost, Welcome?.MapLink, Welcome is null ? null : string.Join("\n", Welcome.Links.Select(l => l.Label + "\t" + l.Address)),
+        // 19 and 20: the Democracy view defaults (#113), saved with the defaults.
+        Form?.DemocracyDefaultView.ToString(), Form?.ShowViewSwitch.ToString(),
     ];
 
     private bool Differs(int i) => Was.Length > i && Values()[i] != Was[i];
@@ -449,7 +451,7 @@ else
         if (r.Ok)
         {
             // Keep a welcome page still being edited: only the defaults' part is marked saved.
-            var welcome = Was.Length > 15 ? Was[15..] : [];
+            var welcome = Was.Length > 18 ? Was[15..19] : [];
             Fill(r.Value!);
             Error = null;
             Status = "Defaults saved.";

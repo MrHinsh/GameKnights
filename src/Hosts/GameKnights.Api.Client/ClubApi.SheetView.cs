@@ -21,7 +21,7 @@ public partial interface IClubApi
     /// <summary>Send feedback about the app (at most 1000 characters, <c>feedback-too-long</c>); the server adds who and when.</summary>
     Task<ApiResult<bool>> SendFeedbackAsync(FeedbackRequest request, CancellationToken ct = default);
     /// <summary>Join the end of a full night's reserve list (<c>not-full</c>, <c>already-registered</c>, <c>already-reserve</c>, <c>night-not-open</c>).</summary>
-    Task<ApiResult<PersonView>> JoinReservesAsync(Guid nightId, CancellationToken ct = default);
+    Task<ApiResult<bool>> JoinReservesAsync(Guid nightId, CancellationToken ct = default);
     /// <summary>System administrators only (<c>system-admin-only</c>): the feedback given, newest first, optionally between two times.</summary>
     Task<ApiResult<IReadOnlyList<FeedbackDto>>> ListFeedbackAsync(DateTimeOffset? from = null, DateTimeOffset? to = null, CancellationToken ct = default);
 }
@@ -37,8 +37,8 @@ public sealed partial class HttpClubApi
     public Task<ApiResult<bool>> SendFeedbackAsync(FeedbackRequest request, CancellationToken ct = default) =>
         SendAsync<bool>(HttpMethod.Post, "api/feedback", request, ct);
 
-    public Task<ApiResult<PersonView>> JoinReservesAsync(Guid nightId, CancellationToken ct = default) =>
-        SendAsync<PersonView>(HttpMethod.Post, $"api/nights/{nightId}/reserves", null, ct);
+    public Task<ApiResult<bool>> JoinReservesAsync(Guid nightId, CancellationToken ct = default) =>
+        SendAsync<bool>(HttpMethod.Post, $"api/nights/{nightId}/reserves", null, ct);
 
     public Task<ApiResult<IReadOnlyList<FeedbackDto>>> ListFeedbackAsync(DateTimeOffset? from = null, DateTimeOffset? to = null, CancellationToken ct = default) =>
         SendAsync<IReadOnlyList<FeedbackDto>>(HttpMethod.Get, $"api/system/feedback{FeedbackQuery(from, to)}", null, ct);

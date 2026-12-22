@@ -115,4 +115,52 @@ public sealed class SheetViewApiTests(ApiApp app) : IClassFixture<ApiApp>
         Assert.NotEqual(HttpStatusCode.Forbidden, nominated.StatusCode);
         Assert.NotEqual(HttpStatusCode.NotFound, nominated.StatusCode);
     }
+
+    /// <summary>A night not open yet (its Host call has not started, FR-055d) says so, as the Night page does: nobody signs up.</summary>
+    [Fact]
+    [Covers("GET", "/api/nights/{nightId:guid}/sheet")]
+    public async Task A_night_whose_host_call_has_not_started_is_not_open_yet()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        Assert.False((await app.Member.Get(Sheet).Ok()).GetProperty("myPhase").GetProperty("notOpenYet").GetBoolean());
+
+        var night = await NotOpenYetNight.CreateAsync(app.Services, app.Alex, () => app.Services.GetRequiredService<GameKnights.Workers.Dispatch.OutboxDispatcher>().DispatchPendingAsync(ct), ct);
+
+        var sheet = await app.Member.Get($"/api/nights/{night.Value}/sheet").Ok();
+        Assert.True(sheet.GetProperty("myPhase").GetProperty("notOpenYet").GetBoolean());
+    }
+}
+
+/// <summary>Makes a one-off night whose phases have not started: its Host call opens in ten days (FR-055d).</summary>
+internal static class NotOpenYetNight
+{
+    public static async Task<GameKnights.SharedKernel.GameNightId> CreateAsync(IServiceProvider services, GameKnights.SharedKernel.PersonId organiser, Func<Task> deliver, CancellationToken ct)
+    {
+        GameKnights.SharedKernel.GameNightId night;
+        using (var scope = services.CreateScope())
+        {
+            var opened = await scope.ServiceProvider.GetRequiredService<GameKnights.GameNights.Contracts.IScheduleNights>().CreateOneOffAsync(
+                new GameKnights.GameNights.Contracts.OneOffNightRequest(DateOnly.FromDateTime(DateTime.UtcNow).AddDays(170), new TimeOnly(19, 0), null, "Not open yet", null, null), organiser, ct);
+            Assert.True(opened.IsSuccess, opened.Refusal?.Message);
+            night = opened.Value!.Id;
+        }
+
+        await deliver(); // the night's phases are set up from its GameNightOpened event
+        using (var scope = services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<GameKnights.Selection.Data.SelectionDbContext>();
+            var phases = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.ToListAsync(
+                db.Set<GameKnights.Selection.Domain.Phases.Phase>().Where(p => p.GameNightId == night), ct);
+            Assert.NotEmpty(phases);
+            foreach (var phase in phases)
+            {
+                db.Entry(phase).Property(p => p.OpensAt).CurrentValue = phase.Kind == "HostCall" ? DateTimeOffset.UtcNow.AddDays(10) : null;
+                db.Entry(phase).Property(p => p.ClosesAt).CurrentValue = null;
+            }
+
+            await db.SaveChangesAsync(ct);
+        }
+
+        return night;
+    }
 }

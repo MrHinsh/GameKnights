@@ -8,7 +8,7 @@ public static class ReserveEndpoints
     public static IEndpointRouteBuilder MapReserveEndpoints(this IEndpointRouteBuilder app)
     {
         var api = app.MapGroup("/api").WithTags("Reserves").DisableAntiforgery();
-        api.MapPost("/nights/{nightId:guid}/reserves", async (Guid nightId, ReservesScreen s, CancellationToken ct) => SheetViewEndpoints.From(await s.JoinAsync(nightId, ct)));
+        api.MapPost("/nights/{nightId:guid}/reserves", async (Guid nightId, ReservesScreen s, CancellationToken ct) => SheetViewEndpoints.NoContent(await s.JoinAsync(nightId, ct)));
         return app;
     }
 }

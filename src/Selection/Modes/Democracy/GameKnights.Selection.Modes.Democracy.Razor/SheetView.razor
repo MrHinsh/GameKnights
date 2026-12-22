@@ -140,7 +140,7 @@ else
                     <p class="note sv-more-note">Showing @ShownCount of @Data.Participants.Count</p>
                     <button type="button" class="sv-add sv-more" @onclick="() => ShownCount += PageSize">Show more</button>
                 }
-                @if (!Data.KeptForReserves && !n.Cancelled && Data.Participants.All(p => !IsMine(p.Id)))
+                @if (!Data.KeptForReserves && !n.Cancelled && !Data.MyPhase.NotOpenYet && Data.Participants.All(p => !IsMine(p.Id)))
                 {
                     <button type="button" class="sv-add" disabled="@Busy" @onclick="Attend">+ Attending this week</button>
                 }
@@ -154,7 +154,7 @@ else
                             <div class="sv-r"><span>Reserve @(k + 1):</span><span>@Data.Reserves.ElementAtOrDefault(k)?.Name</span></div>
                         }
                     </div>
-                    @if (Data.Participants.All(p => !IsMine(p.Id)) && Data.Reserves.All(r => Who != r.Id))
+                    @if (!Data.MyPhase.NotOpenYet && Data.Participants.All(p => !IsMine(p.Id)) && Data.Reserves.All(r => Who != r.Id))
                     {
                         <button type="button" class="sv-add" disabled="@Busy" @onclick="JoinReserves">+ Join the reserves</button>
                     }

@@ -16,7 +16,7 @@ public static class MeEndpoints
         api.MapGet("/account", async (MeScreen s, CancellationToken ct) => Http.From(await s.GetAccountAsync(ct)));
         api.MapPut("/account", async (MyAccountChange body, MeScreen s, CancellationToken ct) => Http.From(await s.SaveAccountAsync(body, ct)));
         // #113: my own Democracy view; a name-only member is known by the club-link cookie (no person id is sent).
-        api.MapPut("/democracy-view", async (DemocracyViewBody body, NightViewer v, CancellationToken ct) => SheetViewEndpoints.From(await v.SetMyViewAsync(body.View, ct)));
+        api.MapPut("/democracy-view", async (DemocracyViewBody body, NightViewer v, CancellationToken ct) => SheetViewEndpoints.NoContent(await v.SetMyViewAsync(body.View, ct)));
         api.MapPut("/notifications-email", async (NotificationsEmailChange body, MeScreen s, CancellationToken ct) => Http.From(await s.SetNotificationsEmailAsync(body, ct)));
         // FR-101-6: search, filter (all or coming), page and pageSize, all optional; with none, every night as before.
         api.MapGet("/nights", async (string? search, string? filter, int? page, int? pageSize, MeScreen s, CancellationToken ct) =>

@@ -133,4 +133,59 @@ public class SheetViewJourneyTests(RunningApp app)
         await choice.GetByRole(AriaRole.Button, new() { Name = "Close" }).ClickAsync();
         await Assertions.Expect(mine.Locator(".sv-r").Nth(1)).Not.ToContainTextAsync("Choose…");
     }
+
+    /// <summary>A night not open for sign-up yet (its Host call has not started) offers no sign-up, as the Night page.</summary>
+    [Theory]
+    [MemberData(nameof(Sizes))]
+    public async Task A_night_not_open_yet_offers_no_Attending_this_week_and_no_Join_the_reserves(int width, int height)
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var night = await NotOpenYetNightAsync(width, ct);
+        var page = await PageAsync(width, height);
+        await page.GotoAsync(app.BaseUrl + app.ClubLinkPath + "/nights/" + night.Value + "?view=SheetView");
+        await Assertions.Expect(page.Locator("[data-sheet]")).ToBeVisibleAsync();
+        await Assertions.Expect(page.Locator("[data-sheet-live=true]")).ToBeAttachedAsync();
+
+        Assert.Equal(0, await page.GetByRole(AriaRole.Button, new() { Name = "+ Attending this week" }).CountAsync());
+        Assert.Equal(0, await page.GetByRole(AriaRole.Button, new() { Name = "+ Join the reserves" }).CountAsync());
+
+        // The open night still offers it.
+        await OpenAsync(page);
+        await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "+ Attending this week" })).ToBeVisibleAsync();
+    }
+
+    /// <summary>A one-off night of its own whose Host call opens in ten days: no phase has started.</summary>
+    private async Task<GameKnights.SharedKernel.GameNightId> NotOpenYetNightAsync(int width, CancellationToken ct)
+    {
+        using var scope = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.CreateScope(app.Services);
+        var sp = scope.ServiceProvider;
+        var organiser = (await Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<GameKnights.Membership.Contracts.IMembershipQueries>(sp).GetOrganisersAsync(ct))[0];
+        var opened = await Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<GameKnights.GameNights.Contracts.IScheduleNights>(sp).CreateOneOffAsync(
+            new GameKnights.GameNights.Contracts.OneOffNightRequest(DateOnly.FromDateTime(DateTime.UtcNow).AddDays(width < 768 ? 171 : 172), new TimeOnly(19, 0), null, "Not open yet", null, null), organiser, ct);
+        Assert.True(opened.IsSuccess, opened.Refusal?.Message);
+        var night = opened.Value!.Id;
+
+        var db = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<GameKnights.Selection.Data.SelectionDbContext>(sp);
+        List<GameKnights.Selection.Domain.Phases.Phase> phases = [];
+        for (var i = 0; i < 50 && phases.Count == 0; i++)
+        {
+            await Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<GameKnights.Workers.Dispatch.OutboxDispatcher>(sp).DispatchPendingAsync(ct);
+            phases = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.ToListAsync(
+                db.Set<GameKnights.Selection.Domain.Phases.Phase>().Where(p => p.GameNightId == night), ct);
+            if (phases.Count == 0)
+            {
+                await Task.Delay(100, ct);
+            }
+        }
+
+        Assert.NotEmpty(phases);
+        foreach (var phase in phases)
+        {
+            db.Entry(phase).Property(p => p.OpensAt).CurrentValue = phase.Kind == "HostCall" ? DateTimeOffset.UtcNow.AddDays(10) : null;
+            db.Entry(phase).Property(p => p.ClosesAt).CurrentValue = null;
+        }
+
+        await db.SaveChangesAsync(ct);
+        return night;
+    }
 }

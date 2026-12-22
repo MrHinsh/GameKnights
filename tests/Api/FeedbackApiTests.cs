@@ -23,8 +23,8 @@ public sealed class FeedbackApiTests(ApiApp app) : IClassFixture<ApiApp>
     [Covers("GET", "/api/system/feedback")]
     public async Task Sent_feedback_is_read_by_system_administrators_newest_first_with_who_gave_it()
     {
-        Assert.True((await app.Member.Post("/api/feedback", Answer("First: bigger buttons")).Ok()).GetBoolean());
-        Assert.True((await app.Host.Post("/api/feedback", Answer("Second: show the sheet", contact: true)).Ok()).GetBoolean());
+        await app.Member.Post("/api/feedback", Answer("First: bigger buttons")).NoContent();
+        await app.Host.Post("/api/feedback", Answer("Second: show the sheet", contact: true)).NoContent();
 
         var list = (await app.SystemAdmin.Get("/api/system/feedback").Ok()).EnumerateArray().ToList();
         var mine = list.Where(f => f.GetProperty("answer").GetString()!.StartsWith("First", StringComparison.Ordinal) || f.GetProperty("answer").GetString()!.StartsWith("Second", StringComparison.Ordinal)).ToList();
@@ -39,7 +39,9 @@ public sealed class FeedbackApiTests(ApiApp app) : IClassFixture<ApiApp>
     public async Task Too_long_feedback_is_refused_empty_feedback_keeps_nothing_and_nobody_known_is_asked_for_a_name()
     {
         await app.Member.Post("/api/feedback", Answer(new string('x', 1001))).Refused(HttpStatusCode.BadRequest, "feedback-too-long");
-        Assert.False((await app.Member.Post("/api/feedback", Answer("  ")).Ok()).GetBoolean());
+        var before = (await app.SystemAdmin.Get("/api/system/feedback").Ok()).GetArrayLength();
+        await app.Member.Post("/api/feedback", Answer("  ")).NoContent();
+        Assert.Equal(before, (await app.SystemAdmin.Get("/api/system/feedback").Ok()).GetArrayLength());
         await app.Anonymous.Post("/api/feedback", Answer("Hello")).Refused(HttpStatusCode.Unauthorized, "sign-in-or-name-required");
     }
 
@@ -51,7 +53,7 @@ public sealed class FeedbackApiTests(ApiApp app) : IClassFixture<ApiApp>
         var frankie = app.NameOnly.Values.First();
         using (await browser.Get($"/attend/remember?link={Uri.EscapeDataString(app.ClubLink)}&person={frankie.Value}")) { }
 
-        Assert.True((await browser.Post("/api/feedback", Answer("From a name-only member")).Ok()).GetBoolean());
+        await browser.Post("/api/feedback", Answer("From a name-only member")).NoContent();
         var list = (await app.SystemAdmin.Get("/api/system/feedback").Ok()).EnumerateArray();
         Assert.Contains(list, f => f.GetProperty("answer").GetString() == "From a name-only member" && PersonOf(f) == frankie.Value);
     }
@@ -69,7 +71,7 @@ public sealed class FeedbackApiTests(ApiApp app) : IClassFixture<ApiApp>
     [Covers("POST", "/api/feedback")]
     public async Task Feedback_goes_with_the_club_export_and_is_deleted_with_the_person()
     {
-        await app.Member.Post("/api/feedback", Answer("In the export")).Ok();
+        await app.Member.Post("/api/feedback", Answer("In the export")).NoContent();
         using (var export = await app.SystemAdmin.GetAsync("/api/admin/export/club.json", TestContext.Current.CancellationToken))
         {
             var text = await export.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
@@ -81,5 +83,33 @@ public sealed class FeedbackApiTests(ApiApp app) : IClassFixture<ApiApp>
         var db = scope.ServiceProvider.GetRequiredService<PeopleDbContext>();
         var fk = db.Model.FindEntityType(typeof(GameKnights.People.Domain.Feedback))!.GetForeignKeys().Single();
         Assert.Equal(DeleteBehavior.Cascade, fk.DeleteBehavior);
+    }
+
+    /// <summary>The yearly purge deletes in the database only what is over 365 days old.</summary>
+    [Fact]
+    public async Task The_purge_deletes_feedback_over_365_days_old_and_keeps_the_rest()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var now = DateTimeOffset.UtcNow;
+        var old = GameKnights.People.Domain.Feedback.Give(app.Dana, new GameKnights.People.Contracts.FeedbackRequest("Q", "Purge test", "Too old " + Guid.NewGuid(), false), now.AddDays(-366)).Value!;
+        var kept = GameKnights.People.Domain.Feedback.Give(app.Dana, new GameKnights.People.Contracts.FeedbackRequest("Q", "Purge test", "Still kept " + Guid.NewGuid(), false), now.AddDays(-364)).Value!;
+        using (var scope = app.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<PeopleDbContext>();
+            db.Feedback.AddRange(old, kept);
+            await db.SaveChangesAsync(ct);
+        }
+
+        using (var scope = app.Services.CreateScope())
+        {
+            Assert.True(await scope.ServiceProvider.GetRequiredService<GameKnights.People.Contracts.IPurgeFeedback>().PurgeAsync(ct) >= 1);
+        }
+
+        using (var scope = app.Services.CreateScope())
+        {
+            var ids = await scope.ServiceProvider.GetRequiredService<PeopleDbContext>().Feedback.Select(f => f.Id).ToListAsync(ct);
+            Assert.DoesNotContain(old.Id, ids);
+            Assert.Contains(kept.Id, ids);
+        }
     }
 }

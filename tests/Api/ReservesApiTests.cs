@@ -49,8 +49,7 @@ public sealed class ReservesApiTests(ApiApp app) : IClassFixture<ApiApp>
         var filler = await FillAsync(night);
 
         await app.Member.Put($"/api/me/nights/{night.Value}/registration", new { }).Refused(HttpStatusCode.Conflict, "night-full");
-        var joined = await app.Member.Post($"/api/nights/{night.Value}/reserves", new { }).Ok();
-        Assert.Equal(app.Dana.Value, joined.GetProperty("id").GetGuid());
+        await app.Member.Post($"/api/nights/{night.Value}/reserves", new { }).NoContent();
         await app.Member.Post($"/api/nights/{night.Value}/reserves", new { }).Refused(HttpStatusCode.Conflict, "already-reserve");
 
         var page = await app.Member.Get(NightPage(night)).Ok();
@@ -94,7 +93,7 @@ public sealed class ReservesApiTests(ApiApp app) : IClassFixture<ApiApp>
     {
         var night = app.NextNight;
         await FillAsync(night);
-        await app.As(app.Blair).Post($"/api/nights/{night.Value}/reserves", new { }).Ok();
+        await app.As(app.Blair).Post($"/api/nights/{night.Value}/reserves", new { }).NoContent();
 
         await app.As(app.Blair).Delete($"/api/me/nights/{night.Value}/registration").Ok();
         Assert.Empty(await UseAsync(sp => sp.GetRequiredService<IGameNightQueries>().GetReservesAsync(night, Ct)));
@@ -158,5 +157,32 @@ public sealed class ReservesApiTests(ApiApp app) : IClassFixture<ApiApp>
         // Once the list is empty, anyone may take a free place.
         Assert.True((await UseAsync(sp => sp.GetRequiredService<IRegister>().WithdrawAsync(night, reserve, app.Alex, Channel.Proxy, Ct))).IsSuccess);
         await app.Anonymous.Post($"{NightPage(night)}/registrations", new { personId = outsider.Value }).Ok();
+    }
+
+    [Fact]
+    public async Task When_voting_reopens_the_first_reserve_gets_the_place_kept_for_them()
+    {
+        // A night of its own: closing its voting touches no other test's night.
+        var night = await UseAsync(async sp =>
+        {
+            var opened = await sp.GetRequiredService<IScheduleNights>().CreateOneOffAsync(
+                new OneOffNightRequest(DateOnly.FromDateTime(DateTime.UtcNow).AddDays(150), new TimeOnly(19, 0), null, "Reopen reserves", null, null), app.Alex, Ct);
+            Assert.True(opened.IsSuccess, opened.Refusal?.Message);
+            return opened.Value!.Id;
+        });
+        var filler = await FillAsync(night);
+        var reserve = await UseAsync(async sp => (await sp.GetRequiredService<IAddNameOnlyMember>().AddAsync($"Reo{Guid.NewGuid():N}"[..12], null, Channel.OpenLink, Ct)).Value!.Id);
+        Assert.True((await UseAsync(sp => sp.GetRequiredService<IRegister>().JoinReservesAsync(night, reserve, app.Alex, Channel.Proxy, Ct))).IsSuccess);
+        await app.Organiser.Post($"/api/game-nights/{night.Value}/phases/Voting/close", new { until = (DateTimeOffset?)null }).Ok();
+        await app.Organiser.Delete($"{NightPage(night)}/registrations/{filler.Value}").Ok();
+        Assert.Single(await UseAsync(sp => sp.GetRequiredService<IGameNightQueries>().GetReservesAsync(night, Ct)));
+
+        await app.Organiser.Post($"/api/game-nights/{night.Value}/phases/Voting/reopen", new { until = DateTimeOffset.UtcNow.AddDays(2) }).Ok();
+
+        var after = await UseAsync(async sp => (
+            Coming: (await sp.GetRequiredService<IGameNightQueries>().GetRegistrationsAsync(night, Ct)).Select(r => r.PersonId).ToList(),
+            Reserves: await sp.GetRequiredService<IGameNightQueries>().GetReservesAsync(night, Ct)));
+        Assert.Contains(reserve, after.Coming);
+        Assert.Empty(after.Reserves);
     }
 }

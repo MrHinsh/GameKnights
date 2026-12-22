@@ -60,5 +60,8 @@ public sealed record SheetLinkView(string Title, string Description);
 /// <summary>The caller's effective view (their own, else the club's Default view) and whether the view line shows.</summary>
 public sealed record SheetViewSettings(DemocracyView EffectiveView, bool ShowViewSwitch);
 
-/// <summary>Whether voting and the host call are open now; when a cell is read only, the reason shown in its popup.</summary>
-public sealed record SheetPhaseView(bool VotingOpen, bool HostCallOpen, string? ReadOnlyReason = null);
+/// <summary>
+/// Whether voting and the host call are open now; when a cell is read only, the reason shown in its popup; and whether
+/// the night is not open for sign-up yet (its Host call has not started, FR-055d), when the sheet offers no sign-up.
+/// </summary>
+public sealed record SheetPhaseView(bool VotingOpen, bool HostCallOpen, string? ReadOnlyReason = null, bool NotOpenYet = false);

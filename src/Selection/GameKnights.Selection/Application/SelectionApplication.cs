@@ -574,6 +574,7 @@ public sealed class ControlPhases(ISelectionRepository repo, SelectionContext co
         }
 
         var oldClose = phase.ClosesAt;
+        var votingWasOpen = VotingOpen(phases);
         var refused = apply(phase);
         if (refused is not null)
         {
@@ -595,9 +596,17 @@ public sealed class ControlPhases(ISelectionRepository repo, SelectionContext co
         }
 
         repo.Outbox.Add(new PhaseChanged(nightId, phase.Kind, change, phase.ClosesAt, organiser) { OccurredAt = context.Now });
+        // #113: voting opened or reopened (by hand, or by closing the phase before it): GameNights moves the first reserves up.
+        if (!votingWasOpen && VotingOpen(phases))
+        {
+            repo.Outbox.Add(new VotingOpened(nightId) { OccurredAt = context.Now });
+        }
+
         await repo.SaveAsync(ct);
         return Result<PhaseDto>.Ok(phase.ToDto(context.Now));
     }
+
+    private bool VotingOpen(IEnumerable<Phase> phases) => phases.Any(p => p.Kind == "Voting" && p.IsOpen(context.Now));
 }
 /// <summary>
 /// Tables are published: the night's phases lock, so none can be reopened or changed (FR-010), and any phase still
@@ -664,6 +673,11 @@ public sealed class AdvanceDuePhases(ISelectionRepository repo, TimeProvider clo
                 };
                 repo.Outbox.Add(e);
                 count++;
+                // #113: voting opened on its schedule: GameNights moves the first reserves up.
+                if (a == PhaseAnnouncement.Opened && phase.Kind == "Voting")
+                {
+                    repo.Outbox.Add(new VotingOpened(phase.GameNightId) { OccurredAt = now });
+                }
             }
         }
 
