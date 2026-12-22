@@ -61,28 +61,14 @@ else
         <p class="note">You're @myName on this device. <a href="@AttendeePassPaths.Forget("/n/" + Link)" data-enhance-nav="false">Not you? Forget me on this device</a></p>
     }
 
-    <section class="np-hero" aria-labelledby="night-title">
-        <div class="np-hero-main">
-            <h1 id="night-title" class="np-title">@View.Date.ToString("dddd") <span>@View.Date.ToString("d MMMM yyyy")</span></h1>
-            <p class="np-where">@VenueLine<span class="np-phone-only"> · @($"{View.Registered} coming")@if (TablesLine is { } tl && !full) {<text> · </text><span data-published-tables="@(View.Tables is not null ? "true" : null)">@tl</span>}</span></p>
-            <div class="np-line np-pills">
-                <span class="np-pill np-phase" data-phase="@CurrentPhase?.Kind">@PhaseLine</span>
-                @if (full)
-                {
-                    <span class="np-pill np-full">Full · @View.Registered of @View.Capacity places</span>
-                }
-            </div>
+    <NightHero View="View">
+        <Line>
             @if (HeroLine() is { } line)
             {
                 <p class="np-note" data-hero-line>@line @if (View.Tables is not null && !View.Cancelled) {<a href="@TablesHref">See the tables</a>}</p>
             }
-        </div>
-        <div class="np-hero-side">
-            <p class="np-stat np-desk-only">@View.Registered <span>coming</span></p>
-            @if (TablesLine is { } tables && !full)
-            {
-                <p class="np-note np-desk-only" data-published-tables="@(View.Tables is not null ? "true" : null)">@tables</p>
-            }
+        </Line>
+        <Actions>
             @if (actions)
             {
                 @if (me is not null)
@@ -141,8 +127,8 @@ else
             {
                 <p class="np-note">Not open yet — opens @OpensText.</p>
             }
-        </div>
-    </section>
+        </Actions>
+    </NightHero>
 
     <BottomSheet Title="Join name" @bind-Open="JoinSheet">
         <p class="note">No account needed. Start typing your name; if you've been before, pick it.</p>
@@ -171,7 +157,14 @@ else
                 {
                     <p class="np-small np-warn">Nominations have closed, so no game can be added or changed.</p>
                 }
-                @if (Areas.For(ScreenAreas.GameOffering) is { } offering)
+                @if (NoPlaceToHost)
+                {
+                    @* Hosts count towards the limit (FR-008): they can join the reserves instead. *@
+                    <p class="np-flat" data-no-place>@(View.IsReserve
+                        ? "You're on the Reserves List. You can offer games once you have a place."
+                        : "This night is full, so you can't offer a game. Join the reserves instead: you can offer games once you have a place.")</p>
+                }
+                else if (Areas.For(ScreenAreas.GameOffering) is { } offering)
                 {
                     <DynamicComponent Type="offering" Parameters="OfferingParameters" />
                 }
@@ -443,7 +436,13 @@ else
         ["NightId"] = NightId,
         ["Me"] = Me,
         ["SignedIn"] = SignedIn,
+        // The one remembered-name line, for a name that is not on the night yet.
+        ["MyName"] = MyName,
+        // The shared hero, its facts only; the sheet's own count follows its own sign-ups.
+        ["Hero"] = (RenderFragment<SheetNightView>)SheetHero,
     };
+
+    private RenderFragment SheetHero(SheetNightView night) => @<NightHero Bare="true" View="View! with { Registered = night.Registered, Capacity = night.Capacity, Cancelled = night.Cancelled }" />;
 
     private OpenLinkView? View;
     private HostCallView? HostCall;
@@ -493,46 +492,15 @@ else
     /// <summary>"Host games" shows for anyone with a name; once nominations close the part is read-only (HostGames.html).</summary>
     private bool CanHost => Who is not null && View is { Cancelled: false };
 
-    private string VenueLine => $"{View!.StartTime:HH:mm}–{View.ClosingTime:HH:mm} · {View.Venue}";
+    /// <summary>
+    /// Nominations are open, but there is no place on the night for someone who isn't coming (FR-008); "+ Join the reserves" is
+    /// in the hero above.
+    /// </summary>
+    private bool NoPlaceToHost => HostCall is { CanNominate: false, HostCall.State: "Open", Mine.Count: 0 };
 
     private string OpensText => View!.Phases.FirstOrDefault(p => p.Kind == "HostCall")?.OpensAt is { } opens
         ? opens.ToLocalTime().ToString("dddd d MMMM 'at' HH:mm")
         : "soon";
-
-    /// <summary>"13 tables of about 3": none until there are enough people for tables of two or more.</summary>
-    private string? TablesLine => View switch
-    {
-        { Tables: { } published } => $"{published.Count} {(published.Count == 1 ? "table" : "tables")} published",
-        { TableCount: { } tables } v when tables > 0 && (v.Capacity ?? v.Registered) / tables >= 2 => $"{tables} tables of about {(v.Capacity ?? v.Registered) / tables}",
-        _ => null,
-    };
-
-    /// <summary>The night's one phase pill: the open phase, else the latest one that has started.</summary>
-    private PhaseView? CurrentPhase => View?.Phases.LastOrDefault(p => p.State == "Open") ?? View?.Phases.LastOrDefault(p => p.State != "Pending") ?? View?.Phases.FirstOrDefault();
-
-    private string PhaseLine
-    {
-        get
-        {
-            if (View!.Tables is not null)
-            {
-                return "Tables published";
-            }
-
-            if (CurrentPhase is not { } p)
-            {
-                return "Not open yet";
-            }
-
-            var (name, them) = p.Kind == "Voting" ? ("Voting", "it") : ("Nominations", "them");
-            return p.State switch
-            {
-                "Open" => $"{name} open · " + (p.ClosesAt is { } c ? $"closes {c.ToLocalTime():ddd d MMM HH:mm}" : $"until an organiser closes {them}"),
-                "Pending" => $"{name} opens " + (p.OpensAt is { } o ? $"{o.ToLocalTime():ddd d MMM HH:mm}" : "soon"),
-                _ => $"{name} closed",
-            };
-        }
-    }
 
     /// <summary>One hero line for each state (FR-055c): tables published, voting closed.</summary>
     private string? HeroLine()
@@ -733,6 +701,9 @@ else
             // The club has one link: a remembered token still current is this same link, whatever its signature.
             Me = remembered;
         }
+
+        // A name given during this live session (to send feedback on switching view, #113): the circuit's cookie is older than it.
+        Me ??= Session.PersonId;
 
         var r = await Api.GetNightAsync(Link, NightId);
         View = r.Value;
@@ -936,7 +907,7 @@ else
         }
 
         await JS.InvokeVoidAsync("fetch", AttendeePassPaths.Remember(Link, person.Id, "/"));
-        Session.Remember(person.Id);
+        Session.Remember(person.Id, Link);
         Me = person.Id;
     }
 

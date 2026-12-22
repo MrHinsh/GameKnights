@@ -35,7 +35,7 @@ public class SignUpNominatedHostTests
     }
 
     private Task Nominated(ISignUpHost? register = null) =>
-        new SignUpNominatedHost(new GameNightQueries(_nights, _membership, _clock), register ?? new RegisterUseCase(_nights, _people, _membership, _clock), _people, _log)
+        new SignUpNominatedHost(new GameNightQueries(_nights, _membership, _clock), _nights, register ?? new RegisterUseCase(_nights, _people, _membership, _clock), _people, _log)
             .HandleAsync(new HostNominated(_night.Id, _host), TestContext.Current.CancellationToken);
 
     [Fact]
@@ -72,28 +72,57 @@ public class SignUpNominatedHostTests
         Assert.False(_night.IsRegistered(_host));
     }
 
-    /// <summary>#113: a host who nominates on a full night, with reserves waiting, still gets a place and leaves the list.</summary>
-    [Fact]
-    public async Task A_host_who_nominates_on_a_full_night_with_reserves_is_signed_up_and_leaves_the_list()
+    /// <summary>A full night with a stranger and the host on its Reserves List.</summary>
+    private GameNight FullWithReserves()
     {
         var full = GameNight.Schedule(new DateOnly(2026, 12, 14), new TimeOnly(19, 0), new TimeOnly(23, 0), "Hall", null, 1);
         _nights.Add(full);
         Assert.True(full.Register(PersonId.New(), Channel.SignedIn, _clock.GetUtcNow(), byOrganiser: false).IsSuccess);
         Assert.True(full.JoinReserves(PersonId.New(), Channel.SignedIn, _clock.GetUtcNow()).IsSuccess);
         Assert.True(full.JoinReserves(_host, Channel.OpenLink, _clock.GetUtcNow()).IsSuccess);
+        return full;
+    }
 
-        await new SignUpNominatedHost(new GameNightQueries(_nights, _membership, _clock), new RegisterUseCase(_nights, _people, _membership, _clock), _people, _log)
-            .HandleAsync(new HostNominated(full.Id, _host), TestContext.Current.CancellationToken);
+    private Task NominatedFor(GameNight night, bool byOrganiser) =>
+        new SignUpNominatedHost(new GameNightQueries(_nights, _membership, _clock), _nights, new RegisterUseCase(_nights, _people, _membership, _clock), _people, _log)
+            .HandleAsync(new HostNominated(night.Id, _host, byOrganiser), TestContext.Current.CancellationToken);
+
+    /// <summary>
+    /// #113, FR-008: hosts count towards the limit. The offer is refused before it is saved; when the last place goes in
+    /// between, the host gets none, keeps their place on the Reserves List, and Selection is told to take the game back.
+    /// </summary>
+    [Fact]
+    public async Task A_host_who_nominates_on_a_full_night_with_reserves_gets_no_place_and_their_game_is_taken_back()
+    {
+        var full = FullWithReserves();
+
+        await NominatedFor(full, byOrganiser: false);
+
+        Assert.False(full.IsRegistered(_host));
+        Assert.Equal(2, full.Reserves.Count);
+        var told = Assert.Single(_nights.Events.Events.OfType<HostNotSignedUp>());
+        Assert.Equal((full.Id, _host), (told.GameNightId, told.Host));
+        Assert.Contains("night-full", Assert.Single(_log.Warnings), StringComparison.Ordinal);
+    }
+
+    /// <summary>FR-008: an organiser can still sign a host up past the limit; a reserve they sign up leaves the list.</summary>
+    [Fact]
+    public async Task A_host_an_organiser_nominates_for_gets_a_place_on_a_full_night_and_leaves_the_list()
+    {
+        var full = FullWithReserves();
+
+        await NominatedFor(full, byOrganiser: true);
 
         Assert.True(full.IsRegistered(_host));
         Assert.DoesNotContain(full.Reserves, r => r.PersonId == _host);
         Assert.Single(full.Reserves);
+        Assert.Empty(_nights.Events.Events.OfType<HostNotSignedUp>());
         Assert.Empty(_log.Warnings);
     }
 
     private sealed class RefusingRegister : ISignUpHost
     {
-        public Task<Result<RegistrationDto>> SignUpHostAsync(GameNightId nightId, PersonId host, Channel channel, CancellationToken ct) =>
+        public Task<Result<RegistrationDto>> SignUpHostAsync(GameNightId nightId, PersonId host, Channel channel, bool byOrganiser, CancellationToken ct) =>
             Task.FromResult<Result<RegistrationDto>>(Refuse.Conflict("night-cancelled", "That night is cancelled."));
     }
 

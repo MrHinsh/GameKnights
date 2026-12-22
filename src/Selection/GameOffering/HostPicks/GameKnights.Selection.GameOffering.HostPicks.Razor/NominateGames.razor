@@ -188,7 +188,7 @@
                         </div>
                         @if (h.Game is { } game)
                         {
-                            <span class="hg-muted hg-small">@game.MinPlayers–@game.MaxPlayers players · @game.PlayingTimeMinutes min@(game.Weight > 0 ? $" · Complexity {game.Weight:0.0}" : "")@(h.BggId is { } id ? $" · BGG {id}" : "")</span>
+                            <span class="hg-muted hg-small">@game.MinPlayers–@game.MaxPlayers players · @game.PlayingTimeMinutes min@(game.Weight > 0 ? $" · Complexity {game.Weight:0.0}" : "")@(game.OnBgg && game.BggRating > 0 ? $" · BGG {game.BggRating:0.0}" : "")</span>
                             <div class="hg-chips" role="group" aria-label="Game type">@foreach (var t in GameTypes.Shown(game.GameTypes)) {<span class="@($"hg-pill type-chip{(t == GameTypes.Unclassified ? " none" : "")}{(Types.Contains(t) ? " on" : "")}")">@GameTypes.Label(t)</span>}</div>
                             @if (h.BggId is not null)
                             {

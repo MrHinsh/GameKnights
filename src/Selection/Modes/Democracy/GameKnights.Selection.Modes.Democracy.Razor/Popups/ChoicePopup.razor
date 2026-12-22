@@ -1,41 +1,37 @@
 @* "Your 2nd choice" (board: SheetView, Phone 2): this week's nominations as the shared game card; the one chosen
    marked, games in your other choices greyed ("Your 1st"), Choose on the rest. Choosing saves at once. *@
 
-<SheetDialog Title="@($"Your {Ordinal(Slot)} choice")" OnClose="OnClose" ReadOnlyReason="@ReadOnlyReason">
+<SheetDialog Title="@($"Your {Ordinal(Slot)} choice")" OnClose="OnClose" ReadOnlyReason="@ReadOnlyReason" Error="@Error">
     <h3 class="sv-section">Chosen</h3>
-    <ul class="games">
+    <ul class="np-list">
         @if (Picks.ElementAtOrDefault(Slot) is { } chosen)
         {
-            <li>
-                <GameCard Offered="@Card(chosen)" ShowVotes="false">
-                    <button type="button" class="primary" disabled>@Ordinal(Slot) ✓</button>
-                    <button type="button" disabled="@(Busy || ReadOnlyReason is not null)" @onclick="() => OnClear.InvokeAsync(Slot)">Clear</button>
-                </GameCard>
-            </li>
+            <NominatedGame Nominated="@Card(chosen)">
+                <button type="button" class="np-btn np-primary" aria-disabled="true">@Ordinal(Slot) ✓</button>
+                <button type="button" class="np-btn" disabled="@(Busy || ReadOnlyReason is not null)" @onclick="() => OnClear.InvokeAsync(Slot)">Clear</button>
+            </NominatedGame>
         }
         else
         {
-            <li class="note">Nothing chosen yet.</li>
+            <li class="np-muted np-small">Nothing chosen yet.</li>
         }
     </ul>
     <h3 class="sv-section">Choose another</h3>
-    <p class="note">This week's nominations. Choosing one saves it at once.</p>
-    <ul class="games">
-        @foreach (var g in Nominations.Where(g => Picks.ElementAtOrDefault(Slot)?.Id != g.Id))
+    <p class="np-muted np-small np-flat">This week's nominations. Choosing one saves it at once.</p>
+    <ul class="np-list np-cols">
+        @foreach (var g in Nominations.Where(g => Picks.ElementAtOrDefault(Slot)?.Id != g.Game.Id))
         {
-            var other = Picks.Select((p, i) => (p, i)).FirstOrDefault(x => x.p?.Id == g.Id);
-            <li>
-                <GameCard Offered="@Card(g)" ShowVotes="false">
-                    @if (other.p is not null)
-                    {
-                        <button type="button" disabled>Your @Ordinal(other.i)</button>
-                    }
-                    else
-                    {
-                        <button type="button" disabled="@(Busy || ReadOnlyReason is not null)" aria-label="@($"Choose {g.Name} as your {Ordinal(Slot)} choice")" @onclick="() => OnChoose.InvokeAsync((Slot, g.Id))">Choose</button>
-                    }
-                </GameCard>
-            </li>
+            var other = Picks.Select((p, i) => (p, i)).FirstOrDefault(x => x.p?.Id == g.Game.Id);
+            <NominatedGame @key="g.Game.Id" Nominated="g">
+                @if (other.p is not null)
+                {
+                    <button type="button" class="np-btn" disabled>Your @Ordinal(other.i)</button>
+                }
+                else
+                {
+                    <button type="button" class="np-btn" disabled="@(Busy || ReadOnlyReason is not null)" aria-label="@($"Choose {g.Game.Name} as your {Ordinal(Slot)} choice")" @onclick="() => OnChoose.InvokeAsync((Slot, g.Game.Id))">Choose</button>
+                }
+            </NominatedGame>
         }
     </ul>
 </SheetDialog>
@@ -43,8 +39,10 @@
 @code {
     [Parameter] public int Slot { get; set; }
     [Parameter] public IReadOnlyList<GameView?> Picks { get; set; } = [];
-    [Parameter] public IReadOnlyList<GameView> Nominations { get; set; } = [];
+    [Parameter] public IReadOnlyList<SheetNomination> Nominations { get; set; } = [];
     [Parameter] public bool Busy { get; set; }
+    /// <summary>Why the last change could not be saved.</summary>
+    [Parameter] public string? Error { get; set; }
     [Parameter] public string? ReadOnlyReason { get; set; }
     [Parameter] public EventCallback OnClose { get; set; }
     [Parameter] public EventCallback<(int Slot, Guid Game)> OnChoose { get; set; }
@@ -52,5 +50,6 @@
 
     public static string Ordinal(int slot) => slot switch { 0 => "1st", 1 => "2nd", 2 => "3rd", _ => $"{slot + 1}th" };
 
-    public static OfferedGameView Card(GameView g) => new(g, [], 0, true, []);
+    /// <summary>The chosen game's card; a game its host has withdrawn since shows its own facts.</summary>
+    private SheetNomination Card(GameView g) => Nominations.FirstOrDefault(n => n.Game.Id == g.Id) ?? new(g, [], g.MinPlayers, g.MaxPlayers);
 }

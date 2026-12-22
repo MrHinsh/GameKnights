@@ -22,6 +22,7 @@ public sealed class HostCallScreen(
     IGameQueries games,
     IFindAGame find,
     INominate nominate,
+    INightPlaces places,
     GameKnights.People.Contracts.IPeopleQueries people,
     CurrentMember current,
     GameKnights.Seating.Contracts.IManagePlacementRules policies,
@@ -72,7 +73,8 @@ public sealed class HostCallScreen(
             night.Date,
             hostCall is null ? null : new PhaseView(hostCall.Kind, hostCall.OpensAt, hostCall.ClosesAt, hostCall.State.ToString()),
             snapshot.MaxNominationsPerHost,
-            role == RoleDto.Organiser || hostCall?.State == PhaseStateDto.Open,
+            // Someone who isn't coming to a full night, or while reserves wait, can't offer a game (#113, FR-008).
+            role == RoleDto.Organiser || (hostCall?.State == PhaseStateDto.Open && await places.NoPlaceForAsync(nightId, me, ct) is null),
             mine.Where(m => details.ContainsKey(m.GameId))
                 .Select(m => new MyNominationView(
                     m.h.NominationId,
@@ -103,6 +105,12 @@ public sealed class HostCallScreen(
 
     public async Task<ApiResult<HostCallView>> NominateForAsync(GameNightId night, GameChoiceInput choice, bool preferred, int? minPlayers, int? maxPlayers, PersonId me, PersonId? actor, Channel channel, CancellationToken ct)
     {
+        // Asked first: choosing a game can add it to the club's games, and a refused offer saves nothing (FR-008).
+        if (await nominate.MayOfferAsync(night, me, actor, channel, ct) is { } refused)
+        {
+            return OpenLinkScreen.Fail<HostCallView>(refused);
+        }
+
         var game = await ChooseAsync(choice, me, ct);
         if (!game.IsSuccess)
         {

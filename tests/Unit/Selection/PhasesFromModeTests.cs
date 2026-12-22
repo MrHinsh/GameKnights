@@ -87,6 +87,34 @@ public class PhasesFromModeTests
         Assert.Equal(Now, _repo.Phases[2].OpensAt);
     }
 
+    /// <summary>#113: which phase is voting is the mode's to say, whatever it calls it: its opening tells GameNights, by hand or on its schedule.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Voting_opens_when_the_phase_the_mode_gives_to_participant_choice_opens(bool scheduled)
+    {
+        _repo.ClubDefaults = GameKnights.Selection.Domain.Settings.ClubSelectionDefaults.Start("ThreeStep");
+        var list = DemocracyPhases.List(_repo, _membership, _clock, new Democracy(), new ThreeStep());
+        var advance = new AdvanceDuePhases(_repo, list, _clock);
+        await Open(list, new PhaseTimesDto("Propose", null, Now.AddHours(1), null), new PhaseTimesDto("Shortlist", null, scheduled ? Now.AddHours(2) : null, null));
+        await advance.AdvanceAsync(Ct);
+        _clock.Advance(TimeSpan.FromMinutes(61));
+        await advance.AdvanceAsync(Ct);
+        Assert.Empty(_repo.Events.Events.OfType<VotingOpened>());
+
+        if (scheduled)
+        {
+            _clock.Advance(TimeSpan.FromMinutes(61));
+            await advance.AdvanceAsync(Ct);
+        }
+        else
+        {
+            await Control(list).CloseAsync(_night, "Shortlist", _organiser, Ct);
+        }
+
+        Assert.Equal(_night, Assert.Single(_repo.Events.Events.OfType<VotingOpened>()).GameNightId);
+    }
+
     [Fact]
     public async Task A_night_whose_mode_is_no_longer_offered_gets_Democracys_phases()
     {

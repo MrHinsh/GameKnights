@@ -30,7 +30,7 @@ public sealed class ForwardSignIn(
     {
         // Which browser this is, for the API's limits (FR-101-4) and for whose picks it may change (FR-305-9): the name
         // given in this session first, as the cookie the session started with may not have it yet. Sealed, so only this app can say it.
-        if ((session?.PersonId is { } given ? $"attendee:{given}" : ForwardBrowser.KeyFor(http.HttpContext, pass)) is { } browser)
+        if ((session is { PersonId: { } given, Link: { } link } ? ForwardedCaller.AttendeeKey(given, link) : ForwardBrowser.KeyFor(http.HttpContext, pass)) is { } browser)
         {
             request.Headers.Add(ForwardedCaller.Header, ForwardBrowser.Seal(protection, browser));
         }

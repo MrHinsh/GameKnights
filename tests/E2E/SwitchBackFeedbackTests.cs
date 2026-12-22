@@ -123,7 +123,7 @@ public class SwitchBackFeedbackTests(RunningApp app)
         {
             await page.GotoAsync(app.BaseUrl + app.NightPath + "?view=SheetView");
             await Assertions.Expect(page.Locator("[data-sheet]")).ToBeVisibleAsync();
-            await page.Locator("[data-view-line]").GetByRole(AriaRole.Link, new() { Name = "Night page" }).ClickAsync();
+            await page.Locator("[data-view-line]").GetByRole(AriaRole.Button, new() { Name = "Night page" }).ClickAsync();
 
             await Assertions.Expect(page.Locator("[data-sheet]")).ToHaveCountAsync(0);
             Assert.Equal(0, await page.GetByRole(AriaRole.Dialog, new() { Name = Question }).CountAsync());
@@ -146,8 +146,7 @@ public class SwitchBackFeedbackTests(RunningApp app)
         await dialog.GetByRole(AriaRole.Button, new() { Name = "Send and switch" }).ClickAsync();
 
         var join = page.GetByRole(AriaRole.Dialog, new() { Name = "Join name" });
-        await join.GetByLabel("Your name").FillAsync("Quinn Switchback");
-        await join.GetByRole(AriaRole.Button, new() { Name = "I'm new" }).ClickAsync();
+        await JoinStep.NewAsync(join, "Quinn Switchback");
 
         await Assertions.Expect(page.Locator("[data-sheet]")).ToBeVisibleAsync();
         var all = await FeedbackAsync();
@@ -191,8 +190,7 @@ public class SwitchBackFeedbackTests(RunningApp app)
 
             var join = page.GetByRole(AriaRole.Dialog, new() { Name = "Join name" });
             var name = "Rae Full" + Guid.NewGuid().ToString("N")[..4];
-            await join.GetByLabel("Your name").FillAsync(name);
-            await join.GetByRole(AriaRole.Button, new() { Name = "I'm new" }).ClickAsync();
+            await JoinStep.NewAsync(join, name);
 
             await Assertions.Expect(page.Locator("[data-sheet]")).ToBeVisibleAsync();
             var all = await FeedbackAsync();

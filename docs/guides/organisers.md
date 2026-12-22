@@ -24,13 +24,14 @@ You cannot open or change another member's account settings.
 ## Setting up nights
 
 **Club settings** holds the club's name and the starting values for new nights: venue, usual day and times, an
-optional attendee limit, an optional table limit, the phase schedule, how games are chosen, the points per rank,
+optional **Participant limit**, an optional table limit, the phase schedule, how games are chosen, the points per rank,
 how many first nights someone counts as new, Home's text and links, the Democracy **Default view** (Sheet view or
 the Night page) and whether members see the view switch. Nights already open keep what they opened with.
 
-With an attendee limit, a full night takes a **Reserves List**. While voting is open, raise or remove the limit and the
-first reserves are signed up at once; after voting closes they stay on the list; lower it and everyone already in stays. You can always sign anyone up past the limit, and take a
-host off a night.
+With a Participant limit, a full night takes a **Reserves List**. While voting is open, raise or remove the limit and the
+first reserves are signed up at once; after voting closes they stay on the list; lower it and everyone already in stays. You can always sign anyone up past the limit, a
+host included, and take someone else who is hosting off a night. To leave a night you are hosting yourself, withdraw your games first
+or ask another organiser.
 
 Club settings, Policies and Series save through the save bar at the foot of the form: it appears once you change
 something, shows how many changes are unsaved, and has **Save** and **Cancel**. Leaving with unsaved changes asks

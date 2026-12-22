@@ -84,6 +84,32 @@ public sealed class GameNight
     public bool IsRegistered(PersonId person) => Active.Any(r => r.PersonId == person);
 
     /// <summary>
+    /// Why this person can't take a place themself, or null when they can or are already coming (FR-008). Signing up and
+    /// offering a game to host both ask it: hosts count towards the limit like everyone else. An organiser's sign-up
+    /// is never held to it.
+    /// </summary>
+    public Refusal? NoPlaceFor(PersonId person)
+    {
+        if (IsRegistered(person))
+        {
+            return null;
+        }
+
+        // Only a limit the club set turns anyone away; with none (the default) nobody is refused (FR-011).
+        if (IsFull)
+        {
+            return Refuse.Conflict("night-full", $"Sorry, this game night is full: the club set a limit of {Capacity}.");
+        }
+
+        // While anyone is on the Reserves List a free place is theirs (FR-008): after voting closes a freed place waits
+        // for a reserve rather than going to whoever asks first, and a reserve gets it by moving up in order, never by
+        // signing themself up (reserve #2 can't jump #1). Only an organiser signs anyone up then.
+        return _reserves.Count > 0
+            ? Refuse.Conflict("night-full", "Sorry, this game night's free places are kept for the people on its Reserves List.")
+            : null;
+    }
+
+    /// <summary>
     /// Register a person. There is no registration phase of its own: signing up is part of voting, so the
     /// club link stops taking names when voting closes (the attendee screens check Selection's Voting phase);
     /// organisers may add anyone at any time (principle III).
@@ -100,19 +126,9 @@ public sealed class GameNight
             return Refuse.Conflict("already-registered", "You're already registered for this game night.");
         }
 
-
-        // Only a limit the club set turns anyone away; with none (the default) nobody is refused (FR-011).
-        if (!byOrganiser && Capacity is { } limit && Active.Count() >= limit)
+        if (!byOrganiser && NoPlaceFor(person) is { } full)
         {
-            return Refuse.Conflict("night-full", $"Sorry, this game night is full: the club set a limit of {limit}.");
-        }
-
-        // While anyone is on the Reserves List a free place is theirs (FR-008): after voting closes a freed place waits
-        // for a reserve rather than going to whoever asks first, and a reserve gets it by moving up in order, never by
-        // signing themself up (reserve #2 can't jump #1). Only an organiser signs anyone up then.
-        if (!byOrganiser && _reserves.Count > 0)
-        {
-            return Refuse.Conflict("night-full", "Sorry, this game night's free places are kept for the people on its Reserves List.");
+            return full;
         }
 
         // An organiser's sign-up of a reserve takes them off the list (an organiser is never refused).

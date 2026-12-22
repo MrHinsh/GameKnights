@@ -25,7 +25,10 @@ public sealed class AttendeeSession
 {
     public Guid? PersonId { get; private set; }
 
-    public void Remember(Guid person) => PersonId = person;
+    /// <summary>The club link the name was given through.</summary>
+    public string? Link { get; private set; }
+
+    public void Remember(Guid person, string link) => (PersonId, Link) = (person, link);
 }
 
 /// <summary>Where a page sends the browser to remember a name or forget it (set by the API's cookie endpoints).</summary>

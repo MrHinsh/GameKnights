@@ -3,22 +3,34 @@
 
 <div class="sv-backdrop" @onkeydown="Key" @onclick="Close">
     <div class="sv-dialog" role="dialog" aria-modal="true" aria-labelledby="@TitleId" tabindex="-1" @ref="Box" @onclick:stopPropagation data-sheet-popup="@Title">
-        <div class="sv-dialog-head">
-            <h2 id="@TitleId">@Title</h2>
-            <button type="button" @onclick="Close">Close</button>
+        <div class="np-sheet-head">
+            <h2 id="@TitleId" class="sv-dialog-title">@Title</h2>
+            <button type="button" class="np-btn" @onclick="Close">Close</button>
         </div>
         @if (ReadOnlyReason is { Length: > 0 } reason)
         {
-            <p class="note" data-read-only>@reason</p>
+            <p class="np-warn np-small" data-read-only>@reason</p>
+        }
+        @if (Error is not null)
+        {
+            <p class="problem np-flat" role="alert">@Error</p>
         }
         @ChildContent
+        @if (Foot is not null)
+        {
+            <div class="np-sheet-foot">@Foot</div>
+        }
     </div>
 </div>
 
 @code {
     [Parameter, EditorRequired] public string Title { get; set; } = "";
     [Parameter] public RenderFragment? ChildContent { get; set; }
+    /// <summary>The buttons at the bottom of the sheet, under a line.</summary>
+    [Parameter] public RenderFragment? Foot { get; set; }
     [Parameter] public EventCallback OnClose { get; set; }
+    /// <summary>Why the last change here could not be saved.</summary>
+    [Parameter] public string? Error { get; set; }
     /// <summary>Why nothing here can be changed now (voting or the host call is closed); null when it can.</summary>
     [Parameter] public string? ReadOnlyReason { get; set; }
 

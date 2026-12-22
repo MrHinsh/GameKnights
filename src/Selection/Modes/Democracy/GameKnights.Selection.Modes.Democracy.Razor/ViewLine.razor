@@ -3,7 +3,7 @@
 @inject NavigationManager Nav
 @* The view line (#113; design-canvas shell.js viewLine): "Democracy night · view  Sheet view | Night page" at the top
    of Sheet view, the Night page and My picks, hidden when the club turns the view switch off. Choosing a view keeps it
-   for a known person (signed in, or the name this browser remembers); a visitor's choice lasts for this visit only.
+   for a known person (signed in, or the name this browser remembers), and says so when it can't; a visitor's choice lasts for this visit only.
    Switching back to Sheet view asks "How can we make the app better?" first (data-gk-open="fb"); switching to the
    Night page asks nothing. *@
 
@@ -21,12 +21,17 @@
             {
                 <a href="@SheetLink" aria-current="@(Current == DemocracyView.SheetView ? "page" : null)" @onclick="ToSheet" @onclick:preventDefault>Sheet view</a>
             }
-            <a href="@NightLink" aria-current="@(Current == DemocracyView.NightPage ? "page" : null)" @onclick="ToNight" @onclick:preventDefault>Night page</a>
+            @* Saves the view first, so it is a button: following a link, the page leaves before the view is saved. *@
+            <button type="button" class="sv-seg-link" aria-current="@(Current == DemocracyView.NightPage ? "page" : null)" @onclick="ToNight">Night page</button>
         </span>
     </div>
     @if (!SignedIn && !Remembered)
     {
         <p class="note sv-vl-note">Your choice isn't kept until you give your name.</p>
+    }
+    @if (Error is not null)
+    {
+        <p class="problem" role="alert">@Error</p>
     }
 }
 
@@ -52,6 +57,7 @@
     [Parameter] public Guid NightId { get; set; }
 
     private bool Asking;
+    private string? Error;
 
     /// <summary>The switch back to Sheet view always asks (FR-007); a visitor gives their name only if they send.</summary>
     private bool Asks => Current == DemocracyView.NightPage;
@@ -89,17 +95,28 @@
 
         if (Current != DemocracyView.NightPage)
         {
-            if (SignedIn)
+            Error = await KeepAsync(Api, JS, DemocracyView.NightPage, SignedIn, Remembered);
+            if (Error is not null)
             {
-                await Api.SetMyDemocracyViewAsync(DemocracyView.NightPage);
-            }
-            else if (Remembered)
-            {
-                // The browser's own call, so the club-link cookie says who it is (no person id is sent).
-                await JS.InvokeAsync<bool>("gkSetDemocracyView", nameof(DemocracyView.NightPage));
+                return;
             }
         }
 
         Nav.NavigateTo(NightLink);
+    }
+
+    /// <summary>
+    /// Keeps the view for a known person; null when it is kept, or when nobody is known (a visitor's choice lasts for this
+    /// visit). Otherwise why it could not be kept.
+    /// </summary>
+    internal static async Task<string?> KeepAsync(IClubApi api, IJSRuntime js, DemocracyView view, bool signedIn, bool remembered)
+    {
+        if (signedIn)
+        {
+            return await api.SetMyDemocracyViewAsync(view) is { Ok: false } r ? r.Message ?? "Couldn't change your view. Try again." : null;
+        }
+
+        // A name-only member: the browser's own call, so the club-link cookie says who it is (no person id is sent).
+        return remembered ? await js.InvokeAsync<string?>("gkSetDemocracyView", view.ToString()) : null;
     }
 }

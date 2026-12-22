@@ -23,6 +23,9 @@ public sealed class ScreenAreas
     /// <summary>The view line on the Night page (#113): switches to the mode's own view of the night, such as Sheet view.</summary>
     public const string NightViewSwitch = "NightViewSwitch";
 
+    /// <summary>The one name field of "Join name" (the Night page, Nights and Sheet view's sheet, #113).</summary>
+    public const string JoinName = "JoinName";
+
     private readonly Dictionary<string, Type> _areas = new(StringComparer.Ordinal);
 
     public ScreenAreas Add(string area, Type component)

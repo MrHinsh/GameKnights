@@ -15,7 +15,9 @@ While the host call is open:
    it and how many own it.
 4. Nominate it.
 
-Offering a game makes you a host and signs you up for the night. By default you can offer up to three games.
+Offering a game makes you a host and signs you up for the night. By default you can offer up to three games. Hosts
+count towards the night's limit like everyone else: if the night is full and you aren't coming yet, join its reserves
+first; you can offer games once you have a place, or an organiser can sign you up.
 
 **Not on BGG?** Use "Not on BGG? Add it yourself" and give its name, players and playing time. Weight, a link, a
 picture and its game types are optional. The game is kept so anyone can offer it again, and you can change its

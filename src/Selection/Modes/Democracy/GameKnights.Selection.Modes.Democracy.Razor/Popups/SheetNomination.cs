@@ -1,0 +1,16 @@
+using GameKnights.Api.Client.Screens;
+using GameKnights.Library.Contracts;
+
+namespace GameKnights.Selection.Modes.Democracy.Razor.Popups;
+
+/// <summary>One of this week's nominations as Sheet view's popups show it: the game, who hosts it and its player range.</summary>
+public sealed record SheetNomination(GameView Game, IReadOnlyList<string> Hosts, int MinPlayers, int MaxPlayers)
+{
+    /// <summary>Every nominated game once, by name: all its hosts, and the widest range they set.</summary>
+    public static IReadOnlyList<SheetNomination> From(IEnumerable<SheetHostView> hosts) =>
+        hosts.SelectMany(h => h.Games.Select(g => (h.Name, Offer: g)))
+            .GroupBy(x => x.Offer.Game.Id)
+            .Select(g => new SheetNomination(g.First().Offer.Game, g.Select(x => x.Name).ToList(), g.Min(x => x.Offer.MinPlayers), g.Max(x => x.Offer.MaxPlayers)))
+            .OrderBy(n => n.Game.Name, StringComparer.CurrentCulture)
+            .ToList();
+}

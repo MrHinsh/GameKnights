@@ -9,9 +9,23 @@
     {
         <p class="problem" role="alert">@Error</p>
     }
-    @if (View is null)
+    @if (NoPlace)
     {
-        <p class="skeleton" role="status">Loading…</p>
+        @* Hosts count towards the limit (FR-008): nobody who isn't coming can offer a game; they can join the reserves instead. *@
+        <p class="np-flat" data-no-place>@(IsReserve
+            ? "You're on the Reserves List. You can offer games once you have a place."
+            : "This night is full, so you can't offer a game. Join the reserves instead: you can offer games once you have a place.")</p>
+        @if (!IsReserve)
+        {
+            <button type="button" class="np-btn np-primary" @onclick="() => OnJoinReserves.InvokeAsync()">+ Join the reserves</button>
+        }
+    }
+    else if (View is null)
+    {
+        @if (Error is null)
+        {
+            <p class="skeleton" role="status">Loading…</p>
+        }
     }
     else if (Areas.For(ScreenAreas.GameOffering) is { } offering)
     {
@@ -22,7 +36,11 @@
 @code {
     [Parameter, EditorRequired] public string Link { get; set; } = "";
     [Parameter] public Guid NightId { get; set; }
-    [Parameter] public Guid PersonId { get; set; }
+    /// <summary>The host; null for a visitor with no name yet, who only gets here on a night with no place for them.</summary>
+    [Parameter] public Guid? PersonId { get; set; }
+    /// <summary>The person is on the night's Reserves List.</summary>
+    [Parameter] public bool IsReserve { get; set; }
+    [Parameter] public EventCallback OnJoinReserves { get; set; }
     [Parameter] public string? ReadOnlyReason { get; set; }
     [Parameter] public EventCallback OnClose { get; set; }
     /// <summary>The host's games changed: the sheet reloads.</summary>
@@ -32,9 +50,17 @@
     private HostCallView? View;
     private string? Error;
 
+    /// <summary>Nominations are open, but there is no place on the night for someone who isn't coming.</summary>
+    private bool NoPlace => ReadOnlyReason is null && (PersonId is null || View is { CanNominate: false, HostCall.State: "Open", Mine.Count: 0 });
+
     protected override async Task OnInitializedAsync()
     {
-        var r = await Api.GetHostCallAsync(Link, NightId, PersonId);
+        if (PersonId is not { } me)
+        {
+            return;
+        }
+
+        var r = await Api.GetHostCallAsync(Link, NightId, me);
         View = r.Value;
         Error = r.Ok ? null : r.Message;
     }
@@ -49,6 +75,6 @@
         }),
         ["StatusChanged"] = EventCallback.Factory.Create<string>(this, s => OnStatus.InvokeAsync(s)),
         ["Link"] = Link,
-        ["PersonId"] = (Guid?)PersonId,
+        ["PersonId"] = PersonId,
     };
 }

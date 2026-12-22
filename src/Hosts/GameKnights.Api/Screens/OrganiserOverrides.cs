@@ -12,7 +12,7 @@ namespace GameKnights.Api.Screens;
 /// (FR-027). Each change goes through the same use case as the member's own, on the Proxy channel,
 /// so it is marked as proxy and written to the audit trail (FR-031).
 /// </summary>
-public sealed class OrganiserOverrides(IRegister register, IRankOfferedGames rank, CurrentMember current)
+public sealed class OrganiserOverrides(IRegister register, WithdrawFromNightScreen withdraw, IRankOfferedGames rank, CurrentMember current)
 {
     public async Task<ApiResult<bool>> SetRegistrationAsync(GameNightId night, PersonId person, bool registered, CancellationToken ct)
     {
@@ -27,7 +27,8 @@ public sealed class OrganiserOverrides(IRegister register, IRankOfferedGames ran
             return r.IsSuccess || r.Refusal!.Code == "already-registered" ? ApiResult<bool>.Success(true) : OpenLinkScreen.Fail<bool>(r.Refusal!);
         }
 
-        var w = await register.WithdrawAsync(night, person, organiser, Channel.Proxy, ct);
+        // An organiser can withdraw a host, but not themself while hosting (FR-009, 409 hosting).
+        var w = await withdraw.WithdrawAsync(night, person, organiser, Channel.Proxy, ct);
         return w.IsSuccess ? ApiResult<bool>.Success(false) : OpenLinkScreen.Fail<bool>(w.Refusal!);
     }
 

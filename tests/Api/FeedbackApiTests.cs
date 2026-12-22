@@ -112,4 +112,58 @@ public sealed class FeedbackApiTests(ApiApp app) : IClassFixture<ApiApp>
             Assert.Contains(kept.Id, ids);
         }
     }
+
+    /// <summary>
+    /// The purge deletes in the database, past SaveChanges: while a backup is restored it is refused like every other
+    /// write, and it runs again once the restore is over.
+    /// </summary>
+    [Fact]
+    public async Task The_purge_writes_nothing_while_a_backup_is_restored()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var old = GameKnights.People.Domain.Feedback.Give(app.Dana, new GameKnights.People.Contracts.FeedbackRequest("Q", "Purge test", "Restoring " + Guid.NewGuid(), false), DateTimeOffset.UtcNow.AddDays(-400)).Value!;
+        async Task<T> Use<T>(Func<IServiceProvider, Task<T>> use)
+        {
+            using var scope = app.Services.CreateScope();
+            return await use(scope.ServiceProvider);
+        }
+
+        Task<bool> Kept() => Use(sp => sp.GetRequiredService<PeopleDbContext>().Feedback.AnyAsync(f => f.Id == old.Id, ct));
+        await using (app.Services.GetRequiredService<GameKnights.Host.Persistence.Maintenance>().Enter())
+        {
+            await Assert.ThrowsAsync<InvalidOperationException>(() => Use(sp => sp.GetRequiredService<GameKnights.People.Contracts.IPurgeFeedback>().PurgeAsync(ct)));
+        }
+
+        await Use(async sp =>
+        {
+            var db = sp.GetRequiredService<PeopleDbContext>();
+            db.Feedback.Add(old);
+            return await db.SaveChangesAsync(ct);
+        });
+        await using (app.Services.GetRequiredService<GameKnights.Host.Persistence.Maintenance>().Enter())
+        {
+            await Assert.ThrowsAsync<InvalidOperationException>(() => Use(sp => sp.GetRequiredService<GameKnights.People.Contracts.IPurgeFeedback>().PurgeAsync(ct)));
+            Assert.True(await Kept());
+        }
+
+        await Use(sp => sp.GetRequiredService<GameKnights.People.Contracts.IPurgeFeedback>().PurgeAsync(ct));
+        Assert.False(await Kept());
+    }
+
+    /// <summary>send_app_feedback says what happened: the API answers 204 whether or not there was anything to keep.</summary>
+    [Fact]
+    [Covers("POST", "/api/feedback")]
+    public async Task The_send_app_feedback_tool_says_whether_it_was_kept_and_why_it_was_refused()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var api = ToolApi.For(app.Member);
+        async Task<bool> Has(string answer) => (await app.SystemAdmin.Get("/api/system/feedback").Ok()).EnumerateArray().Any(f => f.GetProperty("askedWhere").GetString() == "An assistant" && f.GetProperty("answer").GetString() == answer);
+
+        Assert.StartsWith("There was nothing to keep", await GameKnights.People.Mcp.FeedbackTools.SendAppFeedback(api, "Q", "An assistant", "  ", false, ct), StringComparison.Ordinal);
+        Assert.False(await Has(""));
+        Assert.Equal("Your feedback is sent.", await GameKnights.People.Mcp.FeedbackTools.SendAppFeedback(api, "Q", "An assistant", "By tool", false, ct));
+        Assert.True(await Has("By tool"));
+        var refused = await Assert.ThrowsAnyAsync<Exception>(() => GameKnights.People.Mcp.FeedbackTools.SendAppFeedback(api, "Q", "An assistant", new string('x', 1001), false, ct));
+        Assert.Contains("feedback-too-long", refused.Message, StringComparison.Ordinal);
+    }
 }

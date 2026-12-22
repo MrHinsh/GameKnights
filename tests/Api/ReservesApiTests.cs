@@ -118,6 +118,56 @@ public sealed class ReservesApiTests(ApiApp app) : IClassFixture<ApiApp>
         Assert.DoesNotContain(app.Casey, await UseAsync(async sp => (await sp.GetRequiredService<IGameNightQueries>().GetRegistrationsAsync(night, Ct)).Select(r => r.PersonId).ToList()));
     }
 
+    /// <summary>FR-009: an organiser hosting is refused too, by every way of taking themself off; another organiser can do it.</summary>
+    [Fact]
+    public async Task An_organiser_cant_withdraw_themself_while_hosting_but_another_organiser_can()
+    {
+        var night = app.Night;
+        await UseAsync(async sp =>
+        {
+            Assert.Contains((await sp.GetRequiredService<ISelectionQueries>().GetOfferedGamesAsync(night, Ct)).SelectMany(o => o.Hosts), h => h.Host == app.Alex);
+            await sp.GetRequiredService<IRegister>().RegisterAsync(night, app.Alex, app.Blair, Channel.Proxy, Ct);
+            return true;
+        });
+
+        await app.Organiser.Delete($"/api/me/nights/{night.Value}/registration").Refused(HttpStatusCode.Conflict, "hosting");
+        await app.Organiser.Delete($"{NightPage(night)}/registrations/{app.Alex.Value}").Refused(HttpStatusCode.Conflict, "hosting");
+        await app.Organiser.Put($"/api/game-nights/{night.Value}/registrations/{app.Alex.Value}", new { registered = false }).Refused(HttpStatusCode.Conflict, "hosting");
+
+        await app.PlainOrganiser.Put($"/api/game-nights/{night.Value}/registrations/{app.Alex.Value}", new { registered = false }).Ok();
+        Assert.DoesNotContain(app.Alex, await UseAsync(async sp => (await sp.GetRequiredService<IGameNightQueries>().GetRegistrationsAsync(night, Ct)).Select(r => r.PersonId).ToList()));
+    }
+
+    /// <summary>
+    /// The Web host calls the API for a name-only member with a sealed header, never the browser's cookie: the Night page
+    /// then knows a reserve. An unsealed id, or one sealed with a club link that is no longer current, names nobody.
+    /// </summary>
+    [Fact]
+    public async Task The_Night_page_knows_a_name_only_reserve_by_the_web_hosts_sealed_name_and_trusts_no_other()
+    {
+        var night = await UseAsync(async sp => (await sp.GetRequiredService<IScheduleNights>().CreateOneOffAsync(
+            new OneOffNightRequest(DateOnly.FromDateTime(DateTime.UtcNow).AddDays(152), new TimeOnly(19, 0), null, "Sealed reserve", null, null), app.Alex, Ct)).Value!.Id);
+        await FillAsync(night);
+        var reserve = await UseAsync(async sp => (await sp.GetRequiredService<IAddNameOnlyMember>().AddAsync($"Sea{Guid.NewGuid():N}"[..12], null, Channel.OpenLink, Ct)).Value!.Id);
+        Assert.True((await UseAsync(sp => sp.GetRequiredService<IRegister>().JoinReservesAsync(night, reserve, app.Alex, Channel.Proxy, Ct))).IsSuccess);
+
+        var protection = app.Services.GetRequiredService<Microsoft.AspNetCore.DataProtection.IDataProtectionProvider>();
+        async Task<bool> IsReserveAsync(string header)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(NightPage(night), UriKind.Relative));
+            request.Headers.Add(ForwardedCaller.Header, header);
+            using var response = await app.Anonymous.SendAsync(request, Ct);
+            using var page = JsonDocument.Parse(await response.Content.ReadAsStringAsync(Ct));
+            return page.RootElement.GetProperty("isReserve").GetBoolean();
+        }
+
+        Assert.True(await IsReserveAsync(GameKnights.Web.Api.ForwardBrowser.Seal(protection, ForwardedCaller.AttendeeKey(reserve.Value, app.ClubLink))));
+        Assert.False(await IsReserveAsync(ForwardedCaller.AttendeeKey(reserve.Value, app.ClubLink)));
+        Assert.False(await IsReserveAsync(reserve.Value.ToString()));
+        Assert.False(await IsReserveAsync(GameKnights.Web.Api.ForwardBrowser.Seal(protection, ForwardedCaller.AttendeeKey(reserve.Value, "an-old-link"))));
+        Assert.False((await app.Anonymous.Get(NightPage(night)).Ok()).GetProperty("isReserve").GetBoolean());
+    }
+
     [Fact]
     [Covers("POST", "/api/nights/{nightId:guid}/reserves")]
     public async Task Once_voting_has_closed_a_place_that_frees_up_moves_nobody_up()

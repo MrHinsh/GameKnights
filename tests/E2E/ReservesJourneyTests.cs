@@ -73,8 +73,7 @@ public class ReservesJourneyTests(RunningApp app)
 
             await page.GetByRole(AriaRole.Button, new() { Name = "+ Join the reserves" }).ClickAsync();
             var join = page.GetByRole(AriaRole.Dialog, new() { Name = "Join name" });
-            await join.GetByLabel("Your name").FillAsync(name);
-            await join.GetByRole(AriaRole.Button, new() { Name = "I'm new" }).ClickAsync();
+            await JoinStep.NewAsync(join, name);
 
             await Assertions.Expect(page.Locator("[data-reserves]")).ToContainTextAsync("Reserve 1:" + name);
             await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "+ Join the reserves" })).ToHaveCountAsync(0);

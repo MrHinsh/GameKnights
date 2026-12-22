@@ -45,7 +45,7 @@ public sealed record SheetNightView(
     public bool Full => Capacity is { } limit && Registered >= limit;
 }
 
-/// <summary>One Participant card: the person's name, their picks in order (1st to 3rd) and the games they ticked "Also happy to play".</summary>
+/// <summary>One Participant card: the person's name, their picks by place (1st to 3rd, null where a place is empty) and the games they ticked "Also happy to play".</summary>
 public sealed record SheetParticipantView(
     Guid Id, string Name, bool IsMine, IReadOnlyList<GameView?> Picks, IReadOnlyList<GameView> AlsoHappyToPlay, bool Hosting = false);
 

@@ -123,6 +123,13 @@ public interface INominate
 {
     Task<Result<OfferedHostDto>> NominateAsync(NominateRequest request, PersonId host, PersonId? actor, Channel channel, CancellationToken ct);
     /// <summary>An organiser nominates for a chosen member (proxy, audited), at any time (M21; NM-17).</summary>
+    /// <summary>
+    /// Why this person can't offer a game to the night at all now (not theirs to offer, nominations closed, or
+    /// <c>night-full</c> for someone who isn't coming, FR-008); null when they can. Asked before the game is looked up or
+    /// added, so a refused offer saves nothing.
+    /// </summary>
+    Task<Refusal?> MayOfferAsync(GameNightId nightId, PersonId host, PersonId? actor, Channel channel, CancellationToken ct);
+
     Task<Result<OfferedHostDto>> NominateForAsync(NominateRequest request, PersonId host, PersonId organiser, Channel channel, CancellationToken ct);
     Task<Result<bool>> WithdrawAsync(GameNightId nightId, Guid nominationId, PersonId? actor, Channel channel, CancellationToken ct);
     Task<Result<bool>> MarkPreferredAsync(GameNightId nightId, Guid nominationId, PersonId host, PersonId? actor, Channel channel, CancellationToken ct);
@@ -194,9 +201,10 @@ public sealed record GamesOffered(GameNightId GameNightId, GameId GameId, Person
 
 /// <summary>
 /// A host nominated a game, raised in the same save as <see cref="GamesOffered"/> (#120). GameNights handles it and
-/// signs the host up for the night, so Selection never writes GameNights' data.
+/// signs the host up for the night, so Selection never writes GameNights' data. <paramref name="ByOrganiser"/>: an organiser
+/// offered it, so the sign-up is not held to the night's limit (#113, FR-008).
 /// </summary>
-public sealed record HostNominated(GameNightId GameNightId, PersonId Host) : DomainEvent;
+public sealed record HostNominated(GameNightId GameNightId, PersonId Host, bool ByOrganiser = false) : DomainEvent;
 
 /// <summary>An organiser nominated a game for a member (proxy); GamesOffered is raised as well.</summary>
 public sealed record NominatedForMember(GameNightId GameNightId, GameId GameId, PersonId Host, PersonId? Actor) : DomainEvent, IAuditableEvent

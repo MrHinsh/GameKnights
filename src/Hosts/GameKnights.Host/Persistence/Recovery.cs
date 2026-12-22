@@ -53,9 +53,21 @@ public sealed class Maintenance
     }
 }
 
-/// <summary>Refuses every save while <see cref="Maintenance"/> is on: screens, the API, the MCP tools and the workers alike.</summary>
-public sealed class MaintenanceWrites(Maintenance maintenance) : SaveChangesInterceptor
+/// <summary>
+/// Refuses every save while <see cref="Maintenance"/> is on: screens, the API, the MCP tools and the workers alike. A bulk
+/// delete or update (ExecuteDelete, ExecuteUpdate) runs without SaveChanges, so it is refused as its command starts.
+/// </summary>
+public sealed class MaintenanceWrites(Maintenance maintenance) : SaveChangesInterceptor, IDbCommandInterceptor
 {
+    private bool Refuses(CommandEventData command) =>
+        (command.CommandSource is CommandSource.ExecuteDelete or CommandSource.ExecuteUpdate) && maintenance.IsOn;
+
+    public InterceptionResult<int> NonQueryExecuting(System.Data.Common.DbCommand command, CommandEventData eventData, InterceptionResult<int> result) =>
+        Refuses(eventData) ? throw new InvalidOperationException(Message) : result;
+
+    public ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(System.Data.Common.DbCommand command, CommandEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default) =>
+        Refuses(eventData) ? throw new InvalidOperationException(Message) : ValueTask.FromResult(result);
+
     public const string Message = "The club is being restored from a backup; changes are paused until it is ready.";
 
     public override InterceptionResult<int> SavingChanges(DbContextEventData eventData, InterceptionResult<int> result) =>

@@ -15,7 +15,7 @@ public static class ForwardBrowser
     public static string? KeyFor(HttpContext? context, IAttendeePassReader? pass) =>
         pass?.Read() switch
         {
-            { PersonId: { } person } => $"attendee:{person}",
+            { PersonId: { } person, Link: var link } => ForwardedCaller.AttendeeKey(person, link),
             { Browser: { } browser } => $"browser:{browser}",
             _ => context?.Connection.RemoteIpAddress is { } ip ? $"ip:{ip}" : null,
         };

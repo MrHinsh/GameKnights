@@ -21,7 +21,7 @@ public class NightsAndSeriesBoardTests(RunningApp app)
         await page.GetByRole(AriaRole.Button, new() { Name = "New series" }).ClickAsync();
         var repeats = page.GetByLabel("Repeats");
         await Assertions.Expect(repeats.Locator("option")).ToHaveTextAsync(["Every week", "Every other week", "Monthly, on a weekday"]);
-        await Assertions.Expect(page.GetByLabel("Attendee limit")).ToHaveCountAsync(0);
+        await Assertions.Expect(page.GetByLabel(new System.Text.RegularExpressions.Regex("^(Attendee|Participant) limit"))).ToHaveCountAsync(0);
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Phase schedule" })).ToBeVisibleAsync();
         await Assertions.Expect(page.GetByLabel(new System.Text.RegularExpressions.Regex("^Use the club defaults"))).ToBeCheckedAsync();
 
@@ -233,7 +233,7 @@ public class NightsAndSeriesBoardTests(RunningApp app)
             await Assertions.Expect(page.GetByLabel(label, new() { Exact = true })).ToBeVisibleAsync();
         }
 
-        await Assertions.Expect(page.GetByLabel("Attendee limit")).ToHaveCountAsync(0);
+        await Assertions.Expect(page.GetByLabel(new System.Text.RegularExpressions.Regex("^(Attendee|Participant) limit"))).ToHaveCountAsync(0);
         await Assertions.Expect(page.GetByRole(AriaRole.Link, new() { Name = "Cancel" })).ToHaveAttributeAsync("href", "/organiser/series");
 
         // Board 13: the night's selection mode and table building, from those the club offers, the club's default first chosen.

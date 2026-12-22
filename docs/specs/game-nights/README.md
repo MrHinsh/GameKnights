@@ -19,7 +19,9 @@ operations' answers show the night's mode and strategy as before: the host fills
 A full night has a Reserves List (#113): `GameNightReserve` (NightId, PersonId, JoinedAt, Channel: how they joined, kept for the registration they get, and
 Place: their place on the list, which is ordered by Place), owned by the night, with
 `JoinReserves`, `LeaveReserves` and `PromoteReserves` on `GameNight`; `Capacity` stays the attendee limit, with no new
-column. `ReserveGotPlace` is raised for each reserve who gets a place.
+column. `ReserveGotPlace` is raised for each reserve who gets a place. `GameNight.NoPlaceFor` is the one rule for who can
+take a place themself; signing up asks it, and Selection asks it through `INightPlaces` before it takes an offer to host
+(`night-full`, FR-008). `HostNotSignedUp` is raised when the last place went before a nominating host was signed up.
 
 Not here: guests, check-in and the Going, Maybe, Can't make it answer are not built (Feature issues #11 and #12).
 
@@ -45,7 +47,7 @@ Operations are under `/api`; the checked list is `tests/Architecture/ParityTests
 | Moment | API | MCP tool |
 | --- | --- | --- |
 | See upcoming nights; open one | attendee and member night reads; `GET /api/me/nights` takes the paging contract (`search`, `filter` all or coming, `page`, `pageSize`, `total`) | `list_upcoming_nights` (same parameters), `get_night`; resource `club://nights/upcoming` |
-| Register, withdraw (a host withdrawing themself: 409 `hosting`; never for an organiser) | registration operations | `register_for_night`, `withdraw_from_night` |
+| Register, withdraw (anyone withdrawing themself while hosting, an organiser included: 409 `hosting`; never for an organiser withdrawing someone else) | registration operations | `register_for_night`, `withdraw_from_night` |
 | Join the reserves on a full night | `POST /api/nights/{nightId}/reserves` | `join_reserves` |
 | Join by name through the club link | join and register by name | none (name-only members have no account) |
 | Find my name to join: club names starting like what is typed (board 17d) | `GET /api/n/{link}/people/suggest?q=` (2 letters or more, at most 5, each with the date they last came, 20 calls a minute per link and caller) | `suggest_names` |

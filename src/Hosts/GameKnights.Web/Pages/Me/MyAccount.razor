@@ -82,10 +82,10 @@
             <h2 id="democracy">Democracy</h2>
             <fieldset class="me-choice">
                 <legend><strong>Democracy nights open in</strong> <ChangedMark When="@ViewChanged" /></legend>
-                <label class="adm-tog"><input type="radio" name="dview" checked="@(ViewChoice == DemocracyView.SheetView)" @onchange="() => ViewChoice = DemocracyView.SheetView" /> Sheet view <span class="me-hint">· laid out like the sign-up sheet</span></label>
+                <label class="adm-tog"><input type="radio" name="dview" checked="@(ViewChoice == DemocracyView.SheetView)" @onchange="() => ViewChoice = DemocracyView.SheetView" /> <span>Sheet view <span class="me-hint">· laid out like the sign-up sheet</span></span></label>
                 <label class="adm-tog"><input type="radio" name="dview" checked="@(ViewChoice == DemocracyView.NightPage)" @onchange="() => ViewChoice = DemocracyView.NightPage" /> Night page</label>
             </fieldset>
-            <p class="me-hint">Just for you: nobody else's view changes. You start on the club's default view (@Named(View.ClubDefaultView), set in Club settings); choose @Named(Other(View.ClubDefaultView)) to try it instead. The line at the top of a night changes it too.</p>
+            <p class="me-hint">Just for you: nobody else's view changes. You start on the club's default view (@Named(View.ClubDefaultView), set in Club settings); choose @(View.ClubDefaultView == DemocracyView.SheetView ? "Night page to try the app" : "Sheet view to see the sign-up sheet") instead. The line at the top of a night changes it too.</p>
             @if (ViewError is not null)
             {
                 <p class="problem" role="alert">@ViewError</p>
@@ -230,8 +230,6 @@
     private string? ViewError;
 
     private static string Named(DemocracyView v) => v == DemocracyView.SheetView ? "Sheet view" : "Night page";
-
-    private static DemocracyView Other(DemocracyView v) => v == DemocracyView.SheetView ? DemocracyView.NightPage : DemocracyView.SheetView;
 
     /// <summary>The Democracy view's part of the save bar's Save.</summary>
     private async Task SaveView()

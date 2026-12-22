@@ -51,7 +51,8 @@ What the system does today. Rules it shares with other systems are in [rules.md]
 - "Host games" opens Selection's Host games in place above Who's coming; once hosting the button reads
   "Hosting · n ✓", and Close folds it. Nominating signs the host up: GameNights handles Selection's `HostNominated`
   and registers the host unless they are already coming (a name-only host by the open link). A refused sign-up,
-  such as on a cancelled night, is logged; the nomination stands (#120).
+  such as on a cancelled night, is logged; the nomination stands (#120). On a full night, or while anyone is on the
+  Reserves List, someone who isn't coming is told they can't offer a game and can join the reserves instead (FR-008).
 - The published tables, once the organiser publishes.
 - A signed-in member not yet linked to a name-only record is asked once, on their first night, which name on the
   list is theirs (People's claim step).
@@ -122,7 +123,10 @@ New night (`/organiser/nights/new`) makes a single night outside any series. It 
   `night-full`: reserves move up in order, so only an organiser signs anyone up then. Once the list is empty, anyone may take a free place. Lowering
   the limit keeps everyone already in. A night with no limit has no Reserves List.
 - A reserve who withdraws leaves the list. A person withdrawing themself while they have a game nominated on the night
-  is refused (409 `hosting`); an organiser can always withdraw them.
+  is refused (409 `hosting`), an organiser included; an organiser can always withdraw someone else.
+- Hosts count towards the limit: while the night is full, or anyone is on the Reserves List, a person who isn't coming
+  can't offer a game (`night-full`, nothing saved). An organiser can still sign a host up. In the rare case that the
+  last place goes between an offer and its sign-up, GameNights raises `HostNotSignedUp` and Selection takes the offer back.
 - A person who withdraws and signs up again gets their registration back.
 - Organisers can add or remove anyone at any time; the change is audited.
 

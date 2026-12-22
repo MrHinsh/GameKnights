@@ -112,24 +112,31 @@ internal static class NightOpener
     }
 }
 /// <summary>
-/// Signs up a host who nominated a game (FR-012, US1 scenario 4). A host's place is never refused for the limit or
-/// the Reserves List (#113): the night needs its hosts, so a host on the list leaves it.
+/// Signs up a host who nominated a game (FR-012, US1 scenario 4). Hosts count towards the limit like everyone else
+/// (FR-008): refused <c>night-full</c> unless an organiser offered the game for them.
 /// </summary>
 public interface ISignUpHost
 {
-    Task<Result<RegistrationDto>> SignUpHostAsync(GameNightId nightId, PersonId host, Channel channel, CancellationToken ct);
+    Task<Result<RegistrationDto>> SignUpHostAsync(GameNightId nightId, PersonId host, Channel channel, bool byOrganiser, CancellationToken ct);
+}
+
+/// <summary>Whether a person can take a place on a night themself, for Selection to ask before it takes their offer to host (#113, FR-008).</summary>
+public sealed class NightPlaces(IGameNightRepository nights) : INightPlaces
+{
+    public async Task<Refusal?> NoPlaceForAsync(GameNightId nightId, PersonId person, CancellationToken ct) =>
+        (await nights.GetAsync(nightId, ct))?.NoPlaceFor(person);
 }
 
 public sealed class RegisterUseCase(IGameNightRepository nights, IPeopleQueries people, IMembershipQueries membership, TimeProvider clock, INightVotingState? voting = null) : IRegister, ISignUpHost
 {
-    public async Task<Result<RegistrationDto>> SignUpHostAsync(GameNightId nightId, PersonId host, Channel channel, CancellationToken ct)
+    public async Task<Result<RegistrationDto>> SignUpHostAsync(GameNightId nightId, PersonId host, Channel channel, bool byOrganiser, CancellationToken ct)
     {
         if (await nights.GetAsync(nightId, ct) is not { } night)
         {
             return Refuse.NotFound("night-not-found", "That game night doesn't exist.");
         }
 
-        var result = night.Register(host, channel, clock.GetUtcNow(), byOrganiser: true);
+        var result = night.Register(host, channel, clock.GetUtcNow(), byOrganiser);
         if (!result.IsSuccess)
         {
             return result.Refusal!;

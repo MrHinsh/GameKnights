@@ -25,10 +25,15 @@ Words are used as in the [lexicon](lexicon.md).
   "I'm coming" and "+ Attending this week", even with a place free; a sign-up by anyone, a reserve included, is
   refused with `night-full`: reserves move up in order, so only an organiser signs anyone up then. Once the list is
   empty, anyone may take a free place. Lowering the limit keeps everyone already in. An organiser can add anyone past the limit or ahead of the reserves and is never refused. (`GameNight.JoinReserves`, `GameNight.PromoteReserves`; #113.)
+- **Hosts count towards the limit like everyone else.** While a night is full, or anyone is on its Reserves List, a
+  person who isn't coming can't offer a game: the offer is refused with `night-full`, nothing is saved (no nomination,
+  no sign-up, no new game), and they can join the reserves instead. Someone already coming offers as usual, and an
+  organiser can still sign a host up. If the last place goes between an offer and the sign-up it leads to, the offer is
+  taken back. (`GameNight.NoPlaceFor`, `INominate.MayOfferAsync`; #113, FR-008.)
 - **A host can't withdraw themself.** A person with a game nominated on a night who withdraws themself is refused
-  (409 `hosting`); an organiser can always withdraw them. A reserve who withdraws leaves the list, and the order of
+  (409 `hosting`), an organiser included; an organiser can always withdraw someone else who is hosting. A reserve who withdraws leaves the list, and the order of
   the rest is kept. (`WithdrawFromNightScreen`; #113.)
-- **Nominating signs the host up.** A person who nominates a game is registered for that night.
+- **Nominating signs the host up.** A person who nominates a game is registered for that night, if it has a place for them.
 - **Organisers can act for anyone.** An organiser can sign a member up or off, set their picks and nominate for
   them at any time. These changes are marked as made for someone else in the audit trail. (Constitution III.)
 

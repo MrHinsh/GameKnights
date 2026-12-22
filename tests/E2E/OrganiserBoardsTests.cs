@@ -116,7 +116,7 @@ public class OrganiserBoardsTests(OwnClubApp app) : IClassFixture<OwnClubApp>
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Limits" })).ToHaveCountAsync(0);
         var chosen = page.GetByRole(AriaRole.Region, new() { Name = "How games are chosen" });
         await Assertions.Expect(chosen.GetByLabel("Table limit")).ToBeVisibleAsync();
-        await Assertions.Expect(chosen.GetByLabel("Attendee limit")).ToBeVisibleAsync();
+        await Assertions.Expect(chosen.GetByLabel("Participant limit")).ToBeVisibleAsync();
         await Assertions.Expect(chosen.GetByLabel("4th and lower")).ToHaveValueAsync("0");
         await Assertions.Expect(chosen.GetByLabel("4th and lower")).Not.ToBeEditableAsync();
 

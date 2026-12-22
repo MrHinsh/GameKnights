@@ -1,0 +1,75 @@
+@* The Night page's hero (docs/design-canvas/shared/shell.js hero): the day, date, venue, phase pill, the red "Full · n of n
+   places" pill and how many are coming, with the page's own line and buttons as its content. Bare shows the facts only:
+   Sheet view's hero (#113), whose own cards sign people up, take picks and add games. *@
+
+<section class="@(Bare ? "np-hero np-bare" : "np-hero")" aria-labelledby="night-title" data-sheet-hero="@(Bare ? "true" : null)">
+    <div class="np-hero-main">
+        <h1 id="night-title" class="np-title">@View.Date.ToString("dddd") <span>@View.Date.ToString("d MMMM yyyy")</span></h1>
+        <p class="np-where">@VenueLine<span class="np-phone-only"> · @($"{View.Registered} coming")@if (TablesLine is { } tl && !Full) {<text> · </text><span data-published-tables="@(View.Tables is not null ? "true" : null)">@tl</span>}</span></p>
+        <div class="np-line np-pills">
+            <span class="np-pill np-phase" data-phase="@CurrentPhase?.Kind">@PhaseLine</span>
+            @if (Full)
+            {
+                <span class="np-pill np-full">Full · @View.Registered of @View.Capacity places</span>
+            }
+        </div>
+        @Line
+    </div>
+    <div class="np-hero-side">
+        <p class="np-stat np-desk-only">@View.Registered <span>coming</span></p>
+        @if (TablesLine is { } tables && !Full)
+        {
+            <p class="np-note np-desk-only" data-published-tables="@(View.Tables is not null ? "true" : null)">@tables</p>
+        }
+        @Actions
+    </div>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public OpenLinkView View { get; set; } = default!;
+    /// <summary>The facts only, with no buttons (Sheet view).</summary>
+    [Parameter] public bool Bare { get; set; }
+    /// <summary>The page's one line under the pills (tables published, voting closed).</summary>
+    [Parameter] public RenderFragment? Line { get; set; }
+    /// <summary>What the viewer can do.</summary>
+    [Parameter] public RenderFragment? Actions { get; set; }
+
+    private bool Full => View.Capacity is { } capacity && View.Registered >= capacity;
+
+    private string VenueLine => $"{View.StartTime:HH:mm}–{View.ClosingTime:HH:mm} · {View.Venue}";
+
+    /// <summary>"13 tables of about 3": none until there are enough people for tables of two or more.</summary>
+    private string? TablesLine => View switch
+    {
+        { Tables: { } published } => $"{published.Count} {(published.Count == 1 ? "table" : "tables")} published",
+        { TableCount: { } tables } v when tables > 0 && (v.Capacity ?? v.Registered) / tables >= 2 => $"{tables} tables of about {(v.Capacity ?? v.Registered) / tables}",
+        _ => null,
+    };
+
+    /// <summary>The night's one phase pill: the open phase, else the latest one that has started.</summary>
+    private PhaseView? CurrentPhase => View.Phases.LastOrDefault(p => p.State == "Open") ?? View.Phases.LastOrDefault(p => p.State != "Pending") ?? View.Phases.FirstOrDefault();
+
+    private string PhaseLine
+    {
+        get
+        {
+            if (View.Tables is not null)
+            {
+                return "Tables published";
+            }
+
+            if (CurrentPhase is not { } p)
+            {
+                return "Not open yet";
+            }
+
+            var (name, them) = p.Kind == "Voting" ? ("Voting", "it") : ("Nominations", "them");
+            return p.State switch
+            {
+                "Open" => $"{name} open · " + (p.ClosesAt is { } c ? $"closes {c.ToLocalTime():ddd d MMM HH:mm}" : $"until an organiser closes {them}"),
+                "Pending" => $"{name} opens " + (p.OpensAt is { } o ? $"{o.ToLocalTime():ddd d MMM HH:mm}" : "soon"),
+                _ => $"{name} closed",
+            };
+        }
+    }
+}

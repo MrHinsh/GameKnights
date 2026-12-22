@@ -17,7 +17,8 @@ namespace GameKnights.Api.Screens;
 /// <remarks>
 /// The caller is the signed-in person, else the name-only member the club-link cookie remembers. With neither, a
 /// visitor holding the club link (<c>?link=</c>) sees the sheet with no card theirs, as on the Night page.
-/// No person id is ever taken from the request.
+/// No person id is ever taken from the request. A night that is not coming up, or not a Democracy night, is refused with
+/// <c>night-not-found</c>, as the Night page refuses a past night.
 /// </remarks>
 public sealed class SheetViewScreen(
     IGameNightQueries nights,
@@ -57,9 +58,17 @@ public sealed class SheetViewScreen(
         }
 
         var nightId = new GameNightId(night);
-        if (await nights.GetAsync(nightId, ct) is not { } details)
+        // The same nights as the Night page: a past night's names are never shown here.
+        var coming = await OpenLinkScreen.ComingNightAsync(nights, nightId, ct);
+        if (!coming.IsSuccess || await nights.GetAsync(nightId, ct) is not { } details)
         {
-            return ApiResult<SheetView>.Fail(Refuse.NotFound("night-not-found", "That game night isn't coming up."));
+            return ApiResult<SheetView>.Fail(coming.Refusal ?? Refuse.NotFound("night-not-found", "That game night isn't coming up."));
+        }
+
+        var nightSettings = await selection.GetNightSettingsAsync(nightId, ct);
+        if (!NightViewChoice.IsDemocracy(nightSettings.Mode))
+        {
+            return ApiResult<SheetView>.Fail(Refuse.NotFound("night-not-found", "That game night isn't a Democracy night, so it has no Sheet view."));
         }
 
         var settings = await membership.GetClubSettingsAsync(ct);
@@ -69,20 +78,21 @@ public sealed class SheetViewScreen(
         var registrations = await nights.GetRegistrationsAsync(nightId, ct);
         var names = await people.GetManyAsync(registrations.Select(r => r.PersonId).Concat(offered.SelectMany(o => o.Hosts.Select(h => h.Host))), ct);
         var ballots = (await selection.GetBallotsAsync(nightId, ct)).ToDictionary(b => b.PersonId);
-        var maxRanks = (await selection.GetNightSettingsAsync(nightId, ct)).MaxRanks;
+        var maxRanks = nightSettings.MaxRanks;
         var shown = OpenLinkScreen.ShownNames(names);
 
         GameView? Game(GameId id) => gameDetails.TryGetValue(id, out var g) ? OpenLinkScreen.ToView(g) : null;
 
         // Hosts take the first rows, in the order they signed up; everyone else follows (board: Host NN = Participant NN).
         var hostIds = offered.SelectMany(o => o.Hosts.Select(h => h.Host)).ToHashSet();
-        var coming = registrations.Where(r => names.ContainsKey(r.PersonId)).ToList();
-        var ordered = coming.Where(r => hostIds.Contains(r.PersonId)).Concat(coming.Where(r => !hostIds.Contains(r.PersonId))).ToList();
+        var signedUp = registrations.Where(r => names.ContainsKey(r.PersonId)).ToList();
+        var ordered = signedUp.Where(r => hostIds.Contains(r.PersonId)).Concat(signedUp.Where(r => !hostIds.Contains(r.PersonId))).ToList();
 
         var participants = ordered.Select(r =>
         {
             var b = ballots.GetValueOrDefault(r.PersonId);
-            var ranks = b?.Ranks ?? [];
+            // Each choice in the cell it was made in (a 3rd choice alone is the 3rd): an empty place is no game.
+            var ranks = b?.Places ?? b?.Ranks ?? [];
             var picks = Enumerable.Range(0, maxRanks).Select(i => i < ranks.Count ? Game(ranks[i]) : null).ToList();
             var ok = (b?.Ok ?? []).Select(Game).OfType<GameView>().ToList();
             return new SheetParticipantView(r.PersonId.Value, shown(r.PersonId), r.PersonId == me, picks, ok, hostIds.Contains(r.PersonId));

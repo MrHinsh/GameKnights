@@ -1496,7 +1496,7 @@ main:has(.np-hero) > .note { margin: 8px 16px; }
 .np-hero p, .np-hero .np-note { margin: 0; font-size: 14px; color: color-mix(in srgb, var(--bar-ink) 80%, var(--bar)); }
 .np-hero .np-note a { color: var(--bar-accent); }
 .np-stat { font-family: var(--font-head); font-weight: 900; font-size: 2rem; line-height: 1; }
-.np-hero .np-stat { color: var(--bar-ink); }
+.np-hero .np-stat { color: var(--bar-ink); font-size: 2rem; }
 .np-stat span { font-size: 16px; }
 .np-pill { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; background: var(--surface-2); color: var(--ink); }
 .np-pill.np-phase { background: var(--ok); color: var(--surface); }
@@ -1572,7 +1572,8 @@ a.np-btn { color: var(--ink); text-decoration: none; }
   .np-chip.np-desk-only, label.np-chip.np-desk-only { display: inline-flex !important; }
   .np-seg { display: none; }
   .np-hero { margin: 16px 24px 0; border-radius: 16px; padding: 20px 24px; flex-direction: row; align-items: flex-end; gap: 24px; box-shadow: 0 0 0 1px var(--line); }
-  .np-hero-main { flex: 1; }
+  .np-hero-main { flex: 1; gap: 0; }
+  .np-hero-main > .np-pills, .np-hero .np-hero-main > .np-note { margin-top: 8px; }
   .np-title { font-size: 40px; margin: 4px 0; }
   .np-hero-side { align-items: flex-end; text-align: right; margin-left: auto; }
   .np-acts .np-host { margin-left: 0; }
@@ -1608,6 +1609,7 @@ a.np-btn { color: var(--ink); text-decoration: none; }
 .hg-input.hg-num { width: 52px; flex: none; padding: 0 6px; }
 .hg-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); font: inherit; font-weight: 600; white-space: nowrap; cursor: pointer; }
 .hg-btn.hg-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.hg-btn.hg-on { background: var(--ink); color: var(--paper); border-color: var(--ink); }
 .hg-btn.hg-no { color: var(--no); }
 .hg-link { color: var(--link); text-decoration: underline; font-weight: 600; background: none; border: 0; padding: 0; font: inherit; cursor: pointer; min-height: 44px; }
 .hg-chips { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -1625,82 +1627,112 @@ a.np-btn { color: var(--ink); text-decoration: none; }
 @media (min-width: 768px) { .np-title { white-space: nowrap; } }
 @media (max-width: 359px) { .np-acts > .np-btn { flex: 1 1 100%; text-align: center; } }
 
-/* Sheet view (#113; the Democracy Razor project's SheetView and popups; board SheetView.dc.html). Colours are the theme's roles only (app.css): Nominations --accent,
-   Voting --accent-2, Tables --surface, Useful links --bar. The sheet scrolls sideways inside itself, never the page. */
+/* Sheet view (#113; the Democracy Razor project's SheetView and popups; board SheetView.dc.html). Colours are the theme's roles only (app.css): the whole
+   Nominations column is --accent, Voting --accent-2, Tables --surface, Useful links --bar, and every card is on --bar.
+   The sheet scrolls inside itself, never the page. The hero, pills, buttons, game cards and filters are the Night page's np- classes. */
 
-.sv-hint { margin: .5rem 0; color: var(--ink-muted); }
+.np-hero.np-bare { margin-bottom: 0; }
+.help-card.sv-help { border-radius: 0; }
+.sv-sw { margin: 0; padding: 6px 16px; font-size: 12px; color: var(--ink-muted); border-bottom: 1px solid var(--line); }
 .sv-hint-phone { display: none; }
-.sv-me { margin: .25rem 0 .75rem; }
+.sv-me { display: flex; justify-content: space-between; align-items: center; margin: 0; padding: 8px 16px; background: var(--surface); border-bottom: 1px solid var(--line); font-size: 13px; }
 
-.sv-sheet { max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; border: 1px solid var(--line); border-radius: var(--radius); }
-.sv-cols { display: flex; gap: 0; width: max-content; }
-.sv-col { width: 400px; flex: 0 0 auto; padding: .75rem; border-right: 1px solid var(--line); }
-.sv-col:last-child { border-right: 0; }
+.sv-wrap { padding: 24px 32px 0; }
+.sv-sheet { --rh: 38px; overflow: auto; overscroll-behavior-x: contain; padding: 8px; font-size: 15px; box-sizing: border-box; max-width: 100%; }
+.sv-sheet *, .sv-sheet *::before, .sv-sheet *::after { box-sizing: border-box; }
+.sv-cols { display: flex; align-items: stretch; width: max-content; gap: 12px; }
+.sv-col { width: 400px; flex: none; display: flex; flex-direction: column; margin: 0; padding: 0 10px 10px; }
+.sv-host { background: var(--accent); color: var(--accent-ink); }
+.sv-vote { background: var(--accent-2); color: var(--accent-2-ink); }
+.sv-tabl { background: var(--surface); color: var(--ink); }
+.sv-links { background: var(--bar); color: var(--bar-ink); box-shadow: inset 0 0 0 1px var(--line); }
 
-.sv-hd { margin: 0; padding: .5rem .75rem; border-radius: var(--radius) var(--radius) 0 0; font-size: 1.1rem; }
-.sv-hd small { display: block; font-size: .85rem; font-weight: 400; }
-.sv-host .sv-hd { background: var(--accent); color: var(--accent-ink); }
-.sv-vote .sv-hd { background: var(--accent-2); color: var(--accent-2-ink); }
-.sv-tabl .sv-hd { background: var(--surface); color: var(--ink); border: 1px solid var(--line); }
-.sv-links .sv-hd { background: var(--bar); color: var(--bar-ink); }
-.sv-intro { margin: .5rem 0 .75rem; font-size: .95rem; }
-.sv-intro i { display: block; }
+.sv-hd { margin: 0; padding: 8px 0 2px; font: inherit; font-weight: 700; text-align: center; }
+.sv-hd small { display: block; margin: 0 -10px; padding: 6px 0 8px; font-size: 1.05em; font-weight: 700; border-bottom: 3px solid currentColor; }
+/* One height in every column, so card 02 is level across them. */
+.sv-intro { height: 170px; padding: 10px 6px 14px; line-height: 1.5; overflow: hidden; flex: none; }
+.sv-intro i { display: block; margin-top: 14px; }
 
-/* Every card is seven rows, so the columns line up row for row (board: 7 × 38px desktop, 34px phone). */
-.sv-card { position: relative; display: grid; grid-template-rows: repeat(7, 38px); margin-bottom: .75rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); overflow: hidden; }
-.sv-mine { box-shadow: 0 0 0 4px var(--accent); }
-.sv-r { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr); align-items: center; gap: .5rem; padding: 0 .6rem; border-bottom: 1px solid var(--line); min-width: 0; text-align: left; font: inherit; color: inherit; background: none; }
-.sv-r span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sv-t { font-weight: 600; }
-.sv-dim { color: var(--ink-muted); }
-.sv-c { display: flex; align-items: center; padding: 0 .6rem; font-weight: 600; border-bottom: 1px solid var(--line); }
-.sv-cm { grid-row: span 2; display: block; padding: .3rem .6rem; text-align: left; font: inherit; color: inherit; background: none; border: 0; overflow: hidden; }
-.sv-ed { cursor: pointer; border-left: 0; border-right: 0; border-top: 0; min-height: 38px; }
-.sv-ed:hover, .sv-ed:focus-visible { background: var(--surface-2); }
-.sv-empty span:last-child, .sv-ph { color: var(--ink-muted); }
-.sv-saved { position: absolute; top: .4rem; right: .5rem; }
+/* Every card is seven rows (board: 38px on desktop, 34px on a phone); only a bigger table or a longer Reserves List grows. */
+.sv-card { position: relative; flex: none; display: grid; grid-template-rows: repeat(7, var(--rh)); grid-auto-rows: var(--rh); margin-top: 6px; background: var(--bar); color: var(--bar-ink); overflow: hidden; }
+.sv-card::after { content: ""; position: absolute; inset: 0; box-shadow: inset 0 0 0 1px var(--line); pointer-events: none; }
+.sv-card.sv-mine { box-shadow: 0 0 0 4px var(--accent); }
+.sv-r { display: grid; grid-template-columns: 150px minmax(0, 1fr); width: 100%; height: var(--rh); min-height: 0; min-width: 0; padding: 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; color: inherit; font: inherit; text-align: left; }
+.sv-r > span { display: flex; align-items: center; min-width: 0; padding: 0 8px; white-space: nowrap; overflow: hidden; }
+.sv-r > span:first-child { justify-content: flex-end; border-right: 1px solid var(--line); }
+.sv-r.sv-t > span { font-weight: 700; }
+/* A Host card's rows after its three games are one blank space. */
+.sv-r.sv-pad, .sv-r.sv-pad > span:first-child { border: 0; }
+/* Quiet text on the cards' --bar: the muted ink of the bar. */
+.sv-r.sv-dim > span:first-child, .sv-r.sv-empty > span:last-child, .sv-ph { color: color-mix(in srgb, var(--bar-ink) 75%, var(--bar)); }
+.sv-r.sv-empty > span:last-child, .sv-ph { font-style: italic; }
+.sv-r.sv-ed > span:last-child { justify-content: space-between; }
+.sv-r.sv-ed > span:last-child::after { content: "▾"; margin-left: 8px; font-style: normal; color: color-mix(in srgb, var(--bar-ink) 75%, var(--bar)); }
+.sv-r.sv-srch > span:last-child::after { content: "⌕"; }
+.sv-c { display: flex; align-items: center; justify-content: center; font-style: italic; border-bottom: 1px solid var(--line); }
+.sv-cm { grid-row: span 2; display: flex; align-items: flex-start; width: 100%; height: calc(var(--rh) * 2); min-height: 0; padding: 8px; border: 0; border-radius: 0; background: none; color: inherit; font: inherit; line-height: 1.35; text-align: left; overflow: hidden; }
+.sv-cm > span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.sv-cm.sv-ed { box-shadow: inset 0 0 0 1px var(--line); }
+button.sv-r, button.sv-cm { cursor: pointer; }
+button.sv-r:hover:not(:disabled), button.sv-cm:hover:not(:disabled) { border-color: var(--line); background: color-mix(in srgb, var(--bar-ink) 12%, var(--bar)); }
+/* Inside the card, which clips anything past its edge. */
+button.sv-r:focus-visible, button.sv-cm:focus-visible { outline: 3px solid var(--bar-accent); outline-offset: -3px; }
+.np-pill.sv-saved { position: absolute; top: 4px; right: 8px; background: var(--ok); color: var(--paper); }
 
-/* "+ Attending this week", "Host games" and "Show more" are card-sized buttons, drawn as a dashed empty card. */
-.sv-add { display: flex; width: 100%; min-height: calc(7 * 38px); align-items: center; justify-content: center; margin-bottom: .75rem; border: 2px dashed var(--line); border-radius: var(--radius); background: none; color: var(--link); font: inherit; font-weight: 600; cursor: pointer; }
-.sv-add.sv-more { min-height: 44px; }
+/* "+ Attending this week", "+ Join the reserves" and "Host games" stand where the next card goes, a card's size. */
+.sv-add { flex: none; width: 100%; height: calc(var(--rh) * 7); margin-top: 6px; border: 2px dashed currentColor; border-radius: 0; background: transparent; color: inherit; font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
+.sv-add:hover:not(:disabled) { border-color: currentColor; background: color-mix(in srgb, currentColor 10%, transparent); }
+.sv-add:focus-visible { outline-color: currentColor; outline-offset: -6px; }
+.sv-add.sv-more { height: auto; min-height: 44px; padding: 10px; }
+.sv-more-note { margin: 8px 0 0; font-size: 13px; text-align: center; }
 
-.sv-lk { margin-top: .75rem; }
-.sv-ld { margin: .2rem 0 0; }
+.sv-lk { margin-top: 10px; padding: 16px 8px; background: var(--surface-2); color: var(--ink); text-align: center; }
+.sv-ld { margin: 0; padding: 10px 6px; font-style: italic; line-height: 1.45; }
 
-.sv-backdrop { position: fixed; inset: 0; z-index: 900; display: flex; align-items: center; justify-content: center; padding: 1rem; background: color-mix(in srgb, var(--bar) 55%, transparent); }
-.sv-dialog { width: min(40rem, 100%); max-height: 90vh; overflow-y: auto; padding: 1rem; border-radius: var(--radius); background: var(--paper); color: var(--ink); }
-.sv-dialog-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
-.sv-dialog-head h2 { margin: 0; }
-.sv-section { margin: 1rem 0 .3rem; }
-.sv-names { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: .5rem; }
+/* The popups: the Night page's sheet, at the bottom of a phone above the tab bar, a dialog on desktop below the header, so the way out always works. */
+.sv-backdrop { position: fixed; inset: 0; z-index: 45; display: flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--bar) 60%, transparent); }
+.sv-dialog { box-sizing: border-box; width: 480px; max-width: 100%; max-height: 88%; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 16px; border-radius: 14px; background: var(--surface); color: var(--ink); box-shadow: 0 0 0 2px var(--line); }
+.sv-dialog:focus { outline: none; }
+.sv-dialog-title { flex: 1; margin: 0; font-weight: 900; font-size: 20px; }
+.sv-dialog > * { flex-shrink: 0; }
+.sv-section { margin: 0; padding-top: 14px; border-top: 3px solid var(--ink); font-size: 1.25rem; }
+/* Host games: the finder first, as drawn, then the games already offered; one column in the narrow sheet. */
+.sv-dialog .hg-split { display: flex; flex-direction: column; }
+.sv-dialog .hg-split > .hg-mine { order: 1; }
+.sv-dialog .hg-list.hg-cols { display: flex; }
+body:has(.sv-backdrop) .topbar { position: relative; z-index: 46; }
 
-@media (max-width: 40rem) {
+@media (max-width: 767px) {
   .sv-hint-phone { display: inline; }
   .sv-hint-desk { display: none; }
+  .sv-wrap { padding: 0; }
+  .sv-sheet { --rh: 34px; font-size: 13px; }
   .sv-col { width: 310px; }
-  .sv-card { grid-template-rows: repeat(7, 34px); }
-  .sv-r { grid-template-columns: 7.5rem minmax(0, 1fr); }
-  .sv-add { min-height: calc(7 * 34px); }
-  .sv-backdrop { align-items: flex-end; padding: 0; }
-  .sv-dialog { border-radius: var(--radius) var(--radius) 0 0; }
+  .sv-intro { height: 150px; }
+  .sv-r { grid-template-columns: 112px minmax(0, 1fr); }
+  .sv-backdrop { align-items: flex-end; }
+  body:has(.tabbar) .sv-backdrop { bottom: 60px; }
+  .sv-dialog { width: 100%; border-radius: 18px 18px 0 0; box-shadow: none; }
 }
 
 
 /* Club settings (#113): the Democracy group holds Table building, Points per rank, Default view and the view switch. */
-.panel fieldset.cd-democracy { border: 1px solid var(--line); border-radius: var(--radius); margin: 0; padding: .75rem; display: flex; flex-direction: column; gap: .75rem; }
-.cd-democracy > legend { font-weight: 600; padding: 0 .25rem; }
+.panel fieldset.cd-democracy { border: 0; margin: 0; padding: 0; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.cd-democracy > legend, .cd-democracy .cd-points > legend { margin-bottom: 6px; padding: 0; font-family: var(--font-head); font-weight: var(--head-weight); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-muted); }
+.cd-democracy > .note { margin: 0; }
+.cd-democracy input[type="checkbox"], .me-choice input[type="radio"] { flex: none; accent-color: var(--accent); }
+/* On a phone the words sit beside the box, as drawn, and wrap there. */
+.cd-democracy .adm-tog, .me-choice .adm-tog { flex-wrap: nowrap; }
+.me-choice .adm-tog .me-hint { display: inline; }
 /* My account (#113): the Democracy view choice. */
 .panel fieldset.me-choice { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .25rem; }
 .me-choice legend { padding: 0 0 .25rem; }
 /* The view line (#113; shell.js viewLine): Democracy night · view, Sheet view | Night page. */
-.sv-viewline { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: 0 0 .75rem; }
+.sv-viewline { display: flex; align-items: center; gap: 8px; margin: 0; padding: 6px 12px; font-size: 13px; font-weight: 600; background: var(--surface); border-bottom: 1px solid var(--line); }
 .sv-vl-label { color: var(--ink-muted); }
-.sv-seg2 { display: inline-flex; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
-.sv-seg2 a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 .9rem; color: var(--link); text-decoration: none; }
-.sv-seg2 a + a { border-left: 1px solid var(--line); }
-.sv-seg2 a[aria-current=page] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
-.sv-vl-note { margin: -.5rem 0 .75rem; }
+.sv-seg2 { display: inline-flex; gap: 2px; margin-left: auto; padding: 2px; border: 1px solid var(--ink); border-radius: 999px; }
+.sv-seg2 a, .sv-seg2 .sv-seg-link { display: inline-flex; align-items: center; min-height: 0; min-width: 0; padding: 6px 12px; border: 0; border-radius: 999px; background: none; color: var(--ink); font: inherit; text-decoration: none; cursor: pointer; }
+.sv-seg2 [aria-current=page] { background: var(--ink); color: var(--paper); }
+.sv-vl-note { margin: 8px 16px; }
 /* How can we make the app better? (#113; shell.js feedbackSheet). */
-.sv-fb-text { width: 100%; min-height: 8rem; margin: .5rem 0; }
-.sv-fb-actions button { flex: 1; min-height: 44px; }
-.sv-seg2 .sv-seg-link { display: inline-flex; align-items: center; min-height: 44px; padding: 0 .9rem; border: 0; border-radius: 0; background: none; color: var(--link); font: inherit; cursor: pointer; }
+.np-input.sv-fb-text { flex: none; min-height: 96px; padding: 10px 12px; resize: vertical; }

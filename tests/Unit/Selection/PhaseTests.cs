@@ -31,7 +31,7 @@ public class PhaseTests
     {
         _membership.Roles[_organiser] = RoleDto.Organiser;
         _control = new ControlPhases(_repo, new SelectionContext(_repo, _membership, _clock, DemocracyPhases.List(_repo, _membership, _clock)));
-        _advance = new AdvanceDuePhases(_repo, _clock);
+        _advance = new AdvanceDuePhases(_repo, DemocracyPhases.List(_repo, _membership, _clock), _clock);
     }
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;

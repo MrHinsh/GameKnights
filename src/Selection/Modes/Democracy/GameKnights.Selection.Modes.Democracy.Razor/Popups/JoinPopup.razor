@@ -1,38 +1,30 @@
 @inject IClubApi Api
-@* Join name (board: SheetView, Phone 1): "+ Attending this week" with no name on this browser. Club names are
-   suggested as you type, "I'm new" comes last, and taking a name asks to confirm first. It signs you up, unless NameOnly. *@
+@inject ScreenAreas Areas
+@* Join name (board: SheetView, Phone 1): the same sheet as on the Night page and Nights, with its one name field (the
+   "Join name" area): club names suggested as you type, "I'm new" last, a confirm before taking a name. It signs you up,
+   unless NameOnly. *@
 
 <SheetDialog Title="Join name" OnClose="OnClose">
+    <p class="np-muted np-small np-flat">No account needed. Start typing your name; if you've been before, pick it.</p>
+    @if (Areas.For(ScreenAreas.JoinName) is { } field)
+    {
+        <DynamicComponent Type="field" Parameters="Parameters" />
+    }
     @if (Error is not null)
     {
         <p class="problem" role="alert">@Error</p>
     }
-    @if (Confirm is { } pick)
+    @if (Welcome is not null)
     {
-        <p>You're @pick.Name?</p>
-        <div class="row">
-            <button type="button" disabled="@Busy" @onclick="() => Confirm = null">No</button>
-            <button type="button" class="primary" disabled="@Busy" @onclick="() => Take(pick)">Yes, that's me</button>
-        </div>
-    }
-    else
-    {
-        <label for="sv-join-name">Your name</label>
-        <input id="sv-join-name" value="@Name" @oninput="OnInput" autocomplete="given-name" maxlength="40" />
-        <p class="note">How you show to everyone with the club link. A first name or nickname is fine.</p>
-        <ul class="sv-names" aria-label="Club names">
-            @foreach (var k in Suggestions)
-            {
-                <li><button type="button" disabled="@Busy" @onclick="() => Confirm = new PersonView(k.Id, k.Name, false)">@k.Name</button></li>
-            }
-            <li><button type="button" class="primary" disabled="@(Busy || string.IsNullOrWhiteSpace(Name))" @onclick="New">I'm new</button></li>
-        </ul>
+        <p class="ok" role="status">@Welcome</p>
     }
 </SheetDialog>
 
 @code {
     [Parameter, EditorRequired] public string Link { get; set; } = "";
     [Parameter] public Guid NightId { get; set; }
+    /// <summary>The night the sheet opens on, for "Welcome back, Sam. Opening Mon 28 Dec…".</summary>
+    [Parameter] public DateOnly? Date { get; set; }
     [Parameter] public EventCallback OnClose { get; set; }
     /// <summary>
     /// Name only: the name is picked or added and returned, never signed up for the night. "+ Join the reserves" uses it
@@ -42,57 +34,44 @@
     /// <summary>The person is now coming: the sheet remembers them on this browser and reloads.</summary>
     [Parameter] public EventCallback<PersonView> OnJoined { get; set; }
 
-    private IReadOnlyList<NameSuggestion> Suggestions = [];
-    private string Name = "";
-    private PersonView? Confirm;
     private string? Error;
+    private string? Welcome;
     private bool Busy;
-    private CancellationTokenSource? _typing;
 
-    /// <summary>
-    /// Club names as you type, from the club link's suggestion operation (at least 2 letters, at most 5 names; the club
-    /// link never lists every name: FR-314-2). Waits for a pause in typing, as the operation allows 20 calls a minute.
-    /// </summary>
-    private async Task OnInput(ChangeEventArgs e)
+    private Dictionary<string, object?> Parameters => new()
     {
-        Name = e.Value?.ToString() ?? "";
-        _typing?.Cancel();
-        if (NameSuggestions.TooShort(Name))
-        {
-            Suggestions = [];
-            return;
-        }
+        ["Id"] = "sheetname",
+        ["Link"] = Link,
+        ["Busy"] = Busy,
+        ["OnExisting"] = EventCallback.Factory.Create<NameSuggestion>(this, Take),
+        ["OnNew"] = EventCallback.Factory.Create<string>(this, New),
+    };
 
-        var mine = _typing = new CancellationTokenSource();
-        try
-        {
-            await Task.Delay(250, mine.Token);
-            var r = await Api.SuggestNamesAsync(Link, Name.Trim(), mine.Token);
-            if (!mine.IsCancellationRequested)
-            {
-                Suggestions = r.Value ?? [];
-            }
-        }
-        catch (OperationCanceledException)
-        {
-        }
-    }
+    private Task New(string name) => Run("Welcome", name, () => NameOnly ? Api.JoinByNameAsync(Link, name) : Api.RegisterNewNameAsync(Link, NightId, name));
 
-    private Task New() => Run(() => NameOnly ? Api.JoinByNameAsync(Link, Name.Trim()) : Api.RegisterNewNameAsync(Link, NightId, Name.Trim()));
+    /// <summary>A club name picked and confirmed. Only name-only members are suggested, so it has no account.</summary>
+    private Task Take(NameSuggestion pick) => Run("Welcome back", pick.Name, () => NameOnly
+        ? Task.FromResult(ApiResult<PersonView>.Success(new PersonView(pick.Id, pick.Name, false)))
+        : Api.RegisterExistingAsync(Link, NightId, pick.Id));
 
-    private Task Take(PersonView pick) => Run(() => NameOnly ? Task.FromResult(ApiResult<PersonView>.Success(pick)) : Api.RegisterExistingAsync(Link, NightId, pick.Id));
-
-    private async Task Run(Func<Task<ApiResult<PersonView>>> call)
+    private async Task Run(string greeting, string name, Func<Task<ApiResult<PersonView>>> call)
     {
         Busy = true;
+        Error = null;
+        var first = name.Split(' ', StringSplitOptions.RemoveEmptyEntries) is [var f, ..] ? f : name;
+        Welcome = $"{greeting}, {first}." + (Date is { } d ? $" Opening {d:ddd d MMM}…" : "");
+        StateHasChanged();
         try
         {
             var r = await call();
-            Error = r.Ok ? null : r.Message;
             if (r.Ok)
             {
                 await OnJoined.InvokeAsync(r.Value!);
+                return;
             }
+
+            Welcome = null;
+            Error = r.Message;
         }
         finally
         {

@@ -369,7 +369,7 @@ else
     private async Task RememberAsync(Guid id, string name)
     {
         await JS.InvokeVoidAsync("fetch", AttendeePassPaths.Remember(Link, id, "/"));
-        Session.Remember(id);
+        Session.Remember(id, Link);
         Me = id;
         JoinedName = name;
     }

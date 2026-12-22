@@ -89,9 +89,13 @@ public class SheetViewJourneyTests(RunningApp app)
         await HostFromSheetAsync(page);
     }
 
-    /// <summary>US1 scenario 4 on a full night with reserves waiting: the host still gets a place by nominating.</summary>
-    [Fact]
-    public async Task A_visitor_hosts_from_Host_games_on_a_full_night_with_reserves()
+    /// <summary>
+    /// US1 scenario 4 on a full night with reserves waiting (FR-008): hosts count towards the limit, so a visitor can't offer
+    /// a game. They are told so before their name is asked for, and can join the reserves instead; nothing else is saved.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Sizes))]
+    public async Task A_visitor_cant_host_on_a_full_night_with_reserves_and_joins_them_instead(int width, int height)
     {
         // The second night has its host call open (sample club); it is made full, with a reserve waiting, for this test.
         var ct = TestContext.Current.CancellationToken;
@@ -110,16 +114,34 @@ public class SheetViewJourneyTests(RunningApp app)
             Assert.True(full.IsSuccess, full.Refusal?.Message);
             Assert.True((await register.JoinReservesAsync(night, reserve, organiser, GameKnights.SharedKernel.Events.Channel.Proxy, ct)).IsSuccess);
 
-            var page = await PageAsync(1280, 800);
+            var coming = (await nights.GetRegistrationsAsync(night, ct)).Count;
+            var page = await PageAsync(width, height);
             await page.GotoAsync(app.BaseUrl + app.ClubLinkPath + "/nights/" + night.Value + "?view=SheetView");
             await Assertions.Expect(page.Locator("[data-sheet-live=true]")).ToBeAttachedAsync();
-            await Assertions.Expect(page.Locator("[data-reserves]")).ToBeVisibleAsync();
+            await Assertions.Expect(page.Locator("[data-sheet-hero]")).ToContainTextAsync("Full · ");
 
-            await HostFromSheetAsync(page);
+            await page.GetByRole(AriaRole.Button, new() { Name = "Host games" }).ClickAsync();
+            var host = page.GetByRole(AriaRole.Dialog, new() { Name = "Host games" });
+            await Assertions.Expect(host.Locator("[data-no-place]")).ToContainTextAsync("This night is full, so you can't offer a game.");
+            await Assertions.Expect(host.GetByLabel("Game name or BoardGameGeek link")).ToHaveCountAsync(0);
+            await host.GetByRole(AriaRole.Button, new() { Name = "+ Join the reserves" }).ClickAsync();
+
+            var name = "Full" + Guid.NewGuid().ToString("N")[..6];
+            await JoinStep.NewAsync(page.GetByRole(AriaRole.Dialog, new() { Name = "Join name" }), name);
+            await Assertions.Expect(page.Locator("[data-reserves]")).ToContainTextAsync("Reserve 2:" + name);
+
+            // Still no games to offer: they are told to wait for a place.
+            await page.GetByRole(AriaRole.Button, new() { Name = "Host games" }).ClickAsync();
+            await Assertions.Expect(page.Locator("[data-no-place]")).ToContainTextAsync("You're on the Reserves List.");
+            Assert.Equal(coming, (await nights.GetRegistrationsAsync(night, ct)).Count);
         }
         finally
         {
-            await register.WithdrawAsync(night, reserve, organiser, GameKnights.SharedKernel.Events.Channel.Proxy, ct);
+            foreach (var r in await nights.GetReservesAsync(night, ct))
+            {
+                await register.WithdrawAsync(night, r.PersonId, organiser, GameKnights.SharedKernel.Events.Channel.Proxy, ct);
+            }
+
             await schedule.ChangeAsync(night, new GameKnights.GameNights.Contracts.NightChange(Capacity: 0), organiser, ct);
         }
     }
@@ -133,13 +155,15 @@ public class SheetViewJourneyTests(RunningApp app)
         await page.GetByRole(AriaRole.Button, new() { Name = "Host games" }).ClickAsync();
         var join = page.GetByRole(AriaRole.Dialog, new() { Name = "Join name" });
         var name = "Host" + Guid.NewGuid().ToString("N")[..6];
-        await join.GetByLabel("Your name").FillAsync(name);
-        await join.GetByRole(AriaRole.Button, new() { Name = "I'm new" }).ClickAsync();
+        await JoinStep.NewAsync(join, name);
 
         var host = page.GetByRole(AriaRole.Dialog, new() { Name = "Host games" });
         await Assertions.Expect(host).ToBeVisibleAsync();
         await host.GetByLabel("Game name or BoardGameGeek link").FillAsync("Carcassonne");
         await host.GetByRole(AriaRole.Button, new() { Name = "Search", Exact = true }).ClickAsync();
+        // The facts give BGG's rating, as drawn ("BGG 7.9"), never the game's BGG id.
+        await Assertions.Expect(host.Locator(".hg-card").Filter(new() { Has = host.Page.GetByRole(AriaRole.Button, new() { Name = "Nominate Carcassonne" }) }).Last)
+            .ToContainTextAsync(new System.Text.RegularExpressions.Regex(@"BGG \d\.\d(?!\d)"));
         await host.GetByRole(AriaRole.Button, new() { Name = "Nominate Carcassonne" }).ClickAsync();
         // The count heading is the Night page's own since #101's Host games board; the shared finder lists the host's games.
         await Assertions.Expect(host.GetByRole(AriaRole.List, new() { Name = "Your nominations" })).ToContainTextAsync("Carcassonne");
@@ -170,8 +194,7 @@ public class SheetViewJourneyTests(RunningApp app)
         var join = page.GetByRole(AriaRole.Dialog, new() { Name = "Join name" });
         await Assertions.Expect(join).ToBeVisibleAsync();
         var name = "Sheet" + Guid.NewGuid().ToString("N")[..6];
-        await join.GetByLabel("Your name").FillAsync(name);
-        await join.GetByRole(AriaRole.Button, new() { Name = "I'm new" }).ClickAsync();
+        await JoinStep.NewAsync(join, name);
 
         var mine = page.Locator("[data-mine=true]");
         await Assertions.Expect(mine).ToContainTextAsync(name);

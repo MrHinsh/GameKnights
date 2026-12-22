@@ -1,4 +1,4 @@
-using GameKnights.GameNights.Contracts;
+using GameKnights.Api.Auth;
 using GameKnights.Membership.Contracts;
 using GameKnights.People.Contracts;
 using GameKnights.SharedKernel;
@@ -7,10 +7,11 @@ namespace GameKnights.Api.Screens;
 
 /// <summary>
 /// Who is looking at a night, and which view it opens in (#113, research R3): the signed-in person, else the name-only
-/// member the current club-link cookie remembers. Their own Democracy view comes first, else the club's Default view.
-/// No person id is ever taken from the request.
+/// member the current club-link cookie remembers, whether the browser called directly or the web host sealed the name for
+/// a screen's call (<see cref="MemberAsking"/>). Their own Democracy view comes first, else the club's Default view.
+/// No unsealed person id is ever taken from the request.
 /// </summary>
-public sealed class NightViewer(ICurrentMember current, IAttendeePassReader pass, IClubLink clubLink, IPeopleQueries people, IDemocracyViews views)
+public sealed class NightViewer(ICurrentMember current, MemberAsking asking, IClubLink clubLink, IPeopleQueries people, IDemocracyViews views)
 {
     public const string SignInOrNameRequired = "sign-in-or-name-required";
 
@@ -22,7 +23,7 @@ public sealed class NightViewer(ICurrentMember current, IAttendeePassReader pass
             return signedIn;
         }
 
-        if (pass.Read() is { PersonId: { } remembered } p && await clubLink.IsCurrentAsync(p.Link, ct)
+        if (asking.Remembered() is var (remembered, link) && await clubLink.IsCurrentAsync(link, ct)
             && await people.GetAsync(new PersonId(remembered), ct) is { Kind: PersonKindDto.NameOnly })
         {
             return new PersonId(remembered);

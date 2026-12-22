@@ -116,6 +116,92 @@ public sealed class SheetViewApiTests(ApiApp app) : IClassFixture<ApiApp>
         Assert.NotEqual(HttpStatusCode.NotFound, nominated.StatusCode);
     }
 
+    /// <summary>A past night's names are never shown: the sheet refuses the same nights as the Night page.</summary>
+    [Fact]
+    [Covers("GET", "/api/nights/{nightId:guid}/sheet")]
+    public async Task A_past_night_is_refused_to_everyone_as_the_Night_page_refuses_it()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        Guid past;
+        using (var scope = app.Services.CreateScope())
+        {
+            var recorded = await scope.ServiceProvider.GetRequiredService<GameKnights.GameNights.Contracts.IRecordPastNights>().RecordAsync(
+                new GameKnights.GameNights.Contracts.PastNight(DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-40), new TimeOnly(19, 0), new TimeOnly(23, 0), "Hall", 1, [app.Dana, app.Casey]), app.Alex, ct);
+            Assert.True(recorded.IsSuccess, recorded.Refusal?.Message);
+            past = recorded.Value!.Id.Value;
+        }
+
+        var link = Uri.EscapeDataString(app.ClubLink);
+        var remembered = await app.AttendeeAsAsync(app.NameOnly["Harper"]);
+        foreach (var who in new[] { app.Anonymous, remembered, app.Member, app.Organiser })
+        {
+            await who.Get($"/api/n/{link}/nights/{past}").Refused(HttpStatusCode.NotFound, "night-not-found");
+            await who.Get($"/api/nights/{past}/sheet?link={link}").Refused(HttpStatusCode.NotFound, "night-not-found");
+        }
+
+        await app.Member.Get($"/api/nights/{past}/sheet").Refused(HttpStatusCode.NotFound, "night-not-found");
+    }
+
+    /// <summary>Sheet view is a Democracy night's alone.</summary>
+    [Fact]
+    [Covers("GET", "/api/nights/{nightId:guid}/sheet")]
+    public async Task A_night_of_another_mode_has_no_sheet()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var night = await NotOpenYetNight.CreateAsync(app.Services, app.Alex, () => app.Services.GetRequiredService<GameKnights.Workers.Dispatch.OutboxDispatcher>().DispatchPendingAsync(ct), ct, daysAhead: 174);
+        await app.Member.Get($"/api/nights/{night.Value}/sheet").Ok();
+        using (var scope = app.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<GameKnights.Selection.Data.SelectionDbContext>();
+            var settings = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.SingleAsync(
+                db.Set<GameKnights.Selection.Domain.Settings.NightSettings>().Where(s => s.GameNightId == night), ct);
+            db.Entry(settings).Property(s => s.Mode).CurrentValue = "RankedChoiceOnly";
+            await db.SaveChangesAsync(ct);
+        }
+
+        await app.Member.Get($"/api/nights/{night.Value}/sheet").Refused(HttpStatusCode.NotFound, "night-not-found");
+        await app.Member.Get($"/api/n/{Uri.EscapeDataString(app.ClubLink)}/nights/{night.Value}").Ok();
+    }
+
+    /// <summary>
+    /// Each choice in the cell it was made in, on everyone's sheet and for the assistant: a 3rd choice alone is the 3rd, and
+    /// clearing the 1st leaves the 2nd and 3rd. The ballot's ranks, which count and seat, still leave the empty places out.
+    /// </summary>
+    [Fact]
+    [Covers("GET", "/api/nights/{nightId:guid}/sheet")]
+    public async Task The_sheet_gives_each_choice_in_its_own_place()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var (azul, catan, splendor) = (await app.GameAsync("Azul"), await app.GameAsync("CATAN"), await app.GameAsync("Splendor"));
+        var mine = $"/api/me/nights/{app.Night.Value}/ballot";
+        var ellis = app.As(app.Ellis);
+
+        async Task ShownAsync(params Guid?[] expected)
+        {
+            foreach (var who in new[] { ellis, app.Organiser })
+            {
+                var picks = Card(await who.Get(Sheet).Ok(), app.Ellis.Value).GetProperty("picks").EnumerateArray()
+                    .Select(p => p.ValueKind == JsonValueKind.Null ? (Guid?)null : p.GetProperty("id").GetGuid()).ToArray();
+                Assert.Equal(expected, picks);
+            }
+
+            var tool = await GameKnights.Selection.Mcp.SheetViewTools.GetSheetView(ToolApi.For(app.Organiser), app.Night.Value, ct);
+            Assert.Equal(expected, tool.Participants.Single(p => p.Id == app.Ellis.Value).Picks.Select(p => p?.Id).ToArray());
+        }
+
+        await ellis.Put(mine, new { ranks = new[] { Guid.Empty, Guid.Empty, azul }, ok = Array.Empty<Guid>(), no = Array.Empty<Guid>() }).Ok();
+        await ShownAsync(null, null, azul);
+        Assert.Equal([azul], (await ellis.Get(mine).Ok()).GetProperty("ranks").EnumerateArray().Select(g => g.GetGuid()).ToArray());
+
+        await ellis.Put(mine, new { ranks = new[] { Guid.Empty, catan, splendor }, ok = new[] { azul }, no = Array.Empty<Guid>() }).Ok();
+        await ShownAsync(null, catan, splendor);
+        Assert.Equal([catan, splendor], (await ellis.Get(mine).Ok()).GetProperty("ranks").EnumerateArray().Select(g => g.GetGuid()).ToArray());
+
+        // A host who has picked nothing shows their own games, from the 1st down (FR-016a).
+        var casey = Card(await app.Host.Get(Sheet).Ok(), app.Casey.Value).GetProperty("picks").EnumerateArray().ToList();
+        Assert.NotEqual(JsonValueKind.Null, casey[0].ValueKind);
+    }
+
     /// <summary>A night not open yet (its Host call has not started, FR-055d) says so, as the Night page does: nobody signs up.</summary>
     [Fact]
     [Covers("GET", "/api/nights/{nightId:guid}/sheet")]
@@ -134,13 +220,13 @@ public sealed class SheetViewApiTests(ApiApp app) : IClassFixture<ApiApp>
 /// <summary>Makes a one-off night whose phases have not started: its Host call opens in ten days (FR-055d).</summary>
 internal static class NotOpenYetNight
 {
-    public static async Task<GameKnights.SharedKernel.GameNightId> CreateAsync(IServiceProvider services, GameKnights.SharedKernel.PersonId organiser, Func<Task> deliver, CancellationToken ct)
+    public static async Task<GameKnights.SharedKernel.GameNightId> CreateAsync(IServiceProvider services, GameKnights.SharedKernel.PersonId organiser, Func<Task> deliver, CancellationToken ct, int daysAhead = 170)
     {
         GameKnights.SharedKernel.GameNightId night;
         using (var scope = services.CreateScope())
         {
             var opened = await scope.ServiceProvider.GetRequiredService<GameKnights.GameNights.Contracts.IScheduleNights>().CreateOneOffAsync(
-                new GameKnights.GameNights.Contracts.OneOffNightRequest(DateOnly.FromDateTime(DateTime.UtcNow).AddDays(170), new TimeOnly(19, 0), null, "Not open yet", null, null), organiser, ct);
+                new GameKnights.GameNights.Contracts.OneOffNightRequest(DateOnly.FromDateTime(DateTime.UtcNow).AddDays(daysAhead), new TimeOnly(19, 0), null, "Not open yet", null, null), organiser, ct);
             Assert.True(opened.IsSuccess, opened.Refusal?.Message);
             night = opened.Value!.Id;
         }

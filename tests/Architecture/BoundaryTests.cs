@@ -400,7 +400,7 @@ public class BoundaryTests
 
     /// <summary>
     /// #114 SC-003: a night's phases belong to its selection mode. No fixed phase list is left in Selection or
-    /// Notifications (no PhaseKind type), and Notifications names no phase id, as a string or an enum member.
+    /// Notifications (no PhaseKind type), and neither Notifications nor Selection's core names a phase id, as a string or an enum member.
     /// </summary>
     [Fact]
     public void No_fixed_phase_list_is_left_in_Selection_or_Notifications()
@@ -411,7 +411,8 @@ public class BoundaryTests
             using var module = Mono.Cecil.ModuleDefinition.ReadModule(Path.Combine(AppContext.BaseDirectory, n + ".dll"));
             var types = AllTypes(module.Types).ToList();
             found.AddRange(types.Where(t => t.Name is "PhaseKind" or "PhaseKindDto").Select(t => $"{n}: type {t.FullName}"));
-            if (!IsOf(n, "Notifications"))
+            // Selection's core asks the night's mode which phase is which (src/Selection/README.md, #113); its options name their own.
+            if (!IsOf(n, "Notifications") && n != "GameKnights.Selection")
             {
                 continue;
             }

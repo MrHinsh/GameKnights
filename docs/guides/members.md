@@ -40,7 +40,9 @@ reserves**.
 
 A Democracy night can also be seen as **Sheet view**, laid out like the club's paper sign-up sheet: each host's
 games, then everyone's cards with their 1st, 2nd and 3rd Choice and "Also happy to play", then the tables once
-they're out. Press **+ Attending this week** to sign up, then tap your own card to pick. The line at the top,
+they're out. Press **+ Attending this week** to sign up, then tap your own card to pick. Each choice stays in the cell you
+put it in, so you can fill in only your 3rd, or clear your 1st and keep the others where they are. (My picks moves your picks up
+to fill a gap.) The line at the top,
 **Sheet view | Night page**, switches between the two. With an account, or once this browser knows your name, your
 choice is kept; you can also set it on My account. When you switch back to Sheet view you're asked how the app
 could be better: **Just switch** sends nothing, **Send and switch** sends your answer.

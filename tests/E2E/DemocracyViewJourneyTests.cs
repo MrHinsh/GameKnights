@@ -28,7 +28,7 @@ public class DemocracyViewJourneyTests(RunningApp app)
 
         var line = page.Locator("[data-view-line]");
         await Assertions.Expect(line).ToContainTextAsync("Democracy night · view");
-        await Assertions.Expect(line.GetByRole(AriaRole.Link, new() { Name = "Night page" })).ToHaveAttributeAsync("aria-current", "page");
+        await Assertions.Expect(line.GetByRole(AriaRole.Button, new() { Name = "Night page" })).ToHaveAttributeAsync("aria-current", "page");
         await Assertions.Expect(page.GetByText("Your choice isn't kept until you give your name.")).ToBeVisibleAsync();
 
         // The switch back to Sheet view always asks (FR-007); "Just switch" needs no name.
@@ -38,7 +38,7 @@ public class DemocracyViewJourneyTests(RunningApp app)
         Assert.Contains("view=SheetView", page.Url, StringComparison.Ordinal);
         await Assertions.Expect(page.Locator("[data-view-line]").GetByRole(AriaRole.Link, new() { Name = "Sheet view" })).ToHaveAttributeAsync("aria-current", "page");
 
-        await page.Locator("[data-view-line]").GetByRole(AriaRole.Link, new() { Name = "Night page" }).ClickAsync();
+        await page.Locator("[data-view-line]").GetByRole(AriaRole.Button, new() { Name = "Night page" }).ClickAsync();
         await Assertions.Expect(page.Locator("[data-sheet]")).ToHaveCountAsync(0);
     }
 

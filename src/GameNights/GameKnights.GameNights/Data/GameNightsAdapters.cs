@@ -140,6 +140,7 @@ public static class GameNightsModule
         services.AddScoped<IOpenNextNights, OpenNextNights>();
         services.AddScoped<RegisterUseCase>();
         services.AddScoped<IRegister>(sp => sp.GetRequiredService<RegisterUseCase>());
+        services.AddScoped<INightPlaces, NightPlaces>();
         services.AddScoped<ISignUpHost>(sp => sp.GetRequiredService<RegisterUseCase>());
         services.AddScoped<IRecordPastNights, RecordPastNights>();
         services.AddScoped<IMergeRecords<GameNight>>(sp => new MergeRecords<GameNight>(sp.GetRequiredService<GameNightsDbContext>()));

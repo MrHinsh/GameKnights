@@ -25,7 +25,7 @@ public sealed class Ballot
     public IReadOnlyList<GameId> Ranks => _ranks.Where(g => g != EmptyPlace).ToList();
 
     /// <summary>
-    /// The places as the voter chose them on a night that is not a Democracy night (1st, 2nd, 3rd): an empty place
+    /// The places as the voter chose them on Sheet view or a night that is not a Democracy night (1st, 2nd, 3rd): an empty place
     /// is <see cref="EmptyPlace"/>, so a game chosen 3rd stays 3rd. Trailing empty places are not kept.
     /// </summary>
     public IReadOnlyList<GameId> Places => _ranks;

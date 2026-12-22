@@ -109,6 +109,22 @@ public interface INightVotingState
 }
 
 /// <summary>
+/// Whether a night has a place for a person (#113, FR-008). Selection asks before it takes an offer to host from someone
+/// who isn't coming, so a refused offer saves nothing.
+/// </summary>
+public interface INightPlaces
+{
+    /// <summary>Null when the person is coming or could sign up now; otherwise the same <c>night-full</c> refusal signing up gets.</summary>
+    Task<Refusal?> NoPlaceForAsync(GameNightId nightId, PersonId person, CancellationToken ct);
+}
+
+/// <summary>
+/// The last place went between a person's offer to host and their sign-up (#113, FR-008): they are not coming, so
+/// Selection takes their games back off the night.
+/// </summary>
+public sealed record HostNotSignedUp(GameNightId GameNightId, PersonId Host) : DomainEvent;
+
+/// <summary>
 /// A night's voting opened or reopened (#113, FR-008): an organiser opened or reopened it, closed the phase before it,
 /// or its scheduled time came. Selection, which owns the phases, raises it; GameNights then gives the first reserves
 /// the free places. GameNights reads no later capability.

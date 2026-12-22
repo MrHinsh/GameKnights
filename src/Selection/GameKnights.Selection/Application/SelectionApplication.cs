@@ -196,6 +196,9 @@ public sealed class NightPhaseList(NightSettingsSnapshot snapshots, OptionRegist
     public ISelectionMode Mode(string name) =>
         modes.All.FirstOrDefault(m => m.Name.Equals(name, StringComparison.OrdinalIgnoreCase)) ?? modes.Get(new SelectionClubSettings().Mode);
 
+    /// <summary>The id of the phase the mode gives to participant choice (voting); null when it has none.</summary>
+    public static string? VotingPhase(IReadOnlyList<ModePhase> list) => list.FirstOrDefault(p => p.RunBy == SelectionStage.ParticipantChoice)?.Id;
+
     /// <summary>The stored phases in the order the list gives them; a phase the list doesn't name comes last.</summary>
     public static IEnumerable<Phase> InOrder(IEnumerable<Phase> phases, IReadOnlyList<ModePhase> list) =>
         phases.OrderBy(p => list.ToList().FindIndex(m => m.Id == p.Kind) is var i and >= 0 ? i : int.MaxValue);
@@ -343,7 +346,7 @@ public sealed class RankOfferedGames(
 }
 
 public sealed class Nominate(
-    ISelectionRepository repo, SelectionContext context, IGameQueries games, IMembershipQueries membership, IPeopleQueries people, SelectionOptions options)
+    ISelectionRepository repo, SelectionContext context, IGameQueries games, IMembershipQueries membership, IPeopleQueries people, SelectionOptions options, INightPlaces places)
     : INominate
 {
     public Task<Result<OfferedHostDto>> NominateAsync(NominateRequest request, PersonId host, PersonId? actor, Channel channel, CancellationToken ct) =>
@@ -372,9 +375,10 @@ public sealed class Nominate(
     private static Channel Recorded(bool isOrganiser, PersonId? actor, PersonId host, Channel channel) =>
         isOrganiser && actor is { } a && a != host && channel != Channel.Import ? Channel.Proxy : channel;
 
-    // An organiser acting for a member may do so at any time, so the host call need not be open (M21).
-    private async Task<Result<OfferedHostDto>> NominateCoreAsync(
-        NominateRequest request, PersonId host, PersonId? actor, Channel channel, bool forMember, CancellationToken ct)
+    public Task<Refusal?> MayOfferAsync(GameNightId nightId, PersonId host, PersonId? actor, Channel channel, CancellationToken ct) =>
+        MayOfferAsync(nightId, host, actor, channel, forMember: false, ct);
+
+    private async Task<Refusal?> MayOfferAsync(GameNightId nightId, PersonId host, PersonId? actor, Channel channel, bool forMember, CancellationToken ct)
     {
         var (allowed, isOrganiser) = await MayActForAsync(host, actor, channel, ct);
         if (!allowed)
@@ -382,13 +386,12 @@ public sealed class Nominate(
             return Refuse.Forbidden("not-yours", "You can only nominate games for yourself.");
         }
 
-        var recorded = Recorded(isOrganiser, actor, host, channel);
-        var proxy = recorded == Channel.Proxy;
-        var chosen = await options.ChosenAsync(request.NightId, ct);
+        var proxy = Recorded(isOrganiser, actor, host, channel) == Channel.Proxy;
+        var chosen = await options.ChosenAsync(nightId, ct);
         var role = await membership.GetRoleAsync(host, ct);
         // A name-only member is a member with no account, and may host (decided 2026-12-09).
         var isMember = role is not null || await people.GetAsync(host, ct) is { Kind: PersonKindDto.NameOnly };
-        var hostCall = await context.PhaseAsync(request.NightId, SelectionStage.HostSelection, ct);
+        var hostCall = await context.PhaseAsync(nightId, SelectionStage.HostSelection, ct);
         var mayHost = chosen.HostSelection.MayHost(
             new HostCandidate(isMember, role == RoleDto.Organiser, forMember || proxy || (hostCall is not null && hostCall.IsOpen(context.Now))), chosen.Club);
         if (mayHost is not null)
@@ -396,6 +399,24 @@ public sealed class Nominate(
             return mayHost;
         }
 
+        // Hosting takes a place (FR-012), and hosts count towards the limit like everyone else (#113, FR-008): someone who
+        // isn't coming can't offer a game to a full night, or while reserves wait. An organiser's sign-up is never refused.
+        return isOrganiser || channel is Channel.System or Channel.Import ? null : await places.NoPlaceForAsync(nightId, host, ct);
+    }
+
+    // An organiser acting for a member may do so at any time, so the host call need not be open (M21).
+    private async Task<Result<OfferedHostDto>> NominateCoreAsync(
+        NominateRequest request, PersonId host, PersonId? actor, Channel channel, bool forMember, CancellationToken ct)
+    {
+        if (await MayOfferAsync(request.NightId, host, actor, channel, forMember, ct) is { } refused)
+        {
+            return refused;
+        }
+
+        var isOrganiser = await context.IsOrganiserAsync(actor, ct);
+        var recorded = Recorded(isOrganiser, actor, host, channel);
+        var proxy = recorded == Channel.Proxy;
+        var chosen = await options.ChosenAsync(request.NightId, ct);
         var found = await games.GetAsync(request.GameId, ct);
         if (found is null)
         {
@@ -416,7 +437,7 @@ public sealed class Nominate(
         repo.AddNomination(nomination.Value!);
         repo.Outbox.Add(new GamesOffered(request.NightId, game.Value.Id, host) { OccurredAt = context.Now });
         // GameNights signs the host up from this (FR-012; #120).
-        repo.Outbox.Add(new HostNominated(request.NightId, host) { OccurredAt = context.Now });
+        repo.Outbox.Add(new HostNominated(request.NightId, host, isOrganiser || channel is Channel.System or Channel.Import) { OccurredAt = context.Now });
         // One audit row each: a proxy nomination is NominatedForMember, any other is Nominated (#54).
         repo.Outbox.Add(proxy
             ? new NominatedForMember(request.NightId, game.Value.Id, host, actor) { OccurredAt = context.Now }
@@ -574,7 +595,8 @@ public sealed class ControlPhases(ISelectionRepository repo, SelectionContext co
         }
 
         var oldClose = phase.ClosesAt;
-        var votingWasOpen = VotingOpen(phases);
+        var voting = NightPhaseList.VotingPhase(list);
+        var votingWasOpen = IsOpen(phases, voting);
         var refused = apply(phase);
         if (refused is not null)
         {
@@ -597,7 +619,7 @@ public sealed class ControlPhases(ISelectionRepository repo, SelectionContext co
 
         repo.Outbox.Add(new PhaseChanged(nightId, phase.Kind, change, phase.ClosesAt, organiser) { OccurredAt = context.Now });
         // #113: voting opened or reopened (by hand, or by closing the phase before it): GameNights moves the first reserves up.
-        if (!votingWasOpen && VotingOpen(phases))
+        if (!votingWasOpen && IsOpen(phases, voting))
         {
             repo.Outbox.Add(new VotingOpened(nightId) { OccurredAt = context.Now });
         }
@@ -606,7 +628,7 @@ public sealed class ControlPhases(ISelectionRepository repo, SelectionContext co
         return Result<PhaseDto>.Ok(phase.ToDto(context.Now));
     }
 
-    private bool VotingOpen(IEnumerable<Phase> phases) => phases.Any(p => p.Kind == "Voting" && p.IsOpen(context.Now));
+    private bool IsOpen(IEnumerable<Phase> phases, string? id) => id is not null && phases.Any(p => p.Kind == id && p.IsOpen(context.Now));
 }
 /// <summary>
 /// Tables are published: the night's phases lock, so none can be reopened or changed (FR-010), and any phase still
@@ -655,7 +677,7 @@ public sealed class LockPhases(ISelectionRepository repo, NightPhaseList phaseLi
     }
 }
 
-public sealed class AdvanceDuePhases(ISelectionRepository repo, TimeProvider clock) : IAdvanceDuePhases
+public sealed class AdvanceDuePhases(ISelectionRepository repo, NightPhaseList phaseList, TimeProvider clock) : IAdvanceDuePhases
 {
     public async Task<int> AdvanceAsync(CancellationToken ct)
     {
@@ -674,7 +696,7 @@ public sealed class AdvanceDuePhases(ISelectionRepository repo, TimeProvider clo
                 repo.Outbox.Add(e);
                 count++;
                 // #113: voting opened on its schedule: GameNights moves the first reserves up.
-                if (a == PhaseAnnouncement.Opened && phase.Kind == "Voting")
+                if (a == PhaseAnnouncement.Opened && phase.Kind == NightPhaseList.VotingPhase(await phaseList.ForNightAsync(phase.GameNightId, ct)))
                 {
                     repo.Outbox.Add(new VotingOpened(phase.GameNightId) { OccurredAt = now });
                 }
@@ -711,7 +733,7 @@ public sealed class SelectionQueries(
 
     /// <summary>The id of the phase the night's participant choice runs.</summary>
     private async Task<string?> ChoicePhaseAsync(GameNightId night, CancellationToken ct) =>
-        (await phaseList.ForNightAsync(night, ct)).FirstOrDefault(p => p.RunBy == SelectionStage.ParticipantChoice)?.Id;
+        NightPhaseList.VotingPhase(await phaseList.ForNightAsync(night, ct));
 
     public async Task<IReadOnlyList<OfferedGameDto>> GetOfferedGamesAsync(GameNightId night, CancellationToken ct)
     {

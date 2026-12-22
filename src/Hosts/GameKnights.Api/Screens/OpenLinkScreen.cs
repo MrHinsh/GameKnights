@@ -261,7 +261,7 @@ public sealed class OpenLinkScreen(
             return Fail<bool>(nightId.Refusal!);
         }
 
-        // A host can't withdraw themself (409 hosting); an organiser is never refused (#113).
+        // A host can't withdraw themself (409 hosting), an organiser included; an organiser can withdraw another host (#113).
         var result = await withdraw.WithdrawAsync(nightId.Value, new PersonId(personId), actor, channel, ct);
         return result.IsSuccess ? ApiResult<bool>.Success(true) : Fail<bool>(result.Refusal!);
     }
@@ -434,19 +434,23 @@ public sealed class OpenLinkScreen(
 
         if (night is { } asked)
         {
-            var id = new GameNightId(asked);
-            if (access.Value!.DefaultNight != id && (await nights.GetUpcomingAsync(ct)).All(n => n.Id != id))
-            {
-                return Refuse.NotFound("night-not-found", "That game night isn't coming up.");
-            }
-
-            return Result<GameNightId>.Ok(id);
+            return await ComingNightAsync(nights, new GameNightId(asked), ct);
         }
 
         return access.Value!.DefaultNight is { } current
             ? Result<GameNightId>.Ok(current)
             : Refuse.NotFound("night-not-found", "There is no game night coming up.");
     }
+
+    /// <summary>
+    /// A night the club link shows: the current one or any upcoming one, never a past night (its names are for members
+    /// only). The Night page and Sheet view (#113) both ask this, so they refuse the same nights.
+    /// </summary>
+    internal static async Task<Result<GameNightId>> ComingNightAsync(IGameNightQueries nights, GameNightId id, CancellationToken ct) =>
+        (await nights.GetCurrentAsync(ct))?.Id == id || (await nights.GetUpcomingAsync(ct)).Any(n => n.Id == id)
+            ? Result<GameNightId>.Ok(id)
+            : Refuse.NotFound("night-not-found", "That game night isn't coming up.");
+
     internal static ApiResult<T> Fail<T>(Refusal r) => ApiResult<T>.Fail(r);
 
     /// <summary>
