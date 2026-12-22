@@ -106,6 +106,8 @@ window.GKD = (function () {
   /* Notifications: one row for each message the club sends, in this order, each with Email and Browser, so any
      email can be turned off. Organisers have two more; a name-only participant has no role to change. */
   const notifyTypes = ['Offering opens', 'Picking opens', 'Picking closes soon · 1st reminder', 'Picking closes soon · 2nd reminder', 'Picking closes soon · 3rd reminder', 'You have a place', 'Tables published', 'No table yet', 'Your seat changed', 'Night moved', 'Night cancelled', 'Your role changed', 'Organiser announcements'];
+  /* The help under a row's name. */
+  const notifyHelp = { 'You have a place': 'When you\'re on the Reserves List and a place comes free.' };
   const notifyTypesOrganiser = ['Tables not out yet', 'A member claimed a name'];
   const notifyTypesNameOnly = notifyTypes.filter(t => t !== 'Your role changed');
 
@@ -382,6 +384,9 @@ window.GKD = (function () {
   /* Newcomers on 28 Dec: their first night (neither came before). */
   build.newcomers = ['Ben', 'Violet'];
   build.keepApart = [['Zach', 'Oscar']];
+  /* What-if on Build tables: Olivia and Priya K. are on any game, so have no ballots. Points (Borda) seats both after everyone with
+     picks; the organiser has since moved Priya K. back to Not seated. */
+  build.anyGame = { people: ['Olivia', 'Priya K.'], auto: { Olivia: 'Amun-Re', 'Priya K.': 'Luthier' }, movedBack: ['Priya K.'], notForMe: { 'Priya K.': ['Autobahn'] } };
   build.teach = { 'Galactic Cruise': 'Host teaches', 'Amun-Re': 'Host teaches' }; /* every other game: Watch a video */
   build.teachChoices = ['Host teaches', 'Someone at the table teaches', 'Watch a video', 'Everyone knows it'];
   build.methods = [['By hand', 'You seat everyone yourself; nothing is placed for you.'], ['Points (Borda)', 'Each pick scores points by rank; people are seated round by round, first choices first.'], ['Runoff (STV)', 'Games with too few picks drop out and the people who picked them move to their next choice, until every table is full.']];
@@ -504,7 +509,7 @@ window.GKD = (function () {
     whoPicked[g] = [].concat(p.firsts.map(n => [me(n), '1st']), (p.seconds || []).map(n => [me(n), '2nd']), (p.thirds || []).map(n => [me(n), '3rd'])); });
 
   whoPicked['Wingspan'] = [['Robin', '1st']]; /* 31 December: Robin's own games stand in as Robin's picks. */
-  return { policyNames, whoPicked, club, people, roles, organiseMenu, adminMenu, counts, nameOnly, nameOnlyMatching, nameOnlyExample, help, notifyTypes, notifyTypesOrganiser, notifyTypesNameOnly, oneOffs2025, join, series, nights, night,
+  return { policyNames, whoPicked, club, people, roles, organiseMenu, adminMenu, counts, nameOnly, nameOnlyMatching, nameOnlyExample, help, notifyTypes, notifyHelp, notifyTypesOrganiser, notifyTypesNameOnly, oneOffs2025, join, series, nights, night,
     games, games31, game, art, weight, picks, picksWithoutSam, coming28, notPicked, sam28, anyGame, sam28Third, sheet31Sam, sheetOrder, hostCount, coming31,
     tables14, noTable14, sam14, pastNights, build, collection, gameTypes, admins, emails, stats, aiPrompts, audit, members,
     seats14, noTable14Hosts, pastList, pastWho, collectionCards, emailSetup, backups, files, sheet28, hostGames };
