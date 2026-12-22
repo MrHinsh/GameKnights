@@ -78,7 +78,7 @@ by side. Build tables and Stats each keep their page drawing in one script (`sea
 | Home (signed in) | `Home.dc.html` | Approved 2026-12-10 ("All approved"); replaced board 6 |
 | Nights, with "I'm coming" on its cards | `NightsList.dc.html` | Approved 2026-12-10; 17c approved by Martin 2026-12-16, built in #101, build approved 2026-12-17 (on its branch, not yet on main) |
 | Join name: a sheet of the Night page, the one name step everywhere | `JoinName.dc.html` | Approved by Martin 2026-12-16; NEW |
-| Night page: the hero shows the night's step (Offering games, Picking games, Building tables, Tables out) in one line with one button for the person looking; then Who's coming, then Games offered. A Democracy night, so every frame has the Sheet view switcher | `NightPage.html` | Approved by Martin 2026-12-17; the four steps (A1, #137) and your table, no seat, moved, and the hero first on a phone (A2, A4, #137) approved 2026-12-21 |
+| Night page: the hero shows the night's step (Offering games, Picking games, Building tables, Tables out) in one line with one button for the person looking; then Who's coming, then Games offered. A Democracy night, so every frame has the Sheet view switcher | `NightPage.html` | Approved by Martin 2026-12-17; the four steps (A1, #137) and your table, no seat, moved, and the hero first on a phone (A2, A4, #137) approved 2026-12-21; the Help card at the top of the page, as drawn, settled by Martin 2026-12-22 (design request 1) |
 | Tables | `Tables.dc.html` | Approved 2026-12-10 |
 | Past nights | `PastNights.dc.html` | Approved by Martin 2026-12-11 |
 | Past night | `PastNight.dc.html` (phone and desktop) | Approved by Martin 2026-12-11 |
