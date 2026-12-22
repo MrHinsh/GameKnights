@@ -74,7 +74,7 @@ Join name suggestions (one set, everywhere): typing "sam" suggests **Sam Pike ·
 **Samuel Turner · last came 7 Dec**, then "I'm new: join as “Sam”"; the confirm reads "Join as Sam Pike?". The step
 is called **"Join name"** everywhere (Night page, Nights, Sheet view: a sheet on a phone, a dialog on desktop, with Close).
 
-Notifications: a row for each message, in this order, each with Email and Browser, so any email can be turned off:
+Notifications: a row for each message, in this order, each with Email and Browser, so any email can be turned off ("You have a place" has a line of help: "When you're on the Reserves List and a place comes free."):
 Offering opens · Picking opens · Picking closes soon · 1st reminder, 2nd reminder and 3rd reminder · You have a place ·
 Tables published · No table yet · Your seat changed · Night moved · Night cancelled · Your role changed · Organiser
 announcements. That is 13 for a member (My account says 13). Organisers have two more: Tables not out yet · A member
@@ -166,7 +166,7 @@ Joining: after "That's me" the Join name sheet shows "Welcome back, Sam. Opening
 "Welcome, Sam. …"), drawn once on Join name. Nights has no card of its own for this; the name is asked only
 through the Join name sheet when "I'm coming" is tapped.
 
-Host games once offering has closed (28 Dec) is read-only, and the page says "Offering has closed, so no game can be added".
+Host games once offering has closed (28 Dec) is read-only, and the page says "Offering has closed, so no game can be added or changed."
 
 Wording: the night's four steps are, everywhere, **Offering games · Picking games · Building tables · Tables out**. Each opens and closes on the club's schedule (Club settings: offering opens 13 days before at 09:00; picking opens 5 days before at 20:00; picking closes the day before at 20:00; tables out by 17:00 on the day). An organiser can close a step early from Organise (it asks first) or change one night's times in Night control. The Night page hero shows "Step 2 of 4 · Picking games", a four-part bar and one line for the person looking. List cells (Nights, Night control) read "Picking games · closes Sunday 27 December at 20:00", and for 31 Dec "Offering games · picking opens Saturday 26 December at 20:00". Frames for a later step (Build tables, Tables for 28 Dec) are labelled "Step 3, Building tables": on 28 Dec picking is still open.
 
@@ -304,6 +304,10 @@ Daisy, Umar, Grace · The Fox Experiment Isaac, Rory J. · Glass Road George, Ni
 Oscar · Cosmoctopus Freya, Priya I. · Autobahn Kieran, Bella N. No table seats only its host. Every ballot has a
 1st, 2nd and 3rd choice except Jasmine's (no 3rd); the 3rd choices filled in: Bella B. Hamlet: The Village Building
 Game, Ben Camel Up, Leo The Cost, Samuel Forbidden Desert.
+What-if on Build tables: Olivia and Priya K. are on any game, so their picks above don't count (Amun-Re has 12.5 points). Points
+(Borda) seated both last, where there was room: Olivia at Table 3, Amun-Re, and Priya K. at Table 4, Luthier (42 of 43 seated, 1
+problem). Robin has moved Priya K. back by hand, so 41 of 43 are seated, with 2 problems (Priya K. and Zach); still 19 got their
+1st choice. Priya K. marked Autobahn "Not for me".
 Newcomers: Ben and Violet (their first night; Rory L. came on 14 Dec, so is not one). Keep-apart pair: Zach and Oscar. Teaching: Galactic Cruise and Amun-Re "Host teaches",
 every other game "Watch a video". Build tables lists this night's policies by Policies' names, "Captured when
 this night opened", with Target players 3. The publish dialog (Step 3, Building tables) reads "Members see their
