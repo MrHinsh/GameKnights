@@ -28,6 +28,8 @@ Every board in it was approved by Martin, and it holds exactly one design for ea
 5. Every approved change is reconciled across the whole canvas before it is shown: each page board draws the page as it is, with every approved part in place in every frame where it applies. No frame or board exists only to show a feature. A shared part's board draws the pattern only and lists the pages that use it. Before anything goes to Martin, every board is checked against pages.md and every other board, and each conflict is fixed first.
 6. **Tags.** **NEW** on a board means approved and not built yet. Anything untagged is built.
 7. **The screens and the system are designed apart.** The design canvas is the UX spec: what each screen shows, and the words it uses for the club. The API, the MCP tools, the data and the code follow the API and system spec, not the UX spec. A screen's words or look may match the system's terms, but they don't have to. A club's theme may rename any label on screen (for example "Participant" for the system's attendee). Changing something visual changes no API operation, MCP tool, data or code unless the screen needs something the system doesn't yet do. The boards show SSBG, the club we're designing for now.
+8. **No free text on Sheet view.** Sheet view has no free-text field. The feedback form is not on Sheet view.
+9. **Phone height.** On a 390 px phone, the Night page, Members and Build tables fit within 4 screens, and every other page within 6. A page may go over only with Martin's approval, recorded in the register with the reason.
 
 ## Layout: core or extension
 
@@ -76,15 +78,15 @@ by side. Build tables and Stats each keep their page drawing in one script (`sea
 | Home (signed in) | `Home.dc.html` | Approved 2026-12-10 ("All approved"); replaced board 6 |
 | Nights, with "I'm coming" on its cards | `NightsList.dc.html` | Approved 2026-12-10; 17c approved by Martin 2026-12-16, built in #101, build approved 2026-12-17 (on its branch, not yet on main) |
 | Join name: a sheet of the Night page, the one name step everywhere | `JoinName.dc.html` | Approved by Martin 2026-12-16; NEW |
-| Night page: Who's coming first, then Games offered; links to My picks. A Democracy night, so every frame has the Sheet view switcher; "I'm coming" opens Join name, "Host games" opens Host games | `NightPage.html` | Approved by Martin 2026-12-17 |
+| Night page: the hero shows the night's step (Offering games, Picking games, Building tables, Tables out) in one line with one button for the person looking; then Who's coming, then Games offered. A Democracy night, so every frame has the Sheet view switcher | `NightPage.html` | Approved by Martin 2026-12-17; the four steps (A1, #137) and your table, no seat, moved, and the hero first on a phone (A2, A4, #137) approved 2026-12-21; the Help card at the top of the page, as drawn, settled by Martin 2026-12-22 (design request 1); a host's own games shown as their picks until they pick (design request 16) approved 2026-12-22 |
 | Tables | `Tables.dc.html` | Approved 2026-12-10 |
 | Past nights | `PastNights.dc.html` | Approved by Martin 2026-12-11 |
 | Past night | `PastNight.dc.html` (phone and desktop) | Approved by Martin 2026-12-11 |
-| Organise | `Organise.html` | Approved by Martin 2026-12-15 |
-| Night control | `NightControl.dc.html` (phone and desktop) | Approved 2026-12-10 |
+| Organise: one next-step button carries the night through its four steps | `Organise.html` | Approved by Martin 2026-12-15; next-step button (B1, #137) approved 2026-12-21 |
+| Night control | `NightControl.dc.html` (phone and desktop) | Approved 2026-12-10; steps and their times (B2, #137) approved 2026-12-21 |
 | Series | `Series.dc.html` | Approved 2026-12-10 |
 | New night | `NewNight.dc.html` | Approved 2026-12-10 |
-| Club settings | `ClubSettings.dc.html` | Approved 2026-12-10 |
+| Club settings | `ClubSettings.dc.html` | Approved 2026-12-10; the Schedule (B2, #137) approved 2026-12-21; over the phone height on a 390 px phone, approved by Martin 2026-12-21 (design request 10): "Does not need to be more compact." |
 
 ### Extension · Selection › Game offering › Host picks — `selection/game-offering/host-picks/`
 
@@ -96,13 +98,13 @@ by side. Build tables and Stats each keep their page drawing in one script (`sea
 
 | Board | File | Approval |
 |---|---|---|
-| My picks: your stack-ranked picks, then Games offered with Pick, OK and Not for me | `MyPicks.html` | Approved by Martin 2026-12-17 |
+| My picks: your stack-ranked picks, then Games offered with Pick, OK and Not for me | `MyPicks.html` | Approved by Martin 2026-12-17; "You're done" on the 3rd pick (A3, #137) approved 2026-12-21 |
 
 ### Extension · Selection › Modes › Democracy — `selection/modes/democracy/`
 
 | Board | File | Approval |
 |---|---|---|
-| Sheet view: the Night page on a Democracy night, laid out as the sign-up sheet | `SheetView.dc.html` | Approved by Martin 2026-12-17: "Approve as drawn"; placed and renamed 2026-12-17; redrawn as a view only, with the shared popups and its own help note, approved 2026-12-18; design requests 2–6 for #113 integrated 2026-12-19; NEW |
+| Sheet view: the Night page on a Democracy night, laid out as the sign-up sheet | `SheetView.dc.html` | Approved by Martin 2026-12-17: "Approve as drawn"; placed and renamed 2026-12-17; redrawn as a view only, with the shared popups and its own help note, approved 2026-12-18; design requests 2–6 for #113 integrated 2026-12-19; each choice stays in the cell it was put in (design request 13), Game 1, 2 and 3 on a Host card keep theirs, and a host's own games stand in as their choices (design requests 15 and 16) approved 2026-12-22; NEW |
 
 ### Core · Seating — `seating/core/`
 
@@ -115,13 +117,13 @@ by side. Build tables and Stats each keep their page drawing in one script (`sea
 
 | Board | File | Approval |
 |---|---|---|
-| Collection, with the game type chips | `Collection.dc.html` | Approved 2026-12-10; game type approved by Martin 2026-12-11; "Want to play" is NEW |
+| Collection, with the game type chips | `Collection.dc.html` | Approved 2026-12-10; game type approved by Martin 2026-12-11; "Want to play" is NEW; the Help card under the heading in every frame (design request 7) approved 2026-12-22 |
 
 ### Core · Account, assistant and theme — `hosts/core/`
 
 | Board | File | Approval |
 |---|---|---|
-| My account | `MyAccount.dc.html` | Approved by Martin 2026-12-11 |
+| My account | `MyAccount.dc.html` | Approved by Martin 2026-12-11; one save bar for the whole page, as drawn, settled by Martin 2026-12-22 (design request 8) |
 | AI assistant | `AiAssistant.dc.html` | Approved 2026-12-10 |
 | Theme | `AdminTheme.dc.html` | Approved 2026-12-10 |
 
@@ -129,7 +131,7 @@ by side. Build tables and Stats each keep their page drawing in one script (`sea
 
 | Board | File | Approval |
 |---|---|---|
-| Notifications, with the name-only page | `Notifications.html` | Approved by Martin 2026-12-15; "When a phase opens or closes" approved by Martin; NEW |
+| Notifications, with the name-only page | `Notifications.html` | Approved by Martin 2026-12-15; a row for every message, so any email can be turned off, with two more for organisers (design request 9) approved 2026-12-22; NEW |
 | Email | `AdminEmail.dc.html` | Approved 2026-12-10 |
 
 ### Core · Membership and admin — `membership/core/`

@@ -120,9 +120,10 @@ On **My account** you can:
 - Choose whether your Democracy nights open in Sheet view or on the Night page.
 
 On **Notifications** you choose, for each kind of message, whether you get an email, a browser notification, or
-both. The messages are: nominations open, voting open, voting closes soon, you have a place, tables published, your
-seat changed, and a night cancelled or moved. To get browser notifications, press **Turn on notifications** in each
-browser you use.
+both. Any email can be turned off. The messages are: offering opens, picking opens, picking closes soon (up to three
+reminders), you have a place, tables published, no table yet, your seat changed, a night moved or cancelled, and your role changed.
+Organisers also hear when tables are not out yet and when a member claims a name. To get browser notifications,
+press **Turn on notifications** in each browser you use.
 
 **AI assistant**, reached from My account, explains how to connect an AI assistant. Through it you
 can see nights, sign up, pick games and ask where you are sitting.

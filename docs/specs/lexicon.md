@@ -48,8 +48,10 @@ listed. The fuller glossary, with words for things not built, is in [docs/archiv
 | Default view | The club's Democracy view for anyone who hasn't chosen one, set on Club settings | |
 | View line | "Democracy night · view  Sheet view \| Night page" at the top of a Democracy night, hidden when the club turns the view switch off | View toggle |
 | Stage | One of the four choices a mode sets: host selection, game offering, participant choice, table building | Step |
+| Step | One of the four parts every night runs, in every selection mode. Screen words map to system terms: "Offering games" = host call, "Picking games" = voting, "Building tables" = table building, "Tables out" = published tables | Stage |
 | Phase | A timed part of selection: the host call, then voting. Table building is not a phase | Stage |
-| Phase schedule | When each phase opens and closes, counted back from the night. With none, phases close by hand | |
+| Phase schedule | When each phase opens and closes, and the tables out by time, counted back from the night. Required: the club's (default: host call opens 13 days before at 09:00; voting opens 5 days before at 20:00; voting closes the day before at 20:00; tables out by 17:00 on the day), changeable for one night | |
+| Tables out by | The time members are told tables will be published; if it passes unpublished, organisers get a reminder | |
 | Offered game | A game on offer for a night, nominated by a host | |
 | Nomination | A game a host offers to bring | |
 | Preferred nomination | The one of a host's nominations they would rather run | |

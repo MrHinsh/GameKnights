@@ -60,7 +60,8 @@ The checked list is `tests/Architecture/ParityTests.cs`. Seating's operations ar
 | Mark someone new or not new | `mark_newcomer` |
 | Export the tables as CSV | `export_tables_csv` |
 
-The print view has no tool: an assistant gets the same lists as CSV.
+Every building and publishing operation and tool is refused with "voting-open" until the night's voting has
+closed. The print view has no tool: an assistant gets the same lists as CSV.
 
 ## Extension points
 

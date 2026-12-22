@@ -158,7 +158,7 @@ All under `src/Hosts/` ([hosts](hosts/README.md)):
 
 | Worker | What it does |
 | --- | --- |
-| Minute worker | Opens each active series' next night; announces phases that open or close on a schedule and sends "closes soon" reminders; refreshes stale BGG games and re-reads members' collections, one BGG caller at a time |
+| Minute worker | Opens each active series' next night; opens and closes phases on their schedule, announces each opening and sends "closes soon" reminders; refreshes stale BGG games and re-reads members' collections, one BGG caller at a time |
 | Message worker | Sends queued messages through each person's channels |
 | Outbox dispatcher | Delivers each capability's domain events to their handlers |
 | Stats worker | Recomputes the stats periods marked out of date |

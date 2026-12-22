@@ -8,10 +8,12 @@ What the system does today.
 | --- | --- |
 | Nominations open | The host call opens |
 | Voting open | Voting opens |
-| Voting closes soon (first, second, third) | A reminder set on a scheduled close falls due (the club's phase schedule is GameNights' own) |
+| Voting closes soon (first, second, third) | A reminder set on voting's close falls due (the club's phase schedule is GameNights' own) |
 | You have a place | A reserve gets a place on a night (`ReserveGotPlace`, #113). Its link opens the Night page (`?view=NightPage`), where withdrawing is |
+| Tables not out yet | To organisers, when the night's tables out by time passes and tables are not published |
 | Tables published | The organiser publishes for the first time |
-| Your seat changed | A later publish changes a person's table or game |
+| No table yet | Publishing leaves a person coming without a seat: an organiser is sorting it out, and they will hear when they have a table |
+| Your seat changed | A later publish seats a person, or changes their table or their table's game |
 | Night cancelled | An organiser cancels a night |
 | Night moved | An organiser moves a night |
 | Role changed | Another organiser makes someone an organiser or steps them down |
@@ -21,8 +23,8 @@ What the system does today.
   strategy that runs the phase and sent for the night's strategies; Notifications keeps no phase list. The others
   are Notifications' own. The Notifications page lists the phase messages first, in the order the strategies
   declare, then Notifications' own.
-- A reopened phase is not announced again.
-- Publishing tables closes the phases quietly: the "tables published" message is the one people get.
+- Nobody is told that a phase has closed, and a reopened phase is not announced again.
+- Publishing closes no phase (voting has already closed): the "tables published" message is the one people get.
 - Nobody is told about a role change they made themselves.
 
 ## Channels and choices
@@ -33,6 +35,9 @@ What the system does today.
 - On `/me/notifications` a member chooses, for each message, email, a browser notification or both. Email is on
   for every message by default; browser notifications are off until chosen. The three "closes soon" reminders are
   their own rows.
+- **Any email can be turned off.** Every message in the table has its own row on the page. The rows for messages that
+  go only to organisers (Tables not out yet, Name claimed) show only to organisers.
+- The design also has a row for Organiser announcements, a message that is decided and not built.
 - `GET`/`PUT /api/me/notifications` (and `get_my_emails`, `set_my_email`, `set_my_browser_notification`) give each
   row `kind`, `label`, `on`, `browser`, `when` and `help`, in the page's order; `when` and `help` come from the
   message's owner, and the page shows them as given. Since #114 the "closes soon" 2nd and 3rd reminders come 4th

@@ -48,35 +48,33 @@ something, shows how many changes are unsaved, and has **Save** and **Cancel**. 
 
 ## Running the week
 
-A night has two phases: the **host call**, when hosts offer games, then **voting**, when people pick.
+Every night runs four steps: **Offering games**, when hosts offer games; **Picking games**, when
+people pick; **Building tables**; and **Tables out**.
 
-**Organise** looks the same on a phone and a desktop. It shows any names claimed, then the next night's card with
-its phase, "{n} coming · {x} of {n} have picked · {g} games offered", and **Build tables** and **Night control**.
-Below it is a summary of the ready-made WhatsApp reminder, with the club link; press **Copy reminder for WhatsApp**.
+Each step opens and closes on the club's schedule, set once in **Club settings**: offering opens 13
+days before at 09:00, picking opens 5 days before at 20:00, picking closes the day before at 20:00,
+and tables are out by 17:00 on the day. If tables aren't out by then, you get a reminder.
 
-In **Night control** you can:
+**Organise** shows where the night stands, with one button for the next step: "Close offering now
+and open picking", "Close picking now" (it asks first and says who hasn't picked), "Build tables" and
+"Copy for WhatsApp". It also gives you a ready-made **WhatsApp reminder** to copy, with the club link.
 
-- **Close** a phase now. Closing the host call opens voting.
-- **Open** a phase early.
-- **Extend** a phase, to a time or until you close it.
-- **Reopen** a closed phase.
+In **Night control** you can change one night's times, or reopen a step.
 
-By default nothing closes until you close it. If you set a phase schedule, phases open and close at those times.
+People are told when offering and picking open, and get any reminders you set before picking closes.
 
-People are told when nominations open and when voting opens.
-
-You can help anyone at any time: sign them up, set their picks or nominate a game for them. Today these are done
+You can help anyone at any time: sign them up, set their picks or offer a game for them. Today these are done
 through an AI assistant connected to your account, not from a screen.
 
 ## Building tables
 
-Open **Build tables** once voting has closed.
+Open **Build tables** once picking has closed.
 
 **What you see**
 
 - **Games by points**: every offered game with its points from the picks. Points are a guide; they choose nothing.
-- **Voters** for any game: who picked it, at what rank, whether they need a teach, and whether they are seated.
-- **Not seated**: everyone signed up without a seat, with what they picked or "Didn't vote". Late sign-ups appear
+- **Who wants this** for any game: who picked it, at what rank, whether they need a teach, and whether they are seated.
+- **Not seated**: everyone signed up without a seat, with what they picked or "Didn't pick". Late sign-ups appear
   here.
 
 **Ways to build**
@@ -107,7 +105,7 @@ limit caps the number of games, never the players at a table.
 Press **Publish**. The app counts any problems (someone unseated, a table below its minimum) and asks you to
 confirm. Problems warn you; they never stop you.
 
-Publishing shows the tables to everyone, tells people their table, and closes the host call and voting for good.
+Publishing shows the tables to everyone, and tells people their table. Offering and picking have already closed.
 
 Changes after publishing stay a draft until you publish again. Only the people whose table or game changed are
 told.
@@ -144,7 +142,7 @@ can run from these if the app is unavailable.
 
 Connect an assistant from **My account** › **AI assistant**. It can do what you can do on the
 screens, and a few things that have no screen yet: change an open night's venue, closing time or limits; sign a
-member up or set their picks; nominate for a member; change a table's host and player limits; and compare drafts
+member up or set their picks; offer a game for a member; change a table's host and player limits; and compare drafts
 with the table analyses. Actions for someone else ask you to confirm. Through the assistant, the audit trail, past
 nights, series, the nights list and the Collection can also be searched, filtered and read 25 or 50 at a time.
 

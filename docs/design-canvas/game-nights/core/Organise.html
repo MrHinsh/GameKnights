@@ -14,21 +14,38 @@
 <script>
 {
 const D = GK.D, n = D.night('2026-12-28'), n31 = D.night('2026-12-31'), n11 = D.night('2027-01-11');
-const body = () => `${GK.backToParent('Organise')}<h1 class="gk-h1">Organise</h1>
-<section class="gk-card" style="box-shadow:0 0 0 2px var(--ink)"><p class="gk-eyebrow">Next: ${n.day} ${n.date}</p><div class="gk-line">${GK.phasePill(n)}</div>
-<p style="margin:0"><strong>${n.coming} coming</strong> · ${n.picked} · ${n.games} games offered · Table building: ${n.tableBuilding}</p>
-<div class="gk-line"><a class="gk-btn gk-primary" href="${GK.href('Build tables')}">Build tables</a><a class="gk-btn" href="${GK.href('Night control')}">Night control</a></div>
-<h2 class="gk-h2">WhatsApp reminder</h2><p style="margin:0">Voting is open for ${n.day} ${n.date.replace(' 2026','')}. Open the club link to pick your games.</p><div><button type="button" class="gk-btn">Copy reminder for WhatsApp</button></div></section>
+/* B1: the one next-step card, by step. The example night is on Step 2; the other steps are drawn below. */
+const S = [
+  { line: `Hosts are offering games: 33 offered by 13 hosts. Offering closes ${n.opens}.`, btn: 'Close offering now and open picking', note: 'Opens picking at once, instead of at the set time.', wa: `Hosts are offering games for ${n.day} ${n.date.replace(' 2026','')}. Open the club link to offer one.` },
+  { line: `<strong>${n.picked}.</strong> Picking closes ${n.closes}. ${n.games} games offered.`, btn: 'Close picking now', open: 'close', note: 'Asks first, and says who hasn\'t picked.', wa: `Picking is open for ${n.day} ${n.date.replace(' 2026','')}. Open the club link and pick your 3 games by ${n.closes}.` },
+  { line: `Picking has closed. 43 people, ${n.games} games. Tables are due ${n.tablesBy}.`, btn: 'Build tables', href: 'Build tables', note: 'Opens Build tables; Publish is there.' },
+  { line: 'Tables are out: 13 tables.', btn: 'Copy for WhatsApp', note: `"Tables are out for ${n.day} ${n.date.replace(' 2026','')}. Open the club link to see your table."` }
+];
+const card = i => { const s = S[i]; const b = s.href ? `<a class="gk-btn gk-primary" href="${GK.href(s.href)}">${s.btn}</a>` : `<button type="button" class="gk-btn gk-primary"${s.open ? ` data-gk-open="${s.open}"` : ''}>${s.btn}</button>`;
+  return `<section class="gk-card" style="box-shadow:0 0 0 2px var(--ink)"><p class="gk-eyebrow">Next night: ${n.day} ${n.date}</p>${GK.stepLine(i)}<p style="margin:0">${s.line}</p><div class="gk-line">${b}${i < 3 ? `<a class="gk-link gk-small" href="${GK.href('Night control')}">Change the times</a>` : ''}</div><p class="gk-muted gk-small" style="margin:0">${s.note}</p>${s.wa ? `<h2 class="gk-h2">WhatsApp reminder</h2><p style="margin:0">${s.wa}</p><div><button type="button" class="gk-btn">Copy reminder for WhatsApp</button></div>` : ''}</section>`; };
+const body = (i = n.step) => `${GK.backToParent('Organise')}<h1 class="gk-h1">Organise</h1>
+${card(i)}
 <section class="gk-card"><h2 class="gk-h2">Members</h2><p style="margin:0">${D.counts.nameOnlyMatches} name-only members match an account.</p>${GK.a('Members','Open Members')}</section>
 <section class="gk-card"><h2 class="gk-h2">Next nights</h2><p style="margin:0">${n31.day} ${n31.date} (one-off, ${D.club.secondVenue}) · ${n11.day} ${n11.date} (Monday 21 December and Monday 4 January are skipped)</p>${GK.a('Series','Open Series')}</section>`;
+const closeAsk = open => GK.sheet('close', 'Close picking now?', `<p style="margin:0"><strong>${n.picked}.</strong> Picking was due to close ${n.closes}.</p><p class="gk-small" style="margin:0">Not picked yet: ${D.notPicked.join(', ').replace(/, ([^,]*)$/, ' and $1')}. Once picking closes, nobody can change their picks.</p>`, `<button type="button" class="gk-btn" data-gk-close style="flex:1">Keep it open</button><button type="button" class="gk-btn gk-danger" style="flex:1">Close picking</button>`, open);
+const notes = `<section class="gk-card" style="max-width:1500px"><p class="gk-eyebrow-b">The next-step button</p><ol class="gk-stack" style="margin:0;padding-left:20px;gap:6px"><li>The card carries the night through its four steps with one button. It never offers a step that isn't open yet.</li><li><b>Offering games:</b> "Close offering now and open picking" (opens picking at once, instead of at the set time). <b>Picking games:</b> "Close picking now", which asks first. <b>Building tables:</b> "Build tables" opens ${GK.a('Build tables')}, where Publish is. <b>Tables out:</b> "Copy for WhatsApp": "Tables are out for ${n.day} ${n.date.replace(' 2026','')}. Open the club link to see your table."</li><li>Each step opens and closes on the club's schedule, set once in ${GK.a('Club settings')}; "Change the times" opens ${GK.a('Night control')} for this night's times.</li></ol></section>`;
 GK.board({ help: 'organise',
   page: 'Organise',
   title: 'Organise',
   rows: [
+    notes,
     { frames: [
       { label: 'Phone · organiser Robin · the next action first', html: GK.phone({ who: 'robin', tab: 'Organise', organiseCurrent: 'Organise', body: body() }) },
       { label: 'Desktop · organiser Robin', html: GK.desktop({ who: 'robin', current: 'Organise', side: 'organise', sideCurrent: 'Organise', body: body() }) }
     ]},
+    { label: '"Close picking now" asks first', frames: [
+      { label: 'Phone · organiser Robin', html: GK.phone({ who: 'robin', tab: 'Organise', organiseCurrent: 'Organise', body: body(), overlay: closeAsk(true) }) },
+      { label: 'Desktop · organiser Robin', html: GK.desktop({ who: 'robin', current: 'Organise', side: 'organise', sideCurrent: 'Organise', body: body(), overlay: closeAsk(true) }) }
+    ]},
+    ...[0, 2, 3].map(i => ({ label: `Step ${i + 1}, ${GK.STEPS[i]}`, frames: [
+      { label: 'Phone · organiser Robin', html: GK.phone({ who: 'robin', tab: 'Organise', organiseCurrent: 'Organise', body: body(i) }) },
+      { label: 'Desktop · organiser Robin', html: GK.desktop({ who: 'robin', current: 'Organise', side: 'organise', sideCurrent: 'Organise', body: body(i) }) }
+    ]})),
     { frames: [
       { label: 'Phone · Robin · Organise menu open', html: GK.phone({ who: 'robin', tab: 'Organise', organiseCurrent: 'Organise', open: 'organise', body: body() }) },
       { label: 'Phone · Robin · Me menu open', html: GK.phone({ who: 'robin', tab: 'Me', organiseCurrent: 'Organise', open: 'me', body: body() }) }

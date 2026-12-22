@@ -26,6 +26,10 @@ This repository is public, and other groups host their own copies.
 - No work goes in without parity: every commit that adds a new thing a person can do on a screen, or
   changes what they can do, also adds or changes its API operation and its MCP tool, unless the journey
   list exempts that moment with a reason. A change to a screen's words or look alone needs none. The parity test must pass on every commit.
+- Every name that is not UX (API routes and fields, MCP tools, events, tables, error codes, stored
+  values) passes a blind Screaming Architecture check before it is proposed for approval: the reviewer
+  sees the domain, the requirements without screen wording, the lexicon and the architecture rules, and
+  no boards, screens or UX spec.
 - Work moves through the Definition of Workflow in `.specify/memory/workflow.json`: every change is a
   backlog item on the board, one spec per item, and its state changes only through the workflow commands.
 - Everything that runs containers uses WSL Containers (`wslc`), never Docker Desktop.

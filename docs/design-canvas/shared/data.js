@@ -76,7 +76,7 @@ window.GKD = (function () {
     clubSettings: "These are the starting values for every new game night. A series or a single night can change any of them; changing a default here doesn't touch nights already set up.",
     newNight: "A single night that isn't part of a series. It shows up on the club link like any other night.",
     series: "A series sets up nights that repeat. Each night takes the club defaults unless you change them here. Skip a date and that night is never created.",
-    aiAssistant: "An AI assistant can do what you can do here, for you: sign up for a night, offer games, vote. It acts as you, and only as you.",
+    aiAssistant: "An AI assistant can do what you can do here, for you: sign up for a night, offer games, pick games. It acts as you, and only as you.",
     collection: "Built by syncing members' BGG collections; games not on BGG come from hosts, labelled \"Not on BGG\", with no BGG link. Expansions are not listed as games. A chip with choices shows them. A game matches any game type chosen and every other filter. A game not on BGG has the game types its host set.",
     sheetView: 'This is the club\'s sign-up sheet for this night. Tap "+ Attending this week" and give your name once; this browser remembers you. Then tap your own 1st, 2nd and 3rd Choice to pick from this week\'s games, and "Also happy to play" to tick any others you\'d play. Hosting? Tap "Host games" to add up to 3 games. Everything saves as you go. Tables appear in the Tables column once they\'re published.',
     nightPage: "This is the club's page for this night. Tap I'm coming and give your name once; this browser remembers you. Pick your 1st, 2nd and 3rd games, offer to host one if you like, and come back when the tables are published to see where you're sitting. You don't need an account.",
@@ -84,7 +84,7 @@ window.GKD = (function () {
     homeOut: "This is the start page. If you have the club's link, open it to sign up for game night; no account is needed. If you host or organise, sign in to see your own pages.",
     homeIn: "This is your start page: your next night, and every page you use, one tap away.",
     organise: "Everything an organiser runs: the next night, nights and series, tables, members, policies and the club's settings.",
-    nightControl: "Every coming night and the phase it is in; close a phase when it is done, open a night, or add a New night.",
+    nightControl: "Every coming night, the step it is on and when each step opens and closes. Change one night's times, open a night, or add a New night.",
     myPicks: "Pick your 1st, 2nd and 3rd games, and mark others OK or Not for me. Choices save as you go. Hover, focus or tap a game's name to see its BGG mechanisms and description.",
     tables: "These are the night's tables, as the organisers published them. Your own table is at the top when this browser knows who you are; every table shows its game, its host and the people at it.",
     pastNight: "Read-only. Members and organisers see this page; visitors do not. A table's players include its host, once.",
@@ -93,7 +93,7 @@ window.GKD = (function () {
     notifications: "Tick Email, Browser or both for each notification and press Save. Browser notifications come only to the phones and computers where you pressed Enable notifications. The reminder times are the club's. You can change this at any time.",
     buildTables: "Build the night's tables here. Run an auto build, or tick games in Games by points and seat people yourself: click a name to pick a table, focus a table to seat from Not seated with one click, or drag names on a computer. Checks lists problems with a fix; History keeps every build so you can restore one. Members see nothing until you publish, and nothing blocks publishing.",
     policies: "Policies say who should or shouldn't sit where when tables are built. A hard policy must not be broken; a soft one is a preference, and an earlier soft policy outweighs a later one. Every series and night starts with the club's; pick Series or This night above to change them there.",
-    auditTrail: "Every change through the club link, every change made for someone else and every organiser override, phase change and settings change is kept here, with who did it, how and when.",
+    auditTrail: "Every change through the club link, every change made for someone else and every organiser override, step change and settings change is kept here, with who did it, how and when.",
     members: "Everyone in the club. Share the club link in the group chat so people can join; reset it only if it leaks, as the old link then stops working. Merge a name-only member into their account when they sign up. A member's name and emails are theirs to change, on their own account. \"Make organiser\" gives someone with an account the organiser's pages. \"New\" marks someone new to the club: everyone is new for their first game nights (the number is on Club settings), and \"Mark new\" or \"Not new\" overrides that; Build tables and the newcomer policies use it.",
     theme: "The theme sets the club's logo, colours and fonts on every page and email. The layout stays the same.",
     email: "The club sends email from its own mail account. Send yourself a test before you turn it on.",
@@ -101,10 +101,13 @@ window.GKD = (function () {
     export: "Export gives you the whole club's data as one JSON file, in the same shape as the club import file. A night's sign-ups and tables as CSV or on paper are on that night's pages in Organise.",
     backups: "Backups are copies of all the club's data, kept in the club's storage. They are taken on the schedule below, and you can take one now.",
     systemAdmins: "System admins can use these Admin pages. Pick them from the club's members who have an account. There is always at least one.",
-    stats: "Members see this page. Club shows what the club has played, offered and voted for; Me shows your own nights, and only you see it; My collection shows the games you own on BGG, and only you see it. Pick a year or All time. The stats are worked out again shortly after tables are published, a night is imported or cancelled, or people are merged. A table's players are its host and the people seated, the host counted once."
+    stats: "Members see this page. Club shows what the club has played, offered and picked; Me shows your own nights, and only you see it; My collection shows the games you own on BGG, and only you see it. Pick a year or All time. The stats are worked out again shortly after tables are published, a night is imported or cancelled, or people are merged. A table's players are its host and the people seated, the host counted once."
   };
-  /* Notifications: the 6 types, in this order, each with Email and Browser. */
-  const notifyTypes = ['Nominations open', 'Voting open', 'When a phase opens or closes', 'Tables published', 'Your seat changed', 'Organiser announcements'];
+  /* Notifications: one row for each message the club sends, in this order, each with Email and Browser, so any
+     email can be turned off. Organisers have two more; a name-only participant has no role to change. */
+  const notifyTypes = ['Offering opens', 'Picking opens', 'Picking closes soon · 1st reminder', 'Picking closes soon · 2nd reminder', 'Picking closes soon · 3rd reminder', 'You have a place', 'Tables published', 'No table yet', 'Your seat changed', 'Night moved', 'Night cancelled', 'Your role changed', 'Organiser announcements'];
+  const notifyTypesOrganiser = ['Tables not out yet', 'A member claimed a name'];
+  const notifyTypesNameOnly = notifyTypes.filter(t => t !== 'Your role changed');
 
   /* Join name: one set of suggestions everywhere. */
   const join = {
@@ -134,14 +137,14 @@ window.GKD = (function () {
     { id: '2026-12-14', day: 'Monday', date: '14 December 2026', short: 'Mon 14 Dec', past: true, state: 'Tables out', tables: 10, people: 41, games: 31 },
     { id: '2026-12-21', day: 'Monday', date: '21 December 2026', short: 'Mon 21 Dec', state: 'Skipped' },
     { id: '2026-12-28', day: 'Monday', date: '28 December 2026', short: 'Mon 28 Dec', live: true, mode: 'Democracy',
-      phase: 'Voting open · until an organiser closes it', coming: 43, comingWithoutSam: 42, picked: '40 of 43 have picked', games: 33, tablesLine: '13 tables of about 3',
-      tableBuilding: 'Not open yet · opens when voting closes',
-      nominationsOpened: 'Opened by Robin on Tue 15 Dec 2026 at 09:00', nominationsClosed: 'Closed by Robin on Wed 23 Dec 2026 at 20:00',
-      auditClose: 'Closed nominations for Monday 28 December 2026; voting opened' },
+      phase: 'Picking games · closes Sunday 27 December at 20:00', step: 1, opens: 'Wednesday 23 December at 20:00', closes: 'Sunday 27 December at 20:00', tablesBy: 'Monday 28 December by 17:00', coming: 43, comingWithoutSam: 42, picked: '40 of 43 have picked', games: 33, tablesLine: '13 tables of about 3',
+      tableBuilding: 'Opens when picking closes, Sunday 27 December at 20:00',
+      nominationsOpened: 'Opened on schedule, Tue 15 Dec 2026 at 09:00', nominationsClosed: 'Closed on schedule, Wed 23 Dec 2026 at 20:00',
+      auditClose: 'Offering closed for Monday 28 December 2026; picking opened' },
     { id: '2026-12-31', day: 'Thursday', date: '31 December 2026', short: 'Thu 31 Dec', oneOff: true, venue: '[Second venue name]',
-      phase: 'Nominations open · until an organiser closes them', limit: 16, coming: 16, full: true, fullLine: 'Full · 16 of 16 places', games: 8, hosts: 3 },
+      phase: 'Offering games · picking opens Saturday 26 December at 20:00', step: 0, opens: 'Saturday 26 December at 20:00', limit: 16, coming: 16, full: true, fullLine: 'Full · 16 of 16 places', games: 8, hosts: 3 },
     { id: '2027-01-04', day: 'Monday', date: '4 January 2027', short: 'Mon 4 Jan', state: 'Skipped' },
-    { id: '2027-01-11', day: 'Monday', date: '11 January 2027', short: 'Mon 11 Jan', state: 'Not open yet', notOpen: 'Not open yet — opens Tuesday 5 January 2027 at 09:00, when Nominations open.' },
+    { id: '2027-01-11', day: 'Monday', date: '11 January 2027', short: 'Mon 11 Jan', state: 'Not open yet', notOpen: 'Not open yet: offering opens Tuesday 29 December at 09:00.' },
     /* The Ranked choice example (My picks only): its own data, no picks yet. */
     { id: '2027-01-18', day: 'Monday', date: '18 January 2027', short: 'Mon 18 Jan', mode: 'Ranked choice', games: 33, picks: 0, samPicks: [] }
   ];
@@ -236,6 +239,10 @@ window.GKD = (function () {
   /* Sam's marks on 28 Dec: Not for me is 2 games (Takenoko, Camel Up), so My picks reads "31 of 33" and
      "Show Not for me (2)". */
   const sam28 = { p1: 'Galactic Cruise', p2: 'WunderWaffen', p3: 'Sankoré: The Pride of Mansa Musa', ok: ['Terraforming Mars'], notForMe: ['Takenoko', 'Camel Up'], notForMeCount: 2 };
+  /* Sam a moment earlier on 28 Dec: only a 3rd choice so far. The 1st and 2nd places are empty. */
+  const sam28Third = Object.assign({}, sam28, { p1: '', p2: '' });
+  /* Sam's Host card on 31 Dec: only Game 2 is filled. */
+  const sheet31Sam = ['', 'Isle of Skye', ''];
   /* Sheet view host order. */
   const sheetOrder = ['Hannah', 'Jasmine', 'Isaac', 'Alex', 'Sam'];
   const hostCount = { Hannah: 3 };
@@ -315,13 +322,13 @@ window.GKD = (function () {
     ]
   };
 
-  /* Build tables, 28 Dec after voting closes: the same on desktop and phone. */
+  /* Build tables, 28 Dec once picking has closed: the same on desktop and phone. */
   const build = {
     status: '13 of 14 tables', tables: 13, seated: 40, notSeated: ['Olivia', 'Priya K.', 'Zach'], firsts: '19 got their 1st choice', firstsN: 19,
     problems: ['Olivia is not seated', 'Priya K. is not seated', 'Zach is not seated'], publish: 'Publish (3 problems)', method: 'Points (Borda)',
     history: [['10:09', 'Points (Borda), on the board'], ['10:09', 'By hand · Cleared'], ['10:08', 'Points (Borda) · 13 tables · 40 seated · 19 got their 1st choice']]
   };
-  /* Build tables list (28 Dec, all 43 ballots once voting closes): per game [1st, 2nd, 3rd, OK, runs]. Sam is in the
+  /* Build tables list (28 Dec, all 43 ballots once picking closes): per game [1st, 2nd, 3rd, OK, runs]. Sam is in the
      place of the old example "Rosie". Hosts are the game's host (first name). */
   build.ballots = {
     'Galactic Cruise': [['Bella N.', 'Katie', 'Hannah', 'Rory L.', 'Sam', 'William'], ['Grace', 'Maya'], [], ['Eve'], 1],
@@ -373,7 +380,7 @@ window.GKD = (function () {
   build.keepApart = [['Zach', 'Oscar']];
   build.teach = { 'Galactic Cruise': 'Host teaches', 'Amun-Re': 'Host teaches' }; /* every other game: Watch a video */
   build.teachChoices = ['Host teaches', 'Someone at the table teaches', 'Watch a video', 'Everyone knows it'];
-  build.methods = [['By hand', 'You seat everyone yourself; nothing is placed for you.'], ['Points (Borda)', 'Each vote scores points by rank; people are seated round by round, first choices first.'], ['Runoff (STV)', 'Games with too few votes drop out and their voters move to their next choice, until every table is full.']];
+  build.methods = [['By hand', 'You seat everyone yourself; nothing is placed for you.'], ['Points (Borda)', 'Each pick scores points by rank; people are seated round by round, first choices first.'], ['Runoff (STV)', 'Games with too few picks drop out and the people who picked them move to their next choice, until every table is full.']];
   /* This night's policies: the one set of names on Policies, captured when the night opened. */
   const policyNames = { keepApart: 'Apply keep-apart pairs', teach: 'Prefer teaching tables for players who need a teach', newcomersTeach: 'Prefer newcomers at teaching tables', newcomersHeavy: 'Keep newcomers off heavy games (weight over 3.0, unless they ranked it)', size: 'Prefer a target table size' };
   build.policies = { note: 'Captured when this night opened. Change them on Policies.', list: [policyNames.keepApart + ' (hard)', policyNames.teach, policyNames.newcomersTeach, policyNames.newcomersHeavy, policyNames.size + ' · Target players 3'] };
@@ -453,7 +460,7 @@ window.GKD = (function () {
   };
 
   /* AI assistant prompts. */
-  const aiPrompts = ['Sign me up for Monday and vote Galactic Cruise first, Cascadia second.', 'I\'ll bring Takenoko on Monday, and I\'m willing to teach.'];
+  const aiPrompts = ['Sign me up for Monday and pick Galactic Cruise first, Cascadia second.', 'I\'ll bring Takenoko on Monday, and I\'m willing to teach.'];
   aiPrompts.general = 'What\'s on at the next club night, and am I signed up?';
   aiPrompts.server = '[site]/mcp';
 
@@ -461,17 +468,17 @@ window.GKD = (function () {
   const audit = {
     total: 19,
     nameOnlySignup: 'Signed up {name} (name only) for Monday 14 December 2026',
-    kinds: ['Club link change', 'Done for someone else', 'Organiser override', 'Phase change', 'Settings change'],
+    kinds: ['Club link change', 'Done for someone else', 'Organiser override', 'Step change', 'Settings change'],
     /* The 9 named entries, newest first: [when, who, how, kind, what]. The 10 name-only sign-ups follow them. */
     entries: [
       ['Thu 24 Dec 2026, 19:20', 'Robin', 'Website', 'Settings change', 'Changed the participant limit of Thursday 31 December 2026 to 16'],
-      ['Wed 23 Dec 2026, 20:00', 'Robin', 'Website', 'Phase change', 'Closed nominations for Monday 28 December 2026; voting opened'],
+      ['Wed 23 Dec 2026, 20:00', 'The schedule', 'Automatic', 'Step change', 'Offering closed for Monday 28 December 2026; picking opened'],
       ['Thu 17 Dec 2026, 10:12', 'Robin', 'Website', 'Settings change', 'Changed the table limit to 14'],
       ['Thu 17 Dec 2026, 09:40', 'Robin', 'Website', 'Done for someone else', 'For Priya K.: signed up for Monday 28 December 2026'],
       ['Wed 16 Dec 2026, 21:14', 'Someone on the club link', 'Club link', 'Club link change', 'Signed up Olivia for Monday 28 December 2026'],
-      ['Tue 15 Dec 2026, 09:00', 'Robin', 'Website', 'Phase change', 'Opened nominations for Monday 28 December 2026'],
+      ['Tue 15 Dec 2026, 09:00', 'The schedule', 'Automatic', 'Step change', 'Offering opened for Monday 28 December 2026'],
       ['Mon 14 Dec 2026, 21:05', 'Robin', 'AI assistant', 'Organiser override', 'Seated Sam at Galactic Cruise (Table 4), Monday 14 December 2026'],
-      ['Mon 14 Dec 2026, 18:30', 'Robin', 'Website', 'Phase change', 'Closed voting for Monday 14 December 2026'],
+      ['Sun 13 Dec 2026, 20:00', 'The schedule', 'Automatic', 'Step change', 'Picking closed for Monday 14 December 2026'],
       ['Sun 13 Dec 2026, 12:02', 'Robin', 'Website', 'Settings change', 'Changed points to 1st 3 · 2nd 2 · 3rd 1 · OK 0.5']
     ],
     /* The day each of the 10 other name-only members signed up for 14 Dec (two a day, newest first). */
@@ -492,8 +499,9 @@ window.GKD = (function () {
     const me = n => n === 'Sam' ? 'You · Sam' : n;
     whoPicked[g] = [].concat(p.firsts.map(n => [me(n), '1st']), (p.seconds || []).map(n => [me(n), '2nd']), (p.thirds || []).map(n => [me(n), '3rd'])); });
 
-  return { policyNames, whoPicked, club, people, roles, organiseMenu, adminMenu, counts, nameOnly, nameOnlyMatching, nameOnlyExample, help, notifyTypes, oneOffs2025, join, series, nights, night,
-    games, games31, game, art, weight, picks, picksWithoutSam, coming28, notPicked, sam28, sheetOrder, hostCount, coming31,
+  whoPicked['Wingspan'] = [['Robin', '1st']]; /* 31 December: Robin's own games stand in as Robin's picks. */
+  return { policyNames, whoPicked, club, people, roles, organiseMenu, adminMenu, counts, nameOnly, nameOnlyMatching, nameOnlyExample, help, notifyTypes, notifyTypesOrganiser, notifyTypesNameOnly, oneOffs2025, join, series, nights, night,
+    games, games31, game, art, weight, picks, picksWithoutSam, coming28, notPicked, sam28, sam28Third, sheet31Sam, sheetOrder, hostCount, coming31,
     tables14, noTable14, sam14, pastNights, build, collection, gameTypes, admins, emails, stats, aiPrompts, audit, members,
     seats14, noTable14Hosts, pastList, pastWho, collectionCards, emailSetup, backups, files, sheet28, hostGames };
 })();

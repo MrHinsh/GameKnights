@@ -5,15 +5,18 @@ a Democracy night runs.
 
 ## A Democracy night
 
-1. The night opens and the host call starts.
+Every night runs the same four steps in every mode; a Democracy night:
+
+1. The night opens and the host call starts on its scheduled open.
 2. Members nominate the games they will bring. Nominating makes a person a host and signs them up: Selection raises
    `HostNominated` with the nomination, and GameNights signs the host up (#120). Hosts count towards the night's limit:
    on a full night, or while anyone is on the Reserves List, an offer from someone who isn't coming is refused with
    `night-full` before anything is saved, by every route (Sheet view, the Night page, the API and `nominate_game`).
-3. The host call closes (by hand, or on its schedule) and voting opens.
+3. The host call closes on its schedule, or early from Organise, and voting opens at once.
 4. Participants rank the games they want and may mark others OK or "Not for me".
-5. Voting closes. The ballots are kept; nothing is scored here.
-6. The organiser builds and publishes the tables in Seating. Publishing closes and locks both phases.
+5. Voting closes on its schedule, or early from Organise. The ballots are kept; nothing is scored here.
+6. Only then can the organiser build tables in Seating, and publish them by the tables out by time. Publishing
+   closes no phase; after it, phases are locked.
 
 ## Sheet view and the Night page
 
@@ -34,6 +37,8 @@ same sign-ups, picks and nominations.
   where it is empty. The ballot keeps the places (`Ballot.Places`); `Ballot.Ranks`, which scoring, table building and
   stats read, still leaves the empty ones out. My picks is different on a Democracy night: its picks move up, so saving
   there closes any gap made on Sheet view.
+- **Game 1, 2 and 3 on a Host card do the same** (#113): a game goes into the cell tapped, replacing the one there, and
+  clearing the cell withdraws that game.
 - **A closed phase** leaves your cells open to look at: the ▾ goes, and each popup is read only and says why.
 - **"Host games"** opens the shared game finder. With no place on the night it says so instead, before asking a
   visitor for a name, and offers "+ Join the reserves": it says the night is full only when it is, and otherwise that
@@ -104,8 +109,9 @@ same sign-ups, picks and nominations.
 
 ## Phases and messages
 
-- Selection owns each phase's times and state. The minute worker announces phases that open or close on a schedule
-  and sends "closes soon" reminders; it never closes a phase that closes by hand.
+- Selection owns each phase's times and state. The minute worker opens and closes each phase at its scheduled time,
+  records it in the audit trail as "The schedule", "Automatic", and sends "closes soon" reminders. People are told
+  when a phase opens, not when it closes.
 - A night's phases are the ones its selection mode declares, set up in that order when the night opens (Democracy:
   the host call, then voting). A night whose mode is no longer offered gets the default mode's phases.
 - Each stage strategy declares the messages for the phase it runs: open host call declares "nominations open",

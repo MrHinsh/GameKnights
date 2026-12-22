@@ -57,6 +57,15 @@ What the system does today. Rules it shares with other systems are in [rules.md]
 - A signed-in member not yet linked to a name-only record is asked once, on their first night, which name on the
   list is theirs (People's claim step).
 - There is no breadcrumb. Each person changes only their own picks.
+- **The four steps and your table** (approved for #137, which builds them):
+  - The hero shows the night's step ("Step N of 4": Offering games, Picking games, Building tables, Tables out), one line
+    for the person looking and at most one main button. "I'm coming" signs up; once coming it reads "You're coming ✓"
+    with "Can't come?" beside it, which opens "Withdraw from this night", the only way to withdraw.
+  - While picking, someone coming with 3 picks sees "You're done", their picks and when tables are out. My picks shows
+    a "You're done" status card the moment the 3rd pick is made.
+  - Once tables are out, the hero says where you sit: your table, its game, the host and who's with you. With no seat
+    it says an organiser is sorting it out and you'll get a message; once seated, "You have a seat now". If your
+    table's game is swapped it names the new game and the old one; moved to another table, it says where you were.
 
 ## Series
 
@@ -93,18 +102,30 @@ New night (`/organiser/nights/new`) makes a single night outside any series. It 
 
 - `/organiser/nights` lists the upcoming nights, skipped series dates among them.
 - For one night it shows the host call, then voting, each open, closed or not open yet, with its counts.
-- The organiser closes a phase now, opens one early, extends it, reopens it, and moves or cancels the night.
+- The organiser changes this night's times (each phase's open and close, and tables out by), reopens a closed
+  phase, and moves or cancels the night. Closing the current phase now is on Organise, not here.
 - Phases cannot change once tables are published.
+
+## Organise
+
+- During a phase, Organise offers to close it now. It asks first; for voting the "Close picking now?" sheet shows
+  how many have picked and who hasn't, from the organiser dashboard (`get_organiser_dashboard`). Closing a phase
+  early opens the next at once.
 - "On paper" links to the registrations CSV, the tables CSV and the print view.
 - "Night policies" opens the policies for that night.
 - `/organiser/nights?night=<id>` opens Night control on that night; Organise's Night control button uses it.
 
 ## Phase schedule
 
-- Says when each phase opens and closes, counted back from the night. It can be set for the club (in Club
-  settings), a series or a night.
-- With no schedule, the default, nothing closes until an organiser closes it.
-- A scheduled close can carry up to three "closes soon" reminders. They are set through the API and MCP tools; the
+- Says when each phase opens and closes, and the tables out by time, counted back from the night. The club's is
+  required, set once in Club settings, and starts as: host call opens 13 days before at 09:00; voting opens and the
+  host call closes 5 days before at 20:00; voting closes the day before at 20:00; tables out by 17:00 on the day.
+  A series may have its own; an organiser can change one night's times in Night control.
+- Every phase opens and closes on it; the worker records each change in the audit trail as "The schedule",
+  "Automatic".
+- Tables out by is shown to members on the Night page and Home. If tables are not published by then, organisers
+  get a reminder.
+- A close can carry up to three "closes soon" reminders. They are set through the API and MCP tools; the
   phase schedule editor has no field for them.
 
 ## Registrations

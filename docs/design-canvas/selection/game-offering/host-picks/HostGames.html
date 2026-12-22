@@ -14,7 +14,7 @@
 <script>
 {
 const D = GK.D, H = D.hostGames, Q = H.search;
-/* ro: nominations have closed, so each game is shown read-only (no Save, Add, Withdraw or Make preferred). */
+/* ro: offering has closed, so each game is shown read-only (no Save, Add, Withdraw or Make preferred). */
 const mineList = ro => H.mine.map(([n, a, b, video, pref]) => { const g = D.game(n); return `<li class="gk-card"${pref ? ' style="box-shadow:0 0 0 2px var(--accent)"' : ''}><div class="gk-line"><span class="gk-art" style="width:40px;height:40px;background:${g.art}"></span><b>${n}</b>${pref ? `<span style="margin-left:auto">${GK.statusPill('Your preferred game', 'ok')}</span>` : ''}</div><span class="gk-muted gk-small">${g.players} players · ${g.time} · Complexity ${g.complexity.toFixed(1)} · <a href="https://boardgamegeek.com">BGG page</a></span>${ro
   ? `<span class="gk-small"><b>Players</b> ${a} to ${b}</span><span class="gk-muted gk-small">${video ? 'Tutorial video: youtube.com/watch?v=example' : 'No tutorial video.'}</span>`
   : `<div class="gk-line"><b>Players</b><span class="gk-input" style="width:52px">${a}</span>to<span class="gk-input" style="width:52px">${b}</span><button type="button" class="gk-btn">Save</button></div><div class="gk-line" style="flex-wrap:nowrap"><span class="gk-input gk-ph">Add an expansion…</span><button type="button" class="gk-btn">Add</button></div><div class="gk-line" style="flex-wrap:nowrap"><span class="gk-input${video ? '' : ' gk-ph'}">${video ? 'youtube.com/watch?v=example' : 'Paste a how-to-play video link'}</span><button type="button" class="gk-btn">Save</button></div><span class="gk-muted gk-small">${video ? 'Tutorial video from last time. Change it if there\'s a better one.' : 'No tutorial video yet.'}</span><div class="gk-line">${pref ? '' : '<button type="button" class="gk-btn">Make preferred</button>'}<button type="button" class="gk-btn" style="color:var(--no)">Withdraw</button></div>`}</li>`; }).join('');
@@ -22,12 +22,11 @@ const mineList = ro => H.mine.map(([n, a, b, video, pref]) => { const g = D.game
 const mechs = [...new Set(D.games.map(g => g.mechanism))];
 const fs = GK.filterSheet({ groups: GK.gameFilterGroups().concat([['Owner', D.collection.owners]]), more: [['Mechanisms', mechs]], count: 'Show 1 game' });
 const findDesk = GK.findGame(false), findPhone = GK.findGame(true);
-const closedLine = '<p class="gk-small" style="margin:0;color:var(--warn);font-weight:600">Nominations have closed, so no game can be added or changed.</p>';
+const closedLine = '<p class="gk-small" style="margin:0;color:var(--warn);font-weight:600">Offering has closed, so no game can be added or changed.</p>';
 const panel = (desk, ro) => `<section class="gk-card" style="box-shadow:0 0 0 3px var(--accent)"><div class="gk-line"><h2 class="gk-h2">Your games <span class="gk-muted gk-small">(3 of 3)</span></h2><button type="button" class="gk-btn" style="margin-left:auto">Close</button></div>${ro ? closedLine : ''}<p class="gk-muted gk-small" style="margin:0">Each shows on the Night page as "Galactic Cruise · 1–4 players".</p>${ro ? `<ul class="gk-games${desk ? ' gk-cols' : ''}">${mineList(1)}</ul>` : desk ? `<div style="display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:14px;align-items:start"><ul class="gk-games">${mineList(0)}</ul>${findDesk}</div>` : `<ul class="gk-games">${mineList(0)}</ul>${findPhone}`}</section>`;
-const heroOpts = { night: '2026-12-28', coming: true, hostLabel: H.label };
-/* While nominations are open the phase pill reads Nominations open; the night is otherwise the same. */
-const nomOpen = h => h.replace('Voting open · until an organiser closes it', 'Nominations open · until an organiser closes them');
-const hero = (ph, ro) => { const h = GK.hero(Object.assign({ phone: ph }, heroOpts)); return ro ? h : nomOpen(h); };
+const heroOpts = { night: '2026-12-28', coming: true, picks: D.coming28[0][2], hostLabel: H.label };
+/* While hosts are offering, the night is on step 1 and the hero's one button opens this part; once offering closes, picking is open. */
+const hero = (ph, ro) => GK.hero(Object.assign({ phone: ph, step: ro ? 1 : 0 }, heroOpts));
 const phone = ro => GK.phone({ who: 'hannah', tab: 'Nights', before: GK.viewLine('Night page') + hero(true, ro),
   body: `${panel(0, ro)}<p class="gk-muted gk-small" style="margin:0">Other hosts' games stay in view below, in Games offered.</p><div class="gk-seg"><span>Who's coming (43)</span><span class="gk-on">Games offered (33)</span></div>`,
   overlay: GK.feedbackSheet() + (ro ? '' : fs) });
@@ -37,10 +36,10 @@ const desk = ro => GK.desktop({ who: 'hannah', current: 'Nights', before: GK.vie
 GK.board({
   eyebrow: 'Extension · Selection › Game offering › Host picks · a page part of the Night page',
   title: 'Host games',
-  intro: '"Host games" in the Night page hero opens it in place, above Who\'s coming and Games offered; once you host, the button reads "Hosting · 3 ✓". While nominations are open each game can be changed; once they close, it is read-only.',
+  intro: 'While hosts are offering games (step 1), the Night page hero\'s one button, "Offer a game", opens it in place, above Who\'s coming and Games offered; once you host, the button reads "' + H.label + '". While offering is open each game can be changed; once it closes, it is read-only.',
   rows: [
-    { label: 'Nominations open · hosting 3 of 3', frames: [{ label: 'Phone · 390', html: phone(0) }, { label: 'Desktop · 1280', html: desk(0) }] },
-    { label: 'Nominations closed (Monday 28 December, voting open) · read-only', frames: [{ label: 'Phone · 390', html: phone(1) }, { label: 'Desktop · 1280', html: desk(1) }] }
+    { label: 'Step 1, Offering games · hosting 3 of 3', frames: [{ label: 'Phone · 390', html: phone(0) }, { label: 'Desktop · 1280', html: desk(0) }] },
+    { label: 'Offering closed (Monday 28 December, picking open) · read-only', frames: [{ label: 'Phone · 390', html: phone(1) }, { label: 'Desktop · 1280', html: desk(1) }] }
   ]
 });
 }
