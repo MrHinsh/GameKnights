@@ -18,7 +18,7 @@ Selection modes, phases, hosts, nominations and ballots. Selection owns the club
 
 Nominating a game saves the nomination with `GamesOffered` and `HostNominated` in its outbox, in one save; GameNights handles `HostNominated` and signs the host up (#120). Selection signs nobody up itself and never calls GameNights' `IRegister`. A `GamesOffered` left pending by the code before #120 gets its `HostNominated` from an internal upgrade step, at start-up and on restore.
 
-Projects: `GameKnights.Selection` (Domain/, Application/, Data/ and Api/), `GameKnights.Selection.Contracts` (requests, responses, events, queries and extension point interfaces), and `GameKnights.Selection.Razor` (screens).
+Projects: `GameKnights.Selection` (Domain/, Application/, Data/ and Api/), `GameKnights.Selection.Contracts` (requests, responses, events, queries and extension point interfaces; `PhaseKinds` names the HostCall and Voting phases for screens, and `SelectionClubSettings.DefaultMode` is the club's mode until it picks one), and `GameKnights.Selection.Razor` (screens).
 
 ## Extension points
 
