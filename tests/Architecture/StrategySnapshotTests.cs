@@ -95,13 +95,14 @@ public class StrategySnapshotTests
     private static string Relative(string root, string file) => Path.GetRelativePath(root, file).Replace('\\', '/');
 
     /// <summary>
-    /// Each line's code with its comments taken out: a trailing <c>//</c> comment and any <c>/* */</c> comment, even one
+    /// Each line's code with its comments taken out: a trailing <c>//</c> comment and any <c>/* */</c> or Razor <c>@* *@</c> comment, even one
     /// spanning lines, so code before or after a comment is still read, and a comment naming a read is not. Text in
     /// string and character literals is kept as code.
     /// </summary>
     private static IEnumerable<(int Line, string Code)> CodeLines(string file)
     {
         var inBlock = false;
+        var inRazor = false;
         var number = 0;
         foreach (var line in File.ReadLines(file))
         {
@@ -112,6 +113,18 @@ public class StrategySnapshotTests
             {
                 var c = line[i];
                 var next = i + 1 < line.Length ? line[i + 1] : '\0';
+                if (inRazor)
+                {
+                    if (c == '*' && next == '@')
+                    {
+                        inRazor = false;
+                        i++;
+                        code.Append(' ');
+                    }
+
+                    continue;
+                }
+
                 if (inBlock)
                 {
                     if (c == '*' && next == '/')
@@ -143,6 +156,13 @@ public class StrategySnapshotTests
                 if (c == '/' && next == '/')
                 {
                     break;
+                }
+
+                if (c == '@' && next == '*')
+                {
+                    inRazor = true;
+                    i++;
+                    continue;
                 }
 
                 if (c == '/' && next == '*')
@@ -200,7 +220,12 @@ public class StrategySnapshotTests
     public static TheoryData<string> StrategyAssemblies()
     {
         var data = new TheoryData<string>();
-        foreach (var name in Strategies().Select(s => s.Assembly).Distinct().Order(StringComparer.Ordinal))
+        // Each strategy's own assembly, and its screens: GameKnights.<Capability>.<Slot>.<Name>.Razor beside it.
+        var strategies = Strategies().Select(s => s.Assembly).Distinct().ToList();
+        var screens = Directory.GetFiles(AppContext.BaseDirectory, "GameKnights.*.Razor.dll")
+            .Select(Path.GetFileNameWithoutExtension).OfType<string>()
+            .Where(n => strategies.Contains(n[..^".Razor".Length]));
+        foreach (var name in strategies.Concat(screens).Distinct().Order(StringComparer.Ordinal))
         {
             data.Add(name);
         }
@@ -285,13 +310,20 @@ public class StrategySnapshotTests
     /// <summary>The composition roots that register options; they may name them.</summary>
     private static readonly string[] CompositionRoots = ["Program.cs", "ScreenAssemblies.cs"];
 
-    /// <summary>Every shared screen and host page: the hosts' code and pages, and each capability's shared Razor screens.</summary>
+    /// <summary>
+    /// Every shared screen and host page: the hosts' code and pages, each capability's shared Razor screens and MCP
+    /// tools, and every strategy's own screens (a strategy's screens may not name another strategy either).
+    /// </summary>
     private static IEnumerable<string> SharedScreens(string root)
     {
         var src = Path.Combine(root, "src");
         var hosts = SourceFiles(Path.Combine(src, "Hosts"), "*.cs", "*.razor");
         var screens = Directory.GetDirectories(src)
-            .SelectMany(cap => Directory.GetDirectories(cap, $"GameKnights.{Path.GetFileName(cap)}.Razor"))
+            .SelectMany(cap => Directory.GetDirectories(cap, $"GameKnights.{Path.GetFileName(cap)}.Razor")
+                .Concat(Directory.GetDirectories(cap, $"GameKnights.{Path.GetFileName(cap)}.Mcp"))
+                .Concat(Directory.GetDirectories(cap, "GameKnights.*.Razor", SearchOption.AllDirectories)
+                    .Where(d => !d.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar).Any(p => p is "bin" or "obj"))))
+            .Distinct()
             .SelectMany(d => SourceFiles(d, "*.cs", "*.razor"));
         return hosts.Concat(screens).Where(f => !CompositionRoots.Contains(Path.GetFileName(f)));
     }
@@ -306,28 +338,6 @@ public class StrategySnapshotTests
             .SelectMany(a => a.GetExportedTypes().Where(t => t is { IsClass: true, IsAbstract: false } && typeof(IOption).IsAssignableFrom(t)).Select(t => t.Name))
             .Distinct()
             .ToList();
-
-    /// <summary>Where a shared screen or host page may refer to a strategy, and why it does not choose one by it.</summary>
-    private static readonly (string File, string Code, string Reason)[] AllowedStrategyReferences =
-    [
-        ("src/Hosts/GameKnights.Api/Screens/ClubImport.cs", "using GameKnights.Selection.Modes.Democracy;", "Imports Democracy's phase id constants used below."),
-        ("src/Hosts/GameKnights.Api/Screens/ClubImport.cs", "var hostCallOpen = (dry && existing is null) || phases.Any(p => p.Kind == Democracy.HostCall && p.State == PhaseStateDto.Open);", "Finds a phase by Democracy's phase id constant (the stored and API phase name); the night's strategy still comes from Selection."),
-        ("src/Hosts/GameKnights.Api/Screens/DashboardScreen.cs", "using GameKnights.Selection.Modes.Democracy;", "Imports Democracy's phase id constants used below."),
-        ("src/Hosts/GameKnights.Api/Screens/DashboardScreen.cs", "p.Kind == Democracy.HostCall ? \"Host call\" : Democracy.Voting,", "Finds a phase by Democracy's phase id constant (the stored and API phase name); the night's strategy still comes from Selection."),
-        ("src/Hosts/GameKnights.Api/Screens/DashboardScreen.cs", "{ Kind: Democracy.Voting } v => v.ClosesAt is null ? \"Add your name and picks; voting is open now.\" : $\"Add your name and picks; voting closes {local(v.ClosesAt)}.\",", "Finds a phase by Democracy's phase id constant (the stored and API phase name); the night's strategy still comes from Selection."),
-        ("src/Hosts/GameKnights.Api/Screens/DashboardScreen.cs", "{ Kind: Democracy.HostCall } h => h.ClosesAt is null ? \"Hosting? Nominate your games now.\" : $\"Hosting? Nominate your games by {local(h.ClosesAt)}.\",", "Finds a phase by Democracy's phase id constant (the stored and API phase name); the night's strategy still comes from Selection."),
-        ("src/Hosts/GameKnights.Api/Screens/DashboardScreen.cs", "var link = open?.Kind == Democracy.HostCall ? links.HostCall() : await links.ClubLinkAsync(night.Id, ct);", "Finds a phase by Democracy's phase id constant (the stored and API phase name); the night's strategy still comes from Selection."),
-        ("src/Hosts/GameKnights.Api/Screens/HostCallScreen.cs", "using GameKnights.Selection.Modes.Democracy;", "Imports Democracy's phase id constants used below."),
-        ("src/Hosts/GameKnights.Api/Screens/HostCallScreen.cs", "var hostCall = (await selection.GetPhasesAsync(nightId, ct)).FirstOrDefault(p => p.Kind == Democracy.HostCall);", "Finds a phase by Democracy's phase id constant (the stored and API phase name); the night's strategy still comes from Selection."),
-        ("src/Hosts/GameKnights.Api/Screens/NightControlScreen.cs", "using GameKnights.Selection.Modes.Democracy;", "Imports Democracy's phase id constants used below."),
-        ("src/Hosts/GameKnights.Api/Screens/NightControlScreen.cs", "p.Kind == Democracy.HostCall", "Finds a phase by Democracy's phase id constant (the stored and API phase name); the night's strategy still comes from Selection."),
-        ("src/Hosts/GameKnights.Api/Screens/NightControlScreen.cs", "private static string PhaseName(string kind) => kind == Democracy.HostCall ? \"Host call\" : Democracy.Voting;", "Finds a phase by Democracy's phase id constant (the stored and API phase name); the night's strategy still comes from Selection."),
-        ("src/Hosts/GameKnights.Host/Persistence/SampleClub.cs", "using GameKnights.Selection.Modes.Democracy;", "Imports Democracy's phase id constants used below."),
-        ("src/Hosts/GameKnights.Host/Persistence/SampleClub.cs", "await phases.CloseAsync(night.Id, Democracy.HostCall, a, ct);", "Seeds a demo club's night: moves its phase by the phase's stored id; it chooses no strategy."),
-        ("src/Hosts/GameKnights.Host/Persistence/SampleClub.cs", "await phases.ExtendAsync(night.Id, Democracy.Voting, new DateTimeOffset(eve, zone.GetUtcOffset(eve)), a, ct);", "Seeds a demo club's night: moves its phase by the phase's stored id; it chooses no strategy."),
-        ("src/Hosts/GameKnights.Host/Persistence/SheetClub.cs", "using GameKnights.Selection.Modes.Democracy;", "Imports Democracy's phase id constants used below."),
-        ("src/Hosts/GameKnights.Host/Persistence/SheetClub.cs", "await sp.GetRequiredService<IControlPhases>().CloseAsync(thisWeekId, Democracy.HostCall, organiser, ct);", "Seeds a demo club's night: moves its phase by the phase's stored id; it chooses no strategy."),
-    ];
 
     [Fact]
     public void No_shared_screen_or_host_page_names_a_strategy()
@@ -355,10 +365,7 @@ public class StrategySnapshotTests
                     .Select(n => (l.File, l.Line, n, l.Code));
             })
             .ToList();
-        var named = hits.Where(x => !AllowedStrategyReferences.Any(a => a.File == x.File && a.Code == x.Code)).ToList();
-        var stale = AllowedStrategyReferences.Where(a => !hits.Any(h => h.File == a.File && h.Code == a.Code)).ToList();
-        Assert.True(stale.Count == 0, "Allowed strategy references no longer in the code; remove them from the list:\n" + string.Join("\n", stale.Select(s => $"  {s.File}: {s.Code}")));
-        Assert.All(AllowedStrategyReferences, a => Assert.False(string.IsNullOrWhiteSpace(a.Reason), $"{a.File}: {a.Code} has no reason."));
+        var named = hits;
         Assert.True(named.Count == 0,
             "A shared screen or host page names a strategy; take it from Seating or Selection instead:\n"
             + string.Join("\n", named.Select(x => $"  {x.File}:{x.Line} names {x.n}: {x.Code}")));

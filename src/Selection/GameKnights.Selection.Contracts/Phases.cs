@@ -12,6 +12,18 @@ public enum SelectionStage
     ParticipantChoice,
 }
 
+/// <summary>
+/// The kinds of phase a night runs, by the id each is stored, scheduled and named by in the API and MCP. A mode lists
+/// which of these it runs; screens find a phase by its kind here, never through a mode.
+/// </summary>
+public static class PhaseKinds
+{
+    /// <summary>The host call: hosts nominate the games they will bring.</summary>
+    public const string HostCall = "HostCall";
+
+    /// <summary>Voting: people coming rank the games offered.</summary>
+    public const string Voting = "Voting";
+}
 /// <summary>One phase a selection mode declares: its id (the name stored, and used by the API and MCP) and the stage that runs it.</summary>
 public sealed record ModePhase(string Id, SelectionStage RunBy)
 {

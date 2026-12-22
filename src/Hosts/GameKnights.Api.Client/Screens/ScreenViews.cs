@@ -39,13 +39,13 @@ public sealed record OpenLinkView(
     int MaxRanks,
     IReadOnlyList<ParticipantView> Participants,
     Guid? SignedInAs,
+    string Mode,
     IReadOnlyList<PublicTableView>? Tables = null,
     bool ShowOkMarks = true,
     string? Name = null,
     int? TableCount = null,
     bool Cancelled = false,
     bool ShowNoMarks = true,
-    string Mode = "",
     int? OfferedTotal = null)
 {
     /// <summary>Not open yet: its Host call has not started (FR-055d); the page shows it with no actions.</summary>

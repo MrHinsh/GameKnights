@@ -10,13 +10,20 @@ namespace GameKnights.Selection.Contracts;
 /// points Selection stored for it; every other night has none here, and Seating holds them.
 /// </summary>
 public sealed record SelectionClubSettings(
-    string Mode = "Democracy",
+    string Mode = SelectionClubSettings.DefaultMode,
     int MaxNominationsPerHost = 3,
     int MaxRanks = 3,
     decimal? BordaFirst = null,
     decimal? BordaSecond = null,
     decimal? BordaThird = null,
-    decimal? BordaOk = null);
+    decimal? BordaOk = null)
+{
+    /// <summary>
+    /// The mode a night runs when none is chosen, the one the club has always run. A screen tells a night running it
+    /// (ranked in order) from one that is not (fixed places) by comparing with this, never by a mode's name.
+    /// </summary>
+    public const string DefaultMode = "Democracy";
+}
 
 /// <summary>The option a selection mode names for each stage.</summary>
 public sealed record SelectionStages(string HostSelection, string GameOffering, string ParticipantChoice);

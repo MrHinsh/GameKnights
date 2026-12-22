@@ -31,6 +31,7 @@ public class StrategyKitTests(StrategyKitTests.App app) : IClassFixture<Strategy
             services.AddSingleton<IHostSelectionPolicy, KitOnlyHostSelection>();
             services.AddSingleton<IGameOfferingPolicy, KitOnlyGameOffering>();
             services.AddSingleton<IParticipantChoicePolicy, KitOnlyParticipantChoice>();
+            services.AddSingleton<ISelectionMode, KitOnlyMode>();
         }
     }
 
@@ -40,6 +41,16 @@ public class StrategyKitTests(StrategyKitTests.App app) : IClassFixture<Strategy
     /// <summary>A message the kit's strategies declare. Notifications knows only its own kinds, so each takes one no registered strategy declares.</summary>
     private static PhaseMessage KitMessage(string kind) =>
         new(kind, PhaseMessageTrigger.Opened, "Kit only", "Kit only", "Kit only", PhaseMessageLink.NightPage, "Kit only", "Kit only", 99);
+
+    /// <summary>A selection mode no night here chooses: one phase of its own, run by the kit's own strategies.</summary>
+    public sealed class KitOnlyMode : ISelectionMode
+    {
+        public string Name => "KitOnlyMode";
+        public OptionDescription Description { get; } = new("Kit only mode", "Only the strategy kit registers it.", ["Kit only phase"]);
+        public Type SettingsType => typeof(KitOnlySettings);
+        public SelectionStages Stages(SelectionClubSettings club) => new("KitOnlyHostSelection", "KitOnlyGameOffering", "KitOnlyParticipantChoice");
+        public IReadOnlyList<ModePhase> Phases(SelectionClubSettings club) => [new("KitOnlyPhase", SelectionStage.HostSelection)];
+    }
 
     /// <summary>A host selection no mode chooses; it refuses everyone and sends a message of its own.</summary>
     public sealed class KitOnlyHostSelection : IHostSelectionPolicy
@@ -110,22 +121,42 @@ public class StrategyKitTests(StrategyKitTests.App app) : IClassFixture<Strategy
         });
     }
 
+    /// <summary>The fields a night's selection snapshot stores.</summary>
+    private static readonly PropertyInfo[] SnapshotFields =
+        typeof(SelectionClubSettings).GetProperties().Where(p => p.Name != "EqualityContract").ToArray();
+
+    private static bool IsSnapshotField(string? name) =>
+        SnapshotFields.Any(f => string.Equals(f.Name, name, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>An option's settings record with every default.</summary>
+    private static object Defaults(Type settings)
+    {
+        var ctor = settings.GetConstructors().First(c => c.GetParameters().All(p => p.HasDefaultValue));
+        return ctor.Invoke(ctor.GetParameters().Select(p => p.DefaultValue).ToArray());
+    }
+
     /// <summary>
-    /// What a selection strategy reads from a night's snapshot: its settings record built from it (its own static
-    /// <c>From</c>, where it has one), a mode's stages, else its default settings record, which takes nothing from it.
+    /// An option's settings record built from a snapshot: its own static <c>From</c> where it has one, else its
+    /// constructor, each parameter named like a stored field taking that field's value and the rest their defaults.
+    /// Null when the record has no stored field to take.
     /// </summary>
-    private static object ReadFrom(string slot, IOption option, SelectionClubSettings snapshot)
+    private static object? SettingsFrom(IOption option, SelectionClubSettings snapshot)
     {
         if (option.SettingsType.GetMethod("From", BindingFlags.Public | BindingFlags.Static, [typeof(SelectionClubSettings)]) is { } from)
         {
             return from.Invoke(null, [snapshot])!;
         }
 
-        return slot == "Mode"
-            ? ((ISelectionMode)option).Stages(snapshot)
-            : Activator.CreateInstance(option.SettingsType)!;
-    }
+        var ctor = option.SettingsType.GetConstructors().OrderByDescending(c => c.GetParameters().Length).First();
+        var parameters = ctor.GetParameters();
+        if (!parameters.Any(p => IsSnapshotField(p.Name)))
+        {
+            return null;
+        }
 
+        return ctor.Invoke(parameters.Select(p =>
+            SnapshotFields.FirstOrDefault(f => string.Equals(f.Name, p.Name, StringComparison.OrdinalIgnoreCase)) is { } field ? field.GetValue(snapshot) : p.DefaultValue).ToArray());
+    }
     [Fact]
     [Trait("Category", "Integration")]
     public async Task Every_selection_strategys_settings_survive_a_round_trip_through_the_nights_snapshot_store()
@@ -165,8 +196,26 @@ public class StrategyKitTests(StrategyKitTests.App app) : IClassFixture<Strategy
                         $"{s.Slot} {s.Option.Name}: the snapshot's {field.Name} changes on a round trip through the store ({mode.Name}).");
                 }
 
-                Assert.True(Equals(ReadFrom(s.Slot, s.Option, written), ReadFrom(s.Slot, s.Option, back)),
-                    $"{s.Slot} {s.Option.Name}: its settings change on a round trip through the night's snapshot ({mode.Name}).");
+                // Its typed settings, built from what was written and from what was read back.
+                var fromWritten = SettingsFrom(s.Option, written);
+                var fromBack = SettingsFrom(s.Option, back);
+                if (fromWritten is null)
+                {
+                    // It stores nothing: no field of its settings record is one the snapshot holds.
+                    Assert.Null(fromBack);
+                    var takes = s.Option.SettingsType.GetProperties().Where(p => p.Name != "EqualityContract" && IsSnapshotField(p.Name)).Select(p => p.Name).ToList();
+                    Assert.True(takes.Count == 0, $"{s.Slot} {s.Option.Name}: {string.Join(", ", takes)} is stored in the snapshot but its settings are not built from it.");
+                }
+                else
+                {
+                    Assert.True(Equals(fromWritten, fromBack), $"{s.Slot} {s.Option.Name}: its settings change on a round trip through the night's snapshot ({mode.Name}).");
+                    Assert.True(!Equals(Defaults(s.Option.SettingsType), fromWritten), $"{s.Slot} {s.Option.Name}: its settings take nothing the snapshot stores ({mode.Name}).");
+                }
+
+                if (s.Option is ISelectionMode m)
+                {
+                    Assert.Equal(m.Stages(written), m.Stages(back));
+                }
             });
 
             var stages = mode.Stages(back);
@@ -301,6 +350,20 @@ public class StrategyKitTests(StrategyKitTests.App app) : IClassFixture<Strategy
             .ToList();
         Assert.True(notChosen.Count >= 3, "Every selection slot has a strategy the night did not choose (the kit registers one).");
         Assert.All(notChosen, n => Assert.DoesNotContain(n.Kind, shown));
+
+        // A mode the night did not choose shows none of its phases: the night's phase list and phases are its own mode's.
+        var selection = scope.ServiceProvider.GetRequiredService<ISelectionQueries>();
+        var ownPhases = Registry<OptionRegistry<ISelectionMode>>().Get(chosen.Club.Mode).Phases(chosen.Club).Select(p => p.Id).ToHashSet(StringComparer.Ordinal);
+        var listed = (await selection.GetPhaseListAsync(app.Night, Ct)).Select(p => p.Id).ToList();
+        var phases = (await selection.GetPhasesAsync(app.Night, Ct)).Select(p => p.Kind).ToList();
+        Assert.Equal(ownPhases.Order(StringComparer.Ordinal), listed.Order(StringComparer.Ordinal));
+        var otherModes = Registry<OptionRegistry<ISelectionMode>>().All.Where(m => m.Name != chosen.Club.Mode).ToList();
+        Assert.NotEmpty(otherModes);
+        Assert.All(otherModes.SelectMany(m => m.Phases(chosen.Club)).Select(p => p.Id).Where(id => !ownPhases.Contains(id)), id =>
+        {
+            Assert.DoesNotContain(id, listed);
+            Assert.DoesNotContain(id, phases);
+        });
     }
 
     [Theory]

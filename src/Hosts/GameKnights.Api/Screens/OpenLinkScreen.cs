@@ -180,15 +180,15 @@ public sealed class OpenLinkScreen(
             nightSettings.MaxRanks,
             participants,
             await SignedInAccountAsync(ct),
+            // The night's selection mode, from its snapshot: the default mode's nights rank with Pick, OK and Not for me (board 1d, FR-101-11).
+            nightSettings.Mode,
             await seatingScreen.PublishedTablesAsync(nightId, ct),
             // A night that starts as STV, the strategy Seating fixed when it opened (#117, FR-006), shows the OK mark and hides the no mark (FR-016b, T297).
             ShowOkMarks: Uses(strategy, s => s.UsesOkMarks),
             Name: details.Name,
             TableCount: details.Tables,
             Cancelled: details.Status == GameNightStatusDto.Cancelled,
-            ShowNoMarks: Uses(strategy, s => s.UsesNoMarks),
-            // The night's selection mode: Democracy nights rank with Pick, OK and Not for me (board 1d, FR-101-11).
-            Mode: nightSettings.Mode));
+            ShowNoMarks: Uses(strategy, s => s.UsesNoMarks)));
     }
 
     /// <summary>Whether the night's table building strategy reads a kind of mark; an unknown or unset one reads them all.</summary>

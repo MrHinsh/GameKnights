@@ -1,4 +1,3 @@
-using GameKnights.Selection.Modes.Democracy;
 using System.Text.Json;
 using GameKnights.Api.Auth;
 using GameKnights.Api.Screens;
@@ -188,7 +187,7 @@ public static class SheetClub
             }
         }
 
-        await sp.GetRequiredService<IControlPhases>().CloseAsync(thisWeekId, Democracy.HostCall, organiser, ct);
+        await sp.GetRequiredService<IControlPhases>().CloseAsync(thisWeekId, PhaseKinds.HostCall, organiser, ct);
         await dispatcher.DispatchPendingAsync(ct);
 
         var register = sp.GetRequiredService<IRegister>();

@@ -1,4 +1,3 @@
-using GameKnights.Selection.Modes.Democracy;
 using GameKnights.Api.Auth;
 using GameKnights.Workers.Dispatch;
 using GameKnights.GameNights.Contracts;
@@ -100,10 +99,10 @@ public static class SampleClub
         await Offer(members[0], 148228, false); // Splendor
 
         var phases = sp.GetRequiredService<IControlPhases>();
-        await phases.CloseAsync(night.Id, Democracy.HostCall, a, ct);
+        await phases.CloseAsync(night.Id, PhaseKinds.HostCall, a, ct);
         // Voting closes the evening before, at 20:00, so the card reads "… · Voting closes Sun 20:00" (board 17c).
         var eve = date.AddDays(-1).ToDateTime(new TimeOnly(20, 0));
-        await phases.ExtendAsync(night.Id, Democracy.Voting, new DateTimeOffset(eve, zone.GetUtcOffset(eve)), a, ct);
+        await phases.ExtendAsync(night.Id, PhaseKinds.Voting, new DateTimeOffset(eve, zone.GetUtcOffset(eve)), a, ct);
 
         var register = sp.GetRequiredService<IRegister>();
         foreach (var p in new[] { a, b }.Concat(members).Concat(nameOnly.Take(3)))

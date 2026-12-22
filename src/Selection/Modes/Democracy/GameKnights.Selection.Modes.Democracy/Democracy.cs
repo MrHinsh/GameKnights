@@ -37,9 +37,9 @@ public sealed class Democracy : ISelectionMode
         [new(HostCall, SelectionStage.HostSelection), new(Voting, SelectionStage.ParticipantChoice)];
 
     /// <summary>The host call's id.</summary>
-    public const string HostCall = "HostCall";
+    public const string HostCall = PhaseKinds.HostCall;
 
     /// <summary>Voting's id.</summary>
-    public const string Voting = "Voting";
+    public const string Voting = PhaseKinds.Voting;
 }
 
