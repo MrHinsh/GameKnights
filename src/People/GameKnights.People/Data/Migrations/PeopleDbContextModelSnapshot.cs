@@ -17,7 +17,7 @@ namespace GameKnights.People.Data.Migrations
 #pragma warning disable 612, 618
             modelBuilder.HasAnnotation("ProductVersion", "10.0.15");
 
-            modelBuilder.Entity("GameKnights.People.Domain.Feedback", b =>
+            modelBuilder.Entity("GameKnights.People.Domain.AppFeedback", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -28,16 +28,16 @@ namespace GameKnights.People.Data.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("TEXT");
 
-                    b.Property<string>("AskedWhere")
+                    b.Property<long>("GivenAt")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("MayContact")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Moment")
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("TEXT");
-
-                    b.Property<bool>("ContactOk")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<long>("GivenAt")
-                        .HasColumnType("INTEGER");
 
                     b.Property<Guid>("PersonId")
                         .HasColumnType("TEXT");
@@ -53,7 +53,7 @@ namespace GameKnights.People.Data.Migrations
 
                     b.HasIndex("PersonId");
 
-                    b.ToTable("people_Feedback", (string)null);
+                    b.ToTable("people_AppFeedback", (string)null);
                 });
 
             modelBuilder.Entity("GameKnights.People.Domain.Person", b =>
@@ -81,10 +81,6 @@ namespace GameKnights.People.Data.Migrations
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("TEXT");
 
-                    b.Property<string>("DemocracyView")
-                        .HasMaxLength(16)
-                        .HasColumnType("TEXT");
-
                     b.Property<string>("DisplayName")
                         .IsRequired()
                         .HasMaxLength(80)
@@ -100,6 +96,10 @@ namespace GameKnights.People.Data.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<Guid?>("MergedInto")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("NightPresentation")
+                        .HasMaxLength(16)
                         .HasColumnType("TEXT");
 
                     b.Property<string>("NormalizedName")
@@ -240,7 +240,7 @@ namespace GameKnights.People.Data.Migrations
                     b.ToTable("people_MergeRecord", (string)null);
                 });
 
-            modelBuilder.Entity("GameKnights.People.Domain.Feedback", b =>
+            modelBuilder.Entity("GameKnights.People.Domain.AppFeedback", b =>
                 {
                     b.HasOne("GameKnights.People.Domain.Person", null)
                         .WithMany()

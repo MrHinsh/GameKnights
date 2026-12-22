@@ -40,17 +40,17 @@ public sealed class GameNightsDbContext(DbContextOptions<GameNightsDbContext> op
                 r.Property(x => x.Channel).HasConversion<string>().HasMaxLength(16);
             });
             e.Navigation(n => n.Registrations).HasField("_registrations");
-            // The Reserves List (#113): GameNightReserve(NightId, PersonId, JoinedAt), owned by the night.
+            // The waiting list (#113): WaitingListEntry(NightId, PersonId, AskedAt), owned by the night.
             e.Ignore(n => n.IsFull);
-            e.OwnsMany(n => n.Reserves, r =>
+            e.OwnsMany(n => n.WaitingList, r =>
             {
-                r.ToTable(TableName("Reserve"));
+                r.ToTable(TableName("WaitingListEntry"));
                 r.WithOwner().HasForeignKey("NightId");
                 r.Property<int>("Id");
                 r.HasKey("Id");
                 r.Property(x => x.Channel).HasConversion<string>().HasMaxLength(16);
             });
-            e.Navigation(n => n.Reserves).HasField("_reserves");
+            e.Navigation(n => n.WaitingList).HasField("_waitingList");
             e.Property(n => n.Name).HasMaxLength(200);
             e.Property(n => n.SelectionMode).HasMaxLength(64);
             e.Property(n => n.TableBuilding).HasMaxLength(64);
@@ -102,7 +102,7 @@ public sealed class GameNightRepository(GameNightsDbContext db) : IGameNightRepo
         await db.GameNights.Where(n => ids.Contains(n.Id)).ToListAsync(ct);
 
     public async Task<IReadOnlyList<GameNight>> GetWithPersonAsync(PersonId person, CancellationToken ct) =>
-        await db.GameNights.Where(n => n.Registrations.Any(r => r.PersonId == person) || n.Reserves.Any(r => r.PersonId == person)).ToListAsync(ct);
+        await db.GameNights.Where(n => n.Registrations.Any(r => r.PersonId == person) || n.WaitingList.Any(r => r.PersonId == person)).ToListAsync(ct);
 
     public void Add(GameNight night) => db.GameNights.Add(night);
 
@@ -148,7 +148,7 @@ public static class GameNightsModule
         services.AddScoped<IDomainEventHandler<NameClaimUndone>, UndoMergedRegistrations>();
         // #120: Selection raises HostNominated; GameNights signs the host up through its own use case and inbox.
         services.AddScoped<IDomainEventHandler<GameKnights.Selection.Contracts.HostNominated>, SignUpNominatedHost>();
-        services.AddScoped<IDomainEventHandler<VotingOpened>, PromoteReservesWhenVotingOpens>();
+        services.AddScoped<IDomainEventHandler<VotingOpened>, GivePlacesWhenVotingOpens>();
         return services;
     }
 }

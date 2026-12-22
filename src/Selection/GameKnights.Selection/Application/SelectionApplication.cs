@@ -400,7 +400,7 @@ public sealed class Nominate(
         }
 
         // Hosting takes a place (FR-012), and hosts count towards the limit like everyone else (#113, FR-008): someone who
-        // isn't coming can't offer a game to a full night, or while reserves wait. An organiser's sign-up is never refused.
+        // isn't coming can't offer a game to a full night, or while anyone waits. An organiser's sign-up is never refused.
         return isOrganiser || channel is Channel.System or Channel.Import ? null : await places.NoPlaceForAsync(nightId, host, ct);
     }
 
@@ -619,7 +619,7 @@ public sealed class ControlPhases(ISelectionRepository repo, SelectionContext co
         }
 
         repo.Outbox.Add(new PhaseChanged(nightId, phase.Kind, change, phase.ClosesAt, organiser) { OccurredAt = context.Now });
-        // #113: voting opened or reopened (by hand, or by closing the phase before it): GameNights moves the first reserves up.
+        // #113: voting opened or reopened (by hand, or by closing the phase before it): GameNights moves the first people waiting up.
         if (!votingWasOpen && IsOpen(phases, voting))
         {
             repo.Outbox.Add(new VotingOpened(nightId) { OccurredAt = context.Now });
@@ -696,7 +696,7 @@ public sealed class AdvanceDuePhases(ISelectionRepository repo, NightPhaseList p
                 };
                 repo.Outbox.Add(e);
                 count++;
-                // #113: voting opened on its schedule: GameNights moves the first reserves up.
+                // #113: voting opened on its schedule: GameNights moves the first people waiting up.
                 if (a == PhaseAnnouncement.Opened && phase.Kind == NightPhaseList.VotingPhase(await phaseList.ForNightAsync(phase.GameNightId, ct)))
                 {
                     repo.Outbox.Add(new VotingOpened(phase.GameNightId) { OccurredAt = now });

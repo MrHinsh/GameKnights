@@ -1,0 +1,212 @@
+using GameKnights.GameNights.Domain;
+using GameKnights.SharedKernel;
+using GameKnights.SharedKernel.Events;
+
+namespace GameKnights.Tests.Unit.GameNights;
+
+/// <summary>
+/// The waiting list (#113, User Story 4; data-model.md WaitingListEntry.NightId, WaitingListEntry.PersonId,
+/// WaitingListEntry.AskedAt): only a full night with a limit (Capacity) takes people waiting; the first person waiting gets the next
+/// place at once; lowering the limit keeps everyone in; an organiser's sign-up is never refused.
+/// </summary>
+public class WaitingListTests
+{
+    private static readonly DateTimeOffset Now = new(2026, 12, 21, 18, 0, 0, TimeSpan.Zero);
+    private static readonly PersonId A = PersonId.New(), B = PersonId.New(), C = PersonId.New(), D = PersonId.New();
+
+    private static GameNight Night(int? capacity, params PersonId[] coming)
+    {
+        var night = GameNight.Schedule(new DateOnly(2026, 12, 31), new TimeOnly(18, 30), new TimeOnly(22, 30), "Hall", null, capacity);
+        foreach (var p in coming)
+        {
+            Assert.True(night.Register(p, Channel.SignedIn, Now, byOrganiser: false).IsSuccess);
+        }
+
+        return night;
+    }
+
+    [Fact]
+    public void A_full_night_takes_people_waiting_in_order_and_refuses_the_rest()
+    {
+        var night = Night(2, A, B);
+        Assert.Equal("night-full", night.Register(C, Channel.SignedIn, Now, false).Refusal!.Code);
+
+        Assert.True(night.WaitForPlace(C, Channel.SignedIn, Now).IsSuccess);
+        Assert.True(night.WaitForPlace(D, Channel.SignedIn, Now).IsSuccess);
+        Assert.Equal([C, D], night.WaitingList.Select(r => r.PersonId).ToArray());
+
+        Assert.Equal("already-waiting", night.WaitForPlace(C, Channel.SignedIn, Now).Refusal!.Code);
+        Assert.Equal("already-registered", night.WaitForPlace(A, Channel.SignedIn, Now).Refusal!.Code);
+    }
+
+    /// <summary>FR-008: after voting closes a freed place is kept for the people waiting until the list is empty.</summary>
+    [Fact]
+    public void While_anyone_is_on_the_list_a_free_place_is_kept_for_the_people_waiting()
+    {
+        var night = Night(2, A, B);
+        Assert.True(night.WaitForPlace(C, Channel.SignedIn, Now).IsSuccess);
+        Assert.Null(night.Withdraw(A, Now)); // voting closed: nobody moved up (no GiveFreePlaces)
+        Assert.False(night.IsFull);
+
+        // Someone who isn't on the list is refused the free place, and may join the list instead.
+        Assert.Equal("people-waiting", night.Register(D, Channel.SignedIn, Now, byOrganiser: false).Refusal!.Code);
+        Assert.True(night.WaitForPlace(D, Channel.SignedIn, Now).IsSuccess);
+
+        // Someone waiting can't sign themself up for it either: only an organiser signs someone waiting up then.
+        Assert.Equal("people-waiting", night.Register(C, Channel.SignedIn, Now, byOrganiser: false).Refusal!.Code);
+        Assert.Equal([C, D], night.WaitingList.Select(r => r.PersonId).ToArray());
+        Assert.True(night.Register(C, Channel.Proxy, Now, byOrganiser: true).IsSuccess);
+        Assert.Equal([D], night.WaitingList.Select(r => r.PersonId).ToArray());
+    }
+
+    /// <summary>FR-008: person #2 can't jump #1 by signing themself up for a kept place.</summary>
+    [Fact]
+    public void The_second_person_waiting_is_refused_a_kept_place_ahead_of_the_first()
+    {
+        var night = Night(2, A, B);
+        Assert.True(night.WaitForPlace(C, Channel.SignedIn, Now).IsSuccess);
+        Assert.True(night.WaitForPlace(D, Channel.SignedIn, Now).IsSuccess);
+        Assert.Null(night.Withdraw(A, Now)); // voting closed: the place is kept
+
+        Assert.Equal("people-waiting", night.Register(D, Channel.SignedIn, Now, byOrganiser: false).Refusal!.Code);
+        Assert.Equal([C, D], night.WaitingList.Select(r => r.PersonId).ToArray());
+
+        // While voting is open, the first person waiting moves up in order.
+        Assert.Equal([C], night.GiveFreePlaces(Now));
+        Assert.Equal([D], night.WaitingList.Select(r => r.PersonId).ToArray());
+    }
+
+    [Fact]
+    public void An_organiser_signs_up_anyone_ahead_of_the_people_waiting()
+    {
+        var night = Night(2, A, B);
+        Assert.True(night.WaitForPlace(C, Channel.SignedIn, Now).IsSuccess);
+        Assert.Null(night.Withdraw(A, Now));
+
+        Assert.True(night.Register(D, Channel.Proxy, Now, byOrganiser: true).IsSuccess);
+        Assert.Equal([C], night.WaitingList.Select(r => r.PersonId).ToArray());
+    }
+
+    [Fact]
+    public void Once_the_list_is_empty_anyone_may_take_a_free_place()
+    {
+        var night = Night(2, A, B);
+        Assert.True(night.WaitForPlace(C, Channel.SignedIn, Now).IsSuccess);
+        Assert.Null(night.Withdraw(A, Now));
+        Assert.Null(night.Withdraw(C, Now)); // the only one waiting leaves
+
+        Assert.True(night.Register(D, Channel.SignedIn, Now, byOrganiser: false).IsSuccess);
+        Assert.Equal("night-has-room", Night(3, A).WaitForPlace(D, Channel.SignedIn, Now).Refusal!.Code);
+    }
+
+    [Fact]
+    public void A_night_with_room_or_no_limit_or_not_open_takes_nobody_on_the_list()
+    {
+        Assert.Equal("night-has-room", Night(3, A, B).WaitForPlace(C, Channel.SignedIn, Now).Refusal!.Code);
+        Assert.Equal("night-has-room", Night(null, A, B).WaitForPlace(C, Channel.SignedIn, Now).Refusal!.Code);
+        var cancelled = Night(2, A, B);
+        cancelled.Cancel();
+        Assert.Equal("night-not-open", cancelled.WaitForPlace(C, Channel.SignedIn, Now).Refusal!.Code);
+    }
+
+    [Fact]
+    public void Withdrawing_gives_the_first_person_waiting_the_place_at_once_and_keeps_the_rest_in_order()
+    {
+        var night = Night(2, A, B);
+        night.WaitForPlace(C, Channel.SignedIn, Now);
+        night.WaitForPlace(D, Channel.SignedIn, Now);
+
+        Assert.Null(night.Withdraw(A, Now));
+        Assert.Equal([C], night.GiveFreePlaces(Now));
+        Assert.True(night.IsRegistered(C));
+        Assert.Equal([D], night.WaitingList.Select(r => r.PersonId).ToArray());
+        Assert.Empty(night.GiveFreePlaces(Now));
+    }
+
+    [Fact]
+    public void Someone_waiting_who_withdraws_leaves_the_list_and_the_order_of_the_rest_is_kept()
+    {
+        var night = Night(1, A);
+        night.WaitForPlace(B, Channel.SignedIn, Now);
+        night.WaitForPlace(C, Channel.SignedIn, Now);
+        night.WaitForPlace(D, Channel.SignedIn, Now);
+
+        Assert.Null(night.Withdraw(C, Now));
+        Assert.Equal([B, D], night.WaitingList.Select(r => r.PersonId).ToArray());
+        Assert.False(night.IsRegistered(C));
+        Assert.True(night.LeaveWaitingList(B));
+        Assert.False(night.LeaveWaitingList(B));
+        Assert.Equal([D], night.WaitingList.Select(r => r.PersonId).ToArray());
+    }
+
+    [Fact]
+    public void Raising_or_clearing_the_limit_gives_places_and_lowering_it_keeps_everyone()
+    {
+        var night = Night(1, A);
+        night.WaitForPlace(B, Channel.SignedIn, Now);
+        night.WaitForPlace(C, Channel.SignedIn, Now);
+        night.WaitForPlace(D, Channel.SignedIn, Now);
+
+        night.Edit(null, null, null, null, 2);
+        Assert.Equal([B], night.GiveFreePlaces(Now));
+
+        night.Edit(null, null, null, null, 0); // no limit
+        Assert.Equal([C, D], night.GiveFreePlaces(Now));
+        Assert.Empty(night.WaitingList);
+
+        night.Edit(null, null, null, null, 1);
+        Assert.Equal(4, night.Active.Count());
+        Assert.Empty(night.GiveFreePlaces(Now));
+    }
+
+    [Fact]
+    public void An_organiser_signs_anyone_up_past_the_limit_and_off_the_people_waiting()
+    {
+        var night = Night(1, A);
+        night.WaitForPlace(B, Channel.SignedIn, Now);
+
+        Assert.True(night.Register(B, Channel.Proxy, Now, byOrganiser: true).IsSuccess);
+        Assert.True(night.Register(C, Channel.Proxy, Now, byOrganiser: true).IsSuccess);
+        Assert.Equal(3, night.Active.Count());
+        Assert.Empty(night.WaitingList);
+    }
+
+    [Fact]
+    public void A_merge_moves_waiting_list_entries_to_the_account_and_the_accounts_own_entry_wins()
+    {
+        var night = Night(1, A);
+        night.WaitForPlace(B, Channel.OpenLink, Now);
+        night.Repoint(B, C);
+        Assert.Equal([C], night.WaitingList.Select(r => r.PersonId).ToArray());
+
+        var both = Night(1, A);
+        both.WaitForPlace(B, Channel.OpenLink, Now);
+        both.WaitForPlace(C, Channel.SignedIn, Now);
+        both.Repoint(B, C);
+        Assert.Equal([C], both.WaitingList.Select(r => r.PersonId).ToArray());
+
+        var registered = Night(1, C);
+        registered.Edit(null, null, null, null, 1);
+        registered.WaitForPlace(B, Channel.OpenLink, Now);
+        registered.Repoint(B, C);
+        Assert.Empty(registered.WaitingList);
+        Assert.True(registered.IsRegistered(C));
+    }
+
+    [Fact]
+    public void Undoing_a_merge_puts_the_waiting_list_entries_back_in_their_places()
+    {
+        var night = Night(1, A);
+        night.WaitForPlace(B, Channel.OpenLink, Now);
+        night.WaitForPlace(D, Channel.SignedIn, Now);
+        night.WaitForPlace(C, Channel.SignedIn, Now);
+        var kept = night.WaitingListOf(B, C);
+
+        night.Repoint(B, C);
+        Assert.Equal([D, C], night.WaitingList.Select(r => r.PersonId).ToArray());
+
+        night.RestoreWaitingList(B, C, kept);
+        Assert.Equal([B, D, C], night.WaitingList.Select(r => r.PersonId).ToArray());
+        Assert.Equal(Channel.OpenLink, night.WaitingList[0].Channel);
+    }
+}

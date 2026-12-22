@@ -16,12 +16,12 @@ Seating fixes the night's strategy when it opens and reads it, and every open ni
 before the club's defaults change). The night
 operations' answers show the night's mode and strategy as before: the host fills them from Selection and Seating.
 
-A full night has a Reserves List (#113): `GameNightReserve` (NightId, PersonId, JoinedAt, Channel: how they joined, kept for the registration they get, and
-Place: their place on the list, which is ordered by Place), owned by the night, with
-`JoinReserves`, `LeaveReserves` and `PromoteReserves` on `GameNight`; `Capacity` stays the attendee limit, with no new
-column. `ReserveGotPlace` is raised for each reserve who gets a place. `ReservesChanged` audits joining, leaving and being taken off the list. `GameNight.NoPlaceFor` is the one rule for who can
+A full night has a waiting list (#113; the screens call it the Reserves List): `WaitingListEntry` (NightId, PersonId, AskedAt, Channel: how they asked, kept for the registration they get, and
+Sequence: their place in the order the list keeps), owned by the night, with
+`WaitForPlace`, `LeaveWaitingList` and `GiveFreePlaces` on `GameNight`; `Capacity` stays the attendee limit, with no new
+column. `WaitingListChanged` says who went on the list or came off it (`Change`: `Joined`, `Left`) and why (`Reason`: `Asked`, `Withdrew`, `GivenPlace`); it audits all but `GivenPlace`, whose audit is the registration. `GameNight.NoPlaceFor` is the one rule for who can
 take a place themself; signing up asks it, and Selection asks it through `INightPlaces` before it takes an offer to host
-(`night-full`, FR-008). `HostNotSignedUp` is raised when the last place went before a nominating host was signed up.
+(`night-full`, or `people-waiting` when the night has room that is kept for the waiting list, FR-008). `HostRegistrationRefused` is raised when the last place went before a nominating host was signed up, with the refusal's code as its `Reason`.
 
 Not here: guests, check-in and the Going, Maybe, Can't make it answer are not built (Feature issues #11 and #12).
 
@@ -48,7 +48,7 @@ Operations are under `/api`; the checked list is `tests/Architecture/ParityTests
 | --- | --- | --- |
 | See upcoming nights; open one | attendee and member night reads; `GET /api/me/nights` takes the paging contract (`search`, `filter` all or coming, `page`, `pageSize`, `total`) | `list_upcoming_nights` (same parameters), `get_night`; resource `club://nights/upcoming` |
 | Register, withdraw (anyone withdrawing themself while hosting, an organiser included: 409 `hosting`; never for an organiser withdrawing someone else) | registration operations | `register_for_night`, `withdraw_from_night` |
-| Join the reserves on a full night | `POST /api/nights/{nightId}/reserves` | `join_reserves` |
+| Wait for a place on a full night | `PUT /api/nights/{nightId}/wait` | `wait_for_place` |
 | Join by name through the club link | join and register by name | none (name-only members have no account) |
 | Find my name to join: club names starting like what is typed (board 17d) | `GET /api/n/{link}/people/suggest?q=` (2 letters or more, at most 5, each with the date they last came, 20 calls a minute per link and caller) | `suggest_names` |
 | Past nights; Past night | `GET /api/past-nights` with the paging contract (`search`, `filter`, `year`, `page`, `pageSize`, `total`); past-night read | `list_past_nights` (same parameters), `get_past_night` |

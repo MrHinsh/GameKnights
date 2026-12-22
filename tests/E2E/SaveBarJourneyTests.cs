@@ -119,7 +119,7 @@ public class SaveBarJourneyTests(OwnClubApp app) : IClassFixture<OwnClubApp>
         var bar = Bar(page);
         var view = page.Locator("#cview");
         var was = await view.InputValueAsync();
-        var other = was == "SheetView" ? "NightPage" : "SheetView";
+        var other = was == "WholeNight" ? "Guided" : "WholeNight";
         try
         {
             await view.SelectOptionAsync(other);

@@ -19,10 +19,10 @@
             }
             else
             {
-                <a href="@SheetLink" aria-current="@(Current == DemocracyView.SheetView ? "page" : null)" @onclick="ToSheet" @onclick:preventDefault>Sheet view</a>
+                <a href="@SheetLink" aria-current="@(Current == NightPresentation.WholeNight ? "page" : null)" @onclick="ToSheet" @onclick:preventDefault>Sheet view</a>
             }
             @* Saves the view first, so it is a button: following a link, the page leaves before the view is saved. *@
-            <button type="button" class="sv-seg-link" aria-current="@(Current == DemocracyView.NightPage ? "page" : null)" @onclick="ToNight">Night page</button>
+            <button type="button" class="sv-seg-link" aria-current="@(Current == NightPresentation.Guided ? "page" : null)" @onclick="ToNight">Night page</button>
         </span>
     </div>
     @if (Error is not null)
@@ -33,12 +33,12 @@
 
 @if (Asking)
 {
-    <SwitchBackSheet AskedWhere="@AskedWhere" SignedIn="SignedIn" Remembered="Remembered" Link="@Link" NightId="NightId" OnClose="() => Asking = false" OnSwitched="() => Nav.NavigateTo(SheetLink)" />
+    <SwitchBackSheet Moment="@Moment" SignedIn="SignedIn" Remembered="Remembered" Link="@Link" NightId="NightId" OnClose="() => Asking = false" OnSwitched="() => Nav.NavigateTo(SheetLink)" />
 }
 
 @code {
     /// <summary>The view on screen now: Sheet view, or the Night page (My picks counts as the Night page).</summary>
-    [Parameter] public DemocracyView Current { get; set; }
+    [Parameter] public NightPresentation Current { get; set; }
     /// <summary>The club's "Show the view switch" setting.</summary>
     [Parameter] public bool Show { get; set; } = true;
     [Parameter] public bool SignedIn { get; set; }
@@ -46,8 +46,8 @@
     [Parameter] public bool Remembered { get; set; }
     /// <summary>The night's own address (/n/{link}/nights/{id}); the current page's when left out.</summary>
     [Parameter] public string? NightPath { get; set; }
-    /// <summary>Which page asks, kept with the answer: "Night page", "Host games" or "My picks".</summary>
-    [Parameter] public string AskedWhere { get; set; } = "Night page";
+    /// <summary>What the person was doing when asked, in the system's own words (FR-015), kept with the answer.</summary>
+    [Parameter] public string Moment { get; set; } = AppFeedbackMoments.ViewingNight;
     /// <summary>The club link and night, so a visitor can give their name before sending (Join name).</summary>
     [Parameter] public string Link { get; set; } = "";
     [Parameter] public Guid NightId { get; set; }
@@ -56,19 +56,19 @@
     private string? Error;
 
     /// <summary>The switch back to Sheet view always asks (FR-007); a visitor gives their name only if they send.</summary>
-    private bool Asks => Current == DemocracyView.NightPage;
+    private bool Asks => Current == NightPresentation.Guided;
 
-    private string SheetLink => ViewLink(DemocracyView.SheetView);
+    private string SheetLink => ViewLink(NightPresentation.WholeNight);
 
-    private string NightLink => ViewLink(DemocracyView.NightPage);
+    private string NightLink => ViewLink(NightPresentation.Guided);
 
-    private string ViewLink(DemocracyView view) => NightPath is { } path
-        ? $"{path}?view={view}"
-        : Nav.GetUriWithQueryParameter("view", view.ToString());
+    private string ViewLink(NightPresentation view) => NightPath is { } path
+        ? $"{path}?view={NightPresentationName.Of(view)}"
+        : Nav.GetUriWithQueryParameter("view", NightPresentationName.Of(view));
 
     private void ToSheet()
     {
-        if (Current == DemocracyView.SheetView)
+        if (Current == NightPresentation.WholeNight)
         {
             return;
         }
@@ -84,14 +84,14 @@
 
     private async Task ToNight()
     {
-        if (Current == DemocracyView.NightPage && NightPath is null)
+        if (Current == NightPresentation.Guided && NightPath is null)
         {
             return;
         }
 
-        if (Current != DemocracyView.NightPage)
+        if (Current != NightPresentation.Guided)
         {
-            Error = await KeepAsync(Api, JS, DemocracyView.NightPage, SignedIn, Remembered);
+            Error = await KeepAsync(Api, JS, NightPresentation.Guided, SignedIn, Remembered);
             if (Error is not null)
             {
                 return;
@@ -105,14 +105,14 @@
     /// Keeps the view for a known person; null when it is kept, or when nobody is known (a visitor's choice lasts for this
     /// visit). Otherwise why it could not be kept.
     /// </summary>
-    internal static async Task<string?> KeepAsync(IClubApi api, IJSRuntime js, DemocracyView view, bool signedIn, bool remembered)
+    internal static async Task<string?> KeepAsync(IClubApi api, IJSRuntime js, NightPresentation view, bool signedIn, bool remembered)
     {
         if (signedIn)
         {
-            return await api.SetMyDemocracyViewAsync(view) is { Ok: false } r ? r.Message ?? "Couldn't change your view. Try again." : null;
+            return await api.SetMyNightPresentationAsync(view) is { Ok: false } r ? r.Message ?? "Couldn't change your view. Try again." : null;
         }
 
         // A name-only member: the browser's own call, so the club-link cookie says who it is (no person id is sent).
-        return remembered ? await js.InvokeAsync<string?>("gkSetDemocracyView", view.ToString()) : null;
+        return remembered ? await js.InvokeAsync<string?>("gkSetNightPresentation", NightPresentationName.Of(view)) : null;
     }
 }

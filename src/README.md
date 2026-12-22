@@ -19,7 +19,7 @@ behaviour from implementation status and lists decisions still needed.
 - [People](People/README.md): who someone is: person, profile and sign-in identities.
 - [Membership](Membership/README.md): the club, its settings and look, members and roles, the club link, and the audit trail organisers read (`/organiser/audit`).
 - [Library](Library/README.md): games (the cache of BGG data) and, later, collections; Games lives here for now.
-- [GameNights](GameNights/README.md): series, one-off nights, game nights and their registrations, the phase schedule and, later, the reserve list.
+- [GameNights](GameNights/README.md): series, one-off nights, game nights and their registrations, the phase schedule and the waiting list of a full night.
 - [Selection](Selection/README.md): phases, the host call, nominations and ballots. It scores nothing.
 - [Seating](Seating/README.md): table building (the games that run and who sits where), placement rules (who may or should sit where), the draft plan and the published tables. A night's registrations and tables can be exported as CSV or printed, so it can run on paper (the registrations export is GameNights', the tables export and print view are Seating's).
 - [Notifications](Notifications/README.md): messages to members through their chosen channels.

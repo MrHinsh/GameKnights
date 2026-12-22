@@ -60,7 +60,7 @@ public class McpJourneyTests(RunningApp app)
         string? Text(JsonElement row, string name) => row.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
 
         Assert.Equal(
-            ["NominationsOpen", "VotingOpen", "VotingClosesSoon", "VotingClosesSoon2", "VotingClosesSoon3", "ReserveGotPlace", "TablesPublished", "SeatChanged", "NightCancelled", "NightMoved", "RoleChanged", "NameClaimed"],
+            ["NominationsOpen", "VotingOpen", "VotingClosesSoon", "VotingClosesSoon2", "VotingClosesSoon3", "PlaceOnNight", "TablesPublished", "SeatChanged", "NightCancelled", "NightMoved", "RoleChanged", "NameClaimed"],
             rows.Select(r => Text(r, "kind")));
         Assert.Equal(
             ["When the Host call opens and hosts can put games forward", "When sign-up and picks open", "Only where voting's close is scheduled", null, null,

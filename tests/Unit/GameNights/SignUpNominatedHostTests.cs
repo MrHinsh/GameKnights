@@ -72,14 +72,14 @@ public class SignUpNominatedHostTests
         Assert.False(_night.IsRegistered(_host));
     }
 
-    /// <summary>A full night with a stranger and the host on its Reserves List.</summary>
-    private GameNight FullWithReserves()
+    /// <summary>A full night with a stranger and the host on its waiting list.</summary>
+    private GameNight FullWithPeopleWaiting()
     {
         var full = GameNight.Schedule(new DateOnly(2026, 12, 14), new TimeOnly(19, 0), new TimeOnly(23, 0), "Hall", null, 1);
         _nights.Add(full);
         Assert.True(full.Register(PersonId.New(), Channel.SignedIn, _clock.GetUtcNow(), byOrganiser: false).IsSuccess);
-        Assert.True(full.JoinReserves(PersonId.New(), Channel.SignedIn, _clock.GetUtcNow()).IsSuccess);
-        Assert.True(full.JoinReserves(_host, Channel.OpenLink, _clock.GetUtcNow()).IsSuccess);
+        Assert.True(full.WaitForPlace(PersonId.New(), Channel.SignedIn, _clock.GetUtcNow()).IsSuccess);
+        Assert.True(full.WaitForPlace(_host, Channel.OpenLink, _clock.GetUtcNow()).IsSuccess);
         return full;
     }
 
@@ -89,34 +89,34 @@ public class SignUpNominatedHostTests
 
     /// <summary>
     /// #113, FR-008: hosts count towards the limit. The offer is refused before it is saved; when the last place goes in
-    /// between, the host gets none, keeps their place on the Reserves List, and Selection is told to take the game back.
+    /// between, the host gets none, keeps their place on the waiting list, and Selection is told to take the game back.
     /// </summary>
     [Fact]
-    public async Task A_host_who_nominates_on_a_full_night_with_reserves_gets_no_place_and_their_game_is_taken_back()
+    public async Task A_host_who_nominates_on_a_full_night_with_people_waiting_gets_no_place_and_their_game_is_taken_back()
     {
-        var full = FullWithReserves();
+        var full = FullWithPeopleWaiting();
 
         await NominatedFor(full, byOrganiser: false);
 
         Assert.False(full.IsRegistered(_host));
-        Assert.Equal(2, full.Reserves.Count);
-        var told = Assert.Single(_nights.Events.Events.OfType<HostNotSignedUp>());
+        Assert.Equal(2, full.WaitingList.Count);
+        var told = Assert.Single(_nights.Events.Events.OfType<HostRegistrationRefused>());
         Assert.Equal((full.Id, _host), (told.GameNightId, told.Host));
         Assert.Contains("night-full", Assert.Single(_log.Warnings), StringComparison.Ordinal);
     }
 
-    /// <summary>FR-008: an organiser can still sign a host up past the limit; a reserve they sign up leaves the list.</summary>
+    /// <summary>FR-008: an organiser can still sign a host up past the limit; someone waiting they sign up leaves the list.</summary>
     [Fact]
     public async Task A_host_an_organiser_nominates_for_gets_a_place_on_a_full_night_and_leaves_the_list()
     {
-        var full = FullWithReserves();
+        var full = FullWithPeopleWaiting();
 
         await NominatedFor(full, byOrganiser: true);
 
         Assert.True(full.IsRegistered(_host));
-        Assert.DoesNotContain(full.Reserves, r => r.PersonId == _host);
-        Assert.Single(full.Reserves);
-        Assert.Empty(_nights.Events.Events.OfType<HostNotSignedUp>());
+        Assert.DoesNotContain(full.WaitingList, r => r.PersonId == _host);
+        Assert.Single(full.WaitingList);
+        Assert.Empty(_nights.Events.Events.OfType<HostRegistrationRefused>());
         Assert.Empty(_log.Warnings);
     }
 

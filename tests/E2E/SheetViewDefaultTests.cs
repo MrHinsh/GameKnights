@@ -42,9 +42,9 @@ public class SheetViewDefaultTests(RunningApp app)
         Assert.True(set.IsSuccess, set.Refusal?.Message);
     }
 
-    private Task SheetDefaultAsync(bool viewSwitch = true) => ClubAsync(new ClubSettingsChange(DemocracyDefaultView: DemocracyView.SheetView, ShowViewSwitch: viewSwitch));
+    private Task SheetDefaultAsync(bool viewSwitch = true) => ClubAsync(new ClubSettingsChange(NightPresentation: NightPresentation.WholeNight, OfferPresentationSwitch: viewSwitch));
 
-    private Task BackAsync() => ClubAsync(new ClubSettingsChange(DemocracyDefaultView: DemocracyView.NightPage, ShowViewSwitch: true, MaxRanks: 3));
+    private Task BackAsync() => ClubAsync(new ClubSettingsChange(NightPresentation: NightPresentation.Guided, OfferPresentationSwitch: true, MaxRanks: 3));
 
     /// <summary>A night of its own with five games offered; its Host call open, or closed so voting is open.</summary>
     private Task<Night> NightAsync(bool voting) => UseAsync(async sp =>
@@ -101,7 +101,7 @@ public class SheetViewDefaultTests(RunningApp app)
     private async Task ReserveAsync(GameNightId night, PersonId person)
     {
         var organiser = await OrganiserAsync();
-        var r = await UseAsync(sp => sp.GetRequiredService<IRegister>().JoinReservesAsync(night, person, organiser, Channel.Proxy, Ct));
+        var r = await UseAsync(sp => sp.GetRequiredService<IRegister>().WaitForPlaceAsync(night, person, organiser, Channel.Proxy, Ct));
         Assert.True(r.IsSuccess, r.Refusal?.Message);
     }
 
@@ -142,7 +142,7 @@ public class SheetViewDefaultTests(RunningApp app)
             var card = page.Locator("article").Filter(new() { Has = page.Locator($"a[href$='{app.CurrentNight.Value}']") }).First;
             await card.GetByRole(AriaRole.Link, new() { NameRegex = new Regex("^Change: ") }).ClickAsync();
 
-            await page.WaitForURLAsync(new Regex(@"\?view=NightPage$"));
+            await page.WaitForURLAsync(new Regex(@"\?view=guided$"));
             await LiveAsync(page);
             await Assertions.Expect(page.Locator(".np-hero .np-coming")).ToBeVisibleAsync();
             await page.Locator(".np-hero").GetByRole(AriaRole.Button, new() { Name = "Change" }).ClickAsync();
@@ -150,7 +150,7 @@ public class SheetViewDefaultTests(RunningApp app)
             await Assertions.Expect(page.Locator(".np-hero .np-coming")).ToHaveCountAsync(0);
 
             // For this visit only: nothing was kept, and the night still opens in the club's Default view.
-            Assert.Null(await UseAsync(sp => sp.GetRequiredService<IDemocracyViews>().GetAsync(person, Ct)));
+            Assert.Null(await UseAsync(sp => sp.GetRequiredService<INightPresentations>().GetAsync(person, Ct)));
             await page.GotoAsync(PathOf(app.CurrentNight));
             await SheetAsync(page);
         }
@@ -177,7 +177,7 @@ public class SheetViewDefaultTests(RunningApp app)
             await UseAsync(async sp => await sp.GetRequiredService<OutboxDispatcher>().DispatchPendingAsync(Ct));
             message = await UseAsync(sp => Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.FirstOrDefaultAsync(
                 sp.GetRequiredService<GameKnights.Notifications.Data.NotificationsDbContext>().Set<GameKnights.Notifications.Domain.Message>()
-                    .Where(m => m.GameNightId == night.Id && m.Kind == GameKnights.Notifications.Domain.MessageKind.ReserveGotPlace), Ct));
+                    .Where(m => m.GameNightId == night.Id && m.Kind == GameKnights.Notifications.Domain.MessageKind.PlaceOnNight), Ct));
             await Task.Delay(100, Ct);
         }
 
@@ -274,7 +274,7 @@ public class SheetViewDefaultTests(RunningApp app)
         var (person, _) = await NameAsync();
         await RegisterAsync(night.Id, person);
         var page = await PageAsync(1280, 800, person);
-        await page.GotoAsync(PathOf(night.Id) + "?view=SheetView");
+        await page.GotoAsync(PathOf(night.Id) + "?view=whole-night");
         await SheetAsync(page);
         await page.Locator("[data-mine=true]").GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^1st Choice") }).ClickAsync();
         var dialog = page.GetByRole(AriaRole.Dialog, new() { Name = "Your 1st choice" });
@@ -309,7 +309,7 @@ public class SheetViewDefaultTests(RunningApp app)
             Assert.True(cast.IsSuccess, cast.Refusal?.Message);
 
             var page = await PageAsync(1280, 800, person);
-            await page.GotoAsync(PathOf(night.Id) + "?view=SheetView");
+            await page.GotoAsync(PathOf(night.Id) + "?view=whole-night");
             await SheetAsync(page);
             await Assertions.Expect(page.Locator(".sv-vote .sv-intro")).ToContainTextAsync("Pick your top 3 from");
 
@@ -340,7 +340,7 @@ public class SheetViewDefaultTests(RunningApp app)
         await LimitAsync(night.Id, await ComingAsync(night.Id));
         await ReserveAsync(night.Id, person);
         var page = await PageAsync(width, height, person);
-        await page.GotoAsync(PathOf(night.Id) + "?view=NightPage");
+        await page.GotoAsync(PathOf(night.Id) + "?view=guided");
         await LiveAsync(page);
 
         await page.GetByRole(AriaRole.Button, new() { Name = "Leave the reserves" }).ClickAsync();
@@ -351,10 +351,10 @@ public class SheetViewDefaultTests(RunningApp app)
 
     /// <summary>Someone already coming (or already waiting) who names themself through "+ Join the reserves" on another device is known from then on.</summary>
     [Theory]
-    [InlineData("?view=NightPage", true)]
-    [InlineData("?view=NightPage", false)]
-    [InlineData("?view=SheetView", true)]
-    [InlineData("?view=SheetView", false)]
+    [InlineData("?view=guided", true)]
+    [InlineData("?view=guided", false)]
+    [InlineData("?view=whole-night", true)]
+    [InlineData("?view=whole-night", false)]
     public async Task Naming_yourself_through_Join_the_reserves_when_you_already_have_your_place_remembers_you(string view, bool coming)
     {
         var night = await NightAsync(voting: true);
@@ -373,7 +373,7 @@ public class SheetViewDefaultTests(RunningApp app)
         var page = await PageAsync(390, 844);
         await page.GotoAsync(PathOf(night.Id) + view);
         await LiveAsync(page);
-        if (view.EndsWith("SheetView", StringComparison.Ordinal))
+        if (view.EndsWith("whole-night", StringComparison.Ordinal))
         {
             await SheetAsync(page);
         }
@@ -384,7 +384,7 @@ public class SheetViewDefaultTests(RunningApp app)
 
         async Task KnownAsync()
         {
-            var mine = view.EndsWith("NightPage", StringComparison.Ordinal)
+            var mine = view.EndsWith("guided", StringComparison.Ordinal)
                 ? page.Locator(coming ? ".np-hero .np-coming" : ".np-hero [data-reserve]")
                 : page.Locator(coming ? "[data-mine=true]" : "[data-own-reserve=true]");
             await Assertions.Expect(mine).ToBeVisibleAsync();
@@ -400,8 +400,8 @@ public class SheetViewDefaultTests(RunningApp app)
 
     /// <summary>FR-008: a free place kept for the reserves. The night is not full, so nobody is told it is.</summary>
     [Theory]
-    [InlineData("?view=NightPage")]
-    [InlineData("?view=SheetView")]
+    [InlineData("?view=guided")]
+    [InlineData("?view=whole-night")]
     public async Task Host_games_never_says_the_night_is_full_when_places_are_kept_for_the_reserves(string view)
     {
         var night = await NightAsync(voting: false);
@@ -415,7 +415,7 @@ public class SheetViewDefaultTests(RunningApp app)
         {
             await page.GotoAsync(PathOf(night.Id) + view);
             await LiveAsync(page);
-            if (view.EndsWith("SheetView", StringComparison.Ordinal))
+            if (view.EndsWith("whole-night", StringComparison.Ordinal))
             {
                 await SheetAsync(page);
             }
@@ -437,7 +437,7 @@ public class SheetViewDefaultTests(RunningApp app)
         var night = await NightAsync(voting: true);
         var (person, name) = await NameAsync();
         await LimitAsync(night.Id, await ComingAsync(night.Id));
-        await UseAsync(async sp => (await sp.GetRequiredService<IRegister>().JoinReservesAsync(night.Id, person, person, Channel.OpenLink, Ct)).IsSuccess);
+        await UseAsync(async sp => (await sp.GetRequiredService<IRegister>().WaitForPlaceAsync(night.Id, person, person, Channel.OpenLink, Ct)).IsSuccess);
         await UseAsync(async sp => (await sp.GetRequiredService<IRegister>().WithdrawAsync(night.Id, person, night.Organiser, Channel.SignedIn, Ct)).IsSuccess);
         for (var i = 0; i < 20 && await UseAsync(sp => sp.GetRequiredService<OutboxDispatcher>().DispatchPendingAsync(Ct)) > 0; i++)
         {
@@ -451,6 +451,6 @@ public class SheetViewDefaultTests(RunningApp app)
         var list = page.Locator(".au-list");
         await Assertions.Expect(list).ToContainTextAsync($"{name}: joined the Reserves List");
         await Assertions.Expect(list).ToContainTextAsync($"{name}: taken off the Reserves List by an organiser");
-        await Assertions.Expect(list).Not.ToContainTextAsync("ReservesChanged");
+        await Assertions.Expect(list).Not.ToContainTextAsync("WaitingListChanged");
     }
 }

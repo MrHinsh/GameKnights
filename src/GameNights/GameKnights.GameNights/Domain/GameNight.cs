@@ -17,7 +17,7 @@ public enum GameNightStatus
 public sealed class GameNight
 {
     private readonly List<Registration> _registrations = [];
-    private readonly List<GameNightReserve> _reserves = [];
+    private readonly List<WaitingListEntry> _waitingList = [];
 
     private GameNight() { }
 
@@ -42,13 +42,13 @@ public sealed class GameNight
 
     public IEnumerable<Registration> Active => _registrations.Where(r => !r.Withdrawn);
 
-    /// <summary>The Reserves List (#113), in join order: the first gets the next place at once.</summary>
-    public IReadOnlyList<GameNightReserve> Reserves => _reserves;
+    /// <summary>The waiting list (#113), in join order: the first gets the next place at once.</summary>
+    public IReadOnlyList<WaitingListEntry> WaitingList => _waitingList;
 
     /// <summary>Full only when a limit is set and reached; a night with no limit (the default) never fills.</summary>
     public bool IsFull => Capacity is { } limit && Active.Count() >= limit;
 
-    public bool IsReserve(PersonId person) => _reserves.Any(r => r.PersonId == person);
+    public bool IsWaiting(PersonId person) => _waitingList.Any(r => r.PersonId == person);
 
     public static GameNight Schedule(
         DateOnly date, TimeOnly start, TimeOnly closing, string venue, int? tables, int? capacity, Guid? seriesId = null, string? name = null,
@@ -101,11 +101,11 @@ public sealed class GameNight
             return Refuse.Conflict("night-full", $"Sorry, this game night is full: the club set a limit of {Capacity}.");
         }
 
-        // While anyone is on the Reserves List a free place is theirs (FR-008): after voting closes a freed place waits
-        // for a reserve rather than going to whoever asks first, and a reserve gets it by moving up in order, never by
-        // signing themself up (reserve #2 can't jump #1). Only an organiser signs anyone up then.
-        return _reserves.Count > 0
-            ? Refuse.Conflict("night-full", "Sorry, this game night's free places are kept for the people on its Reserves List.")
+        // While anyone is on the waiting list a free place is theirs (FR-008): after voting closes a freed place waits
+        // for someone waiting rather than going to whoever asks first, and they get it by moving up in order, never by
+        // signing themself up (person #2 can't jump #1). Only an organiser signs anyone up then.
+        return _waitingList.Count > 0
+            ? Refuse.Conflict("people-waiting", "Sorry, this game night's free places are kept for the people on its Reserves List.")
             : null;
     }
 
@@ -131,8 +131,8 @@ public sealed class GameNight
             return full;
         }
 
-        // An organiser's sign-up of a reserve takes them off the list (an organiser is never refused).
-        _reserves.RemoveAll(r => r.PersonId == person);
+        // An organiser's sign-up of someone waiting takes them off the list (an organiser is never refused).
+        _waitingList.RemoveAll(r => r.PersonId == person);
         var existing = _registrations.FirstOrDefault(r => r.PersonId == person);
         if (existing is not null)
         {
@@ -146,10 +146,10 @@ public sealed class GameNight
     }
 
     /// <summary>
-    /// Join the end of the Reserves List (#113): only on an open night whose limit is set and reached, or whose
-    /// list already has anyone on it (FR-008), by someone neither coming nor already a reserve.
+    /// Join the end of the waiting list (#113): only on an open night whose limit is set and reached, or whose
+    /// list already has anyone on it (FR-008), by someone neither coming nor already on it.
     /// </summary>
-    public Result<GameNightReserve> JoinReserves(PersonId person, Channel channel, DateTimeOffset now)
+    public Result<WaitingListEntry> WaitForPlace(PersonId person, Channel channel, DateTimeOffset now)
     {
         if (Status != GameNightStatus.Open)
         {
@@ -161,36 +161,36 @@ public sealed class GameNight
             return Refuse.Conflict("already-registered", "You're already registered for this game night.");
         }
 
-        if (IsReserve(person))
+        if (IsWaiting(person))
         {
-            return Refuse.Conflict("already-reserve", "You're already on the Reserves List for this game night.");
+            return Refuse.Conflict("already-waiting", "You're already on the Reserves List for this game night.");
         }
 
         // The list takes names while the night is full or anyone is already on it (FR-008).
-        if (!IsFull && _reserves.Count == 0)
+        if (!IsFull && _waitingList.Count == 0)
         {
-            return Refuse.Conflict("not-full", "This game night has room: sign up instead.");
+            return Refuse.Conflict("night-has-room", "This game night has room: sign up instead.");
         }
 
-        var reserve = new GameNightReserve(person, now, channel, _reserves.Count == 0 ? 1 : _reserves.Max(r => r.Place) + 1);
-        _reserves.Add(reserve);
-        return Result<GameNightReserve>.Ok(reserve);
+        var entry = new WaitingListEntry(person, now, channel, _waitingList.Count == 0 ? 1 : _waitingList.Max(r => r.Sequence) + 1);
+        _waitingList.Add(entry);
+        return Result<WaitingListEntry>.Ok(entry);
     }
 
-    /// <summary>Leave the Reserves List; the order of the rest is kept. False when the person wasn't on it.</summary>
-    public bool LeaveReserves(PersonId person) => _reserves.RemoveAll(r => r.PersonId == person) > 0;
+    /// <summary>Leave the waiting list; the order of the rest is kept. False when the person wasn't on it.</summary>
+    public bool LeaveWaitingList(PersonId person) => _waitingList.RemoveAll(r => r.PersonId == person) > 0;
 
     /// <summary>
-    /// While the night has room (or no limit), the first reserve becomes a participant at once. Runs after a
+    /// While the night has room (or no limit), the first person waiting becomes a participant at once. Runs after a
     /// withdraw and after the limit is raised or removed; lowering the limit never removes anyone.
     /// </summary>
-    public IReadOnlyList<PersonId> PromoteReserves(DateTimeOffset now)
+    public IReadOnlyList<PersonId> GiveFreePlaces(DateTimeOffset now)
     {
-        var promoted = new List<PersonId>();
-        while (Status == GameNightStatus.Open && !IsFull && _reserves.Count > 0)
+        var placed = new List<PersonId>();
+        while (Status == GameNightStatus.Open && !IsFull && _waitingList.Count > 0)
         {
-            var first = _reserves.OrderBy(r => r.Place).First();
-            _reserves.Remove(first);
+            var first = _waitingList.OrderBy(r => r.Sequence).First();
+            _waitingList.Remove(first);
             var existing = _registrations.FirstOrDefault(r => r.PersonId == first.PersonId);
             if (existing is not null)
             {
@@ -201,16 +201,16 @@ public sealed class GameNight
                 _registrations.Add(new Registration(first.PersonId, now, first.Channel));
             }
 
-            promoted.Add(first.PersonId);
+            placed.Add(first.PersonId);
         }
 
-        return promoted;
+        return placed;
     }
 
-    /// <summary>Withdraw a person: a participant gives up their place, a reserve leaves the list.</summary>
+    /// <summary>Withdraw a person: a participant gives up their place, someone waiting leaves the list.</summary>
     public Refusal? Withdraw(PersonId person, DateTimeOffset now)
     {
-        if (LeaveReserves(person))
+        if (LeaveWaitingList(person))
         {
             return null;
         }
@@ -270,12 +270,12 @@ public sealed class GameNight
             r.Repoint(to);
         }
 
-        // Reserve entries move too; the account's own entry (a place or a reserve) wins.
-        foreach (var r in _reserves.Where(r => r.PersonId == from).ToList())
+        // Waiting list entries move too; the account's own (a place on the night or on the list) wins.
+        foreach (var r in _waitingList.Where(r => r.PersonId == from).ToList())
         {
-            if (IsRegistered(to) || IsReserve(to))
+            if (IsRegistered(to) || IsWaiting(to))
             {
-                _reserves.Remove(r);
+                _waitingList.Remove(r);
                 continue;
             }
 
@@ -289,18 +289,18 @@ public sealed class GameNight
             .Select(r => new RegistrationSnapshot(r.PersonId.Value, r.RegisteredAt, r.Channel, r.Withdrawn, r.WithdrawnAt))
             .ToList();
 
-    /// <summary>The Reserves List entries of these people as they stand, kept by a merge record (#113).</summary>
-    public IReadOnlyList<ReserveSnapshot> ReservesOf(PersonId a, PersonId b) =>
-        _reserves.Where(r => r.PersonId == a || r.PersonId == b)
-            .Select(r => new ReserveSnapshot(r.PersonId.Value, r.JoinedAt, r.Channel, r.Place))
+    /// <summary>The waiting list entries of these people as they stand, kept by a merge record (#113).</summary>
+    public IReadOnlyList<WaitingListSnapshot> WaitingListOf(PersonId a, PersonId b) =>
+        _waitingList.Where(r => r.PersonId == a || r.PersonId == b)
+            .Select(r => new WaitingListSnapshot(r.PersonId.Value, r.AskedAt, r.Channel, r.Sequence))
             .ToList();
 
-    /// <summary>Undo a merge: these people's reserve entries go back exactly as the snapshot holds them, in their places.</summary>
-    public void RestoreReserves(PersonId a, PersonId b, IEnumerable<ReserveSnapshot> snapshot)
+    /// <summary>Undo a merge: these people's waiting list entries go back exactly as the snapshot holds them, in their places.</summary>
+    public void RestoreWaitingList(PersonId a, PersonId b, IEnumerable<WaitingListSnapshot> snapshot)
     {
-        _reserves.RemoveAll(r => r.PersonId == a || r.PersonId == b);
-        _reserves.AddRange(snapshot.Select(s => new GameNightReserve(new PersonId(s.Person), s.JoinedAt, s.Channel, s.Place)));
-        _reserves.Sort((x, y) => x.Place.CompareTo(y.Place));
+        _waitingList.RemoveAll(r => r.PersonId == a || r.PersonId == b);
+        _waitingList.AddRange(snapshot.Select(s => new WaitingListEntry(new PersonId(s.Person), s.AskedAt, s.Channel, s.Sequence)));
+        _waitingList.Sort((x, y) => x.Sequence.CompareTo(y.Sequence));
     }
 
     /// <summary>Undo a merge: these people's registrations go back exactly as the snapshot holds them.</summary>
@@ -311,8 +311,8 @@ public sealed class GameNight
     }
 }
 
-/// <summary>One Reserves List entry as it stood before a merge (#113).</summary>
-public sealed record ReserveSnapshot(Guid Person, DateTimeOffset JoinedAt, Channel Channel, int Place);
+/// <summary>One waiting list entry as it stood before a merge (#113).</summary>
+public sealed record WaitingListSnapshot(Guid Person, DateTimeOffset AskedAt, Channel Channel, int Sequence);
 
 /// <summary>One registration as it stood before a merge.</summary>
 public sealed record RegistrationSnapshot(Guid Person, DateTimeOffset RegisteredAt, Channel Channel, bool Withdrawn, DateTimeOffset? WithdrawnAt);
@@ -356,27 +356,27 @@ public sealed class Registration
 }
 
 /// <summary>
-/// One person on a full night's Reserves List (#113, data-model.md GameNightReserve.NightId, GameNightReserve.PersonId,
-/// GameNightReserve.JoinedAt). Ordered by when they joined; ties by insertion (Place).
+/// One person on a full night's waiting list (#113, data-model.md WaitingListEntry.NightId, WaitingListEntry.PersonId,
+/// WaitingListEntry.AskedAt). Ordered by when they joined; ties by insertion (Sequence).
 /// </summary>
-public sealed class GameNightReserve
+public sealed class WaitingListEntry
 {
-    private GameNightReserve() { }
+    private WaitingListEntry() { }
 
-    internal GameNightReserve(PersonId person, DateTimeOffset joinedAt, Channel channel, int place)
+    internal WaitingListEntry(PersonId person, DateTimeOffset askedAt, Channel channel, int sequence)
     {
         PersonId = person;
-        JoinedAt = joinedAt;
+        AskedAt = askedAt;
         Channel = channel;
-        Place = place;
+        Sequence = sequence;
     }
 
     public PersonId PersonId { get; private set; }
-    public DateTimeOffset JoinedAt { get; private set; }
+    public DateTimeOffset AskedAt { get; private set; }
     /// <summary>How they joined, kept for the registration they get.</summary>
     public Channel Channel { get; private set; }
     /// <summary>Their place in the order of joining.</summary>
-    public int Place { get; private set; }
+    public int Sequence { get; private set; }
 
     internal void Repoint(PersonId to) => PersonId = to;
 }

@@ -41,7 +41,7 @@ public class ReservesJourneyTests(RunningApp app)
     public async Task A_night_with_no_limit_shows_no_reserves(bool phone)
     {
         var page = await (await app.Browser.NewContextAsync(MyPagesTests.Size(phone))).NewPageAsync();
-        await page.GotoAsync(app.BaseUrl + app.NightPath + "?view=SheetView");
+        await page.GotoAsync(app.BaseUrl + app.NightPath + "?view=whole-night");
         await Assertions.Expect(page.Locator("[data-sheet]")).ToBeVisibleAsync();
 
         await Assertions.Expect(page.Locator("[data-reserves]")).ToHaveCountAsync(0);
@@ -66,7 +66,7 @@ public class ReservesJourneyTests(RunningApp app)
             await SetLimitAsync(await UseAsync(async sp => (await sp.GetRequiredService<IGameNightQueries>().GetAsync(Night, Ct))!.Registered));
 
             var page = await (await app.Browser.NewContextAsync(MyPagesTests.Size(phone))).NewPageAsync();
-            await page.GotoAsync(app.BaseUrl + app.NightPath + "?view=SheetView");
+            await page.GotoAsync(app.BaseUrl + app.NightPath + "?view=whole-night");
             await Assertions.Expect(page.Locator("[data-live=true]").First).ToBeAttachedAsync();
             await Assertions.Expect(page.Locator("[data-reserves]")).ToBeVisibleAsync();
             Assert.Equal(0, await page.GetByRole(AriaRole.Button, new() { Name = "+ Attending this week" }).CountAsync());
@@ -87,7 +87,7 @@ public class ReservesJourneyTests(RunningApp app)
                 return (await people.GetManyAsync(ids, Ct)).Values.Select(p => p.DisplayName).ToList();
             });
             Assert.Contains(name, coming);
-            Assert.Empty(await UseAsync(sp => sp.GetRequiredService<IGameNightQueries>().GetReservesAsync(Night, Ct)));
+            Assert.Empty(await UseAsync(sp => sp.GetRequiredService<IGameNightQueries>().GetWaitingListAsync(Night, Ct)));
 
             await page.ReloadAsync();
             await Assertions.Expect(page.Locator("[data-sheet]")).ToContainTextAsync(name);
@@ -134,20 +134,20 @@ public class ReservesJourneyTests(RunningApp app)
         try
         {
             await SetLimitAsync(await UseAsync(async sp => (await sp.GetRequiredService<IGameNightQueries>().GetAsync(Night, Ct))!.Registered));
-            await UseAsync(async sp => (await sp.GetRequiredService<IRegister>().JoinReservesAsync(Night, reserve, organiser, Channel.Proxy, Ct)).IsSuccess);
+            await UseAsync(async sp => (await sp.GetRequiredService<IRegister>().WaitForPlaceAsync(Night, reserve, organiser, Channel.Proxy, Ct)).IsSuccess);
             await UseAsync(async sp => (await sp.GetRequiredService<GameKnights.Selection.Contracts.IControlPhases>().CloseAsync(Night, "Voting", organiser, Ct)).IsSuccess);
             await UseAsync(async sp => (await sp.GetRequiredService<IRegister>().WithdrawAsync(Night, filler, organiser, Channel.Proxy, Ct)).IsSuccess);
-            Assert.Single(await UseAsync(sp => sp.GetRequiredService<IGameNightQueries>().GetReservesAsync(Night, Ct)));
+            Assert.Single(await UseAsync(sp => sp.GetRequiredService<IGameNightQueries>().GetWaitingListAsync(Night, Ct)));
 
             var page = await (await app.Browser.NewContextAsync(MyPagesTests.Size(phone))).NewPageAsync();
 
-            await page.GotoAsync(app.BaseUrl + app.NightPath + "?view=SheetView");
+            await page.GotoAsync(app.BaseUrl + app.NightPath + "?view=whole-night");
             await Assertions.Expect(page.Locator("[data-sheet-live=true]")).ToBeAttachedAsync();
             await Assertions.Expect(page.Locator("[data-reserves]")).ToBeVisibleAsync();
             await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "+ Join the reserves" })).ToBeVisibleAsync();
             await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "+ Attending this week" })).ToHaveCountAsync(0);
 
-            await page.GotoAsync(app.BaseUrl + app.NightPath + "?view=NightPage");
+            await page.GotoAsync(app.BaseUrl + app.NightPath + "?view=guided");
             await Assertions.Expect(page.Locator("[data-live=true]").First).ToBeAttachedAsync();
             await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "+ Join the reserves" })).ToBeVisibleAsync();
             await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "I'm coming", Exact = true })).ToHaveCountAsync(0);
@@ -159,7 +159,7 @@ public class ReservesJourneyTests(RunningApp app)
 
             // The list empties: anyone may take the free place.
             await UseAsync(async sp => (await sp.GetRequiredService<IRegister>().WithdrawAsync(Night, reserve, organiser, Channel.Proxy, Ct)).IsSuccess);
-            await page.GotoAsync(app.BaseUrl + app.NightPath + "?view=NightPage");
+            await page.GotoAsync(app.BaseUrl + app.NightPath + "?view=guided");
             await Assertions.Expect(page.Locator("[data-live=true]").First).ToBeAttachedAsync();
             await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "I'm coming", Exact = true })).ToBeVisibleAsync();
             await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "+ Join the reserves" })).ToHaveCountAsync(0);
@@ -191,21 +191,24 @@ public class ReservesJourneyTests(RunningApp app)
         try
         {
             await SetLimitAsync(Math.Max(1, await UseAsync(async sp => (await sp.GetRequiredService<IGameNightQueries>().GetAsync(Night, Ct))!.Registered)));
-            await page.GotoAsync(app.BaseUrl + app.NightPath + "?view=NightPage");
+            await page.GotoAsync(app.BaseUrl + app.NightPath + "?view=guided");
             await Assertions.Expect(page.Locator("[data-live=true]").First).ToBeAttachedAsync();
             await page.GetByRole(AriaRole.Button, new() { Name = "+ Join the reserves" }).ClickAsync();
 
             await Assertions.Expect(page.Locator("[data-reserve]")).ToContainTextAsync("You're on the Reserves List");
-            Assert.Contains(await UseAsync(sp => sp.GetRequiredService<IGameNightQueries>().GetReservesAsync(Night, Ct)), r => r.PersonId == dana);
+            Assert.Contains(await UseAsync(sp => sp.GetRequiredService<IGameNightQueries>().GetWaitingListAsync(Night, Ct)), r => r.PersonId == dana);
 
-            // On Nights, "Leave the reserves" sits beside the pill, as on the Night page, and takes Dana off the list.
+            // Nights says so too, with no way to leave there (no approved board draws one): Dana leaves on the Night page.
             await page.GotoAsync(app.BaseUrl + app.ClubLinkPath);
             await Assertions.Expect(page.Locator("[data-live=true]").First).ToBeAttachedAsync();
             var card = page.Locator("article").Filter(new() { Has = page.Locator($"a[href$='{Night.Value}']") }).First;
             await Assertions.Expect(card.Locator("[data-reserve]")).ToContainTextAsync("You're on the Reserves List");
-            await card.GetByRole(AriaRole.Button, new() { NameRegex = new System.Text.RegularExpressions.Regex("^Leave the reserves") }).ClickAsync();
-            await Assertions.Expect(card.Locator("[data-reserve]")).ToHaveCountAsync(0);
-            Assert.DoesNotContain(await UseAsync(sp => sp.GetRequiredService<IGameNightQueries>().GetReservesAsync(Night, Ct)), r => r.PersonId == dana);
+            await Assertions.Expect(card.GetByRole(AriaRole.Button, new() { NameRegex = new System.Text.RegularExpressions.Regex("^Leave the reserves") })).ToHaveCountAsync(0);
+            await page.GotoAsync(app.BaseUrl + app.NightPath + "?view=guided");
+            await Assertions.Expect(page.Locator("[data-live=true]").First).ToBeAttachedAsync();
+            await page.GetByRole(AriaRole.Button, new() { Name = "Leave the reserves" }).ClickAsync();
+            await Assertions.Expect(page.Locator("[data-reserve]")).ToHaveCountAsync(0);
+            Assert.DoesNotContain(await UseAsync(sp => sp.GetRequiredService<IGameNightQueries>().GetWaitingListAsync(Night, Ct)), r => r.PersonId == dana);
         }
         finally
         {

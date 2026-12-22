@@ -91,10 +91,10 @@ public static class ApiSetup
         services.AddNameSuggestLimit();
         services.AddScoped<SeatingScreen>();
         services.AddScoped<HostCallScreen>();
-        services.AddScoped<SheetViewScreen>();
+        services.AddScoped<DemocracyNightScreen>();
         services.AddScoped<NightViewer>();
-        services.AddScoped<FeedbackScreen>();
-        services.AddScoped<ReservesScreen>();
+        services.AddScoped<AppFeedbackScreen>();
+        services.AddScoped<WaitingListScreen>();
         services.AddScoped<WithdrawFromNightScreen>();
         services.AddScoped<OrganiserOverrides>();
         services.AddScoped<MembersScreen>();
@@ -147,9 +147,9 @@ public static class ApiSetup
         app.MapDashboardEndpoints();
         app.MapNightControlEndpoints();
         app.MapMeEndpoints();
-        app.MapSheetViewEndpoints();
-        app.MapFeedbackEndpoints();
-        app.MapReserveEndpoints();
+        app.MapDemocracyNightEndpoints();
+        app.MapAppFeedbackEndpoints();
+        app.MapWaitingListEndpoints();
         app.MapClaimNameEndpoints();
         app.MapPastNightsEndpoints();
         app.MapExportEndpoints();

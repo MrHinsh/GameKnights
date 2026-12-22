@@ -35,8 +35,8 @@ The club's defaults for new nights, on `/organiser/club`. Nights already open ke
   schedule and the newcomer nights are held by Selection, Seating and GameNights (#117); Club settings checks every
   value before writing any, writes each owner, then keeps Membership's copy up to date.
 - How many first nights someone counts as new (default 3).
-- The Democracy Default view (Sheet view or the Night page) and whether the view switch shows (#113); carried by
-  `set_club_defaults`.
+- The Democracy Default view (Sheet view or the Night page: `nightPresentation`, `whole-night` or `guided`) and whether
+  the view switch shows (`offerPresentationSwitch`) (#113); carried by `set_club_defaults`.
 - Which placement rules are on and their order.
 - Home's text, links, cost and map link.
 - The club's name. Nothing about the club is set at deploy: the first organiser enters it in the app.
@@ -60,7 +60,7 @@ The club's defaults for new nights, on `/organiser/club`. Nights already open ke
 - `get_audit_log` and `GET /api/audit` also take the paging contract: `search` (words in who, kind or change),
   `filter` (a kind), `page` and `pageSize` (25 or 50; left out, 50), with `total` in the answer and a page past the
   end giving the last.
-- Changes to a night's Reserves List are audited (`ReservesChanged`, #113): the page says after the person's name whether
+- Changes to a night's waiting list (the Reserves List on the screens) are audited (`WaitingListChanged`, #113): the page says after the person's name whether
   they joined it, left it, or were added or taken off by an organiser.
 - A phase opened or closed by the worker on its time is recorded with who "The schedule" and how "Automatic".
 - Hosting is audited: nominations (`Nominated`, or `NominatedForMember` for an organiser acting for a member),

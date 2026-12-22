@@ -54,7 +54,7 @@ public sealed class SendMessages(
             PhaseMessageLink.Nominate => links.HostCall(),
             PhaseMessageLink.NightPage => await links.ClubLinkAsync(nightId, ct),
             // It says "withdraw", which is only on the Night page: this visit opens there, whatever view the person keeps (#113).
-            _ when kind is MessageKind.ReserveGotPlace => await links.ClubLinkAsync(nightId, ct) + "?view=NightPage",
+            _ when kind is MessageKind.PlaceOnNight => await links.ClubLinkAsync(nightId, ct) + "?view=guided",
             _ => kind is MessageKind.NightCancelled or MessageKind.NightMoved ? await links.ClubLinkAsync(nightId, ct) : await links.TablesLinkAsync(nightId, ct),
         };
         var by = Local(deadline, settings.TimeZone);
@@ -189,7 +189,7 @@ public static class MessageText
                 $"The tables for {club} on {day} are published. See which game you're playing and who with.", "See the tables"),
             MessageKind.NightCancelled => ($"Cancelled: game night on {day}",
                 $"The {club} game night on {day} is cancelled. You were registered, so we're letting you know.", "See the next game night"),
-            MessageKind.ReserveGotPlace => ($"You have a place on {day}",
+            MessageKind.PlaceOnNight => ($"You have a place on {day}",
                 $"You were on the Reserves List for {club} on {day}, and a place came free: you're coming now. If you can't make it, withdraw so the next reserve gets it.", "See the game night"),
             MessageKind.NightMoved => ($"Moved: game night now on {day}",
                 $"The {club} game night on {was} has moved to {day}. Your registration moves with it.", "See the game night"),
@@ -229,7 +229,7 @@ public static class MessageText
         MessageKind.NightMoved => "Game night moved",
         MessageKind.RoleChanged => "Your role in the club",
         MessageKind.NameClaimed => "A member claimed a name",
-        MessageKind.ReserveGotPlace => "You have a place",
+        MessageKind.PlaceOnNight => "You have a place",
         _ => "Your seat changed",
     };
 }
@@ -244,11 +244,11 @@ public sealed class TellRegisteredNightCancelled(SendMessages send, IGameNightQu
     }
 }
 
-/// <summary>A reserve who got a place hears at once, by email and in the browser as they chose on Notifications (#113, User Story 4).</summary>
-public sealed class TellReserveGotPlace(SendMessages send) : IDomainEventHandler<ReserveGotPlace>, IMessagesPeople
+/// <summary>Someone waiting who is given a place hears at once, by email and in the browser as they chose on Notifications (#113, User Story 4).</summary>
+public sealed class TellPlaceOnNight(SendMessages send) : IDomainEventHandler<WaitingListChanged>, IMessagesPeople
 {
-    public Task HandleAsync(ReserveGotPlace e, CancellationToken cancellationToken) =>
-        send.SendAsync(e.EventId, MessageKind.ReserveGotPlace, e.GameNightId, [e.PersonId], null, cancellationToken);
+    public Task HandleAsync(WaitingListChanged e, CancellationToken cancellationToken) =>
+        e.Reason != WaitingListReason.GivenPlace ? Task.CompletedTask : send.SendAsync(e.EventId, MessageKind.PlaceOnNight, e.GameNightId, [e.PersonId], null, cancellationToken);
 }
 
 /// <summary>Everyone registered for a night hears when it moves to another date (FR-010, T072).</summary>
@@ -376,7 +376,7 @@ public sealed class ChannelPreferences(INotificationsRepository repo, IGameNight
     /// </summary>
     private static readonly (MessageKind Kind, string When, string Help)[] Own =
     [
-        (MessageKind.ReserveGotPlace, "When it happens", "If you're on the Reserves List and a place comes free"),
+        (MessageKind.PlaceOnNight, "When it happens", "If you're on the Reserves List and a place comes free"),
         (MessageKind.TablesPublished, "When an organiser publishes", "Which table you're at, with a link to the tables"),
         (MessageKind.SeatChanged, "When it happens", "If an organiser moves you after the tables are out"),
         (MessageKind.NightCancelled, "When it happens", "If a night you're coming to is cancelled"),

@@ -118,14 +118,14 @@ else
             <div class="fields">
                 <div class="field">
                     <label for="cview">Default view <ChangedMark When="@Differs(19)" /></label>
-                    <select id="cview" @bind="Form.DemocracyDefaultView">
-                        <option value="@DemocracyView.SheetView">Sheet view</option>
-                        <option value="@DemocracyView.NightPage">Night page</option>
+                    <select id="cview" @bind="Form.NightPresentation">
+                        <option value="@NightPresentation.WholeNight">Sheet view</option>
+                        <option value="@NightPresentation.Guided">Night page</option>
                     </select>
                     <span class="note">The view every member starts on for Democracy nights. Each member can change their own on My account.</span>
                 </div>
             </div>
-            <label for="cswitch" class="adm-tog"><input id="cswitch" type="checkbox" @bind="Form.ShowViewSwitch" aria-describedby="cswitchnote" /> <span>Show the view switch on Sheet view and the Night page <ChangedMark When="@Differs(20)" /></span></label>
+            <label for="cswitch" class="adm-tog"><input id="cswitch" type="checkbox" @bind="Form.OfferPresentationSwitch" aria-describedby="cswitchnote" /> <span>Show the view switch on Sheet view and the Night page <ChangedMark When="@Differs(20)" /></span></label>
             <p class="note" id="cswitchnote">The "Sheet view | Night page" line at the top of a Democracy night. Turned off, members change their view only on My account.</p>
         </fieldset>
         <div class="fields">
@@ -199,8 +199,8 @@ else
         public decimal Third { get; set; }
         public decimal Ok { get; set; }
         public int NewcomerNights { get; set; } = 3;
-        public DemocracyView DemocracyDefaultView { get; set; } = DemocracyView.SheetView;
-        public bool ShowViewSwitch { get; set; } = true;
+        public NightPresentation NightPresentation { get; set; } = NightPresentation.WholeNight;
+        public bool OfferPresentationSwitch { get; set; } = true;
     }
 
     private IReadOnlyList<OptionChoiceView> Modes = [];
@@ -221,8 +221,8 @@ else
         Form?.First.ToString(System.Globalization.CultureInfo.InvariantCulture), Form?.Second.ToString(System.Globalization.CultureInfo.InvariantCulture),
         Form?.Third.ToString(System.Globalization.CultureInfo.InvariantCulture), Form?.Ok.ToString(System.Globalization.CultureInfo.InvariantCulture),
         Welcome?.Markdown, Welcome?.Cost, Welcome?.MapLink, Welcome is null ? null : string.Join("\n", Welcome.Links.Select(l => l.Label + "\t" + l.Address)),
-        // 19 and 20: the Democracy view defaults (#113), saved with the defaults.
-        Form?.DemocracyDefaultView.ToString(), Form?.ShowViewSwitch.ToString(),
+        // 19 and 20: the Democracy night presentation defaults (#113), saved with the defaults.
+        Form?.NightPresentation.ToString(), Form?.OfferPresentationSwitch.ToString(),
     ];
 
     private bool Differs(int i) => Was.Length > i && Values()[i] != Was[i];
@@ -383,7 +383,7 @@ else
             SelectionMode = d.SelectionMode ?? "", TableBuilding = d.TableBuilding ?? "",
             First = d.Points?.First ?? 3, Second = d.Points?.Second ?? 2, Third = d.Points?.Third ?? 1, Ok = d.Points?.Ok ?? 0.5m,
             NewcomerNights = d.NewcomerNights ?? 3,
-            DemocracyDefaultView = d.DemocracyDefaultView ?? DemocracyView.SheetView, ShowViewSwitch = d.ShowViewSwitch ?? true,
+            NightPresentation = d.NightPresentation ?? NightPresentation.WholeNight, OfferPresentationSwitch = d.OfferPresentationSwitch ?? true,
         };
     }
 
@@ -448,7 +448,7 @@ else
             string.IsNullOrEmpty(Form.SelectionMode) ? null : Form.SelectionMode, string.IsNullOrEmpty(Form.TableBuilding) ? null : Form.TableBuilding,
             new BordaWeights(Form.First, Form.Second, Form.Third, Form.Ok), Form.NewcomerNights,
             MeetingDay: Form.MeetingDay, StartTime: Form.StartTime,
-            DemocracyDefaultView: Form.DemocracyDefaultView, ShowViewSwitch: Form.ShowViewSwitch));
+            NightPresentation: Form.NightPresentation, OfferPresentationSwitch: Form.OfferPresentationSwitch));
         if (r.Ok)
         {
             // Keep a welcome page still being edited: only the defaults' part is marked saved.

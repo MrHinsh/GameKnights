@@ -17,7 +17,7 @@ else
 <SheetDialog Title="@Question" OnClose="OnClose">
     <ChildContent>
         <textarea class="np-input sv-fb-text" aria-label="@Question" maxlength="@MaxLength" @bind="Answer" @bind:event="oninput"></textarea>
-        <label class="np-check"><input type="checkbox" @bind="ContactOk" /> It's okay to contact me for more details on my comments.</label>
+        <label class="np-check"><input type="checkbox" @bind="MayContact" /> It's okay to contact me for more details on my comments.</label>
         @if (Error is not null)
         {
             <p class="problem np-flat" role="alert">@Error</p>
@@ -34,8 +34,8 @@ else
     public const string Question = "How can we make the app better?";
     private const int MaxLength = 1000;
 
-    /// <summary>Where it was asked, kept with the answer: "Night page", "Host games" or "My picks".</summary>
-    [Parameter, EditorRequired] public string AskedWhere { get; set; } = "";
+    /// <summary>What the person was doing when asked, in the system's own words (FR-015), kept with the answer.</summary>
+    [Parameter, EditorRequired] public string Moment { get; set; } = "";
     [Parameter] public bool SignedIn { get; set; }
     /// <summary>This browser remembers a name-only member.</summary>
     [Parameter] public bool Remembered { get; set; }
@@ -46,7 +46,7 @@ else
     [Parameter] public EventCallback OnSwitched { get; set; }
 
     private string Answer = "";
-    private bool ContactOk;
+    private bool MayContact;
     private string? Error;
     private bool Busy;
     private bool Naming;
@@ -86,13 +86,13 @@ else
                 return;
             }
 
-            if (send && !Sent && (Answer.Trim().Length > 0 || ContactOk))
+            if (send && !Sent && (Answer.Trim().Length > 0 || MayContact))
             {
-                var request = new FeedbackRequest(Question, $"Switching back to Sheet view from {AskedWhere}", Answer, ContactOk);
+                var request = new AppFeedbackRequest(Question, Moment, Answer, MayContact);
                 var sent = SignedIn
-                    ? (await Api.SendFeedbackAsync(request)) is { Ok: false } r ? r.Message ?? "Couldn't send that. Try again." : null
+                    ? (await Api.GiveAppFeedbackAsync(request)) is { Ok: false } r ? r.Message ?? "Couldn't send that. Try again." : null
                     // A name-only member: the browser's own call, so the club-link cookie says who it is.
-                    : await JS.InvokeAsync<string?>("gkSendFeedback", request);
+                    : await JS.InvokeAsync<string?>("gkGiveAppFeedback", request);
                 if (sent is not null)
                 {
                     Error = sent;
@@ -103,7 +103,7 @@ else
             }
 
             // A visitor with no name switches for this visit only: there is nobody to keep the view for.
-            Error = await ViewLine.KeepAsync(Api, JS, DemocracyView.SheetView, SignedIn, Remembered || NamedNow);
+            Error = await ViewLine.KeepAsync(Api, JS, NightPresentation.WholeNight, SignedIn, Remembered || NamedNow);
             if (Error is not null)
             {
                 return;

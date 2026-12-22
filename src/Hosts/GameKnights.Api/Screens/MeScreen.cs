@@ -178,12 +178,12 @@ public sealed class MeScreen(
         return saved.IsSuccess ? ApiResult<MyAccountView>.Success(await WithClubAsync(ToView(saved.Value!), ct)) : OpenLinkScreen.Fail<MyAccountView>(saved.Refusal!);
     }
 
-    /// <summary>My account shows the club's Default view next to my own (#113, board My account).</summary>
+    /// <summary>My account shows the club's presentation next to my own (#113, board My account).</summary>
     private async Task<MyAccountView> WithClubAsync(MyAccountView v, CancellationToken ct) =>
-        v with { ClubDefaultView = (await membership.GetClubSettingsAsync(ct)).DemocracyDefaultView };
+        v with { ClubNightPresentation = (await membership.GetClubSettingsAsync(ct)).NightPresentation };
 
     private static MyAccountView ToView(MyAccountDto a) =>
-        new(a.Id.Value, a.DisplayName, a.Email, a.BggUsername, a.BgaUsername, SignInOf(a), NotificationsEmailOf(a), a.DemocracyView);
+        new(a.Id.Value, a.DisplayName, a.Email, a.BggUsername, a.BgaUsername, SignInOf(a), NotificationsEmailOf(a), a.NightPresentation);
 
     private static SignInView SignInOf(MyAccountDto a) => new(a.SignInProvider, a.SignInDisplay);
 

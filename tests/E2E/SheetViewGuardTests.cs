@@ -12,7 +12,7 @@ namespace GameKnights.Tests.E2E;
 /// <summary>The scenario club as a club starts: its Democracy nights open in Sheet view (#113).</summary>
 public sealed class SheetDefaultApp : AccessibilityApp
 {
-    protected override DemocracyView DefaultView => DemocracyView.SheetView;
+    protected override NightPresentation DefaultView => NightPresentation.WholeNight;
 }
 
 [CollectionDefinition(Name, DisableParallelization = true)]
@@ -78,7 +78,7 @@ public class SheetViewGuardTests(SheetDefaultApp app)
 
         var register = sp.GetRequiredService<IRegister>();
         var nights = sp.GetRequiredService<IGameNightQueries>();
-        foreach (var r in await nights.GetReservesAsync(app.Night, Ct))
+        foreach (var r in await nights.GetWaitingListAsync(app.Night, Ct))
         {
             await register.WithdrawAsync(app.Night, r.PersonId, organiser, Channel.Proxy, Ct);
         }
@@ -95,7 +95,7 @@ public class SheetViewGuardTests(SheetDefaultApp app)
             var limit = (await nights.GetAsync(app.Night, Ct))!.Registered;
             Assert.True((await sp.GetRequiredService<IScheduleNights>().ChangeAsync(app.Night, new NightChange(Capacity: limit), organiser, Ct)).IsSuccess);
             var waiting = (await sp.GetRequiredService<IAddNameOnlyMember>().AddAsync("Wait" + Guid.NewGuid().ToString("N")[..6], null, Channel.OpenLink, Ct)).Value!.Id;
-            Assert.True((await register.JoinReservesAsync(app.Night, waiting, organiser, Channel.Proxy, Ct)).IsSuccess);
+            Assert.True((await register.WaitForPlaceAsync(app.Night, waiting, organiser, Channel.Proxy, Ct)).IsSuccess);
         }
 
         return person;
@@ -120,7 +120,7 @@ public class SheetViewGuardTests(SheetDefaultApp app)
 
         var night = $"{app.BaseUrl}/n/{app.Link}/nights/{app.Night.Value}";
         var feedback = state.StartsWith("How can", StringComparison.Ordinal);
-        await page.GotoAsync(night + (feedback ? "?view=NightPage" : ""));
+        await page.GotoAsync(night + (feedback ? "?view=guided" : ""));
         await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
         await Assertions.Expect(page.Locator(feedback ? "[data-live=true]" : "[data-sheet-live=true]").First).ToBeAttachedAsync();
         ILocator Mine(string cell) => page.Locator("[data-mine=true]").GetByRole(AriaRole.Button, new() { NameRegex = new(cell) });

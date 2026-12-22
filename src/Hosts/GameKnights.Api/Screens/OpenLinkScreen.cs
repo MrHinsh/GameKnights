@@ -75,7 +75,7 @@ public sealed class OpenLinkScreen(
                 n.Name,
                 (await selection.GetOfferedGamesAsync(n.Id, ct)).SelectMany(o => o.Hosts.Select(h => h.Host.Value)).Distinct().ToList(),
                 n.Status == GameNightStatusDto.Cancelled,
-                (await nights.GetReservesAsync(n.Id, ct)).Select(r => r.PersonId.Value).ToList()));
+                (await nights.GetWaitingListAsync(n.Id, ct)).Select(r => r.PersonId.Value).ToList()));
         }
 
         // The name only for this browser's own remembered attendee (or the signed-in member): an id alone
@@ -118,14 +118,14 @@ public sealed class OpenLinkScreen(
         var registrations = await nights.GetRegistrationsAsync(nightId, ct);
         var hostIds = offered.SelectMany(o => o.Hosts.Select(h => h.Host));
         var names = await people.GetManyAsync(registrations.Select(r => r.PersonId).Concat(hostIds), ct);
-        // The Reserves List (#113), in join order, and what the caller may do on a full night.
-        var reserveList = await nights.GetReservesAsync(nightId, ct);
-        var reserveNames = await people.GetManyAsync(reserveList.Select(r => r.PersonId), ct);
+        // The waiting list (#113), in join order, and what the caller may do on a full night.
+        var waitingList = await nights.GetWaitingListAsync(nightId, ct);
+        var waitingNames = await people.GetManyAsync(waitingList.Select(r => r.PersonId), ct);
         var caller = await viewer.CallerAsync(ct);
-        var isReserve = caller is { } c && reserveList.Any(r => r.PersonId == c);
+        var callerIsWaiting = caller is { } c && waitingList.Any(r => r.PersonId == c);
         var full = details.Capacity is { } limit && details.Registered >= limit;
-        // Places are kept for the reserves while anyone is on the list (FR-008), full or not.
-        var canJoinReserves = (full || reserveList.Count > 0) && details.Status == GameNightStatusDto.Open && !isReserve && (caller is null || registrations.All(r => r.PersonId != caller));
+        // Places are kept for the people waiting while anyone is on the list (FR-008), full or not.
+        var callerMayWait = (full || waitingList.Count > 0) && details.Status == GameNightStatusDto.Open && !callerIsWaiting && (caller is null || registrations.All(r => r.PersonId != caller));
 
         // Votes are open, as on the sign-up sheet (FR-018, FR-032): everyone sees everyone's picks, by their "Your name".
         var ballots = (await selection.GetBallotsAsync(nightId, ct)).ToDictionary(b => b.PersonId);
@@ -198,12 +198,12 @@ public sealed class OpenLinkScreen(
             TableCount: details.Tables,
             Cancelled: details.Status == GameNightStatusDto.Cancelled,
             ShowNoMarks: Uses(strategy, s => s.UsesNoMarks),
-            // #113: the view a Democracy night opens in: the caller's own, else the club's Default view.
-            Reserves: reserveList.Where(r => reserveNames.ContainsKey(r.PersonId)).Select(r => ToView(reserveNames[r.PersonId])).ToList(),
-            IsReserve: isReserve,
-            CanJoinReserves: canJoinReserves,
-            EffectiveView: await viewer.EffectiveViewAsync(caller, settings, ct),
-            ShowViewSwitch: settings.ShowViewSwitch,
+            // #113: the waiting list, and how a Democracy night is presented: as the caller chose, else as the club does.
+            WaitingList: waitingList.Where(r => waitingNames.ContainsKey(r.PersonId)).Select(r => ToView(waitingNames[r.PersonId])).ToList(),
+            CallerIsWaiting: callerIsWaiting,
+            CallerMayWait: callerMayWait,
+            NightPresentation: await viewer.PresentationForAsync(caller, settings, ct),
+            OfferPresentationSwitch: settings.OfferPresentationSwitch,
             // The night's selection mode: Democracy nights rank with Pick, OK and Not for me (board 1d, FR-101-11).
             Mode: nightSettings.Mode));
     }

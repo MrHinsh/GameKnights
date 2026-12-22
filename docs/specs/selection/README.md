@@ -24,7 +24,7 @@ Selection's screens are areas shown on GameNights' pages.
 | Phase banner | Night page and My picks | Everyone |
 | Host games (nominate) | In place on `/n/{link}/nights/{nightId}` | Anyone with the link, signed-in members |
 | My picks and teach answers | `/n/{link}/nights/{nightId}/picks/{personId}` | Anyone with the link, signed-in members |
-| Sheet view (Democracy, #113) | In place on `/n/{link}/nights/{nightId}` (`?view=SheetView`), from `GameKnights.Selection.Modes.Democracy.Razor` | Anyone with the link, signed-in members |
+| Sheet view (Democracy, #113) | In place on `/n/{link}/nights/{nightId}` (`?view=whole-night`), from `GameKnights.Selection.Modes.Democracy.Razor` | Anyone with the link, signed-in members |
 | View line and the switch-back question | Top of Sheet view, the Night page and My picks | Everyone, unless the club turns the view switch off |
 
 `/host-call` and `/n/{link}/nights/{nightId}/host` are old addresses that go to the Night page with hosting open.
@@ -40,7 +40,7 @@ The checked list is `tests/Architecture/ParityTests.cs`.
 | Say which games I need taught or already know | `set_teach_answers` |
 | Find a game on BGG, with how many members own or want it | `search_games` |
 | See my nominations, and how many voters need a teach | `get_my_nominations` |
-| Nominate a game (on BGG, not on BGG, or a club game added before); `night-full` for someone who isn't coming to a full night | `nominate_game` |
+| Nominate a game (on BGG, not on BGG, or a club game added before); `night-full` or `people-waiting` for someone who isn't coming and has no place | `nominate_game` |
 | Change a game I added that is not on BGG | `edit_game` |
 | Withdraw; mark preferred; set players | `withdraw_nomination`, `mark_preferred_nomination`, `set_nomination_players` |
 | Add or remove an expansion | `add_expansion`, `remove_expansion` |
@@ -48,7 +48,7 @@ The checked list is `tests/Architecture/ParityTests.cs`.
 | Turn table teach on or off for my table | `set_table_teach` |
 | Organiser: nominate or withdraw for a member | `nominate_for_member` (no screen) |
 | Organiser: see every strategy by stage | `list_strategies` (no screen) |
-| See a Democracy night as Sheet view | `get_sheet_view` |
+| See the whole of a Democracy night at once (Sheet view) | `get_democracy_night` |
 
 Nominating as a name-only member works through the club link and has no tool, as name-only members have no
 account. The phase operations (close now from Organise; change a night's times and reopen from

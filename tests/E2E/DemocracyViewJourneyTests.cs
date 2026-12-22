@@ -36,7 +36,7 @@ public class DemocracyViewJourneyTests(RunningApp app)
         await line.GetByRole(AriaRole.Button, new() { Name = "Sheet view" }).ClickAsync();
         await page.GetByRole(AriaRole.Button, new() { Name = "Just switch" }).ClickAsync();
         await Assertions.Expect(page.Locator("[data-sheet]")).ToBeVisibleAsync();
-        Assert.Contains("view=SheetView", page.Url, StringComparison.Ordinal);
+        Assert.Contains("view=whole-night", page.Url, StringComparison.Ordinal);
         await Assertions.Expect(page.Locator("[data-view-line]").GetByRole(AriaRole.Link, new() { Name = "Sheet view" })).ToHaveAttributeAsync("aria-current", "page");
 
         // Not remembered: a new visit opens in the club's Default view (the Night page here), not the Sheet view just chosen.
@@ -44,7 +44,7 @@ public class DemocracyViewJourneyTests(RunningApp app)
         await LiveAsync(page);
         await Assertions.Expect(page.Locator("[data-sheet]")).ToHaveCountAsync(0);
 
-        await page.GotoAsync(app.BaseUrl + app.NightPath + "?view=SheetView");
+        await page.GotoAsync(app.BaseUrl + app.NightPath + "?view=whole-night");
         await Assertions.Expect(page.Locator("[data-sheet-live=true]")).ToBeAttachedAsync();
         await page.Locator("[data-view-line]").GetByRole(AriaRole.Button, new() { Name = "Night page" }).ClickAsync();
         await Assertions.Expect(page.Locator("[data-sheet]")).ToHaveCountAsync(0);
@@ -100,7 +100,7 @@ public class DemocracyViewJourneyTests(RunningApp app)
             await LiveAsync(page);
             await Assertions.Expect(page.Locator("[data-view-line]")).ToHaveCountAsync(0);
 
-            await page.GotoAsync(app.BaseUrl + app.NightPath + "?view=SheetView");
+            await page.GotoAsync(app.BaseUrl + app.NightPath + "?view=whole-night");
             await Assertions.Expect(page.Locator("[data-sheet]")).ToBeVisibleAsync();
             await Assertions.Expect(page.Locator("[data-view-line]")).ToHaveCountAsync(0);
         }
@@ -115,7 +115,7 @@ public class DemocracyViewJourneyTests(RunningApp app)
         using var scope = app.Services.CreateScope();
         var organiser = (await scope.ServiceProvider.GetRequiredService<IMembershipQueries>().GetOrganisersAsync(default))[0];
         var set = await scope.ServiceProvider.GetRequiredService<IChangeClubSettings>()
-            .ChangeAsync(new ClubSettingsChange(ShowViewSwitch: on, DemocracyDefaultView: DemocracyView.NightPage), organiser, default);
+            .ChangeAsync(new ClubSettingsChange(OfferPresentationSwitch: on, NightPresentation: NightPresentation.Guided), organiser, default);
         Assert.True(set.IsSuccess, set.Refusal?.Message);
     }
 }

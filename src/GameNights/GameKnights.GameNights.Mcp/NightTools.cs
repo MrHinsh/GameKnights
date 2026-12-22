@@ -35,7 +35,7 @@ public sealed class NightTools
     }
 
     [McpServerTool(Name = "get_night", ReadOnly = true, Idempotent = true)]
-    [Description("One game night in full: the games offered with their hosts (and BGG mechanisms and description), who is coming with their picks (each by their \"Your name\"; you first, hosts marked Hosting, a host's untouched picks marked PicksAreDefault), the most games you may rank, the tables once published, and on a full night or while anyone is on it the Reserves List in order (reserves), whether you are on it (isReserve) and whether you can join it (canJoinReserves).")]
+    [Description("One game night in full: the games offered with their hosts (and BGG mechanisms and description), who is coming with their picks (each by their \"Your name\"; you first, hosts marked Hosting, a host's untouched picks marked PicksAreDefault), the most games you may rank, the tables once published, and on a full night or while anyone is on it the waiting list in order (waitingList), whether you are on it (callerIsWaiting) and whether you can join it (callerMayWait).")]
     public static async Task<OpenLinkView> GetNight(
         IClubApi api,
         [Description("The night's gameNightId from list_upcoming_nights.")] Guid gameNightId,
@@ -59,7 +59,7 @@ public sealed class NightTools
     }
 
     [McpServerTool(Name = "register_for_night", Idempotent = true)]
-    [Description("Say you are coming to a game night (registers you, the signed-in person, only). Open in the host call, while voting is open and after voting closes; a late sign-up comes with no picks and is fitted in at table building. Refused with night-full when the club set a limit and it is reached, or while anyone is on the Reserves List, a reserve included (a freed place is kept for the reserves, who move up in order; only an organiser signs anyone up then): use join_reserves then.")]
+    [Description("Say you are coming to a game night (registers you, the signed-in person, only). Open in the host call, while voting is open and after voting closes; a late sign-up comes with no picks and is fitted in at table building. Refused with night-full when the club set a limit and it is reached, or with people-waiting while anyone is on the waiting list, someone waiting included (a freed place is kept for the people waiting, who move up in order; only an organiser signs anyone up then): use wait_for_place then.")]
     public static async Task<string> RegisterForNight(
         IClubApi api,
         [Description("The night's gameNightId from list_upcoming_nights.")] Guid gameNightId,
@@ -70,7 +70,7 @@ public sealed class NightTools
     }
 
     [McpServerTool(Name = "withdraw_from_night", Destructive = true, Idempotent = true)]
-    [Description("Say you are no longer coming to a game night (withdraws you, the signed-in person, only); your picks for that night are dropped with it, and while voting is open the first reserve gets your place at once. On the Reserves List, it takes you off the list. Refused with hosting (409) while you have a game nominated on the night, organisers included: withdraw your games first, or ask another organiser.")]
+    [Description("Say you are no longer coming to a game night (withdraws you, the signed-in person, only); your picks for that night are dropped with it, and while voting is open the first person waiting gets your place at once. On the waiting list, it takes you off the list. Refused with hosting (409) while you have a game nominated on the night, organisers included: withdraw your games first, or ask another organiser.")]
     public static async Task<string> WithdrawFromNight(
         IClubApi api,
         [Description("The night's gameNightId from list_upcoming_nights.")] Guid gameNightId,
@@ -80,15 +80,15 @@ public sealed class NightTools
         return $"You are withdrawn from the night {gameNightId}.";
     }
 
-    [McpServerTool(Name = "join_reserves", Idempotent = false)]
-    [Description("Join the end of a full game night's Reserves List (you, the signed-in person): while voting is open, when a place frees up or an organiser raises or removes the limit, the first reserve is signed up at once and told by email and in the browser, as they chose (set_my_email and set_my_browser_notification, kind ReserveGotPlace). After voting closes, reserves stay on the list in order and a freed place is kept for them until voting opens or reopens, when the first reserves get the free places; a reserve can't sign themself up for it (register_for_night is refused with night-full), only an organiser can. Refused with not-full (nobody is on its Reserves List and the night has room or no limit: use register_for_night), already-registered, already-reserve or night-not-open.")]
-    public static async Task<string> JoinReserves(
+    [McpServerTool(Name = "wait_for_place", Idempotent = false)]
+    [Description("Join the end of a full game night's waiting list (you, the signed-in person): while voting is open, when a place frees up or an organiser raises or removes the limit, the first person waiting is signed up at once and told by email and in the browser, as they chose (set_my_email and set_my_browser_notification, kind PlaceOnNight). After voting closes, people waiting stay on the list in order and a freed place is kept for them until voting opens or reopens, when the first people waiting get the free places; someone waiting can't sign themself up for it (register_for_night is refused with people-waiting), only an organiser can. Refused with night-has-room (nobody is on its waiting list and the night has room or no limit: use register_for_night), already-registered, already-waiting or night-not-open.")]
+    public static async Task<string> WaitForPlace(
         IClubApi api,
         [Description("The night's gameNightId from list_upcoming_nights.")] Guid gameNightId,
         CancellationToken ct)
     {
-        Answer.From(await api.JoinReservesAsync(gameNightId, ct));
-        return $"You are on the Reserves List for the night {gameNightId}.";
+        Answer.From(await api.WaitForPlaceAsync(gameNightId, ct));
+        return $"You are on the waiting list for the night {gameNightId}.";
     }
 
     [McpServerTool(Name = "suggest_names", ReadOnly = true, Idempotent = true)]

@@ -129,7 +129,7 @@ public class PhaseMessagesTests
         var view = await new ChannelPreferences(_store, new GameNightQueries(_nights, _membership, _clock), new DemocracyMessages()).GetAsync(PersonId.New(), Ct);
 
         Assert.Equal(
-            ["NominationsOpen", "VotingOpen", "VotingClosesSoon", "VotingClosesSoon2", "VotingClosesSoon3", "ReserveGotPlace", "TablesPublished", "SeatChanged", "NightCancelled", "NightMoved", "RoleChanged", "NameClaimed"],
+            ["NominationsOpen", "VotingOpen", "VotingClosesSoon", "VotingClosesSoon2", "VotingClosesSoon3", "PlaceOnNight", "TablesPublished", "SeatChanged", "NightCancelled", "NightMoved", "RoleChanged", "NameClaimed"],
             view.Select(v => v.Kind));
         Assert.Equal(
             ["Nominations open", "Voting open", "Voting closes soon · 1st reminder", "Voting closes soon · 2nd reminder", "Voting closes soon · 3rd reminder",

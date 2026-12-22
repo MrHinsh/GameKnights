@@ -49,7 +49,7 @@ public sealed class MeTests(ApiApp app) : IClassFixture<ApiApp>
         // #114 SC-004a: the list is today's twelve, in today's order, the phase messages as the strategies declare them.
         var rows = (await app.Member.Get(path).Ok<JsonElement>()).EnumerateArray().ToList();
         Assert.Equal(
-            ["NominationsOpen", "VotingOpen", "VotingClosesSoon", "VotingClosesSoon2", "VotingClosesSoon3", "ReserveGotPlace", "TablesPublished", "SeatChanged", "NightCancelled", "NightMoved", "RoleChanged", "NameClaimed"],
+            ["NominationsOpen", "VotingOpen", "VotingClosesSoon", "VotingClosesSoon2", "VotingClosesSoon3", "PlaceOnNight", "TablesPublished", "SeatChanged", "NightCancelled", "NightMoved", "RoleChanged", "NameClaimed"],
             rows.Select(s => s.GetProperty("kind").GetString()));
         string? Text(JsonElement row, string name) => row.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
         Assert.Equal(
@@ -81,7 +81,7 @@ public sealed class MeTests(ApiApp app) : IClassFixture<ApiApp>
     [Covers("PUT", "/api/me/notifications")]
     public async Task A_member_turns_You_have_a_place_off_and_on_by_email_and_in_the_browser()
     {
-        const string kind = "ReserveGotPlace";
+        const string kind = "PlaceOnNight";
         async Task<(string? Label, bool On, bool Browser)> RowAsync()
         {
             var row = (await app.Member.Get("/api/me/notifications").Ok()).EnumerateArray().Single(r => r.GetProperty("kind").GetString() == kind);

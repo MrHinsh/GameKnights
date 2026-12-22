@@ -35,7 +35,7 @@ public class AccessibilityApp : IAsyncLifetime
     protected virtual string SeedFile() => Path.Combine(AppContext.BaseDirectory, "assets", "senario-democracy-01.json");
 
     /// <summary>The view the club's Democracy nights open in; <see cref="SheetDefaultApp"/> is the club as it starts, on Sheet view.</summary>
-    protected virtual DemocracyView DefaultView => DemocracyView.NightPage;
+    protected virtual NightPresentation DefaultView => NightPresentation.Guided;
 
     public IServiceProvider Services => _factory.Services;
 
@@ -78,7 +78,7 @@ public class AccessibilityApp : IAsyncLifetime
             // #113: a club starts on Sheet view. The budgets and boards here are the Night page's (and /host-call opens
             // hosting on it), so this club's Default view is the Night page, as in RunningApp.
             var view = await sp.GetRequiredService<IChangeClubSettings>().ChangeAsync(
-                new ClubSettingsChange(DemocracyDefaultView: DefaultView), organiser, ct);
+                new ClubSettingsChange(NightPresentation: DefaultView), organiser, ct);
             if (!view.IsSuccess)
             {
                 throw new InvalidOperationException(view.Refusal!.Message);

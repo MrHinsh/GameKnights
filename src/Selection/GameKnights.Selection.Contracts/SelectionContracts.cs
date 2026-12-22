@@ -124,7 +124,7 @@ public interface INominate
     Task<Result<OfferedHostDto>> NominateAsync(NominateRequest request, PersonId host, PersonId? actor, Channel channel, CancellationToken ct);
     /// <summary>
     /// Why this person can't offer a game to the night at all now (not theirs to offer, nominations closed, or
-    /// <c>night-full</c> for someone who isn't coming, FR-008); null when they can. Asked before the game is looked up or
+    /// <c>night-full</c> or <c>people-waiting</c> for someone who isn't coming, FR-008); null when they can. Asked before the game is looked up or
     /// added, so a refused offer saves nothing.
     /// </summary>
     Task<Refusal?> MayOfferAsync(GameNightId nightId, PersonId host, PersonId? actor, Channel channel, CancellationToken ct);

@@ -246,7 +246,7 @@ public sealed class ScheduleNights(
 
     public async Task<Result<GameNightDto>> ChangeAsync(GameNightId nightId, NightChange change, PersonId organiser, CancellationToken ct)
     {
-        // The first reserves move up only while voting is open (FR-008).
+        // The first people waiting move up only while voting is open (FR-008).
         var votingOpen = voting is null || await voting.IsVotingOpenAsync(nightId, ct);
         return await ChangeNightAsync(nightId, organiser, n =>
         {
@@ -273,10 +273,10 @@ public sealed class ScheduleNights(
                 nights.Outbox.Add(new GameNightChanged(n.Id, before, after, organiser) { OccurredAt = Now });
             }
 
-            // While voting is open, a raised or removed limit gives the first reserves their places at once; a lowered one keeps everyone (#113).
+            // While voting is open, a raised or removed limit gives the first people waiting their places at once; a lowered one keeps everyone (#113).
             if (votingOpen)
             {
-                RegisterUseCase.Promote(n, nights.Outbox, Now);
+                RegisterUseCase.GiveFreePlaces(n, nights.Outbox, Now);
             }
 
             return null;

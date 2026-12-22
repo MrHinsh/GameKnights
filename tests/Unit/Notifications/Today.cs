@@ -7,7 +7,7 @@ namespace GameKnights.Tests.Unit.Notifications;
 internal static class Today
 {
     public static readonly string[] Kinds =
-        ["NominationsOpen", "VotingOpen", "VotingClosesSoon", "VotingClosesSoon2", "VotingClosesSoon3", "ReserveGotPlace", "TablesPublished", "SeatChanged", "NightCancelled", "NightMoved", "RoleChanged", "NameClaimed"];
+        ["NominationsOpen", "VotingOpen", "VotingClosesSoon", "VotingClosesSoon2", "VotingClosesSoon3", "PlaceOnNight", "TablesPublished", "SeatChanged", "NightCancelled", "NightMoved", "RoleChanged", "NameClaimed"];
 
     public static readonly string?[] When =
         ["When it opens", "When it opens", "12 hours before the close", "5 hours before the close", "1 hour before the close",

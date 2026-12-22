@@ -27,16 +27,16 @@ public class SwitchBackFeedbackTests(RunningApp app)
         return (page, dana);
     }
 
-    private async Task<IReadOnlyList<FeedbackDto>> FeedbackAsync()
+    private async Task<IReadOnlyList<AppFeedbackDto>> FeedbackAsync()
     {
         using var scope = app.Services.CreateScope();
-        return await scope.ServiceProvider.GetRequiredService<IFeedbackQueries>().ListAsync(null, null, default);
+        return await scope.ServiceProvider.GetRequiredService<IAppFeedbackQueries>().ListAsync(null, null, default);
     }
 
     private async Task NightPageAgainAsync(PersonId dana)
     {
         using var scope = app.Services.CreateScope();
-        Assert.True((await scope.ServiceProvider.GetRequiredService<IDemocracyViews>().SetAsync(dana, DemocracyView.NightPage, default)).IsSuccess);
+        Assert.True((await scope.ServiceProvider.GetRequiredService<INightPresentations>().SetAsync(dana, NightPresentation.Guided, default)).IsSuccess);
     }
 
     private static async Task OpenQuestionAsync(IPage page)
@@ -85,7 +85,7 @@ public class SwitchBackFeedbackTests(RunningApp app)
             var all = await FeedbackAsync();
             Assert.Equal(before + 1, all.Count);
             var row = all.First(f => f.Answer == "The sheet shows everyone at once");
-            Assert.Equal((Question, "Switching back to Sheet view from My picks", false, dana), (row.Question, row.AskedWhere, row.ContactOk, row.Person.Id));
+            Assert.Equal((Question, AppFeedbackMoments.RankingGames, false, dana), (row.Question, row.Moment, row.MayContact, row.Person.Id));
         }
         finally
         {
@@ -106,8 +106,8 @@ public class SwitchBackFeedbackTests(RunningApp app)
             await dialog.GetByRole(AriaRole.Button, new() { Name = "Send and switch" }).ClickAsync();
 
             await Assertions.Expect(page.Locator("[data-sheet]")).ToBeVisibleAsync();
-            Assert.Contains(await FeedbackAsync(), f => f.Person.Id == dana && f.ContactOk && f.Answer == ""
-                && f.AskedWhere == "Switching back to Sheet view from Host games");
+            Assert.Contains(await FeedbackAsync(), f => f.Person.Id == dana && f.MayContact && f.Answer == ""
+                && f.Moment == AppFeedbackMoments.OfferingGames);
         }
         finally
         {
@@ -121,7 +121,7 @@ public class SwitchBackFeedbackTests(RunningApp app)
         var (page, dana) = await SignInAsync(phone: false);
         try
         {
-            await page.GotoAsync(app.BaseUrl + app.NightPath + "?view=SheetView");
+            await page.GotoAsync(app.BaseUrl + app.NightPath + "?view=whole-night");
             await Assertions.Expect(page.Locator("[data-sheet]")).ToBeVisibleAsync();
             await page.Locator("[data-view-line]").GetByRole(AriaRole.Button, new() { Name = "Night page" }).ClickAsync();
 
@@ -152,7 +152,7 @@ public class SwitchBackFeedbackTests(RunningApp app)
         var all = await FeedbackAsync();
         Assert.Equal(before + 1, all.Count);
         var row = all.Single(f => f.Answer == "Asked as a visitor");
-        Assert.Equal(("Quinn Switchback", "Switching back to Sheet view from Night page"), (row.Person.DisplayName, row.AskedWhere));
+        Assert.Equal(("Quinn Switchback", AppFeedbackMoments.ViewingNight), (row.Person.DisplayName, row.Moment));
 
         // Giving a name to send feedback is not signing up for the night.
         using var scope = app.Services.CreateScope();

@@ -10,29 +10,56 @@ public enum PersonKindDto
 }
 
 /// <summary>
-/// How a Democracy night opens (#113): Sheet view, laid out like the club's sign-up sheet, or the Night page.
-/// A person's own choice is <c>Person.DemocracyView</c> (People); the club's Default view is in the club settings
-/// (Membership). Sent and read by name ("SheetView", "NightPage").
+/// How a Democracy night is presented (#113): the whole night at once, or guided, a step at a time.
+/// A person's own choice is <c>Person.NightPresentation</c> (People); the club's, for anyone with no choice of their own,
+/// is in the club settings (Membership). Sent, read and stored as "whole-night" and "guided" (<see cref="NightPresentationName"/>).
 /// </summary>
-[System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<DemocracyView>))]
-public enum DemocracyView
+[System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<NightPresentation>))]
+public enum NightPresentation
 {
-    SheetView,
-    NightPage,
+    [System.Text.Json.Serialization.JsonStringEnumMemberName("whole-night")]
+    WholeNight,
+    [System.Text.Json.Serialization.JsonStringEnumMemberName("guided")]
+    Guided,
 }
 
-/// <summary>Set my own Democracy view (#113, <c>PUT /api/me/democracy-view</c>): <c>{ "view": "SheetView" | "NightPage" }</c>.</summary>
-public sealed record DemocracyViewRequest(DemocracyView View);
+/// <summary>The names a <see cref="NightPresentation"/> is sent, read and stored by.</summary>
+public static class NightPresentationName
+{
+    public const string WholeNight = "whole-night";
+    public const string Guided = "guided";
+
+    public static string Of(NightPresentation presentation) => presentation == NightPresentation.WholeNight ? WholeNight : Guided;
+
+    /// <summary>The presentation with exactly this name; null for any other.</summary>
+    public static NightPresentation? Parse(string? name) => name switch
+    {
+        WholeNight => NightPresentation.WholeNight,
+        Guided => NightPresentation.Guided,
+        _ => null,
+    };
+}
+
+/// <summary>Set how Democracy nights are presented to me (#113, <c>PUT /api/me/night-presentation</c>): <c>{ "nightPresentation": "whole-night" | "guided" }</c>.</summary>
+public sealed record NightPresentationRequest(NightPresentation NightPresentation);
 
 /// <summary>
-/// Feedback about the app (#113, <c>POST /api/feedback</c>), in the general form: the question asked, where it was
-/// asked, the answer (plain text, at most 1000 characters) and whether the person may be contacted. The server adds
+/// Feedback about the app (#113, <c>POST /api/app-feedback</c>), in the general form: the question asked, the moment it was
+/// asked (what the person was doing, in the system's own words), the answer (plain text, at most 1000 characters) and whether the person may be contacted. The server adds
 /// who gave it and when.
 /// </summary>
-public sealed record FeedbackRequest(string Question, string AskedWhere, string Answer, bool ContactOk);
+public sealed record AppFeedbackRequest(string Question, string Moment, string Answer, bool MayContact);
 
-/// <summary>One piece of feedback as system administrators read it (#113, <c>GET /api/system/feedback</c>), newest first.</summary>
-public sealed record FeedbackDto(string Question, string AskedWhere, string Answer, bool ContactOk, PersonSummary Person, DateTimeOffset GivenAt);
+/// <summary>The moments the app itself asks for feedback at (#113, FR-015): the system's own words, never a page's name.</summary>
+public static class AppFeedbackMoments
+{
+    public const string ViewingNight = "whole-night chosen while viewing the night";
+    public const string OfferingGames = "whole-night chosen while offering games";
+    public const string RankingGames = "whole-night chosen while ranking games";
+}
+
+/// <summary>One piece of feedback as system administrators read it (#113, <c>GET /api/app-feedback</c>), newest first.</summary>
+public sealed record AppFeedbackDto(string Question, string Moment, string Answer, bool MayContact, PersonSummary Person, DateTimeOffset GivenAt);
 
 public sealed record PersonSummary(PersonId Id, string DisplayName, PersonKindDto Kind);
 
@@ -255,34 +282,34 @@ public interface IRenameMember
 public sealed record MyAccountDto(
     PersonId Id, string DisplayName, string? Email, string? BggUsername, string? BgaUsername = null,
     string SignInProvider = "", string SignInDisplay = "", string? NotificationsEmail = null, bool NotificationsEmailConfirmed = false,
-    DemocracyView? DemocracyView = null);
+    NightPresentation? NightPresentation = null);
 
 /// <summary>Keep feedback about the app (#113); true when a row was kept (empty text with no tick keeps nothing).</summary>
-public interface ISendFeedback
+public interface IGiveAppFeedback
 {
-    Task<Result<bool>> SendAsync(PersonId person, FeedbackRequest request, CancellationToken ct);
+    Task<Result<bool>> GiveAsync(PersonId person, AppFeedbackRequest request, CancellationToken ct);
 }
 
 /// <summary>The feedback given, newest first (#113); system administrators only, checked by the caller.</summary>
-public interface IFeedbackQueries
+public interface IAppFeedbackQueries
 {
-    Task<IReadOnlyList<FeedbackDto>> ListAsync(DateTimeOffset? from, DateTimeOffset? to, CancellationToken ct);
+    Task<IReadOnlyList<AppFeedbackDto>> ListAsync(DateTimeOffset? from, DateTimeOffset? to, CancellationToken ct);
 }
 
 /// <summary>Deletes feedback 365 days after it was given (#113); returns how many rows went.</summary>
-public interface IPurgeFeedback
+public interface IPurgeAppFeedback
 {
     Task<int> PurgeAsync(CancellationToken ct);
 }
 
 /// <summary>
-/// A person's own Democracy view (#113, data-model.md Person.DemocracyView): accounts and name-only members alike. Null
-/// means the club's Default view. Only the person sets their own.
+/// How Democracy nights are presented to a person (#113, data-model.md Person.NightPresentation): accounts and name-only
+/// members alike. Null means as the club presents them. Only the person sets their own.
 /// </summary>
-public interface IDemocracyViews
+public interface INightPresentations
 {
-    Task<DemocracyView?> GetAsync(PersonId person, CancellationToken ct);
-    Task<Result<DemocracyView?>> SetAsync(PersonId person, DemocracyView? view, CancellationToken ct);
+    Task<NightPresentation?> GetAsync(PersonId person, CancellationToken ct);
+    Task<Result<NightPresentation?>> SetAsync(PersonId person, NightPresentation? presentation, CancellationToken ct);
 }
 
 /// <summary>

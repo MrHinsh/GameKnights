@@ -183,7 +183,7 @@ else
         var coming = Who is { } me && n.RegisteredIds.Contains(me);
         var href = $"/n/{Link}/nights/{n.GameNightId}";
         var full = n.Capacity is { } cap && n.Registered >= cap;
-        var reserve = Who is { } r && (n.ReserveIds?.Contains(r) ?? false);
+        var reserve = Who is { } r && (n.WaitingList?.Contains(r) ?? false);
         @* NightsList.dc.html: the tag, the date, the times and venue, the phase, count and full pills, then "I'm coming"
            and "Open this night", or once coming "You're coming ✓" with "Change", "Pick your games →" and "Open this night".
            A night not open yet says when it opens, with no button. *@
@@ -231,16 +231,14 @@ else
                         <span class="nl-coming" data-coming>You're coming ✓</span>
                         @* "Change" beside the pill; withdrawing is only on the Night page, so it opens that page for this visit,
                            whatever view the person or the club keeps (#113). *@
-                        <a class="link nl-change" href="@($"{href}?view=NightPage")" aria-label="@($"Change: {NightName(n)}")">Change</a>
+                        <a class="link nl-change" href="@($"{href}?view=guided")" aria-label="@($"Change: {NightName(n)}")">Change</a>
                         <a class="button primary" href="@($"{href}/picks/{Who}")" aria-label="@($"Pick your games: {NightName(n)}")">Pick your games →</a>
                     }
                     else if (reserve)
                     {
                         <span class="pill p1" data-reserve>You're on the Reserves List</span>
-                        @* "Leave the reserves" beside the pill, as on the Night page (#113). *@
-                        <button type="button" class="link nl-change" disabled="@Busy" aria-label="@($"Leave the reserves: {NightName(n)}")" @onclick="() => LeaveReserves(n)">Leave the reserves</button>
                     }
-                    else if (n.KeptForReserves)
+                    else if (n.KeptForWaiting)
                     {
                         @* A full night, or anyone on the Reserves List (#113, FR-008): "+ Join the reserves"; a browser with no name gives it on the night's page first. *@
                         <button type="button" class="primary nl-im-coming" disabled="@Busy" aria-label="@($"+ Join the reserves: {NightName(n)}")" @onclick="() => JoinReserves(n)">+ Join the reserves</button>
@@ -301,8 +299,8 @@ else
         await Run(async () =>
         {
             var error = SignedIn is not null
-                ? (await Api.JoinReservesAsync(n.GameNightId)) is { Ok: false } r ? r.Message : null
-                : await JS.InvokeAsync<string?>("gkJoinReserves", n.GameNightId);
+                ? (await Api.WaitForPlaceAsync(n.GameNightId)) is { Ok: false } r ? r.Message : null
+                : await JS.InvokeAsync<string?>("gkWaitForPlace", n.GameNightId);
             if (error is null)
             {
                 await Reload();
@@ -312,19 +310,6 @@ else
             return error;
         });
     }
-
-    /// <summary>"Leave the reserves" beside the pill (#113): the same withdraw as the Night page's; you leave the list.</summary>
-    private async Task LeaveReserves(AttendeeNightView n) => await Run(async () =>
-    {
-        var r = await Api.WithdrawAsync(Link, n.GameNightId, Who!.Value);
-        if (r.Ok)
-        {
-            await Reload();
-            Status = $"You've left the Reserves List for {NightName(n)}.";
-        }
-
-        return r.Ok ? null : r.Message;
-    });
 
     private async Task SignUpAsync(AttendeeNightView n, Guid person) => await Run(async () =>
     {

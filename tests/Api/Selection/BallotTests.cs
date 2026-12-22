@@ -79,8 +79,8 @@ public sealed class BallotTests(ApiApp app) : IClassFixture<ApiApp>
         Assert.Equal([Guid.Empty, Guid.Empty, azul], saved.Ballot.Places);
         Assert.Equal([azul], saved.Ballot.Ranks);
         Assert.Equal([Guid.Empty, Guid.Empty, azul], (await GameKnights.Selection.Mcp.GameChoiceTools.GetMyPicks(api, app.Night.Value, ct)).Ballot.Places);
-        var mine = (await api.GetSheetViewAsync(app.Night.Value, ct: ct)).Value!.Participants.Single(p => p.Id == app.Dana.Value);
-        Assert.Equal([null, null, azul], mine.Picks.Select(g => g?.Id));
+        var mine = (await api.GetDemocracyNightAsync(app.Night.Value, ct: ct)).Value!.Participants.Single(p => p.Id == app.Dana.Value);
+        Assert.Equal([null, null, azul], mine.Ranks.Select(g => g?.Id));
     }
 
     [Fact]

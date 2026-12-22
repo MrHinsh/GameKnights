@@ -42,8 +42,8 @@ public sealed record ClubSettingsDto(
     IReadOnlyList<WelcomeLink>? WelcomeLinks = null,
     string Cost = "",
     string MapLink = "",
-    GameKnights.People.Contracts.DemocracyView DemocracyDefaultView = GameKnights.People.Contracts.DemocracyView.SheetView,
-    bool ShowViewSwitch = true);
+    GameKnights.People.Contracts.NightPresentation NightPresentation = GameKnights.People.Contracts.NightPresentation.WholeNight,
+    bool OfferPresentationSwitch = true);
 
 public sealed record AuditEntryDto(DateTimeOffset At, PersonId? Actor, Channel Channel, string Action, string Subject, string? Before, string? After,
     Origin? Origin = null, AuditVisibility Visibility = AuditVisibility.Standard);
@@ -133,8 +133,8 @@ public sealed record ClubSettingsChange(
     IReadOnlyList<WelcomeLink>? WelcomeLinks = null,
     string? Cost = null,
     string? MapLink = null,
-    GameKnights.People.Contracts.DemocracyView? DemocracyDefaultView = null,
-    bool? ShowViewSwitch = null);
+    GameKnights.People.Contracts.NightPresentation? NightPresentation = null,
+    bool? OfferPresentationSwitch = null);
 
 /// <summary>
 /// Starts a club import run in the current scope (T193, NM-38): when the person is a system admin, they act

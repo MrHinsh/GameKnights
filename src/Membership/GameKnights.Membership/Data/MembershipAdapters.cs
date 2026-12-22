@@ -44,8 +44,8 @@ public sealed class MembershipDbContext(DbContextOptions<MembershipDbContext> op
             e.Property(s => s.SelectionMode).HasMaxLength(64).HasDefaultValue("Democracy");
             e.Property(s => s.TableBuilding).HasMaxLength(64).HasDefaultValue("ByHand");
             e.Property(s => s.NewcomerNights).HasDefaultValue(3).HasSentinel(-1);
-            // #113: an existing club starts on Sheet view with the view switch shown (the migration sets both for its row).
-            e.Property(s => s.DemocracyDefaultView).HasConversion<string>().HasMaxLength(16);
+            // #113: an existing club starts on the whole night with the switch offered (the migration sets both for its row).
+            e.Property(s => s.NightPresentation).HasConversion(p => NightPresentationName.Of(p), s => NightPresentationName.Parse(s) ?? NightPresentation.WholeNight).HasMaxLength(16);
             foreach (var p in new[] { nameof(ClubSettings.BordaFirst), nameof(ClubSettings.BordaSecond), nameof(ClubSettings.BordaThird), nameof(ClubSettings.BordaOk) })
             {
                 e.Property(p).HasPrecision(5, 2);

@@ -186,7 +186,7 @@ public sealed class RegisterUseCase(IGameNightRepository nights, IPeopleQueries 
             return refused;
         }
 
-        // A reserve leaving the list had no registration, so it is audited as a change to the Reserves List instead.
+        // Someone leaving the waiting list had no registration, so it is audited as a change to the waiting list instead.
         var wasRegistered = night.IsRegistered(person);
         var withdrawn = night.Withdraw(person, clock.GetUtcNow());
         if (withdrawn is not null)
@@ -197,18 +197,18 @@ public sealed class RegisterUseCase(IGameNightRepository nights, IPeopleQueries 
         var recorded = isOrganiser && actor != person ? Channel.Proxy : channel;
         nights.Outbox.Add(wasRegistered
             ? new RegistrationChanged(night.Id, person, false, actor, recorded) { OccurredAt = clock.GetUtcNow() }
-            : new ReservesChanged(night.Id, person, false, actor, recorded) { OccurredAt = clock.GetUtcNow() });
-        // The first reserve moves up only while voting is open (FR-008); after it closes, reserves stay on the list.
+            : new WaitingListChanged(night.Id, person, WaitingListChange.Left, WaitingListReason.Withdrew, actor, recorded) { OccurredAt = clock.GetUtcNow() });
+        // The first person waiting moves up only while voting is open (FR-008); after it closes, people waiting stay on the list.
         if (voting is null || await voting.IsVotingOpenAsync(night.Id, ct))
         {
-            Promote(night, nights.Outbox, clock.GetUtcNow());
+            GiveFreePlaces(night, nights.Outbox, clock.GetUtcNow());
         }
 
         await nights.SaveAsync(ct);
         return Result<bool>.Ok(true);
     }
 
-    public async Task<Result<GameNightReserveDto>> JoinReservesAsync(GameNightId nightId, PersonId person, PersonId? actor, Channel channel, CancellationToken ct)
+    public async Task<Result<WaitingListEntryDto>> WaitForPlaceAsync(GameNightId nightId, PersonId person, PersonId? actor, Channel channel, CancellationToken ct)
     {
         var night = await nights.GetAsync(nightId, ct);
         if (night is null)
@@ -222,27 +222,27 @@ public sealed class RegisterUseCase(IGameNightRepository nights, IPeopleQueries 
             return refused;
         }
 
-        var joined = night.JoinReserves(person, isOrganiser && actor != person && channel != Channel.Import ? Channel.Proxy : channel, clock.GetUtcNow());
+        var joined = night.WaitForPlace(person, isOrganiser && actor != person && channel != Channel.Import ? Channel.Proxy : channel, clock.GetUtcNow());
         if (!joined.IsSuccess)
         {
             return joined.Refusal!;
         }
 
-        nights.Outbox.Add(new ReservesChanged(night.Id, person, true, actor, joined.Value!.Channel) { OccurredAt = clock.GetUtcNow() });
+        nights.Outbox.Add(new WaitingListChanged(night.Id, person, WaitingListChange.Joined, WaitingListReason.Asked, actor, joined.Value!.Channel) { OccurredAt = clock.GetUtcNow() });
         await nights.SaveAsync(ct);
-        return Result<GameNightReserveDto>.Ok(new GameNightReserveDto(person, joined.Value!.JoinedAt));
+        return Result<WaitingListEntryDto>.Ok(new WaitingListEntryDto(person, joined.Value!.AskedAt));
     }
 
     /// <summary>
-    /// The first reserves get the places that are free, in the same unit of work as the change that freed them
+    /// The first people waiting get the places that are free, in the same unit of work as the change that freed them
     /// (research R7); each is now registered and gets the "You have a place" message.
     /// </summary>
-    internal static void Promote(GameNight night, IOutbox outbox, DateTimeOffset now)
+    internal static void GiveFreePlaces(GameNight night, IOutbox outbox, DateTimeOffset now)
     {
-        foreach (var promoted in night.PromoteReserves(now))
+        foreach (var promoted in night.GiveFreePlaces(now))
         {
             outbox.Add(new RegistrationChanged(night.Id, promoted, true, null, Channel.System) { OccurredAt = now });
-            outbox.Add(new ReserveGotPlace(night.Id, promoted) { OccurredAt = now });
+            outbox.Add(new WaitingListChanged(night.Id, promoted, WaitingListChange.Left, WaitingListReason.GivenPlace, null, Channel.System) { OccurredAt = now });
         }
     }
 }
@@ -310,10 +310,10 @@ public async Task<IReadOnlyList<GameNightDto>> GetPastAsync(CancellationToken ct
         return night is null ? [] : night.Active.OrderBy(r => r.RegisteredAt).Select(r => r.ToDto()).ToList();
     }
 
-    public async Task<IReadOnlyList<GameNightReserveDto>> GetReservesAsync(GameNightId id, CancellationToken ct)
+    public async Task<IReadOnlyList<WaitingListEntryDto>> GetWaitingListAsync(GameNightId id, CancellationToken ct)
     {
         var night = await nights.GetAsync(id, ct);
-        return night is null ? [] : night.Reserves.OrderBy(r => r.Place).Select(r => new GameNightReserveDto(r.PersonId, r.JoinedAt)).ToList();
+        return night is null ? [] : night.WaitingList.OrderBy(r => r.Sequence).Select(r => new WaitingListEntryDto(r.PersonId, r.AskedAt)).ToList();
     }
 
     public async Task<IReadOnlyDictionary<PersonId, int>> CountNightsRegisteredAsync(IReadOnlyCollection<PersonId> people, DateOnly upTo, CancellationToken ct)
@@ -362,7 +362,7 @@ public sealed class RepointMergedRegistrations(IGameNightRepository nights, IMer
         var kept = new List<NightRegistrations>();
         foreach (var night in await nights.GetWithPersonAsync(domainEvent.From, cancellationToken))
         {
-            kept.Add(new NightRegistrations(night.Id.Value, night.SnapshotOf(domainEvent.From, domainEvent.To), night.ReservesOf(domainEvent.From, domainEvent.To)));
+            kept.Add(new NightRegistrations(night.Id.Value, night.SnapshotOf(domainEvent.From, domainEvent.To), night.WaitingListOf(domainEvent.From, domainEvent.To)));
             night.Repoint(domainEvent.From, domainEvent.To);
         }
 
@@ -386,10 +386,10 @@ public sealed class UndoMergedRegistrations(IGameNightRepository nights, IMergeR
             if (await nights.GetAsync(new GameNightId(kept.Night), cancellationToken) is { } night)
             {
                 night.Restore(domainEvent.NameOnly, domainEvent.Account, kept.Registrations);
-                // Reserve entries too (#113); a record made before reserves has none, and leaves the list as it is.
-                if (kept.Reserves is { } reserves)
+                // Waiting list entries too (#113); a record made before the waiting list has none, and leaves the list as it is.
+                if (kept.WaitingList is { } waiting)
                 {
-                    night.RestoreReserves(domainEvent.NameOnly, domainEvent.Account, reserves);
+                    night.RestoreWaitingList(domainEvent.NameOnly, domainEvent.Account, waiting);
                 }
             }
         }
@@ -400,7 +400,7 @@ public sealed class UndoMergedRegistrations(IGameNightRepository nights, IMergeR
 }
 
 /// <summary>A night's registrations of the two merged people, as a merge record keeps them.</summary>
-public sealed record NightRegistrations(Guid Night, IReadOnlyList<RegistrationSnapshot> Registrations, IReadOnlyList<ReserveSnapshot>? Reserves = null);
+public sealed record NightRegistrations(Guid Night, IReadOnlyList<RegistrationSnapshot> Registrations, IReadOnlyList<WaitingListSnapshot>? WaitingList = null);
 
 /// <summary>A club's past nights, written straight as closed nights with who came (the club import).</summary>
 public sealed class RecordPastNights(IGameNightRepository nights, IMembershipQueries membership, TimeProvider clock) : IRecordPastNights

@@ -29,10 +29,10 @@ public sealed record GameNightDto(
 public sealed record RegistrationDto(PersonId PersonId, DateTimeOffset RegisteredAt, Channel Channel);
 
 /// <summary>
-/// One person on a full night's reserve list (#113, data-model.md GameNightReserve), in join order: the first gets the
-/// next place at once. Only a night with a sign-up limit (its Capacity) has reserves.
+/// One person on a full night's waiting list (#113, data-model.md WaitingListEntry), in join order: the first gets the
+/// next place at once. Only a night with a sign-up limit (its Capacity) has people waiting.
 /// </summary>
-public sealed record GameNightReserveDto(PersonId PersonId, DateTimeOffset JoinedAt);
+public sealed record WaitingListEntryDto(PersonId PersonId, DateTimeOffset AskedAt);
 
 public interface IGameNightQueries
 {
@@ -54,8 +54,8 @@ public interface IGameNightQueries
     Task<IReadOnlyList<GameNightDto>> GetPastAsync(CancellationToken ct);
     Task<IReadOnlyList<RegistrationDto>> GetRegistrationsAsync(GameNightId id, CancellationToken ct);
 
-    /// <summary>The night's Reserves List (#113), in join order; empty unless the night has, or had, a limit.</summary>
-    Task<IReadOnlyList<GameNightReserveDto>> GetReservesAsync(GameNightId id, CancellationToken ct) => Task.FromResult<IReadOnlyList<GameNightReserveDto>>([]);
+    /// <summary>The night's waiting list (#113), in join order; empty unless the night has, or had, a limit.</summary>
+    Task<IReadOnlyList<WaitingListEntryDto>> GetWaitingListAsync(GameNightId id, CancellationToken ct) => Task.FromResult<IReadOnlyList<WaitingListEntryDto>>([]);
 
     /// <summary>
     /// How many game nights, not cancelled, each person is registered for up to and including the date (FR-022b),
@@ -92,15 +92,15 @@ public interface IRegister
 {
     /// <summary>Register a person. Through the club link only name-only members may be changed.</summary>
     Task<Result<RegistrationDto>> RegisterAsync(GameNightId nightId, PersonId person, PersonId? actor, Channel channel, CancellationToken ct);
-    /// <summary>A participant gives up their place (the first reserve gets it at once), or a reserve leaves the list.</summary>
+    /// <summary>A participant gives up their place (the first person waiting gets it at once), or someone waiting leaves the list.</summary>
     Task<Result<bool>> WithdrawAsync(GameNightId nightId, PersonId person, PersonId? actor, Channel channel, CancellationToken ct);
 
-    /// <summary>Join the end of a full night's Reserves List (#113): <c>not-full</c>, <c>already-registered</c>, <c>already-reserve</c>, <c>night-not-open</c>.</summary>
-    Task<Result<GameNightReserveDto>> JoinReservesAsync(GameNightId nightId, PersonId person, PersonId? actor, Channel channel, CancellationToken ct);
+    /// <summary>Join the end of a full night's waiting list (#113): <c>night-has-room</c>, <c>already-registered</c>, <c>already-waiting</c>, <c>night-not-open</c>.</summary>
+    Task<Result<WaitingListEntryDto>> WaitForPlaceAsync(GameNightId nightId, PersonId person, PersonId? actor, Channel channel, CancellationToken ct);
 }
 
 /// <summary>
-/// Whether a night's voting is open (#113, FR-008): the first reserve moves up only then. Selection, which owns the
+/// Whether a night's voting is open (#113, FR-008): the first person waiting moves up only then. Selection, which owns the
 /// phases, provides it; GameNights reads no later capability.
 /// </summary>
 public interface INightVotingState
@@ -114,25 +114,23 @@ public interface INightVotingState
 /// </summary>
 public interface INightPlaces
 {
-    /// <summary>Null when the person is coming or could sign up now; otherwise the same <c>night-full</c> refusal signing up gets.</summary>
+    /// <summary>Null when the person is coming or could sign up now; otherwise the same refusal signing up gets: <c>night-full</c>, or <c>people-waiting</c> when it has room that is kept for the waiting list.</summary>
     Task<Refusal?> NoPlaceForAsync(GameNightId nightId, PersonId person, CancellationToken ct);
 }
 
 /// <summary>
 /// The last place went between a person's offer to host and their sign-up (#113, FR-008): they are not coming, so
-/// Selection takes their games back off the night.
+/// Selection takes their games back off the night. <paramref name="Reason"/> is the refusal's code: <c>night-full</c> or
+/// <c>people-waiting</c>.
 /// </summary>
-public sealed record HostNotSignedUp(GameNightId GameNightId, PersonId Host) : DomainEvent;
+public sealed record HostRegistrationRefused(GameNightId GameNightId, PersonId Host, string Reason) : DomainEvent;
 
 /// <summary>
 /// A night's voting opened or reopened (#113, FR-008): an organiser opened or reopened it, closed the phase before it,
-/// or its scheduled time came. Selection, which owns the phases, raises it; GameNights then gives the first reserves
+/// or its scheduled time came. Selection, which owns the phases, raises it; GameNights then gives the first people waiting
 /// the free places. GameNights reads no later capability.
 /// </summary>
 public sealed record VotingOpened(GameNightId GameNightId) : DomainEvent;
-
-/// <summary>A reserve got a place on the night (#113): they are now a participant; Notifications tells them by email and in the browser, as they chose.</summary>
-public sealed record ReserveGotPlace(GameNightId GameNightId, PersonId PersonId) : DomainEvent;
 
 public sealed record GameNightOpened(
     GameNightId GameNightId,
@@ -154,23 +152,45 @@ public sealed record RegistrationChanged(GameNightId GameNightId, PersonId Perso
     public string? After => Registered ? "registered" : "withdrawn";
 }
 
+/// <summary>Whether someone went on a night's waiting list or came off it (#113).</summary>
+public enum WaitingListChange
+{
+    Joined,
+    Left,
+}
+
+/// <summary>Why a night's waiting list changed (#113).</summary>
+public enum WaitingListReason
+{
+    /// <summary>They asked to wait for a place, or an organiser asked for them.</summary>
+    Asked,
+    /// <summary>They stopped waiting, or an organiser took them off the list.</summary>
+    Withdrew,
+    /// <summary>A place on the night was free and it is now theirs: they are coming.</summary>
+    GivenPlace,
+}
+
 /// <summary>
-/// Someone joined a night's Reserves List, left it or was taken off it (#113), saved with the change. A reserve who gets a
-/// place is audited by their <see cref="RegistrationChanged"/> alone. <see cref="Channel.Proxy"/> when an organiser did it for them.
+/// Someone went on a night's waiting list or came off it, and why (#113), saved with the change. <see cref="Channel.Proxy"/>
+/// when an organiser did it for them. Someone who is given a place is audited by their <see cref="RegistrationChanged"/>
+/// alone; Notifications tells them by email and in the browser, as they chose.
 /// </summary>
-public sealed record ReservesChanged(GameNightId GameNightId, PersonId PersonId, bool Joined, PersonId? Actor, Channel Channel)
+public sealed record WaitingListChanged(
+    GameNightId GameNightId, PersonId PersonId, WaitingListChange Change, WaitingListReason Reason, PersonId? Actor, Channel Channel)
     : DomainEvent, IAuditableEvent
 {
-    public string Action => nameof(ReservesChanged);
+    public string Action => nameof(WaitingListChanged);
     public string Subject => $"{GameNightId}/{PersonId}";
     public string? Before => null;
-    public string? After => (Joined, Channel) switch
+    public string? After => (Change, Reason, Channel) switch
     {
-        (true, Channel.Proxy) => "added to the Reserves List by an organiser",
-        (true, _) => "joined the Reserves List",
-        (false, Channel.Proxy) => "taken off the Reserves List by an organiser",
-        _ => "left the Reserves List",
+        (WaitingListChange.Joined, _, Channel.Proxy) => "added to the waiting list by an organiser",
+        (WaitingListChange.Joined, _, _) => "joined the waiting list",
+        (_, WaitingListReason.GivenPlace, _) => "given a place from the waiting list",
+        (_, _, Channel.Proxy) => "taken off the waiting list by an organiser",
+        _ => "left the waiting list",
     };
+    public bool Audited => Reason != WaitingListReason.GivenPlace;
 }
 
 public sealed record GameNightCancelled(GameNightId GameNightId, PersonId? Actor) : DomainEvent, IAuditableEvent

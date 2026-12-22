@@ -328,14 +328,14 @@ public sealed class MergePeople(IPeopleRepository people, IMergeRecords<Person> 
             return Refuse.NotFound("person-not-found", "One of those members no longer exists.");
         }
 
-        var view = MergedAccount.Before(from, to);
+        var presentation = MergedAccount.Before(from, to);
         var refused = Person.Merge(from, to);
         if (refused is not null)
         {
             return refused;
         }
 
-        MergedAccount.Record(records, from, to, view, clock.GetUtcNow());
+        MergedAccount.Record(records, from, to, presentation, clock.GetUtcNow());
         people.Outbox.Add(new PeopleMerged(from.Id, to.Id, organiser, Channel.SignedIn) { OccurredAt = clock.GetUtcNow() });
         await people.SaveAsync(ct);
         return Result<PersonSummary>.Ok(to.ToSummary());
@@ -377,26 +377,26 @@ public sealed class RenameMember(IPeopleRepository people, TimeProvider clock) :
     }
 }
 
-/// <summary>A person's own Democracy view (#113): kept on the person, merged people answer for the one they joined.</summary>
-public sealed class DemocracyViews(IPeopleRepository people) : IDemocracyViews
+/// <summary>A person's own night presentation (#113): kept on the person, merged people answer for the one they joined.</summary>
+public sealed class NightPresentations(IPeopleRepository people) : INightPresentations
 {
-    public async Task<DemocracyView?> GetAsync(PersonId person, CancellationToken ct) =>
-        await people.GetAsync(person, ct) is { MergedInto: null } p ? p.DemocracyView : null;
+    public async Task<NightPresentation?> GetAsync(PersonId person, CancellationToken ct) =>
+        await people.GetAsync(person, ct) is { MergedInto: null } p ? p.NightPresentation : null;
 
-    public async Task<Result<DemocracyView?>> SetAsync(PersonId person, DemocracyView? view, CancellationToken ct)
+    public async Task<Result<NightPresentation?>> SetAsync(PersonId person, NightPresentation? presentation, CancellationToken ct)
     {
         if (await people.GetAsync(person, ct) is not { MergedInto: null } me)
         {
             return Refuse.NotFound("person-not-found", "Give your name through the club link, or sign in, first.");
         }
 
-        if (me.SetDemocracyView(view) is { } refused)
+        if (me.SetNightPresentation(presentation) is { } refused)
         {
             return refused;
         }
 
         await people.SaveAsync(ct);
-        return Result<DemocracyView?>.Ok(me.DemocracyView);
+        return Result<NightPresentation?>.Ok(me.NightPresentation);
     }
 }
 
@@ -486,7 +486,7 @@ public sealed class MyAccount(IPeopleRepository people, TimeProvider clock) : IM
     private static MyAccountDto View(Person p)
     {
         var (provider, display) = p.SignInShown();
-        return new(p.Id, p.DisplayName, p.Email, p.BggUsername, p.BgaUsername, provider, display, p.NotificationsEmail, p.NotificationsEmailConfirmed, p.DemocracyView);
+        return new(p.Id, p.DisplayName, p.Email, p.BggUsername, p.BgaUsername, provider, display, p.NotificationsEmail, p.NotificationsEmailConfirmed, p.NightPresentation);
     }
 }
 
@@ -570,7 +570,7 @@ public sealed class ClaimName(IPeopleRepository people, IMergeRecords<Person> re
         }
 
         var now = clock.GetUtcNow();
-        var view = claimed is null ? null : MergedAccount.Before(claimed, me);
+        var presentation = claimed is null ? null : MergedAccount.Before(claimed, me);
         var refused = me.AnswerClaimStep(claimed, now);
         if (refused is not null)
         {
@@ -579,7 +579,7 @@ public sealed class ClaimName(IPeopleRepository people, IMergeRecords<Person> re
 
         if (claimed is not null)
         {
-            MergedAccount.Record(records, claimed, me, view, now);
+            MergedAccount.Record(records, claimed, me, presentation, now);
             people.Outbox.Add(new PeopleMerged(claimed.Id, me.Id, me.Id, Channel.SignedIn) { OccurredAt = now });
             people.Outbox.Add(new NameClaimed(me.Id, claimed.Id, claimed.DisplayName) { OccurredAt = now });
         }
@@ -602,7 +602,7 @@ public sealed class ClaimName(IPeopleRepository people, IMergeRecords<Person> re
             return refused;
         }
 
-        // #113: the Democracy view the account took from the name-only member goes back, unless it was changed since.
+        // #113: the night presentation the account took from the name-only member goes back, unless it was changed since.
         if (await records.FindAsync(claimed.Id, me.Id, ct) is { } record)
         {
             MergedAccount.Undo(record, me);
@@ -639,26 +639,26 @@ public sealed class ClaimName(IPeopleRepository people, IMergeRecords<Person> re
 }
 
 /// <summary>
-/// What a merge changed on the account itself (#113): the Democracy view it took from the name-only member when it
+/// What a merge changed on the account itself (#113): the night presentation it took from the name-only member when it
 /// had none (Person.Merge). Kept in a merge record so an undo puts it back.
 /// </summary>
 internal static class MergedAccount
 {
-    /// <summary>The view the account will take in the merge, or null when it keeps its own (or neither has one).</summary>
-    public static DemocracyView? Before(Person nameOnly, Person account) =>
-        account.DemocracyView is null ? nameOnly.DemocracyView : null;
+    /// <summary>The presentation the account will take in the merge, or null when it keeps its own (or neither has one).</summary>
+    public static NightPresentation? Before(Person nameOnly, Person account) =>
+        account.NightPresentation is null ? nameOnly.NightPresentation : null;
 
-    public static void Record(IMergeRecords<Person> records, Person nameOnly, Person account, DemocracyView? taken, DateTimeOffset at) =>
+    public static void Record(IMergeRecords<Person> records, Person nameOnly, Person account, NightPresentation? taken, DateTimeOffset at) =>
         records.Add(nameOnly.Id, account.Id, JsonSerializer.Serialize(new AccountTook(taken), MergeJson.Options), at);
 
     public static void Undo(MergeRecord record, Person account)
     {
-        if (JsonSerializer.Deserialize<AccountTook>(record.Payload, MergeJson.Options)?.DemocracyView is { } taken && account.DemocracyView == taken)
+        if (JsonSerializer.Deserialize<AccountTook>(record.Payload, MergeJson.Options)?.NightPresentation is { } taken && account.NightPresentation == taken)
         {
-            account.SetDemocracyView(null);
+            account.SetNightPresentation(null);
         }
     }
 }
 
-/// <summary>A merge record's payload for the account: the Democracy view it took, if any.</summary>
-public sealed record AccountTook(DemocracyView? DemocracyView);
+/// <summary>A merge record's payload for the account: the night presentation it took, if any.</summary>
+public sealed record AccountTook(NightPresentation? NightPresentation);

@@ -17,7 +17,7 @@ public sealed class PeopleDbContext(DbContextOptions<PeopleDbContext> options) :
 
     public DbSet<TestAccountLink> TestAccountLinks => Set<TestAccountLink>();
 
-    public DbSet<Feedback> Feedback => Set<Feedback>();
+    public DbSet<AppFeedback> AppFeedback => Set<AppFeedback>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) => configurationBuilder.UseIdConverters();
 
@@ -37,7 +37,7 @@ public sealed class PeopleDbContext(DbContextOptions<PeopleDbContext> options) :
             e.Property(p => p.BggUsername).HasMaxLength(Person.MaxBggUsernameLength);
             e.Property(p => p.BgaUsername).HasMaxLength(Person.MaxBgaUsernameLength);
             e.Property(p => p.NotificationsEmail).HasMaxLength(NotificationsEmails.MaxLength);
-            e.Property(p => p.DemocracyView).HasConversion<string>().HasMaxLength(16);
+            e.Property(p => p.NightPresentation).HasConversion(p => NightPresentationName.Of(p!.Value), s => NightPresentationName.Parse(s)).HasMaxLength(16);
             e.OwnsMany(p => p.Identities, i =>
             {
                 i.ToTable(TableName("SignInIdentity"));
@@ -51,13 +51,13 @@ public sealed class PeopleDbContext(DbContextOptions<PeopleDbContext> options) :
             e.Navigation(p => p.Identities).HasField("_identities");
         });
         // #113: feedback in the general form; deleted with its person (cascade), purged 365 days after GivenAt.
-        modelBuilder.Entity<Feedback>(e =>
+        modelBuilder.Entity<AppFeedback>(e =>
         {
-            e.ToTable(TableName("Feedback"));
+            e.ToTable(TableName("AppFeedback"));
             e.HasKey(f => f.Id);
-            e.Property(f => f.Question).HasMaxLength(Domain.Feedback.MaxQuestionLength);
-            e.Property(f => f.AskedWhere).HasMaxLength(Domain.Feedback.MaxQuestionLength);
-            e.Property(f => f.Answer).HasMaxLength(Domain.Feedback.MaxAnswerLength);
+            e.Property(f => f.Question).HasMaxLength(Domain.AppFeedback.MaxQuestionLength);
+            e.Property(f => f.Moment).HasMaxLength(Domain.AppFeedback.MaxQuestionLength);
+            e.Property(f => f.Answer).HasMaxLength(Domain.AppFeedback.MaxAnswerLength);
             // Kept as UTC ticks, so the database compares it: listing by date and the yearly purge run in SQL
             // (SQLite can't compare DateTimeOffset text).
             e.Property(f => f.GivenAt).HasConversion(v => v.UtcTicks, v => new DateTimeOffset(v, TimeSpan.Zero));
@@ -66,7 +66,7 @@ public sealed class PeopleDbContext(DbContextOptions<PeopleDbContext> options) :
             e.HasOne<Person>().WithMany().HasForeignKey(f => f.PersonId).OnDelete(DeleteBehavior.Cascade);
         });
 
-        // #113: what a merge changed in People (the Democracy view the account took, the feedback moved), so an undo puts it back.
+        // #113: what a merge changed in People (the night presentation the account took, the feedback moved), so an undo puts it back.
         MapMergeRecords(modelBuilder);
         modelBuilder.Entity<TestAccountLink>(e =>
         {
@@ -128,14 +128,14 @@ public sealed class PeopleRepository(PeopleDbContext db) : IPeopleRepository
     public Task SaveAsync(CancellationToken ct) => db.SaveChangesAsync(ct);
 }
 
-public sealed class FeedbackRepository(PeopleDbContext db) : IFeedbackRepository
+public sealed class AppFeedbackRepository(PeopleDbContext db) : IAppFeedbackRepository
 {
-    public void Add(Feedback feedback) => db.Feedback.Add(feedback);
+    public void Add(AppFeedback feedback) => db.AppFeedback.Add(feedback);
 
-    public async Task<IReadOnlyList<Feedback>> ListAsync(DateTimeOffset? from, DateTimeOffset? to, CancellationToken ct)
+    public async Task<IReadOnlyList<AppFeedback>> ListAsync(DateTimeOffset? from, DateTimeOffset? to, CancellationToken ct)
     {
         // GivenAt is stored as UTC ticks, so the filter and the order run in SQL.
-        var query = db.Feedback.AsNoTracking();
+        var query = db.AppFeedback.AsNoTracking();
         if (from is { } f0)
         {
             query = query.Where(f => f.GivenAt >= f0);
@@ -149,12 +149,12 @@ public sealed class FeedbackRepository(PeopleDbContext db) : IFeedbackRepository
         return await query.OrderByDescending(f => f.GivenAt).ToListAsync(ct);
     }
 
-    public async Task<IReadOnlyList<Feedback>> ForPersonAsync(PersonId person, CancellationToken ct) =>
-        await db.Feedback.Where(f => f.PersonId == person).ToListAsync(ct);
+    public async Task<IReadOnlyList<AppFeedback>> ForPersonAsync(PersonId person, CancellationToken ct) =>
+        await db.AppFeedback.Where(f => f.PersonId == person).ToListAsync(ct);
 
     /// <summary>Deletes in the database, one statement: nothing is loaded.</summary>
     public Task<int> DeleteGivenBeforeAsync(DateTimeOffset cutoff, CancellationToken ct) =>
-        db.Feedback.Where(f => f.GivenAt < cutoff).ExecuteDeleteAsync(ct);
+        db.AppFeedback.Where(f => f.GivenAt < cutoff).ExecuteDeleteAsync(ct);
 
     public Task SaveAsync(CancellationToken ct) => db.SaveChangesAsync(ct);
 }
@@ -177,15 +177,15 @@ public static class PeopleModule
         services.AddScoped<IUndoMerge>(sp => sp.GetRequiredService<ClaimName>());
         services.AddScoped<IClaimNotices>(sp => sp.GetRequiredService<ClaimName>());
         services.AddScoped<IMyAccount, MyAccount>();
-        services.AddScoped<IDemocracyViews, DemocracyViews>();
-        services.AddScoped<IFeedbackRepository, FeedbackRepository>();
-        services.AddScoped<ISendFeedback, SendFeedback>();
-        services.AddScoped<IFeedbackQueries, FeedbackQueries>();
-        services.AddScoped<IPurgeFeedback, PurgeFeedback>();
+        services.AddScoped<INightPresentations, NightPresentations>();
+        services.AddScoped<IAppFeedbackRepository, AppFeedbackRepository>();
+        services.AddScoped<IGiveAppFeedback, GiveAppFeedback>();
+        services.AddScoped<IAppFeedbackQueries, AppFeedbackQueries>();
+        services.AddScoped<IPurgeAppFeedback, PurgeAppFeedback>();
         services.AddScoped<IMergeRecords<Person>>(sp => new MergeRecords<Person>(sp.GetRequiredService<PeopleDbContext>()));
-        services.AddScoped<IMergeRecords<Feedback>>(sp => new MergeRecords<Feedback>(sp.GetRequiredService<PeopleDbContext>()));
-        services.AddScoped<IDomainEventHandler<PeopleMerged>, RepointMergedFeedback>();
-        services.AddScoped<IDomainEventHandler<NameClaimUndone>, UndoMergedFeedback>();
+        services.AddScoped<IMergeRecords<AppFeedback>>(sp => new MergeRecords<AppFeedback>(sp.GetRequiredService<PeopleDbContext>()));
+        services.AddScoped<IDomainEventHandler<PeopleMerged>, RepointMergedAppFeedback>();
+        services.AddScoped<IDomainEventHandler<NameClaimUndone>, UndoMergedAppFeedback>();
         return services;
     }
 }

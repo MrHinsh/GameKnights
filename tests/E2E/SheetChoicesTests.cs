@@ -74,7 +74,7 @@ public class SheetChoicesTests(RunningApp app)
             await page.GotoAsync($"{app.BaseUrl}/attend/remember?link={Uri.EscapeDataString(app.ClubLinkPath[3..])}&person={night.Person.Value}&returnUrl=%2F");
         }
 
-        await page.GotoAsync($"{app.BaseUrl}{app.ClubLinkPath}/nights/{night.Id.Value}?view=SheetView");
+        await page.GotoAsync($"{app.BaseUrl}{app.ClubLinkPath}/nights/{night.Id.Value}?view=whole-night");
         await Assertions.Expect(page.Locator("[data-sheet-live=true]")).ToBeAttachedAsync();
         return page;
     }

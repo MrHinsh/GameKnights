@@ -31,7 +31,7 @@ public sealed class ClubExportScreen(
     IGameQueries games,
     IListClubGames library,
     GameKnights.Selection.Contracts.ISelectionQueries selection,
-    IFeedbackQueries feedback,
+    IAppFeedbackQueries feedback,
     TimeProvider clock)
 {
     private static readonly JsonSerializerOptions Json = new(FileJson)
@@ -88,7 +88,7 @@ public sealed class ClubExportScreen(
         var club = new ClubData(
             s.Name, s.Venue, s.MeetingDay, s.StartTime, s.ClosingTime, s.TimeZone, s.Tables ?? 0,
             s.AverageTableSize, await selection.GetClubSelectionModeAsync(ct), new BordaData(points.First, points.Second, points.Third, points.Ok),
-            s.MaxNominationsPerHost, s.MaxRanks, s.DemocracyDefaultView.ToString(), s.ShowViewSwitch);
+            s.MaxNominationsPerHost, s.MaxRanks, NightPresentationName.Of(s.NightPresentation), s.OfferPresentationSwitch);
 
         var everyone = (await people.GetAccountsAsync(ct)).Concat(await people.GetNameOnlyMembersAsync(ct)).ToList();
         var names = everyone.ToDictionary(p => p.Id, p => p.DisplayName);
@@ -134,8 +134,8 @@ public sealed class ClubExportScreen(
         var at = new DateTimeOffset(now.Ticks - (now.Ticks % TimeSpan.TicksPerSecond), TimeSpan.Zero);
         var file = new ClubFile(club, [.. everyone.Select(p => p.DisplayName).Order(StringComparer.OrdinalIgnoreCase)], gameData, nightData,
             current.Data, seriesData, oneOffs, FormatVersion: CurrentFormatVersion, ExportedAt: at,
-            // #113: feedback about the app goes with the club's data (data-model.md Feedback), oldest first.
-            Feedback: [.. (await feedback.ListAsync(null, null, ct)).OrderBy(f => f.GivenAt).Select(f => new FeedbackData(f.Person.DisplayName, f.Question, f.AskedWhere, f.Answer, f.ContactOk, f.GivenAt))]);
+            // #113: feedback about the app goes with the club's data (data-model.md AppFeedback), oldest first.
+            AppFeedback: [.. (await feedback.ListAsync(null, null, ct)).OrderBy(f => f.GivenAt).Select(f => new AppFeedbackData(f.Person.DisplayName, f.Question, f.Moment, f.Answer, f.MayContact, f.GivenAt))]);
         return (file, $"{Slug(s.Name)}-{at.UtcDateTime.ToString("yyyy-MM-dd-HHmmss", CultureInfo.InvariantCulture)}Z.json");
     }
 

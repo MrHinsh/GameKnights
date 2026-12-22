@@ -45,28 +45,28 @@ public sealed class HostLimitApiTests(ApiApp app) : IClassFixture<ApiApp>
 
     private static object OwnGame(string name) => new { notOnBgg = new { name, minPlayers = 2, maxPlayers = 4, playingTimeMinutes = 30 }, preferred = false };
 
-    /// <summary>What a refused offer must leave as it was: the night's offers, places and reserves, and the club's games and people.</summary>
-    private Task<(int Offers, int Coming, int Reserves, int Games, int People)> StoredAsync(GameNightId night) => UseAsync(async sp =>
+    /// <summary>What a refused offer must leave as it was: the night's offers, places and people waiting, and the club's games and people.</summary>
+    private Task<(int Offers, int Coming, int WaitingList, int Games, int People)> StoredAsync(GameNightId night) => UseAsync(async sp =>
         ((await sp.GetRequiredService<ISelectionQueries>().GetOfferedGamesAsync(night, Ct)).Count,
         (await sp.GetRequiredService<IGameNightQueries>().GetRegistrationsAsync(night, Ct)).Count,
-        (await sp.GetRequiredService<IGameNightQueries>().GetReservesAsync(night, Ct)).Count,
+        (await sp.GetRequiredService<IGameNightQueries>().GetWaitingListAsync(night, Ct)).Count,
         await sp.GetRequiredService<GameKnights.Library.Data.GamesDbContext>().Set<GameKnights.Library.Domain.Game>().CountAsync(Ct),
         await sp.GetRequiredService<GameKnights.People.Data.PeopleDbContext>().People.CountAsync(Ct)));
 
-    private async Task RefusedEverywhereAsync(GameNightId night)
+    private async Task RefusedEverywhereAsync(GameNightId night, string code)
     {
         var visitor = await NameAsync();
         var before = await StoredAsync(night);
 
         // Signed in: Sheet view, the Night page and the assistant all offer through this.
-        await app.Member.Post($"/api/game-nights/{night.Value}/nominations", OwnGame("Never saved")).Refused(HttpStatusCode.Conflict, "night-full");
+        await app.Member.Post($"/api/game-nights/{night.Value}/nominations", OwnGame("Never saved")).Refused(HttpStatusCode.Conflict, code);
         // A name-only member, through the club link.
         var browser = await app.AttendeeAsAsync(visitor);
-        await browser.Post($"/api/n/{Uri.EscapeDataString(app.ClubLink)}/nights/{night.Value}/host-call/{visitor.Value}/nominations", OwnGame("Never saved")).Refused(HttpStatusCode.Conflict, "night-full");
+        await browser.Post($"/api/n/{Uri.EscapeDataString(app.ClubLink)}/nights/{night.Value}/host-call/{visitor.Value}/nominations", OwnGame("Never saved")).Refused(HttpStatusCode.Conflict, code);
         // The assistant's nominate_game says why.
         var tool = await Assert.ThrowsAnyAsync<Exception>(() => GameKnights.Selection.Mcp.GameChoiceTools.NominateGame(
             ToolApi.For(app.Member), night.Value, false, name: "Never saved", minPlayers: 2, maxPlayers: 4, playingTimeMinutes: 30, ct: Ct));
-        Assert.Contains("night-full", tool.Message, StringComparison.Ordinal);
+        Assert.Contains(code, tool.Message, StringComparison.Ordinal);
 
         await DeliverAsync();
         Assert.Equal(before, await StoredAsync(night));
@@ -80,10 +80,10 @@ public sealed class HostLimitApiTests(ApiApp app) : IClassFixture<ApiApp>
     public async Task On_a_full_night_nobody_who_isnt_coming_can_offer_a_game_and_nothing_is_saved()
     {
         var (night, coming) = await NightAsync(limit: 1);
-        await RefusedEverywhereAsync(night);
+        await RefusedEverywhereAsync(night, "night-full");
 
-        // They can join the reserves instead, and a reserve still can't offer.
-        await app.Member.Post($"/api/nights/{night.Value}/reserves", new { }).NoContent();
+        // They can join the waiting list instead, and someone waiting still can't offer.
+        await app.Member.Put($"/api/nights/{night.Value}/wait", new { }).NoContent();
         await app.Member.Post($"/api/game-nights/{night.Value}/nominations", OwnGame("Never saved")).Refused(HttpStatusCode.Conflict, "night-full");
 
         // Someone already coming offers as usual.
@@ -92,16 +92,16 @@ public sealed class HostLimitApiTests(ApiApp app) : IClassFixture<ApiApp>
     }
 
     [Fact]
-    public async Task While_anyone_is_on_the_Reserves_List_a_free_place_is_not_a_hosts_to_take()
+    public async Task While_anyone_is_on_the_waiting_list_a_free_place_is_not_a_hosts_to_take()
     {
         var (night, coming) = await NightAsync(limit: 1);
-        var reserve = await NameAsync();
-        Assert.True((await UseAsync(sp => sp.GetRequiredService<IRegister>().JoinReservesAsync(night, reserve, app.Alex, Channel.Proxy, Ct))).IsSuccess);
-        // Voting is not open, so the place that frees up waits for the reserves.
+        var waiting = await NameAsync();
+        Assert.True((await UseAsync(sp => sp.GetRequiredService<IRegister>().WaitForPlaceAsync(night, waiting, app.Alex, Channel.Proxy, Ct))).IsSuccess);
+        // Voting is not open, so the place that frees up waits for the people waiting.
         Assert.True((await UseAsync(sp => sp.GetRequiredService<IRegister>().WithdrawAsync(night, coming, app.Alex, Channel.Proxy, Ct))).IsSuccess);
-        Assert.Equal((0, 1), (await StoredAsync(night)) is var s ? (s.Coming, s.Reserves) : default);
+        Assert.Equal((0, 1), (await StoredAsync(night)) is var s ? (s.Coming, s.WaitingList) : default);
 
-        await RefusedEverywhereAsync(night);
+        await RefusedEverywhereAsync(night, "people-waiting");
     }
 
     [Fact]

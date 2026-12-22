@@ -17,7 +17,7 @@ public class SheetViewJourneyTests(RunningApp app)
             ? new BrowserNewContextOptions { ViewportSize = new() { Width = width, Height = height }, IsMobile = true, HasTouch = true }
             : new BrowserNewContextOptions { ViewportSize = new() { Width = width, Height = height } })).NewPageAsync();
 
-    private string SheetPath => app.NightPath + "?view=SheetView";
+    private string SheetPath => app.NightPath + "?view=whole-night";
 
     private async Task OpenAsync(IPage page)
     {
@@ -45,6 +45,8 @@ public class SheetViewJourneyTests(RunningApp app)
         // "Participant" is the screen's word; the help note is there; the Useful links are text only.
         await Assertions.Expect(page.Locator("[data-card=participant]").First).ToContainTextAsync("Participant 01");
         await Assertions.Expect(page.Locator("p.help[role=note]")).ToContainTextAsync("sign-up sheet");
+        Assert.Equal(["Nominated Games Info", "YouTube Tutorials", "I'd Like to Play", "Club link - Copy Here"], await page.Locator(".sv-links .sv-lk b").AllInnerTextsAsync());
+        Assert.DoesNotContain("http", await page.Locator(".sv-links").InnerTextAsync(), StringComparison.OrdinalIgnoreCase);
         Assert.Equal(0, await page.Locator(".sv-links a").CountAsync());
 
         // The page never scrolls sideways; the sheet does.
@@ -83,7 +85,7 @@ public class SheetViewJourneyTests(RunningApp app)
         }
 
         var page = await PageAsync(1280, 800);
-        await page.GotoAsync(app.BaseUrl + app.ClubLinkPath + "/nights/" + next.Value + "?view=SheetView");
+        await page.GotoAsync(app.BaseUrl + app.ClubLinkPath + "/nights/" + next.Value + "?view=whole-night");
         await Assertions.Expect(page.Locator("[data-sheet-live=true]")).ToBeAttachedAsync();
 
         await HostFromSheetAsync(page);
@@ -112,11 +114,11 @@ public class SheetViewJourneyTests(RunningApp app)
         {
             var full = await schedule.ChangeAsync(night, new GameKnights.GameNights.Contracts.NightChange(Capacity: (await nights.GetAsync(night, ct))!.Registered), organiser, ct);
             Assert.True(full.IsSuccess, full.Refusal?.Message);
-            Assert.True((await register.JoinReservesAsync(night, reserve, organiser, GameKnights.SharedKernel.Events.Channel.Proxy, ct)).IsSuccess);
+            Assert.True((await register.WaitForPlaceAsync(night, reserve, organiser, GameKnights.SharedKernel.Events.Channel.Proxy, ct)).IsSuccess);
 
             var coming = (await nights.GetRegistrationsAsync(night, ct)).Count;
             var page = await PageAsync(width, height);
-            await page.GotoAsync(app.BaseUrl + app.ClubLinkPath + "/nights/" + night.Value + "?view=SheetView");
+            await page.GotoAsync(app.BaseUrl + app.ClubLinkPath + "/nights/" + night.Value + "?view=whole-night");
             await Assertions.Expect(page.Locator("[data-sheet-live=true]")).ToBeAttachedAsync();
             await Assertions.Expect(page.Locator("[data-sheet-hero]")).ToContainTextAsync("Full · ");
 
@@ -137,7 +139,7 @@ public class SheetViewJourneyTests(RunningApp app)
         }
         finally
         {
-            foreach (var r in await nights.GetReservesAsync(night, ct))
+            foreach (var r in await nights.GetWaitingListAsync(night, ct))
             {
                 await register.WithdrawAsync(night, r.PersonId, organiser, GameKnights.SharedKernel.Events.Channel.Proxy, ct);
             }
@@ -217,7 +219,7 @@ public class SheetViewJourneyTests(RunningApp app)
         var ct = TestContext.Current.CancellationToken;
         var night = await NotOpenYetNightAsync(width, ct);
         var page = await PageAsync(width, height);
-        await page.GotoAsync(app.BaseUrl + app.ClubLinkPath + "/nights/" + night.Value + "?view=SheetView");
+        await page.GotoAsync(app.BaseUrl + app.ClubLinkPath + "/nights/" + night.Value + "?view=whole-night");
         await Assertions.Expect(page.Locator("[data-sheet]")).ToBeVisibleAsync();
         await Assertions.Expect(page.Locator("[data-sheet-live=true]")).ToBeAttachedAsync();
 
@@ -226,7 +228,7 @@ public class SheetViewJourneyTests(RunningApp app)
 
         // A hosting link to it (/host-call goes to the soonest night, open or not) never says nominations have closed.
         await JoinedAsync(page);
-        await page.GotoAsync(app.BaseUrl + app.ClubLinkPath + "/nights/" + night.Value + "?view=SheetView&host=1");
+        await page.GotoAsync(app.BaseUrl + app.ClubLinkPath + "/nights/" + night.Value + "?view=whole-night&host=1");
         await Assertions.Expect(page.GetByRole(AriaRole.Dialog, new() { Name = "Host games" }).Locator("[data-read-only]")).ToHaveTextAsync("Nominations aren't open yet, so no game can be added.");
 
         // The open night still offers it.

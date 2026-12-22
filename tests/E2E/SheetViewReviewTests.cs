@@ -64,9 +64,9 @@ public class SheetViewReviewTests(RunningApp app)
         return (page, person);
     }
 
-    private Task<bool> KeepAsync(PersonId person, DemocracyView view) => UseAsync(async sp => (await sp.GetRequiredService<IDemocracyViews>().SetAsync(person, view, Ct)).IsSuccess);
+    private Task<bool> KeepAsync(PersonId person, NightPresentation view) => UseAsync(async sp => (await sp.GetRequiredService<INightPresentations>().SetAsync(person, view, Ct)).IsSuccess);
 
-    private Task<DemocracyView?> KeptAsync(PersonId person) => UseAsync(sp => sp.GetRequiredService<IDemocracyViews>().GetAsync(person, Ct));
+    private Task<NightPresentation?> KeptAsync(PersonId person) => UseAsync(sp => sp.GetRequiredService<INightPresentations>().GetAsync(person, Ct));
 
     [Theory]
     [InlineData(390, 844, true)]
@@ -78,13 +78,13 @@ public class SheetViewReviewTests(RunningApp app)
         var (page, person) = await KnownAsync(width, height, signedIn, coming: false);
         try
         {
-            await KeepAsync(person, DemocracyView.SheetView);
+            await KeepAsync(person, NightPresentation.WholeNight);
             await page.GotoAsync(app.BaseUrl + app.NightPath);
             await SheetAsync(page);
 
             await page.Locator("[data-view-line]").GetByRole(AriaRole.Button, new() { Name = "Night page" }).ClickAsync();
             await Assertions.Expect(page.Locator(".np-main")).ToBeVisibleAsync();
-            Assert.Equal(DemocracyView.NightPage, await KeptAsync(person));
+            Assert.Equal(NightPresentation.Guided, await KeptAsync(person));
 
             // A new visit, with no view in the address, opens in it; so does a reload.
             await page.GotoAsync(app.BaseUrl + app.NightPath);
@@ -95,7 +95,7 @@ public class SheetViewReviewTests(RunningApp app)
         }
         finally
         {
-            await KeepAsync(person, DemocracyView.NightPage);
+            await KeepAsync(person, NightPresentation.Guided);
         }
     }
 
@@ -108,10 +108,10 @@ public class SheetViewReviewTests(RunningApp app)
         var (page, person) = await KnownAsync(1280, 800, signedIn, coming: false);
         var maintenance = app.Services.GetRequiredService<Maintenance>();
         var answer = "Kept once " + Guid.NewGuid().ToString("N");
-        async Task<int> SentAsync() => (await UseAsync(sp => sp.GetRequiredService<IFeedbackQueries>().ListAsync(null, null, Ct))).Count(f => f.Answer == answer);
+        async Task<int> SentAsync() => (await UseAsync(sp => sp.GetRequiredService<IAppFeedbackQueries>().ListAsync(null, null, Ct))).Count(f => f.Answer == answer);
         try
         {
-            await page.GotoAsync(app.BaseUrl + app.NightPath + "?view=SheetView");
+            await page.GotoAsync(app.BaseUrl + app.NightPath + "?view=whole-night");
             await SheetAsync(page);
             await using (maintenance.Enter())
             {
@@ -139,7 +139,7 @@ public class SheetViewReviewTests(RunningApp app)
         }
         finally
         {
-            await KeepAsync(person, DemocracyView.NightPage);
+            await KeepAsync(person, NightPresentation.Guided);
         }
     }
 
@@ -147,7 +147,7 @@ public class SheetViewReviewTests(RunningApp app)
     public async Task A_visitor_who_names_themself_to_send_feedback_is_known_on_the_sheet_and_can_pick()
     {
         var page = await PageAsync(390, 844);
-        await page.GotoAsync(app.BaseUrl + app.NightPath + "?view=NightPage");
+        await page.GotoAsync(app.BaseUrl + app.NightPath + "?view=guided");
         await Assertions.Expect(page.Locator("[data-live=true]").First).ToBeAttachedAsync();
         await page.Locator("[data-view-line]").GetByRole(AriaRole.Button, new() { Name = "Sheet view" }).ClickAsync();
         var dialog = page.GetByRole(AriaRole.Dialog, new() { Name = "How can we make the app better?" });
@@ -181,10 +181,10 @@ public class SheetViewReviewTests(RunningApp app)
             {
                 var limit = (await sp.GetRequiredService<IGameNightQueries>().GetAsync(app.CurrentNight, Ct))!.Registered;
                 Assert.True((await sp.GetRequiredService<IScheduleNights>().ChangeAsync(app.CurrentNight, new NightChange(Capacity: limit), organiser, Ct)).IsSuccess);
-                Assert.True((await sp.GetRequiredService<IRegister>().JoinReservesAsync(app.CurrentNight, person, organiser, Channel.Proxy, Ct)).IsSuccess);
+                Assert.True((await sp.GetRequiredService<IRegister>().WaitForPlaceAsync(app.CurrentNight, person, organiser, Channel.Proxy, Ct)).IsSuccess);
                 return true;
             });
-            await page.GotoAsync(app.BaseUrl + app.NightPath + "?view=NightPage");
+            await page.GotoAsync(app.BaseUrl + app.NightPath + "?view=guided");
             await page.ReloadAsync();
             await Assertions.Expect(page.Locator("[data-reserve]")).ToContainTextAsync("You're on the Reserves List");
             await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Leave the reserves" })).ToBeVisibleAsync();
@@ -213,7 +213,7 @@ public class SheetViewReviewTests(RunningApp app)
         await UseAsync(async sp => (await sp.GetRequiredService<IControlPhases>().CloseAsync(app.CurrentNight, "Voting", organiser, Ct)).IsSuccess);
         try
         {
-            await page.GotoAsync(app.BaseUrl + app.NightPath + "?view=SheetView");
+            await page.GotoAsync(app.BaseUrl + app.NightPath + "?view=whole-night");
             await SheetAsync(page);
             var mine = page.Locator("[data-mine=true]");
             // The cells lose their ▾ (SheetView.dc.html, Picking).
@@ -248,7 +248,7 @@ public class SheetViewReviewTests(RunningApp app)
     public async Task The_columns_cards_and_your_own_cells_are_laid_out_as_the_board_draws_them(int width, int height)
     {
         var (page, _) = await KnownAsync(width, height, signedIn: false, coming: true);
-        await page.GotoAsync(app.BaseUrl + app.NightPath + "?view=SheetView");
+        await page.GotoAsync(app.BaseUrl + app.NightPath + "?view=whole-night");
         await SheetAsync(page);
 
         // The hero is the Night page's, facts only: no button or link in it.
@@ -286,7 +286,7 @@ public class SheetViewReviewTests(RunningApp app)
     public async Task Once_you_give_your_name_the_sheet_scrolls_to_your_own_card(int width, int height)
     {
         var page = await PageAsync(width, height);
-        await page.GotoAsync(app.BaseUrl + app.NightPath + "?view=SheetView");
+        await page.GotoAsync(app.BaseUrl + app.NightPath + "?view=whole-night");
         await SheetAsync(page);
         await page.GetByRole(AriaRole.Button, new() { Name = "+ Attending this week" }).ClickAsync();
         await JoinStep.NewAsync(page.GetByRole(AriaRole.Dialog, new() { Name = "Join name" }), "Scr" + Guid.NewGuid().ToString("N")[..6]);

@@ -161,7 +161,7 @@ through the save bar.
   imported first, then import. It only adds what is missing and never changes what is there.
 - **Export**: download the whole club's data as one file, including the feedback people gave about the app.
 - **Feedback**: what people said when switching back to Sheet view, for the people who build GameKnights. System admins read it through the API or an AI
-  assistant (`list_feedback`); it is kept for a year.
+  assistant (`list_app_feedback`); it is kept for a year.
 - **Backups**: see the backups, take one now, and set how often they run and how long they are kept (weekly on
   Tuesday, kept 30 days, to start with). To **restore**, type the club's name to confirm; the app takes a backup
   of the site as it is first.

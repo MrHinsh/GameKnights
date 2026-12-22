@@ -12,7 +12,7 @@ namespace GameKnights.GameNights.Application;
 /// through its own use case, and records the event in its own inbox (#120). A host already signed up is left as they
 /// are; a name-only host is signed up by the open link, anyone else as signed in. A refusal (for example a cancelled
 /// night) is logged and the event is handled: the nomination stands, and nobody is signed up who would not be. Only when the
-/// last place went in the moment since the offer was taken (<c>night-full</c>, #113) is Selection told, so the game goes too.
+/// last place went in the moment since the offer was taken (<c>night-full</c> or <c>people-waiting</c>, #113) is Selection told, so the game goes too.
 /// </summary>
 public sealed class SignUpNominatedHost(IGameNightQueries nights, IGameNightRepository repo, ISignUpHost register, IPeopleQueries people, ILogger<SignUpNominatedHost> log)
     : IDomainEventHandler<HostNominated>
@@ -32,9 +32,9 @@ public sealed class SignUpNominatedHost(IGameNightQueries nights, IGameNightRepo
         {
             log.LogWarning("The nominating host {Host} was not signed up for night {Night}: {Code}.",
                 domainEvent.Host, domainEvent.GameNightId, result.Refusal!.Code);
-            if (result.Refusal.Code == "night-full")
+            if (result.Refusal.Code is "night-full" or "people-waiting")
             {
-                repo.Outbox.Add(new HostNotSignedUp(domainEvent.GameNightId, domainEvent.Host) { OccurredAt = domainEvent.OccurredAt });
+                repo.Outbox.Add(new HostRegistrationRefused(domainEvent.GameNightId, domainEvent.Host, result.Refusal.Code) { OccurredAt = domainEvent.OccurredAt });
                 await repo.SaveAsync(cancellationToken);
             }
         }

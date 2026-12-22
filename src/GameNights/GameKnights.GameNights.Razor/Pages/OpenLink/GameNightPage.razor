@@ -83,13 +83,13 @@ else
                     {
                         <a class="np-btn np-second" href="@PicksHref(me.Id)">Pick your games →</a>
                     }
-                    else if (View.IsReserve)
+                    else if (View.CallerIsWaiting)
                     {
                         @* #113: on the Reserves List; the first reserve gets the next place while voting is open. *@
                         <p class="np-note" data-reserve>You're on the Reserves List. If a place frees up while voting is open, it's yours at once.</p>
                         <button type="button" class="np-btn" disabled="@(Busy || !Live)" @onclick="NotComing">Leave the reserves</button>
                     }
-                    else if (View.CanJoinReserves)
+                    else if (View.CallerMayWait)
                     {
                         @* A full night, or anyone on the Reserves List (FR-008): "+ Join the reserves" instead of "I'm coming" (#113). *@
                         @if (Who is not null)
@@ -101,7 +101,7 @@ else
                             <button type="button" class="np-btn np-primary" disabled="@(Busy || !Live)" @onclick="() => JoinSheet = true">+ Join the reserves</button>
                         }
                     }
-                    else if (!full && (View.Reserves?.Count ?? 0) == 0)
+                    else if (!full && (View.WaitingList?.Count ?? 0) == 0)
                     {
                         @if (Who is not null)
                         {
@@ -160,7 +160,7 @@ else
                 @if (NoPlaceToHost)
                 {
                     @* Hosts count towards the limit (FR-008): they can join the reserves instead. *@
-                    <p class="np-flat" data-no-place>@(View.IsReserve
+                    <p class="np-flat" data-no-place>@(View.CallerIsWaiting
                         ? "You're on the Reserves List. You can offer games once you have a place."
                         : $"{(full ? "This night is full" : "This night's free places are kept for the people on its Reserves List")}, so you can't offer a game. Join the reserves instead: you can offer games once you have a place.")</p>
                 }
@@ -401,31 +401,31 @@ else
     [SupplyParameterFromQuery(Name = "host")] public string? HostQuery { get; set; }
 
     /// <summary>
-    /// This visit's view (#113): ?view=SheetView or ?view=NightPage; otherwise the night's own (the person's view, else the
+    /// This visit's view (#113): ?view=whole-night or ?view=guided; otherwise the night's own (the person's view, else the
     /// club's Default view). A visit's choice is not kept (research R3).
     /// </summary>
     [SupplyParameterFromQuery(Name = "view")] public string? ViewQuery { get; set; }
 
     /// <summary>Sheet view and its view line are a Democracy night's alone: another mode's night is only this page.</summary>
-    private bool IsDemocracy => NightViewChoice.IsDemocracy(View?.Mode);
+    private bool IsDemocracy => NightPresentationChoice.IsDemocracy(View?.Mode);
 
     /// <summary>Sheet view shows in place of this page's own content when the night opens in it and a mode brings it.</summary>
     private bool ShowSheet => View is not null && Areas.For(ScreenAreas.NightView) is not null
-        && NightViewChoice.OpensInSheet(View.Mode, ViewQuery, RememberedView, View.EffectiveView);
+        && NightPresentationChoice.OpensWholeNight(View.Mode, ViewQuery, RememberedPresentation, View.NightPresentation);
 
     /// <summary>
     /// A name-only member's own view, read by the browser's own call once the page is live (the club-link cookie goes
     /// with it; the page's server-side calls carry only a sign-in).
     /// </summary>
-    private DemocracyView? RememberedView;
+    private NightPresentation? RememberedPresentation;
 
     private Dictionary<string, object?> ViewLineParameters => new()
     {
-        ["Current"] = DemocracyView.NightPage,
-        ["Show"] = View?.ShowViewSwitch ?? true,
+        ["Current"] = NightPresentation.Guided,
+        ["Show"] = View?.OfferPresentationSwitch ?? true,
         ["SignedIn"] = SignedIn is not null,
         ["Remembered"] = SignedIn is null && Me is not null,
-        ["AskedWhere"] = Hosting ? "Host games" : "Night page",
+        ["Moment"] = Hosting ? AppFeedbackMoments.OfferingGames : AppFeedbackMoments.ViewingNight,
         ["Link"] = Link,
         ["NightId"] = NightId,
     };
@@ -441,10 +441,10 @@ else
         // ?host=1 (and the old hosting pages, which come here): the sheet opens its own Host games.
         ["OpenHosting"] = HostQuery is "1" or "true",
         // The shared hero, its facts only; the sheet's own count follows its own sign-ups.
-        ["Hero"] = (RenderFragment<SheetNightView>)SheetHero,
+        ["Hero"] = (RenderFragment<DemocracyNightFacts>)SheetHero,
     };
 
-    private RenderFragment SheetHero(SheetNightView night) => @<NightHero Bare="true" View="View! with { Registered = night.Registered, Capacity = night.Capacity, Cancelled = night.Cancelled }" />;
+    private RenderFragment SheetHero(DemocracyNightFacts night) => @<NightHero Bare="true" View="View! with { Registered = night.Registered, Capacity = night.Capacity, Cancelled = night.Cancelled }" />;
 
     private OpenLinkView? View;
     private HostCallView? HostCall;
@@ -636,9 +636,9 @@ else
             // The filters and sort are remembered in this browser (FR-101-3); the search text is not.
             Finder = await RememberedChoice.ReadAsync(JS, FiltersKey, new OfferedGameFinder());
             if (SignedIn is null && Me is not null && ViewQuery is null
-                && Enum.TryParse<DemocracyView>(await JS.InvokeAsync<string?>("gkDemocracyView", NightId), out var own))
+                && NightPresentationName.Parse(await JS.InvokeAsync<string?>("gkNightPresentation", NightId)) is { } own)
             {
-                RememberedView = own;
+                RememberedPresentation = own;
             }
 
             Live = true;
@@ -776,7 +776,7 @@ else
     /// <summary>A new name in the Join name sheet: "Welcome, {name}. Opening {night}…", signed up, then this night's Night page.</summary>
     private async Task AddMe(string name)
     {
-        if (View?.CanJoinReserves == true)
+        if (View?.CallerMayWait == true)
         {
             // #113: on a full night the Join name sheet puts a new name on the Reserves List instead of signing it up.
             var named = await Api.JoinByNameAsync(Link, name);
@@ -813,8 +813,8 @@ else
         }
 
         var error = SignedIn is not null
-            ? (await Api.JoinReservesAsync(NightId)) is { Ok: false } r ? r.Message : null
-            : await JS.InvokeAsync<string?>("gkJoinReserves", NightId);
+            ? (await Api.WaitForPlaceAsync(NightId)) is { Ok: false } r ? r.Message : null
+            : await JS.InvokeAsync<string?>("gkWaitForPlace", NightId);
         if (error is null || named is not null)
         {
             JoinSheet = false;
@@ -828,7 +828,7 @@ else
             return null;
         }
 
-        if (error is null || (named is not null && View?.IsReserve == true))
+        if (error is null || (named is not null && View?.CallerIsWaiting == true))
         {
             Status = "You're on the Reserves List. If a place frees up while voting is open, it's yours at once.";
             return null;
@@ -841,7 +841,7 @@ else
     /// {night}…", that person, by id, signed up, then this night's Night page (JoinName.dc.html), not My picks.</summary>
     private async Task AddKnown(NameSuggestion person)
     {
-        if (View?.CanJoinReserves == true)
+        if (View?.CallerMayWait == true)
         {
             // #113: on a full night a picked club name joins the Reserves List (name-only, so no account).
             await JoinReserves(new PersonView(person.Id, person.Name, HasAccount: false));
@@ -894,7 +894,7 @@ else
     /// <summary>"Can't come? Withdraw from this night" in the Change sheet, and "Leave the reserves": the viewer takes their own name off this night.</summary>
     private async Task NotComing() => await Run(async () =>
     {
-        var wasReserve = View!.IsReserve;
+        var wasReserve = View!.CallerIsWaiting;
         var r = await Api.WithdrawAsync(Link, NightId, Who!.Value);
         if (r.Ok)
         {

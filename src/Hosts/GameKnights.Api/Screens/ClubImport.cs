@@ -76,10 +76,10 @@ public sealed class ClubImport(
     public sealed record ClubFile(
         ClubData? Club, string[]? Members, GameData[]? Games, NightData[]? History, CurrentData? Current,
         SeriesData[]? Series = null, OneOffData[]? OneOffs = null, Dictionary<string, string>? BggUsernames = null,
-        int? FormatVersion = null, DateTimeOffset? ExportedAt = null, FeedbackData[]? Feedback = null);
+        int? FormatVersion = null, DateTimeOffset? ExportedAt = null, AppFeedbackData[]? AppFeedback = null);
 
     /// <summary>Feedback about the app (#113), by the giver's name; written by the export, not read by the import.</summary>
-    public sealed record FeedbackData(string Person, string Question, string AskedWhere, string Answer, bool ContactOk, DateTimeOffset GivenAt);
+    public sealed record AppFeedbackData(string Person, string Question, string Moment, string Answer, bool MayContact, DateTimeOffset GivenAt);
 
     /// <summary>A weekly series; the file's past nights and this week's night on its weekday are its nights.</summary>
     public sealed record SeriesData(string Name, DayOfWeek Weekday, TimeOnly Start, TimeOnly Close, string? Venue);
@@ -91,7 +91,7 @@ public sealed class ClubImport(
         string Name, string Venue, DayOfWeek? MeetingDay, TimeOnly? Start, TimeOnly Close, string TimeZone, int Tables,
         int? AverageTableSize = null, string? SelectionMode = null, BordaData? Borda = null,
         int? MaxNominationsPerHost = null, int? MaxRanks = null,
-        string? DemocracyDefaultView = null, bool? ShowViewSwitch = null);
+        string? NightPresentation = null, bool? OfferPresentationSwitch = null);
 
     public sealed record BordaData(decimal First, decimal Second, decimal Third, decimal Ok);
 

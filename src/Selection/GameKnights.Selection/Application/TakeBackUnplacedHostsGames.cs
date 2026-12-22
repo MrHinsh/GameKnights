@@ -10,9 +10,9 @@ namespace GameKnights.Selection.Application;
 /// offered come back off the night, so nobody hosts without a place. Someone who has a place by now keeps theirs.
 /// </summary>
 public sealed class TakeBackUnplacedHostsGames(ISelectionRepository repo, INominate nominate, IGameNightQueries nights, ILogger<TakeBackUnplacedHostsGames> log)
-    : IDomainEventHandler<HostNotSignedUp>
+    : IDomainEventHandler<HostRegistrationRefused>
 {
-    public async Task HandleAsync(HostNotSignedUp domainEvent, CancellationToken cancellationToken)
+    public async Task HandleAsync(HostRegistrationRefused domainEvent, CancellationToken cancellationToken)
     {
         if ((await nights.GetRegistrationsAsync(domainEvent.GameNightId, cancellationToken)).Any(r => r.PersonId == domainEvent.Host))
         {

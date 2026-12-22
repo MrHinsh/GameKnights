@@ -116,18 +116,18 @@ public class ClaimNameTests
         var people = new InMemoryPeople();
         var clock = new FakeTimeProvider(Now);
         var sam = NameOnly("Sam");
-        Assert.Null(sam.SetDemocracyView(DemocracyView.NightPage));
+        Assert.Null(sam.SetNightPresentation(NightPresentation.Guided));
         var me = Account("Sam B");
         people.Add(sam);
         people.Add(me);
         var claim = new ClaimName(people, new MergeRecordList<Person>(), clock);
 
         Assert.True((await claim.ClaimAsync(me.Id, sam.Id, TestContext.Current.CancellationToken)).IsSuccess);
-        Assert.Equal(DemocracyView.NightPage, me.DemocracyView);
+        Assert.Equal(NightPresentation.Guided, me.NightPresentation);
 
         Assert.True((await claim.UndoAsync(me.Id, PersonId.New(), TestContext.Current.CancellationToken)).IsSuccess);
-        Assert.Null(me.DemocracyView);
-        Assert.Equal(DemocracyView.NightPage, sam.DemocracyView);
+        Assert.Null(me.NightPresentation);
+        Assert.Equal(NightPresentation.Guided, sam.NightPresentation);
     }
 
     [Fact]
@@ -136,9 +136,9 @@ public class ClaimNameTests
         var people = new InMemoryPeople();
         var clock = new FakeTimeProvider(Now);
         var sam = NameOnly("Sam");
-        Assert.Null(sam.SetDemocracyView(DemocracyView.NightPage));
+        Assert.Null(sam.SetNightPresentation(NightPresentation.Guided));
         var me = Account("Sam B");
-        Assert.Null(me.SetDemocracyView(DemocracyView.SheetView));
+        Assert.Null(me.SetNightPresentation(NightPresentation.WholeNight));
         people.Add(sam);
         people.Add(me);
         var claim = new ClaimName(people, new MergeRecordList<Person>(), clock);
@@ -146,7 +146,7 @@ public class ClaimNameTests
         Assert.True((await claim.ClaimAsync(me.Id, sam.Id, TestContext.Current.CancellationToken)).IsSuccess);
         Assert.True((await claim.UndoAsync(me.Id, PersonId.New(), TestContext.Current.CancellationToken)).IsSuccess);
 
-        Assert.Equal(DemocracyView.SheetView, me.DemocracyView);
+        Assert.Equal(NightPresentation.WholeNight, me.NightPresentation);
     }
 }
 

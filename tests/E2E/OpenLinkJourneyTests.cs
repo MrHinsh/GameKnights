@@ -44,10 +44,10 @@ public sealed class RunningApp : IAsyncLifetime
             CurrentNight = night.Id;
 
             // #113: the club starts on Sheet view. The journeys here test the Night page, so this club's Default view is the
-            // Night page; Sheet view's own journeys open it with ?view=SheetView.
+            // Night page; Sheet view's own journeys open it with ?view=whole-night.
             var organiser = (await scope.ServiceProvider.GetRequiredService<IMembershipQueries>().GetOrganisersAsync(default))[0];
             var set = await scope.ServiceProvider.GetRequiredService<IChangeClubSettings>().ChangeAsync(
-                new ClubSettingsChange(DemocracyDefaultView: GameKnights.People.Contracts.DemocracyView.NightPage), organiser, default);
+                new ClubSettingsChange(NightPresentation: GameKnights.People.Contracts.NightPresentation.Guided), organiser, default);
             if (!set.IsSuccess)
             {
                 throw new InvalidOperationException(set.Refusal!.Message);

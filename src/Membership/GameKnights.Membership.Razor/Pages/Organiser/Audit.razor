@@ -199,7 +199,7 @@
 
     /// <summary>What changed; for the Reserves List also how, as its one kind covers joining, leaving and being taken off (#113).</summary>
     private static string What(AuditRowView e) => string.IsNullOrEmpty(e.Subject) ? KindLabel(e.Kind)
-        : e is { Kind: "ReservesChanged", After: { Length: > 0 } how } ? $"{e.Subject}: {how}"
+        : e is { Kind: "WaitingListChanged", After: { Length: > 0 } how } ? $"{e.Subject}: {how.Replace("waiting list", "Reserves List", StringComparison.Ordinal)}"
         : e.Subject;
 
     /// <summary>
@@ -208,6 +208,12 @@
     /// </summary>
     public static string KindLabel(string kind)
     {
+        // The screens' own words for the waiting list (#113).
+        if (kind == "WaitingListChanged")
+        {
+            return "Reserves changed";
+        }
+
         var words = System.Text.RegularExpressions.Regex.Replace(kind ?? "", "(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])", " ").ToLowerInvariant();
         return words.Length == 0 ? words : char.ToUpperInvariant(words[0]) + words[1..];
     }

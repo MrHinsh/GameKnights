@@ -1724,7 +1724,7 @@ body:has(.sv-backdrop) .topbar { position: relative; z-index: 46; }
 /* On a phone the words sit beside the box, as drawn, and wrap there. */
 .cd-democracy .adm-tog, .me-choice .adm-tog { flex-wrap: nowrap; }
 .me-choice .adm-tog .me-hint { display: inline; }
-/* My account (#113): the Democracy view choice. */
+/* My account (#113): the night presentation choice. */
 .panel fieldset.me-choice { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .25rem; }
 .me-choice legend { padding: 0 0 .25rem; }
 /* The view line (#113; shell.js viewLine): Democracy night · view, Sheet view | Night page. */

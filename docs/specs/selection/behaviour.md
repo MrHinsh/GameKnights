@@ -11,7 +11,7 @@ Every night runs the same four steps in every mode; a Democracy night:
 2. Members nominate the games they will bring. Nominating makes a person a host and signs them up: Selection raises
    `HostNominated` with the nomination, and GameNights signs the host up (#120). Hosts count towards the night's limit:
    on a full night, or while anyone is on the Reserves List, an offer from someone who isn't coming is refused with
-   `night-full` before anything is saved, by every route (Sheet view, the Night page, the API and `nominate_game`).
+   `night-full`, or `people-waiting` when the night has room that is kept for them, before anything is saved, by every route (Sheet view, the Night page, the API and `nominate_game`).
 3. The host call closes on its schedule, or early from Organise, and voting opens at once.
 4. Participants rank the games they want and may mark others OK or "Not for me".
 5. Voting closes on its schedule, or early from Organise. The ballots are kept; nothing is scored here.
@@ -26,14 +26,15 @@ same sign-ups, picks and nominations.
 - **Sheet view** lays the night out like the club's sign-up sheet (its Google Sheet): Nominations (each host's games), Voting
   (every Participant's card with their 1st to 3rd Choice and "Also happy to play"), Tables (filled once published)
   and Useful links. "+ Attending this week" signs you up; with no name on this browser, Join name comes first. Your
-  own cards open popups to pick; everyone else's are read-only. It is composed in one call (`GET
-  /api/nights/{nightId}/sheet`, `get_sheet_view`), and refuses the same nights as the Night page: a past night, or one
-  that isn't a Democracy night, is 404 `night-not-found`. On a full night the Voting column ends with the Reserves List and
+  own cards open popups to pick; everyone else's are read-only. It is read in one call (`GET
+  /api/nights/{nightId}/democracy`, `get_democracy_night`), and refuses the same nights as the Night page: a past night, or one
+  that isn't a Democracy night, is 404 `night-not-found`. The answer's `refusals` holds the code a change would be refused with; the Useful links text is
+  the screen's own and not in it. On a full night the Voting column ends with the Reserves List and
   "+ Join the reserves" in place of "+ Attending this week". A night not open yet (its Host call has not started)
-  offers neither, as the Night page offers no actions then (`myPhase.notOpenYet`).
+  offers neither, as the Night page offers no actions then (`nightOpened` is false).
 - **On Sheet view each choice stays in the cell it was made in** (#113). A 3rd choice alone is shown 3rd, with the 1st
   and 2nd empty; clearing the 1st leaves the 2nd and 3rd where they are; and a game its host withdraws leaves its own
-  cell empty. Everyone's sheet, the API and `get_sheet_view` show the same cells: `picks` has one entry a place, null
+  cell empty. Everyone's sheet, the API and `get_democracy_night` show the same: `ranks` has one entry a place, null
   where it is empty. The ballot keeps the places (`Ballot.Places`); `Ballot.Ranks`, which scoring, table building and
   stats read, still leaves the empty ones out. My picks is different on a Democracy night: its picks move up, so saving
   there closes any gap made on Sheet view.
@@ -49,9 +50,9 @@ same sign-ups, picks and nominations.
 - **A refused change says why**, and the message stays through live updates until the person does something else.
 - **The Night page** is the other view, unchanged.
 - **Which view opens:** a `?view=` in the Night page's address for the visit (the page reads it, not the API), else the
-  person's own Democracy view, else the club's Default view. "Change" on Nights and the "You have a place" message open the
-  Night page this way (`?view=NightPage`), as withdrawing is only there; nothing is kept.
-  A known person's choice is kept (`PUT /api/me/democracy-view`, `set_my_democracy_view`, and My account); a
+  person's own presentation (`whole-night` is Sheet view, `guided` the Night page), else the club's. "Change" on Nights and the "You have a place" message open the
+  Night page this way (`?view=guided`), as withdrawing is only there; nothing is kept.
+  A known person's choice is kept (`PUT /api/me/night-presentation`, `set_my_night_presentation`, and My account); a
   visitor's lasts for the visit.
 - **The view line** "Democracy night · view  Sheet view | Night page" sits at the top of Sheet view, the Night page
   and My picks, unless the club turns the view switch off.

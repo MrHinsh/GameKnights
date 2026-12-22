@@ -5,7 +5,7 @@ using GameKnights.SharedKernel;
 namespace GameKnights.Selection.Application;
 
 /// <summary>
-/// Whether a night's voting is open, for GameNights' reserves (#113, FR-008): Selection owns the phases, and the night's
+/// Whether a night's voting is open, for GameNights' people waiting (#113, FR-008): Selection owns the phases, and the night's
 /// mode says which of them is voting (the one participant choice runs).
 /// </summary>
 public sealed class NightVotingState(ISelectionQueries selection) : INightVotingState

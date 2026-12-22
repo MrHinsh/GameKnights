@@ -64,6 +64,8 @@ public interface IAuditableEvent : IDomainEvent
     string Subject { get; }
     string? Before { get; }
     string? After { get; }
+    /// <summary>False when another event saved with the same change is its audit record, so it is not written twice.</summary>
+    bool Audited => true;
 }
 
 /// <summary>Base record for domain events.</summary>

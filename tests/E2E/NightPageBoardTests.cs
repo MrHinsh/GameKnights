@@ -473,7 +473,7 @@ public class NightPageLongListTests(AccessibilityApp app)
         var phone = width < 768;
         var page = await (await app.Browser.NewContextAsync(new() { ViewportSize = new() { Width = width, Height = height }, IsMobile = phone, HasTouch = phone })).NewPageAsync();
         // #113: the club starts on Sheet view; this is the Night page's list.
-        await page.GotoAsync(app.BaseUrl + AccessibilityTests.Resolve(app, "{night}") + "?view=NightPage");
+        await page.GotoAsync(app.BaseUrl + AccessibilityTests.Resolve(app, "{night}") + "?view=guided");
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
         if (phone)
         {

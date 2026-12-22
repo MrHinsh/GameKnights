@@ -277,18 +277,18 @@ namespace GameKnights.GameNights.Data.Migrations
                                 .HasForeignKey("GameNightId");
                         });
 
-                    b.OwnsMany("GameKnights.GameNights.Domain.GameNightReserve", "Reserves", b1 =>
+                    b.OwnsMany("GameKnights.GameNights.Domain.WaitingListEntry", "WaitingList", b1 =>
                         {
                             b1.Property<int>("Id")
                                 .ValueGeneratedOnAdd()
                                 .HasColumnType("INTEGER");
 
+                            b1.Property<DateTimeOffset>("AskedAt")
+                                .HasColumnType("TEXT");
+
                             b1.Property<string>("Channel")
                                 .IsRequired()
                                 .HasMaxLength(16)
-                                .HasColumnType("TEXT");
-
-                            b1.Property<DateTimeOffset>("JoinedAt")
                                 .HasColumnType("TEXT");
 
                             b1.Property<Guid>("NightId")
@@ -297,14 +297,14 @@ namespace GameKnights.GameNights.Data.Migrations
                             b1.Property<Guid>("PersonId")
                                 .HasColumnType("TEXT");
 
-                            b1.Property<int>("Place")
+                            b1.Property<int>("Sequence")
                                 .HasColumnType("INTEGER");
 
                             b1.HasKey("Id");
 
                             b1.HasIndex("NightId");
 
-                            b1.ToTable("gamenights_Reserve", (string)null);
+                            b1.ToTable("gamenights_WaitingListEntry", (string)null);
 
                             b1.WithOwner()
                                 .HasForeignKey("NightId");
@@ -312,7 +312,7 @@ namespace GameKnights.GameNights.Data.Migrations
 
                     b.Navigation("Registrations");
 
-                    b.Navigation("Reserves");
+                    b.Navigation("WaitingList");
                 });
 #pragma warning restore 612, 618
         }

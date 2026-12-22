@@ -9,7 +9,7 @@ What the system does today.
 | Nominations open | The host call opens |
 | Voting open | Voting opens |
 | Voting closes soon (first, second, third) | A reminder set on voting's close falls due (the club's phase schedule is GameNights' own) |
-| You have a place | A reserve gets a place on a night (`ReserveGotPlace`, #113). Its link opens the Night page (`?view=NightPage`), where withdrawing is |
+| You have a place | A reserve gets a place on a night (kind `PlaceOnNight`, from `WaitingListChanged` with the reason `GivenPlace`, #113). Its link opens the Night page (`?view=guided`), where withdrawing is |
 | Tables not out yet | To organisers, when the night's tables out by time passes and tables are not published |
 | Tables published | The organiser publishes for the first time |
 | No table yet | Publishing leaves a person coming without a seat: an organiser is sorting it out, and they will hear when they have a table |
