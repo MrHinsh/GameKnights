@@ -117,7 +117,7 @@ by side. Build tables and Stats each keep their page drawing in one script (`sea
 
 | Board | File | Approval |
 |---|---|---|
-| Collection, with the game type chips | `Collection.dc.html` | Approved 2026-12-10; game type approved by Martin 2026-12-11; "Want to play" is NEW |
+| Collection, with the game type chips | `Collection.dc.html` | Approved 2026-12-10; game type approved by Martin 2026-12-11; "Want to play" is NEW; the Help card under the heading in every frame (design request 7) approved 2026-12-22 |
 
 ### Core · Account, assistant and theme — `hosts/core/`
 
