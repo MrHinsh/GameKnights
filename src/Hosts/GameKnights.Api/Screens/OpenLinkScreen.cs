@@ -35,6 +35,7 @@ public sealed class OpenLinkScreen(
     HostCallScreen hostCall,
     CurrentMember current,
     OptionRegistry<ITableBuildingStrategy> tableBuilding,
+    OptionRegistry<ISelectionMode> modes,
     GameKnights.Api.Auth.MemberAsking asking,
     ISeatingQueries seating)
 {
@@ -180,15 +181,16 @@ public sealed class OpenLinkScreen(
             nightSettings.MaxRanks,
             participants,
             await SignedInAccountAsync(ct),
-            // The night's selection mode, from its snapshot: the default mode's nights rank with Pick, OK and Not for me (board 1d, FR-101-11).
-            nightSettings.Mode,
             await seatingScreen.PublishedTablesAsync(nightId, ct),
             // A night that starts as STV, the strategy Seating fixed when it opened (#117, FR-006), shows the OK mark and hides the no mark (FR-016b, T297).
             ShowOkMarks: Uses(strategy, s => s.UsesOkMarks),
             Name: details.Name,
             TableCount: details.Tables,
             Cancelled: details.Status == GameNightStatusDto.Cancelled,
-            ShowNoMarks: Uses(strategy, s => s.UsesNoMarks)));
+            ShowNoMarks: Uses(strategy, s => s.UsesNoMarks),
+            Mode: nightSettings.Mode,
+            // The night's mode, from its snapshot, says whether picks rank in order (board 1d, FR-101-11).
+            RanksInOrder: (modes.All.FirstOrDefault(m => string.Equals(m.Name, nightSettings.Mode, StringComparison.OrdinalIgnoreCase)) ?? modes.All.First()).RanksInOrder));
     }
 
     /// <summary>Whether the night's table building strategy reads a kind of mark; an unknown or unset one reads them all.</summary>

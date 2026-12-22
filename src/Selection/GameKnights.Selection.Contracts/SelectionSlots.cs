@@ -7,23 +7,17 @@ namespace GameKnights.Selection.Contracts;
 /// The club's settings as Selection's options read them: which option each slot uses and the values
 /// today's options take. Selection fills it from the club's settings; options build their own typed
 /// settings record from it. The points per rank are Seating's (#117): only a night opened before then carries the
-/// points Selection stored for it; every other night has none here, and Seating holds them.
+/// points Selection stored for it; every other night has none here, and Seating holds them. An empty mode names none:
+/// Selection then runs the first mode the host registers, so no mode's name is written here.
 /// </summary>
 public sealed record SelectionClubSettings(
-    string Mode = SelectionClubSettings.DefaultMode,
+    string Mode = "",
     int MaxNominationsPerHost = 3,
     int MaxRanks = 3,
     decimal? BordaFirst = null,
     decimal? BordaSecond = null,
     decimal? BordaThird = null,
-    decimal? BordaOk = null)
-{
-    /// <summary>
-    /// The mode a night runs when none is chosen, the one the club has always run. A screen tells a night running it
-    /// (ranked in order) from one that is not (fixed places) by comparing with this, never by a mode's name.
-    /// </summary>
-    public const string DefaultMode = "Democracy";
-}
+    decimal? BordaOk = null);
 
 /// <summary>The option a selection mode names for each stage.</summary>
 public sealed record SelectionStages(string HostSelection, string GameOffering, string ParticipantChoice);
@@ -35,6 +29,12 @@ public interface ISelectionMode : IOption
 
     /// <summary>The night's phases, in the order they run, each named by its id and with the stage that runs it.</summary>
     IReadOnlyList<ModePhase> Phases(SelectionClubSettings club);
+
+    /// <summary>
+    /// Whether people rank the games in order (Pick adds the next place); otherwise each pick is an exact place (1st,
+    /// 2nd, 3rd) and a place may stay empty. The picks page and get_my_picks ask this, never the mode's name.
+    /// </summary>
+    bool RanksInOrder { get; }
 }
 
 /// <summary>Who is asking to host, as host selection sees them.</summary>

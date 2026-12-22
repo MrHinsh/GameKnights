@@ -26,10 +26,11 @@ public sealed class GameChoiceTools
     /// <summary>
     /// Your ballot as the night page's "Your ranking" shows it (board 1d, FR-101-11): the night's mode, its places (one per
     /// rank the night allows), the ranked games filling them in order, how many are still empty, and the OK and Not for me marks.
+    /// RanksInOrder says whether the night's mode ranks picks in order; otherwise each entry is an exact place.
     /// </summary>
     public sealed record MyPicks(Guid GameNightId, IReadOnlyList<string> Ranked, IReadOnlyList<string> Ok, IReadOnlyList<string> No, bool IsDefault, BallotView Ballot,
-        string Mode, int Places = 0, int PlacesEmpty = 0, IReadOnlyList<string>? RememberedOk = null, IReadOnlyList<string>? RememberedNo = null,
-        IReadOnlyList<string?>? RankedByPlace = null);
+        string? Mode = null, int Places = 0, int PlacesEmpty = 0, IReadOnlyList<string>? RememberedOk = null, IReadOnlyList<string>? RememberedNo = null,
+        IReadOnlyList<string?>? RankedByPlace = null, bool RanksInOrder = false);
 
     [McpServerTool(Name = "list_offered_games", ReadOnly = true, Idempotent = true)]
     [Description("The games offered on a game night (nominated by the people hosting them): BoardGameGeek details, game types (gameTypes, empty means Unclassified), hosts, how many have ranked each, and whether it fits the night. Pass a gameId to set_my_picks.")]
@@ -215,8 +216,10 @@ public sealed class GameChoiceTools
         string Name(Guid id) => offered.FirstOrDefault(o => o.Game.Id == id)?.Game.Name ?? id.ToString();
         var places = view?.MaxRanks ?? ballot.Ranks.Count;
         return new MyPicks(night, ballot.Ranks.Select(Name).ToList(), ballot.Ok.Select(Name).ToList(), ballot.No.Select(Name).ToList(), ballot.IsDefault, ballot,
-            view?.Mode ?? SelectionClubSettings.DefaultMode, places, Math.Max(0, places - ballot.Ranks.Count),
+            view?.Mode, places, Math.Max(0, places - ballot.Ranks.Count),
             (ballot.RememberedOk ?? []).Select(Name).ToList(), (ballot.RememberedNo ?? []).Select(Name).ToList(),
-            (ballot.Places ?? ballot.Ranks).Select(g => g == Guid.Empty ? null : Name(g)).ToList());
+            (ballot.Places ?? ballot.Ranks).Select(g => g == Guid.Empty ? null : Name(g)).ToList(),
+            // The night's mode says whether the picks rank in order or are exact places.
+            view?.RanksInOrder ?? false);
     }
 }

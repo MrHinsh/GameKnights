@@ -191,6 +191,7 @@ public class PhasesFromModeTests
         public string Name => "ThreeStep";
         public OptionDescription Description { get; } = new("Three step", "Test only.", ["Propose", "Shortlist", "Vote"]);
         public Type SettingsType => typeof(object);
+        public bool RanksInOrder => false;
         public SelectionStages Stages(SelectionClubSettings club) => new("Volunteer", "HostPicks", "RankedChoice");
 
         public IReadOnlyList<ModePhase> Phases(SelectionClubSettings club) =>

@@ -47,6 +47,7 @@ public class StrategySnapshotTests(StrategySnapshotTests.App app) : IClassFixtur
         public string Name => "KitMode";
         public OptionDescription Description { get; } = new("Kit mode", "Only the snapshot tests register it.", ["Kit phase"]);
         public Type SettingsType => typeof(KitSettings);
+        public bool RanksInOrder => false;
         public SelectionStages Stages(SelectionClubSettings club) => new("KitHostSelection", "HostPicks", "RankedChoice");
         public IReadOnlyList<ModePhase> Phases(SelectionClubSettings club) => [new("KitPhase", SelectionStage.HostSelection)];
     }

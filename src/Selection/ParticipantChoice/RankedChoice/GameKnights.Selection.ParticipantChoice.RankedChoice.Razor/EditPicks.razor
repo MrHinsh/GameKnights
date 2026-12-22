@@ -193,8 +193,8 @@
     private bool _saving;
     private bool _again;
 
-    /// <summary>A night running the default mode ranks in order; any other night picks fixed places (1st, 2nd, 3rd).</summary>
-    private bool RanksInOrder => View.Mode == SelectionClubSettings.DefaultMode;
+    /// <summary>Whether the night's mode ranks picks in order; otherwise each pick is a fixed place (1st, 2nd, 3rd).</summary>
+    private bool RanksInOrder => View.RanksInOrder;
 
     /// <summary>How many places hold a game.</summary>
     private int Filled => Ranks.Count(g => g != Guid.Empty);

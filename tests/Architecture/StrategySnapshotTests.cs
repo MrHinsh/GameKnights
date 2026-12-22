@@ -301,10 +301,9 @@ public class StrategySnapshotTests
     public void Every_strategy_slot_has_strategies_to_check()
     {
         var found = Strategies();
-        foreach (var slot in new[] { "ISelectionMode", "IHostSelectionPolicy", "ITableBuildingStrategy" })
-        {
-            Assert.Contains(found, s => s.Slot == slot);
-        }
+        Assert.All(StrategySlots, slot => Assert.True(
+            found.Any(s => s.Assembly.Split('.')[2] == slot),
+            $"No strategy assembly (GameKnights.<Capability>.{slot}.<Name>) was found for the {slot} slot."));
     }
 
     /// <summary>The composition roots that register options; they may name them.</summary>
@@ -339,6 +338,13 @@ public class StrategySnapshotTests
             .Distinct()
             .ToList();
 
+    /// <summary>
+    /// A comparison of a night's or club's mode with anything (<c>x.Mode == ...</c>, <c>... != y.Mode</c>, <c>x.Mode is ...</c>):
+    /// a screen whose behaviour differs by strategy asks the strategy (FR-003), it never compares the mode's name.
+    /// </summary>
+    private static readonly System.Text.RegularExpressions.Regex ComparesMode =
+        new(@"(?<![\w])(?:\w+\??\.)+Mode\s*(?:==|!=|\bis\b)|(?:==|!=)\s*(?:\w+\??\.)+Mode\b");
+
     [Fact]
     public void No_shared_screen_or_host_page_names_a_strategy()
     {
@@ -361,6 +367,7 @@ public class StrategySnapshotTests
                 var code = System.Text.RegularExpressions.Regex.Replace(l.Code, "\"(?:\\\\.|[^\"\\\\])*\"", "\"\"");
                 return names.Where(n => l.Code.Contains($"\"{n}\"", StringComparison.Ordinal)).Select(n => $"\"{n}\"")
                     .Concat(references.Where(r => r.Pattern.IsMatch(code)).Select(r => r.Name))
+                    .Concat(ComparesMode.IsMatch(code) ? ["a comparison of the mode"] : [])
                     .Distinct()
                     .Select(n => (l.File, l.Line, n, l.Code));
             })

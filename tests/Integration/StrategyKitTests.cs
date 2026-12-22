@@ -1,5 +1,6 @@
 using System.Net.Http.Json;
 using System.Reflection;
+using GameKnights.Api.Client.Screens;
 using GameKnights.GameNights.Contracts;
 using GameKnights.Seating.Contracts;
 using GameKnights.Seating.Data;
@@ -48,6 +49,7 @@ public class StrategyKitTests(StrategyKitTests.App app) : IClassFixture<Strategy
         public string Name => "KitOnlyMode";
         public OptionDescription Description { get; } = new("Kit only mode", "Only the strategy kit registers it.", ["Kit only phase"]);
         public Type SettingsType => typeof(KitOnlySettings);
+        public bool RanksInOrder => false;
         public SelectionStages Stages(SelectionClubSettings club) => new("KitOnlyHostSelection", "KitOnlyGameOffering", "KitOnlyParticipantChoice");
         public IReadOnlyList<ModePhase> Phases(SelectionClubSettings club) => [new("KitOnlyPhase", SelectionStage.HostSelection)];
     }
@@ -293,6 +295,69 @@ public class StrategyKitTests(StrategyKitTests.App app) : IClassFixture<Strategy
                 Assert.DoesNotContain(shown.Proposals ?? [], p => p.Strategy == display[other] || p.Strategy == other);
             }
         }
+    }
+
+    /// <summary>
+    /// The club API as get_my_picks uses it, answering only what that tool reads: the person's ballot (none yet) and
+    /// the night page, fetched from the host by a signed-in client.
+    /// </summary>
+    public class PicksApi : System.Reflection.DispatchProxy
+    {
+        public HttpClient Client { get; set; } = null!;
+        public PersonId Person { get; set; }
+
+        protected override object? Invoke(MethodInfo? targetMethod, object?[]? args)
+        {
+            var night = (Guid)args![0]!;
+            return targetMethod!.Name switch
+            {
+                "GetMyBallotAsync" => Task.FromResult(new ApiResult<BallotView>(new BallotView(Person.Value, [], [], [], null))),
+                "GetMyNightAsync" => NightAsync(night),
+                _ => throw new NotSupportedException(targetMethod.Name),
+            };
+        }
+
+        private async Task<ApiResult<OpenLinkView>> NightAsync(Guid night) =>
+            new((await Client.GetFromJsonAsync<OpenLinkView>($"/api/me/nights/{night}"))!);
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task Every_selection_mode_tells_the_picks_page_and_get_my_picks_whether_it_ranks_in_order()
+    {
+        var organiser = app.Accounts["Alex Organiser"];
+        using var screen = await app.SignedInAsync("Alex Organiser");
+        var api = System.Reflection.DispatchProxy.Create<GameKnights.Api.Client.IClubApi, PicksApi>();
+        ((PicksApi)(object)api).Client = screen;
+        ((PicksApi)(object)api).Person = organiser;
+        var seen = new HashSet<bool>();
+        var inDays = 100;
+        foreach (var mode in Registry<OptionRegistry<ISelectionMode>>().All)
+        {
+            GameNightId night;
+            using (var scope = app.Services.CreateScope())
+            {
+                var opened = await scope.ServiceProvider.GetRequiredService<IScheduleNights>().CreateOneOffAsync(
+                    new OneOffNightRequest(DateOnly.FromDateTime(DateTime.UtcNow).AddDays(inDays++), new TimeOnly(19, 0), null, $"Kit picks {mode.Name}", null, null),
+                    organiser, Ct);
+                Assert.True(opened.IsSuccess, opened.Refusal?.Message);
+                night = opened.Value!.Id;
+                // The night's snapshot runs this mode: taken before the night's opening is delivered, which keeps it.
+                await scope.ServiceProvider.GetRequiredService<ISelectionRepository>().AddNightSettingsOnceAsync(
+                    NightSettings.Take(night, new SelectionClubSettings(Mode: mode.Name), DateTimeOffset.UtcNow), Ct);
+            }
+
+            await app.DeliverAsync();
+
+            var page = (await screen.GetFromJsonAsync<OpenLinkView>($"/api/me/nights/{night.Value}", Ct))!;
+            Assert.True(mode.RanksInOrder == page.RanksInOrder, $"{mode.Name}: the picks page says RanksInOrder {page.RanksInOrder}.");
+            var picks = await GameKnights.Selection.Mcp.GameChoiceTools.GetMyPicks(api, night.Value, Ct);
+            Assert.True(mode.RanksInOrder == picks.RanksInOrder, $"{mode.Name}: get_my_picks says RanksInOrder {picks.RanksInOrder}.");
+            seen.Add(mode.RanksInOrder);
+        }
+
+        // A mode that ranks in order and one that does not (the kit's own) both ran.
+        Assert.Equal(2, seen.Count);
     }
 
     [Fact]

@@ -194,7 +194,8 @@ public sealed class NightPhaseList(NightSettingsSnapshot snapshots, OptionRegist
     public Task<SelectionClubSettings> ClubNowAsync(CancellationToken ct) => snapshots.ClubNowAsync(ct);
 
     public ISelectionMode Mode(string name) =>
-        modes.All.FirstOrDefault(m => m.Name.Equals(name, StringComparison.OrdinalIgnoreCase)) ?? modes.Get(new SelectionClubSettings().Mode);
+        // A name no registered mode has, or none, runs the first mode the host registers.
+        modes.All.FirstOrDefault(m => m.Name.Equals(name, StringComparison.OrdinalIgnoreCase)) ?? modes.All.First();
 
     /// <summary>The stored phases in the order the list gives them; a phase the list doesn't name comes last.</summary>
     public static IEnumerable<Phase> InOrder(IEnumerable<Phase> phases, IReadOnlyList<ModePhase> list) =>
