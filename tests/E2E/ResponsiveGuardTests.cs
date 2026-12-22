@@ -34,6 +34,7 @@ public class ResponsiveGuardTests(AccessibilityApp app)
         // draws the Host games board's full game cards (Players, expansion and video rows each) and Find a game: 7.0 screens.
         ["signed-in /host-call 390 tall"] = "built to its board (Host games, HostGames.html): board conflict sent to the designer",
         ["signed-in /organiser/members 390 tall"] = "out of #101's scope (T306 removed 2026-12-19); unchanged layout",
+        ["signed-in /organiser/club 390 tall"] = "approved over the phone height (design canvas register, Club settings: Martin 2026-12-21, design request 10)",
     };
     public static TheoryData<string, bool, int> Pages()
     {
@@ -149,6 +150,9 @@ public class ResponsiveGuardTests(AccessibilityApp app)
 
         // Loading placeholders give way to the page's content before it is measured.
         await Assertions.Expect(page.Locator("[aria-busy=true]")).ToHaveCountAsync(0);
+        // The club's own fonts wrap text differently from the stand-in, so a page is measured in them: Club settings is a line
+        // taller, and passed or failed by whether they had arrived.
+        await page.EvaluateAsync("() => Promise.all([...document.fonts].map(f => f.load().catch(() => null))).then(() => document.fonts.ready).then(() => null)");
         return page;
     }
 
