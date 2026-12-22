@@ -87,8 +87,15 @@ public interface ISelectionQueries
     /// </summary>
     Task<RememberedMarksDto> GetRememberedMarksAsync(GameNightId night, PersonId person, CancellationToken ct);
 
-    /// <summary>The club's default selection mode, Selection's own (#117): the mode a new night's snapshot takes.</summary>
-    Task<string> GetClubSelectionModeAsync(CancellationToken ct) => Task.FromResult("Democracy");
+    /// <summary>The club's default selection mode, Selection's own (#117): the mode a new night's snapshot takes; empty when no Selection is there to say.</summary>
+    Task<string> GetClubSelectionModeAsync(CancellationToken ct) => Task.FromResult("");
+
+    /// <summary>
+    /// The mode the night runs, as Selection's mode resolver picks it from the night's snapshot (an empty or unknown
+    /// name runs the club's, else the first registered mode). Screens ask it how the night behaves, such as whether
+    /// picks rank in order; null when no Selection is there to say.
+    /// </summary>
+    Task<ISelectionMode?> GetNightModeAsync(GameNightId night, CancellationToken ct) => Task.FromResult<ISelectionMode?>(null);
 
     /// <summary>The night's phases as its selection mode declares them, in order, each with the stage that runs it.</summary>
     Task<IReadOnlyList<ModePhase>> GetPhaseListAsync(GameNightId night, CancellationToken ct) =>

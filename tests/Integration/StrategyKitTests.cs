@@ -9,6 +9,7 @@ using GameKnights.Selection.Application;
 using GameKnights.Selection.Contracts;
 using GameKnights.Selection.Domain.Settings;
 using GameKnights.SharedKernel;
+using GameKnights.SharedKernel.Events;
 using GameKnights.SharedKernel.Options;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -390,6 +391,39 @@ public class StrategyKitTests(StrategyKitTests.App app) : IClassFixture<Strategy
         {
             var listed = (await read.ServiceProvider.GetRequiredService<ISelectionQueries>().GetPhaseListAsync(night, Ct)).Select(p => p.Id);
             Assert.Equal(first.Phases(new SelectionClubSettings()).Select(p => p.Id), listed);
+
+            // MayHost, nominations and ballots all run the first mode's stages, and none of them throws.
+            var chosen = await read.ServiceProvider.GetRequiredService<SelectionOptions>().ChosenAsync(night, Ct);
+            var expected = first.Stages(new SelectionClubSettings());
+            Assert.Equal(expected.HostSelection, chosen.HostSelection.Name);
+            Assert.Equal(expected.GameOffering, chosen.GameOffering.Name);
+            Assert.Equal(expected.ParticipantChoice, chosen.ParticipantChoice.Name);
+            Assert.Null(chosen.HostSelection.MayHost(new HostCandidate(true, true, true), chosen.Club));
+        }
+
+        var phaseIds = first.Phases(new SelectionClubSettings()).Select(p => p.Id).ToList();
+        GameId game;
+        using (var act = app.Services.CreateScope())
+        {
+            var sp = act.ServiceProvider;
+            // A night's first phase may already be open; open it if not.
+            await sp.GetRequiredService<IControlPhases>().OpenAsync(night, phaseIds[0], organiser, Ct);
+            game = app.Offered[0];
+            var nominated = await sp.GetRequiredService<INominate>()
+                .NominateAsync(new NominateRequest(night, game, false, null, null), organiser, organiser, Channel.SignedIn, Ct);
+            Assert.True(nominated.IsSuccess, nominated.Refusal?.Message);
+        }
+
+        await app.DeliverAsync();
+
+        using (var vote = app.Services.CreateScope())
+        {
+            var sp = vote.ServiceProvider;
+            var opened = await sp.GetRequiredService<IControlPhases>().OpenAsync(night, phaseIds[^1], organiser, Ct);
+            Assert.True(opened.IsSuccess, opened.Refusal?.Message);
+            var cast = await sp.GetRequiredService<IRankOfferedGames>()
+                .CastAsync(night, organiser, [game], [], [], organiser, Channel.SignedIn, Ct);
+            Assert.True(cast.IsSuccess, cast.Refusal?.Message);
         }
 
         using var screen = await app.SignedInAsync("Alex Organiser");

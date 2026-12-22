@@ -35,7 +35,6 @@ public sealed class OpenLinkScreen(
     HostCallScreen hostCall,
     CurrentMember current,
     OptionRegistry<ITableBuildingStrategy> tableBuilding,
-    OptionRegistry<ISelectionMode> modes,
     GameKnights.Api.Auth.MemberAsking asking,
     ISeatingQueries seating)
 {
@@ -190,7 +189,7 @@ public sealed class OpenLinkScreen(
             ShowNoMarks: Uses(strategy, s => s.UsesNoMarks),
             Mode: nightSettings.Mode,
             // The night's mode, from its snapshot, says whether picks rank in order (board 1d, FR-101-11).
-            RanksInOrder: (modes.All.FirstOrDefault(m => string.Equals(m.Name, nightSettings.Mode, StringComparison.OrdinalIgnoreCase)) ?? modes.All.First()).RanksInOrder));
+            RanksInOrder: (await selection.GetNightModeAsync(nightId, ct))?.RanksInOrder ?? true));
     }
 
     /// <summary>Whether the night's table building strategy reads a kind of mark; an unknown or unset one reads them all.</summary>

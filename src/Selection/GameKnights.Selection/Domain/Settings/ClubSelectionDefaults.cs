@@ -4,11 +4,12 @@ namespace GameKnights.Selection.Domain.Settings;
 
 /// <summary>
 /// The club's default selection mode (#117), Selection's own: the mode a new night's settings snapshot takes. One row;
-/// a club that has set none has Democracy.
+/// a club that has set none names no mode, and Selection's mode resolver picks the one a night runs.
 /// </summary>
 public sealed class ClubSelectionDefaults
 {
-    public const string Unset = "Democracy";
+    /// <summary>No mode named: the resolver picks.</summary>
+    public const string Unset = "";
 
     private ClubSelectionDefaults() { }
 
