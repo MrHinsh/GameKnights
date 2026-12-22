@@ -41,7 +41,7 @@ What the system does today. Rules it shares with other systems are in [rules.md]
 - Layout (Night page, approved 2026-12-17; steps and your table #137, 2026-12-21): the hero, with its one button, is
   the first thing under the header on every Night page. On a phone a Who's
   coming / Games offered switch opens on Who's coming; on desktop Who's coming is the left column and Games offered
-  the right. Who's coming lists everyone, hosts marked, with their picks in order or "No picks yet"; search finds a
+  the right. Who's coming lists everyone, hosts marked, with their picks in order or "No picks yet" (a host's own games until they pick); search finds a
   person or a game in anyone's picks. Once you're coming your row is first with "Edit my picks", and "Pick your
   games →" appears under the hero. Game cards show how many picked each game 1st, 2nd and 3rd; "who (n)" lists them
   by place. Lists show 25, then "Show all". There is

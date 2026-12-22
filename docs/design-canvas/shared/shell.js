@@ -314,10 +314,10 @@ window.GK = (function () {
   const pickCard = (n, dem) => { const g = D.game(n), s = markOf(n); const last = s === 'no' ? ' · <b>Not for me from last time</b>' : s === 'ok' ? ' · OK from last time' : ''; return gameCard({ ...g, name: `<span tabindex="0" title="BGG: ${g.mechanism}. ${g.type} game." style="text-decoration:underline dotted">${g.name}</span>`, meta: g.meta + ' · ' + g.type + last }, pickMarks(s, dem) + pickWho(n)).replace('<li class="gk-game"', `<li class="gk-game"${s === 'no' ? ' style="opacity:.7"' : ''}`); };
 
   /* The one game finder (Host games, and Sheet view's Host card popup): search BGG, filters, a result to offer. */
-  function findGame(phone) {
+  function findGame(phone, free) { /* free: this host still has room, so Offer works and there is no "3 of 3" line */
     const Q = D.hostGames.search, cas = D.game('Cascadia');
-    const result = `<ul class="gk-games"><li class="gk-card"><b>${Q.result}</b><span class="gk-muted gk-small">${cas.players} players · ${cas.time} · Complexity ${cas.complexity.toFixed(1)} · BGG ${Q.bgg}</span><div class="gk-chips" aria-label="Game type"><span class="gk-pill">${cas.type}</span></div><span>Want to play: ${Q.want} · Owned by: ${Q.owners} members</span><button type="button" class="gk-btn" disabled>Offer</button></li></ul>`;
-    const full = '<span class="gk-small" style="color:var(--warn);font-weight:600">You host 3 of 3, the most a host can bring; withdraw one to offer another.</span>';
+    const result = `<ul class="gk-games"><li class="gk-card"><b>${Q.result}</b><span class="gk-muted gk-small">${cas.players} players · ${cas.time} · Complexity ${cas.complexity.toFixed(1)} · BGG ${Q.bgg}</span><div class="gk-chips" aria-label="Game type"><span class="gk-pill">${cas.type}</span></div><span>Want to play: ${Q.want} · Owned by: ${Q.owners} members</span><button type="button" class="gk-btn"${free ? '' : ' disabled'}>Offer</button></li></ul>`;
+    const full = free ? '' : '<span class="gk-small" style="color:var(--warn);font-weight:600">You host 3 of 3, the most a host can bring; withdraw one to offer another.</span>';
     const tail = `<button type="button" class="gk-link" style="align-self:flex-start">Not on BGG? Add it yourself</button><label class="gk-check"><input type="checkbox"> Make the next game my preferred one</label>${full}${result}<span class="gk-muted gk-small">Expansions are not listed as games to host; add them to an offered game.</span>`;
     return phone
       ? `<div class="gk-card"><h3 class="gk-h2">Find a game</h3><div class="gk-line" style="flex-wrap:nowrap"><span class="gk-input">${Q.q}</span><button type="button" class="gk-btn gk-on" data-gk-open="fs">Filters</button></div><span class="gk-muted gk-small">${Q.count}</span>${tail}</div>`

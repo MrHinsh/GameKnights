@@ -241,6 +241,8 @@ window.GKD = (function () {
   const sam28 = { p1: 'Galactic Cruise', p2: 'WunderWaffen', p3: 'Sankoré: The Pride of Mansa Musa', ok: ['Terraforming Mars'], notForMe: ['Takenoko', 'Camel Up'], notForMeCount: 2 };
   /* Sam a moment earlier on 28 Dec: only a 3rd choice so far. The 1st and 2nd places are empty. */
   const sam28Third = Object.assign({}, sam28, { p1: '', p2: '' });
+  /* Sam's Host card on 31 Dec: only Game 2 is filled. */
+  const sheet31Sam = ['', 'Isle of Skye', ''];
   /* Sheet view host order. */
   const sheetOrder = ['Hannah', 'Jasmine', 'Isaac', 'Alex', 'Sam'];
   const hostCount = { Hannah: 3 };
@@ -497,8 +499,9 @@ window.GKD = (function () {
     const me = n => n === 'Sam' ? 'You · Sam' : n;
     whoPicked[g] = [].concat(p.firsts.map(n => [me(n), '1st']), (p.seconds || []).map(n => [me(n), '2nd']), (p.thirds || []).map(n => [me(n), '3rd'])); });
 
+  whoPicked['Wingspan'] = [['Robin', '1st']]; /* 31 December: Robin's own games stand in as Robin's picks. */
   return { policyNames, whoPicked, club, people, roles, organiseMenu, adminMenu, counts, nameOnly, nameOnlyMatching, nameOnlyExample, help, notifyTypes, notifyTypesOrganiser, notifyTypesNameOnly, oneOffs2025, join, series, nights, night,
-    games, games31, game, art, weight, picks, picksWithoutSam, coming28, notPicked, sam28, sam28Third, sheetOrder, hostCount, coming31,
+    games, games31, game, art, weight, picks, picksWithoutSam, coming28, notPicked, sam28, sam28Third, sheet31Sam, sheetOrder, hostCount, coming31,
     tables14, noTable14, sam14, pastNights, build, collection, gameTypes, admins, emails, stats, aiPrompts, audit, members,
     seats14, noTable14Hosts, pastList, pastWho, collectionCards, emailSetup, backups, files, sheet28, hostGames };
 })();

@@ -67,6 +67,8 @@ phases. A phase operation takes only a name in the night's list, in any case, or
 - **Teaching choice.** Each nomination says how the game is learned: "Watch a video" (the default), "Willing to
   teach" or "Must watch a video". It is a suggestion and is never enforced. A tutorial link must start with
   `https://`.
+- **Sheet view keeps each host game in its cell.** Game 1, 2 and 3 each hold the game put in them. Clearing a cell
+  empties that cell and moves nothing else. (Comes with Sheet view, #113.)
 
 ## Voting
 

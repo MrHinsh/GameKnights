@@ -42,7 +42,8 @@ Every night runs the same four steps in every mode; a Democracy night:
 - For each game listed, the voter may answer "Needs a teach" or "Knows the game".
 - The picks screen is headed with the person's "Your name", exactly as stored ("Sky's picks"); the viewer's own picks are headed "Your picks".
 - On Sheet view (#113) each choice stays in the cell it was put in: a 3rd choice stays 3rd with the 1st and 2nd empty, and
-  clearing a cell moves nothing else.
+  clearing a cell moves nothing else. Game 1, 2 and 3 on a Host card do the same: a game goes into the cell tapped,
+  replacing the one there, and clearing the cell withdraws that game.
 - Picks can be changed while voting is open. An organiser can set anyone's picks at any time.
 - A host's picks start as their own nominations, preferred first. A night the club import brought in was never opened
   for voting, so it counts only the ballots cast on the sheet; no default is added.
