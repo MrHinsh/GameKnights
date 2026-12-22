@@ -360,6 +360,43 @@ public class StrategyKitTests(StrategyKitTests.App app) : IClassFixture<Strategy
         Assert.Equal(2, seen.Count);
     }
 
+    [Theory]
+    [Trait("Category", "Integration")]
+    [InlineData("", 120)]
+    [InlineData("NoSuchMode", 121)]
+    public async Task A_night_whose_mode_is_empty_or_unknown_runs_the_first_registered_mode(string mode, int inDays)
+    {
+        var organiser = app.Accounts["Alex Organiser"];
+        var modes = Registry<OptionRegistry<ISelectionMode>>().All;
+        Assert.DoesNotContain(modes, m => m.Name == mode);
+        var first = modes.First();
+        // The kit's own mode is registered after the host's, and differs from it, so a wrong fallback shows.
+        Assert.Contains(modes.Skip(1), m => m.RanksInOrder != first.RanksInOrder);
+        GameNightId night;
+        using (var scope = app.Services.CreateScope())
+        {
+            var opened = await scope.ServiceProvider.GetRequiredService<IScheduleNights>().CreateOneOffAsync(
+                new OneOffNightRequest(DateOnly.FromDateTime(DateTime.UtcNow).AddDays(inDays), new TimeOnly(19, 0), null, $"Kit fallback {mode}", null, null),
+                organiser, Ct);
+            Assert.True(opened.IsSuccess, opened.Refusal?.Message);
+            night = opened.Value!.Id;
+            await scope.ServiceProvider.GetRequiredService<ISelectionRepository>().AddNightSettingsOnceAsync(
+                NightSettings.Take(night, new SelectionClubSettings(Mode: mode), DateTimeOffset.UtcNow), Ct);
+        }
+
+        await app.DeliverAsync();
+
+        using (var read = app.Services.CreateScope())
+        {
+            var listed = (await read.ServiceProvider.GetRequiredService<ISelectionQueries>().GetPhaseListAsync(night, Ct)).Select(p => p.Id);
+            Assert.Equal(first.Phases(new SelectionClubSettings()).Select(p => p.Id), listed);
+        }
+
+        using var screen = await app.SignedInAsync("Alex Organiser");
+        var page = (await screen.GetFromJsonAsync<OpenLinkView>($"/api/me/nights/{night.Value}", Ct))!;
+        Assert.Equal(first.RanksInOrder, page.RanksInOrder);
+    }
+
     [Fact]
     [Trait("Category", "Integration")]
     public async Task A_night_whose_fixed_strategy_is_no_longer_offered_opens_Build_tables_with_By_hand()
