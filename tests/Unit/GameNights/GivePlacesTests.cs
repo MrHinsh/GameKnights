@@ -165,6 +165,55 @@ public class GivePlacesTests
         Assert.Equal(("Registered", byOrganiser ? organiser : null, byOrganiser ? Channel.Proxy : Channel.System), (theirs.Action, theirs.Actor, theirs.Channel));
     }
 
+    /// <summary>An organiser signing up someone who is waiting gives them a place: said the way every place given is, by whoever did it.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task An_organiser_signing_up_someone_waiting_says_they_got_a_place(bool asHost)
+    {
+        var (night, _, first, second) = FullNight();
+        var organiser = PersonId.New();
+        _membership.Roles[organiser] = GameKnights.Membership.Contracts.RoleDto.Organiser;
+        var register = new RegisterUseCase(_nights, _people, _membership, _clock, new Voting(open: false));
+
+        Assert.True((asHost
+            ? await register.SignUpHostAsync(night.Id, first, Channel.Proxy, byOrganiser: true, Ct)
+            : await register.RegisterAsync(night.Id, first, organiser, Channel.SignedIn, Ct)).IsSuccess);
+
+        var left = Assert.Single(_nights.Events.Events.OfType<WaitingListChanged>());
+        Assert.Equal((night.Id, first, WaitingListChange.Left, (WaitingListReason?)WaitingListReason.GotPlace, Channel.Proxy), (left.GameNightId, left.PersonId, left.Change, left.Reason, left.Channel));
+        Assert.Equal([second], night.WaitingList.Select(r => r.PersonId).ToArray());
+
+        // Someone who was not waiting is only signed up.
+        Assert.True((await register.RegisterAsync(night.Id, NameOnly("Eve"), organiser, Channel.SignedIn, Ct)).IsSuccess);
+        Assert.Single(_nights.Events.Events.OfType<WaitingListChanged>());
+    }
+
+    /// <summary>Two sign-ups of one person become one when they are merged, so a place frees up: the first person waiting gets it, once, while voting is open.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_merge_that_frees_a_place_gives_it_to_the_first_person_waiting_while_voting_is_open(bool votingOpen)
+    {
+        var (name, account, first, second) = (NameOnly("Ann"), NameOnly("Ann A"), NameOnly("Ben"), NameOnly("Cat"));
+        var night = GameNight.Schedule(new DateOnly(2026, 12, 31), new TimeOnly(18, 30), new TimeOnly(22, 30), "Hall", null, 2);
+        night.Register(name, Channel.OpenLink, _clock.GetUtcNow(), false);
+        night.Register(account, Channel.SignedIn, _clock.GetUtcNow(), false);
+        night.WaitForPlace(first, Channel.OpenLink, _clock.GetUtcNow());
+        night.WaitForPlace(second, Channel.OpenLink, _clock.GetUtcNow());
+        _nights.Add(night);
+        var handler = new RepointMergedRegistrations(_nights, new GameKnights.Tests.Unit.People.MergeRecordList<GameNight>(), _clock, new Voting(votingOpen));
+        var merged = new GameKnights.People.Contracts.PeopleMerged(name, account, null, Channel.SignedIn);
+
+        await handler.HandleAsync(merged, Ct);
+        await handler.HandleAsync(merged, Ct); // delivered again: nobody gets a second place
+
+        Assert.Equal(votingOpen, night.IsRegistered(first));
+        Assert.Equal(votingOpen ? [second] : new[] { first, second }, night.WaitingList.Select(r => r.PersonId).ToArray());
+        Assert.Equal(votingOpen ? [first] : [], _nights.Events.Events.OfType<RegistrationChanged>().Select(e => e.PersonId).ToArray());
+        Assert.Equal(votingOpen ? [(first, (WaitingListReason?)WaitingListReason.GotPlace, Channel.System)] : [],
+            _nights.Events.Events.OfType<WaitingListChanged>().Select(e => (e.PersonId, e.Reason, e.Channel)).ToArray());
+    }
     private sealed class Voting(bool open) : INightVotingState
     {
         public Task<bool> IsVotingOpenAsync(GameNightId nightId, CancellationToken ct) => Task.FromResult(open);

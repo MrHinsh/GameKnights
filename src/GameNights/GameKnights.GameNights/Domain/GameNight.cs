@@ -197,6 +197,11 @@ public sealed class GameNight
         {
             var first = _waitingList.OrderBy(r => r.Sequence).First();
             _waitingList.Remove(first);
+            if (IsRegistered(first.PersonId))
+            {
+                continue; // coming already: nobody is given a place twice
+            }
+
             var existing = _registrations.FirstOrDefault(r => r.PersonId == first.PersonId);
             if (existing is not null)
             {
@@ -213,18 +218,17 @@ public sealed class GameNight
         return placed;
     }
 
-    /// <summary>Withdraw a person: a participant gives up their place, someone waiting leaves the list.</summary>
+    /// <summary>
+    /// Withdraw a person: a participant gives up their place, someone waiting leaves the list. Someone stored as both
+    /// gives up both, so nobody who withdrew is left on the night.
+    /// </summary>
     public Refusal? Withdraw(PersonId person, DateTimeOffset now)
     {
-        if (LeaveWaitingList(person))
-        {
-            return null;
-        }
-
+        var waited = LeaveWaitingList(person);
         var reg = Active.FirstOrDefault(r => r.PersonId == person);
         if (reg is null)
         {
-            return Refuse.NotFound("not-registered", "That person isn't registered for this game night.");
+            return waited ? null : Refuse.NotFound("not-registered", "That person isn't registered for this game night.");
         }
 
         reg.Withdraw(now);
@@ -274,6 +278,12 @@ public sealed class GameNight
             }
 
             r.Repoint(to);
+        }
+
+        // The name's place may now be the account's: someone coming is never also waiting. The rest keep their order.
+        if (IsRegistered(to))
+        {
+            LeaveWaitingList(to);
         }
 
         // Waiting list entries move too; the account's own (a place on the night or on the list) wins.

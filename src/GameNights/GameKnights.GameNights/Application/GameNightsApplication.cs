@@ -136,6 +136,7 @@ public sealed class RegisterUseCase(IGameNightRepository nights, IPeopleQueries 
             return Refuse.NotFound("night-not-found", "That game night doesn't exist.");
         }
 
+        var wasWaiting = night.IsWaiting(host);
         var result = night.Register(host, channel, clock.GetUtcNow(), byOrganiser);
         if (!result.IsSuccess)
         {
@@ -143,6 +144,7 @@ public sealed class RegisterUseCase(IGameNightRepository nights, IPeopleQueries 
         }
 
         nights.Outbox.Add(new RegistrationChanged(night.Id, host, true, host, result.Value!.Channel) { OccurredAt = clock.GetUtcNow() });
+        SayGotPlace(wasWaiting, night, host, null, result.Value.Channel);
         await nights.SaveAsync(ct);
         return Result<RegistrationDto>.Ok(result.Value.ToDto());
     }
@@ -161,6 +163,7 @@ public sealed class RegisterUseCase(IGameNightRepository nights, IPeopleQueries 
             return refused;
         }
 
+        var wasWaiting = night.IsWaiting(person);
         var result = night.Register(person, isOrganiser && actor != person && channel != Channel.Import ? Channel.Proxy : channel, clock.GetUtcNow(), isOrganiser);
         if (!result.IsSuccess)
         {
@@ -168,8 +171,21 @@ public sealed class RegisterUseCase(IGameNightRepository nights, IPeopleQueries 
         }
 
         nights.Outbox.Add(new RegistrationChanged(night.Id, person, true, actor, result.Value!.Channel) { OccurredAt = clock.GetUtcNow() });
+        SayGotPlace(wasWaiting, night, person, actor, result.Value.Channel);
         await nights.SaveAsync(ct);
         return Result<RegistrationDto>.Ok(result.Value.ToDto());
+    }
+
+    /// <summary>
+    /// Someone who was waiting is signed up by an organiser (nobody waiting can sign themself up): their place came from the
+    /// waiting list, so it is said as every other place given from it is, and they are told they have one.
+    /// </summary>
+    private void SayGotPlace(bool wasWaiting, GameNight night, PersonId person, PersonId? actor, Channel channel)
+    {
+        if (wasWaiting)
+        {
+            nights.Outbox.Add(new WaitingListChanged(night.Id, person, WaitingListChange.Left, WaitingListReason.GotPlace, actor, channel) { OccurredAt = clock.GetUtcNow() });
+        }
     }
 
     public async Task<Result<bool>> WithdrawAsync(GameNightId nightId, PersonId person, PersonId? actor, Channel channel, CancellationToken ct)
@@ -354,9 +370,10 @@ public async Task<IReadOnlyList<GameNightDto>> GetPastAsync(CancellationToken ct
 /// <summary>When an organiser merges a name-only member, repoint their registrations, past ones included.</summary>
 /// <remarks>
 /// A merge record keeps both people's registrations as they stood, the one that loses a clash included, so
-/// nothing is lost and <see cref="UndoMergedRegistrations"/> can put them back (FR-006a).
+/// nothing is lost and <see cref="UndoMergedRegistrations"/> can put them back (FR-006a). Two sign-ups that become one free
+/// a place: while voting is open the first person waiting gets it, as whenever a place frees up (FR-008).
 /// </remarks>
-public sealed class RepointMergedRegistrations(IGameNightRepository nights, IMergeRecords<GameNight> records, TimeProvider clock) : IDomainEventHandler<PeopleMerged>
+public sealed class RepointMergedRegistrations(IGameNightRepository nights, IMergeRecords<GameNight> records, TimeProvider clock, INightVotingState voting) : IDomainEventHandler<PeopleMerged>
 {
     public async Task HandleAsync(PeopleMerged domainEvent, CancellationToken cancellationToken)
     {
@@ -365,6 +382,10 @@ public sealed class RepointMergedRegistrations(IGameNightRepository nights, IMer
         {
             kept.Add(new NightRegistrations(night.Id.Value, night.SnapshotOf(domainEvent.From, domainEvent.To), night.WaitingListOf(domainEvent.From, domainEvent.To)));
             night.Repoint(domainEvent.From, domainEvent.To);
+            if (night.WaitingList.Count > 0 && await voting.IsVotingOpenAsync(night.Id, cancellationToken))
+            {
+                RegisterUseCase.GiveFreePlaces(night, nights.Outbox, clock.GetUtcNow());
+            }
         }
 
         records.Add(domainEvent.From, domainEvent.To, JsonSerializer.Serialize(kept, MergeJson.Options), clock.GetUtcNow());

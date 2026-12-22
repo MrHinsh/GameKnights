@@ -227,4 +227,60 @@ public class WaitingListTests
         Assert.Equal([B, D, C], night.WaitingList.Select(r => r.PersonId).ToArray());
         Assert.Equal(Channel.OpenLink, night.WaitingList[0].Channel);
     }
+
+    /// <summary>A name that is coming, merged into an account that is waiting: they are coming, so they are off the list, and the rest keep their order.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void A_merge_of_a_coming_name_into_a_waiting_account_leaves_them_coming_and_off_the_list(bool cameOnce)
+    {
+        var night = Night(1, A);
+        if (cameOnce)
+        {
+            // The account came once and withdrew, before it asked to wait.
+            Assert.True(night.Register(C, Channel.Proxy, Now, byOrganiser: true).IsSuccess);
+            Assert.Null(night.Withdraw(C, Now));
+        }
+
+        night.WaitForPlace(B, Channel.SignedIn, Now);
+        night.WaitForPlace(C, Channel.SignedIn, Now);
+        night.WaitForPlace(D, Channel.SignedIn, Now);
+        var (coming, waiting) = (night.SnapshotOf(A, C), night.WaitingListOf(A, C));
+
+        night.Repoint(A, C);
+        Assert.True(night.IsRegistered(C));
+        Assert.Single(night.Active);
+        Assert.Equal([B, D], night.WaitingList.Select(r => r.PersonId).ToArray());
+
+        night.Restore(A, C, coming);
+        night.RestoreWaitingList(A, C, waiting);
+        Assert.Equal([A], night.Active.Select(r => r.PersonId).ToArray());
+        Assert.Equal([B, C, D], night.WaitingList.Select(r => r.PersonId).ToArray());
+    }
+
+    /// <summary>Someone left both coming and waiting by an earlier merge: withdrawing takes them off both, and a free place is never given to them twice.</summary>
+    [Fact]
+    public void Someone_both_coming_and_waiting_withdraws_from_both_and_is_given_no_second_place()
+    {
+        GameNight Both()
+        {
+            var night = Night(1, A);
+            night.WaitForPlace(B, Channel.SignedIn, Now);
+            night.WaitForPlace(D, Channel.SignedIn, Now);
+            // As such a night was stored: B's registration is put back beside their entry on the list.
+            night.Restore(B, B, [new RegistrationSnapshot(B.Value, Now, Channel.OpenLink, false, null)]);
+            return night;
+        }
+
+        var leaving = Both();
+        Assert.Null(leaving.Withdraw(B, Now));
+        Assert.False(leaving.IsRegistered(B));
+        Assert.Equal([D], leaving.WaitingList.Select(r => r.PersonId).ToArray());
+
+        var staying = Both();
+        staying.Edit(null, null, null, null, 0);
+        Assert.Equal([D], staying.GiveFreePlaces(Now));
+        Assert.Empty(staying.WaitingList);
+        Assert.Equal(3, staying.Active.Count());
+    }
 }

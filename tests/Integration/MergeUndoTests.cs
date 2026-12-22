@@ -164,7 +164,7 @@ public sealed class MergeUndoTests : IDisposable
     {
         using (var db = Nights())
         {
-            await new RepointMergedRegistrations(new GameNightRepository(db), new MergeRecords<GameNight>(db), _clock).HandleAsync(e, default);
+            await new RepointMergedRegistrations(new GameNightRepository(db), new MergeRecords<GameNight>(db), _clock, new VotingClosed()).HandleAsync(e, default);
         }
 
         using (var db = Members())
@@ -282,6 +282,12 @@ public sealed class MergeUndoTests : IDisposable
     }
 }
 /// <summary>Forwards every call to the real repository, counting each SaveAsync.</summary>
+/// <summary>Voting is closed on every night: a merge gives nobody a place.</summary>
+public sealed class VotingClosed : GameKnights.GameNights.Contracts.INightVotingState
+{
+    public Task<bool> IsVotingOpenAsync(GameNightId nightId, CancellationToken ct) => Task.FromResult(false);
+}
+
 public class CountingSaves : DispatchProxy
 {
     private object _inner = null!;
