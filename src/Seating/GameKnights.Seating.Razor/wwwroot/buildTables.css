@@ -141,5 +141,5 @@
 
 /* Above the shared tab bar, which shows at 40rem and narrower. */
 @media (max-width: 40rem) {
-    .bw-tray { bottom: calc(59px + env(safe-area-inset-bottom)); }
+    .bw-tray, .bw-modal { bottom: calc(59px + env(safe-area-inset-bottom)); }
 }

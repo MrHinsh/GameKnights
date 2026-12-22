@@ -52,6 +52,7 @@ public sealed class PlacesAndAnyGameTests(ApiApp app) : IClassFixture<ApiApp>
         var first = (await ComingAsync(night, "First")).Person;
         var second = (await ComingAsync(night, "Second")).Person;
         var picker = (await ComingAsync(night, "Picker")).Person;
+        var idle = (await ComingAsync(night, "Idle")).Person;
         var any = new List<PersonId>();
         for (var i = 0; i < 3; i++)
         {
@@ -63,6 +64,7 @@ public sealed class PlacesAndAnyGameTests(ApiApp app) : IClassFixture<ApiApp>
         await CastAsync(first, new BallotInput([small], [], []));
         await CastAsync(second, new BallotInput([Guid.Empty, small], [], []));
         await CastAsync(picker, new BallotInput([large], [], []));
+        await CastAsync(idle, new BallotInput([], [], [large]));
         await CastAsync(any[0], new BallotInput([], [], [], AnyGame: true));
         await CastAsync(any[1], new BallotInput([], [], [small], AnyGame: true));
         await CastAsync(any[2], new BallotInput([], [], [], AnyGame: true));
@@ -77,7 +79,11 @@ public sealed class PlacesAndAnyGameTests(ApiApp app) : IClassFixture<ApiApp>
         var before = await app.Organiser.Get($"{url}/seating/draft").Ok<SeatingView>();
         Assert.StartsWith("3rd Small", before.Build.Unseated.Single(u => u.Person.Id == third.Value).Picks, StringComparison.Ordinal);
         Assert.Equal([2], before.Build.Unseated.Single(u => u.Person.Id == third.Value).Ranked!.Select(p => p.Place).ToArray());
-        Assert.All(any, a => Assert.DoesNotContain("vote", before.Build.Unseated.Single(u => u.Person.Id == a.Value).Picks, StringComparison.Ordinal));
+        Assert.All(any, a => Assert.Equal(("Any game", true), before.Build.Unseated.Single(u => u.Person.Id == a.Value) is var u ? (u.Picks, u.AnyGame) : default));
+        Assert.Equal([small], before.Build.Unseated.Single(u => u.Person.Id == any[1].Value).No!.ToArray());
+        // "No picks" is only for someone who chose nothing: a "Not for me" mark alone is no pick.
+        Assert.Equal(("No picks", false), before.Build.Unseated.Single(u => u.Person.Id == idle.Value) is var none ? (none.Picks, none.AnyGame) : default);
+        Assert.Equal([large], before.Build.Unseated.Single(u => u.Person.Id == idle.Value).No!.ToArray());
 
         var built = await app.Organiser.Post($"{url}/seating/build", new { strategy }).Ok<SeatingView>();
 
@@ -86,9 +92,28 @@ public sealed class PlacesAndAnyGameTests(ApiApp app) : IClassFixture<ApiApp>
         Guid[] At(string game) => [.. built.Tables.Single(t => t.GameName == game).Seats.Select(s => s.Id).Order()];
         Assert.Equal(new[] { app.Dana.Value, first.Value, second.Value }.Order(), At($"Small {strategy}"));
         Assert.Equal(new[] { app.Ellis.Value, picker.Value, any[0].Value, any[1].Value, any[2].Value }.Order(), At($"Large {strategy}"));
-        Assert.Equal([third.Value], built.Unseated.Select(p => p.Id).ToArray());
+        Assert.Equal(new[] { third.Value, idle.Value }.Order(), built.Unseated.Select(p => p.Id).Order());
         // First choices met: the two hosts and the two who picked a 1st, all at their own; the lone 3rd has no 1st choice to meet.
         Assert.Equal((4, 4), (built.Board!.FirstChoices, built.Board.WithFirstChoice));
+
+        // Seated on any game, they say so; seated by hand at a game they marked "Not for me", they say that instead.
+        var bigOne = built.Tables.Single(t => t.GameName == $"Large {strategy}");
+        var smallOne = built.Tables.Single(t => t.GameName == $"Small {strategy}");
+        Assert.Equal((large, small), (bigOne.GameId, smallOne.GameId));
+        string NoteOf(SeatingTableView t, PersonId p) => t.Notes![t.Seats.ToList().FindIndex(x => x.Id == p.Value)];
+        Assert.All(any, a => Assert.Equal("any game", NoteOf(bigOne, a)));
+        Assert.All(any, a => Assert.True(bigOne.Seats.Single(x => x.Id == a.Value).AnyGame));
+        Assert.Equal([small], bigOne.Seats.Single(x => x.Id == any[1].Value).No.ToArray());
+        Assert.False(bigOne.Seats.Single(x => x.Id == picker.Value).AnyGame);
+
+        // Who wants each game: the voters by place, then the people on any game, with no place, but not where they marked it "Not for me".
+        Assert.Equal([(0, false), (0, false), (1, false), (2, false), (null, true), (null, true)], smallOne.Wants!.Select(w => (w.Place, w.AnyGame)).ToArray());
+        Assert.Equal(new[] { any[0].Value, any[2].Value }.Order(), smallOne.Wants!.Where(w => w.AnyGame).Select(w => w.Person.Id).Order());
+        Assert.Equal([small], bigOne.Wants!.Single(w => w.Person.Id == any[1].Value).No!.ToArray());
+
+        await app.Organiser.Put($"{url}/seating/draft", new { personId = second.Value, tableNo = (int?)null }).Ok();
+        var moved = await app.Organiser.Put($"{url}/seating/draft", new { personId = any[1].Value, tableNo = smallOne.TableNo }).Ok<SeatingView>();
+        Assert.Equal("Not for me", NoteOf(moved.Tables.Single(t => t.GameId == small), any[1]));
 
         // The export: each pick in its own place's column, and any game said.
         using var csv = await app.Organiser.Get($"{url}/exports/registrations.csv");

@@ -198,15 +198,15 @@ public sealed class SeatingScreen(
 
         string Picks(PersonId p)
         {
-            // How someone on any game shows here waits for its board (#113, FR-021); they did vote, so it doesn't say they didn't.
+            // Any game in place of picks (#113, FR-021); "No picks" is only for someone who chose nothing.
             if (ballots.TryGetValue(p, out var b) && b.AnyGame)
             {
-                return "";
+                return "Any game";
             }
 
-            if (b is null || (b.Ranks.Count == 0 && b.Ok.Count == 0))
+            if (b is null || (!b.Choices.Any() && b.Ok.Count == 0))
             {
-                return "Didn't vote";
+                return "No picks";
             }
 
             var picks = b.Choices.Where(c => c.Place < 3).Select(c => $"{places[c.Place]} {GameName(c.Game)}{(runningGames.Contains(c.Game) ? "" : " (not running)")}");
@@ -226,7 +226,19 @@ public sealed class SeatingScreen(
                 return "";
             }
 
-            return b.PlaceOf(t.GameId) is { } i && i < 3 ? places[i] : b.Ok.Contains(t.GameId) ? "OK" : "";
+            // Someone on any game says so, unless the organiser seated them at a game they marked "Not for me" (FR-021).
+            return b.PlaceOf(t.GameId) is { } i && i < 3 ? places[i]
+                : b.Ok.Contains(t.GameId) ? "OK"
+                : b.AnyGame ? (NotForMe(p).Contains(t.GameId.Value) ? "Not for me" : "any game")
+                : "";
+        }
+
+        bool OnAnyGame(PersonId p) => ballots.TryGetValue(p, out var b) && b.AnyGame;
+        IReadOnlyList<Guid> NotForMe(PersonId p) => ballots.TryGetValue(p, out var b) ? [.. (b.No ?? []).Select(g => g.Value)] : [];
+        SeatedView Seated(PersonId p)
+        {
+            var x = Person(p);
+            return new SeatedView(x.Id, x.Name, x.HasAccount, OnAnyGame(p), NotForMe(p));
         }
 
         // Placement rules on each seat (FR-045): a hard rule's block is a warning, a soft rule's prefer a hint; newcomers flagged (FR-022b).
@@ -239,13 +251,20 @@ public sealed class SeatingScreen(
         ];
 
         Guid? OfferOf(TableDto t) => voters.Offers.FirstOrDefault(o => o.GameId == t.GameId && o.Host == t.Host)?.OfferId;
-        // Who wants this (T280): everyone who voted for the table's game, best place first, with where they sit now.
-        List<WantView> WantsOf(TableDto t) => voters.Ballots
-            .Select(b => (b.Voter, Place: b.PlaceOf(t.GameId) is { } i && i < 3 ? i : b.Ok.Contains(t.GameId) ? 3 : -1))
-            .Where(x => x.Place >= 0)
-            .OrderBy(x => x.Place)
-            .Select(x => new WantView(Person(x.Voter), x.Place, s.Draft.FirstOrDefault(d => d.Seats.Contains(x.Voter))?.TableNo))
-            .ToList();
+        int? TableNoOf(PersonId p) => s.Draft.FirstOrDefault(d => d.Seats.Contains(p))?.TableNo;
+        // Who wants this (T280): everyone who voted for the table's game, best place first, with where they sit now; then the
+        // people on any game, who can fill a seat, but for those who marked this game "Not for me" (FR-021).
+        List<WantView> WantsOf(TableDto t) =>
+        [
+            .. voters.Ballots
+                .Select(b => (b.Voter, Place: b.PlaceOf(t.GameId) is { } i && i < 3 ? i : b.Ok.Contains(t.GameId) ? 3 : -1))
+                .Where(x => x.Place >= 0)
+                .OrderBy(x => x.Place)
+                .Select(x => new WantView(Person(x.Voter), x.Place, TableNoOf(x.Voter), No: NotForMe(x.Voter))),
+            .. voters.Ballots
+                .Where(b => b.AnyGame && !NotForMe(b.Voter).Contains(t.GameId.Value))
+                .Select(b => new WantView(Person(b.Voter), null, TableNoOf(b.Voter), AnyGame: true, No: NotForMe(b.Voter))),
+        ];
         bool? TableTeachOf(TableDto t) => offered.FirstOrDefault(o => o.GameId == t.GameId)?.Hosts.FirstOrDefault(h => h.Host == t.Host)?.TableTeach;
 
         List<PickView> Ranked(PersonId p)
@@ -269,8 +288,8 @@ public sealed class SeatingScreen(
             voters.Strategies.Select(x => new StrategyView(x.Name, x.DisplayName, x.HowItWorks, x.PlainName, x.Plainly, x.Disallowed)).ToList(),
             voters.DefaultStrategy,
             voters.Offers.Select(o => new OfferPointsView(
-                o.OfferId, tableName(o.GameId, o.Host), Person(o.Host), o.Points, o.Runs, Firsts(o.First), Firsts(o.Second), Firsts(o.Third), Firsts(o.Ok))).ToList(),
-            s.Unseated.Select(p => new UnseatedView(Person(p), Picks(p), Ranked(p))).ToList(),
+                o.OfferId, o.GameId.Value, tableName(o.GameId, o.Host), Person(o.Host), o.Points, o.Runs, Firsts(o.First), Firsts(o.Second), Firsts(o.Third), Firsts(o.Ok))).ToList(),
+            s.Unseated.Select(p => new UnseatedView(Person(p), Picks(p), Ranked(p), OnAnyGame(p), NotForMe(p))).ToList(),
             (s.Warnings ?? []).Select(Words).ToList(),
             (s.Proposals ?? []).Reverse().Select(p => new ProposalView(
                 p.Id,
@@ -291,7 +310,7 @@ public sealed class SeatingScreen(
             night.Date,
             build,
             s.Draft.Select(t => new SeatingTableView(
-                t.TableNo, tableName(t.GameId, t.Host), Person(t.Host), t.MinPlayers, t.MaxPlayers, t.Seats.Select(Person).ToList(),
+                t.TableNo, t.GameId.Value, tableName(t.GameId, t.Host), Person(t.Host), t.MinPlayers, t.MaxPlayers, t.Seats.Select(Seated).ToList(),
                 PointsOf(t.GameId), t.Seats.Select(p => Note(t, p)).ToList(), learn(t.GameId, t.Host).Teaching, learn(t.GameId, t.Host).TutorialLink,
                 SeatRules(t.TableNo), OfferOf(t), TableTeachOf(t), WantsOf(t))).ToList(),
             s.Unseated.Select(Person).ToList(),

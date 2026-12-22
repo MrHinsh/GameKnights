@@ -73,9 +73,10 @@ Open **Build tables** once picking has closed.
 **What you see**
 
 - **Games by points**: every offered game with its points from the picks. Points are a guide; they choose nothing.
-- **Who wants this** for any game: who picked it, at what rank, whether they need a teach, and whether they are seated.
-- **Not seated**: everyone signed up without a seat, with what they picked or "Didn't pick". Late sign-ups appear
-  here.
+- **Who wants this** for any game: who picked it, at what rank, whether they need a teach, and whether they are seated. People on any
+  game come last: they can fill a seat and add no points. Anyone who marked the game **Not for me** is left out.
+- **Not seated**: everyone signed up without a seat, with what they picked, **Any game** or **No picks**. Late sign-ups appear
+  here. A game someone marked **Not for me** is last in their list of tables; you can still seat them there.
 
 **Ways to build**
 

@@ -16,7 +16,8 @@ One workspace for the organiser, at `/organiser/build-tables`.
   table with its host seated. Unticking removes the table and its people return to Not seated.
 - **Voters.** For any game: everyone who voted for it, with their rank or OK mark and their teach answer, and
   whether they are seated. People can be seated from this list ("Who wants this"). People on any game come last,
-  with no points, unless they marked the game "Not for me".
+  with the badge "any game" and no points, unless they marked the game "Not for me"; its count is of the votes alone.
+  The focused table's filter keeps them too, by the same rule.
 - **Places and any game** (#113). A vote counts as the place it holds: a 3rd choice alone earns a 3rd's points and shows as a 3rd.
   Someone who will play any game adds no points. Borda and STV seat them after everyone with picks: first to bring a table short of
   players up to its fewest, before it is dropped, then wherever there is room; never at a game they marked "Not for me", and
@@ -37,8 +38,11 @@ One workspace for the organiser, at `/organiser/build-tables`.
   hard rule, an unmet preference.
 - **Not seated.** Everyone registered and not seated, with what they voted for, "Any game" or "No picks". Late sign-ups
   appear here. For someone on any game, "Other table…" lists the games they marked "Not for me" last; the organiser
-  can still seat them there, and their badge then says "Not for me". ("Any game" and "No picks" come with #113;
-  until then someone who chose nothing shows "Didn't vote".)
+  can still seat them there, and their badge then says "Not for me"; at any other table it says "any game". "No picks" is
+  only for someone who chose nothing.
+- **In the API and `get_build_tables`** each person not seated, each person seated and each person who wants a game has
+  `anyGame` and `no` (the ids of the games they marked "Not for me"); a table and an offered game have the `gameId` those
+  name. `anyGame` false with nothing ranked or OK means no picks.
 - **History.** Every build of the night: the first auto build, each use of a method, clearing and each restore.
   Restoring one makes it the draft and adds an entry; after publishing it waits for a re-publish.
 - **On paper.** Print the night, the registrations CSV and the tables CSV.
