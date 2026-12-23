@@ -314,8 +314,10 @@ public class SheetOwnCardsTests(RunningApp app)
         await VotingAsync(night);
         var (me, name) = await NameAsync();
         await RegisterAsync(night, me);
+        Assert.True((await UseAsync(sp => sp.GetRequiredService<IRankOfferedGames>().CastAsync(night.Id, me, [night.Games[0].Id], [], [], me, Channel.OpenLink, Ct))).IsSuccess);
         var page = await OpenAsync(night, width, height, me);
         var card = page.Locator("[data-mine=true]");
+        await ShowsAsync(card, night.Games[0].Name, Choose, Choose);
         await Cell(card, "Participant").ClickAsync();
         var popup = Dialog(page, "Can't come?");
         await Assertions.Expect(popup).ToContainTextAsync($"You're coming to {night.Date:dddd d MMMM}.");
@@ -330,6 +332,11 @@ public class SheetOwnCardsTests(RunningApp app)
         await Assertions.Expect(card).ToHaveCountAsync(0);
         await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "+ Attending this week" })).ToBeVisibleAsync();
         Assert.DoesNotContain(await UseAsync(sp => sp.GetRequiredService<IGameNightQueries>().GetRegistrationsAsync(night.Id, Ct)), r => r.PersonId == me);
+
+        // Their picks went with them, as the sheet said (FR-022): coming back, they choose again.
+        await DispatchAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "+ Attending this week" }).ClickAsync();
+        await ShowsAsync(card, Choose, Choose, Choose);
     }
 
     [Theory]
