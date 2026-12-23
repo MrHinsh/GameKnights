@@ -737,14 +737,14 @@ else
             _watch?.Dispose();
             _watchedNight = View.GameNightId;
             // Someone's picks or games changed: reload so everyone's picks are current (FR-018).
-            _watch = Api.WatchRankedCounts(View.GameNightId, changed => _ = InvokeAsync(async () =>
+            _watch = Api.WatchRankedCounts(View.GameNightId, changed => _ = InvokeAsync(() => _nights.UpdateAsync(async () =>
             {
                 // A refused change's message stays until the person acts again: an update is not their doing (#113).
                 var said = View is null ? null : Error;
                 await Reload();
                 Error ??= said;
                 StateHasChanged();
-            }));
+            })));
         }
     }
 

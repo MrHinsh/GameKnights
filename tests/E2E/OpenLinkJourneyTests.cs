@@ -10,7 +10,7 @@ using Microsoft.Playwright;
 namespace GameKnights.Tests.E2E;
 
 /// <summary>The app on a real port with the sample club, on a throwaway SQLite file (no Docker).</summary>
-public sealed class RunningApp : IAsyncLifetime
+public sealed class RunningApp : IAsyncLifetime, ISharedBrowser
 {
     private readonly string _db = Path.Combine(Path.GetTempPath(), $"bgc-e2e-{Guid.NewGuid():N}.db");
     private WebApplicationFactory<Program> _factory = null!;

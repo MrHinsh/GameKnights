@@ -12,6 +12,7 @@ namespace GameKnights.Tests.E2E;
 public sealed class HeldAnswers : IStartupFilter
 {
     private readonly ConcurrentQueue<Held> _waiting = new();
+    private readonly ConcurrentDictionary<string, int> _asked = new();
 
     public sealed class Held(string path)
     {
@@ -34,10 +35,18 @@ public sealed class HeldAnswers : IStartupFilter
         return held;
     }
 
+    /// <summary>How many times this path has been asked for with GET.</summary>
+    public int Asked(string path) => _asked.GetValueOrDefault(path);
+
     public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next) => app =>
     {
         app.Use(async (context, rest) =>
         {
+            if (HttpMethods.IsGet(context.Request.Method))
+            {
+                _asked.AddOrUpdate(context.Request.Path.Value ?? "", 1, (_, n) => n + 1);
+            }
+
             if (!HttpMethods.IsGet(context.Request.Method) || !_waiting.TryPeek(out var held)
                 || !string.Equals(context.Request.Path.Value, held.Path, StringComparison.Ordinal) || !_waiting.TryDequeue(out held))
             {

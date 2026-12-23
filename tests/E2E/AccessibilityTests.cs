@@ -16,7 +16,7 @@ namespace GameKnights.Tests.E2E;
 /// nights, a series, a one-off and the weekly night with games offered. Its organiser is made a System admin too, so
 /// the admin pages show as they are, not refused.
 /// </summary>
-public class AccessibilityApp : IAsyncLifetime
+public class AccessibilityApp : IAsyncLifetime, ISharedBrowser
 {
     private readonly string _db = Path.Combine(Path.GetTempPath(), $"bgc-a11y-{Guid.NewGuid():N}.db");
     private WebApplicationFactory<Program> _factory = null!;

@@ -378,7 +378,12 @@ else
 
     protected override async Task OnParametersSetAsync()
     {
-        await Reload();
+        // The Night page draws this again after each update it reads, the same update this sheet is reading for.
+        await _nights.UpdateAsync(async () =>
+        {
+            await Reload();
+            StateHasChanged();
+        });
         // A visitor with nothing to offer yet is not asked their name for a closed Host call.
         if (OpenHosting && !_hostingOpened && Data is { Night.Cancelled: false } && (Who is not null || CanHostNow))
         {
@@ -418,11 +423,11 @@ else
         if (_watch is null && Data is not null)
         {
             // Someone's picks or games changed: reload so everyone's cards are current.
-            _watch = Api.WatchRankedCounts(NightId, changed => _ = InvokeAsync(async () =>
+            _watch = Api.WatchRankedCounts(NightId, changed => _ = InvokeAsync(() => _nights.UpdateAsync(async () =>
             {
                 await Reload();
                 StateHasChanged();
-            }));
+            })));
         }
     }
 

@@ -10,7 +10,7 @@ using Microsoft.Playwright;
 namespace GameKnights.Tests.E2E;
 
 /// <summary>The sample club on its own database with a browser, so a test can change the night freely.</summary>
-public sealed class OwnClubApp : IAsyncLifetime
+public sealed class OwnClubApp : IAsyncLifetime, ISharedBrowser
 {
     private readonly string _db = Path.Combine(Path.GetTempPath(), $"bgc-e2e-own-{Guid.NewGuid():N}.db");
     private WebApplicationFactory<Program> _factory = null!;

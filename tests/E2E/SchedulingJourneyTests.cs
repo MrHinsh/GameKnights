@@ -17,7 +17,7 @@ namespace GameKnights.Tests.E2E;
 /// The app on a fresh database with no sample club: one organiser, set up as first-run setup does, and
 /// nothing else. No game night exists until the organiser makes one (FR-008).
 /// </summary>
-public sealed class FreshApp : IAsyncLifetime
+public sealed class FreshApp : IAsyncLifetime, ISharedBrowser
 {
     private readonly string _db = Path.Combine(Path.GetTempPath(), $"bgc-e2e-fresh-{Guid.NewGuid():N}.db");
     private WebApplicationFactory<Program> _factory = null!;
