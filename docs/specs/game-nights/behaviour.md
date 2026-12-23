@@ -1,6 +1,7 @@
 # game-nights: behaviour
 
-What the system does today. Rules it shares with other systems are in [rules.md](../rules.md).
+What the system does today; anything marked "With #137, not built yet" is approved and still to come. Rules it shares
+with other systems are in [rules.md](../rules.md).
 
 ## The club link
 
@@ -60,7 +61,8 @@ What the system does today. Rules it shares with other systems are in [rules.md]
 - A signed-in member not yet linked to a name-only record is asked once, on their first night, which name on the
   list is theirs (People's claim step).
 - There is no breadcrumb. Each person changes only their own picks.
-- **The four steps and your table** (approved for #137, which builds them):
+- **The four steps and your table.** With #137, not built yet; today the hero shows the current phase, and your table is in
+  the published tables:
   - The hero shows the night's step ("Step N of 4": Offering games, Picking games, Building tables, Tables out), one line
     for the person looking and at most one main button. "I'm coming" signs up; once coming it reads "You're coming ✓"
     with "Can't come?" beside it, which opens "Withdraw from this night".
@@ -106,28 +108,35 @@ New night (`/organiser/nights/new`) makes a single night outside any series. It 
 
 - `/organiser/nights` lists the upcoming nights, skipped series dates among them.
 - For one night it shows the host call, then voting, each open, closed or not open yet, with its counts.
-- The organiser changes this night's times (each phase's open and close, and tables out by), reopens a closed
+- The organiser closes an open phase now (the next opens at once) or gives it a new close, opens one that hasn't opened,
+  reopens a closed one, and moves or cancels the night.
+- With #137, not built yet: the organiser changes this night's times (each phase's open and close, and tables out by), reopens a closed
   phase, and moves or cancels the night. Closing the current phase now is on Organise, not here.
 - Phases cannot change once tables are published.
 
 ## Organise
 
-- During a phase, Organise offers to close it now. It asks first; for voting the "Close picking now?" sheet shows
+- Organise shows any names claimed, then the next night's card: its phase, how many are coming and have picked, the
+  games offered, Build tables and Night control, and the WhatsApp reminder to copy. Phases are closed in Night control.
+- With #137, not built yet: during a phase, Organise offers to close it now. It asks first; for voting the "Close picking now?" sheet shows
   how many have picked and who hasn't, from the organiser dashboard (`get_organiser_dashboard`). Closing a phase
   early opens the next at once.
-- "On paper" links to the registrations CSV, the tables CSV and the print view.
-- "Night policies" opens the policies for that night.
+- On Night control, "On paper" links to the registrations CSV, the tables CSV and the print view, and "Night policies"
+  opens the policies for that night.
 - `/organiser/nights?night=<id>` opens Night control on that night; Organise's Night control button uses it.
 
 ## Phase schedule
 
-- Says when each phase opens and closes, and the tables out by time, counted back from the night. The club's is
+- Says when each phase opens and closes: a weekday and time each, the last one before the night starts. Each is optional and
+  starts empty: a phase with no open starts when the night opens (host call) or when the one before it closes (voting), and
+  one with no close stays open until an organiser closes it. The club's is set in Club settings; a series may have its own.
+- A phase with a time opens or closes on it; the worker records each change in the audit trail as "The schedule",
+  "Automatic".
+- With #137, not built yet: it says when each phase opens and closes, and the tables out by time, counted back from the night. The club's is
   required, set once in Club settings, and starts as: host call opens 13 days before at 09:00; voting opens and the
   host call closes 5 days before at 20:00; voting closes the day before at 20:00; tables out by 17:00 on the day.
-  A series may have its own; an organiser can change one night's times in Night control.
-- Every phase opens and closes on it; the worker records each change in the audit trail as "The schedule",
-  "Automatic".
-- Tables out by is shown to members on the Night page and Home. If tables are not published by then, organisers
+  A series may have its own; an organiser can change one night's times in Night control. Every phase opens and closes on it.
+- With #137, not built yet: tables out by is shown to members on the Night page and Home. If tables are not published by then, organisers
   get a reminder.
 - A close can carry up to three "closes soon" reminders. They are set through the API and MCP tools; the
   phase schedule editor has no field for them.
@@ -158,6 +167,12 @@ New night (`/organiser/nights/new`) makes a single night outside any series. It 
 - Withdrawing, by any route, removes the person's choices for that night: picks, OK and "Not for me" marks, teach answers and
   any game. Someone who comes back while voting is open chooses again; after it closes they come back with no choices. A seat
   at a table already published is not changed. How: [Selection, Voting](../selection/behaviour.md#voting).
+- Requests that arrive together take turns, each seeing what the one before it saved: the last place goes to one person, nobody is
+  on the Reserves List twice, every freed place is given, and a game offered while its host withdraws leaves either the host
+  coming or no game offered.
+- Undoing a merge puts the two people's sign-ups and waits back as they were, and takes no place from anyone given one since,
+  so the night may stand over its limit, as when a limit is lowered. A place it leaves free while the host call or
+  voting is open goes to the first reserve.
 - A reserve who withdraws leaves the list. A person withdrawing themself while they have a game nominated on the night
   is refused (409 `hosting`), an organiser included; an organiser can always withdraw someone else.
 - Hosts count towards the limit: while the night is full, or anyone is on the Reserves List, a person who isn't coming

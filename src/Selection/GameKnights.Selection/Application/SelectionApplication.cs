@@ -430,7 +430,7 @@ public sealed class Nominate(
 
     private static readonly Refusal NotAnOrganiser = Refuse.Forbidden("organisers-only", "Only organisers can nominate for someone else.");
 
-    /// <summary>The refusals known before the game is looked at, in order (contracts/api.md): who may offer now, a place, then the number.</summary>
+    /// <summary>The refusals known before the game is looked at, in order (docs/specs/selection/behaviour.md): who may offer now, a place, then the number.</summary>
     private async Task<Refusal?> MayOfferAsync(GameNightId nightId, PersonId host, PersonId? actor, Channel channel, int? number, bool forMember, CancellationToken ct)
     {
         var (allowed, isOrganiser) = await MayActForAsync(host, actor, channel, ct);

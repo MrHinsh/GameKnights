@@ -35,7 +35,7 @@ public sealed class MinuteWorker(IServiceScopeFactory scopes, TimeProvider clock
         await scope.ServiceProvider.GetRequiredService<RefreshGames>().RefreshDueAsync(5, ct);
         // Members' BGG collections: queued syncs, retries and the nightly re-read, under the same BGG lease (T236, T240).
         await scope.ServiceProvider.GetRequiredService<GameKnights.Library.Contracts.ISyncMemberCollections>().RunDueAsync(3, ct);
-        // Feedback is kept 365 days after it was given (#113, data-model.md Feedback.GivenAt).
+        // Feedback is kept 365 days after it was given (#113).
         await scope.ServiceProvider.GetRequiredService<GameKnights.People.Contracts.IPurgeAppFeedback>().PurgeAsync(ct);
     }
 }

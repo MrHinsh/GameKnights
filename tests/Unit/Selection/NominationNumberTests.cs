@@ -6,7 +6,7 @@ using GameKnights.SharedKernel;
 namespace GameKnights.Tests.Unit.Selection;
 
 /// <summary>
-/// FR-019, data-model.md Nomination.Number: a host's games are numbered 1 to the most a host may bring; a game keeps its
+/// FR-019, Nomination.Number: a host's games are numbered 1 to the most a host may bring; a game keeps its
 /// number, and a game offered for a number in use takes the place of the one there.
 /// </summary>
 public class NominationNumberTests

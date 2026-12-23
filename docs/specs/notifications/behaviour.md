@@ -1,6 +1,6 @@
 # notifications: behaviour
 
-What the system does today.
+What the system does today; anything marked "With #137, not built yet" is approved and still to come.
 
 ## Messages
 
@@ -10,9 +10,9 @@ What the system does today.
 | Voting open | Voting opens |
 | Voting closes soon (first, second, third) | A reminder set on voting's close falls due (the club's phase schedule is GameNights' own) |
 | You have a place | A reserve gets a place on a night (kind `PlaceOnNight`, from `WaitingListChanged` with the reason `GotPlace`, #113). Its link opens the Night page (`?view=guided`), where you can withdraw. Its help on Notifications: "When you're on the Reserves List and a place comes free." |
-| Tables not out yet | To organisers, when the night's tables out by time passes and tables are not published |
+| Tables not out yet | With #137, not built yet. To organisers, when the night's tables out by time passes and tables are not published |
 | Tables published | The organiser publishes for the first time |
-| No table yet | Publishing leaves a person coming without a seat: an organiser is sorting it out, and they will hear when they have a table |
+| No table yet | With #137, not built yet. Publishing leaves a person coming without a seat: an organiser is sorting it out, and they will hear when they have a table |
 | Your seat changed | A later publish seats a person, or changes their table or their table's game |
 | Night cancelled | An organiser cancels a night |
 | Night moved | An organiser moves a night |
@@ -24,7 +24,8 @@ What the system does today.
   are Notifications' own. The Notifications page lists the phase messages first, in the order the strategies
   declare, then Notifications' own.
 - Nobody is told that a phase has closed, and a reopened phase is not announced again.
-- Publishing closes no phase (voting has already closed): the "tables published" message is the one people get.
+- Publishing closes a phase that is still open: the "tables published" message is the one people get. With #137, not built
+  yet: publishing closes no phase (voting has already closed).
 - Nobody is told about a role change they made themselves.
 
 ## Channels and choices
@@ -36,7 +37,7 @@ What the system does today.
   for every message by default; browser notifications are off until chosen. The three "closes soon" reminders are
   their own rows.
 - **Any email can be turned off.** Every message in the table has its own row on the page. The rows for messages that
-  go only to organisers (Tables not out yet, Name claimed) show only to organisers.
+  go only to organisers (Name claimed; with #137, not built yet, Tables not out yet) show only to organisers.
 - The design also has a row for Organiser announcements, a message that is decided and not built.
 - `GET`/`PUT /api/me/notifications` (and `get_my_emails`, `set_my_email`, `set_my_browser_notification`) give each
   row `kind`, `label`, `on`, `browser`, `when` and `help`, in the page's order; `when` and `help` come from the

@@ -54,7 +54,11 @@ something, shows how many changes are unsaved, and has **Save** and **Cancel**. 
 Every night runs four steps: **Offering games**, when hosts offer games; **Picking games**, when
 people pick; **Building tables**; and **Tables out**.
 
-Each step opens and closes on the club's schedule, set once in **Club settings**: offering opens 13
+Today each step stays open until you close it in **Night control**, unless you give it a day and time in **Club settings** or
+on a series. When offering closes, picking opens. You can build tables at any time, and publishing them closes
+picking.
+
+With #137, not built yet: each step opens and closes on the club's schedule, set once in **Club settings**: offering opens 13
 days before at 09:00, picking opens 5 days before at 20:00, picking closes the day before at 20:00,
 and tables are out by 17:00 on the day. If tables aren't out by then, you get a reminder.
 
@@ -62,11 +66,12 @@ and tables are out by 17:00 on the day. If tables aren't out by then, you get a 
 its phase, "{n} coming · {x} of {n} have picked · {g} games offered", and **Build tables** and **Night control**.
 Below it is a summary of the ready-made WhatsApp reminder, with the club link; press **Copy reminder for WhatsApp**.
 
-**Organise** shows where the night stands, with one button for the next step: "Close offering now
+With #137, not built yet: **Organise** shows where the night stands, with one button for the next step: "Close offering now
 and open picking", "Close picking now" (it asks first and says who hasn't picked), "Build tables" and
 "Copy for WhatsApp". It also gives you a ready-made **WhatsApp reminder** to copy, with the club link.
 
-In **Night control** you can change one night's times, or reopen a step.
+In **Night control** you can close a step now, give it more time, open it early or reopen it. (With #137, not built yet: you can
+change one night's times there.)
 
 People are told when offering and picking open, and get any reminders you set before picking closes.
 
@@ -75,7 +80,7 @@ through an AI assistant connected to your account, not from a screen.
 
 ## Building tables
 
-Open **Build tables** once picking has closed.
+Open **Build tables** once picking has closed. (It opens earlier too, but picks can still change until then.)
 
 **What you see**
 

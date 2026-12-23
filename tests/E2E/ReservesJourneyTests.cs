@@ -9,7 +9,7 @@ using Microsoft.Playwright;
 namespace GameKnights.Tests.E2E;
 
 /// <summary>
-/// Join the reserves on a full night (#113, User Story 4, quickstart S9-S11): with no limit there is no Reserves List;
+/// Join the reserves on a full night (#113, User Story 4): with no limit there is no Reserves List;
 /// on a full night "+ Join the reserves" (Join name first for a visitor) puts you on the list, and when a place frees
 /// up the first reserve is coming at once.
 /// </summary>

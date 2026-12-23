@@ -161,7 +161,7 @@ public class ResponsiveGuardTests(AccessibilityApp app)
     /// What is wrong with the page as it stands: "wide" (sideways scrolling, with the widest elements), "tall" (at
     /// 390 px, more screens than the budget), "empty" (no content in main) or "error" (an error notice is showing).
     /// </summary>
-    internal static async Task<IReadOnlyList<string>> ProblemsAsync(IPage page, int width, int budget)
+    internal static async Task<IReadOnlyList<string>> ProblemsAsync(IPage page, int width, double budget)
     {
         var problems = new List<string>();
         var (scroll, widest) = await PhoneWidthTests.WidthAsync(page);

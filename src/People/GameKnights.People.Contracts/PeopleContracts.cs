@@ -304,7 +304,7 @@ public interface IPurgeAppFeedback
 }
 
 /// <summary>
-/// How Democracy nights are presented to a person (#113, data-model.md Person.NightPresentation): accounts and name-only
+/// How Democracy nights are presented to a person (#113): accounts and name-only
 /// members alike. Null means as the club presents them. Only the person sets their own.
 /// </summary>
 public interface INightPresentations

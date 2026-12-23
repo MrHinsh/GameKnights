@@ -113,7 +113,7 @@ public sealed class Person
     }
 
     /// <summary>
-    /// How Democracy nights are presented to the person (#113, data-model.md Person.NightPresentation); null means as the club presents them.
+    /// How Democracy nights are presented to the person (#113); null means as the club presents them.
     /// Set only by the person (a name-only member through their club-link cookie).
     /// </summary>
     public NightPresentation? NightPresentation { get; private set; }

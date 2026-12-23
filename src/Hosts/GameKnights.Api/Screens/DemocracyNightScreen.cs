@@ -9,7 +9,7 @@ using GameKnights.SharedKernel;
 namespace GameKnights.Api.Screens;
 
 /// <summary>
-/// The whole of a Democracy night in one read (#113, research R2), composed from
+/// The whole of a Democracy night in one read (#113), composed from
 /// GameNights (the night and who's coming), Selection (nominations, picks, phases), Seating (published tables, read
 /// here so nothing upstream queries them) and Membership (how the club presents nights). Holds no rules and writes nothing:
 /// ranking, marking OK, signing up and nominating use the existing operations.

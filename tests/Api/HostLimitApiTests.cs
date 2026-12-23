@@ -137,7 +137,7 @@ public sealed class HostLimitApiTests(ApiApp app) : IClassFixture<ApiApp>
     }
 
     /// <summary>
-    /// The same once voting has closed (review 5, finding 12): nobody hosts without a place then either, while a person
+    /// The same once voting has closed: nobody hosts without a place then either, while a person
     /// still can't take a game back themself after voting closes.
     /// </summary>
     [Fact]

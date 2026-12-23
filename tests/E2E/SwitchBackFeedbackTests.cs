@@ -6,7 +6,7 @@ using Microsoft.Playwright;
 namespace GameKnights.Tests.E2E;
 
 /// <summary>
-/// Say why you switched back (#113, quickstart S8): switching to Sheet view from the Night page, its Host games part or
+/// Say why you switched back (#113): switching to Sheet view from the Night page, its Host games part or
 /// My picks asks "How can we make the app better?" first; switching to the Night page asks nothing. "Just switch"
 /// records nothing; "Send and switch" stores one row, with where it was asked.
 /// </summary>

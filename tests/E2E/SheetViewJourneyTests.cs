@@ -3,7 +3,7 @@ using Microsoft.Playwright;
 namespace GameKnights.Tests.E2E;
 
 /// <summary>
-/// Sheet view (#113, quickstart S1-S5) to the board SheetView.dc.html, on a phone (390x844) and a desktop (1280x800):
+/// Sheet view (#113) to the board SheetView.dc.html, on a phone (390x844) and a desktop (1280x800):
 /// four columns in order, seven-row cards, "Participant" on screen, a popup only from your own cells, no free text on
 /// the sheet, and no sideways scroll of the page: only the sheet scrolls.
 /// </summary>

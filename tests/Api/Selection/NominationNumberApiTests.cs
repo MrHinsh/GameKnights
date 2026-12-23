@@ -99,7 +99,7 @@ public sealed class NominationNumberApiTests(ApiApp app) : IClassFixture<ApiApp>
         Assert.Equal([("New one", 1), ("New two", 2), ("Three", 3)], Mine(await app.Member.Post(url, Own("New one")).Ok<HostCallView>()));
     }
 
-    /// <summary>contracts/api.md "Refusals: a nomination": the number before the game, and every refusal before the one it replaces goes.</summary>
+    /// <summary>A nomination's refusals in order: the number before the game, and every refusal before the one it replaces goes.</summary>
     [Fact]
     [Covers("POST", "/api/game-nights/{id:guid}/nominations")]
     public async Task A_refused_choice_costs_the_host_nothing()

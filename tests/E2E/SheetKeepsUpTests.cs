@@ -116,7 +116,7 @@ public class SheetKeepsUpTests(RunningApp app) : IClassFixture<RunningApp>
         }
     }
 
-    /// <summary>quickstart S3 as an organiser: no one else's card opens anything, and nothing on the sheet takes free text.</summary>
+    /// <summary>As an organiser too, no one else's card opens anything, and nothing on the sheet takes free text.</summary>
     [Theory]
     [InlineData(1280, 800)]
     [InlineData(390, 844)]

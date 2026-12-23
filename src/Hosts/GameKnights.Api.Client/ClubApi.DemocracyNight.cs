@@ -5,7 +5,7 @@ using GameKnights.SharedKernel;
 namespace GameKnights.Api.Client;
 
 /// <summary>
-/// A Democracy night (#113, specs contracts/api.md): the whole night in one read, how nights are presented to a person,
+/// A Democracy night (#113, docs/specs/selection/behaviour.md): the whole night in one read, how nights are presented to a person,
 /// feedback about the app and the waiting list. A name-only member is known by the club-link cookie, a signed-in
 /// member by the bearer token; nothing here takes a person id other than the caller's.
 /// </summary>

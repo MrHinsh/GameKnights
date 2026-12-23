@@ -9,7 +9,8 @@ What the system does today.
 - A BGG game is stale after 7 days and is refreshed in the background by the minute worker.
 - All BGG calls go through one lease, so only one worker calls BGG at a time. BGG's "try again" answer is retried.
 - A game not on BGG has a name, players and playing time, with weight, link, picture and game types optional. Its
-  card shows a "Not on BGG" label in place of the BGG link and rating, and a plain placeholder without a picture.
+  card on the Night page looks like any other, with a plain placeholder without a picture; Collection labels it "Not on
+  BGG" and gives it no BGG link.
   It is kept for anyone to nominate again, can be changed by the host who added it, and is skipped by the refresh.
 - Playing time can be checked against a night's closing time (a pure rule in the code; hosts are not shown it).
 

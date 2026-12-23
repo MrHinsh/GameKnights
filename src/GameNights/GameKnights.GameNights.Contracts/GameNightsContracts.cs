@@ -29,7 +29,7 @@ public sealed record GameNightDto(
 public sealed record RegistrationDto(PersonId PersonId, DateTimeOffset RegisteredAt, Channel Channel);
 
 /// <summary>
-/// One person on a full night's waiting list (#113, data-model.md WaitingListEntry), in join order: the first gets the
+/// One person on a full night's waiting list (#113, docs/specs/game-nights/README.md), in join order: the first gets the
 /// next place at once. Only a night with a sign-up limit (its Capacity) has people waiting.
 /// </summary>
 public sealed record WaitingListEntryDto(PersonId PersonId, DateTimeOffset AskedAt);

@@ -386,7 +386,7 @@ else
 
     /// <summary>
     /// This visit's view (#113): ?view=whole-night or ?view=guided; otherwise the night's own (the person's view, else the
-    /// club's Default view). A visit's choice is not kept (research R3).
+    /// club's Default view). A visit's choice is not kept: only a person the app knows has one to keep.
     /// </summary>
     [SupplyParameterFromQuery(Name = "view")] public string? ViewQuery { get; set; }
 

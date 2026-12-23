@@ -6,7 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace GameKnights.Tests.Api.Selection;
 
 /// <summary>
-/// Sheet view (#113, User Story 1; contracts/api.md GetDemocracyNightAsync): one call returns every card to everyone, the
+/// Sheet view (#113, User Story 1): one call returns every card to everyone, the
 /// caller's own marked isCaller, the published tables or none, and the code a change would be refused with.
 /// No operation on the sheet takes a person id other than the caller's; organisers keep their "for member" tools.
 /// </summary>

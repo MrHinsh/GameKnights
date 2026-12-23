@@ -10,7 +10,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace GameKnights.Tests.Api;
 
 /// <summary>
-/// The waiting list (#113, User Story 4; contracts/api.md): on a full night a member joins the people waiting; the first
+/// The waiting list (#113, User Story 4): on a full night a member joins the people waiting; the first
 /// one waiting gets the next place at once; a host can't withdraw themself (409 hosting) but an organiser can withdraw them.
 /// </summary>
 public sealed class WaitingListApiTests(ApiApp app) : IClassFixture<ApiApp>
@@ -241,7 +241,7 @@ public sealed class WaitingListApiTests(ApiApp app) : IClassFixture<ApiApp>
     }
 
     /// <summary>
-    /// contracts/api.md "Refusals: a place", for a sign-up and an offer to host alike: full first, then the caller's own
+    /// A place's refusals in order, for a sign-up and an offer to host alike: full first, then the caller's own
     /// wait, then other people's. Nothing is saved, and the night says the same code ahead of time.
     /// </summary>
     [Fact]

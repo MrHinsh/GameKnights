@@ -5,7 +5,7 @@ using System.Text.Json.Nodes;
 namespace GameKnights.Tests.Api;
 
 /// <summary>
-/// Choose and switch view (#113, User Story 2; contracts/api.md): a person's own night presentation, else the club's
+/// Choose and switch view (#113, User Story 2): a person's own night presentation, else the club's
 /// Default view, decides how a Democracy night opens; organisers set the Default view and the view switch on Club
 /// settings. A name-only member's view is kept on their person through the club-link cookie, with no new id.
 /// </summary>

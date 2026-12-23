@@ -5,7 +5,7 @@ using GameKnights.SharedKernel.Events;
 namespace GameKnights.Tests.Unit.GameNights;
 
 /// <summary>
-/// The waiting list (#113, User Story 4; data-model.md WaitingListEntry.NightId, WaitingListEntry.PersonId,
+/// The waiting list (#113, User Story 4; WaitingListEntry.NightId, WaitingListEntry.PersonId,
 /// WaitingListEntry.AskedAt): only a full night with a limit (Capacity) takes people waiting; the first person waiting gets the next
 /// place at once; lowering the limit keeps everyone in; an organiser's sign-up is never refused.
 /// </summary>
@@ -77,7 +77,7 @@ public class WaitingListTests
         Assert.Equal([D], night.WaitingList.Select(r => r.PersonId).ToArray());
     }
 
-    /// <summary>contracts/api.md "Refusals: a place": no room first, then the caller's own wait, then other people's.</summary>
+    /// <summary>A place's refusals in order: no room first, then the caller's own wait, then other people's.</summary>
     [Fact]
     public void A_place_is_refused_in_order_full_then_already_waiting_then_people_waiting()
     {

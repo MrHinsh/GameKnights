@@ -169,10 +169,10 @@ public class SheetViewGuardTests(SheetDefaultApp app)
             }
         }
 
-        // The Night page behind the question has its own budget and tests. The sheet is held to any page's six screens: its
-        // board's fixed seven-row cards take about five on this night, over the Night page's four (README rule 9), which
-        // waits on Martin's decision (#113, review 5).
-        problems.AddRange(await ResponsiveGuardTests.ProblemsAsync(page, width, feedback ? int.MaxValue : 6));
+        // The Night page behind the question has its own budget and tests. The sheet is held to its approved height, about five
+        // screens, as it copies the club's paper sheet (docs/design-canvas/README.md, the register's Sheet view row, design
+        // request 20): 5.25 allows the 5.1 it takes on this night and not one more card row.
+        problems.AddRange(await ResponsiveGuardTests.ProblemsAsync(page, width, feedback ? int.MaxValue : 5.25));
         Assert.True(problems.Count == 0, $"{state} at {width}: {string.Join(Environment.NewLine, problems)}");
 
         await AccessibilityTests.NoViolationsAsync(page, state);

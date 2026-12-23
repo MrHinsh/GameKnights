@@ -6,7 +6,7 @@ using GameKnights.SharedKernel;
 namespace GameKnights.Api.Screens;
 
 /// <summary>
-/// Who is looking at a night, and how it is presented to them (#113, research R3): the signed-in person, else the name-only
+/// Who is looking at a night, and how it is presented to them (#113): the signed-in person, else the name-only
 /// member the current club-link cookie remembers, whether the browser called directly or the web host sealed the name for
 /// a screen's call (<see cref="MemberAsking"/>). Their own choice comes first, else the club's.
 /// No unsealed person id is ever taken from the request.

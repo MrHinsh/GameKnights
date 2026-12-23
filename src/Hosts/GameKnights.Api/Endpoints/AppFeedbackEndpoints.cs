@@ -4,7 +4,7 @@ using GameKnights.SharedKernel.Api;
 
 namespace GameKnights.Api.Endpoints;
 
-/// <summary>Feedback about the app (#113, contracts/api.md): send it, and system administrators read it.</summary>
+/// <summary>Feedback about the app (#113, docs/specs/people/README.md): send it, and system administrators read it.</summary>
 public static class AppFeedbackEndpoints
 {
     public static IEndpointRouteBuilder MapAppFeedbackEndpoints(this IEndpointRouteBuilder app)

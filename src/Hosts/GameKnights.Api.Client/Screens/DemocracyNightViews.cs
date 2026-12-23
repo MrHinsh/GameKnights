@@ -5,7 +5,7 @@ using GameKnights.Selection.Contracts;
 
 namespace GameKnights.Api.Client.Screens;
 
-// A Democracy night in one read (#113), composed by the API's DemocracyNightScreen (data-model.md "Composed view"). It
+// A Democracy night in one read (#113), composed by the API's DemocracyNightScreen. It
 // reads the night's existing sign-ups, picks and nominations; it adds no fact of its own.
 
 /// <summary>

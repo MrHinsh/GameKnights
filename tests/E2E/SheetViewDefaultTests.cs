@@ -12,7 +12,7 @@ using Microsoft.Playwright;
 namespace GameKnights.Tests.E2E;
 
 /// <summary>
-/// Sheet view as the club's Default view (#113, review 5): "Can't come?" on Nights still reaches withdrawing, the old hosting
+/// Sheet view as the club's Default view (#113): "Can't come?" on Nights still reaches withdrawing, the old hosting
 /// links open the sheet's own Host games, a refused save keeps its message, a night that ranks more than three games still
 /// works from three cells, and the words about places are true.
 /// </summary>

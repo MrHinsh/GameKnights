@@ -185,7 +185,7 @@ else
         var full = n.Capacity is { } cap && n.Registered >= cap;
         var reserve = Who is { } r && (n.WaitingList?.Contains(r) ?? false);
         @* NightsList.dc.html: the tag, the date, the times and venue, the phase, count and full pills, then "I'm coming"
-           and "Open this night", or once coming "You're coming ✓" with "Change", "Pick your games →" and "Open this night".
+           and "Open this night", or once coming "You're coming ✓" with "Can't come?", "Pick your games →" and "Open this night".
            A night not open yet says when it opens, with no button. *@
         <article class="nl-card @(next ? "next" : null)" aria-label="@NightName(n)">
             <div class="nl-card-body">

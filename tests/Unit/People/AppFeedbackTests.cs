@@ -8,7 +8,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace GameKnights.Tests.Unit.People;
 
 /// <summary>
-/// Feedback (#113, data-model.md AppFeedback): the general form for any question. AppFeedback.Question, AppFeedback.Moment,
+/// Feedback (#113): the general form for any question. AppFeedback.Question, AppFeedback.Moment,
 /// AppFeedback.Answer (plain text, 0-1000, trimmed), AppFeedback.MayContact, AppFeedback.GivenAt (the server's clock) and
 /// AppFeedback.PersonId (the giver; a merge repoints it).
 /// </summary>

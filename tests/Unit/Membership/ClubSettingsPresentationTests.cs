@@ -10,7 +10,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace GameKnights.Tests.Unit.Membership;
 
 /// <summary>
-/// #113: the club's Default view and "Show the view switch" (data-model.md Membership (club settings)
+/// #113: the club's Default view and "Show the view switch" (Membership (club settings)
 /// ClubSettings.NightPresentation, ClubSettings.OfferNightPresentationChoice).
 /// </summary>
 public class ClubSettingsPresentationTests

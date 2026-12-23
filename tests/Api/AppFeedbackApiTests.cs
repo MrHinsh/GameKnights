@@ -6,7 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace GameKnights.Tests.Api;
 
 /// <summary>
-/// Feedback about the app (#113, User Story 3; contracts/api.md): anyone the app knows sends it, the server adds who and
+/// Feedback about the app (#113, User Story 3): anyone the app knows sends it, the server adds who and
 /// when; only system administrators read it, newest first. It goes with the club's data in the export and is deleted
 /// with the person.
 /// </summary>

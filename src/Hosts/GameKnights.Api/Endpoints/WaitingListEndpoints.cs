@@ -2,7 +2,7 @@ using GameKnights.Api.Screens;
 
 namespace GameKnights.Api.Endpoints;
 
-/// <summary>The waiting list (#113, contracts/api.md): join the end of a full night's list.</summary>
+/// <summary>The waiting list (#113, docs/specs/game-nights/behaviour.md): join the end of a full night's list.</summary>
 public static class WaitingListEndpoints
 {
     public static IEndpointRouteBuilder MapWaitingListEndpoints(this IEndpointRouteBuilder app)

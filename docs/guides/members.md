@@ -45,8 +45,8 @@ press **Leave the reserves** on the night's page, or on Sheet view tap your own 
 A Democracy night can also be seen as **Sheet view**, laid out like the club's sign-up sheet (its Google Sheet): each host's
 games, then everyone's cards with their 1st, 2nd and 3rd Choice and "Also happy to play", then the tables once
 they're out. Press **+ Attending this week** to sign up, then tap your own card to pick. Each choice stays in the cell you
-put it in, so you can fill in only your 3rd, or clear your 1st and keep the others where they are. (My picks moves your picks up
-to fill a gap.) Happy with anything? Choose **Any Game (No Preference)**, first in every Choice list: it replaces all your picks,
+put it in, so you can fill in only your 3rd, or clear your 1st and keep the others where they are. (On My picks, taking a pick out
+moves the later ones up, unless you had already left a place empty: then each stays where it is.) Happy with anything? Choose **Any Game (No Preference)**, first in every Choice list: it replaces all your picks,
 and choosing a game later replaces it. The line at the top,
 **Sheet view | Night page**, switches between the two. With an account, or once this browser knows your name, your
 choice is kept; you can also set it on My account. When you switch back to Sheet view you're asked how the app
@@ -74,8 +74,8 @@ When voting is open:
 
 1. Open **My picks** from the Night page with **Pick your games →** or **Edit my picks**. Opening it does not
    sign you up.
-2. Press **Pick** on the games you most want. Each fills your next empty place, best first. By default you have
-   three places.
+2. Press **Pick** on the games you most want, best first. Each goes after your last pick, or into your first empty place
+   if your last place is taken. By default you have three places.
 3. Change the order with **↑** and **↓**, and free a place with **✕**.
 4. If you like, mark other games **OK** (you would happily play it) or **Not for me**. Your marks are remembered:
    the next time a game you marked is offered, it shows "OK from last time" or "Not for me from last time".
@@ -125,8 +125,9 @@ On **My account** you can:
 
 On **Notifications** you choose, for each kind of message, whether you get an email, a browser notification, or
 both. Any email can be turned off. The messages are: offering opens, picking opens, picking closes soon (up to three
-reminders), you have a place, tables published, no table yet, your seat changed, a night moved or cancelled, and your role changed.
-Organisers also hear when tables are not out yet and when a member claims a name. To get browser notifications,
+reminders), you have a place, tables published, your seat changed, a night moved or cancelled, and your role changed.
+Organisers also hear when a member claims a name. (With #137, not built yet: no table yet, and for organisers, when tables are
+not out yet.) To get browser notifications,
 press **Turn on notifications** in each browser you use.
 
 **AI assistant**, reached from My account, explains how to connect an AI assistant. Through it you

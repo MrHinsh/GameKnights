@@ -6,7 +6,7 @@ using GameKnights.SharedKernel.Events;
 
 namespace GameKnights.People.Application;
 
-/// <summary>Driven port: where feedback is kept (#113, data-model.md AppFeedback).</summary>
+/// <summary>Driven port: where feedback is kept (#113, docs/specs/people/README.md).</summary>
 public interface IAppFeedbackRepository
 {
     void Add(AppFeedback feedback);
@@ -51,14 +51,14 @@ public sealed class AppFeedbackQueries(IAppFeedbackRepository feedback, IPeopleR
     }
 }
 
-/// <summary>Deletes feedback 365 days after it was given (data-model.md AppFeedback.GivenAt). Safe to run twice.</summary>
+/// <summary>Deletes feedback 365 days after it was given (#113). Safe to run twice.</summary>
 public sealed class PurgeAppFeedback(IAppFeedbackRepository feedback, TimeProvider clock) : IPurgeAppFeedback
 {
     public Task<int> PurgeAsync(CancellationToken ct) => feedback.DeleteGivenBeforeAsync(AppFeedback.KeptSince(clock.GetUtcNow()), ct);
 }
 
 /// <summary>
-/// A merge repoints the name-only member's feedback to the account (data-model.md AppFeedback.PersonId). A merge record
+/// A merge repoints the name-only member's feedback to the account (#113). A merge record
 /// keeps which rows moved, so <see cref="UndoMergedAppFeedback"/> can give them back (FR-006a).
 /// </summary>
 public sealed class RepointMergedAppFeedback(IAppFeedbackRepository feedback, IMergeRecords<AppFeedback> records, TimeProvider clock) : IDomainEventHandler<PeopleMerged>

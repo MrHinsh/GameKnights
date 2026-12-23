@@ -12,7 +12,7 @@ using Microsoft.Playwright;
 namespace GameKnights.Tests.E2E;
 
 /// <summary>
-/// Sheet view as its board draws it and as FR-005, FR-007, FR-008 and the spec's edge cases say (#113, review 4): the view
+/// Sheet view as its board draws it and as FR-005, FR-007, FR-008 and the spec's edge cases say (#113): the view
 /// line keeps the view and says when it can't, a closed phase's cells open a read-only popup, a name given on the way in
 /// is known on the sheet, and the columns, cards and hero match SheetView.dc.html.
 /// </summary>

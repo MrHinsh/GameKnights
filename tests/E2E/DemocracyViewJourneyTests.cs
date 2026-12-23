@@ -6,7 +6,7 @@ using Microsoft.Playwright;
 namespace GameKnights.Tests.E2E;
 
 /// <summary>
-/// Choose and switch view (#113, quickstart S6-S7): the view line "Sheet view | Night page" switches a Democracy night
+/// Choose and switch view (#113): the view line "Sheet view | Night page" switches a Democracy night
 /// between its two views, a member's choice on My account decides how their nights open, and with the club's view
 /// switch off the line is on neither view. This app's club opens nights on the Night page (RunningApp).
 /// </summary>

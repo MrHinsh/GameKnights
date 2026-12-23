@@ -7,16 +7,19 @@ a Democracy night runs.
 
 Every night runs the same four steps in every mode; a Democracy night:
 
-1. The night opens and the host call starts on its scheduled open.
+1. The night opens and the host call starts on its scheduled open, or at once when it has none.
 2. Members nominate the games they will bring. Nominating makes a person a host and signs them up: Selection raises
    `HostNominated` with the nomination, and GameNights signs the host up (#120). Hosts count towards the night's limit:
    on a full night, or while anyone is on the Reserves List, an offer from someone who isn't coming is refused with
    `night-full`, or, in the moment before a reserve has been given its free place, `already-waiting` (you are one of them) or `people-waiting`, before anything is saved, by every route (Sheet view, the Night page, the API and `nominate_game`).
-3. The host call closes on its schedule, or early from Organise, and voting opens at once.
+3. The host call closes on its schedule, or when an organiser closes it in Night control (with #137, not built yet, from
+   Organise), and voting opens at once.
 4. Participants rank the games they want and may mark others OK or "Not for me".
-5. Voting closes on its schedule, or early from Organise. The ballots are kept; nothing is scored here.
-6. Only then can the organiser build tables in Seating, and publish them by the tables out by time. Publishing
-   closes no phase; after it, phases are locked.
+5. Voting closes on its schedule, or when an organiser closes it, as the host call does. The ballots are kept; nothing is
+   scored here.
+6. The organiser builds tables in Seating and publishes them. Publishing closes a phase that is still open; after it, phases
+   are locked. With #137, not built yet: only once voting has closed can the organiser build tables in Seating, and publish them
+   by the tables out by time. Publishing closes no phase; after it, phases are locked.
 
 ## Sheet view and the Night page
 
@@ -76,6 +79,7 @@ same sign-ups, picks and nominations.
   old game is withdrawn and the new one saved in one step, and the answer's `replacedNominationId` names it. So a refused choice
   costs the host nothing. The game being replaced does not count towards the limit, and a preferred one does not pass
   that mark on. Once voting has closed only an organiser can replace one, as with withdrawing.
+- A host's live games never share a number, however many offers arrive together; a withdrawn game holds none.
 - With no number the game takes the lowest free one and never replaces a game. A number outside 1 to the most is refused
   `nomination-number-invalid`, before the game is looked up.
 - When a name is merged into an account, the account's numbers stay; a game that moves keeps its number if it is free there,
@@ -113,7 +117,8 @@ same sign-ups, picks and nominations.
   Democracy nights each card has Pick, OK and Not for me; Pick fills the next empty place and a picked card reads
   "Picked · 1st ✓". With every place filled, Pick is greyed with "You have 3 picks. Remove one to pick another."
   Nights without Democracy have 1st, 2nd and 3rd buttons with OK and Not for me beside them.
-- Picks and marks save as you go; there is no Save or Cancel.
+- Picks and marks save as you go; there is no Save or Cancel. A tap here or on Sheet view changes the person's picks as they
+  are now, so one made on another device or tab since the page opened stays.
 - OK and Not for me are remembered per member and game (`RememberedMarks`): when a later night offers a game the
   member marked, its card shows that mark set, "OK from last time" (or "Not for me from last time"), until they
   change it. The night's ballot is unchanged until they tap a mark there. Others never see it.
@@ -155,7 +160,8 @@ same sign-ups, picks and nominations.
   ranked choice "voting open" and the three "voting closes soon" reminders. When a phase opens or a reminder falls
   due, Notifications sends what the night's strategies declare. A reopened phase is not announced again. Two
   strategies declaring one message kind stop the app at start-up.
-- Live vote counts reach open pages through the live-updates port.
+- Live vote counts reach open pages through the live-updates port. The pages then read the night again, so changes to the
+  games offered, who is coming, the Reserves List and the published tables show without a reload.
 
 ## Settings
 

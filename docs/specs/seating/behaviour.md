@@ -1,13 +1,14 @@
 # seating: behaviour
 
-What the system does today. The table and placement rules are in [rules.md](../rules.md); each strategy's steps
+What the system does today; anything marked "With #137, not built yet" is approved and still to come. The table and placement rules are in [rules.md](../rules.md); each strategy's steps
 are in its README under `src/Seating/TableBuilding/` and `src/Seating/PlacementRules/`.
 
 ## Build tables
 
 One workspace for the organiser, at `/organiser/build-tables`.
 
-- It opens for a night only once voting has closed. Before that it says when picking closes, and every building
+- It opens for a night at any time. While voting is open the picks can still change.
+- With #137, not built yet: it opens for a night only once voting has closed. Before that it says when picking closes, and every building
   or publishing operation is refused ("voting-open").
 - It opens on the soonest night not yet past. The date in the header switches between the open nights.
 - The header counts people seated, tables against the limit and first choices, says draft or published, and has
@@ -52,14 +53,16 @@ One workspace for the organiser, at `/organiser/build-tables`.
 
 ## Publishing
 
-- Publish counts the problems and asks for confirmation first. Problems warn and never block; publishing with no
-  tables, or while voting is open ("voting-open"), is refused.
+- Publish counts the problems and asks for confirmation first, listing them and reading "Publish anyway". Problems warn and
+  never block; publishing with no tables is refused. With #137, not built yet: publishing while voting is open ("voting-open") is refused too.
 - Normally an organiser seats everyone before publishing, by swapping a game, adding a table or asking someone to
-  host at the last minute. If anyone coming is still not seated, Publish names them ("3 people have no seat yet: …")
+  host at the last minute. Today someone left without a seat is one of the problems listed, and is sent nothing.
+- With #137, not built yet: if anyone coming is still not seated, Publish names them ("3 people have no seat yet: …")
   and reads "Publish anyway"; they are sent "No table yet", and their Night page says an organiser is sorting it out.
-- Publishing makes the tables visible to members, locks the night's phases (both have already closed; it closes
-  none), and tells people: everyone
-  seated the first time, then only those whose table or game changed.
+- Publishing makes the tables visible to members, on pages already open too, closes a phase that is still open, locks the
+  night's phases, and tells people: everyone
+  seated the first time, then only those whose table or game changed. With #137, not built yet: both phases have already
+  closed, so it closes none.
 - Changes after publishing stay a draft until Publish is clicked again.
 - Building tables is recorded in the audit trail with the strategy and, for STV, the seed of its draw.
 

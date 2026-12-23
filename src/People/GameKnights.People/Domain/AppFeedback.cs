@@ -4,7 +4,7 @@ using GameKnights.SharedKernel;
 namespace GameKnights.People.Domain;
 
 /// <summary>
-/// Feedback about the app (#113, data-model.md AppFeedback), in the general form for any question: what was asked, the moment it was asked,
+/// Feedback about the app (#113), in the general form for any question: what was asked, the moment it was asked,
 /// the answer (plain text, never shown as HTML, trimmed, at most 1000 characters), whether the person may be contacted,
 /// who gave it and when. Read only by system administrators; deleted with the person and 365 days after it was given.
 /// </summary>

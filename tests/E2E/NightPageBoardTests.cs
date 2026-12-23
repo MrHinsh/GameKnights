@@ -127,7 +127,7 @@ public class NightPageBoardTests(RunningApp app)
         await Assertions.Expect(hits).ToContainTextAsync("Cascadia");
         await Assertions.Expect(hits).Not.ToContainTextAsync("Landmarks");
 
-        // Not on BGG: the host adds it with its details; its card says "Not on BGG" with a placeholder.
+        // Not on BGG: the host adds it with its details; its card shows them, with a placeholder for its picture.
         await page.GetByRole(AriaRole.Button, new() { Name = "Not on BGG? Add it yourself" }).ClickAsync();
         var form = page.GetByRole(AriaRole.Form, new() { Name = "A game not on BGG" });
         var name = $"Homebrew Quest {width}";

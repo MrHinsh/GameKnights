@@ -10,7 +10,7 @@ using GameKnights.SharedKernel.Events;
 namespace GameKnights.Api.Screens;
 
 /// <summary>
-/// Withdrawing from a night, composed across GameNights and Selection (#113, research R5): a person can't withdraw
+/// Withdrawing from a night, composed across GameNights and Selection (#113): a person can't withdraw
 /// themself while they have a nomination on the night (409 <c>hosting</c>), an organiser included; an organiser can always
 /// withdraw someone else who is hosting (FR-009).
 /// GameNights can't see Selection's nominations, so the check sits here; GameNights asks it in the same turn as the

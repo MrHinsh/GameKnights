@@ -4,7 +4,7 @@ using GameKnights.People.Domain;
 namespace GameKnights.Tests.Unit.People;
 
 /// <summary>
-/// #113: a person's own night presentation (data-model.md Person.NightPresentation). Null means the club's Default view;
+/// #113: a person's own night presentation. Null means the club's Default view;
 /// a merge keeps the account's value if it has one, else takes the name-only member's.
 /// </summary>
 public class PersonNightPresentationTests

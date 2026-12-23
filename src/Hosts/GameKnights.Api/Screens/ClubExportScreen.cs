@@ -134,7 +134,7 @@ public sealed class ClubExportScreen(
         var at = new DateTimeOffset(now.Ticks - (now.Ticks % TimeSpan.TicksPerSecond), TimeSpan.Zero);
         var file = new ClubFile(club, [.. everyone.Select(p => p.DisplayName).Order(StringComparer.OrdinalIgnoreCase)], gameData, nightData,
             current.Data, seriesData, oneOffs, FormatVersion: CurrentFormatVersion, ExportedAt: at,
-            // #113: feedback about the app goes with the club's data (data-model.md AppFeedback), oldest first.
+            // #113: feedback about the app goes with the club's data, oldest first.
             AppFeedback: [.. (await feedback.ListAsync(null, null, ct)).OrderBy(f => f.GivenAt).Select(f => new AppFeedbackData(f.Person.DisplayName, f.Question, f.Moment, f.Answer, f.MayContact, f.GivenAt))]);
         return (file, $"{Slug(s.Name)}-{at.UtcDateTime.ToString("yyyy-MM-dd-HHmmss", CultureInfo.InvariantCulture)}Z.json");
     }

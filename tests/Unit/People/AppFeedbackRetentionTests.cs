@@ -6,7 +6,7 @@ using Microsoft.Extensions.Time.Testing;
 
 namespace GameKnights.Tests.Unit.People;
 
-/// <summary>Feedback retention (#113, data-model.md AppFeedback.GivenAt): deleted 365 days after it was given.</summary>
+/// <summary>Feedback retention (#113): deleted 365 days after it was given.</summary>
 public sealed class AppFeedbackRetentionTests
 {
     private static readonly DateTimeOffset Now = new(2026, 12, 21, 3, 0, 0, TimeSpan.Zero);
