@@ -58,6 +58,10 @@ Each step opens and closes on the club's schedule, set once in **Club settings**
 days before at 09:00, picking opens 5 days before at 20:00, picking closes the day before at 20:00,
 and tables are out by 17:00 on the day. If tables aren't out by then, you get a reminder.
 
+**Organise** looks the same on a phone and a desktop. It shows any names claimed, then the next night's card with
+its phase, "{n} coming · {x} of {n} have picked · {g} games offered", and **Build tables** and **Night control**.
+Below it is a summary of the ready-made WhatsApp reminder, with the club link; press **Copy reminder for WhatsApp**.
+
 **Organise** shows where the night stands, with one button for the next step: "Close offering now
 and open picking", "Close picking now" (it asks first and says who hasn't picked), "Build tables" and
 "Copy for WhatsApp". It also gives you a ready-made **WhatsApp reminder** to copy, with the club link.

@@ -69,6 +69,7 @@ What the system does today. Rules it shares with other systems are in [rules.md]
   - Once tables are out, the hero says where you sit: your table, its game, the host and who's with you. With no seat
     it says an organiser is sorting it out and you'll get a message; once seated, "You have a seat now". If your
     table's game is swapped it names the new game and the old one; moved to another table, it says where you were.
+  - The hero, with its one button, is the first thing under the header on every Night page.
 
 ## Series
 
