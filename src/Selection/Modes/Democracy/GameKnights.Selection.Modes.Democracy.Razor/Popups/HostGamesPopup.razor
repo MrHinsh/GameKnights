@@ -68,7 +68,7 @@
     [Parameter] public string HostName { get; set; } = "";
     /// <summary>The person is on the night's Reserves List.</summary>
     [Parameter] public bool IsReserve { get; set; }
-    /// <summary>Every place is taken; when not, the free places are kept for the Reserves List.</summary>
+    /// <summary>Every place is taken.</summary>
     [Parameter] public bool Full { get; set; }
     [Parameter] public EventCallback OnJoinReserves { get; set; }
     [Parameter] public string? ReadOnlyReason { get; set; }

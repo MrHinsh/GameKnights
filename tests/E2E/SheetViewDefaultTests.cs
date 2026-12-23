@@ -98,6 +98,23 @@ public class SheetViewDefaultTests(RunningApp app)
         Assert.True(r.IsSuccess, r.Refusal?.Message);
     }
 
+    /// <summary>
+    /// Moves when a night's host call opens, saying nothing: in the future it waits for its time; in the past it is open and no
+    /// free place has been given yet (the moment before the event is handled).
+    /// </summary>
+    private Task<int> HostCallOpensAsync(GameNightId night, DateTimeOffset at) => UseAsync(async sp =>
+    {
+        // What the night has already said is delivered first, so nothing of it gives a place later.
+        await sp.GetRequiredService<IAdvanceDuePhases>().AdvanceAsync(Ct);
+        await sp.GetRequiredService<OutboxDispatcher>().DispatchPendingAsync(Ct);
+        var db = sp.GetRequiredService<GameKnights.Selection.Data.SelectionDbContext>();
+        var phase = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.SingleAsync(db.Set<GameKnights.Selection.Domain.Phases.Phase>(), p => p.GameNightId == night && p.Kind == "HostCall", Ct);
+        db.Entry(phase).Property(p => p.OpensAt).CurrentValue = at;
+        // Announced already, so the minute worker says nothing about it either.
+        db.Entry(phase).Property(p => p.Announced).CurrentValue = GameKnights.Selection.Domain.Phases.PhaseState.Open;
+        return await db.SaveChangesAsync(Ct);
+    });
+
     private async Task ReserveAsync(GameNightId night, PersonId person)
     {
         var organiser = await OrganiserAsync();
@@ -397,7 +414,7 @@ public class SheetViewDefaultTests(RunningApp app)
         await KnownAsync();
     }
 
-    /// <summary>FR-008: a free place kept for the reserves. The night is not full, so nobody is told it is.</summary>
+    /// <summary>FR-008: the moment before a kept place is given to the reserve. The night is not full, so nobody is told it is; they can still join the reserves.</summary>
     [Theory]
     [InlineData("?view=guided")]
     [InlineData("?view=whole-night")]
@@ -424,8 +441,10 @@ public class SheetViewDefaultTests(RunningApp app)
         }
 
         await SaysAsync("This night is full. Join the reserves, and once you have a place you can offer a game.");
+        await HostCallOpensAsync(night.Id, DateTimeOffset.UtcNow.AddDays(1));
         await UseAsync(async sp => (await sp.GetRequiredService<IRegister>().WithdrawAsync(night.Id, coming, night.Organiser, Channel.Proxy, Ct)).IsSuccess);
-        await SaysAsync("This night's free places are kept for the people on the Reserves List. Join the reserves, and once you have a place you can offer a game.");
+        await HostCallOpensAsync(night.Id, DateTimeOffset.UtcNow.AddMinutes(-1));
+        await SaysAsync("Join the reserves and you get the next place that frees up.");
     }
 
     /// <summary>The Audit trail says in words who joined the Reserves List, left it or was taken off it, on a phone and a desktop.</summary>

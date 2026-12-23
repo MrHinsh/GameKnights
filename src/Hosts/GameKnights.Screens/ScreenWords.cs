@@ -14,10 +14,11 @@ public static class ScreenWords
 
     /// <summary>
     /// Why someone who isn't coming can't offer a game (#113, FR-008), in Host games on Sheet view and the Night page: they
-    /// are waiting for a place, the night is full, or its free places are kept for the people waiting.
+    /// are waiting for a place, or the night is full. Free places go to the reserves as soon as a phase opens, so a night with
+    /// room that they are not in yet is a moment's state: it gets the full night's own words, without saying it is full.
     /// </summary>
     public static string NoPlaceToOffer(bool waiting, bool full) =>
         waiting ? "You're on the Reserves List. You can offer games once you have a place."
         : full ? "This night is full. Join the reserves, and once you have a place you can offer a game."
-        : "This night's free places are kept for the people on the Reserves List. Join the reserves, and once you have a place you can offer a game.";
+        : "Join the reserves and you get the next place that frees up.";
 }

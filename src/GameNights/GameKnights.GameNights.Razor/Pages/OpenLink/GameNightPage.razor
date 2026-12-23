@@ -85,8 +85,8 @@ else
                     }
                     else if (View.CallerIsWaiting)
                     {
-                        @* #113: on the Reserves List; the first reserve gets the next place while voting is open. *@
-                        <p class="np-note" data-reserve>You're on the Reserves List. If a place frees up while voting is open, it's yours at once.</p>
+                        @* #113: on the Reserves List; a reserve gets the next place that frees up (NightPage.html). *@
+                        <p class="np-note" data-reserve>You're on the Reserves List. A reserve gets the next place that frees up.</p>
                         <button type="button" class="np-btn" disabled="@(Busy || !Live)" @onclick="NotComing">Leave the reserves</button>
                     }
                     else if (View.CallerMayWait)
@@ -172,7 +172,7 @@ else
             <p class="np-muted np-small np-phone-only np-flat">Other hosts' games stay in view below, in Games offered.</p>
         }
 
-        <p class="help" role="note"><strong>Help:</strong> This is the club's page for this night. Tap I'm coming and give your name once; this browser remembers you. Pick your 1st, 2nd and 3rd games, offer to host one if you like, and come back when the tables are published to see where you're sitting. You don't need an account. If the night is full, "+ Join the reserves" puts you on the Reserves List: the first reserve gets the next place while voting is open.</p>
+        <p class="help" role="note"><strong>Help:</strong> This is the club's page for this night. Tap I'm coming and give your name once; this browser remembers you. Pick your 1st, 2nd and 3rd games, offer to host one if you like, and come back when the tables are published to see where you're sitting. You don't need an account. If the night is full, "+ Join the reserves" puts you on the Reserves List; a reserve gets the next place that frees up.</p>
 
         @* A phone opens on Who's coming; the switch shows one list at a time. *@
         <div class="np-seg" role="group" aria-label="Show">
@@ -828,7 +828,7 @@ else
 
         if (error is null || (named is not null && View?.CallerIsWaiting == true))
         {
-            Status = "You're on the Reserves List. If a place frees up while voting is open, it's yours at once.";
+            Status = "You're on the Reserves List. A reserve gets the next place that frees up.";
             return null;
         }
 

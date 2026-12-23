@@ -304,7 +304,7 @@ else
             if (error is null)
             {
                 await Reload();
-                Status = $"You're on the Reserves List for {NightName(n)}. If a place frees up while voting is open, it's yours at once.";
+                Status = $"You're on the Reserves List for {NightName(n)}. A reserve gets the next place that frees up.";
             }
 
             return error;

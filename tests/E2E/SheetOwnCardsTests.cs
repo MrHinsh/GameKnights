@@ -104,6 +104,23 @@ public class SheetOwnCardsTests(RunningApp app)
         return true;
     });
 
+    /// <summary>
+    /// Moves when a night's host call opens, saying nothing: in the future it waits for its time; in the past it is open and no
+    /// free place has been given yet (the moment before the event is handled).
+    /// </summary>
+    private Task<int> HostCallOpensAsync(GameNightId night, DateTimeOffset at) => UseAsync(async sp =>
+    {
+        // What the night has already said is delivered first, so nothing of it gives a place later.
+        await sp.GetRequiredService<IAdvanceDuePhases>().AdvanceAsync(Ct);
+        await sp.GetRequiredService<OutboxDispatcher>().DispatchPendingAsync(Ct);
+        var db = sp.GetRequiredService<GameKnights.Selection.Data.SelectionDbContext>();
+        var phase = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.SingleAsync(db.Set<GameKnights.Selection.Domain.Phases.Phase>(), p => p.GameNightId == night && p.Kind == "HostCall", Ct);
+        db.Entry(phase).Property(p => p.OpensAt).CurrentValue = at;
+        // Announced already, so the minute worker says nothing about it either.
+        db.Entry(phase).Property(p => p.Announced).CurrentValue = GameKnights.Selection.Domain.Phases.PhaseState.Open;
+        return await db.SaveChangesAsync(Ct);
+    });
+
     private Task<BallotDto?> BallotAsync(Night night, PersonId person) => UseAsync(sp => sp.GetRequiredService<ISelectionQueries>().GetBallotAsync(night.Id, person, Ct));
 
     private async Task<IPage> OpenAsync(Night night, int width, int height, PersonId? remembered, string view = "whole-night")
@@ -699,22 +716,22 @@ public class SheetOwnCardsTests(RunningApp app)
         await part.ScrollIntoViewIfNeededAsync();
         await BoardShots.BesideAsync(page, board, Lines, "HostGames-full");
 
-        // A place that frees up after picking closes is kept for the reserves: the other line, with the same button, which works.
+        // Room, and a reserve not in it yet: "+ Join the reserves" is still there, and works.
+        await HostCallOpensAsync(night.Id, DateTimeOffset.UtcNow.AddDays(1));
         await UseAsync(async sp => (await sp.GetRequiredService<IScheduleNights>().ChangeAsync(night.Id, new NightChange(Capacity: 9), night.Organiser, Ct)).IsSuccess);
         await UseAsync(async sp =>
         {
-            // As the night stands when picking has closed: room, and someone still on the list.
+
             if ((await sp.GetRequiredService<IGameNightQueries>().GetWaitingListAsync(night.Id, Ct)).Count == 0)
             {
-                Assert.Fail("The reserve was given a place while picking was not open.");
+                Assert.Fail("The reserve was given a place while nothing was open.");
             }
 
             return true;
         });
+        await HostCallOpensAsync(night.Id, DateTimeOffset.UtcNow.AddMinutes(-1));
         part = await HostingAsync(page);
-        await Assertions.Expect(part.Locator("[data-no-place]")).ToHaveTextAsync("This night's free places are kept for the people on the Reserves List. Join the reserves, and once you have a place you can offer a game.");
-        await part.ScrollIntoViewIfNeededAsync();
-        await BoardShots.BesideAsync(page, board, Lines, "HostGames-kept");
+        await Assertions.Expect(part.Locator("[data-no-place]")).ToHaveTextAsync("Join the reserves and you get the next place that frees up.");
         await part.GetByRole(AriaRole.Button, new() { Name = "+ Join the reserves" }).ClickAsync();
         await Assertions.Expect(part.Locator("[data-no-place]")).ToHaveTextAsync("You're on the Reserves List. You can offer games once you have a place.");
         await Assertions.Expect(part.GetByRole(AriaRole.Button, new() { Name = "+ Join the reserves" })).ToHaveCountAsync(0);
@@ -738,6 +755,41 @@ public class SheetOwnCardsTests(RunningApp app)
         await Assertions.Expect(part.GetByText("You haven't nominated anything yet.")).ToHaveCountAsync(0);
         await part.ScrollIntoViewIfNeededAsync();
         await BoardShots.BesideAsync(page, board, Lines, "HostGames-not-open");
+    }
+
+    /// <summary>FR-008: a reserve who gets a place while games are being offered is coming at once, and offers a game on both views.</summary>
+    [Theory]
+    [InlineData(375, 812, "whole-night")]
+    [InlineData(375, 812, "guided")]
+    [InlineData(1280, 800, "whole-night")]
+    [InlineData(1280, 800, "guided")]
+    public async Task A_reserve_given_a_place_while_games_are_offered_offers_a_game(int width, int height, string view)
+    {
+        var night = await NightAsync();
+        var (coming, _) = await NameAsync();
+        await RegisterAsync(night, coming);
+        var (me, name) = await NameAsync();
+        await FullAsync(night, me);
+        var page = await OpenAsync(night, width, height, me, view);
+        async Task<ILocator> HostingAsync()
+        {
+            await page.GotoAsync($"{app.BaseUrl}{app.ClubLinkPath}/nights/{night.Id.Value}?view={view}&host=1");
+            await Assertions.Expect(page.Locator(view == "whole-night" ? "[data-sheet-live=true]" : "[data-live=true]").First).ToBeAttachedAsync();
+            return view == "whole-night" ? Dialog(page, "Host games") : page.Locator("#hosting");
+        }
+
+        await Assertions.Expect((await HostingAsync()).Locator("[data-no-place]")).ToHaveTextAsync("You're on the Reserves List. You can offer games once you have a place.");
+
+        Assert.True(await UseAsync(async sp => (await sp.GetRequiredService<IRegister>().WithdrawAsync(night.Id, coming, night.Organiser, Channel.Proxy, Ct)).IsSuccess));
+
+        var part = await HostingAsync();
+        await Assertions.Expect(part.Locator("[data-no-place]")).ToHaveCountAsync(0);
+        await SearchAsync(part, "Carcassonne");
+        await part.GetByRole(AriaRole.Button, new() { Name = "Nominate Carcassonne", Exact = true }).ClickAsync();
+        await Assertions.Expect(view == "whole-night" ? HostCard(page, name) : part.Locator("#hosting-title")).ToContainTextAsync(view == "whole-night" ? "Carcassonne" : "(1 of ");
+        var offered = Assert.Single(await UseAsync(sp => sp.GetRequiredService<ISelectionQueries>().GetOfferedGamesAsync(night.Id, Ct)));
+        Assert.Equal(me, Assert.Single(offered.Hosts).Host);
+        Assert.Contains(await UseAsync(sp => sp.GetRequiredService<IGameNightQueries>().GetRegistrationsAsync(night.Id, Ct)), r => r.PersonId == me);
     }
 
     /// <summary>A Host card draws the club's own number of games, and never fewer than a host's games already hold; the texts say the club's number. Three is as drawn, in seven rows.</summary>
