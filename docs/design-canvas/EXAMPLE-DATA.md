@@ -74,7 +74,7 @@ Join name suggestions (one set, everywhere): typing "sam" suggests **Sam Pike ·
 **Samuel Turner · last came 7 Dec**, then "I'm new: join as “Sam”"; the confirm reads "Join as Sam Pike?". The step
 is called **"Join name"** everywhere (Night page, Nights, Sheet view: a sheet on a phone, a dialog on desktop, with Close).
 
-Notifications: a row for each message, in this order, each with Email and Browser, so any email can be turned off ("You have a place" has a line of help: "When you're on the Reserves List and a place comes free."):
+Notifications: a row for each message, in this order, each with Email and Browser, so any email can be turned off ("You have a place" has a line of help: "When you're on the Reserves List and a place comes free.", and "No table yet" has "When tables are out and you have no table, and when you can choose a spare seat."):
 Offering opens · Picking opens · Picking closes soon · 1st reminder, 2nd reminder and 3rd reminder · You have a place ·
 Tables published · No table yet · Your seat changed · Night moved · Night cancelled · Your role changed · Organiser
 announcements. That is 13 for a member (My account says 13). Organisers have two more: Tables not out yet · A member
@@ -127,10 +127,10 @@ Drawn with the one Help card in every frame of their page.
 - Nights: "Every coming night of the club. Tap I'm coming to sign up, or open a night to pick your games and see who's coming. You don't need an account."
 - Home (signed out): "This is the start page. If you have the club's link, open it to sign up for game night; no account is needed. If you host or organise, sign in to see your own pages."
 - Home (signed in): "This is your start page: your next night, and every page you use, one tap away."
-- Organise: "Everything an organiser runs: the next night, nights and series, tables, members, policies and the club's settings."
+- Organise: "Everything an organiser runs: the next night, nights and series, tables, members, policies and the club's settings. Once tables are out, you can open the spare seats so people take one themselves."
 - Night control: "Every coming night, the step it is on and when each step opens and closes. Change one night's times, open a night, or add a New night."
 - My picks: "Pick your 1st, 2nd and 3rd games, and mark others OK or Not for me. Choices save as you go. Hover, focus or tap a game's name to see its BGG mechanisms and description."
-- Tables: "These are the night's tables, as the organisers published them. Your own table is at the top when this browser knows who you are; every table shows its game, its host and the people at it."
+- Tables: "These are the night's tables. When an organiser opens the spare seats, you can take one here. Your own table is at the top when this browser knows who you are; every table shows its game, its host and the people at it."
 - Past night: "Read-only. Members and organisers see this page; visitors do not. A table's players include its host, once."
 - Past nights: "Members and organisers see this page; visitors do not. A cancelled night stays in the list, marked cancelled. Search by a game, a host or a player."
 - My account: "Change the name the club sees and, if you like, add your BoardGameGeek and Board Game Arena usernames. Your sign-in is shown as it is and not changed here; choose where the club's emails go, or leave it empty for none. Sign out is in the Me menu."
@@ -304,6 +304,8 @@ Daisy, Umar, Grace · The Fox Experiment Isaac, Rory J. · Glass Road George, Ni
 Oscar · Cosmoctopus Freya, Priya I. · Autobahn Kieran, Bella N. No table seats only its host. Every ballot has a
 1st, 2nd and 3rd choice except Jasmine's (no 3rd); the 3rd choices filled in: Bella B. Hamlet: The Village Building
 Game, Ben Camel Up, Leo The Cost, Samuel Forbidden Desert.
+Spare seats, 28 Dec once those 13 tables are out as built (NEW): 16 spare seats at 10 tables (every table but 1, 2 and 5, which are full). Going first, 4 people: Olivia, Priya K. and Zach (no seat) and Ben (not hosting, made picks, and none of them is running). Zach chooses first, Table 6: Planet Unknown, which leaves 15 at 10 tables; then the spare seats open to everyone and Sam moves from Table 1 to Table 6, which leaves 15 at 11 tables. Zach, Ben, Olivia and Hannah are drawn signed in. Zach is refused at Table 11, Salamandra, being kept apart from Oscar. What-ifs: with Sam not coming there are 42 people and 16 spare seats at 11 tables; with Sam coming but not seated, the same seats are free; with every table full there are 10 tables (without Tables 2, 3 and 13), which hold 42, so of the 43 people only Olivia has no seat. Priya K. has no notifications on, so the app can't tell them it is their turn. By then picking has closed, and Olivia, Priya K. and Violet have picked, as on Build tables' ballots.
+
 What-if on Build tables: Olivia and Priya K. are on any game, so their picks above don't count (Amun-Re has 12.5 points). Points
 (Borda) seated both last, where there was room: Olivia at Table 3, Amun-Re, and Priya K. at Table 4, Luthier (42 of 43 seated, 1
 problem). Robin has moved Priya K. back by hand, so 41 of 43 are seated, with 2 problems (Priya K. and Zach); still 19 got their

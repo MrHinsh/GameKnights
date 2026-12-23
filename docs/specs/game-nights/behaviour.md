@@ -39,7 +39,8 @@ What the system does today. Rules it shares with other systems are in [rules.md]
   it reads "You're coming ✓" with "Can't come?", and "Pick your games →" opens My picks. "Can't come?" opens the one
   sheet of that name (`LeavePopup`) with "Withdraw from this night"; while anyone is on the Reserves List it says "Your place
   is kept for the reserves." Sheet view opens the same sheet from your own name, and there a reserve can leave the Reserves
-  List (#113). Nobody with a game on the night can withdraw themself: the sheet tells them what to do first.
+  List (#113). Nobody with a game on the night can withdraw themself: the sheet tells them to withdraw their games first, or, once
+  tables are out, to ask an organiser (the last part comes with #139).
 - With #113, on a night with an attendee limit, a freed or added place goes at once to the first person on the
   Reserves List, while games are being offered or picked. A reserve who gets a place while games are being offered can
   offer a game too. Once picking has closed, nobody moves up by themself: the place is kept for the reserves and an
@@ -71,9 +72,15 @@ What the system does today. Rules it shares with other systems are in [rules.md]
   - While picking, someone coming with 3 picks, or on any game (#113), sees "You're done", their picks or "Any Game (No Preference)", and when tables are out. My picks shows
     a "You're done" status card the moment the 3rd pick is made.
   - Once tables are out, the hero says where you sit: your table, its game, the host and who's with you. With no seat
-    it says an organiser is sorting it out and you'll get a message; once seated, "You have a seat now". If your
+    it says an organiser is sorting it out and you'll get a message, until the spare seats open to you; once seated, "You have a seat now". If your
     table's game is swapped it names the new game and the old one; moved to another table, it says where you were.
-  - The hero, with its one button, is the first thing under the header on every Night page.
+  - The hero, with its main button, is the first thing under the header on every Night page.
+- **Once picking has closed** (comes with #139): someone not coming still has "I'm coming", and is told an organiser finds
+  them a seat. While anyone is on the Reserves List it is "+ Join the reserves" instead; on a full night the hero says
+  an organiser can give them a place if one frees up.
+- **Spare seats** (comes with #139): when a person can take one, the hero has "Choose a seat" if they have no table, or "See
+  the spare seats" if they have one; both open Tables. While others go first, it says the seats open to everyone later. A
+  host's hero never mentions them. The rules are in [seating behaviour](../seating/behaviour.md), "Spare seats".
 
 ## Series
 

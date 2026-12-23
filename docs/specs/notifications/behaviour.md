@@ -12,7 +12,7 @@ What the system does today.
 | You have a place | A reserve gets a place on a full night (`ReserveGotPlace`; comes with reserves, #113). Its help on Notifications: "When you're on the Reserves List and a place comes free." |
 | Tables not out yet | To organisers, when the night's tables out by time passes and tables are not published |
 | Tables published | The organiser publishes for the first time |
-| No table yet | Publishing leaves a person coming without a seat: an organiser is sorting it out, and they will hear when they have a table |
+| No table yet | Publishing leaves a person coming without a seat: an organiser is sorting it out, and they will hear when they have a table. With #139 it also tells a person it is their turn to choose a spare seat first, and anyone still without a seat when the spare seats open to everyone. Its help on Notifications: "When tables are out and you have no table, and when you can choose a spare seat." |
 | Your seat changed | A later publish seats a person, or changes their table or their table's game |
 | Night cancelled | An organiser cancels a night |
 | Night moved | An organiser moves a night |

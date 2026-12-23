@@ -13,7 +13,8 @@ Words are used as in the [lexicon](lexicon.md).
 - **One name each.** A new name that someone in the club already uses is refused; the person is asked to add an
   initial or a nickname. (People.)
 - **Sign-up has no phase of its own.** People sign up while the host call or voting is open, and still can after
-  voting closes; a late sign-up comes with no picks and the organiser seats them. (GameNights;
+  voting closes; a late sign-up comes with no picks and the organiser seats them, or they take a spare seat
+  themselves when it is their turn (#139). (GameNights;
   `tests/E2E/LateSignUpJourneyTests.cs`.)
 - **No limit unless the club sets one.** With an attendee limit set, a sign-up past it is refused ("night-full").
   An organiser can add anyone past the limit. (`GameNight.Register`.)
@@ -108,10 +109,16 @@ These hold under every table building strategy and for changes by hand.
 - **Two hosts may bring the same game** as two tables.
 - **Publishing warns and never blocks.** Anyone left unseated, or a table below its minimum, is a warning. The one
   refusal is publishing with no tables at all ("no-tables").
-- **Tables stay a draft until published.** Members see nothing until the organiser publishes. Later changes stay a
-  draft until published again.
+- **Tables stay a draft until published.** Members see nothing until the organiser publishes. The organiser's later
+  changes stay a draft until published again. A spare seat someone takes or leaves themself shows at once (#139).
 - **Who is told.** The first publish tells everyone seated. A later publish tells only the people it seats, or whose
   table or game changed. Anyone coming who is left without a seat is told an organiser is sorting it out.
+- **People can take a spare seat themselves** once tables are out and an organiser has opened the spare seats. The
+  organiser either lets the people going first choose, or seats them, and then opens the rest to everyone, first come
+  first served. Going first are the people with no seat, and those who aren't hosting, made picks and have none of them
+  running. A host stays at their own table, no table goes over its maximum, and keep-apart pairs are never seated
+  together this way; no other policy stops anyone. The spare seats close when the night starts, or when an organiser
+  closes them. Details: [seating behaviour](seating/behaviour.md), "Spare seats". (Comes with #139.)
 - **Building again never replaces the tables.** Once there are tables, a strategy's new draft is kept to compare,
   and the tables change only when the organiser uses it. Every build is kept in History and can be restored.
 

@@ -61,7 +61,7 @@ listed. The fuller glossary, with words for things not built, is in [docs/archiv
 | Table | Seats for one game on a game night | Group |
 | Seat | A place at a table, held by one player | Spot, slot |
 | Draft | The tables as the organiser is working on them, unseen by members | |
-| Published tables | The tables members see. Later changes stay a draft until published again | |
+| Published tables | The tables members see. The organiser's later changes stay a draft until published again; a spare seat someone takes or leaves shows at once (#139) | |
 | Build | One entry in Build tables' History: an auto build, a use of a method, a clear or a restore | |
 | Points | Each offered game's score from the ballots and the points per rank. A view: it chooses no game | |
 | Placement rule | A rule about where a person may or should sit, applied on top of any table building strategy. Hard (must not be broken) or soft (a preference). Shown to people as a Policy | Constraint |

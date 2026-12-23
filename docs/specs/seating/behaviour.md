@@ -52,8 +52,35 @@ One workspace for the organiser, at `/organiser/build-tables`.
 - Publishing makes the tables visible to members, locks the night's phases (both have already closed; it closes
   none), and tells people: everyone
   seated the first time, then only those whose table or game changed.
-- Changes after publishing stay a draft until Publish is clicked again.
+- The organiser's changes after publishing stay a draft until Publish is clicked again. Seats people take themselves
+  need no publishing: see "Spare seats".
 - Building tables is recorded in the audit trail with the strategy and, for STV, the seed of its draw.
+
+## Spare seats
+
+Comes with #139 (design request 23). Who may take a seat is in [rules.md](../rules.md), "Table rules every draft keeps".
+
+- **Opening.** Once tables are out, Organise says how many spare seats there are, at how many tables, and who has no
+  seat. "Open the spare seats" names who goes first and asks how they get their seats: "They choose first" or "I'll
+  seat them myself". With nobody to go first, the seats open to everyone without asking.
+- **They choose first.** Only they can take a seat. The app tells them it is their turn, with the "No table yet"
+  message, and Organise names anyone it can't reach because they have no notifications on.
+- **I'll seat them myself.** Nobody can take a seat while the organiser seats them on Build tables.
+- **Open to everyone.** The organiser opens the rest when ready; Organise asks first if someone still has no seat. The
+  "No table yet" message then goes to anyone still without one.
+- **Taking a seat.** On Tables, or in Sheet view's Tables column, "Sit here" asks once. The person's old seat becomes a
+  spare seat, and the tables change at once for everyone, in the published tables and in the organiser's draft. They can
+  move again while the seats are open, however many stay at the table they leave. They get no message about their own move.
+- **Refused.** "You can't sit at Table 11. Choose another table." The words are the same whether the last seat has gone or
+  the person is kept apart from someone there, so a keep-apart pair is never revealed.
+- **Someone not coming** signs up first ([game nights behaviour](../game-nights/behaviour.md), "Once picking has closed").
+  A reserve can take a seat only once an organiser has given them a place.
+- **Withdrawing** once tables are out makes the person's seat a spare seat at once. A host asks an organiser instead.
+- **Full or short tables.** With no spare seat left, Organise says "Every table is full." and names anyone with no seat.
+  If a move leaves a table below its minimum, Organise says so, with a link to Build tables.
+- **The organiser keeps the final say.** They can still move anyone and publish. If their draft had already filled a seat
+  someone took, Checks shows the table over its maximum. The audit trail records every seat taken or left.
+- **Closing by hand** is "Close the spare seats" on Organise.
 
 ## Published tables
 
