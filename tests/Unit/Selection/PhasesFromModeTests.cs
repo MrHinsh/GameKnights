@@ -131,6 +131,26 @@ public class PhasesFromModeTests
         Assert.All(_repo.Phases, p => Assert.Null(p.ClosesAt));
     }
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("NoSuchMode")]
+    public void A_blank_or_unknown_mode_name_runs_the_hosts_first_registered_mode(string? name)
+    {
+        var first = new Democracy();
+        var choice = new NightModeChoice(new OptionRegistry<ISelectionMode>([first]));
+
+        Assert.Same(first, choice.ModeFor(name));
+    }
+
+    [Fact]
+    public void A_host_with_no_selection_mode_registered_fails_at_start_up()
+    {
+        var refused = Assert.Throws<InvalidOperationException>(() => NightModeChoice.Guard(new OptionRegistry<ISelectionMode>([])));
+
+        Assert.Contains("No selection mode is registered", refused.Message, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void Two_strategies_declaring_one_message_kind_are_refused_at_start_up()
     {

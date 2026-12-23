@@ -180,6 +180,36 @@ public class StrategySnapshotTests(StrategySnapshotTests.App app) : IClassFixtur
         Assert.Equal(first, await StrategiesAsync(night));
     }
 
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task The_picks_page_mode_of_an_opened_night_with_no_snapshot_fixes_it_and_keeps_it_after_the_default_mode_changes()
+    {
+        using var organiser = await app.SignedInAsync("Alex Organiser");
+        var opened = await SetDefaultsAsync(organiser, "Democracy", "Borda", OpenedPoints);
+        var night = await OpenOneOffNightAsync(organiser, 80);
+        await app.DeliverAsync();
+        using (var scope = app.Services.CreateScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<SelectionDbContext>().NightSettings.Where(s => s.GameNightId == night).ExecuteDeleteAsync(Ct);
+        }
+
+        string first;
+        using (var scope = app.Services.CreateScope())
+        {
+            first = (await scope.ServiceProvider.GetRequiredService<ISelectionQueries>().GetNightModeAsync(night, Ct))!.Name;
+        }
+
+        var (_, otherMode) = Others("Borda", first);
+        Assert.NotEqual(first, otherMode);
+        await SetDefaultsAsync(organiser, otherMode, "Borda", OpenedPoints, opened);
+        await app.DeliverAsync();
+
+        using (var scope = app.Services.CreateScope())
+        {
+            Assert.Equal(first, (await scope.ServiceProvider.GetRequiredService<ISelectionQueries>().GetNightModeAsync(night, Ct))!.Name);
+        }
+    }
+
     /// <summary>Whether Selection's snapshot and Seating's fixed strategy and points are all stored for the night.</summary>
     private async Task<bool> HeldAsync(GameNightId night)
     {

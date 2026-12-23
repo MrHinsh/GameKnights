@@ -24,6 +24,7 @@ public static class PhaseKinds
     /// <summary>Voting: people coming rank the games offered.</summary>
     public const string Voting = "Voting";
 }
+
 /// <summary>One phase a selection mode declares: its id (the name stored, and used by the API and MCP) and the stage that runs it.</summary>
 public sealed record ModePhase(string Id, SelectionStage RunBy)
 {

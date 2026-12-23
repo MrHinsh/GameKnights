@@ -227,6 +227,8 @@ public static class SelectionModule
         services.AddScoped<IDomainEventHandler<GameNightOpened>, TakeNightSettings>();
         // #117: the club's default selection mode is Selection's, copied from Membership first.
         services.AddScoped<ISetClubSelectionDefaults, SetClubSelectionDefaults>();
+        // FR-003: a host with no selection mode registered fails at start.
+        services.AddScoped<GameKnights.SharedKernel.Application.IUpgradeStep, RefuseHostWithoutSelectionMode>();
         services.AddScoped<GameKnights.SharedKernel.Application.IUpgradeStep, CopyClubSelectionDefaults>();
         // #120 FR-006: a nomination pending from the old code still signs its host up.
         services.AddScoped<GameKnights.SharedKernel.Application.IUpgradeStep, RaisePendingHostNominated>();

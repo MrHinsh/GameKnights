@@ -67,17 +67,55 @@ public sealed record ChosenSelectionOptions(
     IParticipantChoicePolicy ParticipantChoice);
 
 /// <summary>
-/// The one place Selection turns a mode's name into the mode a night runs: the named mode when the host registers it;
-/// else the club's unset default (<see cref="ClubSelectionDefaults.Unset"/>, which names no mode) when that names one;
-/// else the first mode the host registers. An empty or unknown name never throws.
+/// The one place Selection turns a mode's name into the mode a night runs: the named mode when the host registers it,
+/// else the first mode the host registers. An empty or unknown name never throws; a host that registers no mode fails
+/// when it starts.
 /// </summary>
-public sealed class SelectionModeResolver(OptionRegistry<ISelectionMode> modes)
+public sealed class NightModeChoice
 {
-    public ISelectionMode Resolve(string? name) =>
-        Named(name) ?? Named(ClubSelectionDefaults.Unset) ?? modes.All.First();
+    private readonly OptionRegistry<ISelectionMode> _modes;
+    private readonly NightSettingsSnapshot? _snapshots;
+
+    public NightModeChoice(OptionRegistry<ISelectionMode> modes, NightSettingsSnapshot? snapshots = null)
+    {
+        Guard(modes);
+        _modes = modes;
+        _snapshots = snapshots;
+    }
+
+    /// <summary>Refuses a host that registers no selection mode: it cannot run a night.</summary>
+    public static void Guard(OptionRegistry<ISelectionMode> modes)
+    {
+        if (modes.All.Count == 0)
+        {
+            throw new InvalidOperationException("No selection mode is registered; the host must register at least one selection mode.");
+        }
+    }
+
+    public ISelectionMode ModeFor(string? name) => Named(name) ?? _modes.All.First();
+
+    /// <summary>
+    /// The mode the night runs. An opened night takes and keeps its settings snapshot, as choosing its options does;
+    /// a night not yet opened previews the club's current settings and stores nothing.
+    /// </summary>
+    public async Task<ISelectionMode> ModeForNightAsync(GameNightId night, bool opened, CancellationToken ct)
+    {
+        var snapshots = _snapshots ?? throw new InvalidOperationException("No night settings to read the night's mode from.");
+        return ModeFor((opened ? await snapshots.GetAsync(night, ct) : await snapshots.PeekAsync(night, ct)).Mode);
+    }
 
     private ISelectionMode? Named(string? name) =>
-        string.IsNullOrWhiteSpace(name) ? null : modes.All.FirstOrDefault(m => m.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+        string.IsNullOrWhiteSpace(name) ? null : _modes.All.FirstOrDefault(m => m.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+}
+
+/// <summary>A host that registers no selection mode fails when it starts, before any night is read.</summary>
+internal sealed class RefuseHostWithoutSelectionMode(OptionRegistry<ISelectionMode> modes) : GameKnights.SharedKernel.Application.IUpgradeStep
+{
+    public Task RunAsync(CancellationToken ct)
+    {
+        NightModeChoice.Guard(modes);
+        return Task.CompletedTask;
+    }
 }
 
 /// <summary>
@@ -94,7 +132,7 @@ public sealed class SelectionOptions(
     public async Task<ChosenSelectionOptions> ChosenAsync(GameNightId night, CancellationToken ct)
     {
         var club = await snapshots.GetAsync(night, ct);
-        var stages = new SelectionModeResolver(modes).Resolve(club.Mode).Stages(club);
+        var stages = new NightModeChoice(modes).ModeFor(club.Mode).Stages(club);
         return new ChosenSelectionOptions(
             club,
             hostSelection.Get(stages.HostSelection),
@@ -138,11 +176,11 @@ public sealed class NightSettingsSnapshot(ISelectionRepository repo, IMembership
         Resolved(SelectionOptions.ToSelection(await membership.GetClubSettingsAsync(ct), await ClubModeAsync(repo, ct)));
 
     private SelectionClubSettings Resolved(SelectionClubSettings club) =>
-        modes is null ? club : club with { Mode = new SelectionModeResolver(modes).Resolve(club.Mode).Name };
+        modes is null ? club : club with { Mode = new NightModeChoice(modes).ModeFor(club.Mode).Name };
 
     /// <summary>The club's default selection mode as stored, Selection's own (#117); unset (no mode named) when none is set.</summary>
     public static async Task<string> ClubModeAsync(ISelectionRepository repo, CancellationToken ct) =>
-        (await repo.GetClubDefaultsAsync(ct))?.Mode ?? ClubSelectionDefaults.Unset;
+        (await repo.GetClubDefaultsAsync(ct))?.Mode ?? ClubSelectionDefaults.Unset.Mode;
 }
 
 /// <summary>Set the club's default selection mode (#117); organisers only. The mode is a name the club offers.</summary>
@@ -198,6 +236,9 @@ internal sealed class CopyClubSelectionDefaults(ISelectionRepository repo, IMemb
 /// </summary>
 public sealed class NightPhaseList(NightSettingsSnapshot snapshots, OptionRegistry<ISelectionMode> modes)
 {
+    /// <summary>The choice of mode each list comes from.</summary>
+    public NightModeChoice Modes { get; } = new(modes, snapshots);
+
     /// <summary>
     /// The night's list, from its settings snapshot. Only opening the night takes the snapshot (<paramref name="take"/>);
     /// reading a night that has none uses the club's current settings and stores nothing.
@@ -205,16 +246,10 @@ public sealed class NightPhaseList(NightSettingsSnapshot snapshots, OptionRegist
     public async Task<IReadOnlyList<ModePhase>> ForNightAsync(GameNightId night, CancellationToken ct, bool take = false) =>
         Of(take ? await snapshots.GetAsync(night, ct) : await snapshots.PeekAsync(night, ct));
 
-    public IReadOnlyList<ModePhase> Of(SelectionClubSettings club) => Mode(club.Mode).Phases(club);
-
-    /// <summary>The mode the night runs, from its snapshot, as the resolver picks it.</summary>
-    public async Task<ISelectionMode> ModeForNightAsync(GameNightId night, CancellationToken ct) =>
-        Mode((await snapshots.PeekAsync(night, ct)).Mode);
+    public IReadOnlyList<ModePhase> Of(SelectionClubSettings club) => Modes.ModeFor(club.Mode).Phases(club);
 
     /// <summary>The club's current settings as Selection reads them, for what no night has yet (the My messages list).</summary>
     public Task<SelectionClubSettings> ClubNowAsync(CancellationToken ct) => snapshots.ClubNowAsync(ct);
-
-    public ISelectionMode Mode(string? name) => new SelectionModeResolver(modes).Resolve(name);
 
     /// <summary>The stored phases in the order the list gives them; a phase the list doesn't name comes last.</summary>
     public static IEnumerable<Phase> InOrder(IEnumerable<Phase> phases, IReadOnlyList<ModePhase> list) =>
@@ -705,9 +740,11 @@ public sealed class SelectionQueries(
 {
     public Task<SelectionClubSettings> GetNightSettingsAsync(GameNightId night, CancellationToken ct) => snapshots.GetAsync(night, ct);
 
-    public async Task<string> GetClubSelectionModeAsync(CancellationToken ct) => phaseList.Mode(await NightSettingsSnapshot.ClubModeAsync(repo, ct)).Name;
+    public async Task<string> GetClubSelectionModeAsync(CancellationToken ct) => phaseList.Modes.ModeFor(await NightSettingsSnapshot.ClubModeAsync(repo, ct)).Name;
 
-    public async Task<ISelectionMode?> GetNightModeAsync(GameNightId night, CancellationToken ct) => await phaseList.ModeForNightAsync(night, ct);
+    /// <summary>An opened night (one with phases) runs the mode its snapshot keeps; a night not yet opened previews the club's.</summary>
+    public async Task<ISelectionMode?> GetNightModeAsync(GameNightId night, CancellationToken ct) =>
+        await phaseList.Modes.ModeForNightAsync(night, (await repo.GetPhasesAsync(night, ct)).Count > 0, ct);
 
     public async Task<IReadOnlyList<PhaseDto>> GetPhasesAsync(GameNightId night, CancellationToken ct) =>
         NightPhaseList.InOrder(await repo.GetPhasesAsync(night, ct), await phaseList.ForNightAsync(night, ct)).Select(p => p.ToDto(clock.GetUtcNow())).ToList();

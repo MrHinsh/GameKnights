@@ -46,7 +46,7 @@ public sealed class PhaseMessageOwners
     /// <summary>The messages of the mode's strategies, each with the id of the phase whose stage declares it, in list order.</summary>
     public IReadOnlyList<(string Phase, PhaseMessage Message)> For(SelectionClubSettings club)
     {
-        var stages = _phaseList.Mode(club.Mode).Stages(club);
+        var stages = _phaseList.Modes.ModeFor(club.Mode).Stages(club);
         return _phaseList.Of(club)
             .SelectMany(p => Of(p.RunBy, stages).Select(m => (p.Id, m)))
             .OrderBy(x => x.m.Order)
