@@ -166,6 +166,30 @@ public sealed class TurnTests(ApiApp app) : IClassFixture<ApiApp>
         Assert.Equal("The back room", (await UseAsync(sp => sp.GetRequiredService<IGameNightQueries>().GetAsync(night, Ct)))!.Venue);
     }
 
+    /// <summary>Ending a series decides which nights nobody has joined when it ends them, not when the request first read them.</summary>
+    [Fact]
+    public async Task Ending_a_series_keeps_a_night_someone_came_back_to_after_the_request_first_read_it()
+    {
+        var person = await NameAsync();
+        var series = (await UseAsync(sp => sp.GetRequiredService<IScheduleNights>().CreateSeriesAsync(
+            new SeriesRequest($"Turn {Guid.NewGuid():N}", DateTime.UtcNow.AddDays(9).DayOfWeek, 1, new TimeOnly(19, 0), new TimeOnly(23, 0), "Hall", null, DateOnly.FromDateTime(DateTime.UtcNow).AddDays(9), null, null), app.Alex, Ct))).Value!;
+        await DeliverAsync();
+
+        var night = await UseAsync(async sp =>
+        {
+            var nights = sp.GetRequiredService<GameKnights.GameNights.Application.IGameNightRepository>();
+            var read = (await UseAsync(other => other.GetRequiredService<GameKnights.GameNights.Application.IGameNightRepository>().GetOfSeriesAsync(series.Id, Ct))).Single().Id;
+            await SignUpAsync(read, person);
+            Assert.True((await UseAsync(other => other.GetRequiredService<IRegister>().WithdrawAsync(read, person, app.Alex, Channel.Proxy, Ct))).IsSuccess);
+            Assert.False(Assert.Single(await nights.GetOfSeriesAsync(series.Id, Ct)).IsRegistered(person));
+            await SignUpAsync(read, person);
+            Assert.True((await sp.GetRequiredService<IScheduleNights>().EndSeriesAsync(series.Id, app.Alex, Ct)).IsSuccess);
+            return read;
+        });
+
+        Assert.Equal(GameNightStatusDto.Open, (await UseAsync(sp => sp.GetRequiredService<IGameNightQueries>().GetAsync(night, Ct)))!.Status);
+    }
+
     /// <summary>Publishing closes and locks the phases as they are now: a phase an organiser has just closed is not closed, or said to be, again.</summary>
     [Fact]
     public async Task Publishing_the_tables_leaves_a_phase_closed_meanwhile_as_it_was_closed()

@@ -80,7 +80,11 @@ public sealed class ScheduleNights(
             return null;
         }, ct);
 
-    public async Task<Result<GameNightSeriesDto>> EndSeriesAsync(Guid seriesId, PersonId organiser, CancellationToken ct)
+    // One turn: whether anyone has joined a night is read as it is when the night is cancelled.
+    public Task<Result<GameNightSeriesDto>> EndSeriesAsync(Guid seriesId, PersonId organiser, CancellationToken ct) =>
+        nights.InTurnAsync(() => EndSeriesInTurnAsync(seriesId, organiser, ct), ct);
+
+    private async Task<Result<GameNightSeriesDto>> EndSeriesInTurnAsync(Guid seriesId, PersonId organiser, CancellationToken ct)
     {
         var result = await ChangeSeriesAsync(seriesId, organiser, "Ended", s =>
         {
@@ -92,11 +96,11 @@ public sealed class ScheduleNights(
             return result;
         }
 
-        // Its nights already created after today are cancelled when nobody has signed up; a night with
-        // sign-ups is kept, so nothing anyone did is lost (NM-38). The organiser can cancel those by hand.
+        // Its nights already created after today are cancelled when nobody has signed up or is waiting for a place; a night
+        // with either is kept, so nothing anyone did is lost (NM-38). The organiser can cancel those by hand.
         var today = await TodayAsync(ct);
         var cancelled = false;
-        foreach (var night in (await nights.GetOfSeriesAsync(seriesId, ct)).Where(n => n.Date > today && n.Status == GameNightStatus.Open && !n.Active.Any()))
+        foreach (var night in (await nights.GetOfSeriesAsync(seriesId, ct)).Where(n => n.Date > today && n.Status == GameNightStatus.Open && !n.Active.Any() && n.WaitingList.Count == 0))
         {
             night.Cancel();
             nights.Outbox.Add(new GameNightCancelled(night.Id, organiser) { OccurredAt = Now });

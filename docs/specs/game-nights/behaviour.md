@@ -91,7 +91,8 @@ with other systems are in [rules.md](../rules.md).
 - Creating a series opens its next night at once. After that the minute worker opens the next night once the
   series has no open night from today on.
 - A date can be skipped, with an optional reason shown beside it, and put back.
-- Ending a series needs confirmation.
+- Ending a series needs confirmation. Its open nights after today are cancelled when nobody has signed up or is on the Reserves
+  List; a night with anyone on either is kept, and an organiser can cancel it.
 - The Series page saves through the save bar.
 - `list_series` and `GET /api/series` take optional `search` (name or venue), `filter` (`all`, `running` or
   `ended`), `page` and `pageSize` (25 or 50); with any of them the answer is one page with `items`, `total`, `page`
@@ -177,7 +178,8 @@ New night (`/organiser/nights/new`) makes a single night outside any series. It 
 - Requests that arrive together take turns, each seeing what the one before it saved: the last place goes to one person, nobody is
   on the Reserves List twice, every freed place is given, and a game offered while its host withdraws leaves either the host
   coming or no game offered.
-- Undoing a merge puts the two people's sign-ups and waits back as they were, and takes no place from anyone given one since,
+- Undoing a merge puts the two people's sign-ups and waits back as they were, keeps the place of one who joined the Reserves List
+  since, and takes no place from anyone given one since,
   so the night may stand over its limit, as when a limit is lowered. A place it leaves free while the host call or
   voting is open goes to the first reserve.
 - A reserve who withdraws leaves the list. A person withdrawing themself while they have a game nominated on the night

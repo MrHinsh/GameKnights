@@ -228,6 +228,63 @@ public class WaitingListTests
         Assert.Equal(Channel.OpenLink, night.WaitingList[0].Channel);
     }
 
+    /// <summary>Someone who joined the list after the merge asked for themself: undoing it keeps their place (nothing anyone did is lost).</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Undoing_a_merge_keeps_the_place_of_an_account_that_joined_the_list_since(bool nameWasWaiting)
+    {
+        // The name was coming, or waiting and then taken off as the account; the account was neither.
+        var night = nameWasWaiting ? Night(1, A) : Night(2, A, B);
+        if (nameWasWaiting)
+        {
+            night.WaitForPlace(B, Channel.OpenLink, Now);
+        }
+
+        var (coming, waiting) = (night.SnapshotOf(B, C), night.WaitingListOf(B, C));
+        night.Repoint(B, C);
+        Assert.Null(night.Withdraw(C, Now.AddMinutes(1)));
+        if (!nameWasWaiting)
+        {
+            night.Register(PersonId.New(), Channel.Proxy, Now.AddMinutes(1), byOrganiser: true);
+        }
+
+        night.WaitForPlace(D, Channel.SignedIn, Now.AddMinutes(2));
+        night.WaitForPlace(C, Channel.SignedIn, Now.AddMinutes(3));
+
+        night.UndoMerge(B, C, coming, waiting);
+
+        Assert.Equal(nameWasWaiting ? [B, D, C] : [D, C], night.WaitingInOrder.Select(r => r.PersonId).ToArray());
+        Assert.Equal(Now.AddMinutes(3), night.WaitingList.Single(r => r.PersonId == C).AskedAt);
+        Assert.Equal(!nameWasWaiting, night.IsRegistered(B));
+        Assert.Equal(night.WaitingList.Count, night.WaitingList.Select(r => r.Sequence).Distinct().Count());
+    }
+
+    /// <summary>What the undo gives back wins over a later entry: nobody is coming and waiting, or waiting twice.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Undoing_a_merge_puts_nobody_on_the_list_twice_or_while_coming(bool accountWasWaiting)
+    {
+        var night = accountWasWaiting ? Night(1, A) : Night(2, A, C);
+        if (accountWasWaiting)
+        {
+            night.WaitForPlace(C, Channel.SignedIn, Now);
+        }
+
+        night.WaitForPlace(B, Channel.OpenLink, Now.AddMinutes(1));
+        var (coming, waiting) = (night.SnapshotOf(B, C), night.WaitingListOf(B, C));
+        night.Repoint(B, C);
+        Assert.Null(night.Withdraw(C, Now.AddMinutes(2)));
+        night.Register(PersonId.New(), Channel.Proxy, Now.AddMinutes(2), byOrganiser: true);
+        night.WaitForPlace(C, Channel.SignedIn, Now.AddMinutes(3));
+
+        night.UndoMerge(B, C, coming, waiting);
+
+        Assert.Equal(accountWasWaiting ? [C, B] : [B], night.WaitingInOrder.Select(r => r.PersonId).ToArray());
+        Assert.Equal(!accountWasWaiting, night.IsRegistered(C));
+    }
+
     /// <summary>A name that is coming, merged into an account that is waiting: they are coming, so they are off the list, and the rest keep their order.</summary>
     [Theory]
     [InlineData(false)]

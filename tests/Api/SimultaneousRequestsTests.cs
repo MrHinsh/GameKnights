@@ -199,6 +199,80 @@ public sealed class SimultaneousRequestsTests(ApiApp app) : IClassFixture<ApiApp
         }
     }
 
+    /// <summary>Two whole saves of one ballot together: one of them is stored, whole, and neither fails, the first ballot included.</summary>
+    [Fact]
+    public async Task Two_saves_of_one_ballot_together_leave_one_of_them_whole()
+    {
+        var games = await GamesAsync();
+        for (var round = 0; round < Rounds; round++)
+        {
+            var (host, voter) = (await NameAsync(), await NameAsync());
+            var night = await NightAsync(null, host, voter);
+            foreach (var game in games.Take(3))
+            {
+                Assert.Null(await UseAsync(Offer(night, host, game)));
+            }
+
+            Func<IServiceProvider, Task<BallotDto?>> Save(GameId pick, GameId ok, GameId no) => async sp =>
+                (await sp.GetRequiredService<IRankOfferedGames>().CastAsync(night, voter, [pick], [ok], [no], app.Alex, Channel.Proxy, Ct)).Value;
+
+            foreach (var _ in new[] { "the first ballot", "a changed one" })
+            {
+                var answers = await TogetherAsync([Save(games[0], games[1], games[2]), Save(games[1], games[2], games[0]), Save(games[2], games[0], games[1])]);
+
+                Assert.All(answers, Assert.NotNull);
+                var stored = (await UseAsync(sp => sp.GetRequiredService<ISelectionQueries>().GetBallotAsync(night, voter, Ct)))!;
+                var i = Array.IndexOf(games, Assert.Single(stored.Ranks));
+                Assert.Equal((games[(i + 1) % 3], games[(i + 2) % 3]), (Assert.Single(stored.Ok), Assert.Single(stored.No)));
+            }
+        }
+    }
+
+    /// <summary>A name is merged into an account, and then given back, while others sign up and join the list: the limit holds and nobody is lost.</summary>
+    [Fact]
+    public async Task A_merge_and_its_undo_during_sign_ups_lose_nobody_and_keep_the_limit()
+    {
+        for (var round = 0; round < Rounds; round++)
+        {
+            var (name, account) = (await NameAsync(), await NameAsync());
+            var night = await NightAsync(3, name, account);
+            var others = await NamesAsync(6);
+
+            Func<IServiceProvider, Task<string?>> Merge() => async sp =>
+            {
+                await sp.GetServices<IDomainEventHandler<PeopleMerged>>().OfType<GameKnights.GameNights.Application.RepointMergedRegistrations>().Single()
+                    .HandleAsync(new PeopleMerged(name, account, app.Alex, Channel.SignedIn), Ct);
+                return null;
+            };
+            Func<IServiceProvider, Task<string?>> Undo() => async sp =>
+            {
+                await sp.GetServices<IDomainEventHandler<NameClaimUndone>>().OfType<GameKnights.GameNights.Application.UndoMergedRegistrations>().Single()
+                    .HandleAsync(new NameClaimUndone(account, name, app.Alex), Ct);
+                return null;
+            };
+
+            var first = await TogetherAsync([Merge(), .. others[..3].Select(p => SignUp(night, p)), .. others[..3].Select(p => Wait(night, p))]);
+            var coming = await ComingAsync(night);
+            Assert.Contains(account, coming);
+            Assert.DoesNotContain(name, coming);
+            Assert.InRange(coming.Length, 1, 3);
+            // Everyone who was told yes is on the night or on its list, once.
+            var there = coming.Concat((await WaitingAsync(night)).Select(w => w.Person)).ToArray();
+            Assert.Equal(there.Length, there.Distinct().Count());
+            Assert.All(others[..3].Where((_, i) => first[1 + i] is null || first[4 + i] is null), p => Assert.Contains(p, there));
+
+            var second = await TogetherAsync([Undo(), .. others[3..].Select(p => SignUp(night, p)), .. others[3..].Select(p => Wait(night, p))]);
+            var after = await ComingAsync(night);
+            Assert.Contains(name, after);
+            Assert.Contains(account, after);
+            // Both are back, so it may stand over its limit by the one place they shared, and never by more.
+            Assert.InRange(after.Length, 2, 4);
+            var thereAfter = after.Concat((await WaitingAsync(night)).Select(w => w.Person)).ToArray();
+            Assert.Equal(thereAfter.Length, thereAfter.Distinct().Count());
+            Assert.All(there.Concat(others[3..].Where((_, i) => second[1 + i] is null || second[4 + i] is null)), p => Assert.Contains(p, thereAfter));
+        }
+    }
+
     /// <summary>FR-009: a person withdrawing while hosting is refused, so nobody hosts without coming, whichever of the two is first.</summary>
     [Fact]
     public async Task Offering_a_game_while_withdrawing_never_leaves_a_host_who_is_not_coming()

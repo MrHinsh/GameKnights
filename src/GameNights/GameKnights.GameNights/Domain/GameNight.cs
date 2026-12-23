@@ -321,7 +321,8 @@ public sealed class GameNight
     /// <summary>
     /// Undo a merge (FR-006a): both people's sign-ups and places on the waiting list go back as they were at the merge, but a
     /// place the merged person was given since then is never taken back. It stays with whoever was waiting for it: the account,
-    /// unless only the name was. With both sign-ups back the night may stand over its limit, as when an organiser lowers it.
+    /// unless only the name was. Someone who joined the list since then keeps their place on it too, unless they are coming or
+    /// waiting again anyway. With both sign-ups back the night may stand over its limit, as when an organiser lowers it.
     /// </summary>
     /// <param name="waiting">Null in a merge record from before the waiting list, which then stays as it is.</param>
     public void UndoMerge(PersonId name, PersonId account, IReadOnlyList<RegistrationSnapshot> coming, IReadOnlyList<WaitingListSnapshot>? waiting)
@@ -350,12 +351,15 @@ public sealed class GameNight
 
     /// <summary>
     /// Undo a merge: these people's waiting list entries go back as the snapshot holds them, in their places. Someone who joined
-    /// since may have been given the same place in the order: whoever asked first keeps it and the rest follow.
+    /// since may have been given the same place in the order: whoever asked first keeps it and the rest follow. An entry of
+    /// theirs made since stays, unless they are coming or have the entry the snapshot gives back.
     /// </summary>
     public void RestoreWaitingList(PersonId a, PersonId b, IEnumerable<WaitingListSnapshot> snapshot)
     {
-        _waitingList.RemoveAll(r => r.PersonId == a || r.PersonId == b);
-        _waitingList.AddRange(snapshot.Select(s => new WaitingListEntry(new PersonId(s.Person), s.AskedAt, s.Channel, s.Sequence)));
+        var kept = snapshot.ToList();
+        _waitingList.RemoveAll(r => (r.PersonId == a || r.PersonId == b)
+            && (IsRegistered(r.PersonId) || kept.Any(s => s.Person == r.PersonId.Value || s.AskedAt == r.AskedAt)));
+        _waitingList.AddRange(kept.Select(s => new WaitingListEntry(new PersonId(s.Person), s.AskedAt, s.Channel, s.Sequence)));
         var inOrder = WaitingInOrder.ToList();
         for (var i = 1; i < inOrder.Count; i++)
         {
