@@ -107,15 +107,87 @@ public sealed class DemocracyNightApiTests(ApiApp app) : IClassFixture<ApiApp>
         Assert.DoesNotContain("keptForWaiting", Names(upcoming));
     }
 
-    [Fact]
-    public void No_operation_on_the_sheet_takes_a_person_id()
+    /// <summary>
+    /// What the sheet reads and changes for someone signed in, or known by the club-link cookie: the server says who they are.
+    /// None can be sent a person id: not in the address, not in the query and not in what is sent.
+    /// </summary>
+    public static TheoryData<string, string> OwnOperations => new()
     {
-        var sheetRoutes = app.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>()
-            .Where(e => e.RoutePattern.RawText is { } r && r.Contains("/democracy", StringComparison.Ordinal))
-            .ToList();
+        { "GET", "/api/nights/{nightId:guid}/democracy" },
+        { "PUT", "/api/nights/{nightId:guid}/wait" },
+        { "PUT", "/api/me/night-presentation" },
+        { "POST", "/api/app-feedback" },
+        { "PUT", "/api/me/nights/{id:guid}/registration" },
+        { "DELETE", "/api/me/nights/{id:guid}/registration" },
+        { "GET", "/api/me/nights/{id:guid}/ballot" },
+        { "PUT", "/api/me/nights/{id:guid}/ballot" },
+        { "GET", "/api/game-nights/{id:guid}/host-call" },
+        { "POST", "/api/game-nights/{id:guid}/nominations" },
+        { "DELETE", "/api/game-nights/{id:guid}/nominations/{nid:guid}" },
+        { "POST", "/api/game-nights/{id:guid}/nominations/{nid:guid}/preferred" },
+        { "PUT", "/api/game-nights/{id:guid}/nominations/{nid:guid}/players" },
+        { "POST", "/api/game-nights/{id:guid}/nominations/{nid:guid}/expansions" },
+        { "DELETE", "/api/game-nights/{id:guid}/nominations/{nid:guid}/expansions" },
+        { "PUT", "/api/game-nights/{id:guid}/nominations/{nid:guid}/teaching" },
+        { "PUT", "/api/game-nights/{id:guid}/nominations/{nid:guid}/table-teach" },
+        { "PUT", "/api/game-nights/{id:guid}/nominations/{nid:guid}/tutorial" },
+    };
 
-        Assert.NotEmpty(sheetRoutes);
-        Assert.All(sheetRoutes, e => Assert.DoesNotContain(e.RoutePattern.Parameters, p => p.Name.Contains("person", StringComparison.OrdinalIgnoreCase)));
+    [Theory]
+    [MemberData(nameof(OwnOperations))]
+    public void No_operation_on_the_sheet_takes_a_person_id(string method, string route)
+    {
+        static string Plain(string? r) => "/" + (r ?? "").Trim('/');
+        var endpoint = Assert.Single(app.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>(),
+            e => Plain(e.RoutePattern.RawText) == route && e.Metadata.GetMetadata<IHttpMethodMetadata>()!.HttpMethods.Contains(method));
+
+        // The handler's own parameters: the address and the query by name, and every field of what is sent.
+        var handler = endpoint.Metadata.OfType<System.Reflection.MethodInfo>().Single();
+        var asked = handler.GetParameters().SelectMany(p => Fields(p.ParameterType, p.Name!)).ToList();
+        Assert.NotEmpty(asked);
+        Assert.DoesNotContain(asked, f => f.Contains("person", StringComparison.OrdinalIgnoreCase) || f.Contains("member", StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>A parameter's name, and for a request body each of its fields, however deep; services say nothing.</summary>
+    private static IEnumerable<string> Fields(Type type, string name)
+    {
+        type = Nullable.GetUnderlyingType(type) ?? type;
+        var sent = type.IsClass && type.Namespace?.StartsWith("GameKnights", StringComparison.Ordinal) == true
+            && type.GetMethod("<Clone>$") is not null;
+        return sent
+            ? type.GetProperties().Where(p => p.Name != "EqualityContract").SelectMany(p => Fields(p.PropertyType, $"{name}.{p.Name}"))
+            : type.IsClass && type != typeof(string) && type.Namespace?.StartsWith("GameKnights", StringComparison.Ordinal) == true ? [] : [name];
+    }
+
+    /// <summary>
+    /// Through the club link the address names the person, as nobody is signed in. Someone else's account is refused on every one
+    /// the sheet uses, to a visitor and to another member; the ballot of any other name is too (BallotTests).
+    /// </summary>
+    [Fact]
+    [Covers("POST", "/api/n/{link}/nights/{nightId:guid}/registrations")]
+    [Covers("DELETE", "/api/n/{link}/nights/{nightId:guid}/registrations/{personId:guid}")]
+    [Covers("PUT", "/api/n/{link}/nights/{nightId:guid}/ballots/{personId:guid}")]
+    [Covers("GET", "/api/n/{link}/nights/{nightId:guid}/host-call/{personId:guid}")]
+    [Covers("POST", "/api/n/{link}/nights/{nightId:guid}/host-call/{personId:guid}/nominations")]
+    public async Task Nobody_changes_an_account_holders_entries_through_the_club_link()
+    {
+        var night = $"/api/n/{Uri.EscapeDataString(app.ClubLink)}/nights/{app.NextNight.Value}";
+        var (dana, game, any) = (app.Dana.Value, await app.GameAsync("Azul"), Guid.NewGuid());
+        var hosting = $"{night}/host-call/{dana}";
+        foreach (var who in new[] { app.Anonymous, await app.AttendeeAsAsync(app.NameOnly["Harper"]), app.As(app.Ellis) })
+        {
+            await who.Put($"{night}/ballots/{dana}", new { ranks = new[] { game }, ok = Array.Empty<Guid>(), no = Array.Empty<Guid>() }).Refused(HttpStatusCode.Forbidden, "not-yours");
+            await who.Post($"{night}/registrations", new { personId = dana }).Refused(HttpStatusCode.Forbidden, "account-holder");
+            await who.Delete($"{night}/registrations/{dana}").Refused(HttpStatusCode.Forbidden, "account-holder");
+            await who.Get(hosting).Refused(HttpStatusCode.Forbidden, "account-holder");
+            await who.Post($"{hosting}/nominations", new { gameId = game, preferred = false }).Refused(HttpStatusCode.Forbidden, "account-holder");
+            await who.Delete($"{hosting}/nominations/{any}").Refused(HttpStatusCode.Forbidden, "account-holder");
+            await who.Post($"{hosting}/nominations/{any}/preferred").Refused(HttpStatusCode.Forbidden, "account-holder");
+            await who.Put($"{hosting}/nominations/{any}/players", new { minPlayers = 2, maxPlayers = 4 }).Refused(HttpStatusCode.Forbidden, "account-holder");
+            await who.Post($"{hosting}/nominations/{any}/expansions", new { name = "More" }).Refused(HttpStatusCode.Forbidden, "account-holder");
+            await who.Delete($"{hosting}/nominations/{any}/expansions?name=More").Refused(HttpStatusCode.Forbidden, "account-holder");
+            await who.Put($"{hosting}/games/{game}", new { name = "Mine", minPlayers = 2, maxPlayers = 4, playingTimeMinutes = 30 }).Refused(HttpStatusCode.Forbidden, "account-holder");
+        }
     }
 
     [Fact]
@@ -237,6 +309,52 @@ public sealed class DemocracyNightApiTests(ApiApp app) : IClassFixture<ApiApp>
 
         var sheet = await app.Member.Get($"/api/nights/{night.Value}/democracy").Ok();
         Assert.False(sheet.GetProperty("nightOpened").GetBoolean());
+    }
+}
+
+/// <summary>Sheet view once the tables are published (#113, FR-026): the same tables as the Night page, on every way in. On its own club, as it publishes.</summary>
+public sealed class PublishedSheetApiTests(ApiApp app) : IClassFixture<ApiApp>
+{
+    [Fact]
+    [Covers("GET", "/api/nights/{nightId:guid}/democracy")]
+    [Covers("GET", "/api/n/{link}/nights/{nightId:guid}")]
+    public async Task The_sheets_tables_are_the_Night_pages_once_published_and_none_before()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var link = Uri.EscapeDataString(app.ClubLink);
+        var (sheet, page) = ($"/api/nights/{app.Night.Value}/democracy?link={link}", $"/api/n/{link}/nights/{app.Night.Value}");
+        await app.Organiser.Post($"/api/game-nights/{app.Night.Value}/seating/build", new { strategy = "Borda" }).Ok();
+
+        // A draft is no table yet, to an organiser either.
+        foreach (var who in new[] { app.Anonymous, app.Member, app.Organiser })
+        {
+            var before = await who.Get(sheet).Ok();
+            Assert.Equal(JsonValueKind.Null, before.GetProperty("tables").ValueKind);
+            Assert.False(before.GetProperty("tablesPublished").GetBoolean());
+            Assert.Equal(JsonValueKind.Null, (await who.Get(page).Ok()).GetProperty("tables").ValueKind);
+        }
+
+        await app.Organiser.Post($"/api/game-nights/{app.Night.Value}/seating/publish").Ok();
+
+        foreach (var who in new[] { app.Anonymous, app.Member, app.Organiser })
+        {
+            var after = await who.Get(sheet).Ok();
+            var tables = after.GetProperty("tables");
+            Assert.True(after.GetProperty("tablesPublished").GetBoolean());
+            Assert.True(tables.GetArrayLength() > 1);
+            Assert.All(tables.EnumerateArray(), t => Assert.True(t.GetProperty("names").GetArrayLength() > 0));
+            Assert.Contains(tables.EnumerateArray(), t => t.GetProperty("names").GetArrayLength() > 2);
+            Assert.Equal((await who.Get(page).Ok()).GetProperty("tables").GetRawText(), tables.GetRawText());
+
+            // Picks and offers are over: nobody but an organiser may change either.
+            Assert.False(after.GetProperty("votingOpen").GetBoolean());
+            Assert.False(after.GetProperty("hostCallOpen").GetBoolean());
+        }
+
+        var tool = await GameKnights.Selection.Mcp.DemocracyNightTools.GetDemocracyNight(ToolApi.For(app.Member), app.Night.Value, ct);
+        var night = await GameKnights.GameNights.Mcp.NightTools.GetNight(ToolApi.For(app.Member), app.Night.Value, ct: ct);
+        Assert.Equal(JsonSerializer.Serialize(night.Tables), JsonSerializer.Serialize(tool.Tables));
+        Assert.NotEmpty(tool.Tables!);
     }
 }
 

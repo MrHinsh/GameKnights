@@ -69,7 +69,7 @@ public sealed class AppFeedbackApiTests(ApiApp app) : IClassFixture<ApiApp>
 
     [Fact]
     [Covers("POST", "/api/app-feedback")]
-    public async Task Feedback_goes_with_the_club_export_and_is_deleted_with_the_person()
+    public async Task Feedback_goes_with_the_club_export()
     {
         await app.Member.Post("/api/app-feedback", Answer("In the export")).NoContent();
         using (var export = await app.SystemAdmin.GetAsync("/api/admin/export/club.json", TestContext.Current.CancellationToken))
@@ -78,11 +78,38 @@ public sealed class AppFeedbackApiTests(ApiApp app) : IClassFixture<ApiApp>
             Assert.True(export.IsSuccessStatusCode, text);
             Assert.Contains("In the export", text, StringComparison.Ordinal);
         }
+    }
 
-        using var scope = app.Services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<PeopleDbContext>();
-        var fk = db.Model.FindEntityType(typeof(GameKnights.People.Domain.AppFeedback))!.GetForeignKeys().Single();
-        Assert.Equal(DeleteBehavior.Cascade, fk.DeleteBehavior);
+    /// <summary>A person removed from the database takes their feedback with them, and nobody else's: the database does it, whatever removes them.</summary>
+    [Fact]
+    [Covers("GET", "/api/app-feedback")]
+    public async Task Feedback_is_deleted_with_the_person_who_gave_it()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        GameKnights.SharedKernel.PersonId leaver;
+        using (var scope = app.Services.CreateScope())
+        {
+            leaver = (await scope.ServiceProvider.GetRequiredService<GameKnights.People.Contracts.IAddNameOnlyMember>()
+                .AddAsync("Leaver " + Guid.NewGuid().ToString("N")[..6], null, GameKnights.SharedKernel.Events.Channel.OpenLink, ct)).Value!.Id;
+        }
+
+        var tag = Guid.NewGuid().ToString("N");
+        await (await app.AttendeeAsAsync(leaver)).Post("/api/app-feedback", Answer("Goes " + tag)).NoContent();
+        await app.Member.Post("/api/app-feedback", Answer("Stays " + tag)).NoContent();
+        async Task<string[]> Listed() => [.. (await app.SystemAdmin.Get("/api/app-feedback").Ok()).EnumerateArray()
+            .Select(f => f.GetProperty("answer").GetString()!).Where(a => a.EndsWith(tag, StringComparison.Ordinal)).Order(StringComparer.Ordinal)];
+        Assert.Equal(["Goes " + tag, "Stays " + tag], await Listed());
+
+        using (var scope = app.Services.CreateScope())
+        {
+            Assert.Equal(1, await scope.ServiceProvider.GetRequiredService<PeopleDbContext>().People.Where(p => p.Id == leaver).ExecuteDeleteAsync(ct));
+        }
+
+        Assert.Equal(["Stays " + tag], await Listed());
+        using (var scope = app.Services.CreateScope())
+        {
+            Assert.False(await scope.ServiceProvider.GetRequiredService<PeopleDbContext>().AppFeedback.AnyAsync(f => f.PersonId == leaver, ct));
+        }
     }
 
     /// <summary>The yearly purge deletes in the database only what is over 365 days old.</summary>

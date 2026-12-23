@@ -1,4 +1,5 @@
 using GameKnights.GameNights.Contracts;
+using GameKnights.Seating.Contracts;
 using GameKnights.Selection.Application;
 using GameKnights.Selection.Contracts;
 using GameKnights.SharedKernel;
@@ -50,5 +51,18 @@ public class PublishRankedCountsTests
         await handler.HandleAsync(new RegistrationChanged(Night, PersonId.New(), registered, null, Channel.System), TestContext.Current.CancellationToken);
 
         Assert.Equal(Night, Assert.Single(live.Published).Night);
+    }
+
+    /// <summary>#113: the Reserves List and the published tables are on the same page as the picks, so its watchers hear of them too.</summary>
+    [Fact]
+    public async Task A_change_to_the_waiting_list_and_published_tables_reach_the_nights_watchers()
+    {
+        var live = new RecordingLiveVotes();
+        var handler = new PublishRankedCounts(new StubQueries(), live);
+
+        await handler.HandleAsync(new WaitingListChanged(Night, PersonId.New(), WaitingListChange.Joined, null, null, Channel.OpenLink), TestContext.Current.CancellationToken);
+        await handler.HandleAsync(new TablesPublished(Night, First: false, [], null), TestContext.Current.CancellationToken);
+
+        Assert.Equal([Night, Night], live.Published.Select(p => p.Night));
     }
 }

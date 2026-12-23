@@ -1,4 +1,5 @@
 using GameKnights.GameNights.Contracts;
+using GameKnights.Seating.Contracts;
 using GameKnights.Selection.Contracts;
 using GameKnights.SharedKernel;
 using GameKnights.SharedKernel.Events;
@@ -15,11 +16,22 @@ public interface ILiveVotes
     Task RankedCountsChangedAsync(GameNightId night, IReadOnlyList<RankedCount> counts, CancellationToken ct);
 }
 
-/// <summary>After votes, the offered games or who is coming change, publish the new ranked counts: a host's own games count only while they are coming (FR-022).</summary>
+/// <summary>
+/// After votes, the offered games or who is coming change, publish the new ranked counts: a host's own games count only while they are coming (FR-022).
+/// The pages that show a night read it again when the counts come, so a change to the waiting list or to the published tables
+/// sends them as well, though it changes no count (#113).
+/// </summary>
 public sealed class PublishRankedCounts(ISelectionQueries queries, ILiveVotes live)
     : IDomainEventHandler<VotesChanged>, IDomainEventHandler<GamesOffered>, IDomainEventHandler<NominationWithdrawn>,
-      IDomainEventHandler<NominationChanged>, IDomainEventHandler<RegistrationChanged>
+      IDomainEventHandler<NominationChanged>, IDomainEventHandler<RegistrationChanged>, IDomainEventHandler<WaitingListChanged>,
+      IDomainEventHandler<TablesPublished>
 {
+    public Task HandleAsync(WaitingListChanged domainEvent, CancellationToken cancellationToken) =>
+        PublishAsync(domainEvent.GameNightId, cancellationToken);
+
+    public Task HandleAsync(TablesPublished domainEvent, CancellationToken cancellationToken) =>
+        PublishAsync(domainEvent.GameNightId, cancellationToken);
+
     public Task HandleAsync(RegistrationChanged domainEvent, CancellationToken cancellationToken) =>
         PublishAsync(domainEvent.GameNightId, cancellationToken);
 
