@@ -22,8 +22,8 @@ public partial interface IClubApi
     Task<ApiResult<bool>> GiveAppFeedbackAsync(AppFeedbackRequest request, CancellationToken ct = default);
     /// <summary>Join the end of a full night's waiting list (<c>night-has-room</c>, <c>already-registered</c>, <c>already-waiting</c>, <c>night-not-open</c>).</summary>
     Task<ApiResult<bool>> WaitForPlaceAsync(Guid nightId, CancellationToken ct = default);
-    /// <summary>System administrators only (<c>not-system-admin</c>): the feedback given, newest first, optionally between two times.</summary>
-    Task<ApiResult<IReadOnlyList<AppFeedbackDto>>> ListAppFeedbackAsync(DateTimeOffset? from = null, DateTimeOffset? to = null, CancellationToken ct = default);
+    /// <summary>System administrators only (<c>not-system-admin</c>): the feedback given, newest first, optionally from one date to another, both included, in the club's local time (<c>dates-invalid</c> when the end is before the start).</summary>
+    Task<ApiResult<IReadOnlyList<AppFeedbackDto>>> ListAppFeedbackAsync(DateOnly? from = null, DateOnly? to = null, CancellationToken ct = default);
 }
 
 public sealed partial class HttpClubApi
@@ -40,20 +40,20 @@ public sealed partial class HttpClubApi
     public Task<ApiResult<bool>> WaitForPlaceAsync(Guid nightId, CancellationToken ct = default) =>
         SendAsync<bool>(HttpMethod.Put, $"api/nights/{nightId}/wait", null, ct);
 
-    public Task<ApiResult<IReadOnlyList<AppFeedbackDto>>> ListAppFeedbackAsync(DateTimeOffset? from = null, DateTimeOffset? to = null, CancellationToken ct = default) =>
+    public Task<ApiResult<IReadOnlyList<AppFeedbackDto>>> ListAppFeedbackAsync(DateOnly? from = null, DateOnly? to = null, CancellationToken ct = default) =>
         SendAsync<IReadOnlyList<AppFeedbackDto>>(HttpMethod.Get, $"api/app-feedback{AppFeedbackQuery(from, to)}", null, ct);
 
-    internal static string AppFeedbackQuery(DateTimeOffset? from, DateTimeOffset? to)
+    internal static string AppFeedbackQuery(DateOnly? from, DateOnly? to)
     {
         var parts = new List<string>();
         if (from is { } f)
         {
-            parts.Add($"from={Uri.EscapeDataString(f.ToString("O", System.Globalization.CultureInfo.InvariantCulture))}");
+            parts.Add($"from={f.ToString("O", System.Globalization.CultureInfo.InvariantCulture)}");
         }
 
         if (to is { } t)
         {
-            parts.Add($"to={Uri.EscapeDataString(t.ToString("O", System.Globalization.CultureInfo.InvariantCulture))}");
+            parts.Add($"to={t.ToString("O", System.Globalization.CultureInfo.InvariantCulture)}");
         }
 
         return parts.Count == 0 ? "" : "?" + string.Join('&', parts);

@@ -22,13 +22,20 @@ public sealed class AppFeedbackScreen(NightViewer viewer, IGiveAppFeedback give,
         return given.IsSuccess ? ApiResult<bool>.Success(given.Value) : OpenLinkScreen.Fail<bool>(given.Refusal!);
     }
 
-    public async Task<ApiResult<IReadOnlyList<AppFeedbackDto>>> ListAsync(DateTimeOffset? from, DateTimeOffset? to, CancellationToken ct)
+    /// <summary>The feedback given from one date to another, both included, in the club's local time, as in the audit trail.</summary>
+    public async Task<ApiResult<IReadOnlyList<AppFeedbackDto>>> ListAsync(DateOnly? from, DateOnly? to, CancellationToken ct)
     {
         if (await current.GetPersonIdAsync() is not { } me || !await membership.IsSystemAdminAsync(me, ct))
         {
             return OpenLinkScreen.Fail<IReadOnlyList<AppFeedbackDto>>(Refuse.Forbidden("not-system-admin", "Only system administrators can read the feedback."));
         }
 
-        return ApiResult<IReadOnlyList<AppFeedbackDto>>.Success(await feedback.ListAsync(from, to, ct));
+        if (ClubDays.Refused(from, to) is { } refused)
+        {
+            return OpenLinkScreen.Fail<IReadOnlyList<AppFeedbackDto>>(refused);
+        }
+
+        var (first, before) = ClubDays.Between(from, to, await membership.GetClubSettingsAsync(ct));
+        return ApiResult<IReadOnlyList<AppFeedbackDto>>.Success(await feedback.ListAsync(first, before, ct));
     }
 }

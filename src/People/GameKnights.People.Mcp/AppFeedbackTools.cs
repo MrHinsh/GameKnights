@@ -25,11 +25,11 @@ public sealed class AppFeedbackTools
     }
 
     [McpServerTool(Name = "list_app_feedback", ReadOnly = true, Idempotent = true)]
-    [Description("System administrators only: the feedback people gave about the app, newest first: the question, the moment it was asked, the answer (plain text), whether they're happy to be contacted, who gave it and when. Optionally only feedback given from one time (inclusive) to another (exclusive). Feedback is deleted a year after it was given.")]
+    [Description("System administrators only: the feedback people gave about the app, newest first: the question, the moment it was asked, the answer (plain text), whether they're happy to be contacted, who gave it and when. Optionally only feedback given from one date to another, both included, in the club's local time. Feedback is deleted a year after it was given.")]
     public static async Task<IReadOnlyList<AppFeedbackDto>> ListAppFeedback(
         IClubApi api,
         CancellationToken ct,
-        [Description("Only feedback given at or after this time; leave out for all.")] DateTimeOffset? from = null,
-        [Description("Only feedback given before this time; leave out for all.")] DateTimeOffset? to = null) =>
+        [Description("From this date, in the club's local time (yyyy-MM-dd), included.")] DateOnly? from = null,
+        [Description("Up to this date, in the club's local time (yyyy-MM-dd), included.")] DateOnly? to = null) =>
         Answer.From(await api.ListAppFeedbackAsync(from, to, ct));
 }

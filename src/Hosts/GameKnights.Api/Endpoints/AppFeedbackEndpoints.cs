@@ -11,7 +11,7 @@ public static class AppFeedbackEndpoints
     {
         var api = app.MapGroup("/api").WithTags("App feedback").DisableAntiforgery();
         api.MapPost("/app-feedback", async (AppFeedbackRequest body, AppFeedbackScreen s, CancellationToken ct) => DemocracyNightEndpoints.NoContent(await s.GiveAsync(body, ct)));
-        api.MapGet("/app-feedback", async (DateTimeOffset? from, DateTimeOffset? to, AppFeedbackScreen s, CancellationToken ct) => Http.From(await s.ListAsync(from, to, ct)));
+        api.MapGet("/app-feedback", async (DateOnly? from, DateOnly? to, AppFeedbackScreen s, CancellationToken ct) => Http.From(await s.ListAsync(from, to, ct)));
         return app;
     }
 }

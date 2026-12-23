@@ -293,6 +293,7 @@ public interface IGiveAppFeedback
 /// <summary>The feedback given, newest first (#113); system administrators only, checked by the caller.</summary>
 public interface IAppFeedbackQueries
 {
+    /// <summary>Given at or after <paramref name="from"/> and before <paramref name="to"/>; the caller turns the club's dates into these times.</summary>
     Task<IReadOnlyList<AppFeedbackDto>> ListAsync(DateTimeOffset? from, DateTimeOffset? to, CancellationToken ct);
 }
 

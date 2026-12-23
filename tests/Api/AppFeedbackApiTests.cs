@@ -177,4 +177,41 @@ public sealed class AppFeedbackApiTests(ApiApp app) : IClassFixture<ApiApp>
             m => Assert.Contains($"\"{m}\"", says, StringComparison.Ordinal));
         Assert.Equal(0, says.Count(c => c == '"') % 2);
     }
+
+    /// <summary>
+    /// The filters are dates in the club's local time, both included, as in the audit trail: in Dublin's summer a day starts at
+    /// 23:00 UTC the evening before. The API and the assistant read the same.
+    /// </summary>
+    [Fact]
+    [Covers("GET", "/api/app-feedback")]
+    public async Task Feedback_is_read_from_one_date_to_another_both_included_in_the_clubs_local_time()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var tag = $"Dates {Guid.NewGuid():N}";
+        using (var scope = app.Services.CreateScope())
+        {
+            var alex = scope.ServiceProvider.GetRequiredService<GameKnights.Membership.Contracts.IChangeClubSettings>();
+            Assert.True((await alex.ChangeAsync(new GameKnights.Membership.Contracts.ClubSettingsChange(TimeZone: "Europe/Dublin"), app.Alex, ct)).IsSuccess);
+            var db = scope.ServiceProvider.GetRequiredService<PeopleDbContext>();
+            // The club's 10 July 2026 runs from 23:00 UTC on the 9th to 23:00 UTC on the 10th.
+            foreach (var (says, at) in new[] { ("before", "2026-07-09T22:59:00Z"), ("first minute", "2026-07-09T23:01:00Z"), ("last minute", "2026-07-10T22:59:00Z"), ("after", "2026-07-10T23:01:00Z") })
+            {
+                db.AppFeedback.Add(GameKnights.People.Domain.AppFeedback.Give(app.Dana, new GameKnights.People.Contracts.AppFeedbackRequest("Q", tag, says, false),
+                    DateTimeOffset.Parse(at, System.Globalization.CultureInfo.InvariantCulture)).Value!);
+            }
+
+            await db.SaveChangesAsync(ct);
+        }
+
+        async Task<string[]> ReadAsync(string query) => [.. (await app.SystemAdmin.Get($"/api/app-feedback{query}").Ok()).EnumerateArray()
+            .Where(f => f.GetProperty("moment").GetString() == tag).Select(f => f.GetProperty("answer").GetString()!)];
+        Assert.Equal(["last minute", "first minute"], await ReadAsync("?from=2026-07-10&to=2026-07-10"));
+        Assert.Equal(["after", "last minute", "first minute"], await ReadAsync("?from=2026-07-10"));
+        Assert.Equal(["last minute", "first minute", "before"], await ReadAsync("?to=2026-07-10"));
+        await app.SystemAdmin.Get("/api/app-feedback?from=2026-07-11&to=2026-07-10").Refused(HttpStatusCode.BadRequest, "dates-invalid");
+
+        var day = new DateOnly(2026, 7, 10);
+        var tool = await GameKnights.People.Mcp.AppFeedbackTools.ListAppFeedback(ToolApi.For(app.SystemAdmin), ct, from: day, to: day);
+        Assert.Equal(["last minute", "first minute"], tool.Where(f => f.Moment == tag).Select(f => f.Answer).ToArray());
+    }
 }
