@@ -23,8 +23,11 @@ public sealed partial class HttpClubApi(HttpClient http, IApiIdentity identity, 
 
     private static string Seg(string value) => Uri.EscapeDataString(value);
 
-    public Task<ApiResult<AttendeeNightsView>> GetAttendeeNightsAsync(string link, CancellationToken ct = default) =>
-        SendAsync<AttendeeNightsView>(HttpMethod.Get, $"api/n/{Seg(link)}/nights", null, ct);
+    public Task<ApiResult<AttendeeNightsView>> GetAttendeeNightsAsync(string link, Guid? you = null, CancellationToken ct = default) =>
+        SendAsync<AttendeeNightsView>(HttpMethod.Get, $"api/n/{Seg(link)}/nights" + (you is { } id ? $"?you={id}" : ""), null, ct);
+
+    public Task<ApiResult<IReadOnlyList<NameSuggestion>>> SuggestNamesAsync(string link, string typed, CancellationToken ct = default) =>
+        SendAsync<IReadOnlyList<NameSuggestion>>(HttpMethod.Get, $"api/n/{Seg(link)}/people/suggest?q={Uri.EscapeDataString(typed)}", null, ct);
 
     public Task<ApiResult<PersonView>> JoinByNameAsync(string link, string name, CancellationToken ct = default) =>
         SendAsync<PersonView>(HttpMethod.Post, $"api/n/{Seg(link)}/people", new { name }, ct);

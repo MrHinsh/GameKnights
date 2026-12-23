@@ -66,6 +66,10 @@ public sealed class MergeUndoTests : IDisposable
             db.Add(Ballot.Restore(Snapshot(_only, _from, _game)));
             var create = typeof(Nomination).GetMethod("Create", BindingFlags.NonPublic | BindingFlags.Static)!;
             db.Add((Nomination)create.Invoke(null, [_only, _from, _game, 2, 4, _from])!);
+            // Remembered marks (FR-101-12): one moves; on _game2 the name's later mark beats the account's.
+            db.Add(RememberedMark.Give(_from, _game, Mark.Ok, Now));
+            db.Add(RememberedMark.Give(_from, _game2, Mark.No, Now.AddMinutes(5)));
+            db.Add(RememberedMark.Give(_to, _game2, Mark.Ok, Now.AddMinutes(1)));
             db.SaveChanges();
         }
 
@@ -105,6 +109,20 @@ public sealed class MergeUndoTests : IDisposable
         await HandleAsync(new NameClaimUndone(_to, _from, _other));
 
         Assert.Equal(before, await StateAsync());
+    }
+
+    [Fact]
+    public async Task A_merge_moves_the_names_remembered_marks_to_the_account_keeping_the_later_of_a_clash()
+    {
+        await HandleAsync(new PeopleMerged(_from, _to, _to, Channel.SignedIn));
+
+        using var db = Selection();
+        var marks = await db.RememberedMarks.ToListAsync(TestContext.Current.CancellationToken);
+        Assert.DoesNotContain(marks, m => m.PersonId == _from);
+        Assert.Equal(2, marks.Count);
+        Assert.Equal(Mark.Ok, marks.Single(m => m.GameId == _game).Mark);
+        Assert.Equal(Mark.No, marks.Single(m => m.GameId == _game2).Mark);
+        Assert.All(marks, m => Assert.Equal(_to, m.PersonId));
     }
 
     [Fact]
@@ -222,6 +240,7 @@ public sealed class MergeUndoTests : IDisposable
         {
             state.Add((await db.Ballots.ToListAsync(TestContext.Current.CancellationToken)).OrderBy(b => b.Id).Select(b => b.Snapshot()).ToList());
             state.Add((await db.Nominations.ToListAsync(TestContext.Current.CancellationToken)).Select(n => new { n.Id, n.HostPersonId, n.CopyOwnerPersonId }).ToList());
+            state.Add((await db.RememberedMarks.ToListAsync(TestContext.Current.CancellationToken)).OrderBy(m => m.Id).Select(m => m.Snapshot()).ToList());
         }
 
         using (var db = Seating())

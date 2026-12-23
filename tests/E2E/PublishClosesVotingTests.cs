@@ -43,9 +43,9 @@ public class PublishClosesVotingTests(RunningApp app) : IClassFixture<RunningApp
         {
             var page = await (await app.Browser.NewContextAsync(new() { ViewportSize = new() { Width = width, Height = height } })).NewPageAsync();
             await page.GotoAsync(app.BaseUrl + app.NightPath);
-            var pills = page.GetByRole(AriaRole.List, new() { Name = "Phases", Exact = true });
-            await Assertions.Expect(pills).ToContainTextAsync("Tables published");
-            await Assertions.Expect(pills.Locator("[data-phase=Voting]")).ToHaveTextAsync("Voting closed");
+            // NightPage.html: the night's one phase pill; once tables are published it says so, and no phase is open.
+            var pills = page.Locator(".np-pills");
+            await Assertions.Expect(pills.Locator(".np-phase")).ToHaveTextAsync("Tables published");
             await Assertions.Expect(pills).Not.ToContainTextAsync("open");
             await Assertions.Expect(pills).Not.ToContainTextAsync("until an organiser closes it");
             await page.Context.CloseAsync();

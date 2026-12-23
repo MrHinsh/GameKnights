@@ -26,22 +26,50 @@ public sealed class PastNightsScreen(
     IPeopleQueries people,
     IGameQueries games)
 {
-    public const int PageSize = 10;
-
-    public async Task<ApiResult<PastNightsView>> GetAsync(string? game, string? person, int page, string? search, int? year, CancellationToken ct)
+    /// <summary>
+    /// Past nights through the shared paging contract (FR-101-6): page and pageSize (25 or 50; a page past the end gives
+    /// the last), with none asked for every matching night. Filter is the page's chip: "all", a year, or "cancelled".
+    /// </summary>
+    public async Task<ApiResult<PastNightsView>> GetAsync(string? game, string? person, int? page, string? search, int? year, CancellationToken ct,
+        int? pageSize = null, string? filter = null)
     {
         if (!await IsMemberAsync(ct))
         {
             return MembersOnly<PastNightsView>();
         }
 
-        page = Math.Max(1, page);
+        // The page size is checked before anything else, so every answer carries a size the contract allows.
+        var none = Paging.Page(Array.Empty<PastNightView>(), page, pageSize);
+        if (!none.IsSuccess)
+        {
+            return ApiResult<PastNightsView>.Fail(none.Refusal!);
+        }
+
+        filter = Clean(filter)?.ToLowerInvariant();
+        var cancelledOnly = filter == "cancelled";
+        var clash = false;
+        if (filter is not null && filter != "all" && !cancelledOnly)
+        {
+            if (!int.TryParse(filter, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var y))
+            {
+                return ApiResult<PastNightsView>.Fail("filter-invalid", "Filter is all, a year (as 2026) or cancelled.");
+            }
+
+            clash = year is not null && year != y;
+            year = y;
+        }
+
         game = Clean(game);
         person = Clean(person);
         search = Clean(search);
 
         var past = await nights.GetPastAsync(ct);
         var years = past.Select(n => n.Date.Year).Distinct().OrderDescending().ToList();
+        if (clash)
+        {
+            // A year and a filter that name different years match no night; the chips still get every year.
+            return ApiResult<PastNightsView>.Success(new PastNightsView([], 0, 1, pageSize ?? Paging.DefaultPageSize, false, years));
+        }
         var raw = new Dictionary<GameNightId, IReadOnlyList<TableDto>>();
         foreach (var n in past.Where(n => n.Status != GameNightStatusDto.Cancelled && (year is null || n.Date.Year == year)))
         {
@@ -50,7 +78,7 @@ public sealed class PastNightsScreen(
 
         var names = search is null ? null : await people.GetManyAsync(raw.Values.SelectMany(t => t).SelectMany(Everyone).Distinct().ToList(), ct);
         var all = new List<PastNightView>();
-        foreach (var n in past.Where(n => year is null || n.Date.Year == year))
+        foreach (var n in past.Where(n => (year is null || n.Date.Year == year) && (!cancelledOnly || n.Status == GameNightStatusDto.Cancelled)))
         {
             var tables = n.Status == GameNightStatusDto.Cancelled ? [] : await seating.PublishedTablesAsync(n.Id, ct) ?? [];
             var seated = raw.TryGetValue(n.Id, out var r) ? r : [];
@@ -62,8 +90,14 @@ public sealed class PastNightsScreen(
             }
         }
 
-        var shown = all.Skip((page - 1) * PageSize).Take(PageSize).ToList();
-        return ApiResult<PastNightsView>.Success(new PastNightsView(shown, all.Count, page, PageSize, all.Count > page * PageSize, years));
+        var paged = Paging.Page(all, page, pageSize);
+        if (!paged.IsSuccess)
+        {
+            return ApiResult<PastNightsView>.Fail(paged.Refusal!);
+        }
+
+        var p = paged.Value!;
+        return ApiResult<PastNightsView>.Success(new PastNightsView(p.Items, p.Total, p.Page, p.PageSize, p.Total > p.Page * p.PageSize, years));
     }
 
     /// <summary>One past night by its date (boards 33, 33b): the night not cancelled on that date, else not found.</summary>

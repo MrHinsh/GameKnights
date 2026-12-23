@@ -30,6 +30,8 @@ public static class PlacementRuleEndpoints
         g.MapGet("/game-nights/{id:guid}/policies", async (Guid id, PlacementRulesScreen s, CancellationToken ct) => Http.From(await s.GetPoliciesAsync("night", id, ct)));
         g.MapPut("/game-nights/{id:guid}/policies", async (Guid id, PlacementRulesInput input, PlacementRulesScreen s, CancellationToken ct) => Http.From(await s.SetPoliciesAsync("night", id, input, ct)));
         g.MapPut("/members/{personId:guid}/new", async (Guid personId, NewcomerInput input, PlacementRulesScreen s, CancellationToken ct) => Http.From(await s.SetNewcomerAsync(personId, input.IsNew, ct)));
+        // The page's old address (before it was named Policies in pages.md) goes to Policies, so old links and bookmarks still work.
+        app.MapGet("/organiser/placement-rules", () => Results.Redirect("/organiser/policies", permanent: true)).ExcludeFromDescription();
         return app;
     }
 }

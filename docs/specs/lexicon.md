@@ -93,6 +93,17 @@ listed. The fuller glossary, with words for things not built, is in [docs/archiv
 | Export | One JSON file of the club's data, in the import file's shape | Backup |
 | Import | Adding what is missing from a club data file. It never changes or removes anything | Restore |
 
+## Screens
+
+| Term | Meaning | Not |
+| --- | --- | --- |
+| Save bar | The one place a form saves from: hidden until something changes, then "n unsaved changes" with Cancel and Save, sticky at the bottom of the form; leaving with unsaved changes asks "Leave without saving?". One per page | Save button, footer |
+| Compact list | A long list as search, filter chips, a count ("Showing 25 of 212"), one summary row per item and paging, 25 a page (50 on request); search and filters run over every row on the server | Table, grid |
+| Sheet | A panel that rises from the bottom on a phone (centred on a desktop) for filters, a row's actions, a person or a table's menu. Close or Escape dismisses it | Bottom sheet, modal, popup |
+| Filter sheet | The sheet a phone's Filters button opens on a game list, with every filter the desktop chips have | Filter modal |
+| Admin selector | On a phone the Admin side menu as one select labelled "Admin" of the same pages; choosing one opens it | Admin dropdown, Admin page selector |
+| Paging contract | A list operation's optional `search`, `filter`, `page` and `pageSize` (25 or 50) with `total` in the answer; a page past the end gives the last | |
+
 ## Code
 
 | Term | Meaning | Not |

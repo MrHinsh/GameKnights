@@ -1110,6 +1110,12 @@ function Set-StoredApproval($Id, [string]$Name, [string]$Words) {
 # Route 3 (spec/change-routes.md): the repo's own workflow and rules, which its manager changes straight on main once the
 # operator has approved the exact text. These files are: .specify/memory/workflow.json, notes.md and the repo-root rule
 # files named in capitals (AGENTS.md and the like), never README.md.
+# An architecture doc (the architect's): lexicon, architecture, rules or seams at the top of docsRoot, or a system's
+# architecture, rules or contracts one folder below it.
+function Test-ArchitectureDoc([string]$Path, [string]$DocsRoot) {
+    $rel = $Path.Replace('\', '/').TrimStart('/'); $dr = [regex]::Escape($DocsRoot.Replace('\', '/').Trim('/'))
+    $rel -match "^$dr/(lexicon|architecture|rules|seams)\.md$" -or $rel -match "^$dr/[^/]+/(architecture|rules|contracts)\.md$"
+}
 function Test-RepoRuleFile([string]$Path) {
     $rel = $Path.Replace('\', '/').TrimStart('/')
     $rel -ceq '.specify/memory/workflow.json' -or $rel -ceq 'notes.md' -or ($rel -cmatch '^[A-Z]+\.md$' -and $rel -cne 'README.md')
@@ -1887,8 +1893,24 @@ function Test-Move {
         if ($shift.name -eq 'Ready') {
             $bs = Read-BoardState
             if ($bs.ContainsKey('designs')) {
-                $open = @($bs['designs'].Keys | Where-Object { "$($bs['designs'][$_]['item'])" -eq "$($Item.id)" -and "$($bs['designs'][$_]['state'])" -ne 'Handed off' })
+                $open = @($bs['designs'].Keys | Where-Object { "$($bs['designs'][$_]['item'])" -eq "$($Item.id)" -and "$($bs['designs'][$_]['state'])" -notin @('Handed off', 'Settled', 'Withdrawn') })
                 foreach ($k in $open) { $failures.Add("design $k for this item is in $($bs['designs'][$k]['state']): a screen it touches has no board through Integrating yet (design.ps1 lists it)") }
+            }
+            # The same for the architecture: every architecture request for the item has reached Handed off.
+            if ($bs.ContainsKey('archs') -and -not ($Config.ContainsKey('architect') -and $Config.architect -eq $false)) {
+                $openA = @($bs['archs'].Keys | Where-Object { "$($bs['archs'][$_]['item'])" -eq "$($Item.id)" -and "$($bs['archs'][$_]['state'])" -ne 'Handed off' })
+                foreach ($k in $openA) { $failures.Add("architecture request $k for this item is in $($bs['archs'][$k]['state']): a part it touches is not through Integrating yet (arch.ps1 lists it)") }
+            }
+        }
+        # The architect's blind check of the diff, before Building > In review, in every repo with an architect.
+        if ($shift.name -eq 'OutputDone' -and -not ($Config.ContainsKey('architect') -and $Config.architect -eq $false)) {
+            $archMsg = "the architect's blind check (.specify/reviews/arch-review-$($Item.id).md, of the current commit, no open findings) is missing"
+            if ($SkipScripts) { $skipped.Add($archMsg) }
+            else {
+                $archScript = Join-Path $Root '.specify/extensions/workflow-gates/scripts/arch-review-done.ps1'
+                if (-not (Test-Path $archScript)) { $archScript = Join-Path $PSScriptRoot '..\scripts\arch-review-done.ps1' }
+                Push-Location $Root; try { $null = & pwsh -NoProfile -File $archScript 2>&1 } finally { Pop-Location }
+                if ($LASTEXITCODE -ne 0) { $failures.Add($archMsg) }
             }
         }
         if ($shift.name -eq 'Merged' -and $pk.left) {
@@ -2007,7 +2029,8 @@ function Get-ApprovalWordingProblems([string]$Root = '.', $Id) {
     $name = "$(git -C $Root config user.name 2>$null)".Trim()
     $who = @(@(if ($name) { $name; ($name -split '\s+')[0] }) | Where-Object { $_.Length -ge 2 } | Select-Object -Unique | ForEach-Object { [regex]::Escape($_) })
     $pat = '(?i)\bapproved by\b|\baccept(?:ed)? as written\b'
-    if ($who.Count) { $pat += "|(?i)\b(?:$($who -join '|'))(?:'s)?\s+(?:approved|approves|approval|accepted|agreed|signed off)\b" }
+    if ($who.Count) { $pat += "|(?i)\b(?:$($who -join '|'))\s+(?:approved|accepted|agreed|signed off)\b" }
+    # Past tense only: "Martin approved this" records an approval; "Martin approves that revision" states a rule.
     $legacy = -not (Get-StoredSpec $Root $Id)
     @(foreach ($f in @(Get-ItemDocFiles $Root $Id | Where-Object { $_.rel -ne 'retro.md' })) {
         $n = 0
@@ -2445,6 +2468,6 @@ function Test-IsFixedApprovalPhrase([string]$Words) {
     $w -match '^(?:(?:yes|ok|okay|sure)\s)?(?:yes|y|ok|okay|sure|lgtm|go|go ahead|proceed|continue|confirm(?:ed)?|approve[ds]?|accept(?:ed)?|agree[ds]?)(?:\s(?:it|this|that|all|now|the\s)?\s?(?:revised\s)?(?:spec|plan|package|work package|wp|changes?)?(?:\s?as written|\sas is|\sand build)?)?$'
 }
 
-Export-ModuleMember -Function Set-StoredItemConfig, Get-StoredItemConfigHash, Get-ItemConfig, Get-RunGate, Test-GateApproved, Test-AtGate, Get-WorktreeLeftovers, Get-ItemPackages, Update-RunOldPaths, Get-GateTextProblem, Get-ApprovalWordingProblems, Get-WipCount,Get-E2EProofProblem, Test-RepoRuleFile, Add-StoredChange, Get-StoredChange, Test-ApprovedChangeBlob, Add-StoredTargetedRun, Test-NoCodeChange, Test-CodeFile, Get-CodeOnly, Get-StoredCodeVerdict, Set-StoredCodeVerdict, Get-StoredProof, Set-StoredRepro, Get-StoredRepro, Set-StoredProof, Get-RecordTermsHash, Test-GateVerdict, Get-StoredGate, Set-StoredGate, Test-OperatorActed, Get-OperatorQuestions, Test-QuestionsNeedReview, Set-StoredWait, Clear-StoredWait, Get-StoredWait, Get-WaitGone, Get-ItemWait, Format-Wait, Get-NextStep, Get-ItemWorktrees, Get-StaffingRows, Get-StaffingActions, Test-OperatorSaid, Get-ItemOutstandingWork, Get-BuildState, Test-BeforeBuilding, Test-IsFixedApprovalPhrase, Get-WorkerPrefix, Get-RouteMismatch, Get-OtherItemPrs, Get-TitleWords, Get-DuplicateCandidates, Test-IsSyncedPath, Get-SyncedChangeRefusal, New-ManagerDir, Set-StoredApproval, Get-StoredConfidence, Set-StoredConfidence, Get-BuildCommands, Get-EvidenceItem, Get-TopicBranch, Get-SupportedState, Get-AdoptionPlan, Format-AdoptionPlan, Invoke-AdoptionApply, Test-IsParent, Get-ItemOrder, Get-WorkflowConfig, Get-WorkflowConfigProblem, Get-OperatorOnlyMatch, Get-StateIndex, Get-PullOrder, Test-IsExpedited, Get-AssumptionProblem, Get-SharedDriftAt, Get-SliceLayers, Get-SliceProblem, Get-CategoryState, Get-EntryState, Test-StateFlag, Test-IsFinished, Get-StateDef, New-FileBoardAdapter, New-GitHubBoardAdapter, Get-BoardAdapter,
+Export-ModuleMember -Function Set-StoredItemConfig, Get-StoredItemConfigHash, Get-ItemConfig, Get-RunGate, Test-GateApproved, Test-AtGate, Get-WorktreeLeftovers, Get-ItemPackages, Update-RunOldPaths, Get-GateTextProblem, Get-ApprovalWordingProblems, Get-WipCount,Get-E2EProofProblem, Test-ArchitectureDoc, Test-RepoRuleFile, Add-StoredChange, Get-StoredChange, Test-ApprovedChangeBlob, Add-StoredTargetedRun, Test-NoCodeChange, Test-CodeFile, Get-CodeOnly, Get-StoredCodeVerdict, Set-StoredCodeVerdict, Get-StoredProof, Set-StoredRepro, Get-StoredRepro, Set-StoredProof, Get-RecordTermsHash, Test-GateVerdict, Get-StoredGate, Set-StoredGate, Test-OperatorActed, Get-OperatorQuestions, Test-QuestionsNeedReview, Set-StoredWait, Clear-StoredWait, Get-StoredWait, Get-WaitGone, Get-ItemWait, Format-Wait, Get-NextStep, Get-ItemWorktrees, Get-StaffingRows, Get-StaffingActions, Test-OperatorSaid, Get-ItemOutstandingWork, Get-BuildState, Test-BeforeBuilding, Test-IsFixedApprovalPhrase, Get-WorkerPrefix, Get-RouteMismatch, Get-OtherItemPrs, Get-TitleWords, Get-DuplicateCandidates, Test-IsSyncedPath, Get-SyncedChangeRefusal, New-ManagerDir, Set-StoredApproval, Get-StoredConfidence, Set-StoredConfidence, Get-BuildCommands, Get-EvidenceItem, Get-TopicBranch, Get-SupportedState, Get-AdoptionPlan, Format-AdoptionPlan, Invoke-AdoptionApply, Test-IsParent, Get-ItemOrder, Get-WorkflowConfig, Get-WorkflowConfigProblem, Get-OperatorOnlyMatch, Get-StateIndex, Get-PullOrder, Test-IsExpedited, Get-AssumptionProblem, Get-SharedDriftAt, Get-SliceLayers, Get-SliceProblem, Get-CategoryState, Get-EntryState, Test-StateFlag, Test-IsFinished, Get-StateDef, New-FileBoardAdapter, New-GitHubBoardAdapter, Get-BoardAdapter,
     Get-ItemEvidence, Get-Section, Get-ItemMoves, Get-StateSince, Test-Check, Test-Move, Move-WorkItem, Invoke-WorkflowManager, Format-AttentionList, Get-OpenQuestions, Sync-ItemWatch,
     Get-SpecAgreed, Get-SpecApprovalProblem, Get-SpecApproval, Get-StoredSpec, Set-StoredSpecPresented, Set-StoredSpecApproval, Add-StoredSpecFix, Get-CurrentItemId, Get-StoredApproval,Resolve-SpecPath, Get-SharedSource, Get-RetroNote, Get-TextHash, Test-TextHash, Get-ItemFolder, Get-ItemRecordPath, New-ItemFolder, Get-ItemDocsMode, Get-ArtifactName, Get-ItemArtifacts, Get-ItemArtifactText, Get-ItemArtifactVersions, Get-ItemDocFiles, Publish-ItemDocs, Get-ItemDocsDrift, Restore-ItemDocs, Get-ItemDocsRepoArgs, Get-LastActivity, Get-StoredWkr, Get-ItemRoot, Get-StoredWorktree, Set-StoredWorktree, Get-FrontMatter, Get-SkillText, Get-SkillCopies, Resolve-SkillsFolder, Get-SharedDrift

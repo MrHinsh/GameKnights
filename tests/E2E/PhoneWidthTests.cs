@@ -28,7 +28,7 @@ public class PhoneWidthTests(OwnClubApp app) : IClassFixture<OwnClubApp>
         }
 
         var (scroll, widest) = await WidthAsync(page);
-        Assert.True(scroll <= width && widest.Length == 0, $"{path} is {scroll}px wide at {width}px; widest element: {widest}.");
+        Assert.True(scroll <= width && widest.Length == 0, $"{path} is {scroll}px wide at {width}px; widest element: {widest}; text spilling: {(scroll > width ? await SpillsAsync(page) : "")}.");
     }
 
     /// <summary>An organiser signed in on a phone (mobile emulation, so the page lays out as a phone does).</summary>
@@ -54,4 +54,13 @@ public class PhoneWidthTests(OwnClubApp app) : IClassFixture<OwnClubApp>
             """);
         return (scroll, widest);
     }
+
+    /// <summary>Elements whose text spills past their own box: why a page is wide when no element is.</summary>
+    internal static Task<string> SpillsAsync(IPage page) =>
+        page.EvaluateAsync<string>("""
+            () => [...document.querySelectorAll('body *')]
+                .filter(e => e.scrollWidth > e.clientWidth + 0.5 && getComputedStyle(e).overflowX === 'visible')
+                .map(e => `${e.tagName.toLowerCase()}.${[...e.classList].join('.')} text spills ${e.scrollWidth - e.clientWidth}px`)
+                .slice(-5).join(' | ')
+            """);
 }

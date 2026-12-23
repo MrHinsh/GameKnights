@@ -29,15 +29,14 @@ public class ClaimNameJourneyTests(RunningApp app)
         var pat = await (await app.Browser.NewContextAsync()).NewPageAsync();
         await pat.GotoAsync(app.BaseUrl + NightPath(night));
         await WaitUntilLive(pat);
-        await pat.GetByLabel("Not on the list? Type your name").FillAsync(name);
-        await pat.GetByRole(AriaRole.Button, new() { Name = "Add me" }).ClickAsync();
+        await JoinStep.AddNameAndPickAsync(pat, name);
         await pat.WaitForURLAsync(new Regex("/picks/"));
 
         // Later Pat signs in with an account spelt a little differently and opens the night: a card over the
         // night suggests the closest names (UX-0003), never accounts and never the whole list.
         var account = $"Morgen{tag.ToLowerInvariant()}";
         var me = await SignInAsync($"pat{width}@example.com", account, width, height);
-        await Assertions.Expect(me.GetByRole(AriaRole.Heading, new() { Name = "Join the club" })).Not.ToBeVisibleAsync();
+        await Assertions.Expect(me.GetByRole(AriaRole.Heading, new() { Name = "Join name" })).Not.ToBeVisibleAsync();
         await me.GotoAsync(app.BaseUrl + NightPath(night));
         await WaitUntilLive(me);
         var step = me.GetByRole(AriaRole.Dialog, new() { Name = "Are you one of these people?" });
@@ -67,8 +66,9 @@ public class ClaimNameJourneyTests(RunningApp app)
         await Shot(me, $"claim-confirm-{width}.png");
         await confirm.GetByRole(AriaRole.Button, new() { Name = "Yes, that's me" }).ClickAsync();
         await Assertions.Expect(me.GetByRole(AriaRole.Dialog)).ToHaveCountAsync(0);
+        await JoinStep.ShowPeopleAsync(me);
         var who = me.GetByRole(AriaRole.Region, new() { Name = "Who's coming" });
-        await Assertions.Expect(who).ToContainTextAsync(new Regex($"{account}.*You"));
+        await Assertions.Expect(who).ToContainTextAsync(new Regex($"You · {account}"));
         await Assertions.Expect(who).Not.ToContainTextAsync(name);
 
         // The step never shows again.
@@ -158,7 +158,7 @@ public class ClaimNameJourneyTests(RunningApp app)
     {
         var page = await (await app.Browser.NewContextAsync(new() { ViewportSize = new() { Width = width, Height = height } })).NewPageAsync();
         await page.GotoAsync(app.BaseUrl + app.ClubLinkPath);
-        await page.GetByRole(AriaRole.Link, new() { Name = "Sign in instead" }).ClickAsync();
+        await page.GetByText("Already have an account?").GetByRole(AriaRole.Link, new() { Name = "Sign in" }).ClickAsync();
         await page.GetByLabel("Email").FillAsync(email);
         await page.GetByLabel("Name").FillAsync(name);
         await page.GetByRole(AriaRole.Button, new() { Name = "Sign in" }).ClickAsync();

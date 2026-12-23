@@ -18,8 +18,9 @@ Every night runs the same four steps in every mode; a Democracy night:
 
 ## Hosting
 
-- "Host games" on the Night page opens a search and the host's nominations in place, with the other hosts' games
-  still in view.
+- "Host games" on the Night page opens Host games in place above Who's coming: a search ("Find a game") with every
+  filter its board draws, and the host's nominations, with the other hosts' games still in view. Once hosting the
+  button reads "Hosting · n ✓"; Close folds it.
 - A game is found by name or by pasting a BGG link. Each result shows the game card and how many members want to
   play it, which, and how many own it. Results can be filtered by game type.
 - "Not on BGG? Add it yourself" takes a name, players and playing time, with weight, link, picture and game types
@@ -35,20 +36,47 @@ Every night runs the same four steps in every mode; a Democracy night:
 
 ## Voting
 
-- The vote area lists the offered games with search, filters (including game type) and sorting.
-- "Your ranked picks" is a panel in the page, above the games and never laid over them. Each game has Pick, which adds it as the next rank (pressing it again takes it out; a full list takes no more).
-- Picks are ranked best first, by dragging or with Move up, Move down and Remove, on every pick at any count; on a phone the three buttons sit in a row under the name. OK and "Not for me" mark other
-  games. Changes are kept with Save picks or dropped with Cancel.
-- For each game listed, the voter may answer "Needs a teach" or "Knows the game".
-- The picks screen is headed with the person's "Your name", exactly as stored ("Sky's picks"); the viewer's own picks are headed "Your picks".
+- Voting happens on My picks (`/n/{link}/nights/{nightId}/picks/{personId}`), opened from the Night page's "Pick
+  your games →" or "Edit my picks"; opening it signs nobody up. It has no breadcrumb: "← Back to {night}" is at the
+  top, then the heading ("My picks · n of N" on a phone, "My picks for {night}" on desktop), "Pick up to N and put
+  them in order. Saved as you go." and the page's Help card, closed.
+- The ranked picks come first, one place per rank the night allows (3 by default): ↑ and ↓ reorder, ✕ frees a
+  place, by touch and keyboard, with no drag grip (FR-016); an empty place reads "Empty — tap Pick on a game
+  below". On desktop they sit in the right column, which stays in view.
+- Below, "Games offered · x of y" with "Show Not for me (n)" (then "Hide Not for me"), search with the same filters
+  as the Night page (players, playing time, teaching and "hide what I've picked" among them), then the cards. On
+  Democracy nights each card has Pick, OK and Not for me; Pick fills the next empty place and a picked card reads
+  "Picked · 1st ✓". With every place filled, Pick is greyed with "You have 3 picks. Remove one to pick another."
+  Nights without Democracy have 1st, 2nd and 3rd buttons with OK and Not for me beside them.
+- Picks and marks save as you go; there is no Save or Cancel.
+- OK and Not for me are remembered per member and game (`RememberedMarks`): when a later night offers a game the
+  member marked, its card shows that mark set, "OK from last time" (or "Not for me from last time"), until they
+  change it. The night's ballot is unchanged until they tap a mark there. Others never see it.
+- "Do you know these games?" (the teach card) follows the games: for each pick, "I know it" or "I need a teach",
+  saved as you go.
+- Picks can be changed while voting is open, each person only their own: the picks API and `set_my_picks` refuse a
+  change to anyone else's. On any night, Democracy included, `set_my_picks` keeps an empty place (an all-zeros id), as
+  Sheet view does. An organiser can set anyone's picks at any time through `sign_up_for_member`, audited.
+- `get_my_picks` returns the places, the marks and the remembered marks; `list_offered_games` (and
+  `GET /api/me/nights/{id}`) takes optional `players`, `playTime` (`short`, `medium` or `long`), `teaching` and
+  `hidePicked`.
+- Any game (#113) is something the person says in place of picks, not a game on their ballot: they have any game or picks, never both.
+  It is chosen on Sheet view, as "Any Game (No Preference)", or with `anyGame` on the picks API and `set_my_picks`, and replaces
+  their picks, OK marks and teach answers; their "Not for me" marks stay. Sent with a filled place or an OK mark it is refused
+  `any-game-with-picks`. Picking a game or marking one OK replaces it, and the earlier picks do not come back. No remembered OK mark is offered beside it. It counts as having picked and adds no points.
+- Withdrawing from the night, by any route, removes the person's ballot for it (FR-022): picks, OK and "Not for me" marks, teach
+  answers and any game. It counts for nothing from the moment they withdraw, and the audit trail records that it went
+  (`VotesChanged`, by the app). Someone who comes back while voting is open chooses again; after it closes they have no choices. Their
+  remembered marks are not changed, so "OK from last time" may be offered to them again, and is on no ballot until they tap it.
+- A game its host withdraws leaves its own place on a ballot empty and moves nothing else. A ballot whose games have all gone is
+  not any game.
+- An offered game's card, on the Night page and in Sheet view's popups, ends its details with "Tutorial ↗" when its host added a
+  link; it opens in a new tab. It is that host's own link for the night: none shows when they gave none.
+- Someone on any game shows "Any Game (No Preference)" in place of picks on the Night page, never "No picks yet", and Home's tile
+  for their picks says "Change until picking closes", never "0 of 3 picked".
 - On Sheet view (#113) each choice stays in the cell it was put in: a 3rd choice stays 3rd with the 1st and 2nd empty, and
   clearing a cell moves nothing else. Game 1, 2 and 3 on a Host card do the same: a game goes into the cell tapped,
   replacing the one there, and clearing the cell withdraws that game.
-- Any game (#113) is a state of the person's attendance, not a game on their ballot: they have any game or picks, never both.
-  It is chosen on Sheet view, as "Any Game (No Preference)", and replaces their picks and OK marks; picking a game or
-  marking one OK replaces it, and the earlier picks do not come back.
-- An offered game's card ends its details with "Tutorial ↗" when its host added a link; it opens in a new tab.
-- Picks can be changed while voting is open. An organiser can set anyone's picks at any time.
 - A host's picks start as their own nominations, preferred first. A night the club import brought in was never opened
   for voting, so it counts only the ballots cast on the sheet; no default is added.
 - Everyone with the club link sees who picked what. Teach answers are shown only to the voter and organisers.

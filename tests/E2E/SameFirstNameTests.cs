@@ -21,8 +21,7 @@ public class SameFirstNameTests(RunningApp app)
         {
             var page = await (await app.Browser.NewContextAsync(new() { ViewportSize = new() { Width = width, Height = height } })).NewPageAsync();
             await OpenTheNightAsync(page);
-            await page.GetByLabel("Not on the list? Type your name").FillAsync($"Bellatrix {surname}");
-            await page.GetByRole(AriaRole.Button, new() { Name = "Add me" }).ClickAsync();
+            await JoinStep.AddNameAndPickAsync(page, $"Bellatrix {surname}");
             await page.WaitForURLAsync(new Regex("/picks/"));
             pages.Add(page);
         }
@@ -31,9 +30,11 @@ public class SameFirstNameTests(RunningApp app)
         {
             var viewer = pages[0];
             await OpenTheNightAsync(viewer);
-            var rows = viewer.GetByRole(AriaRole.Rowheader).Filter(new() { HasTextRegex = new Regex("^Bellatrix") });
+            await JoinStep.ShowPeopleAsync(viewer);
+            // The table on a desktop, the list of people on a phone (board 1c).
+            var rows = viewer.Locator(".np-who td > b:visible, .np-person b:visible").Filter(new() { HasTextRegex = new Regex("^(You · )?Bellatrix") }); // the viewer's own row reads "You · Bellatrix …"
             await Assertions.Expect(rows).Not.ToHaveCountAsync(0);
-            var shown = (await rows.AllInnerTextsAsync()).Select(t => t.Split('\n')[0].Trim()).ToList();
+            var shown = (await rows.AllInnerTextsAsync()).Select(t => t.Split('\n')[0].Trim().Replace("You · ", "", StringComparison.Ordinal)).ToList();
             // Each Bellatrix shows by the name they typed, so they are told apart (rules.md, Your name; #42).
             Assert.All(surnames, s => Assert.Contains(shown, n => n.StartsWith($"Bellatrix {s}", StringComparison.Ordinal)));
         }
@@ -42,16 +43,17 @@ public class SameFirstNameTests(RunningApp app)
             foreach (var page in pages)
             {
                 await OpenTheNightAsync(page);
-                // Wait for the "Coming along?" panel to show this browser's status before deciding: counting at once
-                // could find no button while the panel was still rendering, leave the name on the night, and the
-                // other size's run then sees two Bellatrix rows.
-                var leave = page.GetByRole(AriaRole.Button, new() { Name = "Can't make it" });
-                // While Voting is open, signing up is "Pick your games" (T200); otherwise "I'm coming".
-                var coming = page.GetByRole(AriaRole.Link, new() { Name = "Pick your games" }).Or(page.GetByRole(AriaRole.Button, new() { Name = "I'm coming" }));
+                // Wait for the hero to show this browser's status before deciding: counting at once could find no
+                // button while it was still rendering, leave the name on the night, and the other size's run then
+                // sees two Bellatrix rows. "Change" opens the withdraw sheet.
+                var leave = page.Locator(".np-hero").GetByRole(AriaRole.Button, new() { Name = "Change" });
+                // "I'm coming" is always a button on the Night page.
+                var coming = page.GetByRole(AriaRole.Button, new() { Name = "I'm coming" });
                 await Assertions.Expect(leave.Or(coming)).ToBeVisibleAsync();
                 if (await leave.IsVisibleAsync())
                 {
                     await leave.ClickAsync();
+                    await page.GetByRole(AriaRole.Button, new() { Name = "Can't come? Withdraw from this night" }).ClickAsync();
                     await Assertions.Expect(coming).ToBeVisibleAsync();
                 }
             }
@@ -65,7 +67,7 @@ public class SameFirstNameTests(RunningApp app)
         if (!page.Url.Contains("/nights/", StringComparison.Ordinal))
         {
             await page.Locator("a[href*='/nights/']").First.ClickAsync();
-            await Assertions.Expect(page.Locator("aside.gn-coming")).ToBeVisibleAsync();
+            await Assertions.Expect(page.Locator(".np-hero")).ToBeVisibleAsync();
         }
     }
 }

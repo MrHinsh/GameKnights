@@ -3,6 +3,7 @@
 @rendermode InteractiveServer
 @inject IClubApi Api
 @inject NavigationManager Nav
+@inject IJSRuntime JS
 
 <PageTitle>Collection</PageTitle>
 
@@ -12,20 +13,87 @@
    where Collection sits in the navigation (NM-31), so no menu links here yet. *@
 <div aria-live="polite" class="sr-status" data-live="@(Live ? "true" : "false")">@Status</div>
 
-<div class="me-page wide">
-    <div>
-        <p class="hi-club">@ClubName</p>
-        <h1>Collection</h1>
-        <p class="lead">Every game in members' collections, and who owns it.@if (View is not null) {<text> @View.Total @(View.Total == 1 ? "game" : "games").</text>}</p>
-    </div>
+<div class="me-page wide co-page">
+    <h1 class="co-h1">Collection</h1>
+    <details class="help-card">
+        <summary><strong>Help · Collection</strong></summary>
+        <p class="help" role="note"><strong>Help:</strong> Built by syncing members' BGG collections; games not on BGG come from hosts, labelled "Not on BGG", with no BGG link. Expansions are not listed as games. A chip with choices shows them. A game matches any game type chosen and every other filter. A game not on BGG has the game types its host set.</p>
+    </details>
+    <p class="co-lead">Every game in members' collections, and who owns it.@(View is null ? "" : $" {View.Total.ToString("N0", En)} {(View.Total == 1 ? "game" : "games")}.")</p>
 
-    <GameFilterBar Id="co" Label="Filter the collection" Search="@Name" SearchChanged="v => Name = v" Fields="Fields" FieldChanged="Change"
-                   Sorts="CollectionSorts" Sort="@Sort" SortChanged="ChangeSort" OnShow="Show" OnClear="Clear">
+    @* Collection.dc.html: on desktop a card with the search and one chip per filter, each opening its own list; on a phone the
+       search and "Filters · n", which opens the filter sheet, then the filters in use as chips that remove themselves. *@
+    <div class="co-filters" role="search" aria-label="Filter the collection">
+        <div class="np-line np-find">
+            <label for="co-name" class="sr-only">Search games</label>
+            <input id="co-name" class="np-input" type="search" placeholder="Search games" maxlength="200" value="@Name" disabled="@(!Live)"
+                   @oninput="e => SearchTyped(e.Value?.ToString())" />
+            <button type="button" class="np-btn np-phone-only@(ChosenCount > 0 ? " np-on" : "")" disabled="@(!Live)" @onclick="() => OpenSheet(AllFilters)">Filters@(ChosenCount > 0 ? $" · {ChosenCount}" : "")</button>
+        </div>
+        <div class="np-line np-desk-only">
+            @foreach (var f in Fields)
+            {
+                var k = f.Key;
+                <button type="button" class="np-chip@(f.Chosen.Count > 0 ? " np-on" : "")" disabled="@(!Live)" @onclick="() => OpenSheet(k)">@(f.Chosen.Count > 0 ? $"{f.Label}: {string.Join(", ", f.Chosen.Select(c => LabelOf(f, c)))}" : f.Label) ▾</button>
+            }
+            @if (Filtered)
+            {
+                <button type="button" class="np-link" @onclick="Clear">Clear</button>
+            }
+        </div>
+        <div class="np-line np-phone-only">
+            @foreach (var f in Fields)
+            {
+                foreach (var c in f.Chosen)
+                {
+                    var k = f.Key;
+                    var v = c;
+                    <button type="button" class="np-chip np-on" aria-label="@($"Remove {LabelOf(f, c)}")" @onclick="() => Remove(k, v)">@LabelOf(f, c) ✕</button>
+                }
+            }
+        </div>
         @if (View is not null)
         {
-            <p class="me-hint hi-full">@Summary Mechanisms are BGG's. Read a page at a time.</p>
+            <p class="np-muted np-small np-flat">@Summary@if (ShownFilters is { Length: > 0 } sf) {<span class="np-desk-only"> · @sf</span>}</p>
         }
-    </GameFilterBar>
+    </div>
+
+    @if (Open is { } key && Draft is not null)
+    {
+        <div class="np-ov">
+            <div class="np-scrim" @onclick="() => Open = null"></div>
+            @if (key == AllFilters)
+            {
+                <div class="np-sheet" role="dialog" aria-label="Filters">
+                    <div class="np-sheet-head"><strong>Filters</strong><button type="button" class="np-link" @onclick="ClearDraft">Clear</button></div>
+                    @foreach (var f in Fields.Where(f => f.Key != MechanismKey))
+                    {
+                        @Group(f)
+                    }
+                    <details>
+                        <summary>More filters</summary>
+                        @Group(Fields.First(f => f.Key == MechanismKey))
+                    </details>
+                    <div class="np-sheet-foot">
+                        <button type="button" class="np-btn" @onclick="() => Open = null">Cancel</button>
+                        <button type="button" class="np-btn np-primary np-grow" @onclick="ApplyDraft">Show @(DraftCount is { } n ? $"{n.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("en-GB"))} " : "")games</button>
+                    </div>
+                </div>
+            }
+            else if (Fields.FirstOrDefault(f => f.Key == key) is { } field)
+            {
+                <div class="np-sheet" role="dialog" aria-label="@field.Label">
+                    <div class="np-sheet-head"><strong>@field.Label</strong><button type="button" class="np-btn" @onclick="ApplyDraft">Close</button></div>
+                    @foreach (var c in field.Choices)
+                    {
+                        var v = c.Value;
+                        <label class="np-check"><input type="checkbox" checked="@DraftOf(field.Key).Contains(v)" @onchange="() => FlipDraft(field, v)" /> @c.Label</label>
+                    }
+                    <button type="button" class="np-btn" @onclick="() => ClearDraftOf(field.Key)">Clear</button>
+                </div>
+            }
+        </div>
+    }
 
     @if (Error is not null)
     {
@@ -71,7 +139,7 @@
                                     {
                                         <span class="hi-fact">@(d.MinPlayers == d.MaxPlayers ? $"{d.MinPlayers}" : $"{d.MinPlayers}–{d.MaxPlayers}") players</span>
                                         <span class="hi-fact">@d.PlayingTimeMinutes min</span>
-                                        <span class="hi-fact co-weight">@(d.Weight > 0 ? $"{g.Complexity} {d.Weight:0.00}" : g.Complexity)</span>
+                                        <span class="hi-fact co-weight">@(d.Weight > 0 ? $"Complexity {d.Weight.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)}" : "Not rated")</span>
                                     }
                                     else
                                     {
@@ -101,7 +169,7 @@
                                 {
                                     @if (g.Game?.Mechanisms is { Count: > 0 } mechanisms)
                                     {
-                                        <p class="me-hint">@string.Join(" · ", mechanisms)</p>
+                                        <p class="me-hint">Mechanisms: @string.Join(" · ", mechanisms)</p>
                                     }
                                     <ClubInterestLines Interest="@g.Interest" OwnersByName="true" Me="@MyName" />
                                     <a href="@g.BggUrl" target="_blank" rel="noopener" aria-label="View @g.Name on BGG">View on BGG</a>
@@ -130,7 +198,7 @@
     }
 </div>
 
-<p class="help" role="note"><strong>Help:</strong> Built by syncing members' BGG collections, read by the BGG username each member sets on My account; a member with none adds no games. Games not on BGG come from hosts, labelled "Not on BGG", with no BGG link. Expansions are not listed as games. Want to play comes from members' BGG want-to-play lists.</p>
+
 
 @code {
     [SupplyParameterFromQuery(Name = "name")] private string? NameQuery { get; set; }
@@ -138,24 +206,131 @@
     [SupplyParameterFromQuery(Name = "owner")] private Guid[]? OwnerQuery { get; set; }
     [SupplyParameterFromQuery(Name = "mechanism")] private string[]? MechanismQuery { get; set; }
     [SupplyParameterFromQuery(Name = "gameTypes")] private string[]? TypesQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "players")] private string? PlayersQuery { get; set; }
+    [SupplyParameterFromQuery(Name = "playTime")] private string? PlayTimeQuery { get; set; }
     [SupplyParameterFromQuery(Name = "page")] private int? PageQuery { get; set; }
     [SupplyParameterFromQuery(Name = "sort")] private string? SortQuery { get; set; }
 
-    // The Collection lists A to Z unless another order is chosen; the same orders as every game finder.
-    private static readonly IReadOnlyList<(string Value, string Label)> CollectionSorts =
-        [.. GameSorts.All.Where(s => s.Value == GameSorts.ByName), .. GameSorts.All.Where(s => s.Value != GameSorts.ByName)];
-
+    // The Collection lists A to Z; a link may carry another of the game finders' orders.
     private string Sort = GameSorts.ByName;
 
     private IReadOnlyList<FilterBarField> Fields =>
     [
-        new("complexity", "Complexity", [.. (View?.Complexities ?? []).Select(c => new FilterBarChoice(c, c))], Complexities, true),
+        // Collection.dc.html: Game type, Players, Playing time, Complexity, Owner, Mechanisms.
         new("types", "Game type", [.. GameTypes.Choices.Select(t => new FilterBarChoice(t, GameTypes.Label(t)))], Types, true),
-        new("owner", "Host (owner)", [.. (View?.Owners ?? []).Select(o => new FilterBarChoice(o.Id.ToString(), o.Name))], Owners, true, "Anyone"),
-        new("mechanism", "Mechanism", [.. (View?.Mechanisms ?? []).Select(m => new FilterBarChoice(m, m))], Mechanisms, true),
+        new("players", "Players", [.. OfferedGameFinder.PlayerCounts.Select(n => new FilterBarChoice(n.ToString(System.Globalization.CultureInfo.InvariantCulture), $"{n}+"))], Players is { } p ? [p] : [], false),
+        new("playTime", "Playing time", [.. OfferedGameFinder.PlayTimes.Select(b => new FilterBarChoice(b, OfferedGameFinder.PlayTimeWords(b)))], PlayTime is { } t ? [t] : [], false),
+        new("complexity", "Complexity", [.. (View?.Complexities ?? []).Select(c => new FilterBarChoice(c, c))], Complexities, true),
+        new("owner", "Owner", [.. (View?.Owners ?? []).Select(o => new FilterBarChoice(o.Id.ToString(), o.Name))], Owners, true, "Anyone"),
+        new("mechanism", "Mechanisms", [.. (View?.Mechanisms ?? []).Select(m => new FilterBarChoice(m, m))], Mechanisms, true),
     ];
 
     // Every filter takes several (board 32, T248 for game type): a game matches any value chosen, and every other filter.
+
+    // The one open sheet: all the filters (phone), or one filter (a desktop chip); and the choices being made in it.
+    private const string AllFilters = "all";
+    private const string MechanismKey = "mechanism";
+    private string? Open;
+    private Dictionary<string, List<string>>? Draft;
+    private int? DraftCount;
+    private int Asked;
+
+    private int ChosenCount => Fields.Sum(f => f.Chosen.Count);
+
+    private static string LabelOf(FilterBarField f, string value) => f.Choices.FirstOrDefault(c => c.Value == value)?.Label ?? value;
+
+    private RenderFragment Group(FilterBarField f) => @<fieldset class="np-fgroup">
+        <legend>@f.Label</legend>
+        <div class="np-chips">
+            @foreach (var c in f.Choices)
+            {
+                var v = c.Value;
+                <button type="button" class="np-chip" aria-pressed="@(DraftOf(f.Key).Contains(v) ? "true" : "false")" @onclick="() => FlipDraft(f, v)">@c.Label</button>
+            }
+        </div>
+    </fieldset>;
+
+    private List<string> DraftOf(string key) => Draft is not null && Draft.TryGetValue(key, out var l) ? l : [];
+
+    private async Task OpenSheet(string key)
+    {
+        Open = key;
+        Draft = Fields.ToDictionary(f => f.Key, f => f.Chosen.ToList());
+        DraftCount = View?.Matching;
+        await CountDraft();
+    }
+
+    private async Task FlipDraft(FilterBarField f, string value)
+    {
+        var l = DraftOf(f.Key);
+        if (!l.Remove(value))
+        {
+            if (!f.Multi)
+            {
+                l.Clear();
+            }
+
+            l.Add(value);
+        }
+
+        Draft![f.Key] = l;
+        await CountDraft();
+    }
+
+    private async Task ClearDraft()
+    {
+        Draft = Fields.ToDictionary(f => f.Key, _ => new List<string>());
+        await CountDraft();
+    }
+
+    private async Task ClearDraftOf(string key)
+    {
+        Draft![key] = [];
+        await CountDraft();
+    }
+
+    // "Show 31 games": the sheet's button counts the games its choices would show, asked of the server.
+    private async Task CountDraft()
+    {
+        if (Draft is null)
+        {
+            return;
+        }
+
+        var d = Draft;
+        var r = await Api.GetCollectionAsync(NullIfEmpty(Name)?.Trim(), d["complexity"], [.. d["owner"].Select(o => Guid.TryParse(o, out var g) ? g : (Guid?)null).OfType<Guid>()],
+            d[MechanismKey], 1, d["types"], Sort, players: d["players"].Count > 0 ? int.Parse(d["players"][0], System.Globalization.CultureInfo.InvariantCulture) : null,
+            playTime: d["playTime"].FirstOrDefault());
+        if (r.Ok && ReferenceEquals(d, Draft))
+        {
+            DraftCount = r.Value!.Matching;
+        }
+    }
+
+    private Task ApplyDraft()
+    {
+        foreach (var (key, chosen) in Draft ?? [])
+        {
+            Change(new FilterBarChange(key, chosen));
+        }
+
+        Open = null;
+        Draft = null;
+        return Load(1);
+    }
+
+    private Task Remove(string key, string value)
+    {
+        var f = Fields.First(x => x.Key == key);
+        Change(new FilterBarChange(key, [.. f.Chosen.Where(c => c != value)]));
+        return Load(1);
+    }
+
+    private Task SearchTyped(string? typed)
+    {
+        Name = typed;
+        return Load(1);
+    }
 
     private void Change(FilterBarChange c)
     {
@@ -164,15 +339,10 @@
             case "complexity": Complexities = [.. CollectionQuery.Values(c.Chosen)]; break;
             case "owner": Owners = [.. CollectionQuery.Values(c.Chosen)]; break;
             case "mechanism": Mechanisms = [.. CollectionQuery.Values(c.Chosen)]; break;
+            case "players": Players = c.Chosen.FirstOrDefault(v => v.Length > 0); break;
+            case "playTime": PlayTime = c.Chosen.FirstOrDefault(v => v.Length > 0); break;
             default: Types = [.. GameTypes.NormaliseChoices(c.Chosen)]; break;
         }
-    }
-
-    // A new order applies at once, from the first page.
-    private Task ChangeSort(string sort)
-    {
-        Sort = GameSorts.Parse(sort);
-        return Load(1);
     }
 
     // The game types ticked, and those the shown games were found with (highlighted on the cards).
@@ -187,12 +357,14 @@
     private List<string> Complexities = [];
     private List<string> Owners = [];
     private List<string> Mechanisms = [];
-    private string ClubName = "";
+    // Players and Playing time (Collection.dc.html filter sheet; T037): one choice each.
+    private string? Players;
+    private string? PlayTime;
     private string? MyName;
     private string? Error;
     private string? Status;
 
-    private bool Filtered => !string.IsNullOrWhiteSpace(Name) || Complexities.Count > 0 || Owners.Count > 0 || Mechanisms.Count > 0 || Types.Count > 0;
+    private bool Filtered => !string.IsNullOrWhiteSpace(Name) || Complexities.Count > 0 || Owners.Count > 0 || Mechanisms.Count > 0 || Types.Count > 0 || Players is not null || PlayTime is not null;
 
     private int First => (View!.Page - 1) * View.PageSize + 1;
 
@@ -201,14 +373,17 @@
     // What the shown games were found with: the hint describes the result, not what is being typed.
     private string? ShownFilters;
 
-    private string Summary =>
-        $"{View!.Matching} {(View.Matching == 1 ? "game matches" : "games match")}{(ShownFilters is { Length: > 0 } f ? $": {f}" : "")}.";
+    private static readonly System.Globalization.CultureInfo En = System.Globalization.CultureInfo.GetCultureInfo("en-GB");
+
+    // Collection.dc.html: "2,730 games", or "31 of 2,730 games" with a search or filter on.
+    private string Summary => ShownFilters is not { Length: > 0 }
+        ? $"{View!.Total.ToString("N0", En)} {(View.Total == 1 ? "game" : "games")}"
+        : $"{View!.Matching.ToString("N0", En)} of {View.Total.ToString("N0", En)} games";
 
     private static string IdOf(CollectionGameView g) => g.BggId is { } id ? $"co-{id}" : $"co-{g.Game?.Id:N}";
 
     protected override async Task OnInitializedAsync()
     {
-        ClubName = (await Api.GetClubLookAsync()).ClubName;
         if (await Api.GetMeAsync() is { Ok: true, Value: { } me })
         {
             MyName = me.Name;
@@ -222,16 +397,32 @@
         Owners = [.. (OwnerQuery ?? []).Distinct().Select(o => o.ToString())];
         Mechanisms = [.. CollectionQuery.Values(MechanismQuery)];
         Types = [.. GameTypes.NormaliseChoices(TypesQuery)];
+        Players = PlayersQuery is { Length: > 0 } pq && int.TryParse(pq, System.Globalization.CultureInfo.InvariantCulture, out _) ? pq : null;
+        PlayTime = PlayTimeQuery is "short" or "medium" or "long" ? PlayTimeQuery : null;
         Sort = GameSorts.Parse(SortQuery);
+        if (!LinkNamesFilters)
+        {
+            Apply(Remembered);
+        }
         await Load(PageQuery ?? 1);
     }
+
+    /// <summary>The players filter as a number; null (no filter) when absent or not a number.</summary>
+    public static int? PlayersCount(string? players) =>
+        int.TryParse(players, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var n) ? n : null;
 
     private async Task Load(int page)
     {
         var name = string.IsNullOrWhiteSpace(Name) ? null : Name.Trim();
         var owners = Owners.Select(o => Guid.TryParse(o, out var g) ? g : (Guid?)null).OfType<Guid>().ToList();
         var types = Types.ToList();
-        var r = await Api.GetCollectionAsync(name, Complexities.ToList(), owners, Mechanisms.ToList(), page, types, Sort);
+        var ask = ++Asked;
+        var r = await Api.GetCollectionAsync(name, Complexities.ToList(), owners, Mechanisms.ToList(), page, types, Sort, players: PlayersCount(Players), playTime: PlayTime);
+        if (ask != Asked)
+        {
+            return; // A newer search has been asked for; its answer is the one to show.
+        }
+
         Error = r.Ok ? null : r.Message;
         View = r.Ok ? r.Value : View;
         if (r.Ok)
@@ -239,21 +430,30 @@
             ShownFilters = string.Join(" · ", new[]
             {
                 name is null ? null : $"\"{name}\"",
-                Either(Complexities),
-                Either([.. owners.Select(who => View!.Owners.FirstOrDefault(x => x.Id == who)?.Name).OfType<string>()]),
-                Either(Mechanisms),
-                Either([.. types.Select(GameTypes.Label)]),
+                Named("Game type", [.. types.Select(GameTypes.Label)]),
+                Players is null ? null : $"Players: {Players}+",
+                PlayTime is null ? null : $"Playing time: {OfferedGameFinder.PlayTimeWords(PlayTime)}",
+                Named("Complexity", Complexities),
+                Named("Owner", [.. owners.Select(who => View!.Owners.FirstOrDefault(x => x.Id == who)?.Name).OfType<string>()]),
+                Named("Mechanisms", Mechanisms),
             }.Where(s => s is not null));
             ShownTypes = types;
         }
 
-        Status = r.Ok ? Summary : null;
+        if (r.Ok && Live)
+        {
+            // The filters are remembered in this browser, per club and page (FR-101-3); the search text is not, as on the Night page.
+            Remembered = new RememberedFilters(Complexities.ToList(), Owners.ToList(), Mechanisms.ToList(), types, Players, PlayTime);
+            _ = GameKnights.Screens.RememberedChoice.WriteAsync(JS, FiltersKey, Remembered);
+        }
+
+        Status = r.Ok ? Summary + (ShownFilters is { Length: > 0 } sf ? $" · {sf}" : "") + "." : null;
     }
 
     private static string? NullIfEmpty(string? s) => string.IsNullOrWhiteSpace(s) ? null : s;
 
-    // Several choices in one filter read as alternatives: "Light or Medium".
-    private static string? Either(IReadOnlyCollection<string> chosen) => chosen.Count > 0 ? string.Join(" or ", chosen) : null;
+    // A filter in use as the board writes it: "Game type: Family, Strategy".
+    private static string? Named(string label, IReadOnlyCollection<string> chosen) => chosen.Count > 0 ? $"{label}: {string.Join(", ", chosen)}" : null;
     private Task Show() => Load(1);
 
     private Task Clear()
@@ -263,6 +463,8 @@
         Owners = [];
         Mechanisms = [];
         Types = [];
+        Players = null;
+        PlayTime = null;
         return Load(1);
     }
 
@@ -274,17 +476,54 @@
             ["owner"] = Owners.Count > 0 ? Owners.ToArray() : null,
             ["mechanism"] = Mechanisms.Count > 0 ? Mechanisms.ToArray() : null,
             ["gameTypes"] = Types.Count > 0 ? Types.ToArray() : null,
+            ["players"] = Players,
+            ["playTime"] = PlayTime,
             ["page"] = page > 1 ? page : null,
             ["sort"] = Sort == GameSorts.ByName ? null : Sort,
         });
 
     private bool Live;
 
-    protected override void OnAfterRender(bool firstRender)
+    /// <summary>The Collection's filters as remembered in this browser (FR-101-3).</summary>
+    private sealed record RememberedFilters(List<string> Complexities, List<string> Owners, List<string> Mechanisms, List<string> Types, string? Players, string? PlayTime);
+
+    private string FiltersKey => GameKnights.Screens.RememberedChoice.Key(new Uri(Nav.BaseUri).Host, "collection", "filters");
+
+    /// <summary>True when the address names a filter: a shared link wins over what this browser remembers.</summary>
+    private bool LinkNamesFilters => ComplexityQuery is { Length: > 0 } || OwnerQuery is { Length: > 0 } || MechanismQuery is { Length: > 0 }
+        || TypesQuery is { Length: > 0 } || PlayersQuery is { Length: > 0 } || PlayTimeQuery is { Length: > 0 };
+
+    private RememberedFilters? Remembered;
+
+    /// <summary>Puts this browser's remembered filters in place (OnParametersSet may run after the first render too).</summary>
+    private bool Apply(RememberedFilters? remembered)
+    {
+        if (remembered is null)
+        {
+            return false;
+        }
+
+        Complexities = remembered.Complexities ?? [];
+        Owners = remembered.Owners ?? [];
+        Mechanisms = remembered.Mechanisms ?? [];
+        Types = [.. GameTypes.NormaliseChoices(remembered.Types)];
+        // A remembered value that isn't a number (an older or edited entry) falls back to no players filter.
+        Players = PlayersCount(remembered.Players) is null ? null : remembered.Players;
+        PlayTime = remembered.PlayTime;
+        return true;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (firstRender)
         {
+            Remembered = LinkNamesFilters ? null : await GameKnights.Screens.RememberedChoice.ReadAsync<RememberedFilters?>(JS, FiltersKey, null);
             Live = true;
+            if (Apply(Remembered))
+            {
+                await Load(1);
+            }
+
             StateHasChanged();
         }
     }

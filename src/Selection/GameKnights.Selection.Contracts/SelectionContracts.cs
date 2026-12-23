@@ -64,7 +64,7 @@ public enum TeachAnswer
 /// </summary>
 public sealed record BallotDto(
     PersonId PersonId, IReadOnlyList<GameId> Ranks, IReadOnlyList<GameId> Ok, IReadOnlyList<GameId> No, Channel Channel, bool IsProxy, DateTimeOffset UpdatedAt,
-    IReadOnlyDictionary<GameId, TeachAnswer>? Teach = null, bool IsDefault = false);
+    IReadOnlyDictionary<GameId, TeachAnswer>? Teach = null, bool IsDefault = false, IReadOnlyList<GameId>? Places = null);
 
 public interface ISelectionQueries
 {
@@ -81,6 +81,12 @@ public interface ISelectionQueries
     /// </summary>
     Task<SelectionClubSettings> GetNightSettingsAsync(GameNightId night, CancellationToken ct);
 
+    /// <summary>
+    /// The member's remembered OK and Not for me marks (FR-101-12) for games the night offers that have no mark or rank on
+    /// their ballot for it. For that member alone: never shown to others.
+    /// </summary>
+    Task<RememberedMarksDto> GetRememberedMarksAsync(GameNightId night, PersonId person, CancellationToken ct);
+
     /// <summary>The club's default selection mode, Selection's own (#117): the mode a new night's snapshot takes.</summary>
     Task<string> GetClubSelectionModeAsync(CancellationToken ct) => Task.FromResult("Democracy");
 
@@ -95,6 +101,9 @@ public interface ISelectionQueries
     Task<IReadOnlyList<(string Phase, PhaseMessage Message)>> GetPhaseMessagesAsync(GameNightId? night, CancellationToken ct) =>
         Task.FromResult<IReadOnlyList<(string Phase, PhaseMessage Message)>>([]);
 }
+
+/// <summary>Remembered marks carried to a night (FR-101-12): games the member last marked OK, and Not for me.</summary>
+public sealed record RememberedMarksDto(IReadOnlyList<GameId> Ok, IReadOnlyList<GameId> No);
 
 public interface IRankOfferedGames
 {

@@ -52,3 +52,5 @@ Not here: a published yearly summary, and a true record of who played built from
 - Rules: [Privacy and visibility](../rules.md).
 - Design history: [docs/archive/design.md](../../archive/design.md) (Domain model: Play history, Club night
   history, Yearly summary).
+
+The weight trend shows one bar per month that had nights in the year, not twelve fixed columns; the columns shrink to fit (short month letters at 22.5rem and below), so the chart does not scroll sideways on a 320px phone.

@@ -19,13 +19,13 @@ suggestions, For sale, ratings and notes (Feature issues #18 to #21).
 | --- | --- | --- |
 | Collection | `/collection` | Club members |
 | My want to play | A section of `/me` | The member |
-| The game card and game finder | Shared components on the Night page, the vote area, hosting and Collection | Everyone who sees a game |
+| The game card and game finder | Shared components on the Night page, My picks, Host games and Collection | Everyone who sees a game |
 
 ## API and MCP tools
 
 | Moment | API | MCP tool |
 | --- | --- | --- |
-| Browse and filter the Collection, with owners and want-to-play | `GET /api/collection` | `get_collection` |
+| Browse and filter the Collection, with owners and want-to-play; search, players, playing time and page size | `GET /api/collection` (optional `search`, `players`, `playTime` short, medium or long, `pageSize` 25 or 50; `matching` counts the games that match) | `get_collection` (same parameters) |
 | See my BGG want-to-play list | member read | `get_my_want_to_play` |
 | Ask for my BGG collection to be read again | `POST /api/me/bgg-collection/sync` | `sync_my_bgg_collection` (no screen) |
 | Find a game | `GET /api/games/search`, `GET /api/n/{link}/games/search` | `search_games` (in Selection's tools) |

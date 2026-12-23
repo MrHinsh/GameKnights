@@ -33,6 +33,6 @@ public sealed class TeachTools
             teach[g] = nameof(TeachAnswer.NeedsTeach);
         }
 
-        return Answer.From(await api.SaveMyBallotAsync(gameNightId, new BallotInput(ballot.Ranks, ballot.Ok, ballot.No, teach), ct));
+        return Answer.From(await api.SaveMyBallotAsync(gameNightId, new BallotInput(ballot.Places ?? ballot.Ranks, ballot.Ok, ballot.No, teach), ct));
     }
 }

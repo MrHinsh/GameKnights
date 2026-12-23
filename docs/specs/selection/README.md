@@ -32,8 +32,8 @@ The checked list is `tests/Architecture/ParityTests.cs`.
 
 | Moment | MCP tool |
 | --- | --- |
-| See the games offered; search, filter and sort them | `list_offered_games` |
-| See and set my picks | `get_my_picks`, `set_my_picks` |
+| See the games offered; search, filter and sort them, by players, playing time, teaching and hiding what I've picked among the filters | `list_offered_games` (optional `players`, `playTime` short, medium or long, `teaching`, `hidePicked`; the same filters on `GET /api/me/nights/{id}`) |
+| See and set my picks: the places, the OK and Not for me marks, and the marks remembered from last time | `get_my_picks`, `set_my_picks` (my own picks only) |
 | Say which games I need taught or already know | `set_teach_answers` |
 | Find a game on BGG, with how many members own or want it | `search_games` |
 | See my nominations, and how many voters need a teach | `get_my_nominations` |

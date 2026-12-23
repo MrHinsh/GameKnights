@@ -122,7 +122,8 @@ public class SheetSeedTests
     public async Task The_scenario_makes_one_Monday_series_owning_its_nights_and_a_one_off_outside_it()
     {
         var ct = TestContext.Current.CancellationToken;
-        var file = Path.Combine(AppContext.BaseDirectory, "assets", "senario-democracy-01.json");
+        // The one-off is moved a week or more ahead of today, so it is always upcoming.
+        var file = ScenarioFile.WithOneOffAhead(out var oneOffDate);
         var db = Path.Combine(Path.GetTempPath(), $"bgc-sheet-{Guid.NewGuid():N}.db");
         await using var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(b => b
             .UseEnvironment("Development")
@@ -145,7 +146,7 @@ public class SheetSeedTests
         var upcoming = await sp.GetRequiredService<GameKnights.GameNights.Contracts.IGameNightQueries>().GetUpcomingAsync(ct);
         Assert.Contains(upcoming, n => n.SeriesId == series.Id && n.Date.DayOfWeek == DayOfWeek.Monday);
         var oneOff = Assert.Single(upcoming, n => n.SeriesId is null);
-        Assert.Equal(new DateOnly(2026, 12, 19), oneOff.Date);
+        Assert.Equal(oneOffDate, oneOff.Date);
         Assert.NotEqual(DayOfWeek.Monday, oneOff.Date.DayOfWeek);
     }
 }

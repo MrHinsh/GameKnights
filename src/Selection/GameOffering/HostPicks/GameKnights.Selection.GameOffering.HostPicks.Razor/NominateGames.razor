@@ -1,4 +1,5 @@
-@* Host picks' "Offer games" area on the host call: the host's games and finding more to nominate. *@
+@* Host picks' Host games part (selection/game-offering/host-picks/HostGames.html): the host's games, each one a card,
+   and Find a game beside them on desktop (below on a phone). Once nominations close, each game is read-only. *@
 @inject IClubApi Api
 
 @if (Error is not null)
@@ -6,110 +7,118 @@
     <p class="problem" role="alert">@Error</p>
 }
 
-<section aria-labelledby="mine">
-    <h3 id="mine">Your games (@View.Mine.Count of @View.MaxNominations)</h3>
+<p class="hg-muted hg-small hg-flat">Each shows on the Night page as "@(View.Mine.FirstOrDefault() is { } first ? $"{first.Game.Name} · {first.MinPlayers}–{first.MaxPlayers} players" : "Game · 2–4 players")".</p>
+<div class="@(View.CanNominate ? "hg-split" : null)">
+<section aria-label="Your games" class="hg-mine">
     @if (View.Mine.Count == 0)
     {
-        <p class="note">You haven't nominated anything yet.</p>
+        <p class="hg-muted hg-small hg-flat">You haven't nominated anything yet.</p>
     }
-    <ul class="games" aria-label="Your nominations">
+    <ul class="@(View.CanNominate ? "hg-list" : "hg-list hg-cols")" aria-label="Your nominations">
         @foreach (var n in View.Mine)
         {
             var edit = EditFor(n);
-            <li>
-                <GameCard Offered="@(new OfferedGameView(n.Game, [], 0, n.FitsTheNight, [], n.Expansions, n.MinPlayers, n.MaxPlayers))" ShowVotes="false" />
-                @if (!n.Game.OnBgg && n.Game.AddedBy == PersonId)
-                {
-                    @* Its host changes a game they added that is not on BGG (FR-012d). *@
-                    <button disabled="@Busy" aria-label="@($"Change the details of {n.Game.Name}")" @onclick="() => StartEdit(n)">Change details</button>
-                    @if (EditingId == n.Game.Id && Own is not null)
+            var ro = !View.CanNominate;
+            <li class="@(n.Preferred ? "hg-card hg-pref" : "hg-card")">
+                <div class="hg-line">
+                    @if (!string.IsNullOrEmpty(n.Game.ImageUrl))
                     {
-                        @OwnForm
+                        <img class="hg-art" src="@n.Game.ImageUrl" alt="" loading="lazy" />
                     }
-                }
-                @if (n.Preferred)
-                {
-                    <p class="meta">Your preferred game</p>
-                }
-
-                @* Player range and expansions (FR-037), as approved. *@
-                <div class="row wrap" role="group" aria-label="@($"Players for {n.Game.Name}")">
-                    <label for="@($"min-{n.NominationId}")">Players</label>
-                    <input id="@($"min-{n.NominationId}")" class="num" type="number" min="1" @bind="edit.Min" aria-label="@($"Fewest players for {n.Game.Name}")" />
-                    <span>to</span>
-                    <input id="@($"max-{n.NominationId}")" class="num" type="number" min="1" @bind="edit.Max" aria-label="@($"Most players for {n.Game.Name}")" />
-                    @* Not disabled while unchanged: the numbers reach the server only on blur, so that swallowed the click. *@
-                    <button disabled="@Busy" @onclick="() => SavePlayers(n, edit)">Save players</button>
-                    <span class="meta">@(n.Game.OnBgg ? "BGG says" : "The game says") @n.Game.MinPlayers–@n.Game.MaxPlayers@(n.AllowedMax > n.Game.MaxPlayers ? $"; {n.AllowedMax} with the expansions" : "")</span>
-                </div>
-
-                <div class="row wrap" role="group" aria-label="@($"Expansions for {n.Game.Name}")">
-                    <span>Expansions:</span>
-                    @if (n.Expansions.Count == 0)
+                    else
                     {
-                        <span class="meta">none</span>
+                        <span class="hg-art" aria-hidden="true"></span>
+                    }
+                    <b>@n.Game.Name</b>
+                    @if (n.Preferred)
+                    {
+                        <span class="hg-pill hg-end">Your preferred game</span>
+                    }
+                </div>
+                <span class="hg-muted hg-small">@n.MinPlayers–@n.MaxPlayers players · @n.Game.PlayingTimeMinutes min@(n.Game.Weight > 0 ? $" · Complexity {n.Game.Weight:0.0}" : "")@if (n.Game.BggId is { } bgg) {<text> · </text><a href="@($"https://boardgamegeek.com/boardgame/{bgg}")" target="_blank" rel="noopener noreferrer">BGG page</a>}</span>
+                @if (ro)
+                {
+                    <span class="hg-small"><b>Players</b> @n.MinPlayers to @n.MaxPlayers</span>
+                    <span class="hg-muted hg-small">@(string.IsNullOrEmpty(n.TutorialLink) ? "No tutorial video." : $"Tutorial video: {n.TutorialLink}")</span>
+                }
+                else
+                {
+                    <div class="hg-line" role="group" aria-label="@($"Players for {n.Game.Name}")">
+                        <label for="@($"min-{n.NominationId}")"><b>Players</b></label>
+                        <input id="@($"min-{n.NominationId}")" class="hg-input hg-num" type="number" min="1" @bind="edit.Min" @bind:event="oninput" aria-label="@($"Fewest players for {n.Game.Name}")" />
+                        <span>to</span>
+                        <input id="@($"max-{n.NominationId}")" class="hg-input hg-num" type="number" min="1" @bind="edit.Max" @bind:event="oninput" aria-label="@($"Most players for {n.Game.Name}")" />
+                        @* Not disabled while unchanged: the numbers reach the server only on blur, so that swallowed the click. *@
+                        <button type="button" class="hg-btn" disabled="@Busy" aria-label="Save players" @onclick="() => SavePlayers(n, edit)">Save</button>
+                    </div>
+                    <div class="hg-line hg-nowrap">
+                        <label for="@($"add-{n.NominationId}")" class="sr-only">@($"Add an expansion to {n.Game.Name}")</label>
+                        <select id="@($"add-{n.NominationId}")" class="hg-input" @bind="edit.Choice">
+                            <option value="">Add an expansion…</option>
+                            @foreach (var a in n.Available)
+                            {
+                                <option value="@a.BggId">@a.Name</option>
+                            }
+                            <option value="other">Another (type its name)</option>
+                        </select>
+                        <button type="button" class="hg-btn" disabled="@(Busy || edit.Choice is null or "" || (edit.Choice == "other" && string.IsNullOrWhiteSpace(edit.Text)))" @onclick="() => AddExpansion(n, edit)">Add</button>
+                    </div>
+                    @if (edit.Choice == "other")
+                    {
+                        <input class="hg-input" aria-label="Expansion name" maxlength="100" @bind="edit.Text" @bind:event="oninput" />
                     }
                     @foreach (var x in n.Expansions)
                     {
                         <span class="chip">@x <button class="link" disabled="@Busy" aria-label="@($"Remove {x} from {n.Game.Name}")" @onclick="() => RemoveExpansion(n, x)">✕</button></span>
                     }
-                </div>
-                <div class="row wrap">
-                    <label for="@($"add-{n.NominationId}")" class="sr-only">@($"Add an expansion to {n.Game.Name}")</label>
-                    <select id="@($"add-{n.NominationId}")" @bind="edit.Choice">
-                        <option value="">Add an expansion…</option>
-                        @foreach (var a in n.Available)
+                    <div class="hg-line hg-nowrap">
+                        <label for="@($"tutorial-{n.NominationId}")" class="sr-only">Tutorial link</label>
+                        <input id="@($"tutorial-{n.NominationId}")" class="hg-input" type="url" maxlength="500" placeholder="Paste a how-to-play video link" @bind="edit.Tutorial" />
+                        @* Not disabled while the text is unchanged: the field's change reaches the server only on blur. *@
+                        <button type="button" class="hg-btn" disabled="@Busy" aria-label="Save link" @onclick="() => SaveTutorial(n, edit)">Save</button>
+                    </div>
+                    <span class="hg-muted hg-small">@(string.IsNullOrEmpty(n.TutorialLink) ? "No tutorial video yet." : "Tutorial video from last time. Change it if there's a better one.")</span>
+                    @if (!n.Game.OnBgg && n.Game.AddedBy == PersonId)
+                    {
+                        @* Its host changes a game they added that is not on BGG (FR-012d). *@
+                        <button type="button" class="hg-link" disabled="@Busy" aria-label="@($"Change the details of {n.Game.Name}")" @onclick="() => StartEdit(n)">Change details</button>
+                        @if (EditingId == n.Game.Id && Own is not null)
                         {
-                            <option value="@a.BggId">@a.Name</option>
+                            @OwnForm
                         }
-                        <option value="other">Another (type its name)</option>
-                    </select>
-                    @if (edit.Choice == "other")
-                    {
-                        <input aria-label="Expansion name" maxlength="100" @bind="edit.Text" @bind:event="oninput" />
                     }
-                    <button disabled="@(Busy || edit.Choice is null or "" || (edit.Choice == "other" && string.IsNullOrWhiteSpace(edit.Text)))" @onclick="() => AddExpansion(n, edit)">Add</button>
-                </div>
-                @* How the game is learned (FR-012b) and its tutorial link (FR-012a): suggestions, nothing is blocked. *@
-                <div class="row wrap" role="group" aria-label="@($"How players learn {n.Game.Name}")">
-                    <span>How players learn it:</span>
-                    @foreach (var (value, words) in TeachingChoices)
-                    {
-                        <button aria-pressed="@(n.Teaching == value ? "true" : "false")" disabled="@Busy" @onclick="() => SetTeaching(n, value, words)">@words</button>
-                    }
-                </div>
-                @* The game's points so far, for the host's own games only (FR-016c): a view of the ballots that decides nothing. *@
-                <p class="note" data-points="@n.Points.ToString(System.Globalization.CultureInfo.InvariantCulture)">Points so far: @n.Points.ToString("0.##", System.Globalization.CultureInfo.CurrentCulture)</p>
-                <p class="note" data-needs-teach="@n.NeedsTeach">@(n.NeedsTeach switch { 0 => "No one has said they need a teach yet.", 1 => "1 person says they need a teach.", var c => $"{c} people say they need a teach." })</p>
-                @* The host's table-teach switch for their own table (FR-046a, T221; boards 1 and 18). *@
-                <div class="row wrap table-teach">
-                    <label class="switch">
-                        <input type="checkbox" role="switch" checked="@n.TableTeachOn" disabled="@Busy"
-                               aria-label="@($"Table teach at my {n.Game.Name} table")"
-                               @onchange="e => SaveTableTeach(n, e.Value is true)" />
-                        Table teach at my table
-                    </label>
-                    <span class="note">@(n.TableTeach is null ? $"The club's policy: {(n.TableTeachByDefault ? "on" : "off")}." : "Your choice for this table.")</span>
-                    @if (n.TableTeach is not null)
-                    {
-                        <button class="link" disabled="@Busy" @onclick="() => SaveTableTeach(n, null)">Use the club's policy</button>
-                    }
-                </div>
-                <div class="row wrap">
-                    <label for="@($"tutorial-{n.NominationId}")">Tutorial link</label>                    <input id="@($"tutorial-{n.NominationId}")" type="url" maxlength="500" placeholder="https://" @bind="edit.Tutorial" />
-                    @* Not disabled while the text is unchanged: the field's change reaches the server only on blur, so a
-                       button disabled until then swallowed the click that went straight from typing to Save. *@
-                    <button disabled="@Busy" @onclick="() => SaveTutorial(n, edit)">Save link</button>
-                </div>
-                <p class="note">Shows on the night's page as "@n.Game.Name@string.Concat(n.Expansions.Select(x => $" + {x}")) · @n.MinPlayers–@n.MaxPlayers players".</p>
-
-                <div class="row">
-                    @if (!n.Preferred)
-                    {
-                        <button disabled="@Busy" aria-label="@($"Make {n.Game.Name} your preferred game")" @onclick="() => Prefer(n)">Make preferred</button>
-                    }
-                    <button disabled="@Busy" aria-label="@($"Withdraw {n.Game.Name}")" @onclick="() => Withdraw(n)">Withdraw</button>
-                </div>
+                    @* How the game is learned (FR-012b), the table-teach switch (FR-046a) and the points so far (FR-016c): built and
+                       in the API and MCP, kept although HostGames.html does not draw them (listed as a board conflict). *@
+                    <div class="hg-line" role="group" aria-label="@($"How players learn {n.Game.Name}")">
+                        <span class="hg-small">How players learn it:</span>
+                        @foreach (var (value, words) in TeachingChoices)
+                        {
+                            <button type="button" class="hg-chip" aria-pressed="@(n.Teaching == value ? "true" : "false")" disabled="@Busy" @onclick="() => SetTeaching(n, value, words)">@words</button>
+                        }
+                    </div>
+                    <p class="hg-muted hg-small hg-flat" data-points="@n.Points.ToString(System.Globalization.CultureInfo.InvariantCulture)">Points so far: @n.Points.ToString("0.##", System.Globalization.CultureInfo.CurrentCulture)</p>
+                    <p class="hg-muted hg-small hg-flat" data-needs-teach="@n.NeedsTeach">@(n.NeedsTeach switch { 0 => "No one has said they need a teach yet.", 1 => "1 person says they need a teach.", var c => $"{c} people say they need a teach." })</p>
+                    <div class="hg-line table-teach">
+                        <label class="hg-check">
+                            <input type="checkbox" role="switch" checked="@n.TableTeachOn" disabled="@Busy"
+                                   aria-label="@($"Table teach at my {n.Game.Name} table")"
+                                   @onchange="e => SaveTableTeach(n, e.Value is true)" />
+                            Table teach at my table
+                        </label>
+                        <span class="hg-muted hg-small">@(n.TableTeach is null ? $"The club's policy: {(n.TableTeachByDefault ? "on" : "off")}." : "Your choice for this table.")</span>
+                        @if (n.TableTeach is not null)
+                        {
+                            <button type="button" class="hg-link" disabled="@Busy" @onclick="() => SaveTableTeach(n, null)">Use the club's policy</button>
+                        }
+                    </div>
+                    <div class="hg-line">
+                        @if (!n.Preferred)
+                        {
+                            <button type="button" class="hg-btn" disabled="@Busy" aria-label="@($"Make preferred: {n.Game.Name}")" @onclick="() => Prefer(n)">Make preferred</button>
+                        }
+                        <button type="button" class="hg-btn hg-no" disabled="@Busy" aria-label="@($"Withdraw {n.Game.Name}")" @onclick="() => Withdraw(n)">Withdraw</button>
+                    </div>
+                }
             </li>
         }
     </ul>
@@ -117,72 +126,129 @@
 
 @if (View.CanNominate)
 {
-    <section aria-labelledby="find">
-        <h3 id="find">Find a game</h3>
-        @* The shared filter and sort bar (the Collection's): the name or link searched on "Search" or Enter, the game
-           type filter (board 32, T248: a game found matches any type chosen) and the order of the games found. *@
-        <GameFilterBar Id="q" Label="Filter games found" SearchLabel="Game name or BoardGameGeek link" SearchPlaceholder=""
-                       Search="@Query" SearchChanged="v => Query = v" OnShow="Search" ShowLabel="Search" Disabled="@Busy"
-                       Fields="@([new FilterBarField("types", "Game type", [.. GameTypes.Choices.Select(t => new FilterBarChoice(t, GameTypes.Label(t)))], Types, true)])"
-                       FieldChanged="SetTypes" Sorts="FoundSorts" Sort="@FoundSort" SortChanged="SetSort">
-            @if (Types.Count > 0)
+    <section aria-labelledby="find" class="hg-card">
+        <h3 id="find" class="hg-h">Find a game</h3>
+        <form class="hg-line hg-nowrap" role="search" @onsubmit="Search" @onsubmit:preventDefault>
+            <label for="q" class="sr-only">Game name or BoardGameGeek link</label>
+            <input id="q" class="hg-input" type="search" @bind="Query" @bind:event="oninput" />
+            <button type="submit" class="hg-btn hg-primary np-desk-only" disabled="@Busy">Search</button>
+            <button type="button" class="hg-btn hg-on np-phone-only" disabled="@Busy" @onclick="() => OpenFind(AllFilters)">Filters@(FindCount > 0 ? $" · {FindCount}" : "")</button>
+        </form>
+        @* HostGames.html: the Collection's filters, a chip for each on desktop and the Filters sheet on a phone. *@
+        <div class="hg-chips np-desk-only" role="group" aria-label="Filters">
+            @foreach (var (key, label) in OfferedGameFilters.FinderChips)
             {
-                <p class="row hi-full">
-                    <span class="note">Game type: @string.Join(" or ", Types.Select(GameTypes.Label))</span>
-                    <button type="button" class="link" disabled="@Busy" @onclick="ClearTypes">Clear game type</button>
-                </p>
+                var k = key;
+                <button type="button" class="hg-chip" aria-pressed="@(OfferedGameFilters.Values(Find, k) is { Count: > 0 } ? "true" : "false")" disabled="@Busy" @onclick="() => OpenFind(k)">@label ▾</button>
             }
-        </GameFilterBar>
-        <label class="row"><input type="checkbox" @bind="Preferred" /> Make the next game my preferred one</label>
-        @if (View.Mine.Count >= View.MaxNominations)
+        </div>
+        @* The filters in use, each a removable chip under the search (shell.js GK.activeChips). *@
+        @if (OfferedGameFilters.Chosen(Find).Any())
         {
-            <p class="note">You have @View.Mine.Count of @View.MaxNominations games. Withdraw one to nominate another.</p>
+            <div class="hg-chips" aria-label="Filters in use">
+                @foreach (var (filter, choice) in OfferedGameFilters.Chosen(Find))
+                {
+                    var f = filter;
+                    var c = choice;
+                    <button type="button" class="hg-chip" aria-pressed="true" disabled="@Busy" aria-label="@($"Remove {OfferedGameFilters.ChoiceLabel(f, c)}")" @onclick="() => RemoveFilter(f, c)">@OfferedGameFilters.ChoiceLabel(f, c) ✕</button>
+                }
+            </div>
         }
-        <p><button class="link" disabled="@Busy" aria-expanded="@(Own is not null && EditingId is null ? "true" : "false")" @onclick="StartOwn">Not on BGG? Add it yourself</button></p>
+        @if (Hits is not null)
+        {
+            @* {shown} of {found}: "1 of 1 game found". *@
+            <span class="hg-muted hg-small np-phone-only">@Found.Count of @Hits.Count @(Hits.Count == 1 ? "game" : "games") found</span>
+        }
+        <button type="button" class="hg-link hg-start" disabled="@Busy" aria-expanded="@(Own is not null && EditingId is null ? "true" : "false")" @onclick="StartOwn">Not on BGG? Add it yourself</button>
         @if (Own is not null && EditingId is null)
         {
             @OwnForm
         }
+        <label class="hg-check"><input type="checkbox" @bind="Preferred" /> Make the next game my preferred one</label>
+        @if (View.Mine.Count >= View.MaxNominations)
+        {
+            <span class="hg-small hg-warn">You host @View.Mine.Count of @View.MaxNominations, the most a host can bring; withdraw one to nominate another.</span>
+        }
         @if (Hits is not null)
         {
-            <ul class="games" aria-label="Search results">
-                @foreach (var h in Hits)
+            <ul class="hg-list" aria-label="Search results">
+                @foreach (var h in Found)
                 {
-                    @* Each hit shows as the same game card as other pages; no hosts or picks (it is not offered yet). *@
-                    @if (h.Game is { } game)
-                    {
-                        <li>
-                            <GameCard Offered="@(new OfferedGameView(game, [], 0, true, []))" ShowVotes="false" ChosenTypes="Types">
-                                @if (h.BggId is not null)
-                                {
-                                    @* Board 7 v2: who wants to play it and how many own it, from members' BGG collections (T241). *@
-                                    <ClubInterestLines Interest="@(h.Interest ?? ClubInterestView.None)" />
-                                }
-                                <button disabled="@(Busy || View.Mine.Count >= View.MaxNominations)" aria-label="@($"Nominate {h.Name}")" @onclick="() => Nominate(h)">Nominate</button>
-                            </GameCard>
-                        </li>
-                    }
-                    else
-                    {
-                        <li class="row spread">
-                            <span>@h.Name@(h.Year is { } y ? $" ({y})" : "")</span>
-                            <button disabled="@(Busy || View.Mine.Count >= View.MaxNominations)" aria-label="@($"Nominate {h.Name}")" @onclick="() => Nominate(h)">Nominate</button>
-                        </li>
-                    }
+                    <li class="hg-card">
+                        <div class="hg-line">
+                            @if (!string.IsNullOrEmpty(h.Game?.ImageUrl))
+                            {
+                                <img class="hg-art" src="@h.Game.ImageUrl" alt="" loading="lazy" />
+                            }
+                            else
+                            {
+                                <span class="hg-art" aria-hidden="true"></span>
+                            }
+                            <h4 class="hg-name">@h.Name@(h.Game is null && h.Year is { } y ? $" ({y})" : "")</h4>
+                        </div>
+                        @if (h.Game is { } game)
+                        {
+                            <span class="hg-muted hg-small">@game.MinPlayers–@game.MaxPlayers players · @game.PlayingTimeMinutes min@(game.Weight > 0 ? $" · Complexity {game.Weight:0.0}" : "")@(h.BggId is { } id ? $" · BGG {id}" : "")</span>
+                            <div class="hg-chips" role="group" aria-label="Game type">@foreach (var t in GameTypes.Shown(game.GameTypes)) {<span class="@($"hg-pill type-chip{(t == GameTypes.Unclassified ? " none" : "")}{(Types.Contains(t) ? " on" : "")}")">@GameTypes.Label(t)</span>}</div>
+                            @if (h.BggId is not null)
+                            {
+                                <ClubInterestLines Interest="@(h.Interest ?? ClubInterestView.None)" />
+                            }
+                        }
+                        <button type="button" class="hg-btn hg-start" disabled="@(Busy || View.Mine.Count >= View.MaxNominations)" aria-label="@($"Nominate {h.Name}")" @onclick="() => Nominate(h)">Nominate</button>
+                    </li>
                 }
                 @if (Hits.Count >= GameSearchHitView.MaxHits)
                 {
-                    <li class="note">Showing the first @GameSearchHitView.MaxHits matches. Type more of the name to narrow it.</li>
+                    <li class="hg-muted hg-small">Showing the first @GameSearchHitView.MaxHits matches. Type more of the name to narrow it.</li>
                 }
-                @if (Hits.Count == 0)
+                @if (Found.Count == 0)
                 {
-                    <li class="empty">@(Types.Count > 0 ? "No games of that type found. Clear the game type to see more." : "No games found.")</li>
+                    <li class="hg-muted hg-small">@(Find.AnyFilter ? "No games match the filters. Clear a filter to see more." : "No games found.")</li>
                 }
             </ul>
         }
+        <span class="hg-muted hg-small">Expansions are not listed as games to host; add them to a nominated game.</span>
     </section>
-}
 
+    @if (FindOpen is { } fkey && FindDraft is { } draft)
+    {
+        <div class="np-ov">
+            <div class="np-scrim" @onclick="() => FindOpen = null"></div>
+            @if (fkey == AllFilters)
+            {
+                <div class="np-sheet" role="dialog" aria-label="Filters">
+                    <div class="np-sheet-head"><strong>Filters</strong><button type="button" class="np-link" @onclick="() => FindDraft = OfferedGameFilters.ClearAll(draft)">Clear</button></div>
+                    @foreach (var (k, label) in OfferedGameFilters.FinderSheet)
+                    {
+                        @FindGroup(draft, k, label)
+                    }
+                    <details>
+                        <summary>More filters</summary>
+                        @FindGroup(draft, OfferedGameFilters.Mechanism, "Mechanisms")
+                    </details>
+                    <div class="np-sheet-foot">
+                        <button type="button" class="np-btn" @onclick="() => FindOpen = null">Cancel</button>
+                        <button type="button" class="np-btn np-primary np-grow" @onclick="ApplyFind">Show @Filtered(draft).Count @(Filtered(draft).Count == 1 ? "game" : "games")</button>
+                    </div>
+                </div>
+            }
+            else
+            {
+                <div class="np-sheet" role="dialog" aria-label="@OfferedGameFilters.Label(fkey)">
+                    <div class="np-sheet-head"><strong>@OfferedGameFilters.Label(fkey)</strong><button type="button" class="np-btn" @onclick="ApplyFind">Close</button></div>
+                    @foreach (var choice in FindChoices(fkey))
+                    {
+                        var c = choice;
+                        <label class="np-check"><input type="checkbox" checked="@OfferedGameFilters.IsOn(draft, fkey, c)" @onchange="() => FindDraft = OfferedGameFilters.Flip(draft, fkey, c)" /> @OfferedGameFilters.ChoiceText(fkey, c)</label>
+                    }
+                    <button type="button" class="np-btn" @onclick="() => FindDraft = OfferedGameFilters.Clear(draft, fkey)">Clear</button>
+                </div>
+            }
+        </div>
+    }
+}
+</div>
 @code {
     /// <summary>The host call as the host sees it.</summary>
     [Parameter, EditorRequired] public HostCallView View { get; set; } = default!;
@@ -247,21 +313,83 @@
         }
     }
 
-    /// <summary>The game types chosen for the search (T248); any of them matches.</summary>
+    /// <summary>The game types chosen for the search (T248); any of them matches. BoardGameGeek is searched with them.</summary>
     private List<string> Types = [];
 
-    /// <summary>A type is ticked or unticked: the games found are searched again with it.</summary>
-    private async Task SetTypes(FilterBarChange c)
+    // Find a game's filters (HostGames.html), the shared game-list rules: game type goes to the search; players, playing
+    // time, complexity, owner and mechanisms narrow the games found, from each game's details and its club owners.
+    private const string AllFilters = "all";
+    private OfferedGameFinder Find = new();
+    private OfferedGameFinder? FindDraft;
+    private string? FindOpen;
+
+    private int FindCount => OfferedGameFilters.Chosen(Find).Count();
+
+    /// <summary>A found game as the shared finder sees it: its details, with its club owners as its names.</summary>
+    private static OfferedGameView AsOffered(GameSearchHitView h) => new(h.Game!, h.Interest?.Owners ?? [], 0, true, []);
+
+    private IReadOnlyList<GameSearchHitView> Found => Hits is null ? [] : Filtered(Find);
+
+    private IReadOnlyList<GameSearchHitView> Filtered(OfferedGameFinder f)
     {
-        Types = [.. GameTypes.NormaliseChoices(c.Chosen)];
-        await SearchAgain();
+        if (Hits is null)
+        {
+            return [];
+        }
+
+        // Game type is already applied by the search; a hit with no details can't be judged, so it stays only with no other filter.
+        var rest = f with { GameTypes = null, Sort = OfferedGameFinder.MostWanted };
+        if (!rest.AnyFilter)
+        {
+            return Hits;
+        }
+
+        var keep = rest.Apply(Hits.Where(h => h.Game is not null).Select(AsOffered)).Select(o => o.Game.Id).ToHashSet();
+        return Hits.Where(h => h.Game is not null && keep.Contains(h.Game.Id)).ToList();
     }
 
-    private async Task ClearTypes()
+    private IEnumerable<string> FindChoices(string key) => OfferedGameFilters.Choices(key, (Hits ?? []).Where(h => h.Game is not null).Select(AsOffered).ToList());
+
+    private void OpenFind(string key)
     {
-        Types = [];
-        await SearchAgain();
+        FindDraft = Find;
+        FindOpen = key;
     }
+
+    /// <summary>A removable chip: takes that one choice off, as the Filters sheet would.</summary>
+    private Task RemoveFilter(string filter, string choice)
+    {
+        FindDraft = OfferedGameFilters.Flip(Find, filter, choice);
+        return ApplyFind();
+    }
+
+    private async Task ApplyFind()
+    {
+        var typesBefore = Types;
+        if (FindDraft is { } d)
+        {
+            Find = d;
+            Types = [.. GameTypes.NormaliseChoices(d.GameTypes ?? [])];
+        }
+
+        FindOpen = null;
+        FindDraft = null;
+        if (!typesBefore.SequenceEqual(Types))
+        {
+            await SearchAgain();
+        }
+    }
+
+    private RenderFragment FindGroup(OfferedGameFinder draft, string key, string label) => @<fieldset class="np-fgroup">
+        <legend>@label</legend>
+        <div class="np-chips">
+            @foreach (var choice in FindChoices(key))
+            {
+                var c = choice;
+                <button type="button" class="np-chip" aria-pressed="@(OfferedGameFilters.IsOn(draft, key, c) ? "true" : "false")" @onclick="() => FindDraft = OfferedGameFilters.Flip(draft, key, c)">@OfferedGameFilters.ChoiceLabel(key, c)</button>
+            }
+        </div>
+    </fieldset>;
 
     private async Task SearchAgain()
     {

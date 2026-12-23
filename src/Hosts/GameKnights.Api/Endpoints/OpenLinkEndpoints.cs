@@ -24,7 +24,11 @@ public static class OpenLinkEndpoints
         var g = app.MapGroup("/api/n/{link}").WithTags("Open link").DisableAntiforgery();
 
         // Every upcoming night, and joining as a name-only member (the invite link needs no sign-in).
-        g.MapGet("/nights", async (string link, OpenLinkScreen s, CancellationToken ct) => Http.From(await s.GetNightsAsync(link, ct)));
+        g.MapGet("/nights", async (string link, Guid? you, OpenLinkScreen s, CancellationToken ct) => Http.From(await s.GetNightsAsync(link, you, ct)));
+
+        // Joining with one name field (FR-314-1, FR-101-4): names that start like what is typed, 20 calls a minute per link and caller.
+        g.MapGet("/people/suggest", async (string link, string? q, NameSuggestScreen s, CancellationToken ct) => Http.From(await s.SuggestAsync(link, q, ct)))
+            .RequireRateLimiting(NameSuggestLimit.Policy);
 
         g.MapPost("/people", async (string link, NameBody body, OpenLinkScreen s, CancellationToken ct) =>
             Http.From(await s.AddNameAsync(link, body.Name ?? "", ct)));

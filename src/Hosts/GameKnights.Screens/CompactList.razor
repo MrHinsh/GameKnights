@@ -1,0 +1,252 @@
+@typeparam TItem
+@inject IJSRuntime JS
+@implements IDisposable
+@*
+    The compact list (lexicon: compact list, board S2): search first, filter chips under it, a count, one summary row
+    per item, then "Show more". Search and filters run on the server over every row (Load), so paging never hides a
+    match. The filter is remembered per club and page (RememberKey, FR-101-3).
+*@
+<div class="compact-list">
+    <div class="compact-list-search">
+        <label for="@searchId" class="@(Placeholder is null || (desk && DeskPlaceholder is not null) ? null : "sr-only")">@SearchLabel</label>
+        <input id="@searchId" type="search" value="@search" placeholder="@(desk && DeskPlaceholder is not null ? DeskPlaceholder : Placeholder)" autocomplete="off" @oninput="OnSearchInput" />
+    </div>
+    @if (Filters.Count > 0)
+    {
+        <div class="compact-list-chips" role="group" aria-label="@FilterLabel">
+            @foreach (var f in Filters)
+            {
+                <button type="button" class="chip" aria-pressed="@(f.Value == filter ? "true" : "false")" @onclick="() => ChooseFilterAsync(f.Value)">@f.Label</button>
+            }
+        </div>
+    }
+    <p class="compact-list-count" role="status" aria-live="polite">@CountText</p>
+    @if (loaded && items.Count == 0)
+    {
+        <div class="compact-list-empty">
+            @if (IsNarrowed)
+            {
+                <p>Nothing matches.</p>
+                <button type="button" @onclick="ClearAsync">Clear filters</button>
+            }
+            else
+            {
+                <p>@EmptyText</p>
+            }
+        </div>
+    }
+    else
+    {
+        <ul class="compact-list-rows@(DeskTable is null ? "" : " compact-list-phone")">
+            @foreach (var item in items)
+            {
+                <li>@Row(item)</li>
+            }
+        </ul>
+        @if (DeskTable is not null)
+        {
+            @* Desktop keeps a table with the same search, filters, count and paging (board S2). *@
+            <div class="compact-list-desk">@DeskTable(items)</div>
+        }
+    }
+    @if (items.Count < total)
+    {
+        <div class="compact-list-more">
+            <button type="button" @onclick="ShowMoreAsync">Show more</button>
+            @if (DeskTable is not null)
+            {
+                <span class="compact-list-size">@pageSize a page</span>
+            }
+            else if (pageSize == Paging.DefaultPageSize)
+            {
+                <button type="button" class="link" @onclick="ShowFiftyAsync">Show @Paging.LargePageSize at a time</button>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    /// <summary>How long typing has to pause before the search runs.</summary>
+    public static readonly TimeSpan SearchDelay = TimeSpan.FromMilliseconds(300);
+
+    private readonly string searchId = "list-search-" + Guid.NewGuid().ToString("N")[..8];
+    private readonly List<TItem> items = [];
+    private CancellationTokenSource? typing;
+    private string search = "";
+    private string filter = "";
+    private int page;
+    private int pageSize = Paging.DefaultPageSize;
+    private int total;
+    private bool loaded;
+    private bool desk;
+    private int asked;
+
+    /// <summary>The search box's hint; when set, the label is for screen readers only, as the boards draw it.</summary>
+    [Parameter] public string? Placeholder { get; set; }
+
+    /// <summary>The search box's hint on desktop, where the label shows above it (PastNights.dc.html).</summary>
+    [Parameter] public string? DeskPlaceholder { get; set; }
+
+    /// <summary>
+    /// The desktop table of the rows shown (board S2: "Desktop keeps a table"). When set, the rows show on a phone and
+    /// the table from 768 px, and desktop pages 50 at a time.
+    /// </summary>
+    [Parameter] public RenderFragment<IReadOnlyList<TItem>>? DeskTable { get; set; }
+
+    /// <summary>Loads one page of rows matching the search and filter; returns them with the total that match.</summary>
+    [Parameter, EditorRequired] public Func<CompactListQuery, Task<PagedResult<TItem>>> Load { get; set; } = default!;
+    [Parameter, EditorRequired] public RenderFragment<TItem> Row { get; set; } = default!;
+    /// <summary>The chips; the first is the default (usually "All").</summary>
+    [Parameter] public IReadOnlyList<CompactListFilter> Filters { get; set; } = [];
+    /// <summary>A key from <see cref="RememberedChoice.Key"/>; when set, the chosen filter is remembered there.</summary>
+    [Parameter] public string? RememberKey { get; set; }
+    [Parameter] public string SearchLabel { get; set; } = "Search";
+    [Parameter] public string FilterLabel { get; set; } = "Show";
+    /// <summary>What the list says when it has no rows at all (no search or filter).</summary>
+    [Parameter] public string EmptyText { get; set; } = "Nothing here yet.";
+
+    private string DefaultFilter => Filters.Count > 0 ? Filters[0].Value : "";
+    private bool IsNarrowed => search.Length > 0 || filter != DefaultFilter;
+    private string CountText => !loaded ? "Loading…" : total == 0 ? "" : $"Showing {items.Count} of {total}";
+
+    protected override async Task OnInitializedAsync()
+    {
+        filter = DefaultFilter;
+        await ReloadAsync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        // Show more adds 25 on a phone and 50 on desktop (board S2).
+        if (DeskTable is not null)
+        {
+            try
+            {
+                desk = await JS.InvokeAsync<bool>("eval", "window.matchMedia('(min-width: 768px)').matches");
+            }
+            catch (JSException)
+            {
+                desk = false;
+            }
+
+            if (desk && pageSize != Paging.LargePageSize)
+            {
+                pageSize = Paging.LargePageSize;
+                await ReloadAsync();
+            }
+        }
+
+        // The browser's storage is only there once the page is live; a remembered filter then reloads the rows.
+        if (RememberKey is null)
+        {
+            return;
+        }
+
+        var remembered = await RememberedChoice.ReadAsync(JS, RememberKey, new Remembered(DefaultFilter));
+        if (remembered.Filter != filter && Filters.Any(f => f.Value == remembered.Filter))
+        {
+            filter = remembered.Filter;
+            await ReloadAsync();
+        }
+    }
+
+    /// <summary>Starts again from the first page, for a page whose rows changed.</summary>
+    public async Task ReloadAsync()
+    {
+        page = 1;
+        var ask = ++asked;
+        var result = await Load(new CompactListQuery(search, filter, page, pageSize));
+        if (ask != asked)
+        {
+            return; // A newer load (a new search, filter or page size) was asked for; its answer is the one to show.
+        }
+
+        items.Clear();
+        items.AddRange(result.Items);
+        total = result.Total;
+        page = result.Page;
+        loaded = true;
+        StateHasChanged();
+    }
+
+    private Task OnSearchInput(ChangeEventArgs e) => SearchAsync(e.Value as string ?? "");
+
+    /// <summary>Searches once typing pauses for <see cref="SearchDelay"/>; a newer search cancels an older one.</summary>
+    public async Task SearchAsync(string text)
+    {
+        search = text.Trim();
+        typing?.Cancel();
+        typing?.Dispose();
+        typing = new CancellationTokenSource();
+        try
+        {
+            await Task.Delay(SearchDelay, typing.Token);
+        }
+        catch (TaskCanceledException)
+        {
+            return;
+        }
+
+        await ReloadAsync();
+    }
+
+    public async Task ChooseFilterAsync(string value)
+    {
+        filter = value;
+        if (RememberKey is not null)
+        {
+            await RememberedChoice.WriteAsync(JS, RememberKey, new Remembered(filter));
+        }
+
+        await ReloadAsync();
+    }
+
+    /// <summary>Clears the search and goes back to the first filter.</summary>
+    public async Task ClearAsync()
+    {
+        search = "";
+        await ChooseFilterAsync(DefaultFilter);
+    }
+
+    /// <summary>Adds the next page of rows under those shown.</summary>
+    public async Task ShowMoreAsync()
+    {
+        // The generation this request belongs to: a reload (new search, filter or page size) meanwhile drops its answer.
+        var ask = asked;
+        var result = await Load(new CompactListQuery(search, filter, page + 1, pageSize));
+        if (ask != asked)
+        {
+            return;
+        }
+
+        // A page past the end comes back as the last page; only rows not shown yet are added.
+        if (result.Page > page)
+        {
+            items.AddRange(result.Items);
+            page = result.Page;
+        }
+
+        total = result.Total;
+        StateHasChanged();
+    }
+
+    /// <summary>Shows 50 rows at a time, from the first page.</summary>
+    public async Task ShowFiftyAsync()
+    {
+        pageSize = Paging.LargePageSize;
+        await ReloadAsync();
+    }
+
+    public void Dispose()
+    {
+        typing?.Cancel();
+        typing?.Dispose();
+    }
+
+    private sealed record Remembered(string Filter);
+}

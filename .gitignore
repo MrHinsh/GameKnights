@@ -50,6 +50,9 @@ private/*
 # Per-worker item pointer (current.json, worker.json): each worktree's own, never committed
 .specify/items/
 
+# Playwright screenshots written to a folder named after the options type
+Microsoft.Playwright.BrowserNewContextOptions/
+
 # nkda-speckit: Spec Kit writes workflow skills during runs; they are never committed.
 /.*/skills/speckit-*/
 !/.*/skills/speckit-agent-evidence-*/
