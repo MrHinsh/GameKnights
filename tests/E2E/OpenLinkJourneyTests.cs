@@ -26,13 +26,16 @@ public sealed class RunningApp : IAsyncLifetime
     public IPlaywright Playwright { get; private set; } = null!;
     public IBrowser Browser { get; private set; } = null!;
     public IServiceProvider Services => _factory.Services;
+    /// <summary>Holds an answer of the API back, for a test of answers arriving out of order.</summary>
+    public HeldAnswers Answers { get; } = new();
 
     public async ValueTask InitializeAsync()
     {
         _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(b => b
             .UseEnvironment("Development")
             .UseSetting("urls", "http://127.0.0.1:0")
-            .UseSetting("Database:Sqlite", $"Data Source={_db}"));
+            .UseSetting("Database:Sqlite", $"Data Source={_db}")
+            .ConfigureServices(s => s.AddSingleton<IStartupFilter>(Answers)));
         _factory.UseKestrel(0);
         _factory.StartServer();
         BaseUrl = _factory.ClientOptions.BaseAddress.ToString().TrimEnd('/');

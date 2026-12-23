@@ -428,10 +428,13 @@ else
         ["Hero"] = (RenderFragment<DemocracyNightFacts>)SheetHero,
     };
 
-    private RenderFragment SheetHero(DemocracyNightFacts night) => @<NightHero Bare="true" View="View! with { Registered = night.Registered, Capacity = night.Capacity, Cancelled = night.Cancelled }" />;
+    /// <summary>Nothing while the page has no night to show: a night that has just gone is refused here before the sheet is taken away.</summary>
+    private RenderFragment SheetHero(DemocracyNightFacts night) => @<text>@if (View is { } v) {<NightHero Bare="true" View="v with { Registered = night.Registered, Capacity = night.Capacity, Cancelled = night.Cancelled }" />}</text>;
 
     private OpenLinkView? View;
     private HostCallView? HostCall;
+    private readonly NewestAnswer _nights = new();
+    private readonly NewestAnswer _hostCalls = new();
     private bool Hosting;
     private OfferedGameFinder Finder = new();
     private string PeopleSearch = "";
@@ -706,7 +709,13 @@ else
         // A name given during this live session (to send feedback on switching view, #113): the circuit's cookie is older than it.
         Me ??= Session.PersonId;
 
+        var asked = _nights.Ask();
         var r = await Api.GetNightAsync(Link, NightId);
+        if (!_nights.Take(asked))
+        {
+            return;
+        }
+
         View = r.Value;
         // The night names only who is coming; the name this device remembers comes back alone (no list of names: FR-314-2).
         MyName = View?.Participants.FirstOrDefault(p => p.Id == Me)?.Name
@@ -716,7 +725,12 @@ else
         // The host's own games, for "Hosting · 3 ✓" in the hero.
         if (Who is { } host && View is { Cancelled: false } v && (v.HostCallOpen || Hosting || HostCall is not null))
         {
-            HostCall = (await Api.GetHostCallAsync(Link, NightId, host)).Value ?? HostCall;
+            var askedHostCall = _hostCalls.Ask();
+            var call = (await Api.GetHostCallAsync(Link, NightId, host)).Value;
+            if (_hostCalls.Take(askedHostCall))
+            {
+                HostCall = call ?? HostCall;
+            }
         }
         if (View is not null && _watchedNight != View.GameNightId)
         {
@@ -745,9 +759,15 @@ else
         ["View"] = HostCall,
         ["ViewChanged"] = EventCallback.Factory.Create<HostCallView>(this, async v =>
         {
+            _hostCalls.Take(_hostCalls.Ask());
             HostCall = v;
             // The night's games offered and its hosts change with the host's nominations.
-            View = (await Api.GetNightAsync(Link, NightId)).Value ?? View;
+            var asked = _nights.Ask();
+            var night = (await Api.GetNightAsync(Link, NightId)).Value;
+            if (_nights.Take(asked))
+            {
+                View = night ?? View;
+            }
         }),
         ["StatusChanged"] = EventCallback.Factory.Create<string>(this, s => Status = s),
         ["Link"] = Link,
@@ -762,8 +782,13 @@ else
             return null;
         }
 
+        var asked = _hostCalls.Ask();
         var r = await Api.GetHostCallAsync(Link, NightId, Who!.Value);
-        HostCall = r.Value;
+        if (_hostCalls.Take(asked))
+        {
+            HostCall = r.Value;
+        }
+
         Hosting = r.Ok;
         return r.Ok ? null : r.Message;
     });

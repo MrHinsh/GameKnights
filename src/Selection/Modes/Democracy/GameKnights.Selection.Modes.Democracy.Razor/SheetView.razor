@@ -402,9 +402,17 @@ else
         }
     }
 
+    private readonly NewestAnswer _nights = new();
+
     private async Task Reload()
     {
+        var asked = _nights.Ask();
         var r = await Api.GetDemocracyNightAsync(NightId, Link);
+        if (!_nights.Take(asked))
+        {
+            return;
+        }
+
         Data = r.Value ?? Data;
         LoadError = r.Ok ? null : r.Message ?? "This game night can't be shown.";
         if (_watch is null && Data is not null)
