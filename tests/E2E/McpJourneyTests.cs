@@ -299,8 +299,15 @@ public class McpJourneyTests(RunningApp app)
         var hits = await CallAsync(client, "search_games", new() { ["query"] = "Carcassonne" });
         await CallAsync(client, "nominate_game", new() { ["gameNightId"] = second, ["bggId"] = hits[0].GetProperty("bggId").GetInt32(), ["preferred"] = true });
 
-        // FR-016a: shown as the host's picks, counted as their ballot, until they change them.
+        // Their games stand in once they are coming (#113, FR-022): nominating signs them up a moment later, from the outbox.
         var picks = await CallAsync(client, "get_my_picks", new() { ["gameNightId"] = second });
+        for (var i = 0; i < 50 && !picks.GetProperty("isDefault").GetBoolean(); i++)
+        {
+            await Task.Delay(100, TestContext.Current.CancellationToken);
+            picks = await CallAsync(client, "get_my_picks", new() { ["gameNightId"] = second });
+        }
+
+        // FR-016a: shown as the host's picks, counted as their ballot, until they change them.
         Assert.True(picks.GetProperty("isDefault").GetBoolean());
         Assert.Equal("Carcassonne", picks.GetProperty("ranked")[0].GetString());
     }
