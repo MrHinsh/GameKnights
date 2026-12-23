@@ -163,6 +163,9 @@ public sealed class Ballot
     /// </summary>
     public bool GoesWithWithdrawal(DateTimeOffset at) => UpdatedAt <= at;
 
+    /// <summary>The same, for the last withdrawal of each person; one with none keeps their ballot.</summary>
+    public bool GoesWithWithdrawal(IReadOnlyDictionary<PersonId, DateTimeOffset> withdrawals) => withdrawals.TryGetValue(PersonId, out var at) && GoesWithWithdrawal(at);
+
     /// <summary>The places without trailing empty ones.</summary>
     private static List<GameId> Trimmed(IEnumerable<GameId> places)
     {

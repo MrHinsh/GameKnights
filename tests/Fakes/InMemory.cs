@@ -73,6 +73,8 @@ public sealed class InMemoryGameNights : IGameNightRepository
     public List<GameNight> All { get; } = [];
     public ListOutbox Events { get; } = new();
     public IOutbox Outbox => Events;
+    /// <summary>Nothing delivers events here, so none is on its way.</summary>
+    public Task<IReadOnlyList<RegistrationChanged>> GetUndeliveredRegistrationChangesAsync(CancellationToken ct) => Task.FromResult<IReadOnlyList<RegistrationChanged>>([]);
 
     public Task<GameNight?> GetAsync(GameNightId id, CancellationToken ct) => Task.FromResult(All.FirstOrDefault(n => n.Id == id));
     public Task<GameNight?> GetCurrentAsync(DateOnly today, CancellationToken ct) =>

@@ -136,7 +136,8 @@ same sign-ups, picks and nominations.
   `any-game-with-picks`. Picking a game or marking one OK replaces it, and the earlier picks do not come back. No remembered OK mark is offered beside it. It counts as having picked and adds no points.
 - Withdrawing from the night, by any route, removes the person's ballot for it (FR-022): picks, OK and "Not for me" marks, teach
   answers and any game. It counts for nothing from the moment they withdraw, and the audit trail records that it went
-  (`VotesChanged`, by the app). Someone who comes back while voting is open chooses again; after it closes they have no choices. Their
+  (`VotesChanged`, by the app). Someone who comes back while voting is open chooses again, however soon they come back: the earlier choices never
+  return and the new ones stay. After it closes they have no choices. Their
   remembered marks are not changed, so "OK from last time" may be offered to them again, and is on no ballot until they tap it.
 - A game its host withdraws leaves its own place on a ballot empty and moves nothing else. A ballot whose games have all gone is
   not any game.

@@ -54,6 +54,14 @@ public interface IGameNightQueries
     Task<IReadOnlyList<GameNightDto>> GetPastAsync(CancellationToken ct);
     Task<IReadOnlyList<RegistrationDto>> GetRegistrationsAsync(GameNightId id, CancellationToken ct);
 
+    /// <summary>
+    /// When each person last withdrew from the night, for the withdrawals other modules have not all heard of yet
+    /// (<see cref="RegistrationChanged"/> still to be delivered); empty once they have. A person who came back since is in it too:
+    /// what a module keeps for them from before that time goes, whenever the event arrives (#113, FR-022). Ask this before
+    /// reading what you keep, so an event that arrives in between is never missed.
+    /// </summary>
+    Task<IReadOnlyDictionary<PersonId, DateTimeOffset>> GetWithdrawalsOnTheirWayAsync(GameNightId id, CancellationToken ct);
+
     /// <summary>The night's waiting list (#113), in join order; empty unless the night has, or had, a limit.</summary>
     Task<IReadOnlyList<WaitingListEntryDto>> GetWaitingListAsync(GameNightId id, CancellationToken ct) => Task.FromResult<IReadOnlyList<WaitingListEntryDto>>([]);
 

@@ -239,4 +239,117 @@ public sealed class WithdrawnChoicesApiTests(ApiApp app) : IClassFixture<ApiApp>
         Assert.Equal(1, await RankedAsync(night, games[0]));
         Assert.Null(await UseAsync(sp => sp.GetRequiredService<ISelectionQueries>().GetBallotAsync(night, app.Dana, Ct)));
     }
+
+    private Task<int> DeliverAsync() => app.Services.GetRequiredService<OutboxDispatcher>().DispatchPendingAsync(Ct);
+
+    /// <summary>Straight through the use cases: nothing has delivered the withdrawal to Selection yet.</summary>
+    private async Task WithdrawAsync(GameNightId night, PersonId person) =>
+        Assert.True((await UseAsync(sp => sp.GetRequiredService<IRegister>().WithdrawAsync(night, person, app.Alex, Channel.Proxy, Ct))).IsSuccess);
+
+    private async Task ReturnAsync(GameNightId night, PersonId person) =>
+        Assert.True((await UseAsync(sp => sp.GetRequiredService<IRegister>().RegisterAsync(night, person, app.Alex, Channel.Proxy, Ct))).IsSuccess);
+
+    private Task<BallotDto> PickAsync(GameNightId night, PersonId person, Guid[] picks, Guid[]? ok = null, Guid[]? no = null, bool needsTeach = false) => UseAsync(async sp =>
+        (await sp.GetRequiredService<IRankOfferedGames>().CastAsync(night, person, [.. picks.Select(g => new GameId(g))], [.. (ok ?? []).Select(g => new GameId(g))],
+            [.. (no ?? []).Select(g => new GameId(g))], person, Channel.SignedIn, Ct, needsTeach ? new Dictionary<GameId, TeachAnswer> { [new GameId(picks[0])] = TeachAnswer.NeedsTeach } : null)).Value!);
+
+    private Task<BallotDto?> BallotAsync(GameNightId night, PersonId person) =>
+        UseAsync(sp => sp.GetRequiredService<ISelectionQueries>().GetBallotAsync(night, person, Ct));
+
+    /// <summary>
+    /// FR-022: withdrawn and back before the withdrawal has reached Selection. The old choices are already gone, a tap starts
+    /// from nothing, and the withdrawal arriving after it takes nothing of the new ones.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Coming_back_before_the_withdrawal_arrives_starts_again_and_keeps_the_new_choices(bool arrivesBeforeTheTap)
+    {
+        var (night, _, games) = await NightAsync();
+        await SetComingAsync(night, app.Dana, true);
+        await PickAsync(night, app.Dana, [games[0]], [games[1]], [games[2]], needsTeach: true);
+        await DeliverAsync();
+
+        await WithdrawAsync(night, app.Dana);
+        await ReturnAsync(night, app.Dana);
+
+        Assert.Null(await BallotAsync(night, app.Dana));
+        Assert.Equal(1, await RankedAsync(night, games[0]));
+        var remembered = await UseAsync(sp => sp.GetRequiredService<ISelectionQueries>().GetRememberedMarksAsync(night, app.Dana, Ct));
+        Assert.Equal([games[1]], remembered.Ok.Select(g => g.Value).ToArray());
+
+        if (arrivesBeforeTheTap)
+        {
+            await DeliverAsync();
+        }
+
+        // The answer kept when none is sent is the ballot's own: the old one's has gone with it.
+        var cast = await PickAsync(night, app.Dana, [games[0], games[1]]);
+        Assert.Empty(cast.Teach!);
+        await DeliverAsync();
+
+        var kept = await BallotAsync(night, app.Dana);
+        Assert.Equal([games[0], games[1]], kept!.Ranks.Select(g => g.Value).ToArray());
+        Assert.Empty(kept.Ok);
+        Assert.Empty(kept.No);
+        Assert.Empty(kept.Teach!);
+        var audit = (await ToolApi.For(app.Organiser).GetAuditLogAsync(new AuditQuery(NightId: night.Value, PersonId: app.Dana.Value, Kind: "VotesChanged"), Ct)).Value!;
+        Assert.Equal(1, audit.Entries.Count(e => e.Actor == "The app"));
+        Assert.Equal(3, audit.Entries.Count);
+    }
+
+    /// <summary>The withdrawal is being handled at the moment the person, back again, picks: their new choices stay.</summary>
+    [Fact]
+    public async Task Choices_made_while_the_withdrawal_is_being_handled_are_kept()
+    {
+        var (night, _, games) = await NightAsync();
+        await SetComingAsync(night, app.Dana, true);
+        await PickAsync(night, app.Dana, [games[0]]);
+        await DeliverAsync();
+        var withdrawn = new RegistrationChanged(night, app.Dana, false, app.Dana, Channel.SignedIn) { OccurredAt = DateTimeOffset.UtcNow };
+
+        await UseAsync(async sp =>
+        {
+            // The handler's own scope has read the old choices when the new ones are saved.
+            Assert.NotNull(await sp.GetRequiredService<ISelectionQueries>().GetBallotAsync(night, app.Dana, Ct));
+            await PickAsync(night, app.Dana, [games[2]]);
+            await sp.GetServices<IDomainEventHandler<RegistrationChanged>>().OfType<GameKnights.Selection.Application.RemoveChoicesOnWithdrawal>().Single().HandleAsync(withdrawn, Ct);
+            return true;
+        });
+
+        var kept = await BallotAsync(night, app.Dana);
+        Assert.NotNull(kept);
+        Assert.Equal([games[2]], kept.Ranks.Select(g => g.Value).ToArray());
+    }
+
+    [Fact]
+    public async Task A_host_back_before_their_withdrawal_arrives_has_their_own_games_standing_in()
+    {
+        var (night, host, games) = await NightAsync();
+        await app.Organiser.Put($"/api/game-nights/{night.Value}/ballots/{host.Value}", new BallotInput([games[2]], [], [])).Ok();
+        await WithdrawAsync(night, host);
+        await ReturnAsync(night, host);
+
+        var ballot = await BallotAsync(night, host);
+        Assert.True(ballot!.IsDefault);
+        Assert.Equal([games[1], games[0], games[2]], ballot.Ranks.Select(g => g.Value).ToArray());
+    }
+
+    /// <summary>A name that withdrew and is then claimed: the choices that went with the withdrawal don't become the account's.</summary>
+    [Fact]
+    public async Task Choices_that_went_with_a_withdrawal_do_not_come_back_through_a_merge()
+    {
+        var (night, _, games) = await NightAsync();
+        var name = await NamedAsync("Gone");
+        await SetComingAsync(night, name, true);
+        await SetComingAsync(night, app.Dana, true);
+        await app.Organiser.Put($"/api/game-nights/{night.Value}/ballots/{name.Value}", new BallotInput([games[0]], [], [])).Ok();
+        await WithdrawAsync(night, name);
+
+        await app.Organiser.Post($"/api/people/{name.Value}/merge", new { accountId = app.Dana.Value }).Ok();
+        await DeliverAsync();
+
+        Assert.Null(await BallotAsync(night, app.Dana));
+        Assert.Null(await BallotAsync(night, name));
+    }
 }

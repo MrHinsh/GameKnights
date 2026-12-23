@@ -323,9 +323,12 @@ public sealed class RankOfferedGames(
 
         var chosen = await options.ChosenAsync(nightId, ct);
         var offered = SelectionContext.Offered(await repo.GetNominationsAsync(nightId, ct));
-        var ballot = await repo.GetBallotAsync(nightId, person, ct);
-        var isNew = ballot is null;
-        ballot ??= Ballot.Start(nightId, person);
+        // Withdrawn and back before the withdrawal reached Selection: the old choices have gone, so this is a first ballot (FR-022).
+        var withdrawals = await nights.GetWithdrawalsOnTheirWayAsync(nightId, ct);
+        var stored = await repo.GetBallotAsync(nightId, person, ct);
+        var gone = stored?.GoesWithWithdrawal(withdrawals) == true ? stored : null;
+        var isNew = stored is null || gone is not null;
+        var ballot = isNew ? Ballot.Start(nightId, person) : stored!;
         var isProxy = isOrganiser && actor != person;
         // An import keeps its own channel, so the audit trail shows where the votes came from.
         var effectiveChannel = isProxy && channel != Channel.Import ? Channel.Proxy : channel;
@@ -333,6 +336,11 @@ public sealed class RankOfferedGames(
         if (refused is not null)
         {
             return refused;
+        }
+
+        if (gone is not null)
+        {
+            RemoveChoicesOnWithdrawal.Remove(repo, gone, withdrawals[person]);
         }
 
         if (isNew)
@@ -371,22 +379,34 @@ public sealed class RankOfferedGames(
 /// <summary>
 /// Withdrawing from a night, by any route, removes the person's choices for it (#113, FR-022): the ballot goes whole, so
 /// someone who comes back chooses again, and a host's own games stand in for them again (FR-020). The marks remembered for
-/// later nights are not changed, and the audit trail keeps what was chosen and that it went.
+/// later nights are not changed, and the audit trail keeps what was chosen and that it went. Until this has run, everything
+/// that reads or changes a ballot takes one that goes with a withdrawal on its way
+/// (<see cref="IGameNightQueries.GetWithdrawalsOnTheirWayAsync"/>) as gone, so it makes no difference when the event arrives.
 /// </summary>
 public sealed class RemoveChoicesOnWithdrawal(ISelectionRepository repo) : IDomainEventHandler<RegistrationChanged>
 {
-    public async Task HandleAsync(RegistrationChanged domainEvent, CancellationToken cancellationToken)
+    public Task HandleAsync(RegistrationChanged domainEvent, CancellationToken cancellationToken) =>
+        domainEvent.Registered ? Task.CompletedTask : repo.InTurnAsync(() => RemoveAsync(domainEvent, cancellationToken), cancellationToken);
+
+    private async Task<bool> RemoveAsync(RegistrationChanged domainEvent, CancellationToken cancellationToken)
     {
-        if (domainEvent.Registered || await repo.GetBallotAsync(domainEvent.GameNightId, domainEvent.PersonId, cancellationToken) is not { } ballot
+        if (await repo.GetBallotAsync(domainEvent.GameNightId, domainEvent.PersonId, cancellationToken) is not { } ballot
             || !ballot.GoesWithWithdrawal(domainEvent.OccurredAt))
         {
-            return;
+            return false;
         }
 
-        repo.RemoveBallot(ballot);
-        repo.Outbox.Add(new VotesChanged(domainEvent.GameNightId, domainEvent.PersonId, null, Channel.System,
-            RankOfferedGames.Audited(Ballot.Start(domainEvent.GameNightId, domainEvent.PersonId))) { OccurredAt = domainEvent.OccurredAt });
+        Remove(repo, ballot, domainEvent.OccurredAt);
         await repo.SaveAsync(cancellationToken);
+        return true;
+    }
+
+    /// <summary>The ballot goes whole, and the audit trail says so, at the time its voter withdrew.</summary>
+    internal static void Remove(ISelectionRepository repo, Ballot ballot, DateTimeOffset withdrewAt)
+    {
+        repo.RemoveBallot(ballot);
+        repo.Outbox.Add(new VotesChanged(ballot.GameNightId, ballot.PersonId, null, Channel.System,
+            RankOfferedGames.Audited(Ballot.Start(ballot.GameNightId, ballot.PersonId))) { OccurredAt = withdrewAt });
     }
 }
 
@@ -866,7 +886,8 @@ public sealed class SelectionQueries(
     public async Task<RememberedMarksDto> GetRememberedMarksAsync(GameNightId night, PersonId person, CancellationToken ct)
     {
         var offered = SelectionContext.Offered(await repo.GetNominationsAsync(night, ct)).ToHashSet();
-        var ballot = await repo.GetBallotAsync(night, person, ct);
+        var withdrawals = await nights.GetWithdrawalsOnTheirWayAsync(night, ct);
+        var ballot = await repo.GetBallotAsync(night, person, ct) is { } stored && !stored.GoesWithWithdrawal(withdrawals) ? stored : null;
         var (ok, no) = RememberedMark.Offered(await repo.GetRememberedMarksAsync(person, ct), offered, ballot?.Ranks ?? [], ballot?.Ok ?? [], ballot?.No ?? []);
         // Never offered to someone on any game (FR-021): an OK would replace it. What is remembered is not changed.
         return new RememberedMarksDto(ballot is { AnyGame: true } ? [] : ok, no);
@@ -878,13 +899,17 @@ public sealed class SelectionQueries(
 
     /// <summary>
     /// The one place the ballots that count are worked out, for every reader. Who is coming is asked of GameNights now, so a
-    /// withdrawal counts at once, before its event has reached <see cref="RemoveChoicesOnWithdrawal"/>.
+    /// withdrawal counts at once, before its event has reached <see cref="RemoveChoicesOnWithdrawal"/>, and what went with it
+    /// stays gone for someone who has come back.
     /// </summary>
-    private async Task<IReadOnlyList<Ballot>> CountingAsync(GameNightId night, IReadOnlyList<Nomination> nominations, CancellationToken ct) =>
-        Ballot.WithHostDefaults(night, await repo.GetBallotsAsync(night, ct),
+    private async Task<IReadOnlyList<Ballot>> CountingAsync(GameNightId night, IReadOnlyList<Nomination> nominations, CancellationToken ct)
+    {
+        var withdrawals = await nights.GetWithdrawalsOnTheirWayAsync(night, ct);
+        return Ballot.WithHostDefaults(night, (await repo.GetBallotsAsync(night, ct)).Where(b => !b.GoesWithWithdrawal(withdrawals)).ToList(),
             nominations.Where(n => !n.Withdrawn).Select(n => (n.HostPersonId, n.GameId, n.Preferred, n.Number)),
             (await nights.GetRegistrationsAsync(night, ct)).Select(r => r.PersonId).ToHashSet(),
             await repo.GetPhasesAsync(night, ct), await ChoicePhaseAsync(night, ct));
+    }
 }
 
 /// <summary>
@@ -977,18 +1002,38 @@ public sealed class RecordPastSelection(ISelectionRepository repo, SelectionCont
 /// The account's own ballot wins a clash; the merge record keeps the losing ballot whole, and which ballots and
 /// nominations moved, so <see cref="UndoMergedSelection"/> puts everything back (FR-006a).
 /// </remarks>
-public sealed class RepointMergedSelection(ISelectionRepository repo, IMergeRecords<Ballot> records, TimeProvider clock) : IDomainEventHandler<PeopleMerged>
+public sealed class RepointMergedSelection(ISelectionRepository repo, IMergeRecords<Ballot> records, TimeProvider clock, IGameNightQueries nights) : IDomainEventHandler<PeopleMerged>
 {
     public Task HandleAsync(PeopleMerged e, CancellationToken cancellationToken) => repo.InTurnAsync(() => MergeAsync(e, cancellationToken), cancellationToken);
 
     private async Task<bool> MergeAsync(PeopleMerged e, CancellationToken cancellationToken)
     {
+        // Choices that go with a withdrawal still on its way go now: they would no longer be under the name it is about (FR-022).
+        var mine = new List<Ballot>();
+        var theirs = new Dictionary<GameNightId, Ballot>();
+        foreach (var b in (await repo.GetBallotsOfAsync(e.From, cancellationToken)).Concat(await repo.GetBallotsOfAsync(e.To, cancellationToken)).ToList())
+        {
+            var withdrawals = await nights.GetWithdrawalsOnTheirWayAsync(b.GameNightId, cancellationToken);
+            if (b.GoesWithWithdrawal(withdrawals))
+            {
+                RemoveChoicesOnWithdrawal.Remove(repo, b, withdrawals[b.PersonId]);
+            }
+            else if (b.PersonId == e.From)
+            {
+                mine.Add(b);
+            }
+            else
+            {
+                theirs[b.GameNightId] = b;
+            }
+        }
+
         var moved = new List<Guid>();
         var lost = new List<BallotSnapshot>();
-        foreach (var b in await repo.GetBallotsOfAsync(e.From, cancellationToken))
+        foreach (var b in mine)
         {
             var snapshot = b.Snapshot();
-            if (b.MergeInto(e.To, await repo.GetBallotAsync(b.GameNightId, e.To, cancellationToken)))
+            if (b.MergeInto(e.To, theirs.GetValueOrDefault(b.GameNightId)))
             {
                 lost.Add(snapshot);
                 repo.RemoveBallot(b);

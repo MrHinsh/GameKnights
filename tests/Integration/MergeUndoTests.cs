@@ -173,8 +173,9 @@ public sealed class MergeUndoTests : IDisposable
         }
 
         using (var db = Selection())
+        using (var nights = Nights())
         {
-            await new RepointMergedSelection(new SelectionRepository(db), new MergeRecords<Ballot>(db), _clock).HandleAsync(e, default);
+            await new RepointMergedSelection(new SelectionRepository(db), new MergeRecords<Ballot>(db), _clock, new GameNightQueries(new GameNightRepository(nights), null!, _clock)).HandleAsync(e, default);
         }
 
         using (var db = Seating())

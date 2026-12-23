@@ -32,6 +32,8 @@ public interface IGameNightRepository
     Task<ClubPhaseSchedule?> GetClubPhaseScheduleAsync(CancellationToken ct);
     void AddClubPhaseSchedule(ClubPhaseSchedule schedule);
     IOutbox Outbox { get; }
+    /// <summary>The saved sign-ups and withdrawals still to be delivered to every module, oldest first.</summary>
+    Task<IReadOnlyList<RegistrationChanged>> GetUndeliveredRegistrationChangesAsync(CancellationToken ct);
     /// <summary>
     /// Loads, checks and saves as one change, in its turn: requests that arrive together are each decided on what the one
     /// before saved. The change loads what it needs itself.
@@ -346,6 +348,10 @@ public async Task<IReadOnlyList<GameNightDto>> GetPastAsync(CancellationToken ct
         var night = await nights.GetAsync(id, ct);
         return night is null ? [] : night.Active.OrderBy(r => r.RegisteredAt).Select(r => r.ToDto()).ToList();
     }
+
+    public async Task<IReadOnlyDictionary<PersonId, DateTimeOffset>> GetWithdrawalsOnTheirWayAsync(GameNightId id, CancellationToken ct) =>
+        (await nights.GetUndeliveredRegistrationChangesAsync(ct)).Where(e => e.GameNightId == id && !e.Registered)
+            .GroupBy(e => e.PersonId).ToDictionary(g => g.Key, g => g.Max(e => e.OccurredAt));
 
     public async Task<IReadOnlyList<WaitingListEntryDto>> GetWaitingListAsync(GameNightId id, CancellationToken ct)
     {

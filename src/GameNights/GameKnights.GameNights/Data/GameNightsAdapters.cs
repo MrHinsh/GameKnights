@@ -1,3 +1,4 @@
+using System.Text.Json;
 using GameKnights.GameNights.Application;
 using GameKnights.GameNights.Contracts;
 using GameKnights.GameNights.Domain;
@@ -89,6 +90,13 @@ public sealed class GameNightsDbContext(DbContextOptions<GameNightsDbContext> op
 public sealed class GameNightRepository(GameNightsDbContext db) : IGameNightRepository
 {
     public IOutbox Outbox => db;
+
+    // By name without the version: an event saved before an upgrade is still on its way after it.
+    private static readonly string RegistrationChangedName = typeof(RegistrationChanged).FullName + ",";
+
+    public async Task<IReadOnlyList<RegistrationChanged>> GetUndeliveredRegistrationChangesAsync(CancellationToken ct) =>
+        (await db.Outbox.AsNoTracking().Where(m => m.DispatchedAt == null && m.Type.StartsWith(RegistrationChangedName)).OrderBy(m => m.Id).Select(m => m.Payload).ToListAsync(ct))
+            .Select(p => JsonSerializer.Deserialize<RegistrationChanged>(p, OutboxDbContextBase.JsonOptions)!).ToList();
 
     public Task<GameNight?> GetAsync(GameNightId id, CancellationToken ct) => db.GameNights.FirstOrDefaultAsync(n => n.Id == id, ct);
 
