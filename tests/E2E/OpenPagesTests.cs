@@ -68,16 +68,27 @@ public class OpenPagesTests(RunningApp app) : IClassFixture<RunningApp>
         Assert.Equal(before + 1, app.Answers.Asked(path));
     }
 
-    /// <summary>A finished test leaves no page open in the browser it shares: whichever case runs second would find the first's.</summary>
+    /// <summary>
+    /// A finished test leaves no page open in the browser it shares: whichever case runs second would find the first's. Each
+    /// ends on the thread that reads the browser's answers, where waiting for a page to close would wait for ever.
+    /// </summary>
     [Theory]
     [InlineData(1)]
     [InlineData(2)]
     public async Task A_finished_test_leaves_no_page_open(int run)
     {
-        Assert.True(run > 0);
+        for (var waited = 0; app.Browser.Contexts.Count > 0 && waited < 5000; waited += 50)
+        {
+            await Task.Delay(50, Ct); // the last test's pages are closing
+        }
+
         Assert.Empty(app.Browser.Contexts);
         var page = await (await app.Browser.NewContextAsync()).NewPageAsync();
         await page.GotoAsync(app.BaseUrl + app.NightPath);
+        var said = new TaskCompletionSource(); // goes on where the browser's answer is read
+        page.Console += (_, m) => { if (m.Text == $"run {run}") { said.TrySetResult(); } };
+        await page.EvaluateAsync("run => { setTimeout(() => console.log('run ' + run), 200); }", run);
+        await said.Task;
     }
 
     private async Task SignUpAsync(string name)
