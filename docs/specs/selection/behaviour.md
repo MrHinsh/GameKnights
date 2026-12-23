@@ -44,7 +44,7 @@ same sign-ups, picks and nominations.
   clearing the cell withdraws that game. Tapping a cell opens that game alone, with Clear, then the finder to choose another; the
   limit on games does not refuse a replacement. Your own Host card is outlined in blue. A card has a cell for each
   game the club lets a host bring (1 to 10), and for any higher number a host's game already holds. See "A host's games by number".
-- **From your own name** you withdraw from the night, or leave the Reserves List; a host is told why they can't. The API and
+- **From your own name** you withdraw from the night, which removes your choices for it (see Voting), or leave the Reserves List; a host is told why they can't. The API and
   the assistant do the same with the existing withdraw (`withdraw_from_night`), refused `hosting` for a host.
 - **A closed phase** leaves your cells open to look at: the ▾ goes, and each popup is read only and says why. Your own name keeps
   its ▾. Before picking opens, your Choice cells look as they will then, and their popups say it isn't open.
@@ -129,15 +129,19 @@ same sign-ups, picks and nominations.
 - Any game (#113) is something the person says in place of picks, not a game on their ballot: they have any game or picks, never both.
   It is chosen on Sheet view, as "Any Game (No Preference)", or with `anyGame` on the picks API and `set_my_picks`, and replaces
   their picks, OK marks and teach answers; their "Not for me" marks stay. Sent with a filled place or an OK mark it is refused
-  `any-game-with-picks`. Picking a game or marking one OK replaces it, and the earlier picks do not come back; withdrawing
-  from the night clears it. No remembered OK mark is offered beside it. It counts as having picked and adds no points.
+  `any-game-with-picks`. Picking a game or marking one OK replaces it, and the earlier picks do not come back. No remembered OK mark is offered beside it. It counts as having picked and adds no points.
+- Withdrawing from the night, by any route, removes the person's ballot for it (FR-022): picks, OK and "Not for me" marks, teach
+  answers and any game. It counts for nothing from the moment they withdraw, and the audit trail records that it went
+  (`VotesChanged`, by the app). Someone who comes back while voting is open chooses again; after it closes they have no choices. Their
+  remembered marks are not changed, so "OK from last time" may be offered to them again, and is on no ballot until they tap it.
 - A game its host withdraws leaves its own place on a ballot empty and moves nothing else. A ballot whose games have all gone is
   not any game.
 - An offered game's card, on the Night page and in Sheet view's popups, ends its details with "Tutorial ↗" when its host added a
   link; it opens in a new tab. It is that host's own link for the night: none shows when they gave none.
 - Someone on any game shows "Any Game (No Preference)" in place of picks on the Night page, never "No picks yet", and Home's tile
   for their picks says "Change until picking closes", never "0 of 3 picked".
-- A host's picks start as their own nominations, the preferred one first and then by number, from the 1st down, and count as picks until they change one. A night the club import brought in was never opened
+- A host's picks start as their own nominations, the preferred one first and then by number, from the 1st down, and count as picks until they change one. A host an organiser takes off the night
+  keeps their games on offer, but those stand in for nobody and score nothing until the host comes back; then they stand in again, whatever the host had chosen before. A night the club import brought in was never opened
   for voting, so it counts only the ballots cast on the sheet; no default is added.
 - Everyone with the club link sees who picked what. Teach answers are shown only to the voter and organisers.
 

@@ -1,3 +1,4 @@
+using GameKnights.GameNights.Contracts;
 using GameKnights.Selection.Application;
 using GameKnights.Selection.Contracts;
 using GameKnights.SharedKernel;
@@ -35,5 +36,19 @@ public class PublishRankedCountsTests
         var (night, counts) = Assert.Single(live.Published);
         Assert.Equal(Night, night);
         Assert.Equal([new RankedCount(A, 3), new RankedCount(B, 0)], counts);
+    }
+
+    /// <summary>FR-022: a host's own games count only while they are coming, so watchers get the counts when that changes.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Signing_up_or_withdrawing_publishes_the_counts(bool registered)
+    {
+        var live = new RecordingLiveVotes();
+        var handler = new PublishRankedCounts(new StubQueries(), live);
+
+        await handler.HandleAsync(new RegistrationChanged(Night, PersonId.New(), registered, null, Channel.System), TestContext.Current.CancellationToken);
+
+        Assert.Equal(Night, Assert.Single(live.Published).Night);
     }
 }

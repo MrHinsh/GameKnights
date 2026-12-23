@@ -30,7 +30,8 @@ the Night page) and whether members see the view switch. Nights already open kee
 
 With a Participant limit, a full night takes a **Reserves List**. While voting is open, raise or remove the limit and the
 first reserves are signed up at once; after voting closes they stay on the list; lower it and everyone already in stays. You can always sign anyone up past the limit, a
-host included, and take someone else who is hosting off a night. To leave a night you are hosting yourself, withdraw your games first
+host included, and take someone else who is hosting off a night. Taking anyone off removes their picks for that night; a host's
+games stay on offer until you withdraw them, but no longer count as the host's picks. To leave a night you are hosting yourself, withdraw your games first
 or ask another organiser.
 
 Club settings, Policies and Series save through the save bar at the foot of the form: it appears once you change

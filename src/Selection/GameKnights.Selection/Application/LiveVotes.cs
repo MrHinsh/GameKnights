@@ -1,3 +1,4 @@
+using GameKnights.GameNights.Contracts;
 using GameKnights.Selection.Contracts;
 using GameKnights.SharedKernel;
 using GameKnights.SharedKernel.Events;
@@ -14,11 +15,14 @@ public interface ILiveVotes
     Task RankedCountsChangedAsync(GameNightId night, IReadOnlyList<RankedCount> counts, CancellationToken ct);
 }
 
-/// <summary>After votes or the offered games change, publish the new ranked counts.</summary>
+/// <summary>After votes, the offered games or who is coming change, publish the new ranked counts: a host's own games count only while they are coming (FR-022).</summary>
 public sealed class PublishRankedCounts(ISelectionQueries queries, ILiveVotes live)
     : IDomainEventHandler<VotesChanged>, IDomainEventHandler<GamesOffered>, IDomainEventHandler<NominationWithdrawn>,
-      IDomainEventHandler<NominationChanged>
+      IDomainEventHandler<NominationChanged>, IDomainEventHandler<RegistrationChanged>
 {
+    public Task HandleAsync(RegistrationChanged domainEvent, CancellationToken cancellationToken) =>
+        PublishAsync(domainEvent.GameNightId, cancellationToken);
+
     public Task HandleAsync(NominationChanged domainEvent, CancellationToken cancellationToken) =>
         PublishAsync(domainEvent.GameNightId, cancellationToken);
 

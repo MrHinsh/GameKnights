@@ -359,20 +359,23 @@ public sealed class RankOfferedGames(
 }
 
 /// <summary>
-/// Withdrawing from a night clears any game (#113, FR-021): someone who comes back says again what they will play. Their
-/// picks stay as they were.
+/// Withdrawing from a night, by any route, removes the person's choices for it (#113, FR-022): the ballot goes whole, so
+/// someone who comes back chooses again, and a host's own games stand in for them again (FR-020). The marks remembered for
+/// later nights are not changed, and the audit trail keeps what was chosen and that it went.
 /// </summary>
-public sealed class ClearAnyGameOnWithdrawal(ISelectionRepository repo) : IDomainEventHandler<RegistrationChanged>
+public sealed class RemoveChoicesOnWithdrawal(ISelectionRepository repo) : IDomainEventHandler<RegistrationChanged>
 {
     public async Task HandleAsync(RegistrationChanged domainEvent, CancellationToken cancellationToken)
     {
         if (domainEvent.Registered || await repo.GetBallotAsync(domainEvent.GameNightId, domainEvent.PersonId, cancellationToken) is not { } ballot
-            || !ballot.WithdrawFromNight(domainEvent.OccurredAt))
+            || !ballot.GoesWithWithdrawal(domainEvent.OccurredAt))
         {
             return;
         }
 
-        repo.Outbox.Add(new VotesChanged(domainEvent.GameNightId, domainEvent.PersonId, null, Channel.System, RankOfferedGames.Audited(ballot)) { OccurredAt = domainEvent.OccurredAt });
+        repo.RemoveBallot(ballot);
+        repo.Outbox.Add(new VotesChanged(domainEvent.GameNightId, domainEvent.PersonId, null, Channel.System,
+            RankOfferedGames.Audited(Ballot.Start(domainEvent.GameNightId, domainEvent.PersonId))) { OccurredAt = domainEvent.OccurredAt });
         await repo.SaveAsync(cancellationToken);
     }
 }
@@ -775,7 +778,7 @@ public sealed class AdvanceDuePhases(ISelectionRepository repo, NightPhaseList p
 }
 
 public sealed class SelectionQueries(
-    ISelectionRepository repo, TimeProvider clock, NightSettingsSnapshot snapshots, NightPhaseList phaseList, PhaseMessageOwners messages) : ISelectionQueries
+    ISelectionRepository repo, TimeProvider clock, NightSettingsSnapshot snapshots, NightPhaseList phaseList, PhaseMessageOwners messages, IGameNightQueries nights) : ISelectionQueries
 {
     public Task<SelectionClubSettings> GetNightSettingsAsync(GameNightId night, CancellationToken ct) => snapshots.GetAsync(night, ct);
 
@@ -797,7 +800,7 @@ public sealed class SelectionQueries(
     {
         var nominations = (await repo.GetNominationsAsync(night, ct)).Where(n => !n.Withdrawn).ToList();
         var offered = SelectionContext.Offered(nominations);
-        var ballots = Ballot.WithHostDefaults(night, await repo.GetBallotsAsync(night, ct), nominations.Select(n => (n.HostPersonId, n.GameId, n.Preferred, n.Number)), await repo.GetPhasesAsync(night, ct), await ChoicePhaseAsync(night, ct));
+        var ballots = await CountingAsync(night, nominations, ct);
         return nominations.GroupBy(n => n.GameId)
             .Select(g => new OfferedGameDto(
                 g.Key,
@@ -806,10 +809,12 @@ public sealed class SelectionQueries(
             .ToList();
     }
 
-    public async Task<BallotDto?> GetBallotAsync(GameNightId night, PersonId person, CancellationToken ct) =>
+    public async Task<BallotDto?> GetBallotAsync(GameNightId night, PersonId person, CancellationToken ct)
+    {
         // A game its host withdrew leaves its own place empty, so the ballot read can be saved again as it is.
-        (await repo.GetBallotAsync(night, person, ct))?.ToDto(SelectionContext.Offered(await repo.GetNominationsAsync(night, ct)))
-            ?? (await CountingAsync(night, ct)).FirstOrDefault(b => b.PersonId == person)?.ToDto();
+        var nominations = await repo.GetNominationsAsync(night, ct);
+        return (await CountingAsync(night, nominations, ct)).FirstOrDefault(b => b.PersonId == person)?.ToDto(SelectionContext.Offered(nominations));
+    }
 
     public async Task<RememberedMarksDto> GetRememberedMarksAsync(GameNightId night, PersonId person, CancellationToken ct)
     {
@@ -820,15 +825,19 @@ public sealed class SelectionQueries(
         return new RememberedMarksDto(ballot is { AnyGame: true } ? [] : ok, no);
     }
 
-    /// <summary>Every ballot that counts, hosts' defaults included (FR-016a).</summary>
+    /// <summary>Every ballot that counts, hosts' defaults included (FR-016a), of the people coming (FR-022).</summary>
     public async Task<IReadOnlyList<BallotDto>> GetBallotsAsync(GameNightId night, CancellationToken ct) =>
-        (await CountingAsync(night, ct)).Select(b => b.ToDto()).ToList();
+        (await CountingAsync(night, await repo.GetNominationsAsync(night, ct), ct)).Select(b => b.ToDto()).ToList();
 
-    private async Task<IReadOnlyList<Ballot>> CountingAsync(GameNightId night, CancellationToken ct)
-    {
-        var nominations = (await repo.GetNominationsAsync(night, ct)).Where(n => !n.Withdrawn);
-        return Ballot.WithHostDefaults(night, await repo.GetBallotsAsync(night, ct), nominations.Select(n => (n.HostPersonId, n.GameId, n.Preferred, n.Number)), await repo.GetPhasesAsync(night, ct), await ChoicePhaseAsync(night, ct));
-    }
+    /// <summary>
+    /// The one place the ballots that count are worked out, for every reader. Who is coming is asked of GameNights now, so a
+    /// withdrawal counts at once, before its event has reached <see cref="RemoveChoicesOnWithdrawal"/>.
+    /// </summary>
+    private async Task<IReadOnlyList<Ballot>> CountingAsync(GameNightId night, IReadOnlyList<Nomination> nominations, CancellationToken ct) =>
+        Ballot.WithHostDefaults(night, await repo.GetBallotsAsync(night, ct),
+            nominations.Where(n => !n.Withdrawn).Select(n => (n.HostPersonId, n.GameId, n.Preferred, n.Number)),
+            (await nights.GetRegistrationsAsync(night, ct)).Select(r => r.PersonId).ToHashSet(),
+            await repo.GetPhasesAsync(night, ct), await ChoicePhaseAsync(night, ct));
 }
 
 /// <summary>

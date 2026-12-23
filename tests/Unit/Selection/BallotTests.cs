@@ -172,25 +172,16 @@ public class BallotTests
         Assert.False(b.AnyGame);
     }
 
-    /// <summary>Withdrawing from the night clears any game; a later choice is not touched by an older withdrawal.</summary>
+    /// <summary>FR-022: a ballot goes with its voter's withdrawal; one cast after they came back is not touched by the older withdrawal.</summary>
     [Fact]
-    public void Withdrawing_from_the_night_clears_any_game_only()
+    public void A_ballot_goes_with_a_withdrawal_unless_it_was_cast_since()
     {
         var b = New();
-        Cast(b, [], no: [D]);
-        AnyGame(b, no: [D]);
+        Cast(b, [A]);
 
-        Assert.False(b.WithdrawFromNight(Now.AddMinutes(-1)));
-        Assert.True(b.AnyGame);
-        Assert.True(b.WithdrawFromNight(Now.AddMinutes(1)));
-        Assert.False(b.AnyGame);
-        Assert.Equal([D], b.No);
-        Assert.False(b.WithdrawFromNight(Now.AddMinutes(2)));
-
-        var picks = New();
-        Cast(picks, [A]);
-        Assert.False(picks.WithdrawFromNight(Now.AddMinutes(1)));
-        Assert.Equal([A], picks.Ranks);
+        Assert.True(b.GoesWithWithdrawal(Now.AddMinutes(1)));
+        Assert.True(b.GoesWithWithdrawal(Now));
+        Assert.False(b.GoesWithWithdrawal(Now.AddMinutes(-1)));
     }
 
     [Fact]

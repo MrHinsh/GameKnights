@@ -86,15 +86,17 @@ public sealed class Ballot
         new() { Id = Guid.Empty, GameNightId = night, PersonId = host, _ranks = [.. nominations], IsDefault = true };
 
     /// <summary>
-    /// The ballots that count (FR-016a): every cast ballot, and for each host who has not cast one,
+    /// The ballots that count (FR-016a): every ballot cast by someone coming, and for each host coming who has not cast one,
     /// a default of their own active nominations, preferred first and then by number (FR-020). Once a host saves picks, their own ballot replaces it.
+    /// Someone who has withdrawn has no choices (FR-022): a host an organiser took off the night has their games still offered, but
+    /// they stand in for nobody until the host comes back.
     /// A night never opened for voting counts only the ballots cast (SC-005): <paramref name="choicePhase"/> is the id of the phase its
     /// participant choice runs. Opening a night sets up all its phases together (SetUpPhases), so the only nights without that
     /// phase are those the club import brought in.
     /// </summary>
     public static IReadOnlyList<Ballot> WithHostDefaults(
         GameNightId night, IReadOnlyList<Ballot> cast, IEnumerable<(PersonId Host, GameId Game, bool Preferred, int Number)> activeNominations,
-        IEnumerable<Phase> phases, string? choicePhase)
+        IReadOnlySet<PersonId> coming, IEnumerable<Phase> phases, string? choicePhase)
     {
         if (choicePhase is null || !phases.Any(p => p.Kind == choicePhase))
         {
@@ -103,10 +105,10 @@ public sealed class Ballot
 
         var voted = cast.Select(b => b.PersonId).ToHashSet();
         var defaults = activeNominations
-            .Where(n => !voted.Contains(n.Host))
+            .Where(n => coming.Contains(n.Host) && !voted.Contains(n.Host))
             .GroupBy(n => n.Host)
             .Select(g => HostDefault(night, g.Key, g.OrderByDescending(n => n.Preferred).ThenBy(n => n.Number).Select(n => n.Game).Distinct().ToList()));
-        return [.. cast, .. defaults];
+        return [.. cast.Where(b => coming.Contains(b.PersonId)), .. defaults];
     }
 
     /// <summary>
@@ -156,19 +158,10 @@ public sealed class Ballot
     }
 
     /// <summary>
-    /// The person withdrew from the night at this time: any game goes (FR-021), so nobody is seated on it if they come back.
-    /// False when there was none, or they chose it since.
+    /// Whether this ballot goes with its voter's withdrawal from the night at this time (FR-022): not one they cast after
+    /// coming back.
     /// </summary>
-    public bool WithdrawFromNight(DateTimeOffset at)
-    {
-        if (!AnyGame || UpdatedAt > at)
-        {
-            return false;
-        }
-
-        AnyGame = false;
-        return true;
-    }
+    public bool GoesWithWithdrawal(DateTimeOffset at) => UpdatedAt <= at;
 
     /// <summary>The places without trailing empty ones.</summary>
     private static List<GameId> Trimmed(IEnumerable<GameId> places)

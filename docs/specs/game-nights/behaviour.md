@@ -150,7 +150,9 @@ New night (`/organiser/nights/new`) makes a single night outside any series. It 
 - Joining the Reserves List, leaving it and being taken off it are each in the audit trail (`WaitingListChanged`), with who
   did it and how; a reserve who gets a place is there once, as registered. Coming off the list has a reason: `Stopped` (they
   left it themselves), `TakenOff` (an organiser took them off) or `GotPlace` (a place is theirs, an organiser's sign-up included, and they get the message); joining has none.
-- Withdrawing clears any game: someone who comes back says again what they will play. Their picks stay.
+- Withdrawing, by any route, removes the person's choices for that night: picks, OK and "Not for me" marks, teach answers and
+  any game. Someone who comes back while voting is open chooses again; after it closes they come back with no choices. A seat
+  at a table already published is not changed. How: [Selection, Voting](../selection/behaviour.md#voting).
 - A reserve who withdraws leaves the list. A person withdrawing themself while they have a game nominated on the night
   is refused (409 `hosting`), an organiser included; an organiser can always withdraw someone else.
 - Hosts count towards the limit: while the night is full, or anyone is on the Reserves List, a person who isn't coming

@@ -26,8 +26,9 @@ If someone already uses your name, add an initial or a nickname, for example "Sa
 
 Press **I'm coming** on the night's card in Nights or at the top of its Night page. It then reads **You're coming
 ✓**, with **Can't come?** and **Pick your games →**. Plans changed? Press **Can't come?**, and then
-**Withdraw from this night**. On Sheet view, tap your own name instead. If you have a game on the night,
-withdraw your games first, or ask an organiser.
+**Withdraw from this night**. On Sheet view, tap your own name instead. Your picks are removed with
+you: come back while picking is open and you pick again, or after it has closed and you come with no picks. If you have a game on
+the night, withdraw your games first, or ask an organiser.
 
 You can sign up while games are being offered, while picking is open, and even after picking has closed. If you
 sign up late you come with no picks, and the organiser finds you a seat.

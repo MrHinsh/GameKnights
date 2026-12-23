@@ -227,7 +227,7 @@ public static class SelectionModule
         services.AddScoped<INightVotingState, NightVotingState>();
         // #113: a host the night had no place for by the time they were signed up: their games come back off it.
         services.AddScoped<IDomainEventHandler<HostRegistrationRefused>, TakeBackUnplacedHostsGames>();
-        services.AddScoped<IDomainEventHandler<RegistrationChanged>, ClearAnyGameOnWithdrawal>();
+        services.AddScoped<IDomainEventHandler<RegistrationChanged>, RemoveChoicesOnWithdrawal>();
         services.AddScoped<IDomainEventHandler<GameNightOpened>, TakeNightSettings>();
         // #117: the club's default selection mode is Selection's, copied from Membership first.
         services.AddScoped<ISetClubSelectionDefaults, SetClubSelectionDefaults>();

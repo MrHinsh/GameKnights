@@ -46,7 +46,7 @@ For each game you offer you can:
 - **Withdraw it** if you can no longer bring it. Your other games keep their places.
 
 While you have a game on a night, you can't take yourself off that night: withdraw your games first, or ask an
-organiser.
+organiser. If an organiser takes you off, your games stay on offer until they are withdrawn, but don't count as your picks.
 
 After voting closes, only an organiser can change a game's players or expansions.
 
