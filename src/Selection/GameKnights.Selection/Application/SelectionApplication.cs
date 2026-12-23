@@ -731,7 +731,13 @@ public sealed class ControlPhases(ISelectionRepository repo, SelectionContext co
 /// </summary>
 public sealed class LockPhases(ISelectionRepository repo, NightPhaseList phaseList, TimeProvider? clock = null) : ILockPhases
 {
-    public async Task LockAsync(GameNightId nightId, CancellationToken ct)
+    // Each in its turn: a phase an organiser changes at this moment is closed, and said to be, once.
+    public Task LockAsync(GameNightId nightId, CancellationToken ct) => repo.InTurnAsync(() => LockInTurnAsync(nightId, ct), ct);
+
+    public Task CloseForPublishedTablesAsync(GameNightId nightId, PersonId? actor, CancellationToken ct) =>
+        repo.InTurnAsync(() => CloseInTurnAsync(nightId, actor, ct), ct);
+
+    private async Task<bool> LockInTurnAsync(GameNightId nightId, CancellationToken ct)
     {
         var phases = await repo.GetPhasesAsync(nightId, ct);
         if (phases.Any(p => !p.Locked))
@@ -743,9 +749,11 @@ public sealed class LockPhases(ISelectionRepository repo, NightPhaseList phaseLi
 
             await repo.SaveAsync(ct);
         }
+
+        return true;
     }
 
-    public async Task CloseForPublishedTablesAsync(GameNightId nightId, PersonId? actor, CancellationToken ct)
+    private async Task<bool> CloseInTurnAsync(GameNightId nightId, PersonId? actor, CancellationToken ct)
     {
         var now = (clock ?? TimeProvider.System).GetUtcNow();
         var changed = false;
@@ -768,6 +776,8 @@ public sealed class LockPhases(ISelectionRepository repo, NightPhaseList phaseLi
         {
             await repo.SaveAsync(ct);
         }
+
+        return changed;
     }
 }
 

@@ -78,7 +78,7 @@ public sealed class MembershipRepository(MembershipDbContext db) : IMembershipRe
 
     public async Task<ClubSettings> GetSettingsAsync(CancellationToken ct)
     {
-        var settings = db.Settings.Local.FirstOrDefault() ?? await db.Settings.FirstOrDefaultAsync(ct);
+        var settings = db.HeldRow<ClubSettings>() ?? await db.Settings.FirstOrDefaultAsync(ct);
         if (settings is null)
         {
             settings = new ClubSettings();

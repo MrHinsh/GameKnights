@@ -184,7 +184,7 @@ public sealed class SelectionRepository(SelectionDbContext db) : ISelectionRepos
     }
 
     public async Task<ClubSelectionDefaults?> GetClubDefaultsAsync(CancellationToken ct) =>
-        db.ClubDefaults.Local.FirstOrDefault() ?? await db.ClubDefaults.FirstOrDefaultAsync(ct);
+        db.HeldRow<ClubSelectionDefaults>() ?? await db.ClubDefaults.FirstOrDefaultAsync(ct);
 
     public void AddClubDefaults(ClubSelectionDefaults defaults) => db.ClubDefaults.Add(defaults);
 

@@ -122,7 +122,7 @@ public sealed class GameNightRepository(GameNightsDbContext db) : IGameNightRepo
     public void AddSeries(GameNightSeries series) => db.Series.Add(series);
 
     public async Task<ClubPhaseSchedule?> GetClubPhaseScheduleAsync(CancellationToken ct) =>
-        db.ClubSchedules.Local.FirstOrDefault() ?? await db.ClubSchedules.FirstOrDefaultAsync(ct);
+        db.HeldRow<ClubPhaseSchedule>() ?? await db.ClubSchedules.FirstOrDefaultAsync(ct);
 
     public void AddClubPhaseSchedule(ClubPhaseSchedule schedule) => db.ClubSchedules.Add(schedule);
 
