@@ -197,6 +197,9 @@ public class SheetChoicesTests(RunningApp app)
 
     private static ILocator Saved(IPage page) => page.Locator("[data-mine=true] .sv-saved");
 
+    /// <summary>Holds the page's next reading of the night, so the other tab's change does not reach it before the tap.</summary>
+    private HeldAnswers.Held Behind(Night night) => app.Answers.Next($"/api/nights/{night.Id.Value}/democracy");
+
     /// <summary>A tap does what the person saw to the picks as they are now: a change made in another tab since is never undone by it.</summary>
     [Fact]
     public async Task A_tap_on_a_sheet_behind_another_tab_changes_only_what_was_tapped()
@@ -207,12 +210,15 @@ public class SheetChoicesTests(RunningApp app)
         var (a, b, c, d) = (id[names[0]], id[names[1]], id[names[2]], id[names[3]]);
         var page = await OpenAsync(night, 1280, 800, asThem: true);
         var mine = page.Locator("[data-mine=true]");
+        HeldAnswers.Held behind;
 
         // OK tapped for a game the other tab has just marked OK: it is OK, not taken off.
         await mine.GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^Also happy to play") }).ClickAsync();
         var happy = page.GetByRole(AriaRole.Dialog, new() { Name = "Also happy to play" });
+        behind = Behind(night);
         await InAnotherTabAsync(night, [a], ok: [d]);
         await happy.GetByRole(AriaRole.Button, new() { Name = $"OK: {names[3]}" }).ClickAsync();
+        behind.Deliver();
         await Assertions.Expect(Saved(page)).ToBeAttachedAsync();
         await happy.GetByRole(AriaRole.Button, new() { Name = "Close" }).ClickAsync();
         await ShowsAsync(page, night, names[0], Empty, Empty, names[3]);
@@ -220,16 +226,20 @@ public class SheetChoicesTests(RunningApp app)
         // Clear tapped on the 1st the page shows, which the other tab has changed: that new 1st stays.
         await mine.GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^1st Choice") }).ClickAsync();
         var first = page.GetByRole(AriaRole.Dialog, new() { Name = "Your 1st choice" });
+        behind = Behind(night);
         await InAnotherTabAsync(night, [b, a], ok: [d]);
         await first.GetByRole(AriaRole.Button, new() { Name = "Clear" }).ClickAsync();
+        behind.Deliver();
         await ShowsAsync(page, night, names[1], names[0], Empty, names[3]);
 
         // The same game chosen for the same cell in both: it is there, not freed.
         await first.GetByRole(AriaRole.Button, new() { Name = "Close" }).ClickAsync();
         await mine.GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^3rd Choice") }).ClickAsync();
         var third = page.GetByRole(AriaRole.Dialog, new() { Name = "Your 3rd choice" });
+        behind = Behind(night);
         await InAnotherTabAsync(night, [b, a, c], ok: [d]);
         await third.GetByRole(AriaRole.Button, new() { Name = $"Choose {names[2]} as your 3rd choice" }).ClickAsync();
+        behind.Deliver();
         await ShowsAsync(page, night, names[1], names[0], names[2], names[3]);
 
         // Any game cleared after the other tab has replaced it with picks: the picks stay.
@@ -237,8 +247,10 @@ public class SheetChoicesTests(RunningApp app)
         await InAnotherTabAsync(night, [], anyGame: true);
         await ReloadAsync(page);
         await mine.GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^1st Choice") }).ClickAsync();
+        behind = Behind(night);
         await InAnotherTabAsync(night, [c]);
         await first.GetByRole(AriaRole.Button, new() { Name = "Clear" }).ClickAsync();
+        behind.Deliver();
         await ShowsAsync(page, night, names[2], Empty, Empty, NoneTicked);
     }
 

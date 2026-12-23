@@ -317,7 +317,7 @@ public sealed class PublishedSheetApiTests(ApiApp app) : IClassFixture<ApiApp>
 {
     [Fact]
     [Covers("GET", "/api/nights/{nightId:guid}/democracy")]
-    [Covers("GET", "/api/n/{link}/nights/{nightId:guid}")]
+    [Covers("GET", "/api/n/{link}/nights/{nightId:guid}/")]
     public async Task The_sheets_tables_are_the_Night_pages_once_published_and_none_before()
     {
         var ct = TestContext.Current.CancellationToken;
