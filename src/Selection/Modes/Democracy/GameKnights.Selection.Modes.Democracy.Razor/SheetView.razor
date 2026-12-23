@@ -570,29 +570,29 @@ else
         Status = $"{person.Name} added. Tap your own cards to pick your games.";
     }
 
-    /// <summary>Each choice stays in the cell it was made in (#113): the others keep their places, empty or not.</summary>
-    private Task Choose((int Slot, Guid Game) choice) => SaveBallot(b => b with
-    {
-        Ranks = RankPlaces.Choose(b.Ranks, choice.Game, choice.Slot),
-        Ok = b.Ok.Where(g => g != choice.Game).ToList(),
-        No = b.No.Where(g => g != choice.Game).ToList(),
-    });
+    // Each tap is what the person saw and asked for, made on the ballot as it is now (BallotChanges): what another tab has
+    // changed since this sheet was drawn stays.
 
-    /// <summary>Empties one cell. Any game shows in the 1st, so clearing it there takes it back; the other cells are empty already.</summary>
-    private Task Clear(int slot) => SaveBallot(b => b with
+    /// <summary>Each choice stays in the cell it was made in (#113): the others keep their places, empty or not.</summary>
+    private Task Choose((int Slot, Guid Game) choice) => SaveBallot(b => b.Choose(choice.Game, choice.Slot));
+
+    /// <summary>Empties one cell of the game shown in it. Any game shows in the 1st, so clearing it there takes it back.</summary>
+    private Task Clear(int slot)
     {
-        Ranks = RankPlaces.Trim(b.Ranks.Select((g, i) => i == slot ? Guid.Empty : g).ToList()),
-        AnyGame = MyCard()?.AnyGame == true ? false : null,
-    });
+        var card = MyCard();
+        return card is { AnyGame: true } ? SaveBallot(b => b.ClearAnyGame())
+            : card?.Ranks.ElementAtOrDefault(slot) is { } shown ? SaveBallot(b => b.Clear(shown.Id, slot))
+            : Task.CompletedTask;
+    }
 
     /// <summary>"Any Game (No Preference)" (FR-021): replaces every pick and tick, and keeps the "Not for me" marks.</summary>
-    private Task ChooseAnyGame() => SaveBallot(b => b with { Ranks = [], Ok = [], Teach = null, AnyGame = true });
+    private Task ChooseAnyGame() => SaveBallot(b => b.ChooseAnyGame());
 
-    private Task ToggleOk(Guid game) => SaveBallot(b => b with
+    private Task ToggleOk(Guid game)
     {
-        Ok = b.Ok.Contains(game) ? b.Ok.Where(g => g != game).ToList() : [.. b.Ok, game],
-        No = b.No.Where(g => g != game).ToList(),
-    });
+        var on = MyCard()?.OkGames.Any(g => g.Id == game) != true;
+        return SaveBallot(b => b.MarkOk(game, on));
+    }
 
     /// <summary>Change your own ballot through the existing operations (no new write path) and save it at once.</summary>
     private async Task SaveBallot(Func<BallotInput, BallotInput> change) => await Run(async () =>
@@ -602,23 +602,19 @@ else
             return "Give your name first.";
         }
 
+        // A game its host has withdrawn is still on the saved ballot, and a ballot holding one is refused whole: its cell is
+        // empty, as the sheet shows it, and the others keep their places. The nominations are read now, as one may have just gone.
+        await Reload();
+        var offered = Nominations().Select(n => n.Game.Id).ToHashSet();
+        // The ballot is read last, straight before the change is saved.
         var current = SignedIn is not null ? await Api.GetMyBallotAsync(NightId) : await Api.GetBallotAsync(Link, NightId, who);
         if (!current.Ok)
         {
             return current.Message;
         }
 
-        // A game its host has withdrawn is still on the saved ballot, and a ballot holding one is refused whole: its cell is
-        // empty, as the sheet shows it, and the others keep their places. The nominations are read now, as one may have just gone.
-        await Reload();
-        var offered = Nominations().Select(n => n.Game.Id).ToHashSet();
-        var b = current.Value!;
         // A host's default picks are their own games until they change them (FR-016a): a change starts from those.
-        // Places, not Ranks: Ranks leaves the empty places out, and saving it would move the later choices up.
-        var input = change(new BallotInput(
-            RankPlaces.Trim((b.Places ?? b.Ranks).Select(g => offered.Contains(g) ? g : Guid.Empty).ToList()),
-            b.Ok.Where(offered.Contains).ToList(), b.No.Where(offered.Contains).ToList(), b.Teach));
-
+        var input = change(BallotChanges.From(current.Value!, offered));
         var saved = SignedIn is not null ? await Api.SaveMyBallotAsync(NightId, input) : await Api.SaveBallotAsync(Link, NightId, who, input);
         if (saved.Ok)
         {
