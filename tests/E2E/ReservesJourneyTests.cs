@@ -172,6 +172,49 @@ public class ReservesJourneyTests(RunningApp app)
         }
     }
 
+    /// <summary>
+    /// A name-only reserve's open Night page goes on knowing them when someone else's change makes it read the night again:
+    /// they are still told they are on the list, with "Leave the reserves", and never asked to join it.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_reserve_with_no_account_is_still_on_the_list_after_a_live_update(bool phone)
+    {
+        var organiser = await OrganiserAsync();
+        var other = $"Extra {Guid.NewGuid():N}"[..14];
+        var (reserve, extra) = await UseAsync(async sp =>
+        {
+            var add = sp.GetRequiredService<IAddNameOnlyMember>();
+            return ((await add.AddAsync($"Stays {Guid.NewGuid():N}"[..14], null, Channel.OpenLink, Ct)).Value!.Id, (await add.AddAsync(other, null, Channel.OpenLink, Ct)).Value!.Id);
+        });
+        try
+        {
+            await SetLimitAsync(await UseAsync(async sp => (await sp.GetRequiredService<IGameNightQueries>().GetAsync(Night, Ct))!.Registered));
+            Assert.True(await UseAsync(async sp => (await sp.GetRequiredService<IRegister>().WaitForPlaceAsync(Night, reserve, organiser, Channel.Proxy, Ct)).IsSuccess));
+            await UseAsync(sp => sp.GetRequiredService<GameKnights.Workers.Dispatch.OutboxDispatcher>().DispatchPendingAsync(Ct));
+
+            var page = await (await app.Browser.NewContextAsync(MyPagesTests.Size(phone))).NewPageAsync();
+            await page.GotoAsync($"{app.BaseUrl}/attend/remember?link={Uri.EscapeDataString(app.ClubLinkPath[3..])}&person={reserve.Value}");
+            await page.GotoAsync(app.BaseUrl + app.NightPath + "?view=guided");
+            await Assertions.Expect(page.Locator("[data-live=true]").First).ToBeAttachedAsync();
+            await Assertions.Expect(page.Locator("[data-reserve]")).ToBeVisibleAsync();
+
+            // An organiser signs someone else up: the page reads the night again and shows them.
+            Assert.True(await UseAsync(async sp => (await sp.GetRequiredService<IRegister>().RegisterAsync(Night, extra, organiser, Channel.Proxy, Ct)).IsSuccess));
+            await Assertions.Expect(page.GetByText(other).First).ToBeAttachedAsync();
+
+            await Assertions.Expect(page.Locator("[data-reserve]")).ToBeVisibleAsync();
+            await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Leave the reserves" })).ToBeVisibleAsync();
+            await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "+ Join the reserves" })).ToHaveCountAsync(0);
+        }
+        finally
+        {
+            await UseAsync(async sp => await sp.GetRequiredService<IRegister>().WithdrawAsync(Night, reserve, organiser, Channel.Proxy, Ct));
+            await UseAsync(async sp => await sp.GetRequiredService<IRegister>().WithdrawAsync(Night, extra, organiser, Channel.Proxy, Ct));
+            await SetLimitAsync(0);
+        }
+    }
     [Fact]
     public async Task A_signed_in_member_joins_the_reserves_from_the_Night_page()
     {
