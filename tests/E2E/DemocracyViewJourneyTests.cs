@@ -115,7 +115,7 @@ public class DemocracyViewJourneyTests(RunningApp app)
         using var scope = app.Services.CreateScope();
         var organiser = (await scope.ServiceProvider.GetRequiredService<IMembershipQueries>().GetOrganisersAsync(default))[0];
         var set = await scope.ServiceProvider.GetRequiredService<IChangeClubSettings>()
-            .ChangeAsync(new ClubSettingsChange(OfferPresentationSwitch: on, NightPresentation: NightPresentation.Guided), organiser, default);
+            .ChangeAsync(new ClubSettingsChange(OfferNightPresentationChoice: on, NightPresentation: NightPresentation.Guided), organiser, default);
         Assert.True(set.IsSuccess, set.Refusal?.Message);
     }
 }

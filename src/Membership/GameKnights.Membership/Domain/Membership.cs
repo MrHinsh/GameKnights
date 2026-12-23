@@ -116,7 +116,7 @@ public sealed class ClubSettings
     /// <summary>How a Democracy night is presented to anyone with no choice of their own (#113): the whole night to start.</summary>
     public GameKnights.People.Contracts.NightPresentation NightPresentation { get; set; } = GameKnights.People.Contracts.NightPresentation.WholeNight;
     /// <summary>Whether people are offered the switch between the presentations on a night (#113); when off, a member changes theirs only on their account.</summary>
-    public bool OfferPresentationSwitch { get; set; } = true;
+    public bool OfferNightPresentationChoice { get; set; } = true;
     /// <summary>True once the first organiser has completed first-run setup.</summary>
     public bool SetUpComplete { get; set; }
 

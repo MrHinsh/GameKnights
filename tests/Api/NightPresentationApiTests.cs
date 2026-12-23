@@ -21,10 +21,10 @@ public sealed class NightPresentationApiTests(ApiApp app) : IClassFixture<ApiApp
     {
         var defaults = JsonNode.Parse((await app.Organiser.Get("/api/club/defaults").Ok()).GetRawText())!.AsObject();
         defaults["nightPresentation"] = view;
-        defaults["offerPresentationSwitch"] = showSwitch;
+        defaults["offerNightPresentationChoice"] = showSwitch;
         var saved = await app.Organiser.Put("/api/club/defaults", defaults).Ok();
         Assert.Equal(view, saved.GetProperty("nightPresentation").GetString());
-        Assert.Equal(showSwitch, saved.GetProperty("offerPresentationSwitch").GetBoolean());
+        Assert.Equal(showSwitch, saved.GetProperty("offerNightPresentationChoice").GetBoolean());
     }
 
     [Fact]
@@ -38,7 +38,7 @@ public sealed class NightPresentationApiTests(ApiApp app) : IClassFixture<ApiApp
             await SetClubAsync("guided", showSwitch: false);
             var sheet = await app.Member.Get(Sheet).Ok();
             Assert.Equal("guided", View(sheet));
-            Assert.False(sheet.GetProperty("offerPresentationSwitch").GetBoolean());
+            Assert.False(sheet.GetProperty("offerNightPresentationChoice").GetBoolean());
             Assert.Equal("guided", (await app.Member.Get(OpenLink).Ok()).GetProperty("nightPresentation").GetString());
 
             // Dana chooses Sheet view for herself: her nights open in it; nobody else's view changes.

@@ -49,7 +49,7 @@ public sealed class DemocracyNightApiTests(ApiApp app) : IClassFixture<ApiApp>
         Assert.False(sheet.GetProperty("hostCallOpen").GetBoolean());
 
         // The most games a host may bring, as the host call says it.
-        Assert.Equal((await app.Host.Get($"/api/game-nights/{app.Night.Value}/host-call").Ok()).GetProperty("maxNominations").GetInt32(), sheet.GetProperty("maxNominations").GetInt32());
+        Assert.Equal((await app.Host.Get($"/api/game-nights/{app.Night.Value}/host-call").Ok()).GetProperty("maxNominations").GetInt32(), sheet.GetProperty("maxNominationsPerHost").GetInt32());
 
         // The code a change would be refused with now: Dana may rank, and nobody may nominate.
         Assert.Equal(JsonValueKind.Null, sheet.GetProperty("refusals").GetProperty("ballot").ValueKind);
@@ -68,7 +68,7 @@ public sealed class DemocracyNightApiTests(ApiApp app) : IClassFixture<ApiApp>
         // Not coming yet, so no card is theirs; the call still knows them (no 401).
         var sheet = await browser.Get(Sheet).Ok();
         Assert.All(Cards(sheet), c => Assert.False(c.GetProperty("isCaller").GetBoolean()));
-        Assert.Equal(frankie.Value, sheet.GetProperty("signedInAs").GetGuid());
+        Assert.Equal(frankie.Value, sheet.GetProperty("callerId").GetGuid());
 
         await browser.Post($"/api/n/{app.ClubLink}/nights/{app.Night.Value}/registrations", new { personId = frankie.Value }).Ok();
         sheet = await browser.Get(Sheet).Ok();
@@ -85,7 +85,26 @@ public sealed class DemocracyNightApiTests(ApiApp app) : IClassFixture<ApiApp>
 
         var sheet = await visitor.Get($"{Sheet}?link={Uri.EscapeDataString(app.ClubLink)}").Ok();
         Assert.All(Cards(sheet), c => Assert.False(c.GetProperty("isCaller").GetBoolean()));
-        Assert.Equal(JsonValueKind.Null, sheet.GetProperty("signedInAs").ValueKind);
+        Assert.Equal(JsonValueKind.Null, sheet.GetProperty("callerId").ValueKind);
+    }
+
+    /// <summary>The approved names (FR-023): the whole night's fields, a host's and an upcoming night's, with no earlier name beside them.</summary>
+    [Fact]
+    [Covers("GET", "/api/nights/{nightId:guid}/democracy")]
+    [Covers("GET", "/api/me/nights")]
+    public async Task The_whole_night_is_read_by_its_approved_names_alone()
+    {
+        static string[] Names(JsonElement e) => [.. e.EnumerateObject().Select(p => p.Name).Order(StringComparer.Ordinal)];
+
+        var sheet = await app.Member.Get(Sheet).Ok();
+        Assert.Equal(
+            ["callerId", "hostCallOpen", "hosts", "maxNominationsPerHost", "maxRanks", "mustWaitForPlace", "night", "nightOpened", "nightPresentation",
+                "offerNightPresentationChoice", "participants", "refusals", "tables", "tablesPublished", "votingOpen", "waitingList"],
+            Names(sheet));
+        Assert.Equal(["isCaller", "name", "nominations", "personId"], Names(sheet.GetProperty("hosts")[0]));
+        var upcoming = (await app.Member.Get("/api/me/nights").Ok()).GetProperty("nights")[0];
+        Assert.Contains("mustWaitForPlace", Names(upcoming));
+        Assert.DoesNotContain("keptForWaiting", Names(upcoming));
     }
 
     [Fact]

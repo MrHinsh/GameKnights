@@ -42,9 +42,9 @@ public class SheetViewDefaultTests(RunningApp app)
         Assert.True(set.IsSuccess, set.Refusal?.Message);
     }
 
-    private Task SheetDefaultAsync(bool viewSwitch = true) => ClubAsync(new ClubSettingsChange(NightPresentation: NightPresentation.WholeNight, OfferPresentationSwitch: viewSwitch));
+    private Task SheetDefaultAsync(bool viewSwitch = true) => ClubAsync(new ClubSettingsChange(NightPresentation: NightPresentation.WholeNight, OfferNightPresentationChoice: viewSwitch));
 
-    private Task BackAsync() => ClubAsync(new ClubSettingsChange(NightPresentation: NightPresentation.Guided, OfferPresentationSwitch: true, MaxRanks: 3));
+    private Task BackAsync() => ClubAsync(new ClubSettingsChange(NightPresentation: NightPresentation.Guided, OfferNightPresentationChoice: true, MaxRanks: 3));
 
     /// <summary>A night of its own with five games offered; its Host call open, or closed so voting is open.</summary>
     private Task<Night> NightAsync(bool voting) => UseAsync(async sp =>

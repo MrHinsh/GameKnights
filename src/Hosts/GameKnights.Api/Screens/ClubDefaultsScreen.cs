@@ -68,7 +68,7 @@ public sealed class ClubDefaultsScreen(
             TableBuilding: body.TableBuilding is { } t ? strategies.Get(t).Name : null,
             Borda: body.Points, NewcomerNights: body.NewcomerNights,
             // #113: how Democracy nights are presented to anyone with no choice of their own, and whether the switch is offered; null keeps each.
-            NightPresentation: body.NightPresentation, OfferPresentationSwitch: body.OfferPresentationSwitch);
+            NightPresentation: body.NightPresentation, OfferNightPresentationChoice: body.OfferNightPresentationChoice);
         // Every value is checked before any is written (#117, FR-004): Membership's own checks, in its order.
         if (await membership.GetRoleAsync(me, ct) != RoleDto.Organiser)
         {
@@ -145,7 +145,7 @@ public sealed class ClubDefaultsScreen(
             modes.All.Select(m => new OptionChoiceView(m.Name, m.Description.Name, m.Description.HowItWorks)).ToList(),
             strategies.All.Select(x => new OptionChoiceView(x.Name, x.Description.Name, x.Description.HowItWorks)).ToList(),
             s.MeetingDay, s.StartTime, MaxRanks: s.MaxRanks, TimeZone: s.TimeZone,
-            NightPresentation: s.NightPresentation, OfferPresentationSwitch: s.OfferPresentationSwitch);
+            NightPresentation: s.NightPresentation, OfferNightPresentationChoice: s.OfferNightPresentationChoice);
     }
 
     private async Task<Refusal?> OrganiserAsync(CancellationToken ct) =>

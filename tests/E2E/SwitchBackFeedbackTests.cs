@@ -85,7 +85,7 @@ public class SwitchBackFeedbackTests(RunningApp app)
             var all = await FeedbackAsync();
             Assert.Equal(before + 1, all.Count);
             var row = all.First(f => f.Answer == "The sheet shows everyone at once");
-            Assert.Equal((Question, AppFeedbackMoments.RankingGames, false, dana), (row.Question, row.Moment, row.MayContact, row.Person.Id));
+            Assert.Equal((Question, AppFeedbackMoments.Ranking, false, dana), (row.Question, row.Moment, row.MayContact, row.Person.Id));
         }
         finally
         {
@@ -107,7 +107,7 @@ public class SwitchBackFeedbackTests(RunningApp app)
 
             await Assertions.Expect(page.Locator("[data-sheet]")).ToBeVisibleAsync();
             Assert.Contains(await FeedbackAsync(), f => f.Person.Id == dana && f.MayContact && f.Answer == ""
-                && f.Moment == AppFeedbackMoments.OfferingGames);
+                && f.Moment == AppFeedbackMoments.Nominating);
         }
         finally
         {
@@ -152,7 +152,7 @@ public class SwitchBackFeedbackTests(RunningApp app)
         var all = await FeedbackAsync();
         Assert.Equal(before + 1, all.Count);
         var row = all.Single(f => f.Answer == "Asked as a visitor");
-        Assert.Equal(("Quinn Switchback", AppFeedbackMoments.ViewingNight), (row.Person.DisplayName, row.Moment));
+        Assert.Equal(("Quinn Switchback", AppFeedbackMoments.ReadingNight), (row.Person.DisplayName, row.Moment));
 
         // Giving a name to send feedback is not signing up for the night.
         using var scope = app.Services.CreateScope();

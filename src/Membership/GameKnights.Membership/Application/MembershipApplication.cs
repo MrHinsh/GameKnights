@@ -42,7 +42,7 @@ internal static class MembershipMap
         new BordaWeights(s.BordaFirst, s.BordaSecond, s.BordaThird, s.BordaOk),
         s.MaxNominationsPerHost, s.MaxRanks, s.SetUpComplete, s.Theme == ClubTheme.Ssbg ? ClubThemeDto.Ssbg : ClubThemeDto.Neutral,
         s.SelectionMode, s.Capacity, s.PhaseSchedule, s.TableBuilding, s.NewcomerNights, s.MeetingDay, s.StartTime,
-        s.WelcomeMarkdown, WelcomeContent.Read(s.WelcomeLinks), s.Cost, s.MapLink, s.NightPresentation, s.OfferPresentationSwitch);
+        s.WelcomeMarkdown, WelcomeContent.Read(s.WelcomeLinks), s.Cost, s.MapLink, s.NightPresentation, s.OfferNightPresentationChoice);
 
     public static RoleDto ToDto(this Role r) => r == Role.Organiser ? RoleDto.Organiser : RoleDto.Member;
 
@@ -84,7 +84,7 @@ internal static class MembershipMap
         }
 
         s.NightPresentation = c.NightPresentation ?? s.NightPresentation;
-        s.OfferPresentationSwitch = c.OfferPresentationSwitch ?? s.OfferPresentationSwitch;
+        s.OfferNightPresentationChoice = c.OfferNightPresentationChoice ?? s.OfferNightPresentationChoice;
         s.Cost = c.Cost?.Trim() ?? s.Cost;
         s.MapLink = c.MapLink?.Trim() ?? s.MapLink;
 

@@ -38,7 +38,7 @@ public sealed class ClubDefaultsOwnersTests(ApiApp app) : IClassFixture<ApiApp>
     private static ClubDefaultsView AsBefore(ClubSettingsDto s, ClubDefaultsView options) => new(
         s.Name, s.Venue, s.ClosingTime, s.Tables, s.Capacity, s.PhaseSchedule, s.SelectionMode, s.TableBuilding, s.Borda, s.NewcomerNights,
         options.SelectionModes, options.TableBuildingStrategies, s.MeetingDay, s.StartTime, MaxRanks: s.MaxRanks, TimeZone: s.TimeZone,
-        NightPresentation: s.NightPresentation, OfferPresentationSwitch: s.OfferPresentationSwitch);
+        NightPresentation: s.NightPresentation, OfferNightPresentationChoice: s.OfferNightPresentationChoice);
 
     private static string Text<T>(T value) => JsonSerializer.Serialize(value, GameKnights.Tests.Api.Api.Json);
 

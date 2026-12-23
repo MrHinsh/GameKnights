@@ -11,7 +11,7 @@ public sealed record SheetNomination(GameView Game, IReadOnlyList<string> Hosts,
 {
     /// <summary>Every nominated game once, by name: all its hosts, and the widest range they set.</summary>
     public static IReadOnlyList<SheetNomination> From(IEnumerable<DemocracyNightHost> hosts) =>
-        hosts.SelectMany(h => h.Games.Select(g => (h.Name, Offer: g)))
+        hosts.SelectMany(h => h.Nominations.Select(g => (h.Name, Offer: g)))
             .GroupBy(x => x.Offer.Game.Id)
             .Select(g => new SheetNomination(g.First().Offer.Game, g.Select(x => x.Name).ToList(), g.Min(x => x.Offer.MinPlayers), g.Max(x => x.Offer.MaxPlayers),
                 g.Select(x => x.Offer.Game.TutorialLink).FirstOrDefault(l => l is not null)))

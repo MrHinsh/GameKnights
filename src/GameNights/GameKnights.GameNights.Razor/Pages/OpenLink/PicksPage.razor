@@ -92,12 +92,12 @@
     private Dictionary<string, object?> ViewLineParameters => new()
     {
         ["Current"] = NightPresentation.Guided,
-        ["Show"] = View?.OfferPresentationSwitch ?? true,
+        ["Show"] = View?.OfferNightPresentationChoice ?? true,
         ["SignedIn"] = View?.SignedInAs is not null,
         // A name this browser remembers (the club-link cookie, or one given in this session), as on the Night page.
         ["Remembered"] = View?.SignedInAs is null && (RememberedPerson ?? Session.PersonId) is not null,
         ["NightPath"] = NightHref,
-        ["Moment"] = AppFeedbackMoments.RankingGames,
+        ["Moment"] = AppFeedbackMoments.Ranking,
         ["Link"] = Link,
         ["NightId"] = NightId,
     };

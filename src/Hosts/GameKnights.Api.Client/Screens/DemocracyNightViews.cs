@@ -17,7 +17,8 @@ namespace GameKnights.Api.Client.Screens;
 /// <param name="NightOpened">False while the night is not open for sign-up yet (its Host call has not started, FR-055d).</param>
 /// <param name="VotingOpen">Voting is open, on a night neither cancelled nor with its tables published.</param>
 /// <param name="HostCallOpen">The host call is open, on a night neither cancelled nor with its tables published.</param>
-/// <param name="MaxNominations">The most games a host may bring on this night: a nomination's number is from 1 to this.</param>
+/// <param name="MaxNominationsPerHost">The most games a host may bring on this night: a nomination's number is from 1 to this.</param>
+/// <param name="CallerId">The person asking: signed in, or the name this browser remembers; null when nobody is known.</param>
 /// <param name="Refusals">The code each change would be refused with now; null where it would be taken.</param>
 public sealed record DemocracyNight(
     DemocracyNightFacts Night,
@@ -26,20 +27,20 @@ public sealed record DemocracyNight(
     IReadOnlyList<DemocracyNightHost> Hosts,
     IReadOnlyList<PublicTableView>? Tables,
     NightPresentation NightPresentation,
-    bool OfferPresentationSwitch,
+    bool OfferNightPresentationChoice,
     bool NightOpened,
     bool VotingOpen,
     bool HostCallOpen,
     DemocracyNightRefusals Refusals,
-    Guid? SignedInAs = null,
+    Guid? CallerId = null,
     int MaxRanks = 3,
-    int MaxNominations = 3)
+    int MaxNominationsPerHost = 3)
 {
     /// <summary>
     /// Places are kept for the waiting list (FR-008): the night is full, or anyone is on the list (after voting closes a
     /// freed place is kept for them).
     /// </summary>
-    public bool KeptForWaiting => Night.Full || WaitingList.Count > 0;
+    public bool MustWaitForPlace => Night.Full || WaitingList.Count > 0;
 
     /// <summary>True once the tables are published.</summary>
     public bool TablesPublished => Tables is not null;
@@ -62,7 +63,7 @@ public sealed record DemocracyNightParticipant(
     Guid Id, string Name, bool IsCaller, IReadOnlyList<GameView?> Ranks, IReadOnlyList<GameView> OkGames, bool Hosting = false, bool AnyGame = false);
 
 /// <summary>A host and the games they nominated, by number.</summary>
-public sealed record DemocracyNightHost(Guid PersonId, string Name, bool IsCaller, IReadOnlyList<DemocracyNightNomination> Games);
+public sealed record DemocracyNightHost(Guid PersonId, string Name, bool IsCaller, IReadOnlyList<DemocracyNightNomination> Nominations);
 
 /// <summary>A nominated game with its player range and which of the host's games it is: its number stays when another goes (FR-019).</summary>
 public sealed record DemocracyNightNomination(Guid NominationId, GameView Game, int MinPlayers, int MaxPlayers, int Number = 0);

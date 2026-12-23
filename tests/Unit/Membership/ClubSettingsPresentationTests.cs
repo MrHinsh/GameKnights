@@ -11,7 +11,7 @@ namespace GameKnights.Tests.Unit.Membership;
 
 /// <summary>
 /// #113: the club's Default view and "Show the view switch" (data-model.md Membership (club settings)
-/// ClubSettings.NightPresentation, ClubSettings.OfferPresentationSwitch).
+/// ClubSettings.NightPresentation, ClubSettings.OfferNightPresentationChoice).
 /// </summary>
 public class ClubSettingsPresentationTests
 {
@@ -25,7 +25,7 @@ public class ClubSettingsPresentationTests
         var club = new ClubSettings();
 
         Assert.Equal(NightPresentation.WholeNight, club.NightPresentation);
-        Assert.True(club.OfferPresentationSwitch);
+        Assert.True(club.OfferNightPresentationChoice);
     }
 
     private static async Task<(InMemoryMemberships Club, PersonId Organiser)> SetUpAsync()
@@ -44,7 +44,7 @@ public class ClubSettingsPresentationTests
         var settings = await new MembershipQueries(club).GetClubSettingsAsync(Ct);
 
         Assert.Equal(NightPresentation.WholeNight, settings.NightPresentation);
-        Assert.True(settings.OfferPresentationSwitch);
+        Assert.True(settings.OfferNightPresentationChoice);
     }
 
     [Fact]
@@ -53,12 +53,12 @@ public class ClubSettingsPresentationTests
         var (club, alex) = await SetUpAsync();
 
         var set = await new ChangeClubSettings(club, new FakeTimeProvider(Now))
-            .ChangeAsync(new ClubSettingsChange(NightPresentation: NightPresentation.Guided, OfferPresentationSwitch: false), alex, Ct);
+            .ChangeAsync(new ClubSettingsChange(NightPresentation: NightPresentation.Guided, OfferNightPresentationChoice: false), alex, Ct);
 
         Assert.True(set.IsSuccess);
         var settings = await new MembershipQueries(club).GetClubSettingsAsync(Ct);
         Assert.Equal(NightPresentation.Guided, settings.NightPresentation);
-        Assert.False(settings.OfferPresentationSwitch);
+        Assert.False(settings.OfferNightPresentationChoice);
     }
 
     [Fact]
@@ -66,13 +66,13 @@ public class ClubSettingsPresentationTests
     {
         var (club, alex) = await SetUpAsync();
         var change = new ChangeClubSettings(club, new FakeTimeProvider(Now));
-        await change.ChangeAsync(new ClubSettingsChange(NightPresentation: NightPresentation.Guided, OfferPresentationSwitch: false), alex, Ct);
+        await change.ChangeAsync(new ClubSettingsChange(NightPresentation: NightPresentation.Guided, OfferNightPresentationChoice: false), alex, Ct);
 
         await change.ChangeAsync(new ClubSettingsChange(Venue: "The Hall"), alex, Ct);
 
         var settings = await new MembershipQueries(club).GetClubSettingsAsync(Ct);
         Assert.Equal(NightPresentation.Guided, settings.NightPresentation);
-        Assert.False(settings.OfferPresentationSwitch);
+        Assert.False(settings.OfferNightPresentationChoice);
     }
 
     [Fact]

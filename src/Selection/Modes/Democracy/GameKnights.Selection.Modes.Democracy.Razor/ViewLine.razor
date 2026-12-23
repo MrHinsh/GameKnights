@@ -47,7 +47,7 @@
     /// <summary>The night's own address (/n/{link}/nights/{id}); the current page's when left out.</summary>
     [Parameter] public string? NightPath { get; set; }
     /// <summary>What the person was doing when asked, in the system's own words (FR-015), kept with the answer.</summary>
-    [Parameter] public string Moment { get; set; } = AppFeedbackMoments.ViewingNight;
+    [Parameter] public string Moment { get; set; } = AppFeedbackMoments.ReadingNight;
     /// <summary>The club link and night, so a visitor can give their name before sending (Join name).</summary>
     [Parameter] public string Link { get; set; } = "";
     [Parameter] public Guid NightId { get; set; }

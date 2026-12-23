@@ -43,7 +43,7 @@ public sealed record ClubSettingsDto(
     string Cost = "",
     string MapLink = "",
     GameKnights.People.Contracts.NightPresentation NightPresentation = GameKnights.People.Contracts.NightPresentation.WholeNight,
-    bool OfferPresentationSwitch = true);
+    bool OfferNightPresentationChoice = true);
 
 public sealed record AuditEntryDto(DateTimeOffset At, PersonId? Actor, Channel Channel, string Action, string Subject, string? Before, string? After,
     Origin? Origin = null, AuditVisibility Visibility = AuditVisibility.Standard);
@@ -134,7 +134,7 @@ public sealed record ClubSettingsChange(
     string? Cost = null,
     string? MapLink = null,
     GameKnights.People.Contracts.NightPresentation? NightPresentation = null,
-    bool? OfferPresentationSwitch = null);
+    bool? OfferNightPresentationChoice = null);
 
 /// <summary>
 /// Starts a club import run in the current scope (T193, NM-38): when the person is a system admin, they act

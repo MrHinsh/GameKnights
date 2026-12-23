@@ -16,7 +16,7 @@ public sealed class AppFeedbackApiTests(ApiApp app) : IClassFixture<ApiApp>
     private static Guid PersonOf(System.Text.Json.JsonElement f) => f.GetProperty("person").GetProperty("id") is var id && id.ValueKind == System.Text.Json.JsonValueKind.Object ? id.EnumerateObject().First().Value.GetGuid() : f.GetProperty("person").GetProperty("id").GetGuid();
 
     private static object Answer(string text, bool contact = false) =>
-        new { question = "How can we make the app better?", moment = "whole-night chosen while viewing the night", answer = text, mayContact = contact };
+        new { question = "How can we make the app better?", moment = "whole-night-chosen-while-reading-night", answer = text, mayContact = contact };
 
     [Fact]
     [Covers("POST", "/api/app-feedback")]
@@ -31,7 +31,7 @@ public sealed class AppFeedbackApiTests(ApiApp app) : IClassFixture<ApiApp>
         Assert.Equal(["Second: show the sheet", "First: bigger buttons"], mine.Select(f => f.GetProperty("answer").GetString()!).ToArray());
         Assert.Equal(app.Casey.Value, PersonOf(mine[0]));
         Assert.True(mine[0].GetProperty("mayContact").GetBoolean());
-        Assert.Equal("whole-night chosen while viewing the night", mine[0].GetProperty("moment").GetString());
+        Assert.Equal("whole-night-chosen-while-reading-night", mine[0].GetProperty("moment").GetString());
     }
 
     [Fact]
@@ -173,7 +173,7 @@ public sealed class AppFeedbackApiTests(ApiApp app) : IClassFixture<ApiApp>
     {
         var says = typeof(GameKnights.People.Mcp.AppFeedbackTools).GetMethod(nameof(GameKnights.People.Mcp.AppFeedbackTools.GiveAppFeedback))!
             .GetCustomAttributes(typeof(System.ComponentModel.DescriptionAttribute), false).Cast<System.ComponentModel.DescriptionAttribute>().Single().Description;
-        Assert.All([GameKnights.People.Contracts.AppFeedbackMoments.ViewingNight, GameKnights.People.Contracts.AppFeedbackMoments.OfferingGames, GameKnights.People.Contracts.AppFeedbackMoments.RankingGames],
+        Assert.All(["whole-night-chosen-while-reading-night", "whole-night-chosen-while-nominating", "whole-night-chosen-while-ranking"],
             m => Assert.Contains($"\"{m}\"", says, StringComparison.Ordinal));
         Assert.Equal(0, says.Count(c => c == '"') % 2);
     }

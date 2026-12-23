@@ -54,7 +54,7 @@ public sealed record OpenLinkView(
     bool CallerIsWaiting = false,
     bool CallerMayWait = false,
     NightPresentation NightPresentation = NightPresentation.WholeNight,
-    bool OfferPresentationSwitch = true,
+    bool OfferNightPresentationChoice = true,
     string Mode = "Democracy",
     int? OfferedTotal = null)
 {
@@ -162,7 +162,7 @@ public sealed record AttendeeNightView(
     /// Places are kept for the waiting list (FR-008): the night is full, or anyone is on the list (after voting closes a
     /// freed place is kept for them). Then "+ Join the reserves" replaces "I'm coming".
     /// </summary>
-    public bool KeptForWaiting => Full || (WaitingList?.Count ?? 0) > 0;
+    public bool MustWaitForPlace => Full || (WaitingList?.Count ?? 0) > 0;
 
     /// <summary>The phase open now, else the next to open, else the last (board 17: one phase per night).</summary>
     public PhaseView? CurrentPhase =>

@@ -56,7 +56,7 @@ public sealed class NominationNumberApiTests(ApiApp app) : IClassFixture<ApiApp>
         await UseAsync(sp => sp.GetRequiredService<IFindAGame>().SetTutorialLinkAsync(new GameId(mine[1].Game.Id), "https://example.test/another-night", Ct));
 
         var sheet = await app.Organiser.Get($"/api/nights/{night.Value}/democracy").Ok();
-        var links = sheet.GetProperty("hosts").EnumerateArray().Single(h => h.GetProperty("personId").GetGuid() == app.Dana.Value).GetProperty("games").EnumerateArray()
+        var links = sheet.GetProperty("hosts").EnumerateArray().Single(h => h.GetProperty("personId").GetGuid() == app.Dana.Value).GetProperty("nominations").EnumerateArray()
             .Select(g => g.GetProperty("game").TryGetProperty("tutorialLink", out var l) ? l.GetString() : null).ToArray();
         Assert.Equal(["https://example.test/how", null], links);
     }
@@ -89,7 +89,7 @@ public sealed class NominationNumberApiTests(ApiApp app) : IClassFixture<ApiApp>
 
         // Everyone sees them by number, and the preferred one hasn't moved.
         var sheet = await app.Organiser.Get($"/api/nights/{night.Value}/democracy").Ok();
-        var games = sheet.GetProperty("hosts").EnumerateArray().Single(h => h.GetProperty("personId").GetGuid() == app.Dana.Value).GetProperty("games").EnumerateArray()
+        var games = sheet.GetProperty("hosts").EnumerateArray().Single(h => h.GetProperty("personId").GetGuid() == app.Dana.Value).GetProperty("nominations").EnumerateArray()
             .Select(g => (g.GetProperty("game").GetProperty("name").GetString()!, g.GetProperty("number").GetInt32())).ToArray();
         Assert.Equal([("New two", 2), ("Three", 3)], games);
         var page = (await ToolApi.For(app.Organiser).GetMyNightAsync(night.Value, Ct)).Value!;

@@ -53,9 +53,9 @@ public sealed record AppFeedbackRequest(string Question, string Moment, string A
 /// <summary>The moments the app itself asks for feedback at (#113, FR-015): the system's own words, never a page's name.</summary>
 public static class AppFeedbackMoments
 {
-    public const string ViewingNight = "whole-night chosen while viewing the night";
-    public const string OfferingGames = "whole-night chosen while offering games";
-    public const string RankingGames = "whole-night chosen while ranking games";
+    public const string ReadingNight = "whole-night-chosen-while-reading-night";
+    public const string Nominating = "whole-night-chosen-while-nominating";
+    public const string Ranking = "whole-night-chosen-while-ranking";
 }
 
 /// <summary>One piece of feedback as system administrators read it (#113, <c>GET /api/app-feedback</c>), newest first.</summary>

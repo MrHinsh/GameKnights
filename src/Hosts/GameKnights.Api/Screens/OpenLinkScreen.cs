@@ -204,7 +204,7 @@ public sealed class OpenLinkScreen(
             CallerIsWaiting: callerIsWaiting,
             CallerMayWait: callerMayWait,
             NightPresentation: await viewer.PresentationForAsync(caller, settings, ct),
-            OfferPresentationSwitch: settings.OfferPresentationSwitch,
+            OfferNightPresentationChoice: settings.OfferNightPresentationChoice,
             // The night's selection mode: Democracy nights rank with Pick, OK and Not for me (board 1d, FR-101-11).
             Mode: nightSettings.Mode));
     }

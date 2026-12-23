@@ -238,7 +238,7 @@ else
                     {
                         <span class="pill p1" data-reserve>You're on the Reserves List</span>
                     }
-                    else if (n.KeptForWaiting)
+                    else if (n.MustWaitForPlace)
                     {
                         @* A full night, or anyone on the Reserves List (#113, FR-008): "+ Join the reserves"; a browser with no name gives it on the night's page first. *@
                         <button type="button" class="primary nl-im-coming" disabled="@Busy" aria-label="@($"+ Join the reserves: {NightName(n)}")" @onclick="() => JoinReserves(n)">+ Join the reserves</button>

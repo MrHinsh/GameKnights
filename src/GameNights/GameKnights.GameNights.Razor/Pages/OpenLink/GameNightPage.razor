@@ -406,10 +406,10 @@ else
     private Dictionary<string, object?> ViewLineParameters => new()
     {
         ["Current"] = NightPresentation.Guided,
-        ["Show"] = View?.OfferPresentationSwitch ?? true,
+        ["Show"] = View?.OfferNightPresentationChoice ?? true,
         ["SignedIn"] = SignedIn is not null,
         ["Remembered"] = SignedIn is null && Me is not null,
-        ["Moment"] = Hosting ? AppFeedbackMoments.OfferingGames : AppFeedbackMoments.ViewingNight,
+        ["Moment"] = Hosting ? AppFeedbackMoments.Nominating : AppFeedbackMoments.ReadingNight,
         ["Link"] = Link,
         ["NightId"] = NightId,
     };

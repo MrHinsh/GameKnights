@@ -19,7 +19,7 @@ namespace GameKnights.Membership.Data.Migrations
                 defaultValue: "whole-night"); // #113: an existing club starts on the whole night
 
             migrationBuilder.AddColumn<bool>(
-                name: "OfferPresentationSwitch",
+                name: "OfferNightPresentationChoice",
                 table: "membership_ClubSettings",
                 type: "INTEGER",
                 nullable: false,
@@ -34,7 +34,7 @@ namespace GameKnights.Membership.Data.Migrations
                 table: "membership_ClubSettings");
 
             migrationBuilder.DropColumn(
-                name: "OfferPresentationSwitch",
+                name: "OfferNightPresentationChoice",
                 table: "membership_ClubSettings");
         }
     }

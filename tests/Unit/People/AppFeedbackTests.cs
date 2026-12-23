@@ -15,7 +15,7 @@ namespace GameKnights.Tests.Unit.People;
 public sealed class AppFeedbackTests
 {
     private static readonly DateTimeOffset Now = new(2026, 12, 21, 20, 0, 0, TimeSpan.Zero);
-    private static readonly AppFeedbackRequest Switching = new("How can we make the app better?", "whole-night chosen while viewing the night", "  Bigger buttons  ", true);
+    private static readonly AppFeedbackRequest Switching = new("How can we make the app better?", "whole-night-chosen-while-reading-night", "  Bigger buttons  ", true);
 
     [Fact]
     public void Feedback_is_kept_in_the_general_form_with_the_answer_trimmed_and_the_servers_person_and_time()
@@ -25,7 +25,7 @@ public sealed class AppFeedbackTests
 
         Assert.True(made.IsSuccess);
         var f = made.Value!;
-        Assert.Equal(("How can we make the app better?", "whole-night chosen while viewing the night", "Bigger buttons", true, person, Now),
+        Assert.Equal(("How can we make the app better?", "whole-night-chosen-while-reading-night", "Bigger buttons", true, person, Now),
             (f.Question, f.Moment, f.Answer, f.MayContact, f.PersonId, f.GivenAt));
     }
 

@@ -36,7 +36,7 @@ The club's defaults for new nights, on `/organiser/club`. Nights already open ke
   value before writing any, writes each owner, then keeps Membership's copy up to date.
 - How many first nights someone counts as new (default 3).
 - The Democracy Default view (Sheet view or the Night page: `nightPresentation`, `whole-night` or `guided`) and whether
-  the view switch shows (`offerPresentationSwitch`) (#113); carried by `set_club_defaults`.
+  the view switch shows (`offerNightPresentationChoice`) (#113); carried by `set_club_defaults`.
 - Which placement rules are on and their order.
 - Home's text, links, cost and map link.
 - The club's name. Nothing about the club is set at deploy: the first organiser enters it in the app.

@@ -130,7 +130,7 @@ public sealed class DemocracyNightScreen(
             hosts,
             tables,
             await viewer.PresentationForAsync(me, settings, ct),
-            settings.OfferPresentationSwitch,
+            settings.OfferNightPresentationChoice,
             // Not opened yet: its Host call has not started (FR-055d), as the Night page's NotOpenYet; nobody signs up.
             phases.Any(p => p.Kind == "HostCall" && p.State != PhaseStateDto.Pending),
             votingOpen,

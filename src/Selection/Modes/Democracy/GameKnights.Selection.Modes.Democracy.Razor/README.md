@@ -16,7 +16,7 @@ popups, the view line ("Sheet view | Night page") and the switch-back question. 
   own (`ScreenAreas.JoinName`), and Host games' finder is the game offering option's (`ScreenAreas.GameOffering`).
 - Each choice stays in the cell it was made in (`RankPlaces`, `BallotView.Places`); a game its host withdrew is an empty
   cell and never stops another cell being saved. Once a phase closes, your cells open read-only popups that say why.
-- A Host card has the club's number of Game cells (`DemocracyNight.MaxNominations`), and never fewer than a host's highest number.
+- A Host card has the club's number of Game cells (`DemocracyNight.MaxNominationsPerHost`), and never fewer than a host's highest number.
 - Each of a host's games is in the cell of its `Number`. `HostGamesPopup` with a `Number` is that cell: its game with Clear, then
   the finder (`NominateGames` with `FinderOnly`), which replaces it there; with none it is "Host games", the finder alone.
 - "Any Game (No Preference)" (`ScreenWords.AnyGame`) is first in every Choice popup and shows as the 1st Choice.
