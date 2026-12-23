@@ -28,8 +28,10 @@ optional **Participant limit**, an optional table limit, the phase schedule, how
 how many first nights someone counts as new, Home's text and links, the Democracy **Default view** (Sheet view or
 the Night page) and whether members see the view switch. Nights already open keep what they opened with.
 
-With a Participant limit, a full night takes a **Reserves List**. While voting is open, raise or remove the limit and the
-first reserves are signed up at once; after voting closes they stay on the list; lower it and everyone already in stays. You can always sign anyone up past the limit, a
+With a Participant limit, a full night takes a **Reserves List**. While the host call or voting is open, raise or remove the
+limit, or take someone off the night, and the first reserves are signed up at once. At any other time they stay on the list, in
+order, and free places are kept for them: sign one up yourself, or open or reopen the host call or voting (or put back a skipped
+date while one is open) and they get the places at once. Lower the limit and everyone already in stays. You can always sign anyone up past the limit, a
 host included, and take someone else who is hosting off a night. Taking anyone off removes their picks for that night; a host's
 games stay on offer until you withdraw them, but no longer count as the host's picks. To leave a night you are hosting yourself, withdraw your games first
 or ask another organiser.

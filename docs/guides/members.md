@@ -34,9 +34,10 @@ You can sign up while games are being offered, while picking is open, and even a
 sign up late you come with no picks, and the organiser finds you a seat.
 
 If the club has set a limit for the night and it is full, press **+ Join the reserves** instead. You go on the
-night's Reserves List, in the order people joined. While voting is open, when a place frees up or an organiser
-raises the limit, the first reserve is signed up at once and gets the "You have a place" message, by email and in the
-browser as they chose on **Notifications**. Its link opens the Night page, where you can withdraw. To leave the list,
+night's Reserves List, in the order people joined. While games are being offered or picked, when a place frees up or an
+organiser raises the limit, the first reserve is signed up at once and gets the "You have a place" message, by email and in
+the browser as they chose on **Notifications**. If games are still being offered, they can offer one too. Once picking has
+closed, a place that frees up is kept for the reserves, and an organiser signs one up. The message's link opens the Night page, where you can withdraw. To leave the list,
 press **Leave the reserves** on the night's page, or on Sheet view tap your own name and **Leave the Reserves List**.
 
 ## Sheet view

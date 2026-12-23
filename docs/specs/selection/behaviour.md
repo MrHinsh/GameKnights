@@ -11,7 +11,7 @@ Every night runs the same four steps in every mode; a Democracy night:
 2. Members nominate the games they will bring. Nominating makes a person a host and signs them up: Selection raises
    `HostNominated` with the nomination, and GameNights signs the host up (#120). Hosts count towards the night's limit:
    on a full night, or while anyone is on the Reserves List, an offer from someone who isn't coming is refused with
-   `night-full`, or when the night has room that is kept for them `already-waiting` (you are one of them) or `people-waiting`, before anything is saved, by every route (Sheet view, the Night page, the API and `nominate_game`).
+   `night-full`, or, in the moment before a reserve has been given its free place, `already-waiting` (you are one of them) or `people-waiting`, before anything is saved, by every route (Sheet view, the Night page, the API and `nominate_game`).
 3. The host call closes on its schedule, or early from Organise, and voting opens at once.
 4. Participants rank the games they want and may mark others OK or "Not for me".
 5. Voting closes on its schedule, or early from Organise. The ballots are kept; nothing is scored here.
@@ -50,8 +50,7 @@ same sign-ups, picks and nominations.
   its ▾. Before picking opens, your Choice cells look as they will then, and their popups say it isn't open.
 - **"Host games"** opens the shared game finder alone; the game goes into the lowest free cell (Game 1), which is then the one open. A
   game's players, expansions, teaching and tutorial are set in Host games on the Night page. With no place on the night it says so instead, before asking a
-  visitor for a name, and offers "+ Join the reserves": it says the night is full only when it is, and otherwise that
-  its free places are kept for the people on the Reserves List. The hosting links (`/host-call` and `?host=1`) open it
+  visitor for a name, and offers "+ Join the reserves": it says the night is full only when it is. The hosting links (`/host-call` and `?host=1`) open it
   at once, on Sheet view as on the Night page.
 - **Three cells, whatever the night ranks.** A night may let people rank more than three games (My picks); the sheet
   shows and changes the first three, and a game ranked 4th or lower can be chosen into a cell.
