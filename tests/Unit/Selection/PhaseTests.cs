@@ -306,6 +306,28 @@ public class PhaseTests
         Assert.Equal(1, SaidOpened);
     }
 
+    /// <summary>The worker a minute later has nothing left to say about a phase a person opened: neither the places nor the "open" message twice.</summary>
+    [Fact]
+    public async Task A_phase_opened_by_hand_is_said_once_the_worker_included()
+    {
+        await Open(new PhaseTimesDto("HostCall", Now.AddDays(1), null));
+        await _advance.AdvanceAsync(Ct);
+
+        await _control.OpenAsync(_night, "HostCall", _organiser, Ct);
+        _clock.Advance(TimeSpan.FromMinutes(1));
+        await _advance.AdvanceAsync(Ct);
+        Assert.Equal(1, SaidOpened);
+        Assert.Single(_repo.Events.Events.OfType<PhaseOpened>());
+
+        // Closing it opens voting.
+        await _control.CloseAsync(_night, "HostCall", _organiser, Ct);
+        _clock.Advance(TimeSpan.FromMinutes(1));
+        await _advance.AdvanceAsync(Ct);
+        Assert.Equal(2, SaidOpened);
+        Assert.Equal(["HostCall", "Voting"], _repo.Events.Events.OfType<PhaseOpened>().Select(e => e.Kind));
+        Assert.Single(_repo.Events.Events.OfType<PhaseClosed>());
+    }
+
     [Fact]
     public async Task The_host_call_opening_on_its_schedule_is_said()
     {
@@ -320,6 +342,8 @@ public class PhaseTests
     /// <summary>Just the phases and the outbox; the rest of Selection is not used here.</summary>
     internal sealed class PhaseRepository : ISelectionRepository
     {
+        public Task<T> InTurnAsync<T>(Func<Task<T>> change, CancellationToken ct) => change();
+
         public List<Phase> Phases { get; } = [];
         public ListOutbox Events { get; } = new();
         public IOutbox Outbox => Events;

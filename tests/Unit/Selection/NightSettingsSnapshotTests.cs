@@ -108,6 +108,8 @@ public class NightSettingsSnapshotTests
     /// <summary>Selection's store, holding only what these tests read.</summary>
     private sealed class Repo : ISelectionRepository
     {
+        public Task<T> InTurnAsync<T>(Func<Task<T>> change, CancellationToken ct) => change();
+
         public List<NightSettings> Settings { get; } = [];
         public IOutbox Outbox { get; } = new ListOutbox();
         public Task<NightSettings?> GetNightSettingsAsync(GameNightId night, CancellationToken ct) => Task.FromResult(Settings.FirstOrDefault(s => s.GameNightId == night));

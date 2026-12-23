@@ -13,7 +13,8 @@ namespace GameKnights.Api.Screens;
 /// Withdrawing from a night, composed across GameNights and Selection (#113, research R5): a person can't withdraw
 /// themself while they have a nomination on the night (409 <c>hosting</c>), an organiser included; an organiser can always
 /// withdraw someone else who is hosting (FR-009).
-/// GameNights can't see Selection's nominations, so the check sits here.
+/// GameNights can't see Selection's nominations, so the check sits here; GameNights asks it in the same turn as the
+/// withdrawal, so a game offered at the same moment is either seen here or comes after the withdrawal.
 /// </summary>
 public sealed class WithdrawFromNightScreen(IRegister register, ISelectionQueries selection, IMembershipQueries membership)
 {
@@ -22,12 +23,12 @@ public sealed class WithdrawFromNightScreen(IRegister register, ISelectionQuerie
     public async Task<Result<bool>> WithdrawAsync(GameNightId night, PersonId person, PersonId? actor, Channel channel, CancellationToken ct)
     {
         var organiserForAnother = actor is { } a && a != person && await membership.GetRoleAsync(a, ct) == RoleDto.Organiser;
-        if (!organiserForAnother && (await selection.GetOfferedGamesAsync(night, ct)).Any(o => o.Hosts.Any(h => h.Host == person)))
-        {
-            return Refuse.Conflict(Hosting, "You're hosting a game this night. Withdraw your games first, or ask another organiser to take you off.");
-        }
+        return await register.WithdrawAsync(night, person, actor, channel, ct, organiserForAnother ? null : HostingAsync);
 
-        return await register.WithdrawAsync(night, person, actor, channel, ct);
+        async Task<Refusal?> HostingAsync(CancellationToken c) =>
+            (await selection.GetOfferedGamesAsync(night, c)).Any(o => o.Hosts.Any(h => h.Host == person))
+                ? Refuse.Conflict(Hosting, "You're hosting a game this night. Withdraw your games first, or ask another organiser to take you off.")
+                : null;
     }
 }
 

@@ -32,6 +32,11 @@ public interface IGameNightRepository
     Task<ClubPhaseSchedule?> GetClubPhaseScheduleAsync(CancellationToken ct);
     void AddClubPhaseSchedule(ClubPhaseSchedule schedule);
     IOutbox Outbox { get; }
+    /// <summary>
+    /// Loads, checks and saves as one change, in its turn: requests that arrive together are each decided on what the one
+    /// before saved. The change loads what it needs itself.
+    /// </summary>
+    Task<T> InTurnAsync<T>(Func<Task<T>> change, CancellationToken ct);
     Task SaveAsync(CancellationToken ct);
 }
 
@@ -129,7 +134,10 @@ public sealed class NightPlaces(IGameNightRepository nights) : INightPlaces
 
 public sealed class RegisterUseCase(IGameNightRepository nights, IPeopleQueries people, IMembershipQueries membership, TimeProvider clock, INightPhaseState? phases = null) : IRegister, ISignUpHost
 {
-    public async Task<Result<RegistrationDto>> SignUpHostAsync(GameNightId nightId, PersonId host, Channel channel, bool byOrganiser, CancellationToken ct)
+    public Task<Result<RegistrationDto>> SignUpHostAsync(GameNightId nightId, PersonId host, Channel channel, bool byOrganiser, CancellationToken ct) =>
+        nights.InTurnAsync(() => SignUpHostInTurnAsync(nightId, host, channel, byOrganiser, ct), ct);
+
+    private async Task<Result<RegistrationDto>> SignUpHostInTurnAsync(GameNightId nightId, PersonId host, Channel channel, bool byOrganiser, CancellationToken ct)
     {
         if (await nights.GetAsync(nightId, ct) is not { } night)
         {
@@ -149,7 +157,10 @@ public sealed class RegisterUseCase(IGameNightRepository nights, IPeopleQueries 
         return Result<RegistrationDto>.Ok(result.Value.ToDto());
     }
 
-    public async Task<Result<RegistrationDto>> RegisterAsync(GameNightId nightId, PersonId person, PersonId? actor, Channel channel, CancellationToken ct)
+    public Task<Result<RegistrationDto>> RegisterAsync(GameNightId nightId, PersonId person, PersonId? actor, Channel channel, CancellationToken ct) =>
+        nights.InTurnAsync(() => RegisterInTurnAsync(nightId, person, actor, channel, ct), ct);
+
+    private async Task<Result<RegistrationDto>> RegisterInTurnAsync(GameNightId nightId, PersonId person, PersonId? actor, Channel channel, CancellationToken ct)
     {
         var night = await nights.GetAsync(nightId, ct);
         if (night is null)
@@ -188,7 +199,13 @@ public sealed class RegisterUseCase(IGameNightRepository nights, IPeopleQueries 
         }
     }
 
-    public async Task<Result<bool>> WithdrawAsync(GameNightId nightId, PersonId person, PersonId? actor, Channel channel, CancellationToken ct)
+    public Task<Result<bool>> WithdrawAsync(
+        GameNightId nightId, PersonId person, PersonId? actor, Channel channel, CancellationToken ct, Func<CancellationToken, Task<Refusal?>>? refusal = null) =>
+        nights.InTurnAsync(async () => refusal is not null && await refusal(ct) is { } notNow
+            ? notNow
+            : await WithdrawInTurnAsync(nightId, person, actor, channel, ct), ct);
+
+    private async Task<Result<bool>> WithdrawInTurnAsync(GameNightId nightId, PersonId person, PersonId? actor, Channel channel, CancellationToken ct)
     {
         var night = await nights.GetAsync(nightId, ct);
         if (night is null)
@@ -225,7 +242,10 @@ public sealed class RegisterUseCase(IGameNightRepository nights, IPeopleQueries 
         return Result<bool>.Ok(true);
     }
 
-    public async Task<Result<WaitingListEntryDto>> WaitForPlaceAsync(GameNightId nightId, PersonId person, PersonId? actor, Channel channel, CancellationToken ct)
+    public Task<Result<WaitingListEntryDto>> WaitForPlaceAsync(GameNightId nightId, PersonId person, PersonId? actor, Channel channel, CancellationToken ct) =>
+        nights.InTurnAsync(() => WaitInTurnAsync(nightId, person, actor, channel, ct), ct);
+
+    private async Task<Result<WaitingListEntryDto>> WaitInTurnAsync(GameNightId nightId, PersonId person, PersonId? actor, Channel channel, CancellationToken ct)
     {
         var night = await nights.GetAsync(nightId, ct);
         if (night is null)
@@ -251,8 +271,8 @@ public sealed class RegisterUseCase(IGameNightRepository nights, IPeopleQueries 
     }
 
     /// <summary>
-    /// The first people waiting get the places that are free, in the same unit of work as the change that freed them
-    /// (research R7); each is now registered and gets the "You have a place" message.
+    /// The first people waiting get the places that are free, in the same unit of work as the change that freed them, so a free
+    /// place and the person it goes to are never apart; each is now registered and gets the "You have a place" message.
     /// </summary>
     internal static void GiveFreePlaces(GameNight night, IOutbox outbox, DateTimeOffset now)
     {
@@ -330,7 +350,7 @@ public async Task<IReadOnlyList<GameNightDto>> GetPastAsync(CancellationToken ct
     public async Task<IReadOnlyList<WaitingListEntryDto>> GetWaitingListAsync(GameNightId id, CancellationToken ct)
     {
         var night = await nights.GetAsync(id, ct);
-        return night is null ? [] : night.WaitingList.OrderBy(r => r.Sequence).Select(r => new WaitingListEntryDto(r.PersonId, r.AskedAt)).ToList();
+        return night is null ? [] : night.WaitingInOrder.Select(r => new WaitingListEntryDto(r.PersonId, r.AskedAt)).ToList();
     }
 
     public async Task<IReadOnlyDictionary<PersonId, int>> CountNightsRegisteredAsync(IReadOnlyCollection<PersonId> people, DateOnly upTo, CancellationToken ct)
@@ -375,7 +395,10 @@ public async Task<IReadOnlyList<GameNightDto>> GetPastAsync(CancellationToken ct
 /// </remarks>
 public sealed class RepointMergedRegistrations(IGameNightRepository nights, IMergeRecords<GameNight> records, TimeProvider clock, INightPhaseState phases) : IDomainEventHandler<PeopleMerged>
 {
-    public async Task HandleAsync(PeopleMerged domainEvent, CancellationToken cancellationToken)
+    public Task HandleAsync(PeopleMerged domainEvent, CancellationToken cancellationToken) =>
+        nights.InTurnAsync(() => MergeAsync(domainEvent, cancellationToken), cancellationToken);
+
+    private async Task<bool> MergeAsync(PeopleMerged domainEvent, CancellationToken cancellationToken)
     {
         var kept = new List<NightRegistrations>();
         foreach (var night in await nights.GetWithPersonAsync(domainEvent.From, cancellationToken))
@@ -390,34 +413,42 @@ public sealed class RepointMergedRegistrations(IGameNightRepository nights, IMer
 
         records.Add(domainEvent.From, domainEvent.To, JsonSerializer.Serialize(kept, MergeJson.Options), clock.GetUtcNow());
         await nights.SaveAsync(cancellationToken);
+        return true;
     }
 }
 
-/// <summary>An organiser undid a claim: each night's registrations go back exactly as the merge record kept them.</summary>
-public sealed class UndoMergedRegistrations(IGameNightRepository nights, IMergeRecords<GameNight> records, TimeProvider clock) : IDomainEventHandler<NameClaimUndone>
+/// <summary>
+/// An organiser undid a claim: each night's sign-ups and waiting list entries go back as the merge record kept them, and a place
+/// given since stays given (<see cref="GameNight.UndoMerge"/>). A place left free then goes to the first people waiting while the
+/// host call or voting is open, as whenever one frees up (FR-008).
+/// </summary>
+public sealed class UndoMergedRegistrations(IGameNightRepository nights, IMergeRecords<GameNight> records, TimeProvider clock, INightPhaseState phases) : IDomainEventHandler<NameClaimUndone>
 {
-    public async Task HandleAsync(NameClaimUndone domainEvent, CancellationToken cancellationToken)
+    public Task HandleAsync(NameClaimUndone domainEvent, CancellationToken cancellationToken) =>
+        nights.InTurnAsync(() => UndoAsync(domainEvent, cancellationToken), cancellationToken);
+
+    private async Task<bool> UndoAsync(NameClaimUndone domainEvent, CancellationToken cancellationToken)
     {
         if (await records.FindAsync(domainEvent.NameOnly, domainEvent.Account, cancellationToken) is not { } record)
         {
-            return;
+            return false;
         }
 
         foreach (var kept in JsonSerializer.Deserialize<List<NightRegistrations>>(record.Payload, MergeJson.Options) ?? [])
         {
             if (await nights.GetAsync(new GameNightId(kept.Night), cancellationToken) is { } night)
             {
-                night.Restore(domainEvent.NameOnly, domainEvent.Account, kept.Registrations);
-                // Waiting list entries too (#113); a record made before the waiting list has none, and leaves the list as it is.
-                if (kept.WaitingList is { } waiting)
+                night.UndoMerge(domainEvent.NameOnly, domainEvent.Account, kept.Registrations, kept.WaitingList);
+                if (night.WaitingList.Count > 0 && await phases.IsAnyPhaseOpenAsync(night.Id, cancellationToken))
                 {
-                    night.RestoreWaitingList(domainEvent.NameOnly, domainEvent.Account, waiting);
+                    RegisterUseCase.GiveFreePlaces(night, nights.Outbox, clock.GetUtcNow());
                 }
             }
         }
 
         record.UndoneAt = clock.GetUtcNow();
         await nights.SaveAsync(cancellationToken);
+        return true;
     }
 }
 

@@ -44,6 +44,11 @@ public interface ISelectionRepository
     Task<ClubSelectionDefaults?> GetClubDefaultsAsync(CancellationToken ct);
     void AddClubDefaults(ClubSelectionDefaults defaults);
     IOutbox Outbox { get; }
+    /// <summary>
+    /// Loads, checks and saves as one change, in its turn: requests that arrive together are each decided on what the one
+    /// before saved. The change loads what it needs itself.
+    /// </summary>
+    Task<T> InTurnAsync<T>(Func<Task<T>> change, CancellationToken ct);
     Task SaveAsync(CancellationToken ct);
 }
 
@@ -273,9 +278,14 @@ public sealed class RankOfferedGames(
     ISelectionRepository repo, SelectionContext context, IPeopleQueries people, IGameNightQueries nights, SelectionOptions options)
     : IRankOfferedGames
 {
-    public async Task<Result<BallotDto>> CastAsync(
+    public Task<Result<BallotDto>> CastAsync(
         GameNightId nightId, PersonId person, IReadOnlyList<GameId> ranks, IReadOnlyList<GameId> ok, IReadOnlyList<GameId> no,
-        PersonId? actor, Channel channel, CancellationToken ct, IReadOnlyDictionary<GameId, TeachAnswer>? teach = null, bool? anyGame = null)
+        PersonId? actor, Channel channel, CancellationToken ct, IReadOnlyDictionary<GameId, TeachAnswer>? teach = null, bool? anyGame = null) =>
+        repo.InTurnAsync(() => CastInTurnAsync(nightId, person, ranks, ok, no, actor, channel, teach, anyGame, ct), ct);
+
+    private async Task<Result<BallotDto>> CastInTurnAsync(
+        GameNightId nightId, PersonId person, IReadOnlyList<GameId> ranks, IReadOnlyList<GameId> ok, IReadOnlyList<GameId> no,
+        PersonId? actor, Channel channel, IReadOnlyDictionary<GameId, TeachAnswer>? teach, bool? anyGame, CancellationToken ct)
     {
         var isOrganiser = await context.IsOrganiserAsync(actor, ct);
         if (!isOrganiser)
@@ -449,7 +459,11 @@ public sealed class Nominate(
     }
 
     // An organiser acting for a member may do so at any time, so the host call need not be open (M21).
-    private async Task<Result<OfferedHostDto>> NominateCoreAsync(
+    private Task<Result<OfferedHostDto>> NominateCoreAsync(
+        NominateRequest request, PersonId host, PersonId? actor, Channel channel, bool forMember, CancellationToken ct) =>
+        repo.InTurnAsync(() => NominateInTurnAsync(request, host, actor, channel, forMember, ct), ct);
+
+    private async Task<Result<OfferedHostDto>> NominateInTurnAsync(
         NominateRequest request, PersonId host, PersonId? actor, Channel channel, bool forMember, CancellationToken ct)
     {
         if (await MayOfferAsync(request.NightId, host, actor, channel, request.Number, forMember, ct) is { } refused)
@@ -509,7 +523,10 @@ public sealed class Nominate(
 
     private static readonly Refusal VotingClosed = Refuse.Conflict("voting-closed", "Voting has closed; ask an organiser to change the games.");
 
-    public async Task<Result<bool>> WithdrawAsync(GameNightId nightId, Guid nominationId, PersonId? actor, Channel channel, CancellationToken ct)
+    public Task<Result<bool>> WithdrawAsync(GameNightId nightId, Guid nominationId, PersonId? actor, Channel channel, CancellationToken ct) =>
+        repo.InTurnAsync(() => WithdrawInTurnAsync(nightId, nominationId, actor, channel, ct), ct);
+
+    private async Task<Result<bool>> WithdrawInTurnAsync(GameNightId nightId, Guid nominationId, PersonId? actor, Channel channel, CancellationToken ct)
     {
         var all = await repo.GetNominationsAsync(nightId, ct);
         var nomination = all.FirstOrDefault(n => n.Id == nominationId && !n.Withdrawn);
@@ -537,7 +554,10 @@ public sealed class Nominate(
         return Result<bool>.Ok(true);
     }
 
-    public async Task<Result<bool>> MarkPreferredAsync(GameNightId nightId, Guid nominationId, PersonId host, PersonId? actor, Channel channel, CancellationToken ct)
+    public Task<Result<bool>> MarkPreferredAsync(GameNightId nightId, Guid nominationId, PersonId host, PersonId? actor, Channel channel, CancellationToken ct) =>
+        repo.InTurnAsync(() => MarkPreferredInTurnAsync(nightId, nominationId, host, actor, channel, ct), ct);
+
+    private async Task<Result<bool>> MarkPreferredInTurnAsync(GameNightId nightId, Guid nominationId, PersonId host, PersonId? actor, Channel channel, CancellationToken ct)
     {
         var all = await repo.GetNominationsAsync(nightId, ct);
         var nomination = all.FirstOrDefault(n => n.Id == nominationId && !n.Withdrawn && n.HostPersonId == host);
@@ -579,9 +599,14 @@ public sealed class Nominate(
 
     // The host, or an organiser, until voting closes (organisers any time), as for withdrawing. The teaching
     // choice and the tutorial link help the night itself, so the host can change them after voting closes too.
-    private async Task<Result<OfferedHostDto>> Change(
+    private Task<Result<OfferedHostDto>> Change(
         GameNightId nightId, Guid nominationId, PersonId? actor, Channel channel, string change,
-        Func<IGameOfferingPolicy, Nomination, PlayerRange, Result<bool>> apply, CancellationToken ct, bool afterVoting = false)
+        Func<IGameOfferingPolicy, Nomination, PlayerRange, Result<bool>> apply, CancellationToken ct, bool afterVoting = false) =>
+        repo.InTurnAsync(() => ChangeInTurnAsync(nightId, nominationId, actor, channel, change, apply, afterVoting, ct), ct);
+
+    private async Task<Result<OfferedHostDto>> ChangeInTurnAsync(
+        GameNightId nightId, Guid nominationId, PersonId? actor, Channel channel, string change,
+        Func<IGameOfferingPolicy, Nomination, PlayerRange, Result<bool>> apply, bool afterVoting, CancellationToken ct)
     {
         var nomination = (await repo.GetNominationsAsync(nightId, ct)).FirstOrDefault(n => n.Id == nominationId && !n.Withdrawn);
         if (nomination is null)
@@ -638,7 +663,10 @@ public sealed class ControlPhases(ISelectionRepository repo, SelectionContext co
     public Task<Result<PhaseDto>> OpenAsync(GameNightId nightId, string kind, PersonId organiser, CancellationToken ct) =>
         Change(nightId, kind, organiser, "Opened", p => p.OpenNow(context.Now), ct);
 
-    private async Task<Result<PhaseDto>> Change(GameNightId nightId, string kind, PersonId organiser, string change, Func<Phase, Refusal?> apply, CancellationToken ct)
+    private Task<Result<PhaseDto>> Change(GameNightId nightId, string kind, PersonId organiser, string change, Func<Phase, Refusal?> apply, CancellationToken ct) =>
+        repo.InTurnAsync(() => ChangeInTurnAsync(nightId, kind, organiser, change, apply, ct), ct);
+
+    private async Task<Result<PhaseDto>> ChangeInTurnAsync(GameNightId nightId, string kind, PersonId organiser, string change, Func<Phase, Refusal?> apply, CancellationToken ct)
     {
         if (!await context.IsOrganiserAsync(organiser, ct))
         {
@@ -679,8 +707,15 @@ public sealed class ControlPhases(ISelectionRepository repo, SelectionContext co
 
         repo.Outbox.Add(new PhaseChanged(nightId, phase.Kind, change, phase.ClosesAt, organiser) { OccurredAt = context.Now });
         // #113: a phase is open that was not (opened, reopened, given more time after it closed, or opened by the one before it
-        // closing): GameNights gives the free places to the first people waiting. Said once for the change.
-        if (phases.Any(p => p.IsOpen(context.Now) && !open.Contains(p)))
+        // closing): GameNights gives the free places to the first people waiting. Said once for the change. One open for the
+        // first time is announced here too, so the minute worker has nothing left to say about it.
+        var opened = phases.Where(p => p.IsOpen(context.Now) && !open.Contains(p)).ToList();
+        foreach (var p in opened.Where(p => p.TakeOpenedAnnouncement()))
+        {
+            repo.Outbox.Add(new PhaseOpened(nightId, p.Kind, p.ClosesAt) { OccurredAt = context.Now });
+        }
+
+        if (opened.Count > 0)
         {
             repo.Outbox.Add(new PhaseOpenedOrReopened(nightId) { OccurredAt = context.Now });
         }
@@ -738,7 +773,10 @@ public sealed class LockPhases(ISelectionRepository repo, NightPhaseList phaseLi
 
 public sealed class AdvanceDuePhases(ISelectionRepository repo, TimeProvider clock) : IAdvanceDuePhases
 {
-    public async Task<int> AdvanceAsync(CancellationToken ct)
+    // In its turn, so a phase an organiser opens at this moment is announced by one of the two.
+    public Task<int> AdvanceAsync(CancellationToken ct) => repo.InTurnAsync(() => AdvanceInTurnAsync(ct), ct);
+
+    private async Task<int> AdvanceInTurnAsync(CancellationToken ct)
     {
         var now = clock.GetUtcNow();
         var count = 0;
@@ -846,7 +884,11 @@ public sealed class SelectionQueries(
 /// </summary>
 public sealed class RecordPastSelection(ISelectionRepository repo, SelectionContext context) : IRecordPastSelection
 {
-    public async Task<Result<PastSelectionOutcome>> RecordAsync(
+    public Task<Result<PastSelectionOutcome>> RecordAsync(
+        GameNightId night, IReadOnlyList<PastNomination> nominations, IReadOnlyList<PastBallot> ballots, PersonId organiser, bool dry, CancellationToken ct) =>
+        repo.InTurnAsync(() => RecordInTurnAsync(night, nominations, ballots, organiser, dry, ct), ct);
+
+    private async Task<Result<PastSelectionOutcome>> RecordInTurnAsync(
         GameNightId night, IReadOnlyList<PastNomination> nominations, IReadOnlyList<PastBallot> ballots, PersonId organiser, bool dry, CancellationToken ct)
     {
         if (!await context.IsOrganiserAsync(organiser, ct))
@@ -927,7 +969,9 @@ public sealed class RecordPastSelection(ISelectionRepository repo, SelectionCont
 /// </remarks>
 public sealed class RepointMergedSelection(ISelectionRepository repo, IMergeRecords<Ballot> records, TimeProvider clock) : IDomainEventHandler<PeopleMerged>
 {
-    public async Task HandleAsync(PeopleMerged e, CancellationToken cancellationToken)
+    public Task HandleAsync(PeopleMerged e, CancellationToken cancellationToken) => repo.InTurnAsync(() => MergeAsync(e, cancellationToken), cancellationToken);
+
+    private async Task<bool> MergeAsync(PeopleMerged e, CancellationToken cancellationToken)
     {
         var moved = new List<Guid>();
         var lost = new List<BallotSnapshot>();
@@ -967,18 +1011,21 @@ public sealed class RepointMergedSelection(ISelectionRepository repo, IMergeReco
 
         records.Add(e.From, e.To, JsonSerializer.Serialize(new MergedSelection(moved, lost, nominations, [.. moveMarks.Select(m => m.Id)], lostMarks), MergeJson.Options), clock.GetUtcNow());
         await repo.SaveAsync(cancellationToken);
+        return true;
     }
 }
 
 /// <summary>An organiser undid a claim: ballots and nominations go back to the name-only member, clashing ballots included.</summary>
 public sealed class UndoMergedSelection(ISelectionRepository repo, IMergeRecords<Ballot> records, TimeProvider clock) : IDomainEventHandler<NameClaimUndone>
 {
-    public async Task HandleAsync(NameClaimUndone e, CancellationToken cancellationToken)
+    public Task HandleAsync(NameClaimUndone e, CancellationToken cancellationToken) => repo.InTurnAsync(() => UndoAsync(e, cancellationToken), cancellationToken);
+
+    private async Task<bool> UndoAsync(NameClaimUndone e, CancellationToken cancellationToken)
     {
         if (await records.FindAsync(e.NameOnly, e.Account, cancellationToken) is not { } record
             || JsonSerializer.Deserialize<MergedSelection>(record.Payload, MergeJson.Options) is not { } kept)
         {
-            return;
+            return false;
         }
 
         foreach (var b in await repo.GetBallotsOfAsync(e.Account, cancellationToken))
@@ -999,7 +1046,7 @@ public sealed class UndoMergedSelection(ISelectionRepository repo, IMergeRecords
         {
             if (nominations.TryGetValue(n.Id, out var nomination))
             {
-                nomination.GiveBack(new PersonId(n.Host), new PersonId(n.CopyOwner), n.Number);
+                HostCall.GiveBack(nomination, new PersonId(n.Host), new PersonId(n.CopyOwner), n.Number, await repo.GetNominationsAsync(nomination.GameNightId, cancellationToken));
             }
         }
 
@@ -1025,6 +1072,7 @@ public sealed class UndoMergedSelection(ISelectionRepository repo, IMergeRecords
 
         record.UndoneAt = clock.GetUtcNow();
         await repo.SaveAsync(cancellationToken);
+        return true;
     }
 }
 

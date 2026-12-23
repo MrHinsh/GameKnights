@@ -72,6 +72,10 @@ namespace GameKnights.Selection.Data.Migrations
 
                     b.HasIndex("GameNightId");
 
+                    b.HasIndex("GameNightId", "HostPersonId", "Number")
+                        .IsUnique()
+                        .HasFilter("\"Withdrawn\" = 0");
+
                     b.ToTable("selection_Nomination", (string)null);
                 });
 

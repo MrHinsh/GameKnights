@@ -67,6 +67,8 @@ public sealed class SelectionDbContext(DbContextOptions<SelectionDbContext> opti
             e.ToTable(TableName("Nomination"));
             e.HasKey(n => n.Id);
             e.HasIndex(n => n.GameNightId);
+            // FR-019: a host's games on a night each have their own number; a withdrawn one holds none.
+            e.HasIndex(n => new { n.GameNightId, n.HostPersonId, n.Number }).IsUnique().HasFilter("\"Withdrawn\" = 0");
             e.Property(n => n.Teaching).HasConversion<string>().HasMaxLength(16);
             e.Property(n => n.TutorialLink).HasMaxLength(500);
             e.Ignore(n => n.Expansions);
@@ -200,6 +202,8 @@ public sealed class SelectionRepository(SelectionDbContext db) : ISelectionRepos
 
     public async Task<IReadOnlyList<Nomination>> GetNominationsOfAsync(PersonId person, CancellationToken ct) =>
         await db.Nominations.Where(n => n.HostPersonId == person || n.CopyOwnerPersonId == person).ToListAsync(ct);
+
+    public Task<T> InTurnAsync<T>(Func<Task<T>> change, CancellationToken ct) => db.InTurnAsync(change, ct);
 
     public Task SaveAsync(CancellationToken ct) => db.SaveChangesAsync(ct);
 }

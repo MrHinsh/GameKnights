@@ -216,6 +216,102 @@ public class GivePlacesTests
             _nights.Events.Events.OfType<WaitingListChanged>().Select(e => (e.PersonId, e.Reason, e.Channel)).ToArray());
     }
 
+    /// <summary>A name merged into an account, what happens on the night in between, then the claim undone.</summary>
+    private async Task MergeThenUndoAsync(PersonId name, PersonId account, bool open, Action between)
+    {
+        var records = new GameKnights.Tests.Unit.People.MergeRecordList<GameNight>();
+        await new RepointMergedRegistrations(_nights, records, _clock, new Phases(open)).HandleAsync(new GameKnights.People.Contracts.PeopleMerged(name, account, null, Channel.SignedIn), Ct);
+        _clock.Advance(TimeSpan.FromMinutes(5));
+        between();
+        _clock.Advance(TimeSpan.FromMinutes(5));
+        await new UndoMergedRegistrations(_nights, records, _clock, new Phases(open)).HandleAsync(new GameKnights.People.Contracts.NameClaimUndone(account, name, PersonId.New()), Ct);
+    }
+
+    /// <summary>A place given to the merged person after the merge stays theirs when the claim is undone: whoever was waiting for it keeps it.</summary>
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public async Task Undoing_a_claim_never_takes_back_a_place_given_since(bool nameWaited, bool accountWaited)
+    {
+        var (coming, name, account, last) = (NameOnly("Ann"), NameOnly("Ben"), NameOnly("Ben B"), NameOnly("Cat"));
+        var night = GameNight.Schedule(new DateOnly(2026, 12, 31), new TimeOnly(18, 30), new TimeOnly(22, 30), "Hall", null, 1);
+        night.Register(coming, Channel.OpenLink, _clock.GetUtcNow(), false);
+        foreach (var person in new[] { nameWaited ? name : (PersonId?)null, accountWaited ? account : null, last }.OfType<PersonId>())
+        {
+            night.WaitForPlace(person, Channel.OpenLink, _clock.GetUtcNow());
+        }
+
+        _nights.Add(night);
+
+        await MergeThenUndoAsync(name, account, open: true, () =>
+        {
+            night.Withdraw(coming, _clock.GetUtcNow());
+            Assert.Equal([account], night.GiveFreePlaces(_clock.GetUtcNow()));
+        });
+
+        Assert.Equal([accountWaited ? account : name], night.Active.Select(r => r.PersonId).ToArray());
+        Assert.Equal(nameWaited && accountWaited ? [name, last] : new[] { last }, night.WaitingInOrder.Select(r => r.PersonId).ToArray());
+    }
+
+    /// <summary>Both sign-ups come back and the person given the place between them keeps it: the night stands over its limit, as when an organiser lowers it.</summary>
+    [Fact]
+    public async Task Undoing_a_claim_returns_both_sign_ups_over_the_limit_when_somebody_has_been_given_the_place()
+    {
+        var (name, account, first, second) = (NameOnly("Ann"), NameOnly("Ann A"), NameOnly("Ben"), NameOnly("Cat"));
+        var night = GameNight.Schedule(new DateOnly(2026, 12, 31), new TimeOnly(18, 30), new TimeOnly(22, 30), "Hall", null, 2);
+        night.Register(name, Channel.OpenLink, _clock.GetUtcNow(), false);
+        night.Register(account, Channel.SignedIn, _clock.GetUtcNow(), false);
+        night.WaitForPlace(first, Channel.OpenLink, _clock.GetUtcNow());
+        night.WaitForPlace(second, Channel.OpenLink, _clock.GetUtcNow());
+        _nights.Add(night);
+
+        await MergeThenUndoAsync(name, account, open: true, () => Assert.True(night.IsRegistered(first)));
+
+        Assert.Equal(new[] { name, account, first }.OrderBy(p => p.Value), night.Active.Select(r => r.PersonId).OrderBy(p => p.Value));
+        Assert.Equal([second], night.WaitingList.Select(r => r.PersonId).ToArray());
+    }
+
+    /// <summary>A place left free when a claim is undone goes to the first people waiting, in order, only while a phase is open.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_place_free_when_a_claim_is_undone_is_given_in_order_while_a_phase_is_open(bool open)
+    {
+        var (coming, name, account) = (NameOnly("Ann"), NameOnly("Ben"), NameOnly("Ben B"));
+        var night = GameNight.Schedule(new DateOnly(2026, 12, 31), new TimeOnly(18, 30), new TimeOnly(22, 30), "Hall", null, 1);
+        night.Register(coming, Channel.OpenLink, _clock.GetUtcNow(), false);
+        night.WaitForPlace(name, Channel.OpenLink, _clock.GetUtcNow());
+        night.WaitForPlace(account, Channel.SignedIn, _clock.GetUtcNow());
+        _nights.Add(night);
+
+        await MergeThenUndoAsync(name, account, open, () =>
+        {
+            night.Withdraw(account, _clock.GetUtcNow());
+            night.Withdraw(coming, _clock.GetUtcNow());
+        });
+
+        Assert.Equal(open ? [name] : [], night.Active.Select(r => r.PersonId).ToArray());
+        Assert.Equal(open ? [account] : new[] { name, account }, night.WaitingInOrder.Select(r => r.PersonId).ToArray());
+        Assert.Equal(open ? [(name, (WaitingListReason?)WaitingListReason.GotPlace)] : [], _nights.Events.Events.OfType<WaitingListChanged>().Select(e => (e.PersonId, e.Reason)).ToArray());
+    }
+
+    /// <summary>Someone who joined the list after the merge can hold the number an entry had: put back, each has a place of their own and the one who asked first goes first.</summary>
+    [Fact]
+    public async Task Undoing_a_claim_never_leaves_two_people_sharing_a_place_on_the_list()
+    {
+        var (night, _, first, second) = FullNight();
+        var (account, late) = (NameOnly("Cat C"), NameOnly("Dan"));
+
+        await MergeThenUndoAsync(second, account, open: false, () =>
+        {
+            night.Withdraw(account, _clock.GetUtcNow());
+            Assert.True(night.WaitForPlace(late, Channel.OpenLink, _clock.GetUtcNow()).IsSuccess);
+        });
+
+        Assert.Equal([(first, 1), (second, 2), (late, 3)], night.WaitingInOrder.Select(r => (r.PersonId, r.Sequence)).ToArray());
+    }
+
     /// <summary>FR-008: on a cancelled night nobody moves up, whatever is open and whatever frees a place.</summary>
     [Theory]
     [InlineData("a phase opens")]

@@ -93,6 +93,46 @@ public abstract class OutboxDbContextBase : DbContext, IOutbox
             && Enum.TryParse<Origin>(o.GetString(), out var origin) ? origin : null;
     }
 
+    /// <summary>
+    /// Runs a load, check and save as one change in its turn: it holds the database's write lock from its first read to its
+    /// commit (SQLite: BEGIN IMMEDIATE, one writer for the whole file), so what it checks can't change before it is saved, and
+    /// a second change waits, then reads what the first one saved. The change must load what it needs itself: anything read
+    /// earlier may be out of date, so it is forgotten first. What was only added before (the dispatcher's inbox record) is kept
+    /// and saved with the change. It writes through this context alone; other modules are only read.
+    /// </summary>
+    public async Task<T> InTurnAsync<T>(Func<Task<T>> change, CancellationToken cancellationToken)
+    {
+        if (Database.CurrentTransaction is not null)
+        {
+            return await change().ConfigureAwait(false);
+        }
+
+        var entries = ChangeTracker.Entries().ToList();
+        if (entries.Any(e => e.State is EntityState.Modified or EntityState.Deleted))
+        {
+            throw new InvalidOperationException("Save earlier changes before taking a turn: they would be forgotten.");
+        }
+
+        var added = entries.Where(e => e.State == EntityState.Added).Select(e => e.Entity).ToList();
+        var raised = _pending.ToList();
+
+        // Through the execution strategy, which may run a busy file's change again: whole, from its first read.
+        return await Database.CreateExecutionStrategy().ExecuteAsync(async () =>
+        {
+            var turn = await Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken).ConfigureAwait(false);
+            await using (turn.ConfigureAwait(false))
+            {
+                ChangeTracker.Clear();
+                AddRange(added);
+                _pending.Clear();
+                _pending.AddRange(raised);
+                var result = await change().ConfigureAwait(false);
+                await turn.CommitAsync(cancellationToken).ConfigureAwait(false);
+                return result;
+            }
+        }).ConfigureAwait(false);
+    }
+
     public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
         foreach (var e in _pending)

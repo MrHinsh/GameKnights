@@ -45,6 +45,9 @@ public sealed class GameNight
     /// <summary>The waiting list (#113), in join order: the first gets the next place, at once while the host call or voting is open.</summary>
     public IReadOnlyList<WaitingListEntry> WaitingList => _waitingList;
 
+    /// <summary>The people waiting, first in line first; two that share a place in the order go by when they asked.</summary>
+    public IEnumerable<WaitingListEntry> WaitingInOrder => _waitingList.OrderBy(r => r.Sequence).ThenBy(r => r.AskedAt);
+
     /// <summary>Full only when a limit is set and reached; a night with no limit (the default) never fills.</summary>
     public bool IsFull => Capacity is { } limit && Active.Count() >= limit;
 
@@ -196,27 +199,30 @@ public sealed class GameNight
         var placed = new List<PersonId>();
         while (Status == GameNightStatus.Open && !IsFull && _waitingList.Count > 0)
         {
-            var first = _waitingList.OrderBy(r => r.Sequence).First();
+            var first = WaitingInOrder.First();
             _waitingList.Remove(first);
             if (IsRegistered(first.PersonId))
             {
                 continue; // coming already: nobody is given a place twice
             }
 
-            var existing = _registrations.FirstOrDefault(r => r.PersonId == first.PersonId);
-            if (existing is not null)
-            {
-                existing.Reinstate(first.Channel, now);
-            }
-            else
-            {
-                _registrations.Add(new Registration(first.PersonId, now, first.Channel));
-            }
-
+            GivePlace(first.PersonId, first.Channel, now);
             placed.Add(first.PersonId);
         }
 
         return placed;
+    }
+
+    private void GivePlace(PersonId person, Channel channel, DateTimeOffset at)
+    {
+        if (_registrations.FirstOrDefault(r => r.PersonId == person) is { } existing)
+        {
+            existing.Reinstate(channel, at);
+        }
+        else
+        {
+            _registrations.Add(new Registration(person, at, channel));
+        }
     }
 
     /// <summary>
@@ -312,12 +318,52 @@ public sealed class GameNight
             .Select(r => new WaitingListSnapshot(r.PersonId.Value, r.AskedAt, r.Channel, r.Sequence))
             .ToList();
 
-    /// <summary>Undo a merge: these people's waiting list entries go back exactly as the snapshot holds them, in their places.</summary>
+    /// <summary>
+    /// Undo a merge (FR-006a): both people's sign-ups and places on the waiting list go back as they were at the merge, but a
+    /// place the merged person was given since then is never taken back. It stays with whoever was waiting for it: the account,
+    /// unless only the name was. With both sign-ups back the night may stand over its limit, as when an organiser lowers it.
+    /// </summary>
+    /// <param name="waiting">Null in a merge record from before the waiting list, which then stays as it is.</param>
+    public void UndoMerge(PersonId name, PersonId account, IReadOnlyList<RegistrationSnapshot> coming, IReadOnlyList<WaitingListSnapshot>? waiting)
+    {
+        var since = Active.FirstOrDefault(r => r.PersonId == account && !coming.Any(s => !s.Withdrawn && s.RegisteredAt == r.RegisteredAt));
+        Restore(name, account, coming);
+        if (waiting is not null)
+        {
+            RestoreWaitingList(name, account, waiting);
+        }
+
+        if (since is null)
+        {
+            return;
+        }
+
+        var waited = (waiting ?? []).Select(w => new PersonId(w.Person)).ToHashSet();
+        var holder = waited.Contains(name) && !waited.Contains(account) ? name : account;
+        if (!IsRegistered(holder))
+        {
+            GivePlace(holder, since.Channel, since.RegisteredAt);
+        }
+
+        LeaveWaitingList(holder);
+    }
+
+    /// <summary>
+    /// Undo a merge: these people's waiting list entries go back as the snapshot holds them, in their places. Someone who joined
+    /// since may have been given the same place in the order: whoever asked first keeps it and the rest follow.
+    /// </summary>
     public void RestoreWaitingList(PersonId a, PersonId b, IEnumerable<WaitingListSnapshot> snapshot)
     {
         _waitingList.RemoveAll(r => r.PersonId == a || r.PersonId == b);
         _waitingList.AddRange(snapshot.Select(s => new WaitingListEntry(new PersonId(s.Person), s.AskedAt, s.Channel, s.Sequence)));
-        _waitingList.Sort((x, y) => x.Sequence.CompareTo(y.Sequence));
+        var inOrder = WaitingInOrder.ToList();
+        for (var i = 1; i < inOrder.Count; i++)
+        {
+            inOrder[i].Follow(inOrder[i - 1]);
+        }
+
+        _waitingList.Clear();
+        _waitingList.AddRange(inOrder);
     }
 
     /// <summary>Undo a merge: these people's registrations go back exactly as the snapshot holds them.</summary>
@@ -373,8 +419,7 @@ public sealed class Registration
 }
 
 /// <summary>
-/// One person on a full night's waiting list (#113, data-model.md WaitingListEntry.NightId, WaitingListEntry.PersonId,
-/// WaitingListEntry.AskedAt). Ordered by when they joined; ties by insertion (Sequence).
+/// One person on a full night's waiting list (#113, FR-008). Ordered by when they joined, as Sequence counts it.
 /// </summary>
 public sealed class WaitingListEntry
 {
@@ -394,6 +439,9 @@ public sealed class WaitingListEntry
     public Channel Channel { get; private set; }
     /// <summary>Their place in the order of joining.</summary>
     public int Sequence { get; private set; }
+
+    /// <summary>After the entry before it: its place moves only when that one has it.</summary>
+    internal void Follow(WaitingListEntry before) => Sequence = Math.Max(Sequence, before.Sequence + 1);
 
     internal void Repoint(PersonId to) => PersonId = to;
 }

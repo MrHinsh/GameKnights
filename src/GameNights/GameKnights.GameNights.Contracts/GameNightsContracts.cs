@@ -93,7 +93,12 @@ public interface IRegister
     /// <summary>Register a person. Through the club link only name-only members may be changed.</summary>
     Task<Result<RegistrationDto>> RegisterAsync(GameNightId nightId, PersonId person, PersonId? actor, Channel channel, CancellationToken ct);
     /// <summary>A participant gives up their place (the first person waiting gets it at once), or someone waiting leaves the list.</summary>
-    Task<Result<bool>> WithdrawAsync(GameNightId nightId, PersonId person, PersonId? actor, Channel channel, CancellationToken ct);
+    /// <param name="refusal">
+    /// A reason to refuse that another module knows, asked in the same turn as the withdrawal: what it reads can't change before
+    /// the withdrawal is saved. It only reads.
+    /// </param>
+    Task<Result<bool>> WithdrawAsync(
+        GameNightId nightId, PersonId person, PersonId? actor, Channel channel, CancellationToken ct, Func<CancellationToken, Task<Refusal?>>? refusal = null);
 
     /// <summary>Join the end of a full night's waiting list (#113): <c>night-has-room</c>, <c>already-registered</c>, <c>already-waiting</c>, <c>night-not-open</c>.</summary>
     Task<Result<WaitingListEntryDto>> WaitForPlaceAsync(GameNightId nightId, PersonId person, PersonId? actor, Channel channel, CancellationToken ct);

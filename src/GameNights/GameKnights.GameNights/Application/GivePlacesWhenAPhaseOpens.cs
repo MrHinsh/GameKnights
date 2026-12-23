@@ -13,16 +13,20 @@ namespace GameKnights.GameNights.Application;
 /// </summary>
 public sealed class GivePlacesWhenAPhaseOpens(IGameNightRepository nights, INightPhaseState phases, TimeProvider clock) : IDomainEventHandler<PhaseOpenedOrReopened>
 {
-    public async Task HandleAsync(PhaseOpenedOrReopened domainEvent, CancellationToken cancellationToken)
+    public Task HandleAsync(PhaseOpenedOrReopened domainEvent, CancellationToken cancellationToken) =>
+        nights.InTurnAsync(() => GiveAsync(domainEvent, cancellationToken), cancellationToken);
+
+    private async Task<bool> GiveAsync(PhaseOpenedOrReopened domainEvent, CancellationToken cancellationToken)
     {
         if (await nights.GetAsync(domainEvent.GameNightId, cancellationToken) is not { Status: GameNightStatus.Open } night
             || night.WaitingList.Count == 0
             || !await phases.IsAnyPhaseOpenAsync(night.Id, cancellationToken))
         {
-            return;
+            return false;
         }
 
         RegisterUseCase.GiveFreePlaces(night, nights.Outbox, clock.GetUtcNow());
         await nights.SaveAsync(cancellationToken);
+        return true;
     }
 }

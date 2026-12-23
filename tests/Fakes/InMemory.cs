@@ -68,6 +68,8 @@ public sealed class InMemoryPeople : IPeopleRepository, IPeopleQueries
 
 public sealed class InMemoryGameNights : IGameNightRepository
 {
+    public Task<T> InTurnAsync<T>(Func<Task<T>> change, CancellationToken ct) => change();
+
     public List<GameNight> All { get; } = [];
     public ListOutbox Events { get; } = new();
     public IOutbox Outbox => Events;
@@ -78,7 +80,7 @@ public sealed class InMemoryGameNights : IGameNightRepository
     public Task<IReadOnlyList<GameNight>> GetOpenAsync(CancellationToken ct) =>
         Task.FromResult<IReadOnlyList<GameNight>>(All.Where(n => n.Status == GameNightStatus.Open).ToList());
     public Task<IReadOnlyList<GameNight>> GetWithPersonAsync(PersonId person, CancellationToken ct) =>
-        Task.FromResult<IReadOnlyList<GameNight>>(All.Where(n => n.Registrations.Any(r => r.PersonId == person)).ToList());
+        Task.FromResult<IReadOnlyList<GameNight>>(All.Where(n => n.Registrations.Any(r => r.PersonId == person) || n.WaitingList.Any(r => r.PersonId == person)).ToList());
     public Task<IReadOnlyList<GameNight>> GetBeforeAsync(DateOnly day, CancellationToken ct) =>
         Task.FromResult<IReadOnlyList<GameNight>>(All.Where(n => n.Date < day).ToList());
     public Task<IReadOnlyList<GameNight>> GetManyAsync(IReadOnlyCollection<GameNightId> ids, CancellationToken ct) =>

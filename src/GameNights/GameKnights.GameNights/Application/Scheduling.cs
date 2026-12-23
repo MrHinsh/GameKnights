@@ -150,6 +150,17 @@ public sealed class ScheduleNights(
         }
 
         // The night the skip cancelled is back on, with its registrations (T072).
+        if (!await nights.InTurnAsync(() => RestoreAsync(seriesId, date, organiser, ct), ct))
+        {
+            return result;
+        }
+
+        var series = await nights.GetSeriesAsync(seriesId, ct);
+        return Result<GameNightSeriesDto>.Ok(await ToDtoAsync(series!, await TodayAsync(ct), ct));
+    }
+
+    private async Task<bool> RestoreAsync(Guid seriesId, DateOnly date, PersonId organiser, CancellationToken ct)
+    {
         var restored = false;
         foreach (var night in (await nights.GetOfSeriesAsync(seriesId, ct)).Where(n => n.Date == date && n.Status == GameNightStatus.Cancelled))
         {
@@ -164,14 +175,12 @@ public sealed class ScheduleNights(
             restored = true;
         }
 
-        if (!restored)
+        if (restored)
         {
-            return result;
+            await nights.SaveAsync(ct);
         }
 
-        await nights.SaveAsync(ct);
-        var series = await nights.GetSeriesAsync(seriesId, ct);
-        return Result<GameNightSeriesDto>.Ok(await ToDtoAsync(series!, await TodayAsync(ct), ct));
+        return restored;
     }
 
     public async Task<Result<GameNightDto>> CreateOneOffAsync(OneOffNightRequest request, PersonId organiser, CancellationToken ct)
@@ -250,7 +259,10 @@ public sealed class ScheduleNights(
         return await WithNoticeAsync(result, movedFrom, ct);
     }
 
-    public async Task<Result<GameNightDto>> ChangeAsync(GameNightId nightId, NightChange change, PersonId organiser, CancellationToken ct)
+    public Task<Result<GameNightDto>> ChangeAsync(GameNightId nightId, NightChange change, PersonId organiser, CancellationToken ct) =>
+        nights.InTurnAsync(() => ChangeInTurnAsync(nightId, change, organiser, ct), ct);
+
+    private async Task<Result<GameNightDto>> ChangeInTurnAsync(GameNightId nightId, NightChange change, PersonId organiser, CancellationToken ct)
     {
         var phaseOpen = await MayGivePlacesAsync(nightId, ct);
         return await ChangeNightAsync(nightId, organiser, n =>
@@ -307,7 +319,10 @@ public sealed class ScheduleNights(
         return Result<GameNightDto>.Ok(result.Value! with { WhatsAppNotice = NightNotice.WhatsApp(club, result.Value!, movedFrom) });
     }
 
-    private async Task<Result<GameNightDto>> ChangeNightAsync(GameNightId nightId, PersonId organiser, Func<GameNight, Refusal?> apply, CancellationToken ct)
+    private Task<Result<GameNightDto>> ChangeNightAsync(GameNightId nightId, PersonId organiser, Func<GameNight, Refusal?> apply, CancellationToken ct) =>
+        nights.InTurnAsync(() => ChangeNightInTurnAsync(nightId, organiser, apply, ct), ct);
+
+    private async Task<Result<GameNightDto>> ChangeNightInTurnAsync(GameNightId nightId, PersonId organiser, Func<GameNight, Refusal?> apply, CancellationToken ct)
     {
         if (await NotOrganiserAsync(organiser, ct) is { } refused)
         {

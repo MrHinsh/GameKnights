@@ -42,12 +42,15 @@ public sealed class GameNightsDbContext(DbContextOptions<GameNightsDbContext> op
             e.Navigation(n => n.Registrations).HasField("_registrations");
             // The waiting list (#113): WaitingListEntry(NightId, PersonId, AskedAt), owned by the night.
             e.Ignore(n => n.IsFull);
+            e.Ignore(n => n.WaitingInOrder);
             e.OwnsMany(n => n.WaitingList, r =>
             {
                 r.ToTable(TableName("WaitingListEntry"));
                 r.WithOwner().HasForeignKey("NightId");
                 r.Property<int>("Id");
                 r.HasKey("Id");
+                // One place each on a night's list, whatever arrives together.
+                r.HasIndex("NightId", nameof(WaitingListEntry.PersonId)).IsUnique();
                 r.Property(x => x.Channel).HasConversion<string>().HasMaxLength(16);
             });
             e.Navigation(n => n.WaitingList).HasField("_waitingList");
@@ -122,6 +125,8 @@ public sealed class GameNightRepository(GameNightsDbContext db) : IGameNightRepo
         db.ClubSchedules.Local.FirstOrDefault() ?? await db.ClubSchedules.FirstOrDefaultAsync(ct);
 
     public void AddClubPhaseSchedule(ClubPhaseSchedule schedule) => db.ClubSchedules.Add(schedule);
+
+    public Task<T> InTurnAsync<T>(Func<Task<T>> change, CancellationToken ct) => db.InTurnAsync(change, ct);
 
     public Task SaveAsync(CancellationToken ct) => db.SaveChangesAsync(ct);
 }

@@ -84,7 +84,7 @@ public sealed class Nomination
     /// Undo a merge (FR-006a): host, copy owner and number go back to what they were; a merge from before nominations had
     /// numbers kept none, so the number stays.
     /// </summary>
-    public void GiveBack(PersonId host, PersonId copyOwner, int? number = null)
+    internal void GiveBack(PersonId host, PersonId copyOwner, int? number = null)
     {
         HostPersonId = host;
         CopyOwnerPersonId = copyOwner;
@@ -185,6 +185,20 @@ public static class HostCall
         }
 
         nomination.Repoint(from, to);
+    }
+
+    /// <summary>
+    /// Undo a merge: a nomination goes back to its host with the number it had, or the lowest free one when another of that
+    /// host's games has it (FR-019). <paramref name="onNight"/>: the night's nominations.
+    /// </summary>
+    public static void GiveBack(Nomination nomination, PersonId host, PersonId copyOwner, int? number, IReadOnlyList<Nomination> onNight)
+    {
+        nomination.GiveBack(host, copyOwner, number);
+        var theirs = onNight.Where(n => n != nomination && n.HostPersonId == host && !n.Withdrawn).ToList();
+        if (!nomination.Withdrawn && theirs.Any(n => n.Number == nomination.Number))
+        {
+            nomination.Renumber(LowestFreeNumber(theirs));
+        }
     }
 
     public static Result<bool> SetPlayers(IGameOfferingPolicy offering, Nomination nomination, PlayerRange bgg, int min, int max)

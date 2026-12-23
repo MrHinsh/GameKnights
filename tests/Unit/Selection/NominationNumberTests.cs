@@ -123,7 +123,29 @@ public class NominationNumberTests
 
         // The account's 2 stays; the game that moves onto it takes the lowest free one, and a free number is kept.
         Assert.Equal((2, 1, 3), (own.Number, theirs[0].Number, theirs[1].Number));
-        theirs[0].GiveBack(Host, Host, 2);
+        HostCall.GiveBack(theirs[0], Host, Host, 2, all);
         Assert.Equal((Host, 2), (theirs[0].HostPersonId, theirs[0].Number));
+    }
+
+    /// <summary>A record kept while two of a host's games shared a number (requests that arrived together): given back, each has its own.</summary>
+    [Fact]
+    public void Games_given_back_with_one_number_between_them_each_get_their_own()
+    {
+        var account = PersonId.New();
+        var all = new List<Nomination>();
+        Nominate(all, 1);
+        Nominate(all, 2);
+        foreach (var n in all)
+        {
+            HostCall.Repoint(n, Host, account, all);
+        }
+
+        foreach (var n in all)
+        {
+            HostCall.GiveBack(n, Host, Host, 1, all);
+        }
+
+        Assert.All(all, n => Assert.Equal(Host, n.HostPersonId));
+        Assert.Equal([1, 2], Numbers(all));
     }
 }

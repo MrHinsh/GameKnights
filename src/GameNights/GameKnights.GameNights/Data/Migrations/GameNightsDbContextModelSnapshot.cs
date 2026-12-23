@@ -302,7 +302,8 @@ namespace GameKnights.GameNights.Data.Migrations
 
                             b1.HasKey("Id");
 
-                            b1.HasIndex("NightId");
+                            b1.HasIndex("NightId", "PersonId")
+                                .IsUnique();
 
                             b1.ToTable("gamenights_WaitingListEntry", (string)null);
 

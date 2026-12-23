@@ -195,7 +195,7 @@ public sealed class MergeUndoTests : IDisposable
     {
         using (var db = Nights())
         {
-            await new UndoMergedRegistrations(new GameNightRepository(db), new MergeRecords<GameNight>(db), _clock).HandleAsync(e, default);
+            await new UndoMergedRegistrations(new GameNightRepository(db), new MergeRecords<GameNight>(db), _clock, new NoPhaseOpen()).HandleAsync(e, default);
         }
 
         using (var db = Members())
