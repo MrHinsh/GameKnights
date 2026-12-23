@@ -36,6 +36,7 @@ window.GKD = (function () {
     robin: { name: 'Robin', role: 'organiser', organiser: true, admin: true, account: true },
     martin: { name: 'Martin', role: 'admin', organiser: true, admin: true, account: true },
     ellis: { name: 'Ellis', role: 'member', account: true },
+    zach: { name: 'Zach', role: 'member', account: true }, ben: { name: 'Ben', role: 'member', account: true }, olivia: { name: 'Olivia', role: 'member', account: true },
     hannah: { name: 'Hannah', full: 'Hannah Hughes', role: 'member', account: true },
     visitor: { name: null, role: 'visitor', account: false },
     visitorNamed: { name: 'Kim', role: 'visitor', account: false }
@@ -83,10 +84,10 @@ window.GKD = (function () {
     nights: "Every coming night of the club. Tap I'm coming to sign up, or open a night to pick your games and see who's coming. You don't need an account.",
     homeOut: "This is the start page. If you have the club's link, open it to sign up for game night; no account is needed. If you host or organise, sign in to see your own pages.",
     homeIn: "This is your start page: your next night, and every page you use, one tap away.",
-    organise: "Everything an organiser runs: the next night, nights and series, tables, members, policies and the club's settings.",
+    organise: "Everything an organiser runs: the next night, nights and series, tables, members, policies and the club's settings. Once tables are out, you can open the spare seats so people take one themselves.",
     nightControl: "Every coming night, the step it is on and when each step opens and closes. Change one night's times, open a night, or add a New night.",
     myPicks: "Pick your 1st, 2nd and 3rd games, and mark others OK or Not for me. Choices save as you go. Hover, focus or tap a game's name to see its BGG mechanisms and description.",
-    tables: "These are the night's tables, as the organisers published them. Your own table is at the top when this browser knows who you are; every table shows its game, its host and the people at it.",
+    tables: "These are the night's tables. When an organiser opens the spare seats, you can take one here. Your own table is at the top when this browser knows who you are; every table shows its game, its host and the people at it.",
     pastNight: "Read-only. Members and organisers see this page; visitors do not. A table's players include its host, once.",
     pastNights: "Members and organisers see this page; visitors do not. A cancelled night stays in the list, marked cancelled. Search by a game, a host or a player.",
     myAccount: "Change the name the club sees and, if you like, add your BoardGameGeek and Board Game Arena usernames. Your sign-in is shown as it is and not changed here; choose where the club's emails go, or leave it empty for none. Sign out is in the Me menu.",
@@ -107,7 +108,7 @@ window.GKD = (function () {
      email can be turned off. Organisers have two more; a name-only participant has no role to change. */
   const notifyTypes = ['Offering opens', 'Picking opens', 'Picking closes soon · 1st reminder', 'Picking closes soon · 2nd reminder', 'Picking closes soon · 3rd reminder', 'You have a place', 'Tables published', 'No table yet', 'Your seat changed', 'Night moved', 'Night cancelled', 'Your role changed', 'Organiser announcements'];
   /* The help under a row's name. */
-  const notifyHelp = { 'You have a place': 'When you\'re on the Reserves List and a place comes free.' };
+  const notifyHelp = { 'You have a place': 'When you\'re on the Reserves List and a place comes free.', 'No table yet': 'When tables are out and you have no table, and when you can choose a spare seat.' };
   const notifyTypesOrganiser = ['Tables not out yet', 'A member claimed a name'];
   const notifyTypesNameOnly = notifyTypes.filter(t => t !== 'Your role changed');
 
@@ -387,6 +388,8 @@ window.GKD = (function () {
   /* What-if on Build tables: Olivia and Priya K. are on any game, so have no ballots. Points (Borda) seats both after everyone with
      picks; the organiser has since moved Priya K. back to Not seated. */
   build.anyGame = { people: ['Olivia', 'Priya K.'], auto: { Olivia: 'Amun-Re', 'Priya K.': 'Luthier' }, movedBack: ['Priya K.'], notForMe: { 'Priya K.': ['Autobahn'] } };
+  /* Spare seats, once the 28 Dec tables are out as built: 16 at 10 tables. Who goes first: no seat, or they aren't hosting, made picks and none of them is running. Zach chooses first. */
+  build.spare = { first: ['Ben', 'Olivia', 'Priya K.', 'Zach'], chosen: ['Zach', 'Planet Unknown'] };
   build.teach = { 'Galactic Cruise': 'Host teaches', 'Amun-Re': 'Host teaches' }; /* every other game: Watch a video */
   build.teachChoices = ['Host teaches', 'Someone at the table teaches', 'Watch a video', 'Everyone knows it'];
   build.methods = [['By hand', 'You seat everyone yourself; nothing is placed for you.'], ['Points (Borda)', 'Each pick scores points by rank; people are seated round by round, first choices first.'], ['Runoff (STV)', 'Games with too few picks drop out and the people who picked them move to their next choice, until every table is full.']];

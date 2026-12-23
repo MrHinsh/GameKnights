@@ -22,8 +22,11 @@ night dated today or later) not fixed yet, with the values still in force. Its u
 open nights' strategies. Its upgrade step `FreezeOpenNightPolicies` gives nights opened before freezing their list, once, at
 start-up.
 
-Not here: players claiming their own seats, swaps and moves by players, the Fairness rule and "Prefer tables of
-four" (Feature issues #9, #11 and #15); a screen for the analyses (#22).
+Coming with #139: people taking a spare seat themselves once tables are out ([behaviour.md](behaviour.md), "Spare
+seats"). Its API operations and MCP tools are not named yet.
+
+Not here: players claiming seats as the way tables are filled, swaps between players, the Fairness rule and "Prefer
+tables of four" (Feature issues #9, #11 and #15); a screen for the analyses (#22).
 
 ## Screens
 
