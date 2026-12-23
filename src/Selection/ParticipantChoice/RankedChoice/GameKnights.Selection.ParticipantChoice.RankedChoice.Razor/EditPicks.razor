@@ -171,6 +171,9 @@
     /// <summary>The ballot, saved after every change (saved as you go); answers false when the save failed, and the change is then taken back.</summary>
     [Parameter] public Func<BallotInput, Task<bool>>? Save { get; set; }
 
+    /// <summary>The ballot could not be read to make a change on, so the change was taken back; given why, null when the ballot is not theirs to read.</summary>
+    [Parameter] public Action<string?>? Unread { get; set; }
+
     /// <summary>Voting is closed: Pick, the places, OK and Not for me cannot be pressed.</summary>
     private bool Closed => !View.VotingOpen;
 
@@ -258,7 +261,7 @@
             _taps.Clear();
             _tapped = false;
             // The saved teach answers are private to the voter and organisers, so they come from the ballot itself.
-            if (await ReadAsync() is { } ballot && _editing?.Id == Who.Id)
+            if ((await ReadAsync()).Ballot is { } ballot && _editing?.Id == Who.Id)
             {
                 // A tap made meanwhile reads the ballot itself, and later than this.
                 if (!_tapped)
@@ -273,11 +276,11 @@
         }
     }
 
-    /// <summary>The ballot as it is saved now; null when it can't be read.</summary>
-    private async Task<BallotView?> ReadAsync()
+    /// <summary>The ballot as it is saved now; null when it can't be read, with why.</summary>
+    private async Task<(BallotView? Ballot, string? Problem)> ReadAsync()
     {
         var r = Link is { } link ? await Api.GetBallotAsync(link, View.GameNightId, Who.Id) : await Api.GetMyBallotAsync(View.GameNightId);
-        return r.Ok && r.Value?.PersonId == Who.Id ? r.Value : null;
+        return (r.Ok && r.Value?.PersonId == Who.Id ? r.Value : null, r.Message);
     }
 
     private BallotInput AsItIs(BallotView ballot) => Allowed(BallotChanges.From(ballot, View.OfferedGames.Select(g => g.Game.Id).ToHashSet()));
@@ -307,7 +310,8 @@
 
     /// <summary>
     /// Saved as you go. A tap shows at once and is made on the ballot as it is now, not on this page's copy, so what another tab
-    /// has changed since stays and then shows here. Taps made while saving are saved straight after.
+    /// has changed since stays and then shows here. When the ballot can't be read there is nothing to make the change on, so it
+    /// is taken back, as when the save fails. Taps made while saving are saved straight after.
     /// </summary>
     private async Task Change(Func<BallotInput, BallotInput> tap)
     {
@@ -326,7 +330,16 @@
             {
                 var taken = _taps.ToList();
                 var last = Last;
-                var now = await ReadAsync() is { } read ? AsItIs(read) : _saved.Ballot;
+                var (read, problem) = await ReadAsync();
+                if (read is null)
+                {
+                    _taps.Clear();
+                    (Ballot, Last) = _saved;
+                    Unread?.Invoke(problem);
+                    break;
+                }
+
+                var now = AsItIs(read);
                 var next = taken.Aggregate(now, (b, t) => t(b));
                 // An answer goes when its game leaves the ballot; answers that could not be read are left as the ballot has them.
                 next = next with { Teach = next.Teach?.Where(t => next.Ranks.Contains(t.Key) || next.Ok.Contains(t.Key)).ToDictionary(t => t.Key, t => t.Value) };

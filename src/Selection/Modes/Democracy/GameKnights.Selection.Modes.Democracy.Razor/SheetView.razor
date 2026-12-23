@@ -420,7 +420,8 @@ else
 
         Data = r.Value ?? Data;
         LoadError = r.Ok ? null : r.Message ?? "This game night can't be shown.";
-        if (_watch is null && Data is not null)
+        // Closed while the night was being read: updates asked for now would never end.
+        if (_watch is null && Data is not null && !_closed)
         {
             // Someone's picks or games changed: reload so everyone's cards are current.
             _watch = Api.WatchRankedCounts(NightId, changed => _ = InvokeAsync(() => _nights.UpdateAsync(async () =>
@@ -431,7 +432,13 @@ else
         }
     }
 
-    public void Dispose() => _watch?.Dispose();
+    private bool _closed;
+
+    public void Dispose()
+    {
+        _closed = true;
+        _watch?.Dispose();
+    }
 
     private void Close() => Popup = null;
 

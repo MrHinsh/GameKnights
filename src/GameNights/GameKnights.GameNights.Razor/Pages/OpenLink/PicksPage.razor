@@ -216,7 +216,15 @@
         ["IsPhone"] = IsPhone,
         ["Busy"] = Busy,
         ["Save"] = (Func<BallotInput, Task<bool>>)SaveAndShow,
+        ["Unread"] = (Action<string?>)ShowUnread,
     };
+
+    /// <summary>The picks could not be read, so nothing was saved: says why, as a failed save does.</summary>
+    private void ShowUnread(string? why)
+    {
+        Error = Status = why ?? NotYours;
+        StateHasChanged();
+    }
 
     /// <summary>
     /// Help on every screen (FR-033a), as MyPicks.html draws it: the one Help card under the heading, closed,

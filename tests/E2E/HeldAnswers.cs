@@ -14,6 +14,11 @@ public sealed class HeldAnswers : IStartupFilter
     private readonly ConcurrentQueue<Held> _waiting = new();
     private readonly ConcurrentDictionary<string, int> _asked = new();
 
+    private readonly ConcurrentQueue<(string Path, string Title)> _refused = new();
+
+    /// <summary>Refuses the next GET of this path, once, with this message, as a busy or restarting server would.</summary>
+    public void RefuseNext(string path, string title) => _refused.Enqueue((path, title));
+
     public sealed class Held(string path)
     {
         internal string Path { get; } = path;
@@ -45,6 +50,12 @@ public sealed class HeldAnswers : IStartupFilter
             if (HttpMethods.IsGet(context.Request.Method))
             {
                 _asked.AddOrUpdate(context.Request.Path.Value ?? "", 1, (_, n) => n + 1);
+                if (_refused.TryPeek(out var refused) && string.Equals(context.Request.Path.Value, refused.Path, StringComparison.Ordinal) && _refused.TryDequeue(out refused))
+                {
+                    context.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
+                    await context.Response.WriteAsJsonAsync(new { code = "not-now", title = refused.Title });
+                    return;
+                }
             }
 
             if (!HttpMethods.IsGet(context.Request.Method) || !_waiting.TryPeek(out var held)

@@ -732,7 +732,8 @@ else
                 HostCall = call ?? HostCall;
             }
         }
-        if (View is not null && _watchedNight != View.GameNightId)
+        // Closed while the night was being read: updates asked for now would never end.
+        if (View is not null && _watchedNight != View.GameNightId && !_closed)
         {
             _watch?.Dispose();
             _watchedNight = View.GameNightId;
@@ -748,7 +749,13 @@ else
         }
     }
 
-    public void Dispose() => _watch?.Dispose();
+    private bool _closed;
+
+    public void Dispose()
+    {
+        _closed = true;
+        _watch?.Dispose();
+    }
 
     private string NameOf(Guid game) => View?.OfferedGames.FirstOrDefault(g => g.Game.Id == game)?.Game.Name ?? "?";
 

@@ -26,7 +26,7 @@ People want a seat at a game they chose. In the sheet, members ranked their top 
 1. The host call closes and voting opens.
 2. An attendee opens the Night page from the club link and registers.
 3. On My picks they press Pick to fill the next place (↑ ↓ ✕ to reorder or clear), and mark other games OK or Not for me; OK and Not for me are remembered for the next night that offers the game.
-4. Each change saves as they go. A ballot may rank no game at all (some people sign up without picking); it marks each game once, and use only games still offered. An empty place keeps a later choice in its own place, which is the one it counts as. In place of picks a person can say any game (#113; `anyGame` on the ballot).
+4. Each change saves as they go, made on the ballot as it is saved now; when that can't be read or the save fails, the change is taken back and the page says why. A ballot may rank no game at all (some people sign up without picking); it marks each game once, and use only games still offered. An empty place keeps a later choice in its own place, which is the one it counts as. In place of picks a person can say any game (#113; `anyGame` on the ballot).
 5. Voting closes on the club's deadline. The ballots are kept for table building.
 
 ---
