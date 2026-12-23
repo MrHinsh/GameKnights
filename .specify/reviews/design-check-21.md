@@ -1,6 +1,6 @@
 # Design check: design requests 20 and 21, as integrated (re-check)
 
-The uncommitted changes in `docs/`, against main at 47bc3d11 and the approvals of 2026-12-22 as the coordinator reports them: 20, Sheet view may stay at about 5 phone screens (register only); 21, five texts, word for word. `docs/specs/lexicon.md` is left out.
+The canvas at e60fdb07 plus three uncommitted changes the coordinator reports as approved by Martin on 2026-12-23 ("Approve all three"): reserves get kept places when offering or picking reopens; the "free places are kept" line leaves Host games; Nights says "A reserve gets the next place that frees up". The rule is in `docs/specs/game-nights/behaviour.md` lines 29-32. `docs/specs/lexicon.md` is left out.
 
 ## Findings
 
@@ -8,36 +8,31 @@ None.
 
 ## The earlier findings
 
-1. **Host games' slot: fixed.** `docs/design-canvas/canvas.json` line 192 is 3,600; the board is 3,564 px high. It ends 100 px above the next section title.
-2. **Other phone rows on Notifications: fixed.** Only "You have a place" is taller (65 px to 138 px). Every other row is the height it was, in all four phone frames.
-3. **Host games and Sheet view: fixed.** The sentence that tied the lines to Sheet view is gone.
-4. **Closed offering: fixed.** `docs/design-canvas/EXAMPLE-DATA.md` line 169 has the board's words.
-5. **NEW: fixed.** The Host games note has the tag, and the Host games, Night page and My picks register rows say NEW and what it covers.
+1. **Nights said a reserve is "offered" the place: fixed.** `docs/design-canvas/game-nights/core/NightsList.dc.html` line 44 now has the Night page's words (`NightPage.html` line 85, `shared/shell.js` line 231).
+2. **The "free places are kept" line: removed, and rightly.** Kept places are given out as soon as offering or picking reopens, so there is no moment when offering is open and places are being kept. Nothing else in `docs/` on main refers to the line, and the register row (`docs/design-canvas/README.md` line 95) records its removal.
+3. **From the passes before:** Host games' slot, the other phone rows on Notifications, the Sheet view sentence, the closed-offering words in `EXAMPLE-DATA.md` and the NEW tags were all fixed, and still are.
 
-## For Martin
+## What was checked this time and is right
 
-1. Three of the approved lines promise something the planned system does not do: see `design-analyze-21.md`, finding 1.
-
-## What was checked and is right
-
-- **The five texts** match the approved words exactly:
-  - "You have a place" help: `data.js` line 110, `EXAMPLE-DATA.md` line 77 and `docs/specs/notifications/behaviour.md` line 12;
-  - before offering opens: `HostGames.html` line 42;
-  - free places kept for reserves: line 44;
-  - the night is full: line 45;
-  - already a reserve: line 46.
-- **Design 20:** no Sheet view board change. The register (line 107) records the exception, its approval and the reason, as rule 9 asks.
-- **Nothing lost.** All 37 boards were drawn again from main and from the working tree. Only Host games, Notifications and Build tables differ. The four Host games frames are the same.
-- **Rendering.** No console errors on Host games, and no frame on either board overflows sideways, phone or desktop.
-- **Slots.** Every board fits its slot, and no two slots overlap.
-- **Phone heights** (limit 6 screens): Notifications is at most 3.2 screens and Host games 3.3.
-- **`docs/specs/notifications/behaviour.md` line 12** says the row "comes with reserves, #113", which covers its help line. The guides do not mention it, so nothing disagrees.
+- **Only what was approved changed.** The diff holds the three changes and the register row, nothing else.
+- **The four lines left on Host games** (`HostGames.html` lines 42-45) are word for word as approved.
+- **Rendering.** Nights and Host games draw with no console errors. Their frames have the same sizes and amount of text as at 47bc3d11, before design 21.
+- **Slots.** Host games is 3,512 px high in 3,600, and Nights 3,103 in 3,200.
+- **Agreement with the rule.** The Night page, its hero on the 31 December night, Nights, Host games and the "You have a place" help all agree with it. So do Sheet view lines 178 and 179: "Your place is kept for the reserves" and "The reserves below you move up".
+- **Night control's "Reopen"** (`NightControl.dc.html` lines 30 and 46) needs no change: it says nothing about reserves.
 - **Names.** No page, route or parent changes, so `pages.md` is not affected.
+
+## What was checked before and is right
+
+- **"You have a place" help** is as approved in `data.js` line 110, `EXAMPLE-DATA.md` line 77 and `docs/specs/notifications/behaviour.md` line 12.
+- **Design 20:** no Sheet view board change. The register (line 107) records the exception, its approval and the reason, as rule 9 asks.
+- **All 37 boards** were drawn for e60fdb07: every board fitted its slot, no slots overlapped, and only Host games, Notifications and Build tables differed from 47bc3d11.
+- **Phone heights** (limit 6 screens): Notifications is at most 3.2 screens and Host games 3.3.
 
 ## Notes, not counted
 
-- The Night page and My picks boards themselves have no NEW tag for requests 14, 16, 17 and 18; only their register rows do. Rule 6 speaks of a tag "on a board". That is outside these requests.
+- The Night page and My picks boards themselves have no NEW tag for requests 14, 16, 17 and 18; their register rows give the scope. The coordinator has left this for now.
 - Sheet view's drawn phone pages are up to 3.4 screens, because the board shows only the first cards. The register's "about 5" is the coordinator's figure for the built page; I did not measure the built page.
-- The card is notes only: no frame draws any of these lines except "Offering has closed".
+- The Host games card is notes only: no frame draws any of these lines except "Offering has closed".
 
 Open findings: 0

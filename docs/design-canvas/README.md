@@ -92,7 +92,7 @@ by side. Build tables and Stats each keep their page drawing in one script (`sea
 
 | Board | File | Approval |
 |---|---|---|
-| Host games: a page part of the Night page | `HostGames.html` | Approved by Martin 2026-12-17; the lines shown when you can't offer a game (design request 21) approved 2026-12-22, NEW (these lines only) |
+| Host games: a page part of the Night page | `HostGames.html` | Approved by Martin 2026-12-17; the lines shown when you can't offer a game (design request 21) approved 2026-12-22, and the line about places kept for reserves removed 2026-12-23, NEW (these lines only) |
 
 ### Extension · Selection › Participant choice › Ranked choice — `selection/participant-choice/ranked-choice/`
 

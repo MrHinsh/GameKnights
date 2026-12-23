@@ -26,6 +26,10 @@ What the system does today. Rules it shares with other systems are in [rules.md]
   with "Can't come?" beside it, which opens "Withdraw from this night". Sheet view opens the same sheet from your
   own name, there a reserve can leave the Reserves List, and nobody with a game on the night can withdraw themself (all
   with #113).
+- With #113, on a night with an attendee limit, a freed or added place goes at once to the first person on the
+  Reserves List, while games are being offered or picked. A reserve who gets a place while games are being offered can
+  offer a game too. Once picking has closed, nobody moves up by themself: the place is kept for the reserves and an
+  organiser signs one up. If offering or picking is then reopened, the reserves get the kept places at once, in order.
 - While picking, someone coming with 3 picks, or on any game (#113), sees "You're done", their picks or "Any Game (No
   Preference)", and when tables are out. My picks shows
   a "You're done" status card the moment the 3rd pick is made.
