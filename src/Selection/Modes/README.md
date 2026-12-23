@@ -24,6 +24,6 @@ Democracy has an open host call where hosts nominate games, and everyone votes. 
 
 | Name | In one line | Status |
 | --- | --- | --- |
-| [Democracy](Democracy/README.md) | Hosts nominate games in an open host call, everyone ranks them, and the votes decide which games run. | Built |
+| [Democracy](Democracy/README.md) | Hosts nominate games in an open host call, everyone ranks them, and table building uses the votes. | Built |
 | Sortition | Hosts are drawn by raffle, each brings one game, there is no vote, and players claim seats. | Not built |
 | Custom | The club's own saved mix of stage strategies. | Not built |

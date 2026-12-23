@@ -126,6 +126,8 @@ On **My account** you can:
 On **Notifications** you choose, for each kind of message, whether you get an email, a browser notification, or
 both. Any email can be turned off. The messages are: offering opens, picking opens, picking closes soon (up to three
 reminders), you have a place, tables published, your seat changed, a night moved or cancelled, and your role changed.
+(The app takes the names "offering" and "picking" with #137, not built yet; today it says "Nominations open", "Voting open" and
+"Voting closes soon".)
 Organisers also hear when a member claims a name. (With #137, not built yet: no table yet, and for organisers, when tables are
 not out yet.) To get browser notifications,
 press **Turn on notifications** in each browser you use.

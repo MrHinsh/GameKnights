@@ -52,7 +52,8 @@ something, shows how many changes are unsaved, and has **Save** and **Cancel**. 
 ## Running the week
 
 Every night runs four steps: **Offering games**, when hosts offer games; **Picking games**, when
-people pick; **Building tables**; and **Tables out**.
+people pick; **Building tables**; and **Tables out**. (The app takes these names with #137, not built yet. Today it says "Host call"
+or "Nominations open" for offering games, and "Voting open" for picking games.)
 
 Today each step stays open until you close it in **Night control**, unless you give it a day and time in **Club settings** or
 on a series. When offering closes, picking opens. You can build tables at any time, and publishing them closes

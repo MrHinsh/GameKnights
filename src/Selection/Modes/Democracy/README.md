@@ -16,7 +16,7 @@ SSBG has always run its nights this way in a shared Google Sheet: hosts put game
 
 - Organisers run a night the way the club already knows, with no set-up beyond the club's settings.
 - Hosts nominate the games they will bring, through an open host call.
-- Attendees rank the games they want to play, and the votes decide which games run.
+- Attendees rank the games they want to play. The votes show the organiser which games are wanted most; table building uses them.
 
 ## How it works
 
@@ -24,8 +24,8 @@ SSBG has always run its nights this way in a shared Google Sheet: hosts put game
 2. Members nominate the games they will bring, which makes them hosts (an open host call).
 3. The host call closes and voting opens.
 4. Attendees rank the games they want to play and tick others they would play.
-5. Voting closes. The votes are scored (Borda by default) to choose the games that run.
-6. The organiser seats everyone, checks the draft and publishes the tables.
+5. Voting closes. Nothing is scored here: the votes go to Seating as they are.
+6. The organiser builds the tables, by hand or with a strategy that reads the votes ([table building](../../../Seating/TableBuilding/README.md)), checks the draft and publishes them.
 
 ---
 
