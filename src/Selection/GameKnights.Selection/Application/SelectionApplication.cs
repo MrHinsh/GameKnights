@@ -656,8 +656,7 @@ public sealed class ControlPhases(ISelectionRepository repo, SelectionContext co
         }
 
         var oldClose = phase.ClosesAt;
-        var voting = NightPhaseList.VotingPhase(list);
-        var votingWasOpen = IsOpen(phases, voting);
+        var open = phases.Where(p => p.IsOpen(context.Now)).ToHashSet();
         var refused = apply(phase);
         if (refused is not null)
         {
@@ -679,17 +678,16 @@ public sealed class ControlPhases(ISelectionRepository repo, SelectionContext co
         }
 
         repo.Outbox.Add(new PhaseChanged(nightId, phase.Kind, change, phase.ClosesAt, organiser) { OccurredAt = context.Now });
-        // #113: voting opened or reopened (by hand, or by closing the phase before it): GameNights moves the first people waiting up.
-        if (!votingWasOpen && IsOpen(phases, voting))
+        // #113: a phase is open that was not (opened, reopened, given more time after it closed, or opened by the one before it
+        // closing): GameNights gives the free places to the first people waiting. Said once for the change.
+        if (phases.Any(p => p.IsOpen(context.Now) && !open.Contains(p)))
         {
-            repo.Outbox.Add(new VotingOpened(nightId) { OccurredAt = context.Now });
+            repo.Outbox.Add(new PhaseOpenedOrReopened(nightId) { OccurredAt = context.Now });
         }
 
         await repo.SaveAsync(ct);
         return Result<PhaseDto>.Ok(phase.ToDto(context.Now));
     }
-
-    private bool IsOpen(IEnumerable<Phase> phases, string? id) => id is not null && phases.Any(p => p.Kind == id && p.IsOpen(context.Now));
 }
 /// <summary>
 /// Tables are published: the night's phases lock, so none can be reopened or changed (FR-010), and any phase still
@@ -738,12 +736,13 @@ public sealed class LockPhases(ISelectionRepository repo, NightPhaseList phaseLi
     }
 }
 
-public sealed class AdvanceDuePhases(ISelectionRepository repo, NightPhaseList phaseList, TimeProvider clock) : IAdvanceDuePhases
+public sealed class AdvanceDuePhases(ISelectionRepository repo, TimeProvider clock) : IAdvanceDuePhases
 {
     public async Task<int> AdvanceAsync(CancellationToken ct)
     {
         var now = clock.GetUtcNow();
         var count = 0;
+        var opened = new HashSet<GameNightId>();
         foreach (var phase in await repo.GetUnsettledPhasesAsync(ct))
         {
             foreach (var a in phase.TakeDueAnnouncements(now))
@@ -756,10 +755,10 @@ public sealed class AdvanceDuePhases(ISelectionRepository repo, NightPhaseList p
                 };
                 repo.Outbox.Add(e);
                 count++;
-                // #113: voting opened on its schedule: GameNights moves the first people waiting up.
-                if (a == PhaseAnnouncement.Opened && phase.Kind == NightPhaseList.VotingPhase(await phaseList.ForNightAsync(phase.GameNightId, ct)))
+                // #113: a phase opened on its schedule: GameNights gives the free places to the first people waiting. Once a night.
+                if (a == PhaseAnnouncement.Opened && opened.Add(phase.GameNightId))
                 {
-                    repo.Outbox.Add(new VotingOpened(phase.GameNightId) { OccurredAt = now });
+                    repo.Outbox.Add(new PhaseOpenedOrReopened(phase.GameNightId) { OccurredAt = now });
                 }
             }
         }

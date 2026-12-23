@@ -11,7 +11,7 @@ namespace GameKnights.GameNights.Application;
 /// </summary>
 public sealed class ScheduleNights(
     IGameNightRepository nights, IMembershipQueries membership, IOpenNextNights openNext, TimeProvider clock, IOfferedNightStrategies? offered = null,
-    INightVotingState? voting = null)
+    INightPhaseState? phases = null)
     : IScheduleNights
 {
     private DateTimeOffset Now => clock.GetUtcNow();
@@ -155,6 +155,12 @@ public sealed class ScheduleNights(
         {
             night.Restore();
             nights.Outbox.Add(new GameNightRestored(night.Id, organiser) { OccurredAt = Now });
+            // Nobody moved up while it was cancelled: with a phase open, the free places go to the first people waiting now (#113, FR-008).
+            if (await MayGivePlacesAsync(night.Id, ct))
+            {
+                RegisterUseCase.GiveFreePlaces(night, nights.Outbox, Now);
+            }
+
             restored = true;
         }
 
@@ -246,8 +252,7 @@ public sealed class ScheduleNights(
 
     public async Task<Result<GameNightDto>> ChangeAsync(GameNightId nightId, NightChange change, PersonId organiser, CancellationToken ct)
     {
-        // The first people waiting move up only while voting is open (FR-008).
-        var votingOpen = voting is null || await voting.IsVotingOpenAsync(nightId, ct);
+        var phaseOpen = await MayGivePlacesAsync(nightId, ct);
         return await ChangeNightAsync(nightId, organiser, n =>
         {
             if (n.Status != GameNightStatus.Open)
@@ -273,8 +278,8 @@ public sealed class ScheduleNights(
                 nights.Outbox.Add(new GameNightChanged(n.Id, before, after, organiser) { OccurredAt = Now });
             }
 
-            // While voting is open, a raised or removed limit gives the first people waiting their places at once; a lowered one keeps everyone (#113).
-            if (votingOpen)
+            // While the host call or voting is open, a raised or removed limit gives the first people waiting their places at once; a lowered one keeps everyone (#113).
+            if (phaseOpen)
             {
                 RegisterUseCase.GiveFreePlaces(n, nights.Outbox, Now);
             }
@@ -282,6 +287,10 @@ public sealed class ScheduleNights(
             return null;
         }, ct);
     }
+
+    /// <summary>The first people waiting move up only while the host call or voting is open (#113, FR-008).</summary>
+    private async Task<bool> MayGivePlacesAsync(GameNightId nightId, CancellationToken ct) =>
+        phases is null || await phases.IsAnyPhaseOpenAsync(nightId, ct);
 
     private static string Describe(GameNight n) =>
         $"{n.Venue}; until {n.ClosingTime:HH\\:mm}; attendee limit {(n.Capacity is { } c ? c.ToString(System.Globalization.CultureInfo.InvariantCulture) : "none")}; table limit {(n.Tables is { } t ? t.ToString(System.Globalization.CultureInfo.InvariantCulture) : "none")}";

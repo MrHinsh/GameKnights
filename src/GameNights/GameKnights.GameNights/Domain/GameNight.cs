@@ -42,7 +42,7 @@ public sealed class GameNight
 
     public IEnumerable<Registration> Active => _registrations.Where(r => !r.Withdrawn);
 
-    /// <summary>The waiting list (#113), in join order: the first gets the next place at once.</summary>
+    /// <summary>The waiting list (#113), in join order: the first gets the next place, at once while the host call or voting is open.</summary>
     public IReadOnlyList<WaitingListEntry> WaitingList => _waitingList;
 
     /// <summary>Full only when a limit is set and reached; a night with no limit (the default) never fills.</summary>
@@ -187,8 +187,9 @@ public sealed class GameNight
     public bool LeaveWaitingList(PersonId person) => _waitingList.RemoveAll(r => r.PersonId == person) > 0;
 
     /// <summary>
-    /// While the night has room (or no limit), the first person waiting becomes a participant at once. Runs after a
-    /// withdraw and after the limit is raised or removed; lowering the limit never removes anyone.
+    /// While the night has room (or no limit), the first person waiting becomes a participant at once; never on a night that is
+    /// not open. Runs, while the host call or voting is open, after a withdraw, a merge and a raised or removed limit, when a
+    /// phase opens and when a skipped date is put back; lowering the limit never removes anyone.
     /// </summary>
     public IReadOnlyList<PersonId> GiveFreePlaces(DateTimeOffset now)
     {

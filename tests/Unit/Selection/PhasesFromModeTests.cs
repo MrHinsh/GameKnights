@@ -87,20 +87,24 @@ public class PhasesFromModeTests
         Assert.Equal(Now, _repo.Phases[2].OpensAt);
     }
 
-    /// <summary>#113: which phase is voting is the mode's to say, whatever it calls it: its opening tells GameNights, by hand or on its schedule.</summary>
+    /// <summary>#113, FR-008: whichever of its phases a mode opens, by hand or on its schedule, GameNights is told once, so free places are given then.</summary>
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task Voting_opens_when_the_phase_the_mode_gives_to_participant_choice_opens(bool scheduled)
+    public async Task Each_phase_a_mode_opens_is_said_once(bool scheduled)
     {
         _repo.ClubDefaults = GameKnights.Selection.Domain.Settings.ClubSelectionDefaults.Start("ThreeStep");
         var list = DemocracyPhases.List(_repo, _membership, _clock, new Democracy(), new ThreeStep());
-        var advance = new AdvanceDuePhases(_repo, list, _clock);
+        var advance = new AdvanceDuePhases(_repo, _clock);
         await Open(list, new PhaseTimesDto("Propose", null, Now.AddHours(1), null), new PhaseTimesDto("Shortlist", null, scheduled ? Now.AddHours(2) : null, null));
         await advance.AdvanceAsync(Ct);
+        Assert.Single(_repo.Events.Events.OfType<PhaseOpenedOrReopened>());
+        await advance.AdvanceAsync(Ct);
+        Assert.Single(_repo.Events.Events.OfType<PhaseOpenedOrReopened>());
+
         _clock.Advance(TimeSpan.FromMinutes(61));
         await advance.AdvanceAsync(Ct);
-        Assert.Empty(_repo.Events.Events.OfType<VotingOpened>());
+        Assert.Equal(2, _repo.Events.Events.OfType<PhaseOpenedOrReopened>().Count());
 
         if (scheduled)
         {
@@ -112,9 +116,8 @@ public class PhasesFromModeTests
             await Control(list).CloseAsync(_night, "Shortlist", _organiser, Ct);
         }
 
-        Assert.Equal(_night, Assert.Single(_repo.Events.Events.OfType<VotingOpened>()).GameNightId);
+        Assert.Equal([_night, _night, _night], _repo.Events.Events.OfType<PhaseOpenedOrReopened>().Select(e => e.GameNightId));
     }
-
     [Fact]
     public async Task A_night_whose_mode_is_no_longer_offered_gets_Democracys_phases()
     {

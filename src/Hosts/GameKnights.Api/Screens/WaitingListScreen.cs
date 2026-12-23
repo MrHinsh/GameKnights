@@ -33,7 +33,7 @@ public sealed class WithdrawFromNightScreen(IRegister register, ISelectionQuerie
 
 /// <summary>
 /// Join a full night's waiting list (#113, User Story 4): anyone the app knows (signed in, or the name the club-link
-/// cookie remembers) joins as themself; the first person waiting gets the next place at once.
+/// cookie remembers) joins as themself; the first person waiting gets the next place.
 /// </summary>
 public sealed class WaitingListScreen(NightViewer viewer, IRegister register, IPeopleQueries people, CurrentMember current)
 {

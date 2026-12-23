@@ -72,7 +72,7 @@ public class WaitingListTests
         Assert.Equal("already-waiting", night.Register(D, Channel.SignedIn, Now, byOrganiser: false).Refusal!.Code);
         Assert.Equal([C, D], night.WaitingList.Select(r => r.PersonId).ToArray());
 
-        // While voting is open, the first person waiting moves up in order.
+        // While the host call or voting is open, the first person waiting moves up in order.
         Assert.Equal([C], night.GiveFreePlaces(Now));
         Assert.Equal([D], night.WaitingList.Select(r => r.PersonId).ToArray());
     }

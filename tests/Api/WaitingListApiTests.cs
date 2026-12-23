@@ -59,13 +59,13 @@ public sealed class WaitingListApiTests(ApiApp app) : IClassFixture<ApiApp>
         var sheet = await app.Member.Get($"/api/nights/{night.Value}/democracy").Ok();
         Assert.Equal([app.Dana.Value], Ids(sheet.GetProperty("waitingList")));
 
-        // While voting is open (FR-008), a place that frees up goes to Dana at once and the list is empty.
+        // While the host call or voting is open (FR-008), a place that frees up goes to Dana at once and the list is empty.
         foreach (var action in new[] { "open", "reopen" })
         {
             using var r = await app.Organiser.Post($"/api/game-nights/{night.Value}/phases/Voting/{action}", new { });
         }
 
-        Assert.True(await UseAsync(sp => sp.GetRequiredService<INightVotingState>().IsVotingOpenAsync(night, Ct)));
+        Assert.True(await UseAsync(sp => sp.GetRequiredService<INightPhaseState>().IsAnyPhaseOpenAsync(night, Ct)));
         await app.Organiser.Delete($"{NightPage(night)}/registrations/{filler.Value}").Ok();
         var after = await UseAsync(async sp => (
             Coming: (await sp.GetRequiredService<IGameNightQueries>().GetRegistrationsAsync(night, Ct)).Select(r => r.PersonId).ToList(),
@@ -223,7 +223,11 @@ public sealed class WaitingListApiTests(ApiApp app) : IClassFixture<ApiApp>
         var filler = await FillAsync(night);
         var waiting = await UseAsync(async sp => (await sp.GetRequiredService<IAddNameOnlyMember>().AddAsync($"Reo{Guid.NewGuid():N}"[..12], null, Channel.OpenLink, Ct)).Value!.Id);
         Assert.True((await UseAsync(sp => sp.GetRequiredService<IRegister>().WaitForPlaceAsync(night, waiting, app.Alex, Channel.Proxy, Ct))).IsSuccess);
-        await app.Organiser.Post($"/api/game-nights/{night.Value}/phases/Voting/close", new { until = (DateTimeOffset?)null }).Ok();
+        foreach (var phase in new[] { "HostCall", "Voting" })
+        {
+            await app.Organiser.Post($"/api/game-nights/{night.Value}/phases/{phase}/close", new { until = (DateTimeOffset?)null }).Ok();
+        }
+
         await app.Organiser.Delete($"{NightPage(night)}/registrations/{filler.Value}").Ok();
         Assert.Single(await UseAsync(sp => sp.GetRequiredService<IGameNightQueries>().GetWaitingListAsync(night, Ct)));
 
@@ -263,8 +267,11 @@ public sealed class WaitingListApiTests(ApiApp app) : IClassFixture<ApiApp>
         await RefusedAsync(app.Member, "night-full");
         await RefusedAsync(app.As(app.Ellis), "night-full");
 
-        // Voting is not open, so the place that frees up is kept: Dana is waiting, and Ellis is kept out by her wait.
+        // Nothing is open, so the place that frees up is kept; the host call then opens, and until Dana has the place it is still
+        // kept: Dana is waiting, and Ellis is kept out by that wait.
+        await app.HostCallOpensAsync(night, DateTimeOffset.UtcNow.AddDays(1));
         await app.Organiser.Delete($"{NightPage(night)}/registrations/{filler.Value}").Ok();
+        await app.HostCallOpensAsync(night, DateTimeOffset.UtcNow.AddMinutes(-1));
         await RefusedAsync(app.Member, "already-waiting");
         await RefusedAsync(app.As(app.Ellis), "people-waiting");
         Assert.Equal([app.Dana], (await UseAsync(sp => sp.GetRequiredService<IGameNightQueries>().GetWaitingListAsync(night, Ct))).Select(r => r.PersonId).ToArray());

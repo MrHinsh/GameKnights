@@ -148,7 +148,8 @@ public static class GameNightsModule
         services.AddScoped<IDomainEventHandler<NameClaimUndone>, UndoMergedRegistrations>();
         // #120: Selection raises HostNominated; GameNights signs the host up through its own use case and inbox.
         services.AddScoped<IDomainEventHandler<GameKnights.Selection.Contracts.HostNominated>, SignUpNominatedHost>();
-        services.AddScoped<IDomainEventHandler<VotingOpened>, GivePlacesWhenVotingOpens>();
+        // #113: Selection says when a phase opens; GameNights gives the free places to the people waiting.
+        services.AddScoped<IDomainEventHandler<GameKnights.Selection.Contracts.PhaseOpenedOrReopened>, GivePlacesWhenAPhaseOpens>();
         return services;
     }
 }

@@ -31,7 +31,7 @@ public class PhaseTests
     {
         _membership.Roles[_organiser] = RoleDto.Organiser;
         _control = new ControlPhases(_repo, new SelectionContext(_repo, _membership, _clock, DemocracyPhases.List(_repo, _membership, _clock)));
-        _advance = new AdvanceDuePhases(_repo, DemocracyPhases.List(_repo, _membership, _clock), _clock);
+        _advance = new AdvanceDuePhases(_repo, _clock);
     }
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
@@ -244,6 +244,77 @@ public class PhaseTests
 
         HostCall.Lock();
         Assert.Equal("tables-published", (await _control.CloseAsync(_night, "HostCall", _organiser, Ct)).Refusal!.Code);
+    }
+
+    /// <summary>How often GameNights was told that a phase opened (#113, FR-008): it then gives the free places to the people waiting.</summary>
+    private int SaidOpened => _repo.Events.Events.OfType<PhaseOpenedOrReopened>().Count(e => e.GameNightId == _night);
+
+    /// <summary>FR-008: opened, reopened, given more time after it closed, or opened by the one before it closing: said once for each change.</summary>
+    [Theory]
+    [InlineData("HostCall", "reopen")]
+    [InlineData("HostCall", "extend")]
+    [InlineData("Voting", "reopen")]
+    [InlineData("Voting", "extend")]
+    public async Task A_closed_phase_that_opens_again_is_said_once(string kind, string how)
+    {
+        await Open();
+        await _control.CloseAsync(_night, "HostCall", _organiser, Ct);
+        await _control.CloseAsync(_night, "Voting", _organiser, Ct);
+        var before = SaidOpened;
+
+        var changed = how == "reopen"
+            ? await _control.ReopenAsync(_night, kind, null, _organiser, Ct)
+            : await _control.ExtendAsync(_night, kind, Now.AddDays(1), _organiser, Ct);
+
+        Assert.Equal(PhaseStateDto.Open, changed.Value!.State);
+        Assert.Equal(before + 1, SaidOpened);
+    }
+
+    [Fact]
+    public async Task A_phase_opened_by_hand_or_by_the_one_before_it_closing_is_said_once_and_a_change_that_opens_none_is_not()
+    {
+        await Open(new PhaseTimesDto("HostCall", Now.AddDays(1), null));
+        Assert.Equal(0, SaidOpened);
+
+        await _control.OpenAsync(_night, "HostCall", _organiser, Ct);
+        Assert.Equal(1, SaidOpened);
+        // Open already: more time opens nothing.
+        await _control.ExtendAsync(_night, "HostCall", Now.AddDays(2), _organiser, Ct);
+        Assert.Equal(1, SaidOpened);
+        // Closing the host call opens voting: one change, said once.
+        await _control.CloseAsync(_night, "HostCall", _organiser, Ct);
+        Assert.Equal(2, SaidOpened);
+        // Nothing opens after voting, and a refused change changes nothing.
+        await _control.CloseAsync(_night, "Voting", _organiser, Ct);
+        Assert.False((await _control.CloseAsync(_night, "Voting", _organiser, Ct)).IsSuccess);
+        Assert.Equal(2, SaidOpened);
+    }
+
+    [Fact]
+    public async Task A_phase_that_opens_on_its_schedule_is_said_once_and_two_that_fall_due_together_once()
+    {
+        await Open(new PhaseTimesDto("HostCall", Now.AddHours(1), Now.AddHours(2)));
+        await _advance.AdvanceAsync(Ct);
+        Assert.Equal(0, SaidOpened);
+
+        // The worker was away while the host call opened and closed and voting opened.
+        _clock.Advance(TimeSpan.FromHours(3));
+        await _advance.AdvanceAsync(Ct);
+        await _advance.AdvanceAsync(Ct);
+
+        Assert.Equal(2, _repo.Events.Events.OfType<PhaseOpened>().Count());
+        Assert.Equal(1, SaidOpened);
+    }
+
+    [Fact]
+    public async Task The_host_call_opening_on_its_schedule_is_said()
+    {
+        await Open(new PhaseTimesDto("HostCall", Now.AddHours(1), null));
+        _clock.Advance(TimeSpan.FromMinutes(61));
+        await _advance.AdvanceAsync(Ct);
+        await _advance.AdvanceAsync(Ct);
+
+        Assert.Equal(1, SaidOpened);
     }
 
     /// <summary>Just the phases and the outbox; the rest of Selection is not used here.</summary>

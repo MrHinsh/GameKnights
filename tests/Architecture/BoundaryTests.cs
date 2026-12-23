@@ -255,11 +255,12 @@ public class BoundaryTests
         Assert.DoesNotContain("IRegister", used);
     }
 
-    /// <summary>#120 FR-007: GameNights uses Selection's Contracts for the HostNominated event only.</summary>
+    /// <summary>GameNights uses Selection's Contracts for two events only: HostNominated (#120 FR-007) and PhaseOpenedOrReopened (#113 FR-008).</summary>
     [Fact]
-    public void GameNights_uses_Selection_only_for_HostNominated()
+    public void GameNights_uses_Selection_only_for_two_events()
     {
-        Assert.Equal(["HostNominated"], TypesUsedFrom(AssemblyOf("GameNights"), ContractsOf("Selection")).Select(t => t.Name));
+        Assert.Equal(["HostNominated", "PhaseOpenedOrReopened"],
+            TypesUsedFrom(AssemblyOf("GameNights"), ContractsOf("Selection")).Select(t => t.Name).Order(StringComparer.Ordinal));
     }
 
     [Theory]

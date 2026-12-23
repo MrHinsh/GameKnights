@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.Mvc.Testing.Handlers;
 using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace GameKnights.Tests.Api;
@@ -98,6 +99,19 @@ public sealed class ApiApp : IAsyncLifetime
         var offered = (await sp.GetRequiredService<GameKnights.Selection.Contracts.ISelectionQueries>().GetOfferedGamesAsync(Night, default)).Select(o => o.GameId).ToList();
         var games = await sp.GetRequiredService<GameKnights.Library.Contracts.IGameQueries>().GetManyAsync(offered, default);
         return games.Values.First(g => g.Name.StartsWith(name, StringComparison.OrdinalIgnoreCase)).Id.Value;
+    }
+
+    /// <summary>
+    /// Moves when a night's host call opens, saying nothing: in the past it is open and no free place has been given yet (the
+    /// moment before the event is handled); in the future it waits for its time.
+    /// </summary>
+    public async Task HostCallOpensAsync(GameNightId night, DateTimeOffset at)
+    {
+        using var scope = Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<GameKnights.Selection.Data.SelectionDbContext>();
+        var phase = await db.Set<GameKnights.Selection.Domain.Phases.Phase>().SingleAsync(p => p.GameNightId == night && p.Kind == "HostCall");
+        db.Entry(phase).Property(p => p.OpensAt).CurrentValue = at;
+        await db.SaveChangesAsync();
     }
 
     /// <summary>A client signed in as this person through the development sign-in, the scheme the E2E tests use.</summary>

@@ -127,7 +127,7 @@ public sealed class NightPlaces(IGameNightRepository nights) : INightPlaces
         (await nights.GetAsync(nightId, ct))?.NoPlaceFor(person);
 }
 
-public sealed class RegisterUseCase(IGameNightRepository nights, IPeopleQueries people, IMembershipQueries membership, TimeProvider clock, INightVotingState? voting = null) : IRegister, ISignUpHost
+public sealed class RegisterUseCase(IGameNightRepository nights, IPeopleQueries people, IMembershipQueries membership, TimeProvider clock, INightPhaseState? phases = null) : IRegister, ISignUpHost
 {
     public async Task<Result<RegistrationDto>> SignUpHostAsync(GameNightId nightId, PersonId host, Channel channel, bool byOrganiser, CancellationToken ct)
     {
@@ -215,8 +215,8 @@ public sealed class RegisterUseCase(IGameNightRepository nights, IPeopleQueries 
         nights.Outbox.Add(wasRegistered
             ? new RegistrationChanged(night.Id, person, false, actor, recorded) { OccurredAt = clock.GetUtcNow() }
             : new WaitingListChanged(night.Id, person, WaitingListChange.Left, byAnOrganiser ? WaitingListReason.TakenOff : WaitingListReason.Stopped, actor, recorded) { OccurredAt = clock.GetUtcNow() });
-        // The first person waiting moves up only while voting is open (FR-008); after it closes, people waiting stay on the list.
-        if (voting is null || await voting.IsVotingOpenAsync(night.Id, ct))
+        // The first person waiting moves up only while the host call or voting is open (FR-008); at any other time, people waiting stay on the list.
+        if (phases is null || await phases.IsAnyPhaseOpenAsync(night.Id, ct))
         {
             GiveFreePlaces(night, nights.Outbox, clock.GetUtcNow());
         }
@@ -371,9 +371,9 @@ public async Task<IReadOnlyList<GameNightDto>> GetPastAsync(CancellationToken ct
 /// <remarks>
 /// A merge record keeps both people's registrations as they stood, the one that loses a clash included, so
 /// nothing is lost and <see cref="UndoMergedRegistrations"/> can put them back (FR-006a). Two sign-ups that become one free
-/// a place: while voting is open the first person waiting gets it, as whenever a place frees up (FR-008).
+/// a place: while the host call or voting is open the first person waiting gets it, as whenever a place frees up (FR-008).
 /// </remarks>
-public sealed class RepointMergedRegistrations(IGameNightRepository nights, IMergeRecords<GameNight> records, TimeProvider clock, INightVotingState voting) : IDomainEventHandler<PeopleMerged>
+public sealed class RepointMergedRegistrations(IGameNightRepository nights, IMergeRecords<GameNight> records, TimeProvider clock, INightPhaseState phases) : IDomainEventHandler<PeopleMerged>
 {
     public async Task HandleAsync(PeopleMerged domainEvent, CancellationToken cancellationToken)
     {
@@ -382,7 +382,7 @@ public sealed class RepointMergedRegistrations(IGameNightRepository nights, IMer
         {
             kept.Add(new NightRegistrations(night.Id.Value, night.SnapshotOf(domainEvent.From, domainEvent.To), night.WaitingListOf(domainEvent.From, domainEvent.To)));
             night.Repoint(domainEvent.From, domainEvent.To);
-            if (night.WaitingList.Count > 0 && await voting.IsVotingOpenAsync(night.Id, cancellationToken))
+            if (night.WaitingList.Count > 0 && await phases.IsAnyPhaseOpenAsync(night.Id, cancellationToken))
             {
                 RegisterUseCase.GiveFreePlaces(night, nights.Outbox, clock.GetUtcNow());
             }

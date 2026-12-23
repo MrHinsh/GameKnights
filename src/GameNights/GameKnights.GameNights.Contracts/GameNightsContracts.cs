@@ -100,12 +100,12 @@ public interface IRegister
 }
 
 /// <summary>
-/// Whether a night's voting is open (#113, FR-008): the first person waiting moves up only then. Selection, which owns the
-/// phases, provides it; GameNights reads no later capability.
+/// Whether any of a night's phases is open (#113, FR-008): the first person waiting moves up only while games are being
+/// offered or picked. Selection, which owns the phases, provides it.
 /// </summary>
-public interface INightVotingState
+public interface INightPhaseState
 {
-    Task<bool> IsVotingOpenAsync(GameNightId nightId, CancellationToken ct);
+    Task<bool> IsAnyPhaseOpenAsync(GameNightId nightId, CancellationToken ct);
 }
 
 /// <summary>
@@ -124,13 +124,6 @@ public interface INightPlaces
 /// <c>already-waiting</c> or <c>people-waiting</c>.
 /// </summary>
 public sealed record HostRegistrationRefused(GameNightId GameNightId, PersonId Host, string Reason) : DomainEvent;
-
-/// <summary>
-/// A night's voting opened or reopened (#113, FR-008): an organiser opened or reopened it, closed the phase before it,
-/// or its scheduled time came. Selection, which owns the phases, raises it; GameNights then gives the first people waiting
-/// the free places. GameNights reads no later capability.
-/// </summary>
-public sealed record VotingOpened(GameNightId GameNightId) : DomainEvent;
 
 public sealed record GameNightOpened(
     GameNightId GameNightId,

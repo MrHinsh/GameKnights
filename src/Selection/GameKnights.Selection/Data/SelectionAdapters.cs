@@ -224,7 +224,7 @@ public static class SelectionModule
         services.AddScoped<ILockPhases, LockPhases>();
         services.AddScoped<IAdvanceDuePhases, AdvanceDuePhases>();
         services.AddScoped<IDomainEventHandler<GameNightOpened>, SetUpPhases>();
-        services.AddScoped<INightVotingState, NightVotingState>();
+        services.AddScoped<INightPhaseState, NightPhaseState>();
         // #113: a host the night had no place for by the time they were signed up: their games come back off it.
         services.AddScoped<IDomainEventHandler<HostRegistrationRefused>, TakeBackUnplacedHostsGames>();
         services.AddScoped<IDomainEventHandler<RegistrationChanged>, RemoveChoicesOnWithdrawal>();

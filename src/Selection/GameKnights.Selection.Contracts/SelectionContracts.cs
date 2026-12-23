@@ -224,6 +224,13 @@ public sealed record GamesOffered(GameNightId GameNightId, GameId GameId, Person
 /// </summary>
 public sealed record HostNominated(GameNightId GameNightId, PersonId Host, bool ByOrganiser = false) : DomainEvent;
 
+/// <summary>
+/// One of a night's phases opened or reopened (#113, FR-008): an organiser opened or reopened it, gave it more time after it
+/// closed, or closed the phase before it, or its scheduled time came. GameNights handles it and gives the free places to the
+/// first people waiting, so Selection never writes GameNights' data.
+/// </summary>
+public sealed record PhaseOpenedOrReopened(GameNightId GameNightId) : DomainEvent;
+
 /// <summary>An organiser nominated a game for a member (proxy); GamesOffered is raised as well.</summary>
 public sealed record NominatedForMember(GameNightId GameNightId, GameId GameId, PersonId Host, PersonId? Actor) : DomainEvent, IAuditableEvent
 {

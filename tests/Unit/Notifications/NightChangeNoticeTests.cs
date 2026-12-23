@@ -118,6 +118,42 @@ public class NightChangeNoticeTests
         Assert.Single(_nights.Events.Events.OfType<GameNightRestored>());
     }
 
+    /// <summary>#113, FR-008: a skipped date put back while games are being offered or picked gives its free places then; at any other time they are kept.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Unskipping_a_date_gives_its_free_places_to_the_people_waiting_in_order_while_a_phase_is_open(bool open)
+    {
+        var schedule = new ScheduleNights(_nights, _membership, new OpenNextNights(_nights, _membership, _clock), _clock, null, new Phases(open));
+        var series = (await schedule.CreateSeriesAsync(
+            new SeriesRequest("Monday meetup", DayOfWeek.Monday, 1, new TimeOnly(19, 0), new TimeOnly(23, 0), null, null, new DateOnly(2026, 12, 7), null, null),
+            _organiser, Ct)).Value!;
+        var (ann, ben, cat, dot) = (Account("Ann"), Account("Ben"), Account("Cat"), Account("Dot"));
+        var night = _nights.All.Single();
+        night.Edit(null, null, null, null, 1);
+        night.Register(ann, Channel.SignedIn, _clock.GetUtcNow(), byOrganiser: false);
+        foreach (var waiting in new[] { ben, cat, dot })
+        {
+            Assert.True(night.WaitForPlace(waiting, Channel.SignedIn, _clock.GetUtcNow()).IsSuccess);
+        }
+
+        // Room for two, kept while nothing was open; then the date is skipped, and nobody moves up on a cancelled night.
+        night.Edit(null, null, null, null, 3);
+        await schedule.SkipAsync(series.Id, new DateOnly(2026, 12, 7), null, _organiser, Ct);
+        Assert.Equal([ben, cat, dot], night.WaitingList.Select(w => w.PersonId));
+
+        await schedule.UnskipAsync(series.Id, new DateOnly(2026, 12, 7), _organiser, Ct);
+
+        Assert.Equal(open ? [dot] : new[] { ben, cat, dot }, night.WaitingList.Select(w => w.PersonId));
+        Assert.Equal(open ? [ann, ben, cat] : new[] { ann }, night.Active.Select(r => r.PersonId));
+        Assert.Equal(open ? [ben, cat] : [], _nights.Events.Events.OfType<WaitingListChanged>().Where(e => e.Reason == WaitingListReason.GotPlace).Select(e => e.PersonId));
+    }
+
+    private sealed class Phases(bool open) : INightPhaseState
+    {
+        public Task<bool> IsAnyPhaseOpenAsync(GameNightId nightId, CancellationToken ct) => Task.FromResult(open);
+    }
+
     [Fact]
     public async Task Unskipping_does_not_bring_back_a_night_cancelled_by_hand()
     {

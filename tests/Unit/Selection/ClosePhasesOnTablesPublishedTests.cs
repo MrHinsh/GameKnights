@@ -29,7 +29,7 @@ public class ClosePhasesOnTablesPublishedTests
     {
         _membership.Roles[_organiser] = RoleDto.Organiser;
         _handler = new ClosePhasesWhenTablesPublished(new LockPhases(_repo, Phases, _clock));
-        _advance = new AdvanceDuePhases(_repo, Phases, _clock);
+        _advance = new AdvanceDuePhases(_repo, _clock);
     }
 
     private NightPhaseList Phases => DemocracyPhases.List(_repo, _membership, _clock);

@@ -97,8 +97,10 @@ public sealed class HostLimitApiTests(ApiApp app) : IClassFixture<ApiApp>
         var (night, coming) = await NightAsync(limit: 1);
         var waiting = await NameAsync();
         Assert.True((await UseAsync(sp => sp.GetRequiredService<IRegister>().WaitForPlaceAsync(night, waiting, app.Alex, Channel.Proxy, Ct))).IsSuccess);
-        // Voting is not open, so the place that frees up waits for the people waiting.
+        // Nothing is open, so the place that frees up is kept; the host call then opens, and until the first person waiting has the place it is still kept.
+        await app.HostCallOpensAsync(night, DateTimeOffset.UtcNow.AddDays(1));
         Assert.True((await UseAsync(sp => sp.GetRequiredService<IRegister>().WithdrawAsync(night, coming, app.Alex, Channel.Proxy, Ct))).IsSuccess);
+        await app.HostCallOpensAsync(night, DateTimeOffset.UtcNow.AddMinutes(-1));
         Assert.Equal((0, 1), (await StoredAsync(night)) is var s ? (s.Coming, s.WaitingList) : default);
 
         await RefusedEverywhereAsync(night, "people-waiting");

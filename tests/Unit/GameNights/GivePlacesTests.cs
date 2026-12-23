@@ -2,6 +2,7 @@ using GameKnights.GameNights.Application;
 using GameKnights.GameNights.Contracts;
 using GameKnights.GameNights.Domain;
 using GameKnights.People.Domain;
+using GameKnights.Selection.Contracts;
 using GameKnights.SharedKernel;
 using GameKnights.SharedKernel.Events;
 using GameKnights.Tests.Fakes;
@@ -10,8 +11,8 @@ using Microsoft.Extensions.Time.Testing;
 namespace GameKnights.Tests.Unit.GameNights;
 
 /// <summary>
-/// FR-008 (#113, User Story 4, scenario 4a): the first person waiting moves up automatically only while voting is open. Once
-/// voting has closed, a withdrawal moves nobody up and the people waiting stay on the list in order.
+/// FR-008 (#113, User Story 4, scenario 4a): the first person waiting moves up automatically only while the host call or voting is open.
+/// At any other time, a withdrawal moves nobody up and the people waiting stay on the list in order.
 /// </summary>
 public class GivePlacesTests
 {
@@ -43,10 +44,10 @@ public class GivePlacesTests
     }
 
     [Fact]
-    public async Task While_voting_is_open_a_withdrawal_moves_the_first_person_waiting_up()
+    public async Task While_a_phase_is_open_a_withdrawal_moves_the_first_person_waiting_up()
     {
         var (night, coming, first, second) = FullNight();
-        var register = new RegisterUseCase(_nights, _people, _membership, _clock, new Voting(open: true));
+        var register = new RegisterUseCase(_nights, _people, _membership, _clock, new Phases(open: true));
 
         Assert.True((await register.WithdrawAsync(night.Id, coming, null, Channel.OpenLink, Ct)).IsSuccess);
 
@@ -55,10 +56,10 @@ public class GivePlacesTests
     }
 
     [Fact]
-    public async Task Once_voting_has_closed_a_withdrawal_moves_nobody_up_and_the_people_waiting_stay_in_order()
+    public async Task While_no_phase_is_open_a_withdrawal_moves_nobody_up_and_the_people_waiting_stay_in_order()
     {
         var (night, coming, first, second) = FullNight();
-        var register = new RegisterUseCase(_nights, _people, _membership, _clock, new Voting(open: false));
+        var register = new RegisterUseCase(_nights, _people, _membership, _clock, new Phases(open: false));
 
         Assert.True((await register.WithdrawAsync(night.Id, coming, null, Channel.OpenLink, Ct)).IsSuccess);
 
@@ -72,7 +73,7 @@ public class GivePlacesTests
     public async Task Someone_waiting_leaving_the_list_raises_no_registration_change_and_a_coming_person_withdrawing_does()
     {
         var (night, coming, first, second) = FullNight();
-        var register = new RegisterUseCase(_nights, _people, _membership, _clock, new Voting(open: false));
+        var register = new RegisterUseCase(_nights, _people, _membership, _clock, new Phases(open: false));
 
         Assert.True((await register.WithdrawAsync(night.Id, second, null, Channel.OpenLink, Ct)).IsSuccess);
         Assert.Equal([first], night.WaitingList.Select(r => r.PersonId).ToArray());
@@ -102,7 +103,7 @@ public class GivePlacesTests
             "themself, signed in" => (account.Id, account.Id, Channel.SignedIn),
             _ => (NameOnly("Eve"), null, Channel.OpenLink),
         };
-        var register = new RegisterUseCase(_nights, _people, _membership, _clock, new Voting(open: true));
+        var register = new RegisterUseCase(_nights, _people, _membership, _clock, new Phases(open: true));
 
         Assert.True((await register.WaitForPlaceAsync(night.Id, person, actor, channel, Ct)).IsSuccess);
         var first = Assert.Single(_nights.Events.Events.OfType<WaitingListChanged>());
@@ -140,7 +141,7 @@ public class GivePlacesTests
         _membership.Roles[organiser.Id] = GameKnights.Membership.Contracts.RoleDto.Organiser;
         night.WaitForPlace(organiser.Id, Channel.SignedIn, _clock.GetUtcNow());
 
-        Assert.True((await new RegisterUseCase(_nights, _people, _membership, _clock, new Voting(open: true)).WithdrawAsync(night.Id, organiser.Id, organiser.Id, Channel.SignedIn, Ct)).IsSuccess);
+        Assert.True((await new RegisterUseCase(_nights, _people, _membership, _clock, new Phases(open: true)).WithdrawAsync(night.Id, organiser.Id, organiser.Id, Channel.SignedIn, Ct)).IsSuccess);
 
         var left = Assert.Single(_nights.Events.Events.OfType<WaitingListChanged>());
         Assert.Equal((WaitingListReason.Stopped, Channel.SignedIn), (left.Reason, left.Channel));
@@ -155,7 +156,7 @@ public class GivePlacesTests
         var (night, coming, first, _) = FullNight();
         var organiser = PersonId.New();
         _membership.Roles[organiser] = GameKnights.Membership.Contracts.RoleDto.Organiser;
-        var register = new RegisterUseCase(_nights, _people, _membership, _clock, new Voting(open: true));
+        var register = new RegisterUseCase(_nights, _people, _membership, _clock, new Phases(open: true));
 
         Assert.True(byOrganiser
             ? (await register.RegisterAsync(night.Id, first, organiser, Channel.SignedIn, Ct)).IsSuccess
@@ -174,7 +175,7 @@ public class GivePlacesTests
         var (night, _, first, second) = FullNight();
         var organiser = PersonId.New();
         _membership.Roles[organiser] = GameKnights.Membership.Contracts.RoleDto.Organiser;
-        var register = new RegisterUseCase(_nights, _people, _membership, _clock, new Voting(open: false));
+        var register = new RegisterUseCase(_nights, _people, _membership, _clock, new Phases(open: false));
 
         Assert.True((asHost
             ? await register.SignUpHostAsync(night.Id, first, Channel.Proxy, byOrganiser: true, Ct)
@@ -189,11 +190,11 @@ public class GivePlacesTests
         Assert.Single(_nights.Events.Events.OfType<WaitingListChanged>());
     }
 
-    /// <summary>Two sign-ups of one person become one when they are merged, so a place frees up: the first person waiting gets it, once, while voting is open.</summary>
+    /// <summary>Two sign-ups of one person become one when they are merged, so a place frees up: the first person waiting gets it, once, while the host call or voting is open.</summary>
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task A_merge_that_frees_a_place_gives_it_to_the_first_person_waiting_while_voting_is_open(bool votingOpen)
+    public async Task A_merge_that_frees_a_place_gives_it_to_the_first_person_waiting_while_a_phase_is_open(bool open)
     {
         var (name, account, first, second) = (NameOnly("Ann"), NameOnly("Ann A"), NameOnly("Ben"), NameOnly("Cat"));
         var night = GameNight.Schedule(new DateOnly(2026, 12, 31), new TimeOnly(18, 30), new TimeOnly(22, 30), "Hall", null, 2);
@@ -202,20 +203,52 @@ public class GivePlacesTests
         night.WaitForPlace(first, Channel.OpenLink, _clock.GetUtcNow());
         night.WaitForPlace(second, Channel.OpenLink, _clock.GetUtcNow());
         _nights.Add(night);
-        var handler = new RepointMergedRegistrations(_nights, new GameKnights.Tests.Unit.People.MergeRecordList<GameNight>(), _clock, new Voting(votingOpen));
+        var handler = new RepointMergedRegistrations(_nights, new GameKnights.Tests.Unit.People.MergeRecordList<GameNight>(), _clock, new Phases(open));
         var merged = new GameKnights.People.Contracts.PeopleMerged(name, account, null, Channel.SignedIn);
 
         await handler.HandleAsync(merged, Ct);
         await handler.HandleAsync(merged, Ct); // delivered again: nobody gets a second place
 
-        Assert.Equal(votingOpen, night.IsRegistered(first));
-        Assert.Equal(votingOpen ? [second] : new[] { first, second }, night.WaitingList.Select(r => r.PersonId).ToArray());
-        Assert.Equal(votingOpen ? [first] : [], _nights.Events.Events.OfType<RegistrationChanged>().Select(e => e.PersonId).ToArray());
-        Assert.Equal(votingOpen ? [(first, (WaitingListReason?)WaitingListReason.GotPlace, Channel.System)] : [],
+        Assert.Equal(open, night.IsRegistered(first));
+        Assert.Equal(open ? [second] : new[] { first, second }, night.WaitingList.Select(r => r.PersonId).ToArray());
+        Assert.Equal(open ? [first] : [], _nights.Events.Events.OfType<RegistrationChanged>().Select(e => e.PersonId).ToArray());
+        Assert.Equal(open ? [(first, (WaitingListReason?)WaitingListReason.GotPlace, Channel.System)] : [],
             _nights.Events.Events.OfType<WaitingListChanged>().Select(e => (e.PersonId, e.Reason, e.Channel)).ToArray());
     }
-    private sealed class Voting(bool open) : INightVotingState
+
+    /// <summary>FR-008: on a cancelled night nobody moves up, whatever is open and whatever frees a place.</summary>
+    [Theory]
+    [InlineData("a phase opens")]
+    [InlineData("a withdrawal")]
+    [InlineData("a merge")]
+    public async Task On_a_cancelled_night_nobody_moves_up(string what)
     {
-        public Task<bool> IsVotingOpenAsync(GameNightId nightId, CancellationToken ct) => Task.FromResult(open);
+        var (night, coming, first, second) = FullNight();
+        var other = NameOnly("Ann A");
+        night.Register(other, Channel.Proxy, _clock.GetUtcNow(), byOrganiser: true);
+        night.Edit(null, null, null, null, what == "a phase opens" ? 3 : 2);
+        night.Cancel();
+        var phases = new Phases(open: true);
+        switch (what)
+        {
+            case "a phase opens":
+                await new GivePlacesWhenAPhaseOpens(_nights, phases, _clock).HandleAsync(new PhaseOpenedOrReopened(night.Id), Ct);
+                break;
+            case "a withdrawal":
+                await new RegisterUseCase(_nights, _people, _membership, _clock, phases).WithdrawAsync(night.Id, coming, null, Channel.OpenLink, Ct);
+                break;
+            default:
+                await new RepointMergedRegistrations(_nights, new GameKnights.Tests.Unit.People.MergeRecordList<GameNight>(), _clock, phases)
+                    .HandleAsync(new GameKnights.People.Contracts.PeopleMerged(coming, other, null, Channel.SignedIn), Ct);
+                break;
+        }
+
+        Assert.False(night.IsFull);
+        Assert.Equal([first, second], night.WaitingList.Select(r => r.PersonId).ToArray());
+    }
+
+    private sealed class Phases(bool open) : INightPhaseState
+    {
+        public Task<bool> IsAnyPhaseOpenAsync(GameNightId nightId, CancellationToken ct) => Task.FromResult(open);
     }
 }
