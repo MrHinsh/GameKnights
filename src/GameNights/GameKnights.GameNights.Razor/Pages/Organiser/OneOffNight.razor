@@ -59,7 +59,7 @@
         </div>
         <p class="note">Uses the club's phase schedule; where it has none, each phase stays open until you close it. Change them later in Night control.</p>
         <div class="row">
-            <button class="primary" disabled="@(Date is null || Start is null)" @onclick="Create">Create night</button>
+            <button class="primary" disabled="@(!ClubRead || Date is null || Start is null)" @onclick="Create">Create night</button>
             <a class="button" href="/organiser/series">Cancel</a>
         </div>
     </section>
@@ -79,6 +79,7 @@
     private string? ClubTableBuilding;
     /// <summary>The most who can come (the night's attendee limit); it starts from the club's, and empty is none.</summary>
     private int? Capacity;
+    /// <summary>The club's settings are in the fields: no night is made before, on a guess at what they are.</summary>
     private bool ClubRead;
     private int? MaxRanks;
     private IReadOnlyList<OptionChoiceView> Modes = [];
@@ -122,8 +123,8 @@
 
     private async Task Create()
     {
-        // A limit left out is the club's; 0 says there is none, as the field does once the club's was read into it and emptied.
-        var r = await Api.CreateOneOffNightAsync(new OneOffNightRequest(Date!.Value, Start, End, Name, Venue, ClubRead ? Capacity ?? 0 : Capacity, Mode, TableBuilding));
+        // The club's limit was read into the field, so emptied it says there is none: 0, as a limit left out is the club's.
+        var r = await Api.CreateOneOffNightAsync(new OneOffNightRequest(Date!.Value, Start, End, Name, Venue, Capacity ?? 0, Mode, TableBuilding));
         if (r.Ok)
         {
             Nav.NavigateTo($"/organiser/nights?night={r.Value!.Id.Value}");

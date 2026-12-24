@@ -17,37 +17,60 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace GameKnights.Tests.E2E;
 
 /// <summary>
-/// New night when the club's defaults can't be read (#113): the page says why, and leaves the limit out, so the night takes the
-/// club's, instead of saying there is none. Only a limit that was read and then emptied, or one given, is sent.
+/// New night when the club's defaults can't be read (#113): the page says why, and no night can be made, as its empty fields are
+/// not the club's settings. Once they are read, the limit is the club's until it is changed, and emptied it is none.
 /// </summary>
 public class NewNightWithoutClubDefaultsTests
 {
     [Theory]
-    [InlineData(false, null, null)]
-    [InlineData(false, "12", 12)]
-    [InlineData(true, null, 9)]
-    [InlineData(true, "", 0)]
-    public async Task The_limit_is_none_only_when_the_clubs_was_read_and_emptied(bool read, string? typed, int? sent)
+    [InlineData(null)]
+    [InlineData("12")]
+    public async Task No_night_can_be_made_while_the_clubs_settings_are_unread(string? typed)
+    {
+        var (page, _, services) = await FilledInAsync(read: false, typed);
+        await using var closing = services;
+        await using var closingPage = page;
+
+        Assert.Single(page.Texts(), t => t == Defaults.Why);
+        Assert.True(page.IsDisabled("Create night"));
+    }
+
+    [Theory]
+    [InlineData(null, 9)]
+    [InlineData("", 0)]
+    [InlineData("12", 12)]
+    public async Task The_limit_is_the_clubs_until_it_is_changed_and_none_once_emptied(string? typed, int sent)
+    {
+        var (page, defaults, services) = await FilledInAsync(read: true, typed);
+        await using var closing = services;
+        await using var closingPage = page;
+
+        Assert.DoesNotContain(Defaults.Why, page.Texts());
+        Assert.False(page.IsDisabled("Create night"));
+        await page.ClickAsync("Create night");
+
+        Assert.Equal(sent, Assert.Single(defaults.Created).Capacity);
+    }
+
+    /// <summary>New night with a date and a start, and a limit when one is typed.</summary>
+    private static async Task<(LivePage Page, Defaults Club, ServiceProvider Services)> FilledInAsync(bool read, string? typed)
     {
         var api = DispatchProxy.Create<IClubApi, Defaults>();
         var defaults = (Defaults)(object)api;
         defaults.Read = read;
-        await using var services = new ServiceCollection().AddSingleton(api).AddSingleton<NavigationManager>(new Here())
+        var services = new ServiceCollection().AddSingleton(api).AddSingleton<NavigationManager>(new Here())
             .AddSingleton<ILoggerFactory>(NullLoggerFactory.Instance).BuildServiceProvider();
-        await using var page = new LivePage(services);
-
+        var page = new LivePage(services);
         await page.OpenAsync<OneOffNight>();
-        Assert.Equal(read ? 0 : 1, page.Texts().Count(t => t == Defaults.Why));
         await page.SetAsync("odate", "2030-05-06");
-        await page.SetAsync("ostart", "19:00");
+        // As a browser's time field gives it to the page: with its seconds.
+        await page.SetAsync("ostart", "19:00:00");
         if (typed is not null)
         {
             await page.SetAsync("ocap", typed);
         }
 
-        await page.ClickAsync("Create night");
-
-        Assert.Equal(sent, Assert.Single(defaults.Created).Capacity);
+        return (page, defaults, services);
     }
 
     public class Defaults : DispatchProxy
@@ -107,16 +130,24 @@ public class NewNightWithoutClubDefaultsTests
             f => f.Any(x => x.FrameType == RenderTreeFrameType.Attribute && x.AttributeName == "id" && (string?)x.AttributeValue == id));
 
         public Task ClickAsync(string text) => RaiseAsync("onclick", new MouseEventArgs(),
-            f => f.Any(x => (x.FrameType == RenderTreeFrameType.Text && x.TextContent == text) || (x.FrameType == RenderTreeFrameType.Markup && x.MarkupContent == text)));
+            f => Says(f, text));
 
-        private Task RaiseAsync(string name, EventArgs args, Func<RenderTreeFrame[], bool> element) => Dispatcher.InvokeAsync(() =>
+        public bool IsDisabled(string button) => Element(f => Says(f, button))
+            .Any(x => x.FrameType == RenderTreeFrameType.Attribute && x.AttributeName == "disabled" && x.AttributeValue is not false);
+
+        private static bool Says(RenderTreeFrame[] element, string text) =>
+            element.Any(x => (x.FrameType == RenderTreeFrameType.Text && x.TextContent == text) || (x.FrameType == RenderTreeFrameType.Markup && x.MarkupContent == text));
+
+        /// <summary>The one field or button that fits.</summary>
+        private RenderTreeFrame[] Element(Func<RenderTreeFrame[], bool> fits)
         {
             var frames = Frames();
-            var handler = Enumerable.Range(0, frames.Length).Where(i => frames[i].FrameType == RenderTreeFrameType.Element)
+            return Enumerable.Range(0, frames.Length).Where(i => frames[i].FrameType == RenderTreeFrameType.Element)
                 .Select(i => frames[i..(i + frames[i].ElementSubtreeLength)])
-                .Where(f => f[0].ElementName is "input" or "button" && element(f))
-                .Select(f => f.Single(x => x.FrameType == RenderTreeFrameType.Attribute && x.AttributeName == name).AttributeEventHandlerId).Single();
-            return DispatchEventAsync(handler, null, args);
-        });
+                .Single(f => f[0].ElementName is "input" or "button" && fits(f));
+        }
+
+        private Task RaiseAsync(string name, EventArgs args, Func<RenderTreeFrame[], bool> element) => Dispatcher.InvokeAsync(() =>
+            DispatchEventAsync(Element(element).Single(x => x.FrameType == RenderTreeFrameType.Attribute && x.AttributeName == name).AttributeEventHandlerId, null, args));
     }
 }
