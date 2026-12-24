@@ -30,7 +30,7 @@ popups, the view line ("Sheet view | Night page") and the switch-back question. 
 - "Can't come?" on Nights and the "You have a place" message open the Night page with `?view=guided`, for that visit only.
 - Both choices on the view line that change the view are buttons, not links: following a link, the page leaves before the
   view is saved.
-- A full night (a limit set and reached) shows the Reserves List in the Voting column and "+ Join the reserves" in
+- A full night (a limit set and reached), and one with anyone still waiting, shows the Reserves List in the Voting column and "+ Join the reserves" in
   place of "+ Attending this week"; with no name on this browser, Join name comes first (`JoinPopup` with `NameOnly`). A night not open yet (`NightOpened` is false: its Host call has not started) shows neither button.
 - A name-only member's presentation, feedback and waiting for a place go by the browser's own call (`gkSetNightPresentation`, `gkGiveAppFeedback`,
   `gkWaitForPlace` and `gkNightPresentation` in `App.razor`), so the club-link cookie says who it is. The screens' server-side calls carry a sign-in,

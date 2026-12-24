@@ -23,7 +23,7 @@ SSBG has always run its nights this way in a shared Google Sheet: hosts put game
 1. The game night opens and the host call starts.
 2. Members nominate the games they will bring, which makes them hosts (an open host call).
 3. The host call closes and voting opens.
-4. Attendees rank the games they want to play and tick others they would play.
+4. Attendees rank the games they want to play and tick others they would play, or say they will play any game (#113). A night with an attendee limit keeps a waiting list once it is full; while the host call or voting is open, the first person waiting gets the next free place.
 5. Voting closes. Nothing is scored here: the votes go to Seating as they are.
 6. The organiser builds the tables, by hand or with a strategy that reads the votes ([table building](../../../Seating/TableBuilding/README.md)), checks the draft and publishes them.
 
@@ -39,20 +39,20 @@ From `DemocracySettings`:
 | `GameOffering` | The game offering strategy the night uses | HostPicks |
 | `ParticipantChoice` | The participant choice strategy the night uses | RankedChoice |
 
-The club picks the mode by name in Selection's `ClubSelectionDefaults` (#117); a night fixes its mode in its settings snapshot when it opens.
+The club picks the mode by name in Selection's `ClubSelectionDefaults` (#117); a night given a mode of its own, or its series', uses that one. Either way the night keeps it in its settings snapshot from when it opens.
 
 ## Journeys
 
 ### Organiser
 
-- Choose the mode for the club → club settings (`SelectionMode`); no screen yet.
+- Choose the mode for the club → Club settings (`/organiser/club`), "Selection mode"; `set_club_defaults`.
 - Watch nominations and votes → Organise (`/organiser`).
 - Build and publish tables → Build tables (`/organiser/build-tables`).
-- Set up a night by assistant → MCP (not built).
+- Set up a night by assistant → `create_series`, `create_one_off_night`.
 
 ### Host
 
-- Nominate games → the Night page (`/n/{link}/nights/{nightId}`), with "Host games" (decided 2026-12-10; the separate page is to be removed by T231), from the Volunteer and HostPicks strategies.
+- Nominate games → the Night page (`/n/{link}/nights/{nightId}`), with "Host games" (decided 2026-12-10; there is no separate page), from the Volunteer and HostPicks strategies.
 
 ### Attendee
 

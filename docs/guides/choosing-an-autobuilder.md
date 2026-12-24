@@ -11,16 +11,17 @@ the draft is only a preview: you check it, move anyone, then use it and publish.
 | What decides the games | You | Total points across everyone's picks | Each person's top choice, with runoffs |
 | Favours | Whatever you judge best | Games that many people ranked fairly high | Getting each person their own first choice |
 | Weak games | You decide | Run if their points are high enough | Dropped, and their voters move to their next choice |
-| Ballots it works with | Any | Ranked picks only | Ranked picks, with OK marks |
+| Ballots it works with | Any | Ranked picks, with OK marks | Ranked picks, with OK marks |
 | Good for | Small nights, special nights | Nights where broad appeal matters most | Nights where you want the most people at their first choice |
 
 By hand is the default. Nothing is drafted until you choose an autobuilder and click **Rebuild**.
 
 ## How Points (Borda) works
 
-1. Every game gets points from the votes: 3 for a 1st choice, 2 for a 2nd and 1 for a 3rd.
+1. Every game gets points from the votes: 3 for a 1st choice, 2 for a 2nd, 1 for a 3rd and half a point for an OK mark, unless your
+   club has changed them.
 2. The games with the most points run, up to the night's table limit.
-3. People are seated in rounds: everyone's 1st choice where there's room, then their 2nd, then their 3rd.
+3. People are seated in rounds: everyone's 1st choice where there's room, then their 2nd, then their 3rd, then a game they marked OK.
 
 A pick scores for the place it was given, so a 3rd choice on its own scores 1.
 

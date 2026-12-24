@@ -32,7 +32,7 @@ same sign-ups, picks and nominations.
   own cards open popups to pick; everyone else's are read-only. It is read in one call (`GET
   /api/nights/{nightId}/democracy`, `get_democracy_night`), and refuses the same nights as the Night page: a past night, or one
   that isn't a Democracy night, is 404 `night-not-found`. The answer's `refusals` holds the code a change would be refused with; the Useful links text is
-  the screen's own and not in it. On a full night the Voting column ends with the Reserves List and
+  the screen's own and not in it. On a full night, or while anyone is on the list, the Voting column ends with the Reserves List and
   "+ Join the reserves" in place of "+ Attending this week". A night not open yet (its Host call has not started)
   offers neither, as the Night page offers no actions then (`nightOpened` is false).
 - **On Sheet view each choice stays in the cell it was made in** (#113). A 3rd choice alone is shown 3rd, with the 1st
