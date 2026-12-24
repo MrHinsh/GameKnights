@@ -199,6 +199,12 @@ public class PhasesReachOpenPagesTests(RunningApp app)
         await page.GetByRole(AriaRole.Button, new() { Name = "+ Join the reserves" }).ClickAsync();
         await Assertions.Expect(page.Locator("[data-reserve]")).ToHaveTextAsync("You're on the Reserves List. A reserve gets the next place that frees up.");
         await Assertions.Expect(page.Locator(".sr-status").First).ToHaveTextAsync("You're on the Reserves List. A reserve gets the next place that frees up.");
+
+        // Nights says the same to the next who joins there.
+        var third = await UseAsync(async (sp, _) => (await sp.GetRequiredService<IAddNameOnlyMember>().AddAsync("Next" + Guid.NewGuid().ToString("N")[..6], null, Channel.OpenLink, Ct)).Value!.Id);
+        var nights = await OpenAsync("", third);
+        await nights.Locator("article").Filter(new() { Has = nights.Locator($"a[href$='{night.Value}']") }).First.GetByRole(AriaRole.Button, new() { NameRegex = new System.Text.RegularExpressions.Regex("Join the reserves") }).ClickAsync();
+        await Assertions.Expect(nights.Locator(".sr-status").First).ToContainTextAsync("A reserve gets the next place that frees up.");
     }
 
     /// <summary>

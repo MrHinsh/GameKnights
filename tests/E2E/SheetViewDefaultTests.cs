@@ -294,8 +294,11 @@ public class SheetViewDefaultTests(RunningApp app)
         await SheetAsync(page);
         await page.Locator("[data-mine=true]").GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^1st Choice") }).ClickAsync();
         var dialog = page.GetByRole(AriaRole.Dialog, new() { Name = "Your 1st choice" });
+        // The page has yet to hear that voting closed, so the choice is still there to press.
+        var closed = app.Answers.Next($"/api/nights/{night.Id.Value}/democracy");
         await UseAsync(async sp => (await sp.GetRequiredService<IControlPhases>().CloseAsync(night.Id, "Voting", night.Organiser, Ct)).IsSuccess);
         await dialog.GetByRole(AriaRole.Button, new() { Name = $"Choose {night.Games[0].Name} as your 1st choice" }).ClickAsync();
+        closed.Deliver();
         await Assertions.Expect(Alert(dialog)).ToHaveTextAsync("Voting has closed for this game night.");
 
         await OfferAsync(night);

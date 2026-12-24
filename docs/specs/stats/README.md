@@ -22,6 +22,9 @@ Not here: a published yearly summary, and a true record of who played built from
   when a change touches it.
 - **What counts.** A night counts when it is not cancelled and has published tables. A table's players are its
   host, once, and its seats. So the stats count who was seated, not who turned up.
+- **Choices by place.** A choice counts as the place it holds: a 3rd choice alone earns a 3rd's points and is a 3rd in
+  got their pick. Someone who said any game made no wish for one, so they are left out of got their pick, most wanted and
+  the wish list (#113).
 - **Club tab:** most played, most wanted, most nominated, hidden gems, new to the club, got their pick, attendance
   per night, weight trend, top hosts and play streaks.
 - **Me tab:** my games, did I get my pick, my nominations, hosted, played with most, new to me, my wish list and

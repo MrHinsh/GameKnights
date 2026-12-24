@@ -99,6 +99,10 @@ defaults), the club link's pages, name suggestions for the Join name sheet (`Nam
 with GameNights' last-came dates), the audit trail, past nights, your nights and the offered games' filters
 (`MeScreen`), email setup, system admins, the club import and the club export.
 
+A Democracy night in one read (`DemocracyNightScreen`), waiting for a place (`WaitingListScreen`) and feedback about the app
+(`AppFeedbackScreen`) are composed here too; `NightViewer` finds who is asking, by account or by the name the browser
+remembers. The minute worker deletes feedback 365 days after it was given (#113).
+
 Lists share one paging contract (FR-101-6), on the audit trail, past nights, series, the nights list and the
 Collection and their MCP tools: optional `search`, `filter`, `page` (from 1) and `pageSize` (25 or 50; anything
 else is refused), and the answer's `total` (`matching` on the Collection). A page past the end gives the last page. With none of them an operation
