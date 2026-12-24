@@ -237,7 +237,7 @@ public class NightsAndSeriesBoardTests(RunningApp app)
             await Assertions.Expect(page.Locator("[data-live=true]").First).ToBeAttachedAsync();
             var limit = page.GetByLabel("Participant limit", new() { Exact = true });
             await Assertions.Expect(limit).ToHaveValueAsync("9");
-            await page.GetByLabel("Name", new() { Exact = true }).FillAsync("Open to all");
+            await page.GetByLabel("Name (optional)", new() { Exact = true }).FillAsync("Open to all");
             await page.GetByLabel("Date", new() { Exact = true }).FillAsync(DateTime.Today.AddDays(45).ToString("yyyy-MM-dd"));
             await limit.FillAsync("");
             await page.GetByRole(AriaRole.Button, new() { Name = "Create night" }).ClickAsync();
@@ -264,7 +264,7 @@ public class NightsAndSeriesBoardTests(RunningApp app)
         var page = await OrganiserAsync("/organiser/nights/new", width, height);
 
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "The night" })).ToBeVisibleAsync();
-        foreach (var label in new[] { "Name", "Date", "Starts", "Ends", "Venue" })
+        foreach (var label in new[] { "Name (optional)", "Date", "Starts", "Ends", "Venue" })
         {
             await Assertions.Expect(page.GetByLabel(label, new() { Exact = true })).ToBeVisibleAsync();
         }
@@ -279,11 +279,12 @@ public class NightsAndSeriesBoardTests(RunningApp app)
         var mode = page.GetByLabel("Selection mode", new() { Exact = true });
         var tables = page.GetByLabel("Table building", new() { Exact = true });
         await Assertions.Expect(mode.Locator("option").First).ToHaveTextAsync("Democracy: everyone ranks their top 3");
-        await Assertions.Expect(tables.Locator("option").Nth(0)).ToHaveTextAsync("By hand (default)");
+        await Assertions.Expect(tables.Locator("option").Nth(0)).ToHaveTextAsync("By hand");
+        await Assertions.Expect(page.GetByText("Starts from the club's choice in Club settings: By hand.")).ToBeVisibleAsync();
         await Assertions.Expect(tables.Locator("option").Nth(1)).ToHaveTextAsync("Borda");
         await Assertions.Expect(tables).ToHaveValueAsync("ByHand");
 
-        await page.GetByLabel("Name", new() { Exact = true }).FillAsync($"Festive games night {width}");
+        await page.GetByLabel("Name (optional)", new() { Exact = true }).FillAsync($"Festive games night {width}");
         await page.GetByLabel("Date", new() { Exact = true }).FillAsync(DateTime.Today.AddDays(width < 640 ? 40 : 41).ToString("yyyy-MM-dd"));
         await page.GetByLabel("Starts", new() { Exact = true }).FillAsync("18:00");
         await mode.SelectOptionAsync("Democracy");
