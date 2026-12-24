@@ -130,7 +130,7 @@ else
                                 <button class="bw-gn" aria-expanded="@(open ? "true" : "false")" @onclick="() => OpenGame = open ? null : g.OfferId">@g.GameName</button>
                                 <span class="bw-pts">@Pts(g.Points)</span>
                             </div>
-                            <p class="bw-muted bw-small bw-indent">@g.Host.Name · @g.First.Count first choices@if (blocked) {<text> · </text><span id="@($"limit-{g.OfferId}")" class="bw-warn" data-why>Not available: limit of @limit tables reached</span>}</p>
+                            <p class="bw-muted bw-small bw-indent">@g.Host.Name · @g.First.Count @("first choices")@if (blocked) {<text> · </text><span id="@($"limit-{g.OfferId}")" class="bw-warn" data-why>Not available: limit of @limit tables reached</span>}</p>
                             @if (open)
                             {
                                 <p class="bw-voters bw-small">1st: @Names(g.First)<br />2nd: @Names(g.Second)<br />3rd: @Names(g.Third)<br />OK: @Names(g.Ok)</p>

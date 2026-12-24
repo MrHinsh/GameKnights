@@ -100,6 +100,19 @@ public class NothingTouchesOrHidesTests(RunningApp app)
             "\"On paper\" is behind Not seated");
     }
 
+    /// <summary>Games by points shows each game's points and first choices whole: nothing runs past its edge, and none of the page's own code shows.</summary>
+    [Theory]
+    [InlineData(375, 812)]
+    [InlineData(1280, 800)]
+    public async Task Games_by_points_shows_its_rows_whole(int width, int height)
+    {
+        var page = await OrganiserAsync("/organiser/build-tables", width, height);
+        await (await BuildTablesPage.ToolAsync(page, "☰ Games by points")).ClickAsync();
+        var row = page.Locator("#games-drawer .bw-gitem .bw-indent").First;
+        await Assertions.Expect(row).ToHaveTextAsync(new System.Text.RegularExpressions.Regex(@"^.+ · \d+ first choices( · Not available: limit of \d+ tables reached)?$"));
+        Assert.InRange(await NumberAsync(page, "() => { const d = document.getElementById('games-drawer'), r = d.getBoundingClientRect().left + d.clientWidth; return Math.max(...[...d.querySelectorAll('.bw-pts, .bw-row > :last-child')].map(e => e.getBoundingClientRect().right)) - r; }"), -400, 0);
+    }
+
     [Theory]
     [InlineData(375, 812)]
     [InlineData(1280, 800)]
