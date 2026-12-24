@@ -473,6 +473,22 @@ public sealed class SheetRefusalsApiTests(ApiApp app) : IClassFixture<ApiApp>
         Assert.Equal((code, code), (said, refused));
     }
 
+    /// <summary>A cancelled night has left the sheet, so there is no code for it to give: it and a change to the caller's choices both answer that it isn't coming up.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    [Covers("GET", "/api/nights/{nightId:guid}/democracy")]
+    [Covers("PUT", "/api/me/nights/{id:guid}/ballot")]
+    public async Task A_cancelled_night_has_no_sheet_and_takes_no_choices(bool organiser)
+    {
+        var night = await NightAsync("voting open", coming: true);
+        await app.Organiser.Post($"/api/game-nights/{night}/cancel").Ok();
+        var who = organiser ? app.Organiser : app.Member;
+
+        await who.Get($"/api/nights/{night}/democracy").Refused(System.Net.HttpStatusCode.NotFound, "night-not-found");
+        await who.Put($"/api/me/nights/{night}/ballot", new { ranks = Array.Empty<Guid>(), ok = Array.Empty<Guid>(), no = Array.Empty<Guid>() }).Refused(System.Net.HttpStatusCode.NotFound, "night-not-found");
+    }
+
     /// <summary>The same for a host's game, a place included: no room, room kept for the caller who is waiting, and room kept for someone else.</summary>
     [Theory]
     [InlineData("games being offered", true, false, null)]
