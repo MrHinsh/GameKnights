@@ -282,13 +282,14 @@ public sealed class MergeUndoTests : IDisposable
         _seating.Dispose();
     }
 }
-/// <summary>Forwards every call to the real repository, counting each SaveAsync.</summary>
+
 /// <summary>No phase is open on any night: a merge gives nobody a place.</summary>
 public sealed class NoPhaseOpen : GameKnights.GameNights.Contracts.INightPhaseState
 {
     public Task<bool> IsAnyPhaseOpenAsync(GameNightId nightId, CancellationToken ct) => Task.FromResult(false);
 }
 
+/// <summary>Forwards every call to the real repository, counting each SaveAsync.</summary>
 public class CountingSaves : DispatchProxy
 {
     private object _inner = null!;
