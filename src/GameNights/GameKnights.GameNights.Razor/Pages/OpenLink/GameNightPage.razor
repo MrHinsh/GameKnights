@@ -88,7 +88,7 @@ else
                     {
                         @* #113: on the Reserves List; a reserve gets the next place that frees up until voting closes (NightPage.html). *@
                         <p class="np-note" data-reserve>@ScreenWords.OnTheReservesList(VotingClosed)</p>
-                        <button type="button" class="np-btn" disabled="@(Busy || !Live)" @onclick="NotComing">Leave the reserves</button>
+                        <button type="button" class="np-btn" disabled="@(Busy || !Live)" @onclick="OpenLeave">Leave the reserves</button>
                     }
                     else if (View.CallerMayWait)
                     {
@@ -173,7 +173,10 @@ else
             <p class="np-muted np-small np-phone-only np-flat">Other hosts' games stay in view below, in Games offered.</p>
         }
 
-        <p class="help" role="note"><strong>Help:</strong> This is the club's page for this night. Tap I'm coming and give your name once; this browser remembers you. Pick your 1st, 2nd and 3rd games, offer to host one if you like, and come back when the tables are published to see where you're sitting. You don't need an account. If the night is full, "+ Join the reserves" puts you on the Reserves List; a reserve gets the next place that frees up until voting closes; after that, an organiser signs a reserve up.</p>
+        <details class="help-card">
+            <summary><strong>Help · Night page</strong></summary>
+            <p class="help" role="note"><strong>Help:</strong> This is the club's page for this night. Tap I'm coming and give your name once; this browser remembers you. Pick your 1st, 2nd and 3rd games, offer to host one if you like, and come back when the tables are published to see where you're sitting. You don't need an account.</p>
+        </details>
 
         @* A phone opens on Who's coming; the switch shows one list at a time. *@
         <div class="np-seg" role="group" aria-label="Show">
@@ -303,10 +306,10 @@ else
         </div>
     }
 
-    @if (Open == ChangeSheet && me is not null)
+    @if (Open == ChangeSheet && (me is not null || View.CallerIsWaiting))
     {
-        @* The one "Can't come?" sheet (shell.js leaveSheet), as on Sheet view: a host is told what to do first. *@
-        <LeavePopup Date="View.Date" Hosting="me.Hosting" PlaceIsKept="View.WaitingList is { Count: > 0 }" Busy="Busy" Error="@Error"
+        @* The one "Can't come?" sheet (shell.js leaveSheet), as on Sheet view: a host is told what to do first, and a reserve leaves the Reserves List. *@
+        <LeavePopup Date="View.Date" Hosting="me?.Hosting == true" ReservePlace="@ScreenWords.ReservePlace(View.WaitingList, Who)" PlaceIsKept="View.WaitingList is { Count: > 0 }" Busy="Busy" Error="@Error"
                     OnClose="() => Open = null" OnLeave="NotComing" />
     }
 
@@ -495,7 +498,7 @@ else
         ? opens.ToLocalTime().ToString("dddd d MMMM 'at' HH:mm")
         : "soon";
 
-    /// <summary>One hero line for each state (FR-055c): tables published, voting closed.</summary>
+    /// <summary>One hero line for each state (FR-055c): tables published, voting closed, and, while a phase is open to give the next place, what the reserves are for.</summary>
     private string? HeroLine()
     {
         if (View!.Cancelled || View.NotOpenYet)
@@ -506,7 +509,7 @@ else
         {
             return "Tables are out.";
         }
-        return !VotingClosed ? null
+        return !VotingClosed ? (View.CallerMayWait && View.Phases.Any(p => p.State == "Open") ? ScreenWords.JoinTheReserves : null)
             : View.CallerIsWaiting || MeAsParticipant is not null ? "Voting has closed."
             : View.CallerMayWait ? "Voting has closed. Join the reserves, and an organiser can give you a place if one frees up."
             : "Voting has closed. You can still sign up; you'll come with no picks and be fitted in at a table.";
@@ -936,7 +939,7 @@ else
         return r.Ok ? null : r.Message;
     });
 
-    /// <summary>"Can't come?": opening the sheet is acting again, so what the last change was refused for goes.</summary>
+    /// <summary>"Can't come?" and "Leave the reserves": opening the sheet is acting again, so what the last change was refused for goes.</summary>
     private void OpenLeave()
     {
         Error = null;
@@ -955,7 +958,7 @@ else
         await JoinReserves(null);
     }
 
-    /// <summary>"Withdraw from this night" in the "Can't come?" sheet, and "Leave the reserves": the viewer takes their own name off this night.</summary>
+    /// <summary>"Withdraw from this night" and "Leave the Reserves List" in the "Can't come?" sheet: the viewer takes their own name off this night.</summary>
     private async Task NotComing() => await Run(async () =>
     {
         var wasReserve = View!.CallerIsWaiting;

@@ -1,3 +1,5 @@
+using GameKnights.People.Contracts;
+
 namespace GameKnights.Screens;
 
 /// <summary>Words more than one page shows, as the boards write them. They are the screens' own: the system has its own names.</summary>
@@ -27,5 +29,20 @@ public static class ScreenWords
     public static string NoPlaceToOffer(bool waiting, bool full) =>
         waiting ? "You're on the Reserves List. You can offer games once you have a place."
         : full ? "This night is full. Join the reserves, and once you have a place you can offer a game."
-        : "Join the reserves and you get the next place that frees up.";
+        : JoinTheReserves;
+
+    /// <summary>What joining the reserves gives someone while the host call or voting is open (#113, FR-008).</summary>
+    public const string JoinTheReserves = "Join the reserves and you get the next place that frees up.";
+
+    /// <summary>"1st": a person's place on the Reserves List; null when they are not on it.</summary>
+    public static string? ReservePlace(IReadOnlyList<PersonView>? waiting, Guid? person)
+    {
+        var at = (waiting ?? []).Select((r, i) => (r.Id, Place: i + 1)).FirstOrDefault(x => x.Id == person).Place;
+        return at switch
+        {
+            0 => null,
+            _ when at % 100 is 11 or 12 or 13 => $"{at}th",
+            _ => at + (at % 10) switch { 1 => "st", 2 => "nd", 3 => "rd", _ => "th" },
+        };
+    }
 }

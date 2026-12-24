@@ -454,16 +454,8 @@ else
     }
 
     /// <summary>"1st": the viewer's place on the Reserves List; null when they are not on it.</summary>
-    private string? ReservePlace()
-    {
-        var at = Data!.WaitingList.Select((r, i) => (r.Id, Place: i + 1)).FirstOrDefault(x => x.Id == Who).Place;
-        return at switch
-        {
-            0 => null,
-            _ when at % 100 is 11 or 12 or 13 => $"{at}th",
-            _ => at + (at % 10) switch { 1 => "st", 2 => "nd", 3 => "rd", _ => "th" },
-        };
-    }
+    private string? ReservePlace() => ScreenWords.ReservePlace(Data!.WaitingList, Who);
+
 
     /// <summary>
     /// "Withdraw from this night" and "Leave the Reserves List": the same withdraw as the Night page's. Their card goes, and

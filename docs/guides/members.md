@@ -38,7 +38,7 @@ night's Reserves List, in the order people joined. While games are being offered
 organiser raises the limit, the first reserve is signed up at once and gets the "You have a place" message, by email and in
 the browser as they chose on **Notifications**. If games are still being offered, they can offer one too. Once picking has
 closed, a place that frees up is kept for the reserves, and an organiser signs one up. The message's link opens the Night page, where you can withdraw. To leave the list,
-press **Leave the reserves** on the night's page, or on Sheet view tap your own name and **Leave the Reserves List**.
+press **Leave the reserves** on the night's page, or on Sheet view tap your own name, then press **Leave the Reserves List**.
 
 ## Sheet view
 

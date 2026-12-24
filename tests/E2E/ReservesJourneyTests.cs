@@ -252,6 +252,7 @@ public class ReservesJourneyTests(RunningApp app)
             await page.GotoAsync(app.BaseUrl + app.NightPath + "?view=guided");
             await Assertions.Expect(page.Locator("[data-live=true]").First).ToBeAttachedAsync();
             await page.GetByRole(AriaRole.Button, new() { Name = "Leave the reserves" }).ClickAsync();
+            await page.GetByRole(AriaRole.Dialog, new() { Name = "Can't come?" }).GetByRole(AriaRole.Button, new() { Name = "Leave the Reserves List" }).ClickAsync();
             await Assertions.Expect(page.Locator("[data-reserve]")).ToHaveCountAsync(0);
             Assert.DoesNotContain(await UseAsync(sp => sp.GetRequiredService<IGameNightQueries>().GetWaitingListAsync(Night, Ct)), r => r.PersonId == dana);
         }

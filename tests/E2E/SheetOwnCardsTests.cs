@@ -108,13 +108,15 @@ public class SheetOwnCardsTests(RunningApp app)
     /// Moves when a night's host call opens, saying nothing: in the future it waits for its time; in the past it is open and no
     /// free place has been given yet (the moment before the event is handled).
     /// </summary>
-    private Task<int> HostCallOpensAsync(GameNightId night, DateTimeOffset at) => UseAsync(async sp =>
+    private Task<int> HostCallOpensAsync(GameNightId night, DateTimeOffset at) => PhaseOpensAsync(night, "HostCall", at);
+
+    private Task<int> PhaseOpensAsync(GameNightId night, string kind, DateTimeOffset at) => UseAsync(async sp =>
     {
         // What the night has already said is delivered first, so nothing of it gives a place later.
         await sp.GetRequiredService<IAdvanceDuePhases>().AdvanceAsync(Ct);
         await sp.GetRequiredService<OutboxDispatcher>().DispatchPendingAsync(Ct);
         var db = sp.GetRequiredService<GameKnights.Selection.Data.SelectionDbContext>();
-        var phase = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.SingleAsync(db.Set<GameKnights.Selection.Domain.Phases.Phase>(), p => p.GameNightId == night && p.Kind == "HostCall", Ct);
+        var phase = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.SingleAsync(db.Set<GameKnights.Selection.Domain.Phases.Phase>(), p => p.GameNightId == night && p.Kind == kind, Ct);
         db.Entry(phase).Property(p => p.OpensAt).CurrentValue = at;
         // Announced already, so the minute worker says nothing about it either.
         db.Entry(phase).Property(p => p.Announced).CurrentValue = GameKnights.Selection.Domain.Phases.PhaseState.Open;
@@ -922,6 +924,49 @@ public class SheetOwnCardsTests(RunningApp app)
         var offered = Assert.Single(await UseAsync(sp => sp.GetRequiredService<ISelectionQueries>().GetOfferedGamesAsync(night.Id, Ct)));
         Assert.Equal(me, Assert.Single(offered.Hosts).Host);
         Assert.Contains(await UseAsync(sp => sp.GetRequiredService<IGameNightQueries>().GetRegistrationsAsync(night.Id, Ct)), r => r.PersonId == me);
+    }
+
+    /// <summary>
+    /// The hero on a full night (NightPage.html; shell.js heroState): while the host call or voting is open, someone who isn't
+    /// coming is told what joining the reserves gives them; between the two nobody moves up, so it isn't said.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Sizes))]
+    public async Task The_hero_of_a_full_night_says_what_joining_the_reserves_gives_you(int width, int height)
+    {
+        const string Next = "Join the reserves and you get the next place that frees up.";
+        var night = await NightAsync();
+        await RegisterAsync(night, (await NameAsync()).Id);
+        var (me, _) = await NameAsync();
+        var page = await OpenAsync(night, width, height, me, "guided");
+        var line = page.Locator("[data-hero-line]");
+        await Assertions.Expect(page.Locator(".np-hero").GetByRole(AriaRole.Button, new() { Name = "I'm coming" })).ToBeVisibleAsync();
+        await Assertions.Expect(line).ToHaveCountAsync(0);
+
+        // Offering games.
+        await UseAsync(async sp => (await sp.GetRequiredService<IScheduleNights>().ChangeAsync(night.Id, new NightChange(Capacity: 1), night.Organiser, Ct)).IsSuccess);
+        await GoAsync(page, night, "guided");
+        await Assertions.Expect(line).ToHaveTextAsync(Next);
+        await BoardShots.BesideAsync(page, "game-nights/core/NightPage.html",
+            b => b.Locator("section.gk-stack").Filter(new() { HasText = "Thursday 31 December one-off · full" }).Locator(".gk-frame").Nth(width < 768 ? 0 : 1), "NightPage-full");
+        await MyPagesTests.NoSideScrollAsync(page);
+
+        // Between the two, with voting opening tomorrow: nothing gives a place until then.
+        await VotingAsync(night);
+        await PhaseOpensAsync(night.Id, "Voting", DateTimeOffset.UtcNow.AddDays(1));
+        await GoAsync(page, night, "guided");
+        await Assertions.Expect(page.Locator(".np-hero").GetByRole(AriaRole.Button, new() { Name = "+ Join the reserves" })).ToBeVisibleAsync();
+        await Assertions.Expect(line).ToHaveCountAsync(0);
+
+        // Picking games.
+        await PhaseOpensAsync(night.Id, "Voting", DateTimeOffset.UtcNow.AddMinutes(-1));
+        await GoAsync(page, night, "guided");
+        await Assertions.Expect(line).ToHaveTextAsync(Next);
+
+        // On the list, they are told so instead.
+        await page.GetByRole(AriaRole.Button, new() { Name = "+ Join the reserves" }).ClickAsync();
+        await Assertions.Expect(page.Locator("[data-reserve]")).ToBeVisibleAsync();
+        await Assertions.Expect(line).ToHaveCountAsync(0);
     }
 
     /// <summary>

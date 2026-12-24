@@ -349,7 +349,7 @@ public class SheetViewDefaultTests(RunningApp app)
 
     [Theory]
     [MemberData(nameof(Sizes))]
-    public async Task Leaving_the_reserves_on_the_Night_page_says_you_left_the_Reserves_List(int width, int height)
+    public async Task Leaving_the_reserves_on_the_Night_page_is_asked_first_and_says_you_left_the_Reserves_List(int width, int height)
     {
         var night = await NightAsync(voting: true);
         var (person, _) = await NameAsync();
@@ -359,8 +359,21 @@ public class SheetViewDefaultTests(RunningApp app)
         await page.GotoAsync(PathOf(night.Id) + "?view=guided");
         await LiveAsync(page);
 
-        await page.GetByRole(AriaRole.Button, new() { Name = "Leave the reserves" }).ClickAsync();
+        // The same "Can't come?" sheet Sheet view opens: nothing goes until its button is pressed.
+        var leave = page.GetByRole(AriaRole.Button, new() { Name = "Leave the reserves", Exact = true });
+        await leave.ClickAsync();
+        var sheet = page.GetByRole(AriaRole.Dialog, new() { Name = "Can't come?" });
+        await Assertions.Expect(sheet).ToContainTextAsync($"You're 1st on the Reserves List for {(await UseAsync(sp => sp.GetRequiredService<IGameNightQueries>().GetAsync(night.Id, Ct)))!.Date:dddd d MMMM}.");
+        await Assertions.Expect(sheet).ToContainTextAsync("You can join it again while the night is open.");
+        await BoardShots.BesideAsync(page, "selection/modes/democracy/SheetView.dc.html", b => b.Locator(".gk-sheet:visible").Filter(new() { HasText = "on the Reserves List for" }).First, "NightPage-leave-reserves");
+        await sheet.GetByRole(AriaRole.Button, new() { Name = "Close", Exact = true }).ClickAsync();
+        await Assertions.Expect(page.Locator("[data-reserve]")).ToBeVisibleAsync();
+        Assert.Contains(await UseAsync(sp => sp.GetRequiredService<IGameNightQueries>().GetWaitingListAsync(night.Id, Ct)), r => r.PersonId == person);
 
+        await leave.ClickAsync();
+        await sheet.GetByRole(AriaRole.Button, new() { Name = "Leave the Reserves List", Exact = true }).ClickAsync();
+
+        await Assertions.Expect(sheet).ToHaveCountAsync(0);
         await Assertions.Expect(page.Locator(".sr-status").First).ToHaveTextAsync("You've left the Reserves List for this night.");
         await Assertions.Expect(page.Locator("[data-reserve]")).ToHaveCountAsync(0);
     }

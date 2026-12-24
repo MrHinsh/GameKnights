@@ -21,7 +21,7 @@ popups, the view line ("Sheet view | Night page") and the switch-back question. 
   the finder (`NominateGames` with `FinderOnly`), which replaces it there; with none it is "Host games", the finder alone. It
   reads again while it is open when what the host may do, or their games, change: a reserve given a place goes on and offers a game.
 - "Any Game (No Preference)" (`ScreenWords.AnyGame`) is first in every Choice popup and shows as the 1st Choice.
-- `LeavePopup` (in `GameKnights.Screens`, as the Night page uses it too) is "Can't come?", opened from your own name on your Participant card or the Reserves List; a host is told to
+- `LeavePopup` (in `GameKnights.Screens`, as the Night page uses it too) is "Can't come?", opened from your own name on your Participant card or the Reserves List, and by "Can't come?" and "Leave the reserves" there; a host is told to
   withdraw their games first.
 - Three Choice cells whatever the night ranks (`ChoicePopup.Cells`): a game ranked 4th or lower on My picks can be chosen
   into a cell. Why a change was refused stays on show through live updates until the person acts again.
