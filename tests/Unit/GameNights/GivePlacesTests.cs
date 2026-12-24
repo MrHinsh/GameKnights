@@ -216,6 +216,28 @@ public class GivePlacesTests
             _nights.Events.Events.OfType<WaitingListChanged>().Select(e => (e.PersonId, e.Reason, e.Channel)).ToArray());
     }
 
+    /// <summary>A raised or removed limit gives the free places in order while the host call or voting is open; while neither is, they are kept.</summary>
+    [Theory]
+    [InlineData(2, true)]
+    [InlineData(2, false)]
+    [InlineData(0, true)]
+    [InlineData(0, false)]
+    public async Task A_raised_or_removed_limit_gives_places_only_while_a_phase_is_open(int limit, bool open)
+    {
+        var (night, coming, first, second) = FullNight();
+        var organiser = PersonId.New();
+        _membership.Roles[organiser] = GameKnights.Membership.Contracts.RoleDto.Organiser;
+        var schedule = new ScheduleNights(_nights, _membership, new OpenNextNights(_nights, _membership, _clock), _clock, phases: new Phases(open));
+
+        var changed = await schedule.ChangeAsync(night.Id, new NightChange(Capacity: limit), organiser, Ct);
+
+        Assert.True(changed.IsSuccess, changed.Refusal?.Message);
+        PersonId[] given = !open ? [] : limit == 0 ? [first, second] : [first];
+        Assert.Equal([coming, .. given], night.Active.Select(r => r.PersonId).ToArray());
+        Assert.Equal(new[] { first, second }.Except(given), night.WaitingInOrder.Select(r => r.PersonId));
+        Assert.Equal(given, _nights.Events.Events.OfType<WaitingListChanged>().Where(e => e.Reason == WaitingListReason.GotPlace).Select(e => e.PersonId));
+    }
+
     /// <summary>A name merged into an account, what happens on the night in between, then the claim undone.</summary>
     private async Task MergeThenUndoAsync(PersonId name, PersonId account, bool open, Action between)
     {

@@ -103,6 +103,37 @@ public class PlaceOnNightTests
         Assert.Equal(browser, store.Messages.Any(m => m.Channel == MessageChannel.Browser));
     }
 
+    /// <summary>Nobody is told when someone joins the list, leaves it or is taken off it: not them, and not anyone else, by email or in the browser.</summary>
+    [Theory]
+    [InlineData(WaitingListChange.Joined, null)]
+    [InlineData(WaitingListChange.Left, WaitingListReason.Stopped)]
+    [InlineData(WaitingListChange.Left, WaitingListReason.TakenOff)]
+    public async Task Nobody_is_told_when_someone_joins_or_leaves_the_list(WaitingListChange change, WaitingListReason? reason)
+    {
+        var store = new BrowserPushTests.Store();
+        var queries = new GameNightQueries(_nights, _membership, _clock);
+        var preferences = new ChannelPreferences(store, queries, new DemocracyMessages());
+        var people = new List<PersonId>();
+        foreach (var name in new[] { "Ann", "Ben" })
+        {
+            var person = Person.CreateAccount(name, $"{name}@example.test", new SignInIdentity("test", name), _clock.GetUtcNow()).Value!;
+            _people.Add(person);
+            await new BrowserPush(store, new BrowserPushTests.FakePush(), _clock).SubscribeAsync(person.Id, $"https://push.example.test/{name}", "k", "a", Ct);
+            await preferences.SetBrowserAsync(person.Id, nameof(MessageKind.PlaceOnNight), true, Ct);
+            people.Add(person.Id);
+        }
+
+        var night = await NightAsync();
+        var handler = new TellPlaceOnNight(new SendMessages(store, new Links(), _people, queries, _membership, _clock, store));
+        await handler.HandleAsync(new WaitingListChanged(night.Id, people[0], change, reason, null, Channel.OpenLink), Ct);
+        Assert.Empty(store.Messages);
+
+        // The same person with both on is told once they get a place, so it was the change that said nothing.
+        await handler.HandleAsync(new WaitingListChanged(night.Id, people[0], WaitingListChange.Left, WaitingListReason.GotPlace, null, Channel.System), Ct);
+        Assert.Equal([MessageChannel.Browser, MessageChannel.Email], store.Messages.Select(m => m.Channel).OrderBy(c => c.ToString()));
+        Assert.All(store.Messages, m => Assert.Equal(people[0], m.PersonId));
+    }
+
     private sealed class Links : IMessageLinks
     {
         public string HostCall() => "/host";
