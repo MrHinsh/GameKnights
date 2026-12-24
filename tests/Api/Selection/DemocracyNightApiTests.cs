@@ -290,6 +290,8 @@ public sealed class DemocracyNightApiTests(ApiApp app) : IClassFixture<ApiApp>
 
         await ellis.Put(mine, new { ranks = new[] { Guid.Empty, catan, splendor }, ok = new[] { azul }, no = Array.Empty<Guid>() }).Ok();
         await ShownAsync(null, catan, splendor);
+        // The games marked OK are on the card too, for everyone.
+        Assert.Equal([azul], Card(await app.Organiser.Get(Sheet).Ok(), app.Ellis.Value).GetProperty("okGames").EnumerateArray().Select(g => g.GetProperty("id").GetGuid()).ToArray());
         Assert.Equal([catan, splendor], (await ellis.Get(mine).Ok()).GetProperty("ranks").EnumerateArray().Select(g => g.GetGuid()).ToArray());
 
         // A host who has picked nothing shows their own games, from the 1st down (FR-016a).
