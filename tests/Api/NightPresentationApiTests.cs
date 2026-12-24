@@ -63,6 +63,30 @@ public sealed class NightPresentationApiTests(ApiApp app) : IClassFixture<ApiApp
         await app.Anonymous.Put("/api/me/night-presentation", new { nightPresentation = "whole-night" }).Refused(HttpStatusCode.Unauthorized, "sign-in-or-name-required");
     }
 
+    /// <summary>An unknown Default view is refused by its own code, whatever it is, and changes nothing; anyone else is refused as ever.</summary>
+    [Fact]
+    [Covers("PUT", "/api/club/defaults")]
+    public async Task An_unknown_Default_view_is_refused_and_nothing_is_saved()
+    {
+        var before = (await app.Organiser.Get("/api/club/defaults").Ok()).GetRawText();
+        foreach (var unknown in new JsonNode[] { "Spreadsheet", "", "WholeNight", 42 })
+        {
+            var defaults = JsonNode.Parse(before)!.AsObject();
+            defaults["venue"] = "Somewhere else";
+            defaults["nightPresentation"] = unknown;
+            await app.Organiser.Put("/api/club/defaults", defaults).Refused(HttpStatusCode.BadRequest, "presentation-unknown");
+            await app.Member.Put("/api/club/defaults", defaults).Refused(HttpStatusCode.Forbidden, "organisers-only");
+        }
+
+        Assert.Equal(before, (await app.Organiser.Get("/api/club/defaults").Ok()).GetRawText());
+
+        // The API's description still names the views there are.
+        var described = (await app.Organiser.Get("/openapi/v1.json").Ok()).GetProperty("components").GetProperty("schemas").GetProperty("ClubDefaultsView")
+            .GetProperty("properties").GetProperty("nightPresentation");
+        Assert.True(described.TryGetProperty("enum", out var names), described.GetRawText());
+        Assert.Equal(["whole-night", "guided"], names.EnumerateArray().Where(n => n.ValueKind == JsonValueKind.String).Select(n => n.GetString()));
+    }
+
     [Fact]
     [Covers("PUT", "/api/club/defaults")]
     public async Task Only_organisers_save_the_Default_view_and_the_view_switch()
