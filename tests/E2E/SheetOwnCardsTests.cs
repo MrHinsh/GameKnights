@@ -1277,6 +1277,20 @@ public class SheetOwnCardsTests(RunningApp app)
         await (await BuildTablesPage.ToolAsync(page, "☰ Games by points")).ClickAsync();
         await Assertions.Expect(page.GetByText(width < 768 ? "Tap a game to see who picked it." : "Click a row to see who picked it.", new() { Exact = true })).ToBeVisibleAsync();
         await Assertions.Expect(page.GetByText(width < 768 ? "Click a row to see who picked it." : "Tap a game to see who picked it.", new() { Exact = true })).ToBeHiddenAsync();
+        // The cards are narrowest beside it: each person stays inside their card, and their name, star and badge stand apart.
+        if (width >= 768)
+        {
+            Assert.Equal("", await page.EvaluateAsync<string>("""
+                () => [...document.querySelectorAll('.bw-layout li.bw-chip')].flatMap(c => {
+                    const card = c.closest('ul').getBoundingClientRect(), chip = c.getBoundingClientRect();
+                    const text = e => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect(); };
+                    const parts = [...c.children].filter(e => e.textContent.trim()).map(text);
+                    const over = parts.some((a, i) => parts.slice(i + 1).some(b => a.right > b.left + .5 && b.right > a.left + .5 && a.bottom > b.top + 3 && b.bottom > a.top + 3));
+                    return chip.right > card.right + .5 || over ? [c.textContent.replace(/\s+/g, ' ').trim() + (over ? ' overlaps' : ' runs out of its card')] : [];
+                }).join('; ')
+                """));
+        }
+
         await BoardShots.BesideAsync(page, board, Frame, "BuildTables-games");
         await MyPagesTests.NoSideScrollAsync(page);
     }
