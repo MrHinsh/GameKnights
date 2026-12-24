@@ -24,7 +24,6 @@ public class ResponsiveGuardTests(AccessibilityApp app)
     /// </summary>
     internal static readonly IReadOnlyDictionary<string, string> StillOverBudget = new Dictionary<string, string>
     {
-        ["signed-out {night} 390 tall"] = "built to its board (FR-305-10, SC-002)",
         ["signed-in {night} 390 tall"] = "built to its board (FR-305-10, SC-002)",
         ["signed-out {picks} 390 tall"] = "built to its board (FR-305-10, SC-002)",
         ["signed-in {picks} 390 tall"] = "built to its board (FR-305-10, SC-002)",
