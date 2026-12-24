@@ -156,7 +156,8 @@ same sign-ups, picks and nominations.
   records it in the audit trail as "The schedule", "Automatic", and sends "closes soon" reminders. People are told
   when a phase opens, not when it closes.
 - A night's phases are the ones its selection mode declares, set up in that order when the night opens (Democracy:
-  the host call, then voting). A night whose mode is no longer offered gets the default mode's phases.
+  the host call, then voting). A night given its own mode runs that one; any other runs the club's, as it was when the
+  night opened. A night whose mode is no longer offered gets the default mode's phases.
 - Each stage strategy declares the messages for the phase it runs: open host call declares "nominations open",
   ranked choice "voting open" and the three "voting closes soon" reminders. When a phase opens or a reminder falls
   due, Notifications sends what the night's strategies declare. A reopened phase is not announced again. Two

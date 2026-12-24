@@ -1,7 +1,13 @@
 using System.Net;
 using System.Text.Json;
 using GameKnights.Api.Client.Screens;
+using GameKnights.GameNights.Contracts;
 using GameKnights.Selection.Contracts;
+using GameKnights.Selection.Mcp;
+using GameKnights.SharedKernel;
+using GameKnights.SharedKernel.Options;
+using GameKnights.Workers.Dispatch;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace GameKnights.Tests.Api.Selection;
 
@@ -52,7 +58,7 @@ public sealed class BallotTests(ApiApp app) : IClassFixture<ApiApp>
         var azul = await app.GameAsync("Azul");
         var asGus = await app.AttendeeAsAsync(app.NameOnly["Gus"]);
 
-        // My picks on a night that is not Democracy: each place is that exact place; Guid.Empty is an empty place.
+        // A Democracy night through the club link: each place is that exact place; Guid.Empty is an empty place.
         var saved = await asGus.Put($"{Link}/ballots/{gus}", new BallotInput([Guid.Empty, Guid.Empty, azul], [], [])).Ok<BallotView>();
         Assert.Equal([azul], saved.Ranks);
         Assert.Equal([Guid.Empty, Guid.Empty, azul], saved.Places);
@@ -495,5 +501,69 @@ public sealed class OfferedGameFilterTests(ApiApp app) : IClassFixture<ApiApp>
 
         var off = await app.As(app.Ellis).Get($"{Night}?hidePicked=false").Ok<OpenLinkView>();
         Assert.Contains(off.OfferedGames, g => g.Game.Id == splendor);
+    }
+}
+
+/// <summary>FR-017 (#113): an empty place is kept on a night of any mode, not only a Democracy one.</summary>
+public sealed class BallotOfAnotherModeTests : IAsyncLifetime
+{
+    private readonly ApiApp _app = new() { AlsoOffers = [new AnotherMode()] };
+
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    public ValueTask InitializeAsync() => _app.InitializeAsync();
+
+    public ValueTask DisposeAsync() => _app.DisposeAsync();
+
+    [Fact]
+    [Covers("PUT", "/api/me/nights/{id:guid}/ballot")]
+    [Covers("GET", "/api/me/nights/{id:guid}/ballot")]
+    public async Task A_game_chosen_3rd_alone_stays_3rd_on_a_night_that_is_not_Democracy()
+    {
+        Guid night;
+        using (var scope = _app.Services.CreateScope())
+        {
+            var made = await scope.ServiceProvider.GetRequiredService<IScheduleNights>().CreateOneOffAsync(
+                new OneOffNightRequest(DateOnly.FromDateTime(DateTime.UtcNow).AddDays(300), new TimeOnly(19, 0), null, "Another mode", null, null, SelectionMode: AnotherMode.Called), _app.Alex, Ct);
+            Assert.True(made.IsSuccess, made.Refusal?.Message);
+            night = made.Value!.Id.Value;
+        }
+
+        await _app.Services.GetRequiredService<OutboxDispatcher>().DispatchPendingAsync(Ct);
+        var url = $"/api/game-nights/{night}";
+        await _app.Organiser.Post($"{url}/nominations/for/{_app.Casey.Value}", new { notOnBgg = new { name = "Lone third", minPlayers = 2, maxPlayers = 4, playingTimeMinutes = 30 }, preferred = false }).Ok();
+        await _app.Organiser.Put($"{url}/registrations/{_app.Dana.Value}", new { registered = true }).Ok();
+        await _app.Organiser.Post($"{url}/phases/HostCall/close", new { }).Ok();
+
+        var dana = ToolApi.For(_app.Member);
+        var page = (await dana.GetMyNightAsync(night, Ct)).Value!;
+        Assert.Equal((AnotherMode.Called, true), (page.Mode, page.VotingOpen));
+        await _app.Member.Get($"/api/nights/{night}/democracy").Refused(HttpStatusCode.NotFound, "night-not-found");
+        var game = Assert.Single(page.OfferedGames).Game.Id;
+        Guid[] third = [Guid.Empty, Guid.Empty, game];
+
+        var saved = await _app.Member.Put($"/api/me/nights/{night}/ballot", new BallotInput(third, [], [])).Ok<BallotView>();
+        Assert.Equal(third, saved.Places);
+        Assert.Equal([game], saved.Ranks);
+        Assert.Equal(third, (await _app.Member.Get($"/api/me/nights/{night}/ballot").Ok<BallotView>()).Places);
+
+        // The assistant: the 2nd, then the 3rd again, each kept where it was put.
+        var second = await GameChoiceTools.SetMyPicks(dana, night, [Guid.Empty, game], null, null, ct: Ct);
+        Assert.Equal((AnotherMode.Called, "Lone third"), (second.Mode, second.RankedByPlace![1]));
+        await GameChoiceTools.SetMyPicks(dana, night, third, null, null, ct: Ct);
+        Assert.Equal([null, null, "Lone third"], (await GameChoiceTools.GetMyPicks(dana, night, Ct)).RankedByPlace);
+    }
+
+    /// <summary>Democracy's phases and stages under another name, so only the mode differs.</summary>
+    private sealed class AnotherMode : ISelectionMode
+    {
+        public const string Called = "AnotherMode";
+        private static readonly GameKnights.Selection.Modes.Democracy.Democracy Same = new();
+
+        public string Name => Called;
+        public OptionDescription Description => Same.Description;
+        public Type SettingsType => Same.SettingsType;
+        public SelectionStages Stages(SelectionClubSettings club) => Same.Stages(club);
+        public IReadOnlyList<ModePhase> Phases(SelectionClubSettings club) => Same.Phases(club);
     }
 }

@@ -108,10 +108,10 @@ public sealed class SelectionOptions(
 }
 
 /// <summary>
-/// A night's settings snapshot (FR-040, FR-021a; T101): taken from the club's settings when the night opens, and
-/// read from then on. A night opened before snapshots were kept takes its snapshot the first time it is read.
+/// A night's settings snapshot (FR-040, FR-021a; T101): taken from the club's settings when the night opens, with the
+/// night's own selection mode where it has one, and read from then on. A night opened before snapshots were kept takes its snapshot the first time it is read.
 /// </summary>
-public sealed class NightSettingsSnapshot(ISelectionRepository repo, IMembershipQueries membership, TimeProvider clock)
+public sealed class NightSettingsSnapshot(ISelectionRepository repo, IMembershipQueries membership, IGameNightQueries nights, TimeProvider clock)
 {
     public async Task<SelectionClubSettings> GetAsync(GameNightId night, CancellationToken ct) =>
         (await GetOrTakeAsync(night, ct)).ToSettings();
@@ -123,13 +123,20 @@ public sealed class NightSettingsSnapshot(ISelectionRepository repo, IMembership
             return taken;
         }
 
-        var snapshot = NightSettings.Take(night, await ClubNowAsync(ct), clock.GetUtcNow());
+        var snapshot = NightSettings.Take(night, await NowAsync(night, ct), clock.GetUtcNow());
         return await repo.AddNightSettingsOnceAsync(snapshot, ct);
     }
 
-    /// <summary>The night's snapshot if it has one, else the club's current settings; stores nothing.</summary>
+    /// <summary>The night's snapshot if it has one, else what one taken now would hold; stores nothing.</summary>
     public async Task<SelectionClubSettings> PeekAsync(GameNightId night, CancellationToken ct) =>
-        (await repo.GetNightSettingsAsync(night, ct))?.ToSettings() ?? await ClubNowAsync(ct);
+        (await repo.GetNightSettingsAsync(night, ct))?.ToSettings() ?? await NowAsync(night, ct);
+
+    /// <summary>The club's current settings, with the night's own selection mode where it was given one.</summary>
+    private async Task<SelectionClubSettings> NowAsync(GameNightId night, CancellationToken ct)
+    {
+        var club = await ClubNowAsync(ct);
+        return (await nights.GetAsync(night, ct))?.SelectionMode is { } own ? club with { Mode = own } : club;
+    }
 
     /// <summary>The club's current settings as Selection reads them.</summary>
     public async Task<SelectionClubSettings> ClubNowAsync(CancellationToken ct) =>

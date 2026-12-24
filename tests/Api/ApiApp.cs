@@ -7,6 +7,7 @@ using GameKnights.Workers.Dispatch;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.Mvc.Testing.Handlers;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -29,6 +30,9 @@ public sealed class ApiApp : IAsyncLifetime
     private WebApplicationFactory<Program> _factory = null!;
 
     public IServiceProvider Services => _factory.Services;
+
+    /// <summary>Selection modes this copy offers besides the club's own, for what holds on a night of any mode.</summary>
+    public IReadOnlyList<GameKnights.Selection.Contracts.ISelectionMode> AlsoOffers { get; init; } = [];
 
     /// <summary>Organiser who set the club up.</summary>
     public PersonId Alex { get; private set; }
@@ -71,7 +75,9 @@ public sealed class ApiApp : IAsyncLifetime
     {
         var template = await Template.Value;
         File.Copy(template, _db);
-        _factory = Start(_db);
+        _factory = AlsoOffers.Count == 0
+            ? Start(_db)
+            : Start(_db).WithWebHostBuilder(b => b.ConfigureTestServices(s => AlsoOffers.ToList().ForEach(m => s.AddSingleton(m))));
         _ = _factory.Services;
         using var scope = Services.CreateScope();
         var sp = scope.ServiceProvider;

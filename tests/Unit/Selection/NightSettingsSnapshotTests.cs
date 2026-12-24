@@ -1,4 +1,6 @@
+using GameKnights.GameNights.Application;
 using GameKnights.GameNights.Contracts;
+using GameKnights.GameNights.Domain;
 using GameKnights.Membership.Contracts;
 using GameKnights.Selection.Application;
 using GameKnights.Selection.Contracts;
@@ -26,6 +28,7 @@ namespace GameKnights.Tests.Unit.Selection;
 public class NightSettingsSnapshotTests
 {
     private readonly FakeMembership _membership = new();
+    private readonly InMemoryGameNights _nights = new();
     private readonly Repo _repo = new();
     private readonly FakeTimeProvider _clock = new(new DateTimeOffset(2026, 12, 1, 12, 0, 0, TimeSpan.Zero));
     private readonly NightSettingsSnapshot _snapshots;
@@ -36,7 +39,7 @@ public class NightSettingsSnapshotTests
     public NightSettingsSnapshotTests()
     {
         _membership.Settings = Club(maxRanks: 3, first: 3);
-        _snapshots = new NightSettingsSnapshot(_repo, _membership, _clock);
+        _snapshots = new NightSettingsSnapshot(_repo, _membership, new GameNightQueries(_nights, _membership, _clock), _clock);
         _options = new SelectionOptions(
             _snapshots,
             new OptionRegistry<ISelectionMode>([new Democracy()]),
@@ -103,6 +106,26 @@ public class NightSettingsSnapshotTests
         await Open();
 
         Assert.Equal(3, (await _snapshots.GetAsync(_night, Ct)).MaxRanks);
+    }
+
+    /// <summary>A night given its own selection mode runs it, before its snapshot is taken and after; one given none runs the club's.</summary>
+    [Fact]
+    public async Task A_night_given_its_own_selection_mode_keeps_that_one()
+    {
+        GameNight Night(int day, string? mode)
+        {
+            var night = GameNight.Schedule(new DateOnly(2026, 12, day), new TimeOnly(19, 0), new TimeOnly(23, 0), "Hall", null, null, selectionMode: mode);
+            _nights.Add(night);
+            return night;
+        }
+
+        var (own, clubs) = (Night(7, "AnotherMode"), Night(14, null));
+
+        Assert.Equal("AnotherMode", (await _snapshots.PeekAsync(own.Id, Ct)).Mode);
+        Assert.Empty(_repo.Settings);
+        var taken = await _snapshots.GetAsync(own.Id, Ct);
+        Assert.Equal(("AnotherMode", 3), (taken.Mode, taken.MaxRanks));
+        Assert.Equal("Democracy", (await _snapshots.GetAsync(clubs.Id, Ct)).Mode);
     }
 
     /// <summary>Selection's store, holding only what these tests read.</summary>
