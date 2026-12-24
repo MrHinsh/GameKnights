@@ -211,6 +211,22 @@ public sealed class DemocracyNightApiTests(ApiApp app) : IClassFixture<ApiApp>
         Assert.NotEqual(HttpStatusCode.NotFound, nominated.StatusCode);
     }
 
+    /// <summary>docs/specs/architecture.md: "Tools that act for someone else take `confirm` and refuse without it."</summary>
+    [Fact]
+    public async Task The_for_member_tools_change_nothing_until_the_person_has_confirmed()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var api = ToolApi.For(app.Organiser);
+        var jo = app.NameOnly["Jo"].Value;
+
+        await Assert.ThrowsAsync<ModelContextProtocol.McpException>(() => GameKnights.GameNights.Mcp.SignUpForMemberTools.SignUpForMember(api, app.NextNight.Value, jo, confirm: false, ct: ct));
+        await Assert.ThrowsAsync<ModelContextProtocol.McpException>(() => GameKnights.Selection.Mcp.NominateForMemberTools.NominateForMember(api, app.NextNight.Value, jo, confirm: false, bggId: 13, ct: ct));
+
+        var night = (await api.GetDemocracyNightAsync(app.NextNight.Value, ct: ct)).Value!;
+        Assert.DoesNotContain(night.Participants, p => p.Id == jo);
+        Assert.DoesNotContain(night.Hosts, h => h.PersonId == jo);
+    }
+
     /// <summary>A past night's names are never shown: the sheet refuses the same nights as the Night page.</summary>
     [Fact]
     [Covers("GET", "/api/nights/{nightId:guid}/democracy")]

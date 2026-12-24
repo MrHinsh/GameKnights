@@ -63,7 +63,7 @@ Operations are under `/api`; the checked list is `tests/Architecture/ParityTests
 | Open a phase now (Night control) | `POST /api/game-nights/{id}/phases/{kind}/open` | `open_phase` |
 | Move or cancel a night | `POST /api/game-nights/{id}/move`, `/cancel` | `move_night`, `cancel_night` |
 | Change an open night's venue, end time or limits | `PUT /api/game-nights/{id}/settings` | `change_night` (no screen) |
-| Sign a member up or off, set their picks | `PUT /api/game-nights/{id}/registrations/{personId}`, `PUT …/ballots/{personId}` | `sign_up_for_member` (no screen) |
+| Sign a member up or off, set their picks (`picks`: ranked games only) | `PUT /api/game-nights/{id}/registrations/{personId}`, `PUT …/ballots/{personId}` | `sign_up_for_member` (no screen) |
 | Export registrations as CSV | `GET /api/game-nights/{id}/exports/registrations.csv` | `export_registrations_csv` |
 
 `end_series`, `cancel_night` and `sign_up_for_member` need `confirm`.

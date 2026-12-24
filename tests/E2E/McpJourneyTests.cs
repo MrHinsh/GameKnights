@@ -398,19 +398,19 @@ public class McpJourneyTests(RunningApp app)
         members = await CallAsync(client, "add_name_only_member", new() { ["name"] = "Tam Proxyplayer" });
         var tam = members.GetProperty("nameOnly").EnumerateArray().First(m => m.GetProperty("name").GetString() == "Tam Proxyplayer").GetProperty("id").GetGuid();
 
-        var call = await CallAsync(client, "nominate_for_member", new() { ["gameNightId"] = second, ["personId"] = sol, ["bggId"] = 9209 });
+        var call = await CallAsync(client, "nominate_for_member", new() { ["gameNightId"] = second, ["personId"] = sol, ["confirm"] = true, ["bggId"] = 9209 });
         var nomination = call.GetProperty("mine").EnumerateArray().Single(n => n.GetProperty("game").GetProperty("name").GetString() == "Ticket to Ride");
-        await CallAsync(client, "nominate_for_member", new() { ["gameNightId"] = second, ["personId"] = sol, ["nominationId"] = nomination.GetProperty("nominationId").GetGuid() });
+        await CallAsync(client, "nominate_for_member", new() { ["gameNightId"] = second, ["personId"] = sol, ["confirm"] = true, ["nominationId"] = nomination.GetProperty("nominationId").GetGuid() });
 
-        await CallAsync(client, "sign_up_for_member", new() { ["gameNightId"] = second, ["personId"] = tam });
+        await CallAsync(client, "sign_up_for_member", new() { ["gameNightId"] = second, ["personId"] = tam, ["confirm"] = true });
         var night = await CallAsync(client, "get_night", new() { ["gameNightId"] = second, ["peopleSearch"] = "Tam" });
         Assert.Contains(night.GetProperty("participants").EnumerateArray(), p => p.GetProperty("id").GetGuid() == tam);
-        await CallAsync(client, "sign_up_for_member", new() { ["gameNightId"] = second, ["personId"] = tam, ["registered"] = false });
+        await CallAsync(client, "sign_up_for_member", new() { ["gameNightId"] = second, ["personId"] = tam, ["confirm"] = true, ["registered"] = false });
 
         await using var member = await ConnectAsync("Dana Player");
-        var refused = await member.CallToolAsync("sign_up_for_member", new Dictionary<string, object?> { ["gameNightId"] = second, ["personId"] = tam }, cancellationToken: TestContext.Current.CancellationToken);
+        var refused = await member.CallToolAsync("sign_up_for_member", new Dictionary<string, object?> { ["gameNightId"] = second, ["personId"] = tam, ["confirm"] = true }, cancellationToken: TestContext.Current.CancellationToken);
         Assert.True(refused.IsError);
-        refused = await member.CallToolAsync("nominate_for_member", new Dictionary<string, object?> { ["gameNightId"] = second, ["personId"] = sol, ["bggId"] = 9209 }, cancellationToken: TestContext.Current.CancellationToken);
+        refused = await member.CallToolAsync("nominate_for_member", new Dictionary<string, object?> { ["gameNightId"] = second, ["personId"] = sol, ["confirm"] = true, ["bggId"] = 9209 }, cancellationToken: TestContext.Current.CancellationToken);
         Assert.True(refused.IsError);
     }
 

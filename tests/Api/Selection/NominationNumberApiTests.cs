@@ -175,7 +175,7 @@ public sealed class NominationNumberApiTests(ApiApp app) : IClassFixture<ApiApp>
         Assert.Contains("nomination-number-invalid", (await Assert.ThrowsAnyAsync<Exception>(() => NominateAsync("Tool nine", 9))).Message, StringComparison.Ordinal);
 
         var organiser = ToolApi.For(app.Organiser);
-        var forDana = await NominateForMemberTools.NominateForMember(organiser, night.Value, app.Dana.Value, bggId: 13, number: 1, ct: Ct);
+        var forDana = await NominateForMemberTools.NominateForMember(organiser, night.Value, app.Dana.Value, confirm: true, bggId: 13, number: 1, ct: Ct);
         Assert.Equal((1, 3), (forDana.Mine[0].Number, forDana.Mine[1].Number));
         Assert.NotNull(forDana.ReplacedNominationId);
     }
