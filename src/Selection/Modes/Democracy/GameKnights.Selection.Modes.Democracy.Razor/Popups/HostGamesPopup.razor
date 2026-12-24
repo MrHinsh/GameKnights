@@ -44,7 +44,8 @@
                 }
             </ul>
         }
-        @if (ReadOnlyReason is null && Areas.For(ScreenAreas.GameOffering) is { } offering)
+        @* A game past the most a host may bring now (a merge, an import, a lowered setting) can only be cleared: another there is refused. *@
+        @if (ReadOnlyReason is null && !(Number > View.MaxNominations) && Areas.For(ScreenAreas.GameOffering) is { } offering)
         {
             @if (Number is not null)
             {

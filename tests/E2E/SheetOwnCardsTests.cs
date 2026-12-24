@@ -1065,6 +1065,22 @@ public class SheetOwnCardsTests(RunningApp app)
             var own = HostCard(lowered, name);
             await ShowsAsync(own, night.Games[0].Name, "", night.Games[1].Name);
             await Assertions.Expect(own.GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^Game 2:") })).ToHaveCountAsync(0);
+
+            // Its popup only clears it: another game there would be refused.
+            await Cell(own, "Game 1:").ClickAsync();
+            var first = Dialog(lowered, "Game 1");
+            await Assertions.Expect(first.GetByRole(AriaRole.Heading, new() { Name = "Choose another" })).ToBeVisibleAsync();
+            await CloseAsync(first);
+            await Cell(own, "Game 3:").ClickAsync();
+            var third = Dialog(lowered, "Game 3");
+            await Assertions.Expect(third.GetByText(night.Games[1].Name).First).ToBeVisibleAsync();
+            await BoardShots.BesideAsync(lowered, "selection/modes/democracy/SheetView.dc.html",
+                b => b.Locator(".gk-sheet:visible").Filter(new() { HasText = "Choose another" }).First, "SheetView-game-past-the-most");
+            await Assertions.Expect(third.GetByText("Choose another")).ToHaveCountAsync(0);
+            await Assertions.Expect(third.GetByRole(AriaRole.Searchbox)).ToHaveCountAsync(0);
+            await third.GetByRole(AriaRole.Button, new() { Name = "Clear", Exact = true }).ClickAsync();
+            await ShowsAsync(own, night.Games[0].Name);
+            await Assertions.Expect(own.GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^Game 3:") })).ToHaveCountAsync(0);
         }
         finally
         {

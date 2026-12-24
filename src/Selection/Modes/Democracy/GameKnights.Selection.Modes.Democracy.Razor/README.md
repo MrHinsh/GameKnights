@@ -18,7 +18,7 @@ popups, the view line ("Sheet view | Night page") and the switch-back question. 
   cell and never stops another cell being saved. Once a phase closes, your cells open read-only popups that say why.
 - A Host card has the club's number of Game cells (`DemocracyNight.MaxNominationsPerHost`), and never fewer than a host's highest number.
 - Each of a host's games is in the cell of its `Number`. `HostGamesPopup` with a `Number` is that cell: its game with Clear, then
-  the finder (`NominateGames` with `FinderOnly`), which replaces it there; with none it is "Host games", the finder alone. It
+  the finder (`NominateGames` with `FinderOnly`), which replaces it there; past the most a host may bring it has only Clear. With none it is "Host games", the finder alone. It
   reads again while it is open when what the host may do, or their games, change: a reserve given a place goes on and offers a game.
 - "Any Game (No Preference)" (`ScreenWords.AnyGame`) is first in every Choice popup and shows as the 1st Choice.
 - `LeavePopup` (in `GameKnights.Screens`, as the Night page uses it too) is "Can't come?", opened from your own name on your Participant card or the Reserves List, and by "Can't come?" and "Leave the reserves" there; a host is told to
