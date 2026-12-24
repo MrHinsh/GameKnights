@@ -1,7 +1,7 @@
 # Lexicon
 
 One word for each thing in the system, for the API, the MCP tools, the code and these pages to use. A name already in
-the code stays until it is renamed. Only words that name something built are listed. The fuller glossary, with words for
+the code stays until it is renamed. Only words that name something built, or marked "not built yet", are listed. The fuller glossary, with words for
 things not built, is in [docs/archive/design.md](../archive/design.md) (Glossary).
 
 These are the system's terms, set by the API and system spec. What a screen shows is set by the UX spec and the club's theme, and may differ.
@@ -44,16 +44,16 @@ These are the system's terms, set by the API and system spec. What a screen show
 | Term | Meaning | Not |
 | --- | --- | --- |
 | Selection mode | The recipe a night runs: one strategy for each stage. Democracy is the one built | Mode 1 |
-| Night presentation | How a Democracy night is presented to a person: whole-night or guided (`nightPresentation`). Their own choice, else the club's. Screens say Democracy view | Layout, theme |
+| Night presentation | How a Democracy night is presented to a person: whole-night or guided (`nightPresentation`). Their own choice, else the club's. My account says "Democracy nights open in" | Layout, theme |
 | Whole-night presentation | The whole of a Democracy night on one page: nominations, voting and tables, then useful links (`whole-night`). Screens say Sheet view | Spreadsheet view, grid |
 | Guided presentation | A Democracy night on the Night page, one step at a time (`guided`). Screens say Night page | Classic view |
 | Club night presentation | The club's night presentation, for anyone who hasn't chosen: `nightPresentation` in the club's defaults, and `clubNightPresentation` beside a person's own in their account. Screens say Default view | |
 | Presentation choice | Whether the club lets people choose their night presentation (`offerNightPresentationChoice`). Club settings says "Show the view switch"; the choice itself is the view line at the top of a Democracy night | View toggle |
 | Stage | One of the four choices a mode sets: host selection, game offering, participant choice, table building | Step |
-| Step | One of the four parts every night runs, in every selection mode. Screen words map to system terms: "Offering games" = host call, "Picking games" = voting, "Building tables" = table building, "Tables out" = published tables | Stage |
+| Step | One of the four parts every night runs, in every selection mode: host call, voting, table building, published tables. With #137, not built yet: screens say "Offering games", "Picking games", "Building tables" and "Tables out" | Stage |
 | Phase | A timed part of selection: the host call, then voting. Table building is not a phase | Stage |
-| Phase schedule | When each phase opens and closes, and the tables out by time, counted back from the night. Required: the club's (default: host call opens 13 days before at 09:00; voting opens 5 days before at 20:00; voting closes the day before at 20:00; tables out by 17:00 on the day), changeable for one night | |
-| Tables out by | The time members are told tables will be published; if it passes unpublished, organisers get a reminder | |
+| Phase schedule | When each phase opens and closes. Each time is optional. With #137, not built yet: required, with a tables out by time, counted back from the night, and changeable for one night | |
+| Tables out by | With #137, not built yet: the time members are told tables will be published; if it passes unpublished, organisers get a reminder | |
 | Offered game | A game nominated for a night by one or more hosts | |
 | Nomination | One game a host brings to a night, with its number (from 1). To nominate is to bring a game. Screens say offer | |
 | Preferred nomination | The one of a host's nominations they would rather run | |
@@ -73,7 +73,7 @@ These are the system's terms, set by the API and system spec. What a screen show
 | Table | Seats for one game on a game night | Group |
 | Seat | A place at a table, held by one player | Spot, slot |
 | Draft | The tables as the organiser is working on them, unseen by members | |
-| Published tables | The tables members see. The organiser's later changes stay a draft until published again; a spare seat someone takes or leaves shows at once (#139) | |
+| Published tables | The tables members see. The organiser's later changes stay a draft until published again. With #139, not built yet: a spare seat someone takes or leaves shows at once | |
 | Build | One entry in Build tables' History: an auto build, a use of a method, a clear or a restore | |
 | Points | Each offered game's score from the ballots and the points per rank. A view: it chooses no game | |
 | Placement rule | A rule about where a person may or should sit, applied on top of any table building strategy. Hard (must not be broken) or soft (a preference). Shown to people as a Policy | Constraint |
