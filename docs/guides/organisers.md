@@ -46,7 +46,8 @@ something, shows how many changes are unsaved, and has **Save** and **Cancel**. 
   name, day, times, venue and first night. Its next night opens by itself each time.
 - **Skip a date**, with a reason if you like ("Christmas week"), or put it back.
 - **End a series** when it stops.
-- **New night**, from Night control or Series, makes a single night outside any series.
+- **New night**, from Night control or Series, makes a single night outside any series. Its **Participant limit** starts
+  as the club's; empty it for no limit.
 - **Move** or **cancel** a night. People signed up are told.
 
 ## Running the week

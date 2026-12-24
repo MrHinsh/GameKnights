@@ -47,6 +47,11 @@
                     }
                 </select>
             </div>
+            <div class="field">
+                <label for="ocap">Participant limit</label>
+                <input id="ocap" type="number" min="0" aria-describedby="ocap-help" @bind="Capacity" />
+                <span id="ocap-help" class="note">Empty means no limit. At the limit the night shows "Full" and offers "+ Join the reserves".</span>
+            </div>
         </div>
         <p class="note">Uses the club's phase schedule; where it has none, each phase stays open until you close it. Change them later in Night control.</p>
         <div class="row">
@@ -67,6 +72,8 @@
     private string? Mode;
     private string? TableBuilding;
     private string? ClubTableBuilding;
+    /// <summary>The most who can come (the night's attendee limit); it starts from the club's, and empty is none.</summary>
+    private int? Capacity;
     private int? MaxRanks;
     private IReadOnlyList<OptionChoiceView> Modes = [];
     private IReadOnlyList<OptionChoiceView> Strategies = [];
@@ -87,6 +94,7 @@
             ClubTableBuilding = Strategies.FirstOrDefault(s => string.Equals(s.Name, defaults.Value.TableBuilding, StringComparison.OrdinalIgnoreCase))?.Name
                 ?? Strategies.FirstOrDefault()?.Name;
             TableBuilding = ClubTableBuilding;
+            Capacity = defaults.Value.Capacity;
             Start ??= defaults.Value.StartTime;
         }
     }
@@ -102,7 +110,8 @@
 
     private async Task Create()
     {
-        var r = await Api.CreateOneOffNightAsync(new OneOffNightRequest(Date!.Value, Start, End, Name, Venue, null, Mode, TableBuilding));
+        // A limit left out would be the club's; 0 says there is none, as the emptied field does.
+        var r = await Api.CreateOneOffNightAsync(new OneOffNightRequest(Date!.Value, Start, End, Name, Venue, Capacity ?? 0, Mode, TableBuilding));
         if (r.Ok)
         {
             Nav.NavigateTo($"/organiser/nights?night={r.Value!.Id.Value}");

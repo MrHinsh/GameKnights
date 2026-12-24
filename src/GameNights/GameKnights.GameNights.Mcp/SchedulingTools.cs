@@ -55,7 +55,7 @@ public sealed class SchedulingTools
         Answer.From(await api.UnskipDateAsync(seriesId, date, ct));
 
     [McpServerTool(Name = "create_one_off_night")]
-    [Description("Organisers: a single night outside any series. Empty times, venue and attendee limit use the club's; its phases follow the club's phase schedule. selectionMode and tableBuilding are the night's selection mode and the table building strategy Build tables opens with, names from the lists get_club_defaults gives; empty uses the club's.")]
+    [Description("Organisers: a single night outside any series. Empty times, venue and attendee limit (capacity) use the club's, and a capacity of 0 is no limit; its phases follow the club's phase schedule. selectionMode and tableBuilding are the night's selection mode and the table building strategy Build tables opens with, names from the lists get_club_defaults gives; empty uses the club's.")]
     public static async Task<GameNightDto> CreateOneOffNight(IClubApi api, OneOffNightRequest night, CancellationToken ct) =>
         Answer.From(await api.CreateOneOffNightAsync(night, ct));
 

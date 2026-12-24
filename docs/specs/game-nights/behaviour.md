@@ -102,6 +102,7 @@ with other systems are in [rules.md](../rules.md).
 ## New night
 
 New night (`/organiser/nights/new`) makes a single night outside any series. It uses the club's times, venue, limit and phase schedule unless told otherwise.
+Its Participant limit starts as the club's; emptied, the night has no limit (0 in the API and `create_one_off_night`, where leaving `capacity` out takes the club's).
 
 ## A night's table building strategy
 

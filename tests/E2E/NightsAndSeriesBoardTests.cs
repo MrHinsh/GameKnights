@@ -220,6 +220,42 @@ public class NightsAndSeriesBoardTests(RunningApp app)
         }
     }
 
+    /// <summary>"Empty means no limit." (NewNight.dc.html): with a club limit of 9 the field starts at 9, and emptied the night has none (#113).</summary>
+    [Fact]
+    public async Task A_new_nights_limit_starts_as_the_clubs_and_emptied_there_is_none()
+    {
+        var page = await OrganiserAsync("/organiser/nights/new", 1280, 900);
+        Task SetClubLimitAsync(int limit) => page.EvaluateAsync(
+            "async limit => { const d = await (await fetch('/api/club/defaults')).json(); const r = await fetch('/api/club/defaults', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...d, capacity: limit }) }); if (!r.ok) throw new Error(await r.text()); }", limit);
+        using var scope = app.Services.CreateScope();
+        var nights = scope.ServiceProvider.GetRequiredService<GameKnights.GameNights.Contracts.IGameNightQueries>();
+        var ct = CancellationToken.None;
+        try
+        {
+            await SetClubLimitAsync(9);
+            await page.ReloadAsync();
+            await Assertions.Expect(page.Locator("[data-live=true]").First).ToBeAttachedAsync();
+            var limit = page.GetByLabel("Participant limit", new() { Exact = true });
+            await Assertions.Expect(limit).ToHaveValueAsync("9");
+            await page.GetByLabel("Name", new() { Exact = true }).FillAsync("Open to all");
+            await page.GetByLabel("Date", new() { Exact = true }).FillAsync(DateTime.Today.AddDays(45).ToString("yyyy-MM-dd"));
+            await limit.FillAsync("");
+            await page.GetByRole(AriaRole.Button, new() { Name = "Create night" }).ClickAsync();
+            await page.WaitForURLAsync(new System.Text.RegularExpressions.Regex("night="));
+            Assert.Null((await nights.GetUpcomingAsync(ct)).Single(n => n.Name == "Open to all").Capacity);
+        }
+        finally
+        {
+            await SetClubLimitAsync(0);
+            var organiser = (await scope.ServiceProvider.GetRequiredService<GameKnights.Membership.Contracts.IMembershipQueries>().GetOrganisersAsync(ct))[0];
+            var schedule = scope.ServiceProvider.GetRequiredService<GameKnights.GameNights.Contracts.IScheduleNights>();
+            foreach (var made in (await nights.GetUpcomingAsync(ct)).Where(n => n.Name == "Open to all"))
+            {
+                await schedule.CancelAsync(made.Id, organiser, ct);
+            }
+        }
+    }
+
     [Theory]
     [InlineData(1280, 900, "oneoff-1280.png")]
     [InlineData(375, 812, "oneoff-375.png")]
@@ -233,7 +269,10 @@ public class NightsAndSeriesBoardTests(RunningApp app)
             await Assertions.Expect(page.GetByLabel(label, new() { Exact = true })).ToBeVisibleAsync();
         }
 
-        await Assertions.Expect(page.GetByLabel(new System.Text.RegularExpressions.Regex("^(Attendee|Participant) limit"))).ToHaveCountAsync(0);
+        // The Participant limit as the board draws it (#113): it starts from the club's, which has none here.
+        var limit = page.GetByLabel("Participant limit", new() { Exact = true });
+        await Assertions.Expect(limit).ToHaveValueAsync("");
+        await Assertions.Expect(page.GetByText("Empty means no limit. At the limit the night shows \"Full\" and offers \"+ Join the reserves\".")).ToBeVisibleAsync();
         await Assertions.Expect(page.GetByRole(AriaRole.Link, new() { Name = "Cancel" })).ToHaveAttributeAsync("href", "/organiser/series");
 
         // Board 13: the night's selection mode and table building, from those the club offers, the club's default first chosen.
@@ -250,9 +289,10 @@ public class NightsAndSeriesBoardTests(RunningApp app)
         await mode.SelectOptionAsync("Democracy");
         await tables.SelectOptionAsync("Borda");
         await Assertions.Expect(tables).ToHaveValueAsync("Borda");
+        await limit.FillAsync("12");
         await ShotAsync(page, shot);
 
-        // The night keeps both choices.
+        // The night keeps both choices and the limit.
         using var scope = app.Services.CreateScope();
         var nights = scope.ServiceProvider.GetRequiredService<GameKnights.GameNights.Contracts.IGameNightQueries>();
         try
@@ -263,6 +303,7 @@ public class NightsAndSeriesBoardTests(RunningApp app)
             var night = await nights.GetAsync(new GameKnights.SharedKernel.GameNightId(id), TestContext.Current.CancellationToken);
             Assert.Equal("Democracy", night!.SelectionMode);
             Assert.Equal("Borda", night.TableBuilding);
+            Assert.Equal(12, night.Capacity);
         }
         finally
         {

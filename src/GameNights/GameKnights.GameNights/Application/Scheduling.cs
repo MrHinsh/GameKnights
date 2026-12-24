@@ -205,6 +205,11 @@ public sealed class ScheduleNights(
             return Refuse.Invalid("start-time-required", "Choose when the night starts.");
         }
 
+        if (request.Capacity is < 0)
+        {
+            return Refuse.Invalid("night-invalid", "A limit can't be below 0; 0 means no limit.");
+        }
+
         // The night's mode and table building strategy are names the club offers; empty takes the club's.
         var (mode, tableBuilding, refusal) = Strategies(request.SelectionMode, request.TableBuilding);
         if (refusal is not null)
