@@ -1,0 +1,58 @@
+// Keeps the keyboard with an open sheet: Escape closes it wherever focus is, focus lost to a button that was disabled or taken away
+// stays in the sheet, and when the sheet goes focus returns to what opened it (or to `after`, when that has gone too).
+const open_ = new WeakMap();
+
+export function open(box, sheet, after) {
+  if (!box?.isConnected || open_.has(box)) return;
+  const opener = document.activeElement;
+  const state = { waiting: null };
+  open_.set(box, state);
+  let last = null;
+
+  const lost = () => { const a = document.activeElement; return !a || a === document.body || a.disabled === true; };
+
+  const key = e => {
+    if (e.key !== 'Escape' || e.defaultPrevented) return;
+    const at = e.target;
+    // Escape in a name list closes the list, and in an open drop-down the drop-down: not the sheet.
+    if (at?.getAttribute?.('role') === 'combobox' && at.getAttribute('aria-expanded') === 'true') return;
+    if (at?.closest?.('details[open]') && box.contains(at)) return;
+    sheet.invokeMethodAsync('Escape').catch(() => { });
+  };
+
+  const focused = e => { if (box.contains(e.target) && e.target !== box) { last = e.target; state.waiting = null; } };
+
+  const follow = new MutationObserver(() => {
+    if (!box.isConnected) {
+      follow.disconnect();
+      document.removeEventListener('keydown', key);
+      document.removeEventListener('focusin', focused);
+      if (!lost()) return;
+      const back = opener?.isConnected && opener !== document.body && !opener.disabled ? opener : after ? document.querySelector(after) : null;
+      back?.focus({ preventScroll: true });
+      return;
+    }
+
+    if (lost()) {
+      // A button waiting for its save gets its focus back when it can be pressed again.
+      state.waiting = last;
+      box.focus({ preventScroll: true });
+    } else if (state.waiting && document.activeElement === box && state.waiting.isConnected && !state.waiting.disabled) {
+      state.waiting.focus({ preventScroll: true });
+    }
+  });
+
+  document.addEventListener('keydown', key);
+  document.addEventListener('focusin', focused);
+  follow.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled'] });
+  box.focus();
+}
+
+/** What was chosen shows at the sheet's top: the sheet goes there, and focus with it. */
+export function top(box) {
+  if (!box?.isConnected) return;
+  const state = open_.get(box);
+  if (state) state.waiting = null;
+  box.scrollTop = 0;
+  box.focus({ preventScroll: true });
+}

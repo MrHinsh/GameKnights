@@ -252,6 +252,87 @@ public class SheetOwnCardsTests(RunningApp app)
         await ShowsAsync(HostCard(page, name), "Carcassonne", FindAGame, FindAGame);
     }
 
+    /// <summary>
+    /// The popup shows what was just chosen (its title and "Chosen" are at its top), so a second tap never swaps the game unseen;
+    /// after each choice Escape still closes it, and focus goes back to the cell it was opened from.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Sizes))]
+    public async Task A_choice_shows_at_the_popups_top_and_Escape_gives_focus_back_to_the_cell(int width, int height)
+    {
+        static Task FocusedAsync(ILocator cell) => Assertions.Expect(cell).ToBeFocusedAsync();
+        static Task TopAsync(ILocator dialog) => Assertions.Expect(dialog.GetByRole(AriaRole.Heading, new() { Level = 2 })).ToBeInViewportAsync(new() { Ratio = 1 });
+        var night = await NightAsync();
+        foreach (var g in night.Games.Take(4))
+        {
+            await OfferAsync(night, g == night.Games[3] ? (await NameAsync()).Id : night.Organiser, g.Id);
+        }
+
+        var (me, name) = await NameAsync();
+        await RegisterAsync(night, me);
+        var page = await OpenAsync(night, width, height, me);
+        await page.GetByRole(AriaRole.Button, new() { Name = "Host games" }).ClickAsync();
+        var finder = Dialog(page, "Host games");
+        await SearchAsync(finder, "Carcassonne");
+        await finder.GetByRole(AriaRole.Button, new() { Name = "Nominate Carcassonne", Exact = true }).ClickAsync();
+        var game1 = Dialog(page, "Game 1");
+        await Assertions.Expect(game1.Locator(".np-game")).ToContainTextAsync("Carcassonne");
+        await TopAsync(game1);
+        await Assertions.Expect(game1.Locator(".np-game")).ToBeInViewportAsync(new() { Ratio = 1 });
+        await page.Keyboard.PressAsync("Escape");
+        await Assertions.Expect(game1).ToHaveCountAsync(0);
+        await FocusedAsync(Cell(HostCard(page, name), "Game 1"));
+
+        await VotingAsync(night);
+        await Assertions.Expect(HostCard(page, name).Locator(".sv-ed")).ToHaveCountAsync(0);
+        var card = page.Locator("[data-mine=true]");
+        await Cell(card, "2nd Choice").ClickAsync();
+        var second = Dialog(page, "Your 2nd choice");
+        await second.GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^Choose .* as your 2nd choice") }).Last.ClickAsync();
+        await Assertions.Expect(second.GetByRole(AriaRole.Button, new() { Name = "2nd ✓" })).ToBeInViewportAsync(new() { Ratio = 1 });
+        await TopAsync(second);
+        await page.Keyboard.PressAsync("Escape");
+        await Assertions.Expect(second).ToHaveCountAsync(0);
+        await FocusedAsync(Cell(card, "2nd Choice"));
+
+        // The tick keeps the focus it had, so the next key goes on from there.
+        await Cell(card, "Also happy to play").ClickAsync();
+        var happy = Dialog(page, "Also happy to play");
+        var ok = happy.GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^OK: ") }).Last;
+        await ok.ClickAsync();
+        await Assertions.Expect(ok).ToHaveAttributeAsync("aria-pressed", "true");
+        await FocusedAsync(ok);
+        await page.Keyboard.PressAsync("Escape");
+        await Assertions.Expect(happy).ToHaveCountAsync(0);
+        await FocusedAsync(Cell(card, "Also happy to play"));
+    }
+
+    /// <summary>"Once named, the sheet scrolls to your own cards" (SheetView.dc.html): opened again by someone it knows, too.</summary>
+    [Theory]
+    [MemberData(nameof(Sizes))]
+    public async Task The_sheet_opened_again_scrolls_to_your_own_card(int width, int height)
+    {
+        var night = await NightAsync();
+        for (var i = 0; i < 5; i++)
+        {
+            await RegisterAsync(night, (await NameAsync()).Id);
+        }
+
+        var (me, _) = await NameAsync();
+        await RegisterAsync(night, me);
+        var page = await OpenAsync(night, width, height, me);
+        await Assertions.Expect(page.Locator("[data-mine=true]")).ToBeInViewportAsync(new() { Ratio = 0.9f });
+
+        // Only on opening: an update leaves the sheet where the person has scrolled it.
+        await page.Locator("[data-sheet]").EvaluateAsync("e => { e.scrollLeft = 0; scrollTo(0, 0); }");
+        var (other, theirs) = await NameAsync();
+        await RegisterAsync(night, other);
+        await DispatchAsync();
+        await Assertions.Expect(ParticipantCard(page, theirs)).ToHaveCountAsync(0);
+        await Assertions.Expect(page.GetByText("Showing 6 of 7")).ToBeAttachedAsync();
+        Assert.Equal(0, await page.EvaluateAsync<double>("() => scrollY + document.querySelector('[data-sheet]').scrollLeft"));
+    }
+
     [Theory]
     [MemberData(nameof(Sizes))]
     public async Task Any_game_replaces_every_pick_and_a_game_chosen_later_replaces_it(int width, int height)
@@ -832,7 +913,8 @@ public class SheetOwnCardsTests(RunningApp app)
 
         Assert.True(await UseAsync(async sp => (await sp.GetRequiredService<IRegister>().WithdrawAsync(night.Id, coming, night.Organiser, Channel.Proxy, Ct)).IsSuccess));
 
-        var part = await HostingAsync();
+        // Host games is still open, and follows: no reload, no closing it first.
+        var part = view == "whole-night" ? Dialog(page, "Host games") : page.Locator("#hosting");
         await Assertions.Expect(part.Locator("[data-no-place]")).ToHaveCountAsync(0);
         await SearchAsync(part, "Carcassonne");
         await part.GetByRole(AriaRole.Button, new() { Name = "Nominate Carcassonne", Exact = true }).ClickAsync();

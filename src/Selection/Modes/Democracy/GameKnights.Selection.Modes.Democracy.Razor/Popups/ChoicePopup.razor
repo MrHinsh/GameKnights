@@ -3,7 +3,7 @@
    Preference)" is first: it replaces every pick and shows as the 1st Choice. A game ranked 4th or lower on My picks has no
    cell here, so it can be chosen into this one. *@
 
-<SheetDialog Title="@($"Your {Ordinal(Slot)} choice")" OnClose="OnClose" ReadOnlyReason="@ReadOnlyReason" Error="@Error">
+<SheetDialog Title="@($"Your {Ordinal(Slot)} choice")" OnClose="OnClose" ReadOnlyReason="@ReadOnlyReason" Error="@Error" Chosen="@(AnyGame && Slot == 0 ? ScreenWords.AnyGame : Picks.ElementAtOrDefault(Slot)?.Id)">
     <h3 class="sv-section">Chosen</h3>
     <ul class="np-list">
         @if (AnyGame && Slot == 0)

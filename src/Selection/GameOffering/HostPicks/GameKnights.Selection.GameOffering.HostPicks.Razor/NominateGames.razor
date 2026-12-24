@@ -136,7 +136,7 @@
         <h3 id="find" class="hg-h">Find a game</h3>
         <form class="hg-line hg-nowrap" role="search" @onsubmit="Search" @onsubmit:preventDefault>
             <label for="q" class="sr-only">Game name or BoardGameGeek link</label>
-            <input id="q" class="hg-input" type="search" @bind="Query" @bind:event="oninput" />
+            <input id="q" class="hg-input" type="search" enterkeyhint="search" @bind="Query" @bind:event="oninput" />
             <button type="submit" class="hg-btn hg-primary np-desk-only" disabled="@Busy">Search</button>
             <button type="button" class="hg-btn hg-on np-phone-only" disabled="@Busy" @onclick="() => OpenFind(AllFilters)">Filters@(FindCount > 0 ? $" · {FindCount}" : "")</button>
         </form>

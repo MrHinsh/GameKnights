@@ -51,6 +51,9 @@ same sign-ups, picks and nominations.
   the assistant do the same with the existing withdraw (`withdraw_from_night`), refused `hosting` for a host.
 - **A closed phase** leaves your cells open to look at: the ▾ goes, and each popup is read only and says why. Your own name keeps
   its ▾. Before picking opens, your Choice cells look as they will then, and their popups say it isn't open.
+- **A popup keeps the keyboard.** Escape closes it after a choice as before one; a choice brings its top, with the game chosen,
+  into view; and closing it gives focus back to the cell it was opened from (or to your own card, when that cell is new).
+- **The sheet opens at your own card** when it knows who you are, and once you give your name or sign up.
 - **"Host games"** opens the shared game finder alone; the game goes into the lowest free cell (Game 1), which is then the one open. A
   game's players, expansions, teaching and tutorial are set in Host games on the Night page. With no place on the night it says so instead, before asking a
   visitor for a name, and offers "+ Join the reserves": it says the night is full only when it is. The hosting links (`/host-call` and `?host=1`) open it

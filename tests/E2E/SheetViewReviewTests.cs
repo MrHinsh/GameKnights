@@ -293,6 +293,8 @@ public class SheetViewReviewTests(RunningApp app)
         await page.GetByRole(AriaRole.Button, new() { Name = "+ Attending this week" }).ClickAsync();
         await JoinStep.NewAsync(page.GetByRole(AriaRole.Dialog, new() { Name = "Join name" }), "Scr" + Guid.NewGuid().ToString("N")[..6]);
         await Assertions.Expect(page.Locator("[data-mine=true]")).ToBeInViewportAsync(new() { Ratio = 0.9f });
+        // The button that asked for the name has gone, so the keyboard goes on from the card it made.
+        await Assertions.Expect(page.Locator("[data-mine=true] button").First).ToBeFocusedAsync();
         Assert.False(await page.EvaluateAsync<bool>("() => document.documentElement.scrollWidth > document.documentElement.clientWidth"));
     }
 

@@ -959,8 +959,9 @@ else
         var r = await Api.WithdrawAsync(Link, NightId, Who!.Value);
         if (r.Ok)
         {
-            Open = null;
+            // Read first, so the sheet and the button it was opened from go together, and focus goes on from there.
             await Reload();
+            Open = null;
             Status = wasReserve ? "You've left the Reserves List for this night." : "You're no longer coming to this night.";
         }
 

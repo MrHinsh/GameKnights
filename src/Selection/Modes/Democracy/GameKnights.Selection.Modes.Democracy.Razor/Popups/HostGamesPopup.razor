@@ -5,7 +5,7 @@
    (FR-019). The finder is the game offering option's own component (the "Offer games" area), so nothing here is drawn for
    Sheet view alone; nominating signs the host up, as everywhere. *@
 
-<SheetDialog Title="@(Number is { } n ? $"Game {n}" : "Host games")" OnClose="OnClose" ReadOnlyReason="@ReadOnlyReason">
+<SheetDialog Title="@(Number is { } n ? $"Game {n}" : "Host games")" OnClose="OnClose" ReadOnlyReason="@ReadOnlyReason" Chosen="@Chosen?.NominationId" FocusAfter="[data-card=host].sv-mine button, .sv-host .sv-add">
     @if (Error is not null)
     {
         <p class="problem" role="alert">@Error</p>
@@ -70,6 +70,10 @@
     [Parameter] public bool IsReserve { get; set; }
     /// <summary>Every place is taken.</summary>
     [Parameter] public bool Full { get; set; }
+    /// <summary>They have a place on the night.</summary>
+    [Parameter] public bool Coming { get; set; }
+    /// <summary>The host's games as the sheet shows them now, each by its number.</summary>
+    [Parameter] public IReadOnlyList<(int Number, Guid Game)> Games { get; set; } = [];
     [Parameter] public EventCallback OnJoinReserves { get; set; }
     [Parameter] public string? ReadOnlyReason { get; set; }
     [Parameter] public EventCallback OnClose { get; set; }
@@ -98,6 +102,7 @@
                 return;
             }
 
+            _reads.Take(_reads.Ask());
             View = r.Value;
             await OnStatus.InvokeAsync($"{mine.Game.Name} withdrawn.");
             await OnChanged.InvokeAsync();
@@ -111,15 +116,31 @@
     /// <summary>Nominations are open, but there is no place on the night for someone who isn't coming.</summary>
     private bool NoPlace => ReadOnlyReason is null && (PersonId is null || View is { CanNominate: false, HostCall.State: "Open", Mine.Count: 0 });
 
-    protected override async Task OnInitializedAsync()
+    private readonly NewestAnswer _reads = new();
+    private (Guid?, bool, bool, bool, string?)? _asOf;
+
+    /// <summary>
+    /// Read when it opens, and again when the sheet shows that what the host may do, or their games, changed meanwhile: a reserve is
+    /// given a place, the night fills, offering opens or closes, another device changes a game (#113).
+    /// </summary>
+    protected override async Task OnParametersSetAsync()
     {
-        if (PersonId is not { } me)
+        var now = (PersonId, IsReserve, Full, Coming, ReadOnlyReason);
+        var gamesChanged = View is not null && !Games.Order().SequenceEqual(View.Mine.Select(m => (m.Number, m.Game.Id)).Order());
+        if (PersonId is not { } me || (_asOf == now && !gamesChanged))
         {
             return;
         }
 
+        _asOf = now;
+        var asked = _reads.Ask();
         var r = await Api.GetHostCallAsync(Link, NightId, me);
-        View = r.Value;
+        if (!_reads.Take(asked))
+        {
+            return;
+        }
+
+        View = r.Value ?? View;
         Error = r.Ok ? null : r.Message;
     }
 
@@ -129,6 +150,7 @@
         ["ViewChanged"] = EventCallback.Factory.Create<HostCallView>(this, async v =>
         {
             var before = View?.Mine.Select(m => m.NominationId).ToHashSet() ?? [];
+            _reads.Take(_reads.Ask());
             View = v;
             Error = null;
             await OnChanged.InvokeAsync();

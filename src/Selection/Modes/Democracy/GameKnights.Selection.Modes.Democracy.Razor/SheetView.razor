@@ -244,6 +244,7 @@ else
             case PopupKind.Host:
                 <HostGamesPopup Number="open.Slot == 0 ? null : open.Slot" HostName="@(hosting?.Name ?? card?.Name ?? "")" OnNumbered="n => Popup = new Open(PopupKind.Host, n)"
                                 Link="@Link" NightId="NightId" PersonId="Who" ReadOnlyReason="@HostClosedReason" IsReserve="Data.WaitingList.Any(r => r.Id == Who)" Full="n.Full"
+                                Coming="card is not null" Games="(hosting?.Nominations ?? []).Select(g => (g.Number, g.Game.Id)).ToList()"
                                 OnClose="Close" OnChanged="HostChanged" OnStatus="s => Status = s" OnJoinReserves="JoinReservesInstead" />
                 break;
             case PopupKind.Leave:
@@ -346,8 +347,11 @@ else
         : Data is { NightOpened: false } ? ScreenWords.OfferingNotOpen
         : ScreenWords.OfferingClosed;
 
-    /// <summary>Set once someone is named or signs up: the next render brings their own cards into view.</summary>
-    private bool _showOwn;
+    /// <summary>Set for someone the sheet knows when it opens, and once someone is named or signs up: the next render brings their own cards into view.</summary>
+    private bool _showOwn = true;
+
+    /// <summary>The person was named or signed up here, so focus goes to their card too: the button they pressed has gone.</summary>
+    private bool _justNamed;
 
     /// <summary>
     /// The viewer's own card. The API marks it isCaller from the sign-in or the club-link cookie; on the screens the call
@@ -403,7 +407,8 @@ else
         if (_showOwn && Data is not null)
         {
             _showOwn = false;
-            await JS.InvokeVoidAsync("gkShowOwnCards");
+            await JS.InvokeVoidAsync("gkShowOwnCards", _justNamed);
+            _justNamed = false;
         }
     }
 
@@ -470,9 +475,10 @@ else
         var r = await Api.WithdrawAsync(Link, NightId, Who!.Value);
         if (r.Ok)
         {
+            // The sheet is read first, so the popup and the name it was opened from go together, and focus goes on from there.
+            await Reload();
             Popup = null;
             SavedAt = null;
-            await Reload();
             Status = reserve ? "You've left the Reserves List for this night." : "You're no longer coming to this night.";
         }
 
@@ -522,7 +528,7 @@ else
             if (r.Ok)
             {
                 await Reload();
-                _showOwn = true;
+                _showOwn = _justNamed = true;
                 Status = "You're coming. Tap your own cards to pick your games.";
             }
 
@@ -553,7 +559,7 @@ else
                 return error;
             }
 
-            _showOwn = true;
+            _showOwn = _justNamed = true;
             Status = coming ? "You're coming. Tap your own cards to pick your games."
                 : "You're on the Reserves List. A reserve gets the next place that frees up.";
             return null;
@@ -580,7 +586,7 @@ else
         }
 
         await Reload();
-        _showOwn = true;
+        _showOwn = _justNamed = true;
         if (hosting)
         {
             Popup = new Open(PopupKind.Host, 0);

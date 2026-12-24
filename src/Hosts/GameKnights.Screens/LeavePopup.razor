@@ -2,7 +2,7 @@
    "Can't come?" on the Night page: withdraw from the night,
    or leave the Reserves List. Someone with a game on the night is told what to do first. Nothing goes until they press it. *@
 
-<SheetDialog Title="Can't come?" OnClose="OnClose" Error="@Error">
+<SheetDialog Title="Can't come?" OnClose="OnClose" Error="@Error" FocusAfter=".sv-vote .sv-add, .np-acts button">
     @if (Hosting)
     {
         <p class="np-flat">You're hosting on this night. Withdraw your games first, or ask an organiser.</p>
