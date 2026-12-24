@@ -64,7 +64,7 @@ The club's defaults for new nights, on `/organiser/club`. Nights already open ke
   end giving the last.
 - Changes to a night's waiting list (the Reserves List on the screens) are audited (`WaitingListChanged`, #113): the page says after the person's name whether
   they joined it, left it, or were added or taken off by an organiser.
-- A phase opened or closed by the worker on its time is recorded with who "The schedule" and how "Automatic".
+- With #137, not built yet: a phase opened or closed by the worker on its time is recorded with who "The schedule" and how "Automatic".
 - Hosting is audited: nominations (`Nominated`, or `NominatedForMember` for an organiser acting for a member),
   preferred marks (`NominationPreferred`), changes and withdrawals, each with the channel it was made through.
 - Every domain event is saved with where the change came from. Keep-apart details are restricted, and through the

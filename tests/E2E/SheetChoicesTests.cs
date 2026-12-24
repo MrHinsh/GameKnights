@@ -200,6 +200,27 @@ public class SheetChoicesTests(RunningApp app)
     /// <summary>Holds the page's next reading of the night, so the other tab's change does not reach it before the tap.</summary>
     private HeldAnswers.Held Behind(Night night) => app.Answers.Next($"/api/nights/{night.Id.Value}/democracy");
 
+    /// <summary>On paper too: each pick keeps the number of its own place, with an empty one left out, and any game is said in words.</summary>
+    [Fact]
+    public async Task Print_the_night_numbers_each_pick_by_its_place_and_says_any_game()
+    {
+        var night = await NightAsync();
+        var id = await IdsAsync(night);
+        var (second, third) = (night.Games[1].Name, night.Games[2].Name);
+        Assert.True(await InAnotherTabAsync(night, [Guid.Empty, id[second], id[third]]));
+
+        var page = await (await app.Browser.NewContextAsync()).NewPageAsync();
+        await page.GotoAsync($"{app.BaseUrl}/organiser/nights/{night.Id.Value}/print");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Alex Organiser" }).ClickAsync();
+        var name = await UseAsync(async sp => (await sp.GetRequiredService<IPeopleQueries>().GetAsync(night.Person, Ct))!.DisplayName);
+        var picks = page.GetByRole(AriaRole.Table, new() { Name = "Registrations and picks" }).GetByRole(AriaRole.Row).Filter(new() { HasText = name }).Locator("td").First;
+        await Assertions.Expect(picks).ToHaveTextAsync($"2. {second}, 3. {third}");
+
+        Assert.True(await InAnotherTabAsync(night, [], anyGame: true));
+        await page.ReloadAsync();
+        await Assertions.Expect(picks).ToHaveTextAsync("Any game");
+    }
+
     /// <summary>A tap does what the person saw to the picks as they are now: a change made in another tab since is never undone by it.</summary>
     [Fact]
     public async Task A_tap_on_a_sheet_behind_another_tab_changes_only_what_was_tapped()

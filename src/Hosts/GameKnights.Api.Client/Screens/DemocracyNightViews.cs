@@ -19,7 +19,8 @@ namespace GameKnights.Api.Client.Screens;
 /// <param name="HostCallOpen">The host call is open, on a night neither cancelled nor with its tables published.</param>
 /// <param name="MaxNominationsPerHost">The most games a host may bring on this night: a new nomination's number is from 1 to this; one moved by a merge can be higher.</param>
 /// <param name="CallerId">The person asking: signed in, or the name this browser remembers; null when nobody is known.</param>
-/// <param name="Refusals">The code each change would be refused with now; null where it would be taken.</param>
+/// <param name="Refusals">The code each change would be refused with now; null where the caller may make it now. For a nomination
+/// it does not cover the most games per host: at that limit a nomination with no number is refused nomination-limit, and one with a number in use replaces that game.</param>
 public sealed record DemocracyNight(
     DemocracyNightFacts Night,
     IReadOnlyList<DemocracyNightParticipant> Participants,
@@ -68,5 +69,5 @@ public sealed record DemocracyNightHost(Guid PersonId, string Name, bool IsCalle
 /// <summary>A nominated game with its player range and which of the host's games it is: its number stays when another goes (FR-019).</summary>
 public sealed record DemocracyNightNomination(Guid NominationId, GameView Game, int MinPlayers, int MaxPlayers, int Number = 0);
 
-/// <summary>The refusal code a change to the caller's ballot, or a nomination of theirs, would get now; null when it would be taken.</summary>
+/// <summary>The refusal code a change to the caller's ballot, or a nomination of theirs, would get now; null when they may make it now, whatever the most games per host then allows.</summary>
 public sealed record DemocracyNightRefusals(string? Ballot, string? Nomination);

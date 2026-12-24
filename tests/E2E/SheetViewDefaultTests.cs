@@ -143,7 +143,7 @@ public class SheetViewDefaultTests(RunningApp app)
 
     private static ILocator Alert(ILocator scope) => scope.GetByRole(AriaRole.Alert);
 
-    /// <summary>Withdrawing is only on the Night page, so "Can't come?" on Nights opens it with its withdraw sheet, for this visit only, whatever view is kept or the club starts on.</summary>
+    /// <summary>"Can't come?" on Nights opens the Night page with its withdraw sheet, for this visit only, whatever view is kept or the club starts on.</summary>
     [Theory]
     [MemberData(nameof(Sizes))]
     public async Task Cant_come_on_Nights_opens_the_Night_pages_withdraw_sheet_with_the_view_switch_off(int width, int height)

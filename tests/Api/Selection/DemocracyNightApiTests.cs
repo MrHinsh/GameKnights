@@ -527,6 +527,26 @@ public sealed class SheetRefusalsApiTests(ApiApp app) : IClassFixture<ApiApp>
         Assert.Equal((code, code), (said, refused));
     }
 
+    /// <summary>At the most games per host the caller may still nominate, by replacing one: the read gives no code, no number is refused and a number in use is taken.</summary>
+    [Fact]
+    [Covers("GET", "/api/nights/{nightId:guid}/democracy")]
+    [Covers("POST", "/api/game-nights/{id:guid}/nominations")]
+    public async Task A_host_with_the_most_games_may_only_replace_one()
+    {
+        var night = await NightAsync("games being offered", coming: true);
+        var most = (await app.Member.Get($"/api/nights/{night}/democracy").Ok()).GetProperty("maxNominationsPerHost").GetInt32();
+        var games = await app.OfferedGamesAsync(most + 1);
+        Task<HttpResponseMessage> Nominate(Guid game, int? number) => app.Member.Post($"/api/game-nights/{night}/nominations", new { gameId = game, preferred = false, number });
+        foreach (var game in games.Take(most))
+        {
+            Assert.Null(await CodeAsync(Nominate(game, null)));
+        }
+
+        Assert.Null((await app.Member.Get($"/api/nights/{night}/democracy").Ok()).GetProperty("refusals").GetProperty("nomination").GetString());
+        Assert.Equal("nomination-limit", await CodeAsync(Nominate(games[most], null)));
+        Assert.Null(await CodeAsync(Nominate(games[most], 1)));
+    }
+
     /// <summary>Someone signed in who hasn't joined the club: room and an open host call are not enough (Selection asks the night's host selection).</summary>
     [Fact]
     [Covers("GET", "/api/nights/{nightId:guid}/democracy")]

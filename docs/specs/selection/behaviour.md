@@ -31,7 +31,7 @@ same sign-ups, picks and nominations.
   and Useful links. "+ Attending this week" signs you up; with no name on this browser, Join name comes first. Your
   own cards open popups to pick; everyone else's are read-only. It is read in one call (`GET
   /api/nights/{nightId}/democracy`, `get_democracy_night`), and refuses the same nights as the Night page: a past night, or one
-  that isn't a Democracy night, is 404 `night-not-found`. The answer's `refusals` holds the code a change would be refused with (`sign-in-or-name-required` for a visitor nobody knows yet); the Useful links text is
+  that isn't a Democracy night, is 404 `night-not-found`. The answer's `refusals` holds the code a change would be refused with (`sign-in-or-name-required` for a visitor nobody knows yet), or null when the caller may make it now. For a nomination null does not cover the most games per host: at that limit one with no number is refused `nomination-limit`, and one with a number in use replaces that game. The Useful links text is
   the screen's own and not in it. On a full night, or while anyone is on the list, the Voting column ends with the Reserves List and
   "+ Join the reserves" in place of "+ Attending this week". A night not open yet (its Host call has not started)
   offers neither, as the Night page offers no actions then (`nightOpened` is false).
@@ -117,7 +117,7 @@ same sign-ups, picks and nominations.
   below". On desktop they sit in the right column, which stays in view.
 - Below, "Games offered · x of y" with "Show Not for me (n)" (then "Hide Not for me"), search with the same filters
   as the Night page (players, playing time, teaching and "hide what I've picked" among them), then the cards. On
-  Democracy nights each card has Pick, OK and Not for me; Pick fills the next empty place and a picked card reads
+  Democracy nights each card has Pick, OK and Not for me; Pick puts the game after the last pick, or in the first empty place when the last place is taken, and a picked card reads
   "Picked · 1st ✓". With every place filled, Pick is greyed with "You have 3 picks. Remove one to pick another."
   Nights without Democracy have 1st, 2nd and 3rd buttons with OK and Not for me beside them.
 - Picks and marks save as you go; there is no Save or Cancel. A tap here or on Sheet view changes the person's picks as they
@@ -158,7 +158,7 @@ same sign-ups, picks and nominations.
 ## Phases and messages
 
 - Selection owns each phase's times and state. The minute worker opens and closes each phase at its scheduled time,
-  records it in the audit trail as "The schedule", "Automatic", and sends "closes soon" reminders. People are told
+  and sends "closes soon" reminders. With #137, not built yet: it records each change in the audit trail as "The schedule", "Automatic". People are told
   when a phase opens, not when it closes.
 - A night's phases are the ones its selection mode declares, set up in that order when the night opens (Democracy:
   the host call, then voting). A night given its own mode runs that one; any other runs the club's, as it was when the

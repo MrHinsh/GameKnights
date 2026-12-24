@@ -77,6 +77,7 @@ public class SheetKeepsUpTests(RunningApp app) : IClassFixture<RunningApp>
             var empty = page.Locator("[data-card=table] .sv-r span:last-child");
             Assert.True(await empty.CountAsync() > 0);
             Assert.All(await empty.AllTextContentsAsync(), t => Assert.Equal("", t.Trim()));
+            await Assertions.Expect(page.Locator(".sv-tabl")).ToContainTextAsync("Tables appear here once they're published.");
         }
 
         await UseAsync(async (sp, organiser) =>

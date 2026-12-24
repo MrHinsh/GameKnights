@@ -107,6 +107,14 @@ public sealed class ApiApp : IAsyncLifetime
         return games.Values.First(g => g.Name.StartsWith(name, StringComparison.OrdinalIgnoreCase)).Id.Value;
     }
 
+    /// <summary>This many games offered on the club's night, to nominate on another.</summary>
+    public async Task<IReadOnlyList<Guid>> OfferedGamesAsync(int count)
+    {
+        using var scope = Services.CreateScope();
+        var offered = await scope.ServiceProvider.GetRequiredService<GameKnights.Selection.Contracts.ISelectionQueries>().GetOfferedGamesAsync(Night, default);
+        return [.. offered.Select(o => o.GameId.Value).Distinct().Take(count)];
+    }
+
     /// <summary>
     /// Moves when a night's host call opens, saying nothing: in the past it is open and no free place has been given yet (the
     /// moment before the event is handled); in the future it waits for its time.

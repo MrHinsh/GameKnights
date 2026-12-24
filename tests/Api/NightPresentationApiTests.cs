@@ -47,6 +47,10 @@ public sealed class NightPresentationApiTests(ApiApp app) : IClassFixture<ApiApp
             Assert.Equal("whole-night", (await app.Member.Get(OpenLink).Ok()).GetProperty("nightPresentation").GetString());
             Assert.Equal("whole-night", (await app.Member.Get("/api/me/account").Ok()).GetProperty("nightPresentation").GetString());
             Assert.Equal("guided", View(await app.Host.Get(Sheet).Ok()));
+
+            // My account gives the club's beside a person's own, and to someone who has chosen none.
+            Assert.Equal("guided", (await app.Member.Get("/api/me/account").Ok()).GetProperty("clubNightPresentation").GetString());
+            Assert.Equal("guided", (await app.Host.Get("/api/me/account").Ok()).GetProperty("clubNightPresentation").GetString());
         }
         finally
         {

@@ -53,6 +53,31 @@ public sealed class ClubImportTests(ApiApp app) : IClassFixture<ApiApp>
             .Refused(HttpStatusCode.BadRequest, "file-format-unsupported");
     }
 
+    /// <summary>The file carries how the club presents its nights and whether people may choose (#113); an import changes no club setting, these two included.</summary>
+    [Fact]
+    [Covers("POST", "/api/import")]
+    public async Task The_clubs_night_presentation_is_in_the_file_and_an_import_leaves_the_clubs_own()
+    {
+        await using var source = new ApiApp();
+        await source.InitializeAsync();
+        var changed = JsonNode.Parse((await source.Organiser.Get("/api/club/defaults").Ok()).GetRawText())!.AsObject();
+        changed["nightPresentation"] = "guided";
+        changed["offerNightPresentationChoice"] = false;
+        await source.Organiser.Put("/api/club/defaults", JsonSerializer.Deserialize<JsonElement>(changed.ToJsonString())).Ok();
+
+        using var file = await source.SystemAdmin.Get("/api/admin/export/club.json");
+        var exported = JsonSerializer.Deserialize<JsonElement>(await file.Content.ReadAsStringAsync(Ct));
+        Assert.Equal("guided", exported.GetProperty("club").GetProperty("nightPresentation").GetString());
+        Assert.False(exported.GetProperty("club").GetProperty("offerNightPresentationChoice").GetBoolean());
+
+        await using var target = new ApiApp();
+        await target.InitializeAsync();
+        await target.SystemAdmin.Post("/api/import", exported).Ok<ImportSummaryView>();
+        var kept = await target.Organiser.Get("/api/club/defaults").Ok();
+        Assert.Equal("whole-night", kept.GetProperty("nightPresentation").GetString());
+        Assert.True(kept.GetProperty("offerNightPresentationChoice").GetBoolean());
+    }
+
     /// <summary>A small club file with only members, in the shape the import reads.</summary>
     private static JsonElement MembersFile(params string[] members) => JsonSerializer.Deserialize<JsonElement>(JsonSerializer.Serialize(new
     {

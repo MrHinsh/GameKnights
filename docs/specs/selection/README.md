@@ -37,10 +37,12 @@ The checked list is `tests/Architecture/ParityTests.cs`.
 | --- | --- |
 | See the games offered; search, filter and sort them, by players, playing time, teaching and hiding what I've picked among the filters | `list_offered_games` (optional `players`, `playTime` short, medium or long, `teaching`, `hidePicked`; the same filters on `GET /api/me/nights/{id}`) |
 | See and set my picks: the places, the OK and Not for me marks, and the marks remembered from last time | `get_my_picks`, `set_my_picks` (my own picks only) |
+| Say I will play any game, in place of picks | `set_my_picks` (`anyGame`) |
 | Say which games I need taught or already know | `set_teach_answers` |
 | Find a game on BGG, with how many members own or want it | `search_games` |
 | See my nominations, and how many voters need a teach | `get_my_nominations` |
-| Nominate a game (on BGG, not on BGG, or a club game added before); `night-full`, `already-waiting` or `people-waiting` for someone who isn't coming and has no place; with a `number`, in place of the game there (`nomination-number-invalid`) | `nominate_game` |
+| Nominate a game (on BGG, not on BGG, or a club game added before); `night-full`, `already-waiting` or `people-waiting` for someone who isn't coming and has no place | `nominate_game` |
+| Put a game at Game 1, 2 or 3, in place of the one there (`nomination-number-invalid`) | `nominate_game` (`number`) |
 | Change a game I added that is not on BGG | `edit_game` |
 | Withdraw; mark preferred; set players | `withdraw_nomination`, `mark_preferred_nomination`, `set_nomination_players` |
 | Add or remove an expansion | `add_expansion`, `remove_expansion` |
