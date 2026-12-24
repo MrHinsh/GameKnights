@@ -114,6 +114,9 @@ public sealed class WaitingListApiTests(ApiApp app) : IClassFixture<ApiApp>
         });
 
         await app.Host.Delete($"/api/me/nights/{night.Value}/registration").Refused(HttpStatusCode.Conflict, "hosting");
+        // In the words of the "Can't come?" sheet, for whoever asks.
+        var told = await UseAsync(sp => sp.GetRequiredService<GameKnights.Api.Screens.WithdrawFromNightScreen>().WithdrawAsync(night, app.Casey, app.Casey, Channel.SignedIn, Ct));
+        Assert.Equal("You're hosting on this night. Withdraw your games first, or ask an organiser.", told.Refusal!.Message);
         await app.Organiser.Delete($"{NightPage(night)}/registrations/{app.Casey.Value}").Ok();
         Assert.DoesNotContain(app.Casey, await UseAsync(async sp => (await sp.GetRequiredService<IGameNightQueries>().GetRegistrationsAsync(night, Ct)).Select(r => r.PersonId).ToList()));
     }

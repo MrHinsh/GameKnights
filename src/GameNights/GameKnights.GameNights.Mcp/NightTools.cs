@@ -70,7 +70,7 @@ public sealed class NightTools
     }
 
     [McpServerTool(Name = "withdraw_from_night", Destructive = true, Idempotent = true)]
-    [Description("Say you are no longer coming to a game night (withdraws you, the signed-in person, only); your choices for that night go with you (picks, OK and not-for-me marks, teach answers, any game), so if you register again while voting is open you choose again, and after it closes you come with none; your last marks are still remembered for later nights. While the host call or voting is open the first person waiting gets your place at once. On the waiting list, it takes you off the list. Refused with hosting (409) while you have a game nominated on the night, organisers included: withdraw your games first, or ask another organiser.")]
+    [Description("Say you are no longer coming to a game night (withdraws you, the signed-in person, only); your choices for that night go with you (picks, OK and not-for-me marks, teach answers, any game), so if you register again while voting is open you choose again, and after it closes you come with none; your last marks are still remembered for later nights. While the host call or voting is open the first person waiting gets your place at once. On the waiting list, it takes you off the list. Refused with hosting (409) while you have a game nominated on the night, organisers included: withdraw your games first, or ask an organiser.")]
     public static async Task<string> WithdrawFromNight(
         IClubApi api,
         [Description("The night's gameNightId from list_upcoming_nights.")] Guid gameNightId,

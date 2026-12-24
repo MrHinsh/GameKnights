@@ -27,7 +27,7 @@ public sealed class WithdrawFromNightScreen(IRegister register, ISelectionQuerie
 
         async Task<Refusal?> HostingAsync(CancellationToken c) =>
             (await selection.GetOfferedGamesAsync(night, c)).Any(o => o.Hosts.Any(h => h.Host == person))
-                ? Refuse.Conflict(Hosting, "You're hosting a game this night. Withdraw your games first, or ask another organiser to take you off.")
+                ? Refuse.Conflict(Hosting, "You're hosting on this night. Withdraw your games first, or ask an organiser.")
                 : null;
     }
 }
