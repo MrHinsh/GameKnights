@@ -454,7 +454,7 @@ else
     }
 
     /// <summary>"1st": the viewer's place on the Reserves List; null when they are not on it.</summary>
-    private string? ReservePlace() => ScreenWords.ReservePlace(Data!.WaitingList, Who);
+    private string? ReservePlace() => ScreenWords.ReservePlace(Data!.WaitingList.Select(r => r.Id), Who);
 
 
     /// <summary>

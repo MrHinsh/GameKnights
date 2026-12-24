@@ -1,5 +1,3 @@
-using GameKnights.People.Contracts;
-
 namespace GameKnights.Screens;
 
 /// <summary>Words more than one page shows, as the boards write them. They are the screens' own: the system has its own names.</summary>
@@ -35,9 +33,9 @@ public static class ScreenWords
     public const string JoinTheReserves = "Join the reserves and you get the next place that frees up.";
 
     /// <summary>"1st": a person's place on the Reserves List; null when they are not on it.</summary>
-    public static string? ReservePlace(IReadOnlyList<PersonView>? waiting, Guid? person)
+    public static string? ReservePlace(IEnumerable<Guid> waiting, Guid? person)
     {
-        var at = (waiting ?? []).Select((r, i) => (r.Id, Place: i + 1)).FirstOrDefault(x => x.Id == person).Place;
+        var at = waiting.Select((id, i) => (Id: id, Place: i + 1)).FirstOrDefault(x => x.Id == person).Place;
         return at switch
         {
             0 => null,

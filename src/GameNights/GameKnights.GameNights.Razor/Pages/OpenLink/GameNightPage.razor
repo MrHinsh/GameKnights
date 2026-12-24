@@ -309,7 +309,7 @@ else
     @if (Open == ChangeSheet && (me is not null || View.CallerIsWaiting))
     {
         @* The one "Can't come?" sheet (shell.js leaveSheet), as on Sheet view: a host is told what to do first, and a reserve leaves the Reserves List. *@
-        <LeavePopup Date="View.Date" Hosting="me?.Hosting == true" ReservePlace="@ScreenWords.ReservePlace(View.WaitingList, Who)" PlaceIsKept="View.WaitingList is { Count: > 0 }" Busy="Busy" Error="@Error"
+        <LeavePopup Date="View.Date" Hosting="me?.Hosting == true" ReservePlace="@ScreenWords.ReservePlace((View.WaitingList ?? []).Select(r => r.Id), Who)" PlaceIsKept="View.WaitingList is { Count: > 0 }" Busy="Busy" Error="@Error"
                     OnClose="() => Open = null" OnLeave="NotComing" />
     }
 
