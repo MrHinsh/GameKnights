@@ -1086,7 +1086,7 @@ public class SheetOwnCardsTests(RunningApp app)
         await BoardShots.BesideAsync(page, board, Frame, "BuildTables-not-seated");
 
         // "Seat … at…": the game they marked is last, under its own heading.
-        await tray.Filter(new() { HasText = priyaName }).GetByRole(AriaRole.Button).ClickAsync();
+        await tray.Filter(new() { HasText = priyaName }).GetByRole(AriaRole.Button, new() { Name = "Other table…" }).ClickAsync();
         var seatAt = Dialog(page, $"Seat {priyaName} at…");
         await Assertions.Expect(seatAt.Locator("[data-group]")).ToHaveTextAsync(["Any game: tables with room", "Marked \"Not for me\""]);
         var rows = seatAt.GetByRole(AriaRole.Button).Filter(new() { HasTextRegex = new Regex("^\\s*\\d+\\. ") });
@@ -1101,7 +1101,7 @@ public class SheetOwnCardsTests(RunningApp app)
         var third = BuildTablesPage.Card(page, c.Name);
         await third.EvaluateAsync("e => e.click()");
         await Assertions.Expect(tray.Filter(new() { HasText = priyaName })).ToContainTextAsync("marked \"Not for me\"");
-        var only = page.GetByRole(AriaRole.Checkbox, new() { Name = "Only those who voted for the focused table, or are on any game (not those who marked it \"Not for me\")" });
+        var only = page.GetByRole(AriaRole.Checkbox, new() { Name = $"Only those who picked Table 3, {c.Name}, or are on any game (not those who marked it \"Not for me\"). Tap a name to seat them there.", Exact = true });
         await only.CheckAsync();
         await Assertions.Expect(tray).ToHaveCountAsync(1);
         await Assertions.Expect(tray).ToContainTextAsync(oliveName);
@@ -1125,7 +1125,7 @@ public class SheetOwnCardsTests(RunningApp app)
 
         var wants = await WantsAsync(a.Name);
         await Assertions.Expect(BuildTablesPage.Card(page, a.Name).GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^Who wants ") })).ToHaveTextAsync("Who wants this (2)");
-        await Assertions.Expect(wants.Locator("[data-on-any-game]")).ToHaveTextAsync("2 people are on any game: they can fill a seat here, and add no points.");
+        await Assertions.Expect(wants.Locator("[data-who-wants]")).ToHaveTextAsync("who (2) picked it 1st, 2nd or 3rd; 0 marked it OK. 2 people are on any game: they can fill a seat here, and add no points.");
         await Assertions.Expect(wants.Locator("button .bw-b")).ToHaveTextAsync(["1st", "1st", "any game", "any game"]);
         await BoardShots.BesideAsync(page, board, Frame, "BuildTables-who-wants");
         await wants.GetByRole(AriaRole.Button, new() { Name = $"Seat {oliveName} at {a.Name}" }).ClickAsync();
@@ -1133,10 +1133,151 @@ public class SheetOwnCardsTests(RunningApp app)
         await Assertions.Expect(seat.Locator(".bw-b")).ToHaveTextAsync("any game");
         await BoardShots.BesideAsync(page, board, Frame, "BuildTables-seated");
         wants = await WantsAsync(c.Name);
-        await Assertions.Expect(wants.Locator("[data-on-any-game]")).ToHaveTextAsync("1 person is on any game: they can fill a seat here, and add no points.");
+        await Assertions.Expect(wants.Locator("[data-who-wants]")).ToHaveTextAsync("who (1) picked it 1st, 2nd or 3rd; 0 marked it OK. 1 person is on any game: they can fill a seat here, and add no points.");
         await Assertions.Expect(wants).Not.ToContainTextAsync(priyaName);
         await wants.GetByRole(AriaRole.Button, new() { Name = "Cancel" }).ClickAsync();
         await MyPagesTests.NoSideScrollAsync(page);
         Assert.NotEqual(b.Name, c.Name);
+    }
+
+    /// <summary>
+    /// The best table for someone on any game (BuildTables.dc.html, design request 22): the first with room that they didn't mark
+    /// "Not for me", seated there in one tap; and the words of the focused table's filter, "Who wants this" and the empty tray.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Sizes))]
+    public async Task Someone_on_any_game_is_offered_the_best_table_with_room_and_seated_there_in_one_tap(int width, int height)
+    {
+        const string board = "seating/core/BuildTables.dc.html";
+        ILocator Frame(IPage b) => b.Locator(".gk-frame.bt-any").Nth(width < 768 ? 0 : 1);
+        var night = await NightAsync();
+        var (a, b, c) = (night.Games[0], night.Games[1], night.Games[2]);
+        var hosts = new List<PersonId>();
+        var offers = new List<Guid>();
+        foreach (var g in new[] { a, b, c })
+        {
+            hosts.Add((await NameAsync()).Id);
+            offers.Add((await OfferAsync(night, hosts[^1], g.Id)).NominationId);
+        }
+
+        await VotingAsync(night);
+        var (olive, oliveName) = await NameAsync();
+        var (rhea, rheaName) = await NameAsync();
+        var (quinn, _) = await NameAsync();
+        var (kim, kimName) = await NameAsync();
+        foreach (var person in new[] { olive, rhea, quinn, kim })
+        {
+            await RegisterAsync(night, person);
+        }
+
+        await UseAsync(async sp =>
+        {
+            var rank = sp.GetRequiredService<IRankOfferedGames>();
+            Assert.True((await rank.CastAsync(night.Id, olive, [], [], [c.Id], olive, Channel.OpenLink, Ct, null, true)).IsSuccess);
+            Assert.True((await rank.CastAsync(night.Id, rhea, [], [], [a.Id, c.Id], rhea, Channel.OpenLink, Ct, null, true)).IsSuccess);
+            Assert.True((await rank.CastAsync(night.Id, quinn, [a.Id], [], [], quinn, Channel.OpenLink, Ct)).IsSuccess);
+            Assert.True((await rank.CastAsync(night.Id, kim, [], [a.Id], [], kim, Channel.OpenLink, Ct)).IsSuccess);
+            // The third game's host picks the first instead, so nobody has picked the third.
+            Assert.True((await rank.CastAsync(night.Id, hosts[2], [a.Id], [], [], hosts[2], Channel.OpenLink, Ct)).IsSuccess);
+            Assert.True((await sp.GetRequiredService<IControlPhases>().CloseAsync(night.Id, "Voting", night.Organiser, Ct)).IsSuccess);
+            var run = await sp.GetRequiredService<GameKnights.Seating.Contracts.IArrangeSeating>().SetGamesThatRunAsync(night.Id, offers, night.Organiser, Ct);
+            Assert.True(run.IsSuccess, run.Refusal?.Message);
+            return true;
+        });
+
+        var page = await (await app.Browser.NewContextAsync(new() { ViewportSize = new() { Width = width, Height = height } })).NewPageAsync();
+        await page.GotoAsync(app.BaseUrl + "/me");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Alex Organiser" }).ClickAsync();
+        await Assertions.Expect(page.Locator("#main")).ToBeAttachedAsync();
+        async Task LoadAsync()
+        {
+            await page.GotoAsync($"{app.BaseUrl}/organiser/build-tables?night={night.Id.Value}");
+            await Assertions.Expect(page.Locator("[data-live=true]").First).ToBeAttachedAsync();
+            if (width < 768)
+            {
+                await page.GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^Not seated \\(") }).ClickAsync();
+            }
+        }
+
+        await LoadAsync();
+        var tray = BuildTablesPage.NotSeated(page).GetByRole(AriaRole.Listitem);
+        ILocator Of(string name) => tray.Filter(new() { HasText = name });
+
+        // The first table with room; never one they marked "Not for me".
+        await Assertions.Expect(Of(oliveName)).ToContainTextAsync($"Any game. Best: {a.Name} (has room)");
+        await Assertions.Expect(Of(rheaName)).ToContainTextAsync($"Any game. Best: {b.Name} (has room)");
+        await BoardShots.BesideAsync(page, board, Frame, "BuildTables-best");
+        await MyPagesTests.NoSideScrollAsync(page);
+
+        // "Who wants this": its count is the 1st, 2nd and 3rd choices alone; the OK mark and any game have their own words.
+        async Task<ILocator> WantsAsync(string game)
+        {
+            var card = BuildTablesPage.Card(page, game);
+            await card.EvaluateAsync("e => { if (!e.classList.contains('focus')) e.click(); }");
+            await card.GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^Who wants ") }).ClickAsync();
+            return page.GetByRole(AriaRole.Dialog, new() { NameRegex = new Regex("^Who wants ") });
+        }
+
+        var wants = await WantsAsync(a.Name);
+        await Assertions.Expect(BuildTablesPage.Card(page, a.Name).GetByRole(AriaRole.Button, new() { Name = $"Who wants {a.Name} (3)", Exact = true })).ToHaveTextAsync("Who wants this (3)");
+        await Assertions.Expect(wants.Locator("[data-who-wants]")).ToHaveTextAsync("who (3) picked it 1st, 2nd or 3rd; 1 marked it OK. 1 person is on any game: they can fill a seat here, and add no points.");
+        await Assertions.Expect(wants).ToContainTextAsync(kimName);
+        await wants.GetByRole(AriaRole.Button, new() { Name = "Cancel" }).ClickAsync();
+        wants = await WantsAsync(c.Name);
+        await Assertions.Expect(wants.Locator("[data-who-wants]")).ToHaveTextAsync("who (0) picked it 1st, 2nd or 3rd; 0 marked it OK.");
+        await Assertions.Expect(wants).ToContainTextAsync("Nobody picked it.");
+        await wants.GetByRole(AriaRole.Button, new() { Name = "Cancel" }).ClickAsync();
+
+        // The filter names the focused table, and is there only while one is focused.
+        var only = page.GetByRole(AriaRole.Checkbox, new() { NameRegex = new Regex("^Only those who ") });
+        await page.GetByRole(AriaRole.Checkbox, new() { Name = $"Only those who picked Table 3, {c.Name}, or are on any game (not those who marked it \"Not for me\"). Tap a name to seat them there.", Exact = true }).CheckAsync();
+        var trayPart = page.Locator("section.bw-tray");
+        await Assertions.Expect(trayPart).ToContainTextAsync("Nobody not seated picked this game.");
+        await BoardShots.BesideAsync(page, board, Frame, "BuildTables-filter");
+        await only.UncheckAsync();
+        await page.Keyboard.PressAsync("Escape");
+        await Assertions.Expect(only).ToHaveCountAsync(0);
+
+        // One tap seats them there, and Undo takes it back as for any seat.
+        await Of(oliveName).GetByRole(AriaRole.Button, new() { Name = $"Seat at {a.Name}", Exact = true }).ClickAsync();
+        await Assertions.Expect(BuildTablesPage.Players(BuildTablesPage.Card(page, a.Name))).ToContainTextAsync(oliveName);
+        await Assertions.Expect(Of(oliveName)).ToHaveCountAsync(0);
+
+        // No room but at the game they marked: no best, no button, and "Other table…" still lists every table.
+        Task<bool> SeatingAsync(Func<GameKnights.Seating.Contracts.IArrangeSeating, Task> change) => UseAsync(async sp =>
+        {
+            await change(sp.GetRequiredService<GameKnights.Seating.Contracts.IArrangeSeating>());
+            return true;
+        });
+        await SeatingAsync(async s =>
+        {
+            var full = await s.OverrideTableAsync(night.Id, 2, hosts[1], 1, 1, night.Organiser, Ct);
+            Assert.True(full.IsSuccess, full.Refusal?.Message);
+        });
+        await LoadAsync();
+        await Assertions.Expect(Of(rheaName)).ToContainTextAsync("Any game. Best: no room anywhere");
+        await Assertions.Expect(Of(rheaName).GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^Seat at ") })).ToHaveCountAsync(0);
+        await Of(rheaName).GetByRole(AriaRole.Button, new() { Name = "Other table…" }).ClickAsync();
+        await Assertions.Expect(Dialog(page, $"Seat {rheaName} at…").GetByRole(AriaRole.Button).Filter(new() { HasTextRegex = new Regex("^\\s*\\d+\\. ") })).ToHaveCountAsync(3);
+        await Dialog(page, $"Seat {rheaName} at…").GetByRole(AriaRole.Button, new() { Name = "Cancel" }).ClickAsync();
+
+        // Everyone seated.
+        await SeatingAsync(async s =>
+        {
+            foreach (var (person, table) in new[] { (rhea, 3), (quinn, 1), (kim, 1) })
+            {
+                var seated = await s.SeatAsync(night.Id, person, table, night.Organiser, Ct);
+                Assert.True(seated.IsSuccess, seated.Refusal?.Message);
+            }
+        });
+        await LoadAsync();
+        await Assertions.Expect(trayPart).ToContainTextAsync("Everyone is seated.");
+
+        // Games by points says how to see who picked a game.
+        await (await BuildTablesPage.ToolAsync(page, "☰ Games by points")).ClickAsync();
+        await Assertions.Expect(page.GetByText(width < 768 ? "Tap a game to see who picked it." : "Click a row to see who picked it.", new() { Exact = true })).ToBeVisibleAsync();
+        await Assertions.Expect(page.GetByText(width < 768 ? "Click a row to see who picked it." : "Tap a game to see who picked it.", new() { Exact = true })).ToBeHiddenAsync();
+        await BoardShots.BesideAsync(page, board, Frame, "BuildTables-games");
+        await MyPagesTests.NoSideScrollAsync(page);
     }
 }
