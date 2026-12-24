@@ -61,6 +61,8 @@
 .bw-chip.offer { flex-flow: column nowrap; align-items: stretch; border-radius: var(--bw-r); padding: 8px; }
 .bw-tray .bw-chips { align-items: flex-start; }
 .bw-chip.offer .bw-chip-name { text-align: left; font-weight: 700; }
+.bw-chip.seat-here { padding: 0; border: 0; background: none; }
+.bw-chip.seat-here button { flex: 1 1 auto; text-align: left; overflow-wrap: anywhere; }
 .bw-chip:hover { border-color: var(--ink-muted); }
 .bw-chip-name { max-width: 100%; overflow-wrap: anywhere; background: transparent; border: 0; padding: 0; color: var(--ink); font: inherit; cursor: pointer; min-height: 24px !important; min-width: 24px; }
 .bw-b { white-space: nowrap; font-size: 10px; border-radius: 8px; padding: 0 5px; background: var(--line); color: var(--ink); }
@@ -133,7 +135,7 @@
     .bw-card.focus .bw-cmenu { display: flex; }
     .bw-cmenu button { min-height: 44px; }
     .bw-chip { padding: 6px 10px; min-height: 44px; }
-    .bw-chip.offer { width: 100%; }
+    .bw-chip.offer, .bw-chip.seat-here { width: 100%; }
     p > .bw-phone-only { display: inline !important; }
     .bw-chip-name, .bw-x { min-height: 44px !important; min-width: 32px; }
     .bw-tray { padding: 8px 12px; }

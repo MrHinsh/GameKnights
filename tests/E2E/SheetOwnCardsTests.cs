@@ -1299,6 +1299,26 @@ public class SheetOwnCardsTests(RunningApp app)
         await page.Keyboard.PressAsync("Escape");
         await Assertions.Expect(only).ToHaveCountAsync(0);
 
+        // With a table focused, the whole row seats them at it, and says so (BuildTables.js trayHtml).
+        await BuildTablesPage.Card(page, c.Name).EvaluateAsync("e => e.click()");
+        await Assertions.Expect(only).ToHaveCountAsync(1);
+        await Assertions.Expect(Of(oliveName).GetByRole(AriaRole.Button)).ToHaveTextAsync([$"{oliveName} Seat at {c.Name} · marked \"Not for me\""]);
+        await BuildTablesPage.Card(page, b.Name).EvaluateAsync("e => e.click()");
+        await Assertions.Expect(Of(rheaName).GetByRole(AriaRole.Button)).ToHaveTextAsync([$"{rheaName} Seat at {b.Name}"]);
+        await BoardShots.BesideAsync(page, board, Frame, "BuildTables-focused");
+        if (width < 768)
+        {
+            Assert.Equal("", await Of(rheaName).EvaluateAsync<string>("e => { const w = x => Math.round(x.getBoundingClientRect().width), b = e.querySelector('button'); return w(b) === w(e.parentElement) ? '' : `button ${w(b)}, row ${w(e)} ${getComputedStyle(e).display} ${getComputedStyle(b).flex} ${getComputedStyle(b).maxWidth}, list ${w(e.parentElement)}`; }"));
+        }
+
+        await MyPagesTests.NoSideScrollAsync(page);
+        await Of(rheaName).GetByRole(AriaRole.Button).ClickAsync();
+        await Assertions.Expect(BuildTablesPage.Players(BuildTablesPage.Card(page, b.Name))).ToContainTextAsync(rheaName);
+        await page.Keyboard.PressAsync("Control+z");
+        await Assertions.Expect(Of(rheaName)).ToHaveCountAsync(1);
+        await page.Keyboard.PressAsync("Escape");
+        await Assertions.Expect(only).ToHaveCountAsync(0);
+
         // One tap seats them there, and Undo takes it back as for any seat.
         await Of(oliveName).GetByRole(AriaRole.Button, new() { Name = $"Seat at {a.Name}", Exact = true }).ClickAsync();
         await Assertions.Expect(BuildTablesPage.Players(BuildTablesPage.Card(page, a.Name))).ToContainTextAsync(oliveName);

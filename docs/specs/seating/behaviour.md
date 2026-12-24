@@ -39,7 +39,7 @@ One workspace for the organiser, at `/organiser/build-tables`.
   hard rule, an unmet preference.
 - **Not seated.** Everyone registered and not seated, with what they voted for, "Any game" or "No picks". Late sign-ups
   appear here. Someone on any game is shown with the best table, the first with room that they didn't mark "Not for me", and can be
-  seated there in one tap; with no such table it says so. For them, "Other table…" lists the games they marked "Not for me" last; the organiser
+  seated there in one tap; with no such table it says so. With a table focused, one tap seats them there instead. For them, "Other table…" lists the games they marked "Not for me" last; the organiser
   can still seat them there, and their badge then says "Not for me"; at any other table it says "any game". "No picks" is
   only for someone who chose nothing.
 - **In the API and `get_build_tables`** each person not seated, each person seated and each person who wants a game has

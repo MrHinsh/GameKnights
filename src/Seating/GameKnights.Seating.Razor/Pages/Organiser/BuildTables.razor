@@ -369,26 +369,36 @@ else
             <ul id="tray-body" class="bw-chips bw-tray-extra" aria-label="Not seated">
                 @foreach (var u in shown)
                 {
-                    var first = u.Picks.Split(" · ")[0] + (focused is not null && u.No?.Contains(focused.GameId) == true ? " · marked \"Not for me\"" : "");
+                    var marked = focused is not null && u.No?.Contains(focused.GameId) == true ? " · marked \"Not for me\"" : "";
+                    var first = u.Picks.Split(" · ")[0] + marked;
                     var offered = u.AnyGame && focused is null;
-                    <li class="bw-chip @(offered ? "offer" : "")" @key="u.Person.Id" draggable="true" @ondragstart="() => Dragging = u.Person.Id" title="@(u.AnyGame ? ScreenWords.AnyGame : u.Picks)">
-                        <button id="@($"tray-{u.Person.Id}")" class="bw-chip-name" disabled="@Busy" aria-label="@(focused is not null ? $"Seat {u.Person.Name} at {focused.GameName}" : $"Seat {u.Person.Name} at…")"
-                                @onclick="() => TrayTapped(u.Person)" @onkeydown="e => SeatKey(e, u.Person)">@u.Person.Name</button>
-                        @if (offered)
+                    var here = u.AnyGame && focused is not null;
+                    <li class="bw-chip @(offered ? "offer" : here ? "seat-here" : "")" @key="u.Person.Id" draggable="true" @ondragstart="() => Dragging = u.Person.Id" title="@(u.AnyGame ? ScreenWords.AnyGame : u.Picks)">
+                        @if (here)
                         {
-                            var best = BestFor(u);
-                            <span class="bw-muted bw-small">Any game. Best: @(best is null ? "no room anywhere" : $"{best.GameName} (has room)")</span>
-                            <span class="bw-row">
-                                @if (best is not null)
-                                {
-                                    <button class="primary bw-grow" aria-describedby="@($"tray-{u.Person.Id}")" disabled="@Busy" @onclick="() => SeatAt(u.Person, best.TableNo)">Seat at @best.GameName</button>
-                                }
-                                <button aria-describedby="@($"tray-{u.Person.Id}")" disabled="@Busy" @onclick="() => OpenMenu(new Menu(MenuKind.SeatAt, Person: u.Person))">Other table…</button>
-                            </span>
+                            @* On any game, with a table focused: the whole row seats them at it, and says so (BuildTables.js trayHtml). *@
+                            <button id="@($"tray-{u.Person.Id}")" disabled="@Busy" @onclick="() => TrayTapped(u.Person)" @onkeydown="e => SeatKey(e, u.Person)"><b>@u.Person.Name</b> <span class="bw-muted bw-small">Seat at @focused!.GameName@(marked)</span></button>
                         }
                         else
                         {
-                            <span class="bw-muted bw-small">@first</span>
+                            <button id="@($"tray-{u.Person.Id}")" class="bw-chip-name" disabled="@Busy" aria-label="@(focused is not null ? $"Seat {u.Person.Name} at {focused.GameName}" : $"Seat {u.Person.Name} at…")"
+                                    @onclick="() => TrayTapped(u.Person)" @onkeydown="e => SeatKey(e, u.Person)">@u.Person.Name</button>
+                            @if (offered)
+                            {
+                                var best = BestFor(u);
+                                <span class="bw-muted bw-small">Any game. Best: @(best is null ? "no room anywhere" : $"{best.GameName} (has room)")</span>
+                                <span class="bw-row">
+                                    @if (best is not null)
+                                    {
+                                        <button class="primary bw-grow" aria-describedby="@($"tray-{u.Person.Id}")" disabled="@Busy" @onclick="() => SeatAt(u.Person, best.TableNo)">Seat at @best.GameName</button>
+                                    }
+                                    <button aria-describedby="@($"tray-{u.Person.Id}")" disabled="@Busy" @onclick="() => OpenMenu(new Menu(MenuKind.SeatAt, Person: u.Person))">Other table…</button>
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="bw-muted bw-small">@first</span>
+                            }
                         }
                     </li>
                 }
