@@ -97,7 +97,7 @@ WhatsApp reminder's summary with "Copy reminder for WhatsApp".
 `GameKnights.Api/Screens/` composes journeys that span systems: Night control, Organise, Club settings (club
 defaults), the club link's pages, name suggestions for the Join name sheet (`NameSuggestScreen`: People's names
 with GameNights' last-came dates), the audit trail, past nights, your nights and the offered games' filters
-(`MeScreen`), email setup, system admins, the club import and the club export.
+(`MeScreen`), email setup, system admins, the club import, the club export, the whole Democracy night, night presentation, app feedback, the waiting list and withdrawing from a night.
 
 A Democracy night in one read (`DemocracyNightScreen`), waiting for a place (`WaitingListScreen`) and feedback about the app
 (`AppFeedbackScreen`) are composed here too; `NightViewer` finds who is asking, by account or by the name the browser
