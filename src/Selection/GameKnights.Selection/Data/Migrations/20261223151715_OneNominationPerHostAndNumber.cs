@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace GameKnights.Selection.Data.Migrations
 {
     /// <inheritdoc />
-    public partial class OneLiveNominationPerNumber : Migration
+    public partial class OneNominationPerHostAndNumber : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)

@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace GameKnights.GameNights.Data.Migrations
 {
     /// <inheritdoc />
-    public partial class OnePlaceEachOnWaitingList : Migration
+    public partial class OneWaitingListEntryPerPerson : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
