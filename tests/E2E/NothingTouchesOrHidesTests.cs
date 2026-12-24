@@ -89,10 +89,12 @@ public class NothingTouchesOrHidesTests(RunningApp app)
         }
 
         var page = await OrganiserAsync($"/organiser/build-tables?night={night.Value}", 1280, 720);
-        // As tall as many tables make it: the panel then stays where it is while the page scrolls.
         await (await BuildTablesPage.ToolAsync(page, "☰ Games by points")).ClickAsync();
         await Assertions.Expect(page.Locator("#games-drawer summary").Filter(new() { HasText = "On paper" })).ToBeVisibleAsync();
-        Assert.True(await page.EvaluateAsync<bool>("() => { document.querySelector('.bw-main').style.minHeight = '2000px'; scrollTo(0, 600); const d = document.querySelector('#games-drawer .bw-in'); d.scrollTop = d.scrollHeight; return d.querySelector('.bw-more:last-of-type').getBoundingClientRect().bottom <= document.querySelector('.bw-tray').getBoundingClientRect().top; }"),
+        // Its other parts open, the panel is as tall as it gets; both it and the page are then scrolled to their ends.
+        await page.Locator("#games-drawer summary").Filter(new() { HasText = "Games to run and points" }).ClickAsync();
+        await page.Locator("#games-drawer summary").Filter(new() { HasText = "This night's policies" }).ClickAsync();
+        Assert.True(await page.EvaluateAsync<bool>("() => { scrollTo(0, document.documentElement.scrollHeight); const d = document.querySelector('#games-drawer .bw-in'); d.scrollTop = d.scrollHeight; return d.querySelector('.bw-more:last-of-type').getBoundingClientRect().bottom <= document.querySelector('.bw-tray').getBoundingClientRect().top; }"),
             "\"On paper\" is behind Not seated");
     }
 
