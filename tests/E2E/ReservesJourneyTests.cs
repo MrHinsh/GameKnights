@@ -1,8 +1,10 @@
 using GameKnights.GameNights.Contracts;
 using GameKnights.Membership.Contracts;
 using GameKnights.People.Contracts;
+using GameKnights.Selection.Contracts;
 using GameKnights.SharedKernel;
 using GameKnights.SharedKernel.Events;
+using GameKnights.Workers.Dispatch;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Playwright;
 
@@ -261,6 +263,263 @@ public class ReservesJourneyTests(RunningApp app)
             {
                 await UseAsync(async sp => (await sp.GetRequiredService<IRegister>().RegisterAsync(Night, dana, organiser, Channel.Proxy, Ct)).IsSuccess);
             }
+        }
+    }
+}
+
+/// <summary>
+/// The Reserves List on nights of their own (#113, quickstart S10 and S11), on a phone and a desktop: a host can't withdraw
+/// themselves but an organiser can withdraw them, and a raised limit or a date put back gives the free places in order, while
+/// the host call or voting is open and not before.
+/// </summary>
+[Collection(OwnNightsAppCollection.Name)]
+public class ReservesOwnNightTests(RunningApp app)
+{
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    private static int _nights;
+
+    private sealed record Named(PersonId Id, string Name);
+
+    private async Task<T> UseAsync<T>(Func<IServiceProvider, Task<T>> use)
+    {
+        using var scope = app.Services.CreateScope();
+        return await use(scope.ServiceProvider);
+    }
+
+    private Task<int> DeliverAsync() => UseAsync(sp => sp.GetRequiredService<OutboxDispatcher>().DispatchPendingAsync(Ct));
+
+    private Task<PersonId> OrganiserAsync() => UseAsync(async sp => (await sp.GetRequiredService<IMembershipQueries>().GetOrganisersAsync(Ct))[0]);
+
+    private Task<Named> NameAsync(string like) => UseAsync(async sp =>
+    {
+        var name = like + Guid.NewGuid().ToString("N")[..6];
+        return new Named((await sp.GetRequiredService<IAddNameOnlyMember>().AddAsync(name, null, Channel.OpenLink, Ct)).Value!.Id, name);
+    });
+
+    private static DateOnly NextDate() => DateOnly.FromDateTime(DateTime.UtcNow).AddDays(450 + (10 * Interlocked.Increment(ref _nights)));
+
+    /// <summary>The night's phases are set up, so its host call is open.</summary>
+    private async Task HostCallOpenAsync(GameNightId night)
+    {
+        for (var i = 0; i < 50 && (await UseAsync(sp => sp.GetRequiredService<ISelectionQueries>().GetPhasesAsync(night, Ct))).Count == 0; i++)
+        {
+            await DeliverAsync();
+            await Task.Delay(100, Ct);
+        }
+    }
+
+    private async Task<GameNightId> NightAsync(int? limit)
+    {
+        var organiser = await OrganiserAsync();
+        var night = await UseAsync(async sp => (await sp.GetRequiredService<IScheduleNights>().CreateOneOffAsync(
+            new OneOffNightRequest(NextDate(), new TimeOnly(19, 0), null, "Reserves", null, limit), organiser, Ct)).Value!.Id);
+        await HostCallOpenAsync(night);
+        return night;
+    }
+
+    private async Task ComingAsync(GameNightId night, Named person)
+    {
+        var organiser = await OrganiserAsync();
+        Assert.True((await UseAsync(sp => sp.GetRequiredService<IRegister>().RegisterAsync(night, person.Id, organiser, Channel.Proxy, Ct))).IsSuccess);
+    }
+
+    private async Task WaitingAsync(GameNightId night, Named person)
+    {
+        var organiser = await OrganiserAsync();
+        Assert.True((await UseAsync(sp => sp.GetRequiredService<IRegister>().WaitForPlaceAsync(night, person.Id, organiser, Channel.Proxy, Ct))).IsSuccess);
+    }
+
+    private async Task<IPage> NewPageAsync(bool phone) => await (await app.Browser.NewContextAsync(MyPagesTests.Size(phone))).NewPageAsync();
+
+    /// <summary>The night's Sheet view, as this person, or as someone the app does not know.</summary>
+    private async Task<IPage> SheetAsync(GameNightId night, bool phone, Named? who)
+    {
+        var page = await NewPageAsync(phone);
+        if (who is not null)
+        {
+            await page.GotoAsync($"{app.BaseUrl}/attend/remember?link={Uri.EscapeDataString(app.ClubLinkPath[3..])}&person={who.Id.Value}&returnUrl=%2F");
+        }
+
+        await page.GotoAsync($"{app.BaseUrl}{app.ClubLinkPath}/nights/{night.Value}?view=whole-night");
+        await Assertions.Expect(page.Locator("[data-sheet-live=true]")).ToBeAttachedAsync();
+        return page;
+    }
+
+    private async Task<IPage> OrganiserPageAsync(bool phone)
+    {
+        var page = await NewPageAsync(phone);
+        await page.GotoAsync(app.BaseUrl + "/me");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Alex Organiser" }).ClickAsync();
+        await Assertions.Expect(page.Locator("[data-live=true]").First).ToBeAttachedAsync();
+        return page;
+    }
+
+    /// <summary>What the organiser does over HTTP, with everything it sets off done before the sheet is read again.</summary>
+    private async Task DoAsync(IPage organiser, string method, string path, object? body = null)
+    {
+        var answer = await organiser.APIRequest.FetchAsync(app.BaseUrl + path, new() { Method = method, DataObject = body });
+        Assert.True(answer.Ok, $"{method} {path}: {answer.Status} {await answer.TextAsync()}");
+        await DeliverAsync();
+    }
+
+    private Task PhaseAsync(IPage organiser, GameNightId night, string kind, string action) =>
+        DoAsync(organiser, "POST", $"/api/game-nights/{night.Value}/phases/{kind}/{action}", new { });
+
+    private Task LimitAsync(IPage organiser, GameNightId night, int limit) =>
+        DoAsync(organiser, "PUT", $"/api/game-nights/{night.Value}/settings", new { capacity = limit });
+
+    /// <summary>Everyone's sheet, read again: who is coming, and who is on the Reserves List in order (null when it does not show).</summary>
+    private static async Task ShowsAsync(IPage page, Named[] coming, Named[]? reserves)
+    {
+        await page.ReloadAsync();
+        await Assertions.Expect(page.Locator("[data-sheet-live=true]")).ToBeAttachedAsync();
+        await Assertions.Expect(page.Locator("[data-card=participant] .sv-t span:last-child")).ToHaveTextAsync(coming.Select(c => c.Name));
+        if (reserves is null)
+        {
+            await Assertions.Expect(page.Locator("[data-reserves]")).ToHaveCountAsync(0);
+            return;
+        }
+
+        var rows = page.Locator("[data-reserves] .sv-r:not(.sv-t) span:last-child");
+        await Assertions.Expect(rows).ToHaveTextAsync([.. reserves.Select(r => r.Name), .. Enumerable.Repeat("", 6 - reserves.Length)]);
+    }
+
+    /// <summary>S10: a host is told why they can't withdraw and is refused; an organiser withdraws them, and their game stays offered.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_host_cannot_withdraw_themself_but_an_organiser_withdraws_them(bool phone)
+    {
+        var night = await NightAsync(null);
+        var host = await NameAsync("Host");
+        var organiser = await OrganiserAsync();
+        await UseAsync(async sp =>
+        {
+            var selection = sp.GetRequiredService<ISelectionQueries>();
+            var game = (await selection.GetOfferedGamesAsync(app.CurrentNight, Ct))[0].GameId;
+            Assert.True((await sp.GetRequiredService<INominate>().NominateForAsync(new NominateRequest(night, game, false, null, null), host.Id, organiser, Channel.SignedIn, Ct)).IsSuccess);
+            return true;
+        });
+        await DeliverAsync();
+        var page = await SheetAsync(night, phone, host);
+        var other = await SheetAsync(night, phone, null);
+
+        await page.Locator("[data-card=participant][data-mine=true]").GetByRole(AriaRole.Button, new() { NameRegex = new System.Text.RegularExpressions.Regex("^Participant") }).ClickAsync();
+        var popup = page.GetByRole(AriaRole.Dialog, new() { Name = "Can't come?", Exact = true });
+        await Assertions.Expect(popup).ToContainTextAsync("You're hosting on this night. Withdraw your games first, or ask an organiser.");
+        await Assertions.Expect(popup.GetByRole(AriaRole.Button, new() { Name = "Withdraw from this night" })).ToHaveCountAsync(0);
+        var refused = await page.APIRequest.DeleteAsync($"{app.BaseUrl}/api{app.ClubLinkPath}/nights/{night.Value}/registrations/{host.Id.Value}");
+        Assert.Equal(409, refused.Status);
+        Assert.Contains("\"hosting\"", await refused.TextAsync(), StringComparison.Ordinal);
+        await ShowsAsync(page, [host], null);
+        await ShowsAsync(other, [host], null);
+
+        var alex = await OrganiserPageAsync(phone);
+        await DoAsync(alex, "PUT", $"/api/game-nights/{night.Value}/registrations/{host.Id.Value}", new { registered = false });
+        await ShowsAsync(page, [], null);
+        await ShowsAsync(other, [], null);
+        await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "+ Attending this week" })).ToBeVisibleAsync();
+        await Assertions.Expect(other.Locator("[data-card=host]").Filter(new() { HasText = host.Name })).ToHaveCountAsync(1);
+    }
+
+    /// <summary>S11: a raised limit takes the reserves in join order at once while either phase is open; with neither open they wait for the first to open.</summary>
+    [Theory]
+    [InlineData("the host call open", false)]
+    [InlineData("the host call open", true)]
+    [InlineData("voting open", false)]
+    [InlineData("voting open", true)]
+    [InlineData("neither open, then the host call reopened", false)]
+    [InlineData("neither open, then the host call reopened", true)]
+    [InlineData("neither open, then voting reopened", false)]
+    [InlineData("neither open, then voting reopened", true)]
+    public async Task A_raised_limit_takes_the_reserves_in_order_once_a_phase_is_open(string when, bool phone)
+    {
+        var night = await NightAsync(1);
+        var (coming, first, second) = (await NameAsync("Here"), await NameAsync("First"), await NameAsync("Next"));
+        await ComingAsync(night, coming);
+        await WaitingAsync(night, first);
+        await WaitingAsync(night, second);
+        await DeliverAsync();
+        var alex = await OrganiserPageAsync(phone);
+        if (when != "the host call open")
+        {
+            await PhaseAsync(alex, night, "HostCall", "close");
+        }
+
+        if (when.StartsWith("neither", StringComparison.Ordinal))
+        {
+            await PhaseAsync(alex, night, "Voting", "close");
+        }
+
+        var page = await SheetAsync(night, phone, second);
+        await ShowsAsync(page, [coming], [first, second]);
+
+        await LimitAsync(alex, night, 2);
+        if (when.StartsWith("neither", StringComparison.Ordinal))
+        {
+            await ShowsAsync(page, [coming], [first, second]);
+            await PhaseAsync(alex, night, when.EndsWith("voting reopened", StringComparison.Ordinal) ? "Voting" : "HostCall", "reopen");
+        }
+
+        await ShowsAsync(page, [coming, first], [second]);
+        await LimitAsync(alex, night, 4); // one more than are coming: nobody waits and there is room, so no Reserves List
+        await ShowsAsync(page, [coming, first, second], null);
+    }
+
+    /// <summary>S11: a date is skipped with a free place kept for a reserve, who gets it when the date is put back on Series, not before.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_skipped_date_put_back_while_its_host_call_is_open_gives_its_free_place(bool phone)
+    {
+        var organiser = await OrganiserAsync();
+        var date = NextDate();
+        var series = "Back on " + Guid.NewGuid().ToString("N")[..6];
+        var made = await UseAsync(sp => sp.GetRequiredService<IScheduleNights>().CreateSeriesAsync(
+            new SeriesRequest(series, date.DayOfWeek, 1, new TimeOnly(19, 0), new TimeOnly(23, 0), null, 1, date, null, null), organiser, Ct));
+        Assert.True(made.IsSuccess, made.Refusal?.Message);
+        try
+        {
+            var night = await UseAsync(async sp => (await sp.GetRequiredService<IGameNightQueries>().GetUpcomingAsync(Ct)).Single(n => n.Name == series).Id);
+            await HostCallOpenAsync(night);
+            var (leaving, first, second) = (await NameAsync("Gone"), await NameAsync("First"), await NameAsync("Next"));
+            await ComingAsync(night, leaving);
+            await WaitingAsync(night, first);
+            await WaitingAsync(night, second);
+            await DeliverAsync();
+            var alex = await OrganiserPageAsync(phone);
+            await PhaseAsync(alex, night, "HostCall", "close");
+            await PhaseAsync(alex, night, "Voting", "close");
+            await DoAsync(alex, "PUT", $"/api/game-nights/{night.Value}/registrations/{leaving.Id.Value}", new { registered = false });
+            var page = await SheetAsync(night, phone, second);
+            await ShowsAsync(page, [], [first, second]);
+
+            async Task EditSeriesAsync()
+            {
+                await alex.GotoAsync(app.BaseUrl + "/organiser/series");
+                await Assertions.Expect(alex.Locator("[data-live=true]").First).ToBeAttachedAsync();
+                await alex.GetByRole(AriaRole.Button, new() { Name = $"Edit {series}" }).ClickAsync();
+            }
+
+            await EditSeriesAsync();
+            await alex.GetByLabel("Skip a date").FillAsync(date.ToString("yyyy-MM-dd"));
+            await alex.GetByRole(AriaRole.Button, new() { Name = "Add", Exact = true }).ClickAsync();
+            var chip = alex.Locator(".chip").Filter(new() { HasText = date.ToString("dddd d MMMM") });
+            await Assertions.Expect(chip).ToBeVisibleAsync();
+
+            // Its host call reopens while it is off: nobody moves up.
+            await PhaseAsync(alex, night, "HostCall", "reopen");
+            Assert.Equal([first.Id, second.Id], (await UseAsync(sp => sp.GetRequiredService<IGameNightQueries>().GetWaitingListAsync(night, Ct))).Select(w => w.PersonId));
+
+            await EditSeriesAsync();
+            await alex.GetByRole(AriaRole.Button, new() { Name = $"Remove {date:d MMMM}" }).ClickAsync();
+            await Assertions.Expect(chip).ToHaveCountAsync(0);
+            await ShowsAsync(page, [first], [second]);
+        }
+        finally
+        {
+            await UseAsync(sp => sp.GetRequiredService<IScheduleNights>().EndSeriesAsync(made.Value!.Id, organiser, CancellationToken.None));
         }
     }
 }

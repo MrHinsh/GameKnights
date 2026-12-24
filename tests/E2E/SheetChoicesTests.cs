@@ -331,6 +331,8 @@ public class SheetChoicesTests(RunningApp app)
         });
         await ReloadAsync(page);
         await ShowsAsync(page, night, Empty, games[1], games[2], NoneTicked);
+        var other = await OpenAsync(night, width, height, asThem: false);
+        await ShowsAsync(other, night, "", games[1], games[2], "");
 
         // Ticking another game still saves, and nothing moves.
         await TickAsync(page, games[4]);
@@ -344,5 +346,12 @@ public class SheetChoicesTests(RunningApp app)
         await ChooseAsync(page, "1st", games[2]);
         await ReloadAsync(page);
         await ShowsAsync(page, night, games[2], games[1], games[4], NoneTicked);
+
+        // The host of the 2nd choice takes it back: only the 2nd is empty, on this sheet and on everyone else's.
+        Assert.True((await UseAsync(sp => sp.GetRequiredService<INominate>().WithdrawAsync(night.Id, night.Games[1].Offer, night.Organiser, Channel.SignedIn, Ct))).IsSuccess);
+        await ReloadAsync(page);
+        await ShowsAsync(page, night, games[2], Empty, games[4], NoneTicked);
+        await ReloadAsync(other);
+        await ShowsAsync(other, night, games[2], "", games[4], "");
     }
 }
