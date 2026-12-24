@@ -39,7 +39,7 @@
                     }
                     @* The name, underlined with dots, shows the BGG mechanism and type on hover, focus or tap. *@
                     <strong><span class="mp-name" tabindex="0" role="button" aria-expanded="@(AboutFor == id ? "true" : "false")" title="@About(g)" @onclick="() => AboutFor = AboutFor == id ? null : id">@g.Game.Name</span></strong>
-                    <span class="np-meta">@Meta(g)@if (NoFromLast.Contains(id)) {<text> · </text><b class="mp-last">Not for me from last time</b>} else if (OkFromLast.Contains(id)) {<text> · </text><span class="mp-last">OK from last time</span>}@if (!string.IsNullOrEmpty(g.TutorialLink)) {<text> · </text><a class="np-tutorial" href="@g.TutorialLink" target="_blank" rel="noopener nofollow" aria-label="@($"Tutorial for {g.Game.Name} (opens in a new tab)")">Tutorial ↗</a>}</span>
+                    <span class="np-meta">@Meta(g)@if (OkFromLast.Contains(id)) {<text> · </text><span class="mp-last">OK from last time</span>}@if (!string.IsNullOrEmpty(g.TutorialLink)) {<text> · </text><a class="np-tutorial" href="@g.TutorialLink" target="_blank" rel="noopener nofollow" aria-label="@($"Tutorial for {g.Game.Name} (opens in a new tab)")">Tutorial ↗</a>}</span>
                     @if (AboutFor == id)
                     {
                         <span class="np-muted np-small mp-about">@About(g)</span>
@@ -178,23 +178,18 @@
     private bool Closed => !View.VotingOpen;
 
     /// <summary>
-    /// The voter's last OK and Not for me marks on games with none tonight (FR-101-12), shown as set "from last time". They stay out
-    /// of tonight's ballot until the voter taps them here.
+    /// The games the voter last marked OK, with no mark tonight (FR-101-12), offered as "OK from last time": on tonight's ballot only
+    /// once the voter taps OK here. A last Not for me is not shown: it is not saved, so Build tables may still offer that game (#113).
     /// </summary>
-    private sealed record LastTime(IReadOnlyList<Guid> Ok, IReadOnlyList<Guid> No)
-    {
-        public LastTime Without(Guid game) => new(Ok.Where(g => g != game).ToList(), No.Where(g => g != game).ToList());
-    }
+    private IReadOnlyList<Guid> Last = [];
 
     private ParticipantView? _editing;
 
     /// <summary>The ballot as shown: as last read or saved, with the taps not yet saved.</summary>
     private BallotInput Ballot = new([], [], [], null, false);
 
-    private LastTime Last = new([], []);
-
     /// <summary>The ballot and the marks from last time as last read or saved, shown again when a save fails.</summary>
-    private (BallotInput Ballot, LastTime Last) _saved = (new([], [], [], null, false), new([], []));
+    private (BallotInput Ballot, IReadOnlyList<Guid> Last) _saved = (new([], [], [], null, false), []);
 
     /// <summary>The taps not saved yet, in order, each made on the ballot as it is when it is saved.</summary>
     private readonly List<Func<BallotInput, BallotInput>> _taps = [];
@@ -210,10 +205,11 @@
 
     private bool Unmarked(Guid game) => !Ballot.Ranks.Contains(game) && !Ballot.Ok.Contains(game) && !Ballot.No.Contains(game);
 
-    private List<Guid> OkFromLast => AnyGame ? [] : Last.Ok.Where(Unmarked).ToList();
-    private List<Guid> NoFromLast => Last.No.Where(Unmarked).ToList();
-    private List<Guid> Ok => [.. Ballot.Ok, .. OkFromLast];
-    private List<Guid> No => [.. Ballot.No, .. NoFromLast];
+    private List<Guid> OkFromLast => AnyGame ? [] : Last.Where(Unmarked).ToList();
+    private IReadOnlyList<Guid> Ok => Ballot.Ok;
+    private IReadOnlyList<Guid> No => Ballot.No;
+
+    private void TakeFromLast(Guid game) => Last = Last.Where(g => g != game).ToList();
 
     /// <summary>The teach answers (FR-016d), saved with the picks as one ballot.</summary>
     private IReadOnlyDictionary<Guid, string> Teach => Ballot.Teach ?? new Dictionary<Guid, string>();
@@ -256,7 +252,7 @@
             _editing = Who;
             // Each pick in the place it holds, on every kind of night: a 3rd choice made on Sheet view is saved back as the 3rd.
             Ballot = Allowed(new(RankPlaces.Trim((Who.Places ?? Who.Picks).ToList()), Who.Ok.ToList(), (Who.No ?? []).ToList(), null, Who.AnyGame));
-            Last = new([], []);
+            Last = [];
             _saved = (Ballot, Last);
             _taps.Clear();
             _tapped = false;
@@ -269,8 +265,7 @@
                     Ballot = AsItIs(ballot);
                 }
 
-                // FR-101-12: the voter's last OK or Not for me on a game with no mark tonight.
-                Last = new(View.ShowOkMarks ? ballot.RememberedOk ?? [] : [], View.ShowOkMarks && View.ShowNoMarks ? ballot.RememberedNo ?? [] : []);
+                Last = View.ShowOkMarks ? ballot.RememberedOk ?? [] : [];
                 _saved = (_tapped ? _saved.Ballot : Ballot, Last);
             }
         }
@@ -396,7 +391,7 @@
             return Unrank(id);
         }
 
-        Last = Last.Without(id);
+        TakeFromLast(id);
         var places = View.MaxRanks;
         return Change(b => b.ChooseNext(id, places));
     }
@@ -409,7 +404,7 @@
             return Change(b => b.Clear(id, place));
         }
 
-        Last = Last.Without(id);
+        TakeFromLast(id);
         return Change(b => b.Choose(id, place));
     }
 
@@ -437,18 +432,18 @@
         return Change(b => b.MovePast(game, past, up: by < 0));
     }
 
-    // Tapping a mark carried from last time keeps it and writes it to tonight's ballot (FR-101-12); otherwise it toggles.
+    // Tapping OK on an "OK from last time" puts it on tonight's ballot (FR-101-12); otherwise it toggles.
     private Task MarkOk(Guid id)
     {
         var (on, closeUp) = (!Ballot.Ok.Contains(id), Democracy);
-        Last = Last.Without(id);
+        TakeFromLast(id);
         return Change(b => b.MarkOk(id, on, closeUp));
     }
 
     private Task MarkNo(Guid id)
     {
         var (on, closeUp) = (!Ballot.No.Contains(id), Democracy);
-        Last = Last.Without(id);
+        TakeFromLast(id);
         return Change(b => b.MarkNo(id, on, closeUp));
     }
 }

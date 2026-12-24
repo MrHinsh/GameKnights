@@ -120,8 +120,9 @@ same sign-ups, picks and nominations.
 - Picks and marks save as you go; there is no Save or Cancel. A tap here or on Sheet view changes the person's picks as they
   are now, so one made on another device or tab since the page opened stays.
 - OK and Not for me are remembered per member and game (`RememberedMarks`): when a later night offers a game the
-  member marked, its card shows that mark set, "OK from last time" (or "Not for me from last time"), until they
-  change it. The night's ballot is unchanged until they tap a mark there. Others never see it.
+  member marked OK, its card says "OK from last time", with OK not pressed: it is on the night's ballot only once they tap OK.
+  My picks shows no "Not for me" from last time, as it is on no ballot and Build tables could still offer them that game;
+  `get_my_picks` returns it as `rememberedNo`. Others never see either.
 - "Do you know these games?" (the teach card) follows the games: for each pick, "I know it" or "I need a teach",
   saved as you go.
 - Picks can be changed while voting is open, each person only their own: the picks API and `set_my_picks` refuse a

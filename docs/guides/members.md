@@ -77,8 +77,9 @@ When voting is open:
 2. Press **Pick** on the games you most want, best first. Each goes after your last pick, or into your first empty place
    if your last place is taken. By default you have three places.
 3. Change the order with **↑** and **↓**, and free a place with **✕**.
-4. If you like, mark other games **OK** (you would happily play it) or **Not for me**. Your marks are remembered:
-   the next time a game you marked is offered, it shows "OK from last time" or "Not for me from last time".
+4. If you like, mark other games **OK** (you would happily play it) or **Not for me**. The next time a
+   game you marked OK is offered, it says "OK from last time": press **OK** if you would play it this time too. Mark
+   **Not for me** again each time.
 5. Under **Do you know these games?**, you can say **I know it** or **I need a teach** for each pick. This is
    optional. Only you and the organisers see it.
 
