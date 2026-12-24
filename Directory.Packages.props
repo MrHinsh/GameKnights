@@ -6,6 +6,8 @@
   <ItemGroup>
     <!-- Security: 10.0.15 has GHSA-jhxf-6qff-p2jg; it comes in transitively. -->
     <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
+    <!-- Security: 18.1.0 has GHSA-r5w3-c3gf-w53h; it comes in transitively, through Aspire. -->
+    <PackageVersion Include="YamlDotNet" Version="18.1.2" />
     <!-- Runtime (pinned to .NET 10 LTS) -->
     <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="10.0.15" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.15" />
