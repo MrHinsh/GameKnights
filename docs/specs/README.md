@@ -8,7 +8,7 @@ today. It holds nothing planned: work that is not built is a Feature issue on Gi
 ## What is here
 
 - [systems.md](systems.md): the systems and the code each one covers.
-- [lexicon.md](lexicon.md): the words the app and these pages use, one word for each thing.
+- [lexicon.md](lexicon.md): the system's terms, one word for each thing. Screens may use other words.
 - [architecture.md](architecture.md): modules, hosts, the API with its two front ends, data, extension points and
   technology.
 - [rules.md](rules.md): the product rules the code enforces (tables, placement, phases, roles, privacy).

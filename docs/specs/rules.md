@@ -16,9 +16,34 @@ Words are used as in the [lexicon](lexicon.md).
   voting closes; a late sign-up comes with no picks and the organiser seats them, or they take a spare seat
   themselves when it is their turn (#139). (GameNights;
   `tests/E2E/LateSignUpJourneyTests.cs`.)
-- **No limit unless the club sets one.** With an attendee limit set, a sign-up past it is refused ("night-full").
-  An organiser can add anyone past the limit. (`GameNight.Register`.)
-- **Nominating signs the host up.** A person who nominates a game is registered for that night.
+- **No limit unless the club sets one.** With an attendee limit set and reached, a night is full. While a night is full,
+  or anyone is on its waiting list, only an organiser can sign anyone up; anyone else is refused: `night-full` while it
+  is full; when it has room, `already-waiting` for someone on the list and `people-waiting` for anyone else. Once the
+  list is empty, anyone may take a free place. Lowering the limit keeps everyone already in. An organiser can add anyone
+  past the limit or ahead of the list, and is never refused for want of a place. (`GameNight.NoPlaceFor`; #113.)
+- **A full night has a waiting list.** Anyone the app knows (signed in, or a name-only member through the club link) may
+  join it, for themself only (`PUT /api/nights/{nightId}/wait`, `wait_for_place`); anyone else gets 401
+  `sign-in-or-name-required`. Joining is refused, in order: `night-not-found`, `night-not-open`, `already-registered`,
+  `already-waiting`, and `night-has-room` when the night has room and nobody is waiting. (`GameNight.WaitForPlace`; #113.)
+- **Free places go to the waiting list, in order.** While the host call or voting is open, when a place frees up or the
+  limit is raised or removed, the first on the list gets it at once and is told by email and in the browser, as they
+  chose on Notifications (`PlaceOnNight`). At any other time nobody moves up: the list keeps its order and a free place
+  is kept for it. When the host call or voting opens or reopens, by hand or on schedule (`PhaseOpenedOrReopened`), the
+  first on the list get the free places at once; so they do when a skipped date is put back while one is open.
+  (`GameNight.GiveFreePlaces`, `INightPhaseState`; #113.)
+- **Hosts count towards the limit like everyone else.** Someone who isn't coming can't nominate a game while a sign-up of
+  theirs would be refused for want of a place: the nomination gets the same refusal (`night-full`, `already-waiting` or
+  `people-waiting`) and nothing is saved (no nomination, no sign-up, no new game). Someone already coming nominates as
+  usual. An organiser's own nomination, or one they make for a member, is never refused for want of a place. If the last
+  place goes between a nomination and the sign-up it leads to, the nomination is taken back
+  (`HostRegistrationRefused`). (`INightPlaces`, `INominate.MayOfferAsync`; #113.)
+- **A host can't withdraw themself.** A person with a game nominated on a night who withdraws themself is refused
+  (409 `hosting`), an organiser included; an organiser can always withdraw someone else who is hosting. Someone on the
+  waiting list who withdraws leaves it, and the order of the rest is kept. (`WithdrawFromNightScreen`; #113.)
+- **Withdrawing removes a person's choices for that night**, by any route: ranks, OK marks, "Not for me" marks, teach
+  answers and any game. A withdrawn host's games stay offered until they are withdrawn, but don't stand in as choices or
+  score while the host isn't coming. (#113.)
+- **Nominating signs the host up.** A person who nominates a game is registered for that night, if it has a place for them.
 - **Organisers can act for anyone.** An organiser can sign a member up or off, set their picks and nominate for
   them at any time. These changes are marked as made for someone else in the audit trail. (Constitution III.)
 
@@ -68,20 +93,26 @@ phases. A phase operation takes only a name in the night's list, in any case, or
 - **Teaching choice.** Each nomination says how the game is learned: "Watch a video" (the default), "Willing to
   teach" or "Must watch a video". It is a suggestion and is never enforced. A tutorial link must start with
   `https://`.
-- **Sheet view keeps each host game in its cell.** Game 1, 2 and 3 each hold the game put in them. Clearing a cell
-  empties that cell and moves nothing else. (Comes with Sheet view, #113.)
+- **A host's games keep their numbers.** A number a host gives is from 1 to the club's most per host (else
+  `nomination-number-invalid`); a merge or an import may number above it, so no game is lost. Nominating with a number
+  already used replaces that game in one step, once every check has passed; with no number, it takes the lowest free one.
+  Withdrawing a game or marking it preferred changes no other's number. Once voting has closed only an organiser can
+  replace a game (`host-call-closed`, or `voting-closed` if the host call is still open). (#113.)
 
 ## Voting
 
 - **Ranked picks.** A participant ranks up to three games by default (a club setting), best first, and may mark
   other games OK or "Not for me". A ballot marks each game once and uses only games still offered. A ballot may
   rank nothing.
-- **Sheet view keeps each choice in its cell.** A 3rd choice is the 3rd choice, even with no 1st or 2nd. Clearing a
-  cell, or a host withdrawing its game, empties that cell and moves nothing else. (Comes with Sheet view, #113.)
+- **Each choice keeps its place.** A 3rd choice is a 3rd, even with no 1st or 2nd, and counts as a 3rd for points,
+  Borda's rounds, stats and Build tables. STV uses the order of the choices, and the place where it compares how high
+  people ranked a game. A host withdrawing a game empties only its place, and so does clearing a choice in the
+  whole-night presentation. On a Democracy night's My picks, taking one out moves the later ones up only when no place
+  was empty. (#113.)
 - **Any game or picks.** Someone coming has either any game or picks, never both. Any game adds no points and counts
   as having chosen. Borda and STV seat these people after everyone with picks, wherever there is room, but
-  never at a game they marked "Not for me". They can fill a table that is short of players. (Comes with Sheet view,
-  #113.)
+  never at a game they marked "Not for me". They can fill a table that is short of players. Sending both is refused
+  (`any-game-with-picks`). (#113.)
 - **Voting only collects ballots.** Nothing is scored or chosen while voting is open or when it closes.
 - **A host's picks default to their own nominations**, preferred game first, until they change them. A night
   brought in by the club import counts only the ballots cast on the sheet; no default is added.
@@ -125,7 +156,7 @@ These hold under every table building strategy and for changes by hand.
 ## Table building strategies
 
 - **A night builds with the strategy it opened with**, fixed then from its own, its series' or the club's default;
-  with none, or one the club no longer offers, By hand. A later change to the club's default reaches only nights
+  with none, or one the club doesn't offer, By hand. A later change to the club's default reaches only nights
   opened after it. Its policies, and the rule data each kept draft was built with, are kept the same way.
 - **By hand** (the default) proposes nothing: the organiser ticks the games that run and seats people.
 - **Points** show under every strategy: 3 for a 1st choice, 2 for a 2nd, 1 for a 3rd, 0.5 for OK and 0 otherwise
@@ -134,7 +165,7 @@ These hold under every table building strategy and for changes by hand.
 - **Borda** runs the best-scored games that can reach their minimum players, then seats people in rounds: 1st
   choices, then 2nd, then 3rd, then OK, in the order they registered. People who did not vote, and are not on any
   game, stay unseated. The same ballots always give the same tables.
-- **STV** treats each host's offer as its own table whose quota is its seat limit. Each person backs their
+- **STV** treats each nomination as its own table whose quota is its seat limit. Each person backs their
   highest-ranked game still running; a full table keeps those who ranked it higher and passes the rest on as whole
   people; when no table fills, the weakest drops out. OK marks count as an equal last choice. Ties go to a seeded
   draw recorded in the audit trail, so the same ballots give the same tables. A night that allows three ranks or
@@ -212,6 +243,9 @@ Not a rule's data: Membership keeps the marks and Seating works out the flag.
 ## Audit
 
 - Every auditable change records who, when, what and how (signed in, the club link, for someone else, or the app).
+- Joining a night's waiting list (`Joined`, with no reason) and leaving it (`Left`, with the reason `Stopped` or
+  `TakenOff`) are recorded (`WaitingListChanged`). Someone who gets a place (the reason `GotPlace`) is recorded only as
+  registered: by the app, or by the organiser who signed them up.
 - The audit trail is for organisers, newest first, a page at a time, filtered by night, person, kind and dates.
   `get_audit_log` and `GET /api/audit` also take the paging contract: `search`, `filter` (a kind), `page` and
   `pageSize` (25 or 50; left out, 50), with `total`, and a page past the end gives the last.

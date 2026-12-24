@@ -1,8 +1,10 @@
 # Lexicon
 
-One word for each thing, used in the app, the code and these pages. Only words that name something built are
-listed. The fuller glossary, with words for things not built, is in [docs/archive/design.md](../archive/design.md)
-(Glossary).
+One word for each thing in the system, for the API, the MCP tools, the code and these pages to use. A name already in
+the code stays until it is renamed. Only words that name something built are listed. The fuller glossary, with words for
+things not built, is in [docs/archive/design.md](../archive/design.md) (Glossary).
+
+These are the system's terms, set by the API and system spec. What a screen shows is set by the UX spec and the club's theme, and may differ.
 
 ## People and roles
 
@@ -15,10 +17,11 @@ listed. The fuller glossary, with words for things not built, is in [docs/archiv
 | Visitor | Someone on Home who is not a member | Guest |
 | Role | Member or organiser. Participant and host are facts about one game night, not roles | |
 | Organiser | A member who runs the club. Needs an account | Operator, admin |
-| System admin | A person who looks after the deployment: theme, email, import, export, backups. A flag on a membership; may also be an organiser | Organiser |
+| System admin | A person who looks after the deployment: theme, email, import, export, backups, app feedback. A flag on a membership; may also be an organiser | Organiser |
 | Participant | A member registered for a given game night | Attendee |
 | Host | A member running a game on a given game night. Nominating a game makes a person a host | |
 | Player | A participant seated at a table | |
+| App feedback | What someone tells the people who build GameKnights about the app, not the club: the question, the moment it was asked, the answer and whether they may be contacted (`appFeedback`). Read only by system admins; kept 365 days | Review, rating |
 | Newcomer | A member flagged as new: automatically for their first game nights, or marked by an organiser. A hint for placement rules; it never blocks the person | |
 
 ## Nights
@@ -30,7 +33,10 @@ listed. The fuller glossary, with words for things not built, is in [docs/archiv
 | Game night series | A repeating pattern that game nights come from, with its own day, times and venue | Schedule |
 | Registration | A member's place on a game night's list | RSVP, booking |
 | Sign-up | Adding your name to a game night. There is no registration phase | Registration window |
-| Attendee limit | An optional cap on registrations for a night. None by default | Capacity |
+| Attendee limit | An optional cap on registrations for a night. None by default. Screens say Participant limit | Capacity |
+| Full | A night whose attendee limit is set and reached. A night with no limit is never full | Sold out |
+| Waiting list | The people waiting for a place on a night, in the order they asked (`waitingList`). While the host call or voting is open the first gets each free place at once; at any other time they stay on the list and a free place is kept for them. Screens say Reserves List, and call a person on it a reserve | Waitlist, standby |
+| Must wait for a place | What a newcomer to a night must do when it is full or anyone is on its waiting list: join the list instead of signing up (`mustWaitForPlace`) | |
 | Table limit | An optional cap on the number of games that run. It never caps the players at a table | Seat limit |
 
 ## Selection
@@ -38,15 +44,21 @@ listed. The fuller glossary, with words for things not built, is in [docs/archiv
 | Term | Meaning | Not |
 | --- | --- | --- |
 | Selection mode | The recipe a night runs: one strategy for each stage. Democracy is the one built | Mode 1 |
+| Night presentation | How a Democracy night is presented to a person: whole-night or guided (`nightPresentation`). Their own choice, else the club's. Screens say Democracy view | Layout, theme |
+| Whole-night presentation | The whole of a Democracy night on one page: nominations, voting and tables, then useful links (`whole-night`). Screens say Sheet view | Spreadsheet view, grid |
+| Guided presentation | A Democracy night on the Night page, one step at a time (`guided`). Screens say Night page | Classic view |
+| Club night presentation | The club's night presentation, for anyone who hasn't chosen: `nightPresentation` in the club's defaults, and `clubNightPresentation` beside a person's own in their account. Screens say Default view | |
+| Presentation choice | Whether the club lets people choose their night presentation (`offerNightPresentationChoice`). Club settings says "Show the view switch"; the choice itself is the view line at the top of a Democracy night | View toggle |
 | Stage | One of the four choices a mode sets: host selection, game offering, participant choice, table building | Step |
 | Step | One of the four parts every night runs, in every selection mode. Screen words map to system terms: "Offering games" = host call, "Picking games" = voting, "Building tables" = table building, "Tables out" = published tables | Stage |
 | Phase | A timed part of selection: the host call, then voting. Table building is not a phase | Stage |
 | Phase schedule | When each phase opens and closes, and the tables out by time, counted back from the night. Required: the club's (default: host call opens 13 days before at 09:00; voting opens 5 days before at 20:00; voting closes the day before at 20:00; tables out by 17:00 on the day), changeable for one night | |
 | Tables out by | The time members are told tables will be published; if it passes unpublished, organisers get a reminder | |
-| Offered game | A game on offer for a night, nominated by a host | |
-| Nomination | A game a host offers to bring | |
+| Offered game | A game nominated for a night by one or more hosts | |
+| Nomination | One game a host brings to a night, with its number (from 1). To nominate is to bring a game. Screens say offer | |
 | Preferred nomination | The one of a host's nominations they would rather run | |
-| Ballot | A participant's picks for one night: ranked games, plus OK and "Not for me" marks. Voting only collects ballots | Vote score |
+| Ballot | A participant's choices for one night: ranked games and OK marks, or any game; plus "Not for me" marks. Voting only collects ballots | Vote score |
+| Any game | A participant's choice to play any game, in place of ranked games and OK marks (`anyGame`). Screens say "Any Game (No Preference)" | |
 | Picks | What a participant sees their ballot called | |
 | Teaching choice | How players learn a nominated game, set by its host: "Watch a video" (default), "Willing to teach" or "Must watch a video". A suggestion, never enforced | |
 | Table teach | A host's switch for their own table that the teaching policies follow | |

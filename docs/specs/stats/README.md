@@ -7,7 +7,7 @@ Code: `src/Stats/` ([README](../../../src/Stats/README.md)).
 ## What it owns today
 
 The club's stats and each member's own, for a year or all time, stored as sheets in its own tables. It reads the
-history through the other systems' Contracts (nights, published tables, sign-ups, offers, ballots, game weights,
+history through the other systems' Contracts (nights, published tables, sign-ups, nominations, ballots, game weights,
 names and members' collections) and holds no history of its own.
 
 Not here: a published yearly summary, and a true record of who played built from check-in (Feature issues #23 and
