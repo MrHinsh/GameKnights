@@ -78,7 +78,7 @@
 .bw-flag { font-size: 12px; margin: 6px 0 0; }
 .bw-flag.bad { color: var(--no); }
 .bw-flag.sug { color: var(--link); }
-.bw-tray { position: fixed; left: 0; right: 0; bottom: 0; background: var(--surface); border-top: 1px solid var(--line); padding: 10px 20px; z-index: 6; max-height: 40vh; overflow: auto; }
+.bw-tray { margin: 0; position: fixed; left: 0; right: 0; bottom: 0; background: var(--surface); border-top: 1px solid var(--line); padding: 10px 20px; z-index: 6; max-height: 40vh; overflow: auto; }
 .bw-tray.drop { background: color-mix(in srgb, var(--link) 10%, var(--surface)); }
 .bw-tray-toggle { background: transparent; border: 0; color: var(--ink); font: inherit; font-weight: 700; padding: 0; cursor: default; }
 .bw-gitem { border-bottom: 1px solid var(--line); padding: 8px 0; }

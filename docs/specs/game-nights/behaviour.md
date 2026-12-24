@@ -117,7 +117,8 @@ Its Participant limit starts as the club's; emptied, the night has no limit (0 i
 ## Night control
 
 - `/organiser/nights` lists the upcoming nights, skipped series dates among them.
-- For one night it shows the host call, then voting, each open, closed or not open yet, with its counts.
+- For one night it shows the host call, then voting, each open, closed or not open yet, with its counts, which follow
+  sign-ups, picks and phase changes while the page is open.
 - The organiser closes an open phase now (the next opens at once) or gives it a new close, opens one that hasn't opened,
   reopens a closed one, and moves or cancels the night.
 - With #137, not built yet: the organiser changes this night's times (each phase's open and close, and tables out by), reopens a closed

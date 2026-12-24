@@ -118,28 +118,33 @@ else
                     </li>
                 }
             </ul>
-            @if (UndoingClaim is { } u)
-            {
-                <div class="mb-confirm" role="group" aria-label="Confirm undo merge">
-                    <p>Undo <strong>@u.Name</strong>'s claim to be <strong>@u.ClaimedName</strong>? @u.ClaimedName comes back, with their registrations, votes, nominations and seats exactly as they were.</p>
-                    <div class="row">
-                        <button class="primary" disabled="@Busy" @onclick="() => UndoClaim(u)">Yes, undo merge</button>
-                        <button class="mb-ghost" disabled="@Busy" @onclick="() => UndoingClaim = null">Cancel</button>
-                    </div>
-                </div>
-            }
-            @if (Confirming is { } p2 && View.Accounts.FirstOrDefault(a => a.Id == Target(p2.Id)) is { } into)
-            {
-                <div class="mb-confirm" role="group" aria-label="Confirm merge">
-                    <p>Merge <strong>@p2.Name</strong> into <strong>@into.Name</strong>? Their registrations, votes and seats move across. This can't be undone.</p>
-                    <div class="row">
-                        <button class="primary" disabled="@Busy" @onclick="() => Merge(p2, into)">Yes, merge</button>
-                        <button class="mb-ghost" disabled="@Busy" @onclick="() => Confirming = null">Cancel</button>
-                    </div>
-                </div>
-            }
         </section>
     </div>
+}
+@* Asked over the page (Members.dc.html draws a sheet), so it is in view whichever row it was asked from. *@
+@if (UndoingClaim is { } u)
+{
+    <SheetDialog Title="Undo merge" OnClose="() => UndoingClaim = null">
+        <div class="mb-ask" role="group" aria-label="Confirm undo merge">
+            <p class="np-flat">Undo <strong>@u.Name</strong>'s claim to be <strong>@u.ClaimedName</strong>? @u.ClaimedName comes back, with their registrations, votes, nominations and seats exactly as they were.</p>
+            <div class="np-line">
+                <button type="button" class="np-btn np-primary" disabled="@Busy" @onclick="() => UndoClaim(u)">Yes, undo merge</button>
+                <button type="button" class="np-btn" disabled="@Busy" @onclick="() => UndoingClaim = null">Cancel</button>
+            </div>
+        </div>
+    </SheetDialog>
+}
+@if (Confirming is { } p2 && View?.Accounts.FirstOrDefault(a => a.Id == Target(p2.Id)) is { } into)
+{
+    <SheetDialog Title="@($"Merge {p2.Name} into {into.Name}?")" OnClose="() => Confirming = null">
+        <div class="mb-ask" role="group" aria-label="Confirm merge">
+            <p class="np-flat">Their sign-ups, picks and seats move across. This can't be undone.</p>
+            <div class="np-line">
+                <button type="button" class="np-btn np-primary" disabled="@Busy" @onclick="() => Merge(p2, into)">Yes, merge</button>
+                <button type="button" class="np-btn" disabled="@Busy" @onclick="() => Confirming = null">Cancel</button>
+            </div>
+        </div>
+    </SheetDialog>
 }
 <p class="help" role="note"><strong>Help:</strong> Everyone in the club. Share the club link in the group chat so people can join; reset it only if it leaks, as the old link then stops working. Merge a name-only member into their account when they sign up. A member's name and emails are theirs to change, on their own account. "Make organiser" gives someone with an account the organiser's pages. "New" marks someone new to the club: everyone is new for their first game nights (the number is on Club defaults), and "Mark new" or "Not new" overrides that; Build tables and the newcomer policies use it.</p>
 

@@ -341,6 +341,7 @@ input.num { width: 4.5rem; }
 .public-tables ul { list-style: none; padding: 0; margin: 0; }
 .public-tables li.seat { background: var(--surface-2); }
 .public-tables .bt-rank { margin: 0; }
+.public-tables .name .bt-rank { margin-left: .4rem; }
 .public-tables li.seat { display: flex; align-items: center; }
 
 @media (max-width: 40rem) {
@@ -790,6 +791,7 @@ input.mb-newname { flex: 0 1 320px; min-width: 0; }
 .mb-accounts .mb-more button { background: color-mix(in srgb, var(--bar-ink) 10%, var(--bar)); color: var(--bar-ink); }
 .mb-confirm { background: color-mix(in srgb, var(--bar-ink) 8%, var(--bar)); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 10px; font-size: .9rem; }
 .mb-confirm p { margin: 0; }
+.mb-ask { display: flex; flex-direction: column; gap: 14px; }
 .mb-card button.mb-ghost { background: transparent; color: var(--bar-ink); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--bar-ink) 35%, var(--bar)); }
 
 /* Organiser dashboard (design board 8): stage cards, stat tiles, the dark reminder panel. */
@@ -1457,6 +1459,7 @@ dialog.sheet:has(.nl-sheet-actions) .sheet-head { border-bottom: 0; }
 .nl-card-actions .button, .nl-card-actions button { flex: 0 0 auto; justify-content: center; min-height: 44px; padding: 0 14px; border-radius: 10px; font-weight: 600; }
 .nl-card-actions a.button.nl-open { background: var(--surface-2); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
 .help.nl-help { background: var(--surface); color: var(--ink); border-radius: 12px; box-shadow: 0 0 0 1px var(--line); border-left: 4px solid var(--accent-2); padding: 14px; font-size: .875rem; }
+.help.nl-help { margin-top: 14px; }
 .help.nl-help strong { display: block; color: var(--ink); font-size: 1rem; margin-bottom: .4rem; }
 .nl-toast { justify-content: center; width: fit-content; font-weight: 600; padding: 10px 16px; border-radius: 10px; gap: 12px; }
 .nl-toast > span { flex: 0 1 auto; }
@@ -1477,6 +1480,8 @@ dialog.sheet:has(.nl-sheet-actions) .sheet-head { border-bottom: 0; }
 .fields.cs-when { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
 .fields.cs-when .field { min-width: 0; }
 .fields.cs-when select, .fields.cs-when input { width: 100%; min-width: 0; box-sizing: border-box; }
+/* On a phone the times keep all of their digits. */
+@media (max-width: 40rem) { .fields.cs-when input { padding-inline: 5px; } }
 /* Night page (docs/design-canvas/game-nights/core/NightPage.html): the hero, Who's coming and Games offered. */
 main:has(.np-hero) { max-width: none; padding: 0 0 2rem; }
 main:has(.np-hero) > .note { margin: 8px 16px; }
@@ -1570,7 +1575,7 @@ a.np-btn { color: var(--ink); text-decoration: none; }
 @media (min-width: 768px) {
   .np-phone-only { display: none !important; }
   .np-desk-only { display: revert !important; }
-  .np-line.np-desk-only, .np-find .np-desk-only { display: flex !important; }
+  .np-line.np-desk-only, .hg-chips.np-desk-only, .np-find .np-desk-only { display: flex !important; }
   .np-chip.np-desk-only, label.np-chip.np-desk-only { display: inline-flex !important; }
   .np-seg { display: none; }
   .np-hero { margin: 16px 24px 0; border-radius: 16px; padding: 20px 24px; flex-direction: row; align-items: flex-end; gap: 24px; box-shadow: 0 0 0 1px var(--line); }

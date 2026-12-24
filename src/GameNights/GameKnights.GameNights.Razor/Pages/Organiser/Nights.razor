@@ -3,6 +3,7 @@
 @rendermode InteractiveServer
 @inject IClubApi Api
 @inject NavigationManager Nav
+@implements IDisposable
 
 @* Night control (design boards 14 and 15): each phase of a night, closed, extended, reopened or opened by hand (FR-010). *@
 <PageTitle>Night control</PageTitle>
@@ -224,8 +225,46 @@ else
 
     private async Task Load(Guid? night)
     {
+        var asked = _answers.Ask();
         var r = await Api.GetNightControlAsync(night);
-        Show(r);
+        if (_answers.Take(asked))
+        {
+            Show(r);
+        }
+    }
+
+    private readonly NewestAnswer _answers = new();
+    private IDisposable? _watch;
+    private Guid? _watched;
+    private bool _closed;
+
+    /// <summary>The night on show is kept current (#113): who is coming, who has picked, and a phase changed elsewhere or on its schedule.</summary>
+    private void Watch()
+    {
+        // Closed while the night was being read: updates asked for now would never end.
+        if (_closed || View?.Night?.Id == _watched)
+        {
+            return;
+        }
+
+        _watch?.Dispose();
+        _watched = View?.Night?.Id;
+        _watch = _watched is { } night ? Api.WatchRankedCounts(night, changed => Update()) : null;
+    }
+
+    private void Update() => _ = InvokeAsync(() => _answers.UpdateAsync(async () =>
+    {
+        // An update is not the person's doing: why their last change was refused stays on show.
+        var said = Error;
+        await Load(_watched);
+        Error ??= said;
+        StateHasChanged();
+    }));
+
+    public void Dispose()
+    {
+        _closed = true;
+        _watch?.Dispose();
     }
 
     private void Show(ApiResult<NightControlView> r)
@@ -234,6 +273,7 @@ else
         {
             View = r.Value;
             Error = null;
+            Watch();
         }
         else
         {
@@ -265,6 +305,7 @@ else
             Act.Open => await Api.OpenPhaseAsync(id, kind),
             _ => await Api.ReopenPhaseAsync(id, kind, null),
         };
+        _answers.Take(_answers.Ask());
         Show(r);
         var done = act switch { Act.Close => "closed", Act.Open => "opened", _ => "reopened" };
         Status = r.Ok ? $"{name} {done}." : null;
@@ -292,6 +333,7 @@ else
         }
 
         var r = await Api.ExtendPhaseAsync(View!.Night!.Id, Extending!.Kind, until);
+        _answers.Take(_answers.Ask());
         Show(r);
         if (r.Ok)
         {

@@ -128,6 +128,12 @@ public class PhasesReachOpenPagesTests(RunningApp app)
         await Assertions.Expect(popup.Locator("[data-read-only]")).ToHaveTextAsync("The tables are published, so picks are closed.");
         await Assertions.Expect(pill).ToHaveTextAsync("Tables published");
         await Assertions.Expect(card).Not.ToContainTextAsync("Voting open");
+
+        // On the Tables page a host's name and "Host" stand apart.
+        await guided.GotoAsync($"{app.BaseUrl}{app.ClubLinkPath}/nights/{night.Value}/tables");
+        var tag = guided.Locator(".public-tables .seat .bt-rank").First;
+        await Assertions.Expect(tag).ToHaveTextAsync("Host");
+        Assert.InRange(await guided.EvaluateAsync<double>("() => { const e = document.querySelector('.public-tables .seat .bt-rank'); return e.getBoundingClientRect().left - e.previousElementSibling.getBoundingClientRect().right; }"), 4, 12);
     }
 
     /// <summary>A host's own games stand in as their picks, the preferred one first: everyone's sheet shows it change.</summary>
