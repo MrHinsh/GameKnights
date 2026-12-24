@@ -76,6 +76,8 @@ public class NothingTouchesOrHidesTests(RunningApp app)
         await NightAsync();
         await NightAsync();
         var page = await OrganiserAsync(app.ClubLinkPath, width, height);
+        // The page is live while the nights are still being read ("Loading…"): the heading and Help come with them.
+        await Assertions.Expect(page.Locator(".nl-help")).ToBeVisibleAsync();
         Assert.InRange(await NumberAsync(page, "() => document.querySelector('.nl-help').getBoundingClientRect().top - document.querySelector('h1').getBoundingClientRect().bottom"), 12, 24);
     }
 
