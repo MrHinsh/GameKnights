@@ -358,6 +358,141 @@ public sealed class PublishedSheetApiTests(ApiApp app) : IClassFixture<ApiApp>
     }
 }
 
+/// <summary>
+/// What the sheet says a change would be refused with is what the change is then refused with (#113; contracts/api.md, "The
+/// rest"): asked of the sheet first, then done through the operations the sheet uses, in every state of a night. On its own
+/// club, as it publishes tables.
+/// </summary>
+public sealed class SheetRefusalsApiTests(ApiApp app) : IClassFixture<ApiApp>
+{
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    private static int _days = 700;
+
+    private async Task PhaseAsync(Guid night, string kind, string action) =>
+        await app.Organiser.Post($"/api/game-nights/{night}/phases/{kind}/{action}", new { until = (DateTimeOffset?)null }).Ok();
+
+    /// <summary>A night in this state, with the member and the organiser coming to it or not.</summary>
+    private async Task<Guid> NightAsync(string state, bool coming)
+    {
+        if (state == "tables published")
+        {
+            await app.Organiser.Post($"/api/game-nights/{app.Night.Value}/seating/build", new { strategy = "Borda" }).Ok();
+            await app.Organiser.Post($"/api/game-nights/{app.Night.Value}/seating/publish").Ok();
+            return app.Night.Value;
+        }
+
+        Guid night;
+        using (var scope = app.Services.CreateScope())
+        {
+            var schedule = scope.ServiceProvider.GetRequiredService<GameKnights.GameNights.Contracts.IScheduleNights>();
+            var opened = await schedule.CreateOneOffAsync(new GameKnights.GameNights.Contracts.OneOffNightRequest(
+                DateOnly.FromDateTime(DateTime.UtcNow).AddDays(Interlocked.Increment(ref _days)), new TimeOnly(19, 0), null, "Refusals", null, null), app.Alex, Ct);
+            Assert.True(opened.IsSuccess, opened.Refusal?.Message);
+            night = opened.Value!.Id.Value;
+        }
+
+        await app.Services.GetRequiredService<GameKnights.Workers.Dispatch.OutboxDispatcher>().DispatchPendingAsync(Ct);
+        foreach (var person in coming ? new[] { app.Dana, app.Alex } : [])
+        {
+            await app.Organiser.Put($"/api/game-nights/{night}/registrations/{person.Value}", new { registered = true }).Ok();
+        }
+
+        if (state is "voting open" or "voting closed")
+        {
+            await PhaseAsync(night, "HostCall", "close");
+        }
+
+        if (state == "voting closed")
+        {
+            await PhaseAsync(night, "Voting", "close");
+        }
+
+        if (state == "not open yet")
+        {
+            await app.HostCallOpensAsync(new(night), DateTimeOffset.UtcNow.AddDays(1));
+        }
+
+        return night;
+    }
+
+    private static async Task<string?> CodeAsync(Task<HttpResponseMessage> call)
+    {
+        using var answer = await call;
+        var text = await answer.Content.ReadAsStringAsync(Ct);
+        if (answer.IsSuccessStatusCode)
+        {
+            return null;
+        }
+
+        using var problem = JsonDocument.Parse(text);
+        return problem.RootElement.GetProperty("code").GetString();
+    }
+
+    [Theory]
+    [InlineData("games being offered", true, false, "voting-not-open")]
+    [InlineData("games being offered", false, false, "voting-not-open")]
+    [InlineData("games being offered", true, true, null)]
+    [InlineData("games being offered", false, true, "not-registered")]
+    [InlineData("voting open", true, false, null)]
+    [InlineData("voting open", false, false, "not-registered")]
+    [InlineData("voting open", false, true, "not-registered")]
+    [InlineData("voting closed", true, false, "voting-closed")]
+    [InlineData("voting closed", false, false, "voting-closed")]
+    [InlineData("voting closed", true, true, null)]
+    [InlineData("tables published", true, false, "voting-closed")]
+    [InlineData("not open yet", true, false, "voting-not-open")]
+    [Covers("GET", "/api/nights/{nightId:guid}/democracy")]
+    [Covers("PUT", "/api/me/nights/{id:guid}/ballot")]
+    public async Task Saving_choices_is_refused_with_the_code_the_sheet_gave(string state, bool coming, bool organiser, string? code)
+    {
+        var night = await NightAsync(state, coming);
+        var who = organiser ? app.Organiser : app.Member;
+
+        var said = (await who.Get($"/api/nights/{night}/democracy").Ok()).GetProperty("refusals").GetProperty("ballot").GetString();
+        var refused = await CodeAsync(who.Put($"/api/me/nights/{night}/ballot", new { ranks = Array.Empty<Guid>(), ok = Array.Empty<Guid>(), no = Array.Empty<Guid>() }));
+
+        Assert.Equal((code, code), (said, refused));
+    }
+
+    /// <summary>The same for a host's game, a place included: no room, room kept for the caller who is waiting, and room kept for someone else.</summary>
+    [Theory]
+    [InlineData("games being offered", true, false, null)]
+    [InlineData("games being offered", false, false, null)]
+    [InlineData("not open yet", true, false, "host-call-closed")]
+    [InlineData("voting open", true, false, "host-call-closed")]
+    [InlineData("voting closed", true, true, null)]
+    [InlineData("full", false, false, "night-full")]
+    [InlineData("full", false, true, null)]
+    [InlineData("kept for the caller", false, false, "already-waiting")]
+    [InlineData("kept for someone else", false, false, "people-waiting")]
+    [Covers("GET", "/api/nights/{nightId:guid}/democracy")]
+    [Covers("POST", "/api/game-nights/{id:guid}/nominations")]
+    public async Task Offering_a_game_is_refused_with_the_code_the_sheet_gave(string state, bool coming, bool organiser, string? code)
+    {
+        var night = await NightAsync(state, coming);
+        if (state is "full" or "kept for the caller" or "kept for someone else")
+        {
+            var (gus, link) = (app.NameOnly["Gus"].Value, $"/api/game-nights/{night}");
+            await app.Organiser.Put($"{link}/registrations/{gus}", new { registered = true }).Ok();
+            await app.Organiser.Put($"{link}/settings", new { capacity = 1 }).Ok();
+            if (state != "full")
+            {
+                // The place comes free while nothing is open; the host call has just opened and nobody has been given it yet.
+                await (state == "kept for the caller" ? app.Member : app.As(app.Ellis)).Put($"/api/nights/{night}/wait", new { }).NoContent();
+                await app.HostCallOpensAsync(new(night), DateTimeOffset.UtcNow.AddDays(1));
+                await app.Organiser.Put($"{link}/registrations/{gus}", new { registered = false }).Ok();
+                await app.HostCallOpensAsync(new(night), DateTimeOffset.UtcNow.AddMinutes(-1));
+            }
+        }
+
+        var who = organiser ? app.Organiser : app.Member;
+        var said = (await who.Get($"/api/nights/{night}/democracy").Ok()).GetProperty("refusals").GetProperty("nomination").GetString();
+        var refused = await CodeAsync(who.Post($"/api/game-nights/{night}/nominations", new { gameId = await app.GameAsync("Azul"), preferred = false }));
+
+        Assert.Equal((code, code), (said, refused));
+    }
+}
 /// <summary>Makes a one-off night whose phases have not started: its Host call opens in ten days (FR-055d).</summary>
 internal static class NotOpenYetNight
 {
