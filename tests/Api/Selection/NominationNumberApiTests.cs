@@ -129,8 +129,35 @@ public sealed class NominationNumberApiTests(ApiApp app) : IClassFixture<ApiApp>
 
         // The host call closed: nothing is replaced then either.
         await app.Organiser.Post($"/api/game-nights/{night.Value}/phases/HostCall/close", new { }).Ok();
-        await app.Member.Post(url, Own("Too late", 1)).Refused(HttpStatusCode.Conflict);
+        await app.Member.Post(url, Own("Too late", 1)).Refused(HttpStatusCode.Conflict, "host-call-closed");
         Assert.Equal(before.Mine.Select(m => m.NominationId), (await app.Member.Get($"/api/game-nights/{night.Value}/host-call").Ok<HostCallView>()).Mine.Select(m => m.NominationId));
+    }
+
+    /// <summary>
+    /// FR-019: once voting has closed, with the host call open again, a number in use is an organiser's to replace; the host is
+    /// refused, keeps the game, and may still offer one at a free number.
+    /// </summary>
+    [Fact]
+    [Covers("POST", "/api/game-nights/{id:guid}/nominations")]
+    [Covers("POST", "/api/game-nights/{id:guid}/nominations/for/{personId:guid}")]
+    public async Task Once_voting_has_closed_only_an_organiser_replaces_a_numbered_game_though_the_host_call_is_open()
+    {
+        var night = await NightAsync();
+        var url = $"/api/game-nights/{night.Value}/nominations";
+        var kept = (await app.Member.Post(url, Own("Kept one")).Ok<HostCallView>()).Mine[0].NominationId;
+        await app.Organiser.Post($"/api/game-nights/{night.Value}/phases/HostCall/close", new { }).Ok();
+        await app.Organiser.Post($"/api/game-nights/{night.Value}/phases/Voting/close", new { }).Ok();
+        await app.Organiser.Post($"/api/game-nights/{night.Value}/phases/HostCall/reopen", new { until = DateTimeOffset.UtcNow.AddDays(2) }).Ok();
+
+        await app.Member.Post(url, Own("Host's new one", 1)).Refused(HttpStatusCode.Conflict, "voting-closed");
+        var after = await app.Member.Get($"/api/game-nights/{night.Value}/host-call").Ok<HostCallView>();
+        Assert.Equal((kept, "Kept one", 1), Assert.Single(after.Mine) is var m ? (m.NominationId, m.Game.Name, m.Number) : default);
+        // It is the replacing that is refused: the host call is open, so a free number is still the host's to use.
+        Assert.Equal([("Kept one", 1), ("Host's second", 2)], Mine(await app.Member.Post(url, Own("Host's second", 2)).Ok<HostCallView>()));
+
+        var replaced = await app.Organiser.Post($"{url}/for/{app.Dana.Value}", Own("Organiser's new one", 1)).Ok<HostCallView>();
+        Assert.Equal([("Organiser's new one", 1), ("Host's second", 2)], Mine(replaced));
+        Assert.Equal(kept, replaced.ReplacedNominationId);
     }
 
     [Fact]
