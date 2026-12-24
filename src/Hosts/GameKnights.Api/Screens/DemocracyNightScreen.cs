@@ -4,7 +4,9 @@ using GameKnights.Library.Contracts;
 using GameKnights.Membership.Contracts;
 using GameKnights.People.Contracts;
 using GameKnights.Selection.Contracts;
+using GameKnights.Selection.Modes.Democracy;
 using GameKnights.SharedKernel;
+using GameKnights.SharedKernel.Events;
 
 namespace GameKnights.Api.Screens;
 
@@ -26,7 +28,8 @@ public sealed class DemocracyNightScreen(
     IMembershipQueries membership,
     ISelectionQueries selection,
     IGameQueries games,
-    INightPlaces places,
+    IRankOfferedGames rank,
+    INominate nominate,
     IClubLink clubLink,
     NightViewer viewer,
     SeatingScreen seatingScreen)
@@ -110,17 +113,9 @@ public sealed class DemocracyNightScreen(
 
         var cancelled = details.Status == GameNightStatusDto.Cancelled;
         var tables = await seatingScreen.PublishedTablesAsync(nightId, ct);
-        var votingOpen = !cancelled && tables is null && phases.Any(p => p.Kind == "Voting" && p.State == PhaseStateDto.Open);
-        var hostCallOpen = !cancelled && tables is null && phases.Any(p => p.Kind == "HostCall" && p.State == PhaseStateDto.Open);
-        var organiser = me is { } m && await membership.GetRoleAsync(m, ct) == RoleDto.Organiser;
-        // The codes RankOfferedGames and Nominate refuse with; an organiser may do either at any time.
-        var refusals = new DemocracyNightRefusals(
-            !organiser && !votingOpen ? (phases.Any(p => p.Kind == "Voting" && p.State == PhaseStateDto.Pending) ? "voting-not-open" : "voting-closed")
-                : registrations.All(r => r.PersonId != me) ? "not-registered"
-                : null,
-            organiser ? null
-                : !hostCallOpen ? "host-call-closed"
-                : (await places.NoPlaceForAsync(nightId, me ?? new PersonId(Guid.Empty), ct))?.Code);
+        var votingOpen = !cancelled && tables is null && phases.Any(p => p.Kind == Democracy.Voting && p.State == PhaseStateDto.Open);
+        var hostCallOpen = !cancelled && tables is null && phases.Any(p => p.Kind == Democracy.HostCall && p.State == PhaseStateDto.Open);
+        var refusals = await RefusalsAsync(nightId, me, ct);
 
         return ApiResult<DemocracyNight>.Success(new DemocracyNight(
             new DemocracyNightFacts(nightId.Value, settings.Name, details.Name, details.Date, details.StartTime, details.ClosingTime, details.Venue,
@@ -132,12 +127,31 @@ public sealed class DemocracyNightScreen(
             await viewer.PresentationForAsync(me, settings, ct),
             settings.OfferNightPresentationChoice,
             // Not opened yet: its Host call has not started (FR-055d), as the Night page's NotOpenYet; nobody signs up.
-            phases.Any(p => p.Kind == "HostCall" && p.State != PhaseStateDto.Pending),
+            phases.Any(p => p.Kind == Democracy.HostCall && p.State != PhaseStateDto.Pending),
             votingOpen,
             hostCallOpen,
             refusals,
             me?.Value,
             maxRanks,
             nightSettings.MaxNominationsPerHost));
+    }
+
+    /// <summary>
+    /// The codes Selection would refuse the caller's own changes with now, asked of Selection. A visitor nobody knows yet is
+    /// asked for a name before either.
+    /// </summary>
+    private async Task<DemocracyNightRefusals> RefusalsAsync(GameNightId night, PersonId? caller, CancellationToken ct)
+    {
+        if (caller is not { } me)
+        {
+            return new DemocracyNightRefusals(SignInOrNameRequired, SignInOrNameRequired);
+        }
+
+        // A name-only member acts through the club link, with nobody signed in; an account acts signed in.
+        var nameOnly = await people.GetAsync(me, ct) is { Kind: PersonKindDto.NameOnly };
+        var (actor, channel) = nameOnly ? ((PersonId?)null, Channel.OpenLink) : (me, Channel.SignedIn);
+        return new DemocracyNightRefusals(
+            (await rank.MayCastAsync(night, me, actor, channel, ct))?.Code,
+            (await nominate.MayNominateAsync(night, me, actor, channel, null, ct))?.Code);
     }
 }

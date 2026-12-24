@@ -7,7 +7,7 @@
    the club's sign-up sheet. Four columns in order (Nominations, Voting, Tables, Useful links), every card seven rows,
    a bare hero and the help note. You fill in only your own cards: tapping one of your cells opens that cell's popup,
    and every choice saves at once; once its phase closes the popup is read only and says why. Everyone else's cards are read only. The sheet scrolls sideways inside itself,
-   never the page. "Participant" is the screen's word; the system's is attendee. *@
+   never the page. *@
 
 @* Live once the page is interactive and its cards are in: before that a tap does nothing. *@
 <div aria-live="polite" class="sr-status" data-sheet-live="@(Live && Data is not null ? "true" : "false")">@Status</div>

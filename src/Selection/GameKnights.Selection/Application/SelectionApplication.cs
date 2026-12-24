@@ -290,17 +290,14 @@ public sealed class RankOfferedGames(
         PersonId? actor, Channel channel, CancellationToken ct, IReadOnlyDictionary<GameId, TeachAnswer>? teach = null, bool? anyGame = null) =>
         repo.InTurnAsync(() => CastInTurnAsync(nightId, person, ranks, ok, no, actor, channel, teach, anyGame, ct), ct);
 
-    private async Task<Result<BallotDto>> CastInTurnAsync(
-        GameNightId nightId, PersonId person, IReadOnlyList<GameId> ranks, IReadOnlyList<GameId> ok, IReadOnlyList<GameId> no,
-        PersonId? actor, Channel channel, IReadOnlyDictionary<GameId, TeachAnswer>? teach, bool? anyGame, CancellationToken ct)
+    public async Task<Refusal?> MayCastAsync(GameNightId nightId, PersonId person, PersonId? actor, Channel channel, CancellationToken ct)
     {
         if ((await nights.GetAsync(nightId, ct))?.Status == GameNightStatusDto.Cancelled)
         {
             return Refuse.Conflict("night-not-open", "That game night is already closed or cancelled.");
         }
 
-        var isOrganiser = await context.IsOrganiserAsync(actor, ct);
-        if (!isOrganiser)
+        if (!await context.IsOrganiserAsync(actor, ct))
         {
             var target = await people.GetAsync(person, ct);
             if (target is null)
@@ -328,11 +325,19 @@ public sealed class RankOfferedGames(
         }
 
         var registered = (await nights.GetRegistrationsAsync(nightId, ct)).Any(r => r.PersonId == person);
-        if (!registered)
+        return registered ? null : Refuse.Conflict("not-registered", "Register for the game night first, then rank games.");
+    }
+
+    private async Task<Result<BallotDto>> CastInTurnAsync(
+        GameNightId nightId, PersonId person, IReadOnlyList<GameId> ranks, IReadOnlyList<GameId> ok, IReadOnlyList<GameId> no,
+        PersonId? actor, Channel channel, IReadOnlyDictionary<GameId, TeachAnswer>? teach, bool? anyGame, CancellationToken ct)
+    {
+        if (await MayCastAsync(nightId, person, actor, channel, ct) is { } mayNot)
         {
-            return Refuse.Conflict("not-registered", "Register for the game night first, then rank games.");
+            return mayNot;
         }
 
+        var isOrganiser = await context.IsOrganiserAsync(actor, ct);
         var chosen = await options.ChosenAsync(nightId, ct);
         var offered = SelectionContext.Offered(await repo.GetNominationsAsync(nightId, ct));
         // Withdrawn and back before the withdrawal reached Selection: the old choices have gone, so this is a first ballot (FR-022).

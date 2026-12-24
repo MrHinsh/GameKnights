@@ -526,6 +526,41 @@ public sealed class SheetRefusalsApiTests(ApiApp app) : IClassFixture<ApiApp>
 
         Assert.Equal((code, code), (said, refused));
     }
+
+    /// <summary>Someone signed in who hasn't joined the club: room and an open host call are not enough (Selection asks the night's host selection).</summary>
+    [Fact]
+    [Covers("GET", "/api/nights/{nightId:guid}/democracy")]
+    public async Task An_account_that_has_not_joined_is_given_the_codes_it_is_then_refused_with()
+    {
+        var night = await NightAsync("games being offered", coming: false);
+        var (client, _) = await app.NewAccountAsync("not-joined-sheet@example.com", "Nora Notjoined");
+
+        var said = (await client.Get($"/api/nights/{night}/democracy").Ok()).GetProperty("refusals");
+
+        Assert.Equal("members-only", said.GetProperty("nomination").GetString());
+        Assert.Equal("members-only", await CodeAsync(client.Post($"/api/game-nights/{night}/nominations", new { gameId = await app.GameAsync("Azul"), preferred = false })));
+        Assert.Equal("voting-not-open", said.GetProperty("ballot").GetString());
+        Assert.Equal("voting-not-open", await CodeAsync(client.Put($"/api/me/nights/{night}/ballot", new { ranks = Array.Empty<Guid>(), ok = Array.Empty<Guid>(), no = Array.Empty<Guid>() })));
+    }
+
+    /// <summary>Through the club link: with no name given either change needs one first; a name-only member may nominate, as the link then lets them.</summary>
+    [Fact]
+    [Covers("GET", "/api/nights/{nightId:guid}/democracy")]
+    [Covers("POST", "/api/n/{link}/nights/{nightId:guid}/host-call/{personId:guid}/nominations")]
+    public async Task A_visitor_is_asked_for_a_name_first_and_a_name_only_member_may_nominate()
+    {
+        var night = await NightAsync("games being offered", coming: false);
+        var link = Uri.EscapeDataString(app.ClubLink);
+
+        var visitor = (await (await app.AttendeeAsync()).Get($"/api/nights/{night}/democracy?link={link}").Ok()).GetProperty("refusals");
+        Assert.Equal(("sign-in-or-name-required", "sign-in-or-name-required"), (visitor.GetProperty("ballot").GetString(), visitor.GetProperty("nomination").GetString()));
+
+        var gus = app.NameOnly["Gus"];
+        var browser = await app.AttendeeAsAsync(gus);
+        var named = (await browser.Get($"/api/nights/{night}/democracy").Ok()).GetProperty("refusals");
+        Assert.Equal(("voting-not-open", null), (named.GetProperty("ballot").GetString(), named.GetProperty("nomination").GetString()));
+        await browser.Post($"/api/n/{link}/nights/{night}/host-call/{gus.Value}/nominations", new { gameId = await app.GameAsync("Azul"), preferred = false }).Ok();
+    }
 }
 /// <summary>Makes a one-off night whose phases have not started: its Host call opens in ten days (FR-055d).</summary>
 internal static class NotOpenYetNight

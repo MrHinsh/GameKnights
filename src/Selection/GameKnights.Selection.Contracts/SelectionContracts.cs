@@ -120,6 +120,12 @@ public interface IRankOfferedGames
     Task<Result<BallotDto>> CastAsync(
         GameNightId nightId, PersonId person, IReadOnlyList<GameId> ranks, IReadOnlyList<GameId> ok, IReadOnlyList<GameId> no,
         PersonId? actor, Channel channel, CancellationToken ct, IReadOnlyDictionary<GameId, TeachAnswer>? teach = null, bool? anyGame = null);
+
+    /// <summary>
+    /// Why this person can't change their ballot for the night at all now (voting not open or closed, or they aren't coming);
+    /// null when they can. <see cref="CastAsync"/> asks it first.
+    /// </summary>
+    Task<Refusal?> MayCastAsync(GameNightId nightId, PersonId person, PersonId? actor, Channel channel, CancellationToken ct);
 }
 
 /// <summary>
