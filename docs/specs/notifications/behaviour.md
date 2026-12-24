@@ -1,6 +1,6 @@
 # notifications: behaviour
 
-What the system does today; anything marked "With #137, not built yet" is approved and still to come.
+What the system does today; anything marked "With #137, not built yet" or "With #139, not built yet" is approved and still to come.
 
 ## Messages
 
@@ -13,7 +13,7 @@ What the system does today; anything marked "With #137, not built yet" is approv
 | Tables not out yet | With #137, not built yet. To organisers, when the night's tables out by time passes and tables are not published |
 | Tables published | The organiser publishes for the first time |
 | No table yet | With #137, not built yet. Publishing leaves a person coming without a seat: an organiser is sorting it out, and they will hear when they have a table. With #139 it also tells a person it is their turn to choose a spare seat first, and anyone still without a seat when the spare seats open to everyone. Its help on Notifications: "When tables are out and you have no table, and when you can choose a spare seat." |
-| Your seat changed | A later publish seats a person, or changes their table or their table's game |
+| Your seat changed | A later publish seats a person, changes their table or their table's game, or leaves them without the seat they had |
 | Night cancelled | An organiser cancels a night |
 | Night moved | An organiser moves a night |
 | Role changed | Another organiser makes someone an organiser or steps them down |
@@ -24,7 +24,7 @@ What the system does today; anything marked "With #137, not built yet" is approv
   are Notifications' own. The Notifications page lists the phase messages first, in the order the strategies
   declare, then Notifications' own.
 - Nobody is told that a phase has closed, and a reopened phase is not announced again.
-- Publishing closes a phase that is still open: the "tables published" message is the one people get. With #137, not built
+- Publishing closes a phase that is still open or hasn't opened yet: the "tables published" message is the one people get. With #137, not built
   yet: publishing closes no phase (voting has already closed).
 - Nobody is told about a role change they made themselves.
 

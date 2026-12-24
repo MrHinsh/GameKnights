@@ -1,6 +1,6 @@
 # selection: behaviour
 
-What the system does today. The phase, hosting and voting rules are in [rules.md](../rules.md); this page says how
+What the system does today; anything marked "With #137, not built yet" is approved and still to come. The phase, hosting and voting rules are in [rules.md](../rules.md); this page says how
 a Democracy night runs.
 
 ## A Democracy night
@@ -13,12 +13,13 @@ Every night runs the same four steps in every mode; a Democracy night:
    on a full night, or while anyone is on the waiting list, a nomination from someone who isn't coming is refused with
    `night-full`, or, in the moment before someone on the waiting list has been given their free place, `already-waiting` (you are one of them) or `people-waiting`, before anything is saved, by every route (Sheet view, the Night page, the API and `nominate_game`).
 3. The host call closes on its schedule, or when an organiser closes it in Night control (with #137, not built yet, from
-   Organise), and voting opens at once.
+   Organise). Closed by hand, voting opens at once; on its schedule, voting opens then, or at its own time when the schedule
+   gives it one.
 4. Participants rank the games they want and may mark others OK or "Not for me".
 5. Voting closes on its schedule, or when an organiser closes it, as the host call does. The ballots are kept; nothing is
    scored here.
-6. The organiser builds tables in Seating and publishes them. Publishing closes a phase that is still open; after it, phases
-   are locked. With #137, not built yet: only once voting has closed can the organiser build tables in Seating, and publish them
+6. The organiser builds tables in Seating and publishes them. Publishing closes a phase that is still open or hasn't opened
+   yet; after it, phases are locked. With #137, not built yet: only once voting has closed can the organiser build tables in Seating, and publish them
    by the tables out by time. Publishing closes no phase; after it, phases are locked.
 
 ## Sheet view and the Night page

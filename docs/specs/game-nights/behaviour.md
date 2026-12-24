@@ -1,6 +1,6 @@
 # game-nights: behaviour
 
-What the system does today; anything marked "With #137, not built yet" is approved and still to come. Rules it shares
+What the system does today; anything marked "With #137, not built yet" or "With #139, not built yet" is approved and still to come. Rules it shares
 with other systems are in [rules.md](../rules.md).
 
 ## The club link
@@ -44,7 +44,7 @@ with other systems are in [rules.md](../rules.md).
   is kept for the reserves." Sheet view opens the same sheet from your own name. A reserve leaves the Reserves List in it too,
   from "Leave the reserves" here or their own name there (#113). On a full night, or while anyone is on the Reserves List, someone
   not coming reads "Join the reserves and you get the next place that frees up." while the host call or voting is open. Nobody with a game on the night can withdraw themself: the sheet tells them to withdraw their games first, or, once
-  tables are out, to ask an organiser (the last part comes with #139).
+  tables are out, to ask an organiser (the last part: With #139, not built yet).
 - Who's coming comes first: on a phone the first of two tabs, "Who's coming (n)" and "Games offered (n)"; on
   desktop the left column, with Games offered on the right. It lists everyone registered, "Hosting" marked, with
   their picks in order or "No picks yet" (a host's own games until they pick; "Any Game (No Preference)" for someone on any game, #113); the viewer's row is first and highlighted with "Edit my picks". "Find a
@@ -76,10 +76,10 @@ with other systems are in [rules.md](../rules.md).
     it says an organiser is sorting it out and you'll get a message, until the spare seats open to you; once seated, "You have a seat now". If your
     table's game is swapped it names the new game and the old one; moved to another table, it says where you were.
   - The hero, with its main button, is the first thing under the header on every Night page.
-- **Once picking has closed** (comes with #139): someone not coming still has "I'm coming", and is told an organiser finds
+- **Once picking has closed.** With #139, not built yet: someone not coming still has "I'm coming", and is told an organiser finds
   them a seat. While anyone is on the Reserves List it is "+ Join the reserves" instead; on a full night the hero says
   an organiser can give them a place if one frees up.
-- **Spare seats** (comes with #139): when a person can take one, the hero has "Choose a seat" if they have no table, or "See
+- **Spare seats.** With #139, not built yet: when a person can take one, the hero has "Choose a seat" if they have no table, or "See
   the spare seats" if they have one; both open Tables. While others go first, it says the seats open to everyone later. A
   host's hero never mentions them. The rules are in [seating behaviour](../seating/behaviour.md), "Spare seats".
 

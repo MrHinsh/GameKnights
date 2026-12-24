@@ -1,6 +1,6 @@
 # seating: behaviour
 
-What the system does today; anything marked "With #137, not built yet" is approved and still to come. The table and placement rules are in [rules.md](../rules.md); each strategy's steps
+What the system does today; anything marked "With #137, not built yet" or "With #139, not built yet" is approved and still to come. The table and placement rules are in [rules.md](../rules.md); each strategy's steps
 are in its README under `src/Seating/TableBuilding/` and `src/Seating/PlacementRules/`.
 
 ## Build tables
@@ -57,12 +57,12 @@ One workspace for the organiser, at `/organiser/build-tables`.
 - Publish counts the problems and asks for confirmation first, listing them and reading "Publish anyway". Problems warn and
   never block; publishing with no tables is refused. With #137, not built yet: publishing while voting is open ("voting-open") is refused too.
 - Normally an organiser seats everyone before publishing, by swapping a game, adding a table or asking someone to
-  host at the last minute. Today someone left without a seat is one of the problems listed, and is sent nothing.
+  host at the last minute. Today someone left without a seat is one of the problems listed, and is sent nothing unless a later publish took a seat they had.
 - With #137, not built yet: if anyone coming is still not seated, Publish names them ("3 people have no seat yet: …")
   and reads "Publish anyway"; they are sent "No table yet", and their Night page says an organiser is sorting it out.
-- Publishing makes the tables visible to members, on pages already open too, closes a phase that is still open, locks the
-  night's phases, and tells people: everyone
-  seated the first time, then only those whose table or game changed. With #137, not built yet: both phases have already
+- Publishing makes the tables visible to members, on pages already open too, closes a phase that is still open or
+  hasn't opened yet, locks the night's phases, and tells people: everyone seated the first time, then only those it seats,
+  those whose table or game changed and those who lost their seat. With #137, not built yet: both phases have already
   closed, so it closes none.
 - The organiser's changes after publishing stay a draft until Publish is clicked again. With #139, not built yet: seats
   people take themselves need no publishing (see "Spare seats").
@@ -70,7 +70,7 @@ One workspace for the organiser, at `/organiser/build-tables`.
 
 ## Spare seats
 
-Comes with #139 (design request 23). Who may take a seat is in [rules.md](../rules.md), "Table rules every draft keeps".
+With #139, not built yet (design request 23). Who may take a seat is in [rules.md](../rules.md), "Table rules every draft keeps".
 
 - **Opening.** Once tables are out, Organise says how many spare seats there are, at how many tables, and who has no
   seat. "Open the spare seats" names who goes first and asks how they get their seats: "They choose first" or "I'll
