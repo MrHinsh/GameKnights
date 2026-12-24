@@ -66,6 +66,25 @@ public class PublishRankedCountsTests
         Assert.Equal([Night, Night], live.Published.Select(p => p.Night));
     }
 
+    /// <summary>#113: a night moved, put back or given another venue, end or limit changes what its open pages say, with nobody waiting or signing up.</summary>
+    [Fact]
+    public async Task A_night_moved_restored_or_changed_reaches_its_watchers()
+    {
+        var live = new RecordingLiveVotes();
+        var handler = new PublishRankedCounts(new StubQueries(), live);
+        async Task HearAsync<T>(T e) where T : IDomainEvent
+        {
+            var hears = Assert.IsAssignableFrom<IDomainEventHandler<T>>(handler);
+            await hears.HandleAsync(e, TestContext.Current.CancellationToken);
+        }
+
+        await HearAsync(new GameNightMoved(Night, new(2026, 1, 5), new(2026, 1, 12), null));
+        await HearAsync(new GameNightRestored(Night, null));
+        await HearAsync(new GameNightChanged(Night, "before", "after", null));
+
+        Assert.Equal([Night, Night, Night], live.Published.Select(p => p.Night));
+    }
+
     /// <summary>#113: an open page follows a phase as it opens or closes, by hand and on schedule, a night being cancelled, and a game made preferred.</summary>
     [Fact]
     public async Task A_phase_opening_or_closing_and_a_preferred_game_reach_the_nights_watchers()

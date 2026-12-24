@@ -104,6 +104,9 @@ services.AddScoped<IDomainEventHandler<PhaseChanged>>(sp => sp.GetRequiredServic
 services.AddScoped<IDomainEventHandler<PhaseOpened>>(sp => sp.GetRequiredService<PublishRankedCounts>());
 services.AddScoped<IDomainEventHandler<PhaseClosed>>(sp => sp.GetRequiredService<PublishRankedCounts>());
 services.AddScoped<IDomainEventHandler<GameKnights.GameNights.Contracts.GameNightCancelled>>(sp => sp.GetRequiredService<PublishRankedCounts>());
+services.AddScoped<IDomainEventHandler<GameKnights.GameNights.Contracts.GameNightRestored>>(sp => sp.GetRequiredService<PublishRankedCounts>());
+services.AddScoped<IDomainEventHandler<GameKnights.GameNights.Contracts.GameNightMoved>>(sp => sp.GetRequiredService<PublishRankedCounts>());
+services.AddScoped<IDomainEventHandler<GameKnights.GameNights.Contracts.GameNightChanged>>(sp => sp.GetRequiredService<PublishRankedCounts>());
 // Email from configuration is for development only (smtp4dev under Aspire); a deployment's email
 // comes only from the club's own account, set up in the app.
 var emailFromConfig = builder.Environment.IsDevelopment();

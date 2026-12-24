@@ -136,6 +136,37 @@ public class PhasesReachOpenPagesTests(RunningApp app)
         Assert.InRange(await guided.EvaluateAsync<double>("() => { const e = document.querySelector('.public-tables .seat .bt-rank'); return e.getBoundingClientRect().left - e.previousElementSibling.getBoundingClientRect().right; }"), 4, 12);
     }
 
+    /// <summary>A night changed or moved shows on every page open on it, though nobody signed up, waited or picked.</summary>
+    [Fact]
+    public async Task Open_pages_follow_a_night_whose_limit_venue_or_date_changes()
+    {
+        var (night, me, _, _, _) = await NightAsync();
+        var sheet = await OpenAsync($"/nights/{night.Value}?view=whole-night", me);
+        var guided = await OpenAsync($"/nights/{night.Value}?view=guided", me);
+        var list = await OpenAsync("", me);
+        var (date, coming) = await UseAsync(async (sp, _) => (await sp.GetRequiredService<IGameNightQueries>().GetAsync(night, Ct))! is var n ? (n.Date, n.Registered) : default);
+        ILocator Card(DateOnly day) => list.Locator("article.nl-card").Filter(new() { HasText = day.ToString("dddd d MMMM yyyy") });
+        await Assertions.Expect(Card(date)).ToBeVisibleAsync();
+
+        // The limit is reached at once, with nobody waiting; and the night has another venue.
+        await DoneAsync((sp, organiser) => sp.GetRequiredService<IScheduleNights>().ChangeAsync(night, new NightChange(Venue: "The Other Hall", Capacity: coming), organiser, Ct));
+        foreach (var page in new[] { sheet.Locator("body"), guided.Locator("body"), Card(date) })
+        {
+            await Assertions.Expect(page).ToContainTextAsync($"Full · {coming} of {coming} places");
+            await Assertions.Expect(page).ToContainTextAsync("The Other Hall");
+        }
+
+        var to = date.AddDays(3000);
+        await DoneAsync((sp, organiser) => sp.GetRequiredService<IScheduleNights>().MoveAsync(night, to, organiser, Ct));
+        foreach (var page in new[] { sheet, guided })
+        {
+            await Assertions.Expect(page.Locator("#night-title")).ToHaveTextAsync(to.ToString("dddd d MMMM yyyy"));
+        }
+
+        await Assertions.Expect(Card(to)).ToBeVisibleAsync();
+        await Assertions.Expect(Card(date)).ToHaveCountAsync(0);
+    }
+
     /// <summary>A host's own games stand in as their picks, the preferred one first: everyone's sheet shows it change.</summary>
     [Fact]
     public async Task Making_a_game_preferred_reaches_other_open_sheets()

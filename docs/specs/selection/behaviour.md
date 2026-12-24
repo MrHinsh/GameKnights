@@ -80,7 +80,7 @@ same sign-ups, picks and nominations.
 - Nominating with a `number` puts the game there (`nominate_game`, `nominate_for_member`, `POST …/nominations`, signed in, for a
   member or through the club link). A number in use replaces the game there: every refusal is checked first, then the
   old game is withdrawn and the new one saved in one step, and the answer's `replacedNominationId` names it. So a refused choice
-  costs the host nothing. The game being replaced does not count towards the limit, and a preferred one does not pass
+  costs the host nothing, and a game typed in as not on BGG is added to the club's games only when nothing refuses its nomination. The game being replaced does not count towards the limit, and a preferred one does not pass
   that mark on. Once voting has closed only an organiser can replace one, as with withdrawing.
 - A host's live games never share a number, however many offers arrive together; a withdrawn game holds none.
 - With no number the game takes the lowest free one and never replaces a game. A number outside 1 to the most is refused
@@ -168,7 +168,7 @@ same sign-ups, picks and nominations.
   due, Notifications sends what the night's strategies declare. A reopened phase is not announced again. Two
   strategies declaring one message kind stop the app at start-up.
 - Live vote counts reach open pages through the live-updates port. The pages then read the night again, so changes to the
-  games offered, who is coming, the Reserves List, a phase, a cancelled night and the published tables show without a reload on
+  games offered, who is coming, the Reserves List, a phase, a night cancelled, put back, moved or changed (its venue, end or limits) and the published tables show without a reload on
   Sheet view (the popup open on it included), the Night page and Nights. An open page also reads again when a phase's scheduled
   time comes, so it changes at that moment, not when the minute worker next runs.
 
