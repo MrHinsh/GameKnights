@@ -6,6 +6,8 @@
 @inject NavigationManager Nav
 @inject IAttendeePassReader Pass
 @inject AttendeeSession Session
+@inject TimeProvider Clock
+@implements IDisposable
 @* My picks (docs/design-canvas/selection/participant-choice/ranked-choice/MyPicks.html): one participant's picks,
    through the club link, no account needed. The back link returns to the Night page. *@
 
@@ -167,8 +169,15 @@
             RememberedPerson = remembered;
         }
 
+        var asked = _nights.Ask();
         var r = await Api.GetNightAsync(Link, NightId);
+        if (!_nights.Take(asked))
+        {
+            return;
+        }
+
         View = r.Value;
+        Watch();
         Error = r.Ok ? null : r.Message;
         Who = View?.Participants.FirstOrDefault(p => p.Id == PersonId);
         SignsUp = false;
@@ -198,6 +207,51 @@
         }
         // Opening My picks never signs anyone up (NightPage.html: "I'm coming" on the Night page does; My picks is reached by
         // "Pick your games →" once coming). Someone not coming who opens it by link stays not coming until they pick.
+    }
+
+    private readonly NewestAnswer _nights = new();
+    private IDisposable? _watch;
+    private Guid? _watchedNight;
+    private NextPhaseTime? _phases;
+    private bool _closed;
+
+    /// <summary>The night is followed while the page is open, as on the Night page (#113), so picks can be made only while voting is open.</summary>
+    private void Watch()
+    {
+        // Closed while the night was being read: updates asked for now would never end.
+        if (View is null || _closed)
+        {
+            return;
+        }
+
+        if (_watchedNight != View.GameNightId)
+        {
+            _watch?.Dispose();
+            _watchedNight = View.GameNightId;
+            _watch = Api.WatchRankedCounts(View.GameNightId, changed => Update());
+        }
+
+        (_phases ??= new NextPhaseTime(Clock, Update)).Watch(View.Phases.SelectMany(p => new[] { p.OpensAt, p.ClosesAt }));
+    }
+
+    /// <summary>Only the night is read again: the person, what they have picked here and why a save was refused are not an update's to change.</summary>
+    private void Update() => _ = InvokeAsync(() => _nights.UpdateAsync(async () =>
+    {
+        var asked = _nights.Ask();
+        var night = (await Api.GetNightAsync(Link, NightId)).Value;
+        if (_nights.Take(asked) && night is not null)
+        {
+            View = night;
+            Watch();
+            StateHasChanged();
+        }
+    }));
+
+    public void Dispose()
+    {
+        _closed = true;
+        _watch?.Dispose();
+        _phases?.Dispose();
     }
 
     private const string NotYours = "You can only change your own picks.";

@@ -105,7 +105,7 @@ else
                 {
                     var mine = IsMine(p.Id);
                     // Picking not open yet draws its cells as open ones do; once it closes they lose their ▾.
-                    var edit = mine && (Data.VotingOpen || PickingNotOpenYet);
+                    var edit = mine && !HasAccount && (Data.VotingOpen || PickingNotOpenYet);
                     <div class="sv-card @(mine ? "sv-mine" : null)" data-card="participant" data-mine="@(mine ? "true" : "false")">
                         @if (mine && SavedAt is not null)
                         {
@@ -263,6 +263,8 @@ else
     [Parameter] public Guid NightId { get; set; }
     /// <summary>The name-only member this browser remembers (the club-link cookie, read by the Night page while prerendering).</summary>
     [Parameter] public Guid? Me { get; set; }
+    /// <summary>That name was merged into an account, so its own cards are read only until the person signs in.</summary>
+    [Parameter] public bool HasAccount { get; set; }
     /// <summary>The signed-in account, if any.</summary>
     [Parameter] public Guid? SignedIn { get; set; }
     /// <summary>The name this browser remembers, for someone who isn't on the night yet.</summary>
@@ -338,6 +340,7 @@ else
     /// <summary>Why your own picks can't be changed now; null while voting is open.</summary>
     private string? VotingClosedReason => Data is { Night.Cancelled: true } ? "This night is cancelled."
         : Data is { TablesPublished: true } ? "The tables are published, so picks are closed."
+        : HasAccount && SignedIn is null ? $"{MyName} has an account, so only they can change their picks, signed in."
         : Data is { VotingOpen: false } ? "Picking is closed until an organiser opens it."
         : null;
 

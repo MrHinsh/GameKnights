@@ -87,7 +87,7 @@ else
                     else if (View.CallerIsWaiting)
                     {
                         @* #113: on the Reserves List; a reserve gets the next place that frees up until voting closes (NightPage.html). *@
-                        <p class="np-note" data-reserve>@ScreenWords.OnTheReservesList(VotingClosed)</p>
+                        <p class="np-note" data-reserve>@ScreenWords.OnTheReservesList(NoPhaseGivesPlaces)</p>
                         <button type="button" class="np-btn" disabled="@(Busy || !Live)" @onclick="OpenLeave">Leave the reserves</button>
                     }
                     else if (View.CallerMayWait)
@@ -380,7 +380,10 @@ else
     private Guid? SignedIn;
 
     /// <summary>Who the viewer is: their account when signed in, else the name this device remembers.</summary>
-    private Guid? Who => SignedIn ?? Me;
+    private Guid? Who => SignedIn ?? Account ?? Me;
+
+    /// <summary>The account the remembered name was merged into (#113): the night shows the person by it, and only a sign-in can change what is theirs.</summary>
+    private Guid? Account;
 
     /// <summary>Back from My picks: whose picks were just saved.</summary>
     [SupplyParameterFromQuery(Name = "saved")] public string? Saved { get; set; }
@@ -422,7 +425,8 @@ else
     {
         ["Link"] = Link,
         ["NightId"] = NightId,
-        ["Me"] = Me,
+        ["Me"] = Account ?? Me,
+        ["HasAccount"] = Account is not null,
         ["SignedIn"] = SignedIn,
         // The one remembered-name line, for a name that is not on the night yet.
         ["MyName"] = MyName,
@@ -509,13 +513,20 @@ else
         {
             return "Tables are out.";
         }
-        return !VotingClosed ? (View.CallerMayWait && View.Phases.Any(p => p.State == "Open") ? ScreenWords.JoinTheReserves : null)
+        if (View.CallerMayWait && MeAsParticipant is null && View.Phases.Any(p => p.State == "Open"))
+        {
+            return ScreenWords.JoinTheReserves;
+        }
+        return !VotingClosed ? null
             : View.CallerIsWaiting || MeAsParticipant is not null ? "Voting has closed."
             : View.CallerMayWait ? "Voting has closed. Join the reserves, and an organiser can give you a place if one frees up."
             : "Voting has closed. You can still sign up; you'll come with no picks and be fitted in at a table.";
     }
 
     private bool VotingClosed => View!.Phases.Any(p => p.Kind == "Voting" && p.State == "Closed");
+
+    /// <summary>Voting has closed and the host call is not open again, so a place that frees up is an organiser's to give.</summary>
+    private bool NoPhaseGivesPlaces => VotingClosed && View!.Phases.All(p => p.State != "Open");
 
     private static string Meta(OfferedGameView g) =>
         (g.HostNames.Count > 0 ? $"Host {string.Join(" and ", g.HostNames)} · " : "")
@@ -674,7 +685,7 @@ else
     }
 
     /// <summary>The viewer: the signed-in account, or the name this device remembers.</summary>
-    private bool IsViewer(ParticipantView p) => p.Id == (View?.SignedInAs ?? Me);
+    private bool IsViewer(ParticipantView p) => p.Id == (View?.SignedInAs ?? Account ?? Me);
 
     /// <summary>The claim step (ClaimNameSheet) was answered: the night shows the person as "You".</summary>
     private async Task Claimed(Guid? person)
@@ -723,10 +734,23 @@ else
             return;
         }
 
+        // Gone from the night since it was last read: withdrawn, or merged into an account that has their place now.
+        var gone = View?.Participants.Any(p => p.Id == Me) == true && r.Value?.Participants.Any(p => p.Id == Me) == false;
         View = r.Value;
         // The night names only who is coming; the name this device remembers comes back alone (no list of names: FR-314-2).
-        MyName = View?.Participants.FirstOrDefault(p => p.Id == Me)?.Name
-            ?? (Me is { } me && SignedIn is null ? MyName ?? (await Api.GetAttendeeNightsAsync(Link, me)).Value?.You?.Name : null);
+        if (View?.Participants.FirstOrDefault(p => p.Id == Me) is { } shown)
+        {
+            (MyName, Account) = (shown.Name, null);
+        }
+        else if (Me is not { } me || SignedIn is not null)
+        {
+            (MyName, Account) = (null, null);
+        }
+        else if (MyName is null || gone)
+        {
+            var you = (await Api.GetAttendeeNightsAsync(Link, me)).Value?.You;
+            (MyName, Account) = (you?.Name ?? MyName, you is not null && you.Id != me ? you.Id : null);
+        }
         // Never left on the loading skeleton: a night that can't be shown (gone, past, or any refusal) says so.
         Error = r.Ok && View is not null ? null : r.Message ?? "This game night can't be shown. Choose a night from the list.";
         // The host's own games, for "Hosting · 3 ✓" in the hero.
@@ -878,7 +902,7 @@ else
 
         if (error is null || (named is not null && View?.CallerIsWaiting == true))
         {
-            Status = ScreenWords.OnTheReservesList(VotingClosed);
+            Status = ScreenWords.OnTheReservesList(NoPhaseGivesPlaces);
             return null;
         }
 
@@ -994,7 +1018,7 @@ else
 
         await JS.InvokeVoidAsync("fetch", AttendeePassPaths.Remember(Link, person.Id, "/"));
         Session.Remember(person.Id, Link);
-        Me = person.Id;
+        (Me, MyName, Account) = (person.Id, person.Name, null);
     }
 
     private async Task Run(Func<Task<string?>> action)

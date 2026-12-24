@@ -118,7 +118,10 @@ else
 
     [CascadingParameter] private Task<Microsoft.AspNetCore.Components.Authorization.AuthenticationState>? Auth { get; set; }
     private Guid? SignedIn;
-    private Guid? Who => SignedIn ?? Me;
+    private Guid? Who => SignedIn ?? Account ?? Me;
+
+    /// <summary>The account the remembered name was merged into (#113): the nights show the person by it.</summary>
+    private Guid? Account;
 
     private AttendeeNightsView? Nights;
     /// <summary>The night "I'm coming" was tapped on while this browser had no name: the name sheet signs them up to it (board 17c).</summary>
@@ -133,7 +136,7 @@ else
     private bool _arrived;
 
     private string? JoinedName;
-    private string? MyName => Me is { } me ? (Nights?.You is { } you && you.Id == me ? you.Name : JoinedName) : null;
+    private string? MyName => Me is { } me ? (Nights?.You is { } you && (you.Id == me || you.Id == Account) ? you.Name : JoinedName) : null;
 
     protected override void OnAfterRender(bool firstRender)
     {
@@ -174,6 +177,7 @@ else
         }
 
         Nights = r.Value;
+        Account = SignedIn is null && Nights?.You is { HasAccount: true } you && you.Id != Me ? you.Id : null;
         Error = r.Ok ? null : r.Message;
         Watch();
         if (Nights is not null && !_arrived

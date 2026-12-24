@@ -169,7 +169,7 @@ same sign-ups, picks and nominations.
   strategies declaring one message kind stop the app at start-up.
 - Live vote counts reach open pages through the live-updates port. The pages then read the night again, so changes to the
   games offered, who is coming, the Reserves List, a phase, a night cancelled, put back, moved or changed (its venue, end or limits) and the published tables show without a reload on
-  Sheet view (the popup open on it included), the Night page and Nights. An open page also reads again when a phase's scheduled
+  Sheet view (the popup open on it included), the Night page, My picks and Nights. An open page also reads again when a phase's scheduled
   time comes, so it changes at that moment, not when the minute worker next runs.
 
 ## Settings
