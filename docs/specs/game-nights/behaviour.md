@@ -7,7 +7,8 @@ with other systems are in [rules.md](../rules.md).
 
 - `/n/{link}` is the whole attendee system with no account. It lists every upcoming night, from all series and
   one-offs. With exactly one active night it opens that night directly; with two or more it shows the list. A night
-  is active from its host call opening until it has happened.
+  is active from its host call opening until it has happened; a cancelled night is not. When two phases are open at once, Nights
+  names the later one, as the Night page does.
 - The person gives their name once, in the Join name sheet's one field: from 2 letters the club's names that start
   like it are suggested (`suggest_names`, `GET /api/n/{link}/people/suggest`: at most 5, each with its id, the name
   and "last came {date}"; 20 a minute per link and caller); picking one asks to confirm ("That's me"), and the last

@@ -1,0 +1,149 @@
+using GameKnights.GameNights.Contracts;
+using GameKnights.Library.Contracts;
+using GameKnights.Membership.Contracts;
+using GameKnights.People.Contracts;
+using GameKnights.Seating.Contracts;
+using GameKnights.Selection.Contracts;
+using GameKnights.SharedKernel;
+using GameKnights.SharedKernel.Events;
+using GameKnights.Workers.Dispatch;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Playwright;
+
+namespace GameKnights.Tests.E2E;
+
+/// <summary>
+/// Pages left open follow the night's phases without a reload (#113): Sheet view and the popup open on it, the Night page and
+/// Nights, when an organiser opens or closes a phase, when its scheduled time comes, and when the tables are published.
+/// </summary>
+[Collection(OwnNightsAppCollection.Name)]
+public class PhasesReachOpenPagesTests(RunningApp app)
+{
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    private static int _nights;
+
+    private async Task<T> UseAsync<T>(Func<IServiceProvider, PersonId, Task<T>> use)
+    {
+        using var scope = app.Services.CreateScope();
+        var organiser = (await scope.ServiceProvider.GetRequiredService<IMembershipQueries>().GetOrganisersAsync(Ct))[0];
+        return await use(scope.ServiceProvider, organiser);
+    }
+
+    private Task<bool> DoneAsync<T>(Func<IServiceProvider, PersonId, Task<Result<T>>> change) => UseAsync(async (sp, organiser) =>
+    {
+        var r = await change(sp, organiser);
+        Assert.True(r.IsSuccess, r.Refusal?.Message);
+        return true;
+    });
+
+    /// <summary>A Democracy night with its host call open, one participant and a host with two games.</summary>
+    private Task<(GameNightId Night, PersonId Me, string Host, IReadOnlyList<GameDto> Games, Guid Second)> NightAsync() => UseAsync(async (sp, organiser) =>
+    {
+        var date = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(520 + Interlocked.Increment(ref _nights));
+        var night = (await sp.GetRequiredService<IScheduleNights>().CreateOneOffAsync(new OneOffNightRequest(date, new TimeOnly(19, 0), null, "Phases", null, null), organiser, Ct)).Value!.Id;
+        await sp.GetRequiredService<OutboxDispatcher>().DispatchPendingAsync(Ct);
+        var selection = sp.GetRequiredService<ISelectionQueries>();
+        Assert.NotEmpty(await selection.GetPhasesAsync(night, Ct));
+        var games = (await sp.GetRequiredService<IGameQueries>().GetManyAsync((await selection.GetOfferedGamesAsync(app.CurrentNight, Ct)).Select(o => o.GameId), Ct))
+            .Values.OrderBy(g => g.Name).Take(2).ToList();
+
+        var add = sp.GetRequiredService<IAddNameOnlyMember>();
+        var tag = Guid.NewGuid().ToString("N")[..6];
+        var me = (await add.AddAsync("Open" + tag, null, Channel.OpenLink, Ct)).Value!.Id;
+        var host = (await add.AddAsync("Host" + tag, null, Channel.OpenLink, Ct)).Value!.Id;
+        Assert.True((await sp.GetRequiredService<IRegister>().RegisterAsync(night, me, organiser, Channel.Proxy, Ct)).IsSuccess);
+        var second = Guid.Empty;
+        foreach (var game in games)
+        {
+            var offered = await sp.GetRequiredService<INominate>().NominateForAsync(new NominateRequest(night, game.Id, false, null, null, null), host, organiser, Channel.SignedIn, Ct);
+            Assert.True(offered.IsSuccess, offered.Refusal?.Message);
+            second = offered.Value!.NominationId;
+        }
+
+        await sp.GetRequiredService<OutboxDispatcher>().DispatchPendingAsync(Ct);
+        return (night, me, "Host" + tag, (IReadOnlyList<GameDto>)games, second);
+    });
+
+    private async Task<IPage> OpenAsync(string path, PersonId me)
+    {
+        var page = await (await app.Browser.NewContextAsync(new() { ViewportSize = new() { Width = 1280, Height = 900 } })).NewPageAsync();
+        await page.GotoAsync($"{app.BaseUrl}/attend/remember?link={Uri.EscapeDataString(app.ClubLinkPath[3..])}&person={me.Value}&returnUrl=%2F");
+        await page.GotoAsync(app.BaseUrl + app.ClubLinkPath + path);
+        await Assertions.Expect(page.Locator("[data-sheet-live=true], [data-live=true]").First).ToBeAttachedAsync();
+        return page;
+    }
+
+    [Fact]
+    public async Task Open_pages_follow_a_phase_by_hand_on_its_schedule_and_when_tables_are_published()
+    {
+        var (night, me, _, games, _) = await NightAsync();
+        var date = await UseAsync(async (sp, _) => (await sp.GetRequiredService<IGameNightQueries>().GetAsync(night, Ct))!.Date);
+        var sheet = await OpenAsync($"/nights/{night.Value}?view=whole-night", me);
+        var guided = await OpenAsync($"/nights/{night.Value}?view=guided", me);
+        var list = await OpenAsync("", me);
+        var pill = guided.Locator(".np-phase");
+        var card = list.Locator("article.nl-card").Filter(new() { HasText = date.ToString("dddd d MMMM yyyy") });
+        await Assertions.Expect(pill).ToContainTextAsync("Nominations open");
+        await Assertions.Expect(card).ToContainTextAsync("Nominations open");
+
+        // The 1st Choice popup, opened before picking is, says why nothing can be chosen.
+        await sheet.Locator("[data-mine=true]").GetByRole(AriaRole.Button, new() { NameRegex = new("^1st Choice") }).ClickAsync();
+        var popup = sheet.GetByRole(AriaRole.Dialog, new() { Name = "Your 1st choice" });
+        await Assertions.Expect(popup.Locator("[data-read-only]")).ToBeVisibleAsync();
+        var choose = popup.GetByRole(AriaRole.Button, new() { Name = $"Choose {games[0].Name} as your 1st choice" });
+        await Assertions.Expect(choose).ToBeDisabledAsync();
+
+        // An organiser closes nominations, which opens voting.
+        await DoneAsync((sp, organiser) => sp.GetRequiredService<IControlPhases>().CloseAsync(night, "HostCall", organiser, Ct));
+        await Assertions.Expect(popup.Locator("[data-read-only]")).ToHaveCountAsync(0);
+        await Assertions.Expect(choose).ToBeEnabledAsync();
+        await Assertions.Expect(pill).ToContainTextAsync("Voting open");
+        await Assertions.Expect(card).ToContainTextAsync("Voting open");
+
+        // Closed by hand.
+        await DoneAsync((sp, organiser) => sp.GetRequiredService<IControlPhases>().CloseAsync(night, "Voting", organiser, Ct));
+        await Assertions.Expect(popup.Locator("[data-read-only]")).ToBeVisibleAsync();
+        await Assertions.Expect(pill).ToContainTextAsync("Voting closed");
+        await Assertions.Expect(card).Not.ToContainTextAsync("Voting open");
+
+        // Reopened until a time: that close is announced to nobody, and still shows when it comes.
+        var until = DateTimeOffset.UtcNow.AddSeconds(8);
+        await DoneAsync((sp, organiser) => sp.GetRequiredService<IControlPhases>().ReopenAsync(night, "Voting", until, organiser, Ct));
+        await Assertions.Expect(choose).ToBeEnabledAsync();
+        await Assertions.Expect(pill).ToContainTextAsync("Voting open");
+        await Assertions.Expect(card).ToContainTextAsync("Voting open");
+        var left = until - DateTimeOffset.UtcNow;
+        await Task.Delay(left > TimeSpan.Zero ? left : TimeSpan.Zero, Ct);
+        await Assertions.Expect(popup.Locator("[data-read-only]")).ToBeVisibleAsync();
+        await Assertions.Expect(pill).ToContainTextAsync("Voting closed");
+        await Assertions.Expect(card).Not.ToContainTextAsync("Voting open");
+
+        // Publishing closes what is still open, everywhere.
+        await DoneAsync((sp, organiser) => sp.GetRequiredService<IControlPhases>().ReopenAsync(night, "Voting", null, organiser, Ct));
+        await Assertions.Expect(card).ToContainTextAsync("Voting open");
+        await DoneAsync((sp, organiser) => sp.GetRequiredService<IRankOfferedGames>().CastAsync(night, me, [games[0].Id], [], [], organiser, Channel.SignedIn, Ct));
+        await DoneAsync((sp, organiser) => sp.GetRequiredService<IArrangeSeating>().BuildAsync(night, "Borda", null, organiser, Ct));
+        await DoneAsync((sp, organiser) => sp.GetRequiredService<IArrangeSeating>().PublishAsync(night, organiser, Ct));
+        await Assertions.Expect(popup.Locator("[data-read-only]")).ToHaveTextAsync("The tables are published, so picks are closed.");
+        await Assertions.Expect(pill).ToHaveTextAsync("Tables published");
+        await Assertions.Expect(card).Not.ToContainTextAsync("Voting open");
+    }
+
+    /// <summary>A host's own games stand in as their picks, the preferred one first: everyone's sheet shows it change.</summary>
+    [Fact]
+    public async Task Making_a_game_preferred_reaches_other_open_sheets()
+    {
+        var (night, me, host, games, second) = await NightAsync();
+        var sheet = await OpenAsync($"/nights/{night.Value}?view=whole-night", me);
+        var first = sheet.Locator("[data-card=participant]").Filter(new() { HasText = host }).Locator(".sv-r").Nth(1);
+        await Assertions.Expect(first).ToContainTextAsync(games[0].Name);
+
+        await DoneAsync(async (sp, organiser) =>
+        {
+            var hostId = (await sp.GetRequiredService<ISelectionQueries>().GetOfferedGamesAsync(night, Ct))[0].Hosts[0].Host;
+            return await sp.GetRequiredService<INominate>().MarkPreferredAsync(night, second, hostId, organiser, Channel.SignedIn, Ct);
+        });
+        await Assertions.Expect(first).ToContainTextAsync(games[1].Name);
+    }
+}

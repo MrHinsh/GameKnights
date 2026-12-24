@@ -34,6 +34,7 @@ public class ClosedWhileReadingTests(RunningApp app) : IClassFixture<RunningApp>
         var api = Watched.Wrap(scope.ServiceProvider.GetRequiredService<IClubApi>(), read);
         await using var services = new ServiceCollection()
             .AddSingleton(api)
+            .AddSingleton(TimeProvider.System)
             .AddSingleton<NavigationManager>(new Here(app.BaseUrl + app.NightPath))
             .AddSingleton(scope.ServiceProvider.GetRequiredService<Microsoft.JSInterop.IJSRuntime>())
             .AddSingleton(scope.ServiceProvider.GetRequiredService<AttendeeSession>())

@@ -163,7 +163,9 @@ same sign-ups, picks and nominations.
   due, Notifications sends what the night's strategies declare. A reopened phase is not announced again. Two
   strategies declaring one message kind stop the app at start-up.
 - Live vote counts reach open pages through the live-updates port. The pages then read the night again, so changes to the
-  games offered, who is coming, the Reserves List and the published tables show without a reload.
+  games offered, who is coming, the Reserves List, a phase, a cancelled night and the published tables show without a reload on
+  Sheet view (the popup open on it included), the Night page and Nights. An open page also reads again when a phase's scheduled
+  time comes, so it changes at that moment, not when the minute worker next runs.
 
 ## Settings
 

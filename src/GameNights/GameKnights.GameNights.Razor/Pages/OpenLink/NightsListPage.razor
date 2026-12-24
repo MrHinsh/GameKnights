@@ -6,6 +6,7 @@
 @inject AttendeeSession Session
 @inject IJSRuntime JS
 @inject TimeProvider Clock
+@implements IDisposable
 @* The nights list (P02, board 17, docs/design-canvas/game-nights/core/NightsList.dc.html; FR-055d, T230): every scheduled night as a
    card with its phase, close time and whether you're coming or hosting. With exactly one active night the club link
    opens that night's page instead (current night first). *@
@@ -165,9 +166,16 @@ else
             // The club has one link: a remembered token still current is this same link, whatever its signature.
             Me = remembered;
         }
+        var asked = _answers.Ask();
         var r = await Api.GetAttendeeNightsAsync(Link, Me);
+        if (!_answers.Take(asked))
+        {
+            return;
+        }
+
         Nights = r.Value;
         Error = r.Ok ? null : r.Message;
+        Watch();
         if (Nights is not null && !_arrived
             && CurrentNight.OnlyActive(Nights.Nights, Clock.GetLocalNow().DateTime) is { } only)
         {
@@ -176,6 +184,54 @@ else
             Nav.NavigateTo($"/n/{Link}/nights/{only.GameNightId}", replace: true);
         }
         _arrived = true;
+    }
+
+    private readonly NewestAnswer _answers = new();
+    private readonly Dictionary<Guid, IDisposable> _watches = [];
+    private NextPhaseTime? _phases;
+    private bool _closed;
+
+    /// <summary>Every night listed is kept current while the page is open (#113): its phases, who is coming and its reserves.</summary>
+    private void Watch()
+    {
+        // Closed while the nights were being read: updates asked for now would never end.
+        if (Nights is null || _closed)
+        {
+            return;
+        }
+
+        foreach (var gone in _watches.Keys.Except(Nights.Nights.Select(n => n.GameNightId)).ToList())
+        {
+            _watches.Remove(gone, out var watch);
+            watch?.Dispose();
+        }
+
+        foreach (var night in Nights.Nights.Where(n => !_watches.ContainsKey(n.GameNightId)))
+        {
+            _watches[night.GameNightId] = Api.WatchRankedCounts(night.GameNightId, changed => Update());
+        }
+
+        (_phases ??= new NextPhaseTime(Clock, Update)).Watch(Nights.Nights.SelectMany(n => n.Phases));
+    }
+
+    private void Update() => _ = InvokeAsync(() => _answers.UpdateAsync(async () =>
+    {
+        // An update is not the person's doing: the nights and a refused change's message stay if it can't be read.
+        var (shown, said) = (Nights, Error);
+        await Reload();
+        Nights ??= shown;
+        Error ??= said;
+        StateHasChanged();
+    }));
+
+    public void Dispose()
+    {
+        _closed = true;
+        _phases?.Dispose();
+        foreach (var watch in _watches.Values)
+        {
+            watch.Dispose();
+        }
     }
 
     private RenderFragment Card(AttendeeNightView n, bool next, bool nextNight) => __builder =>

@@ -65,4 +65,25 @@ public class PublishRankedCountsTests
 
         Assert.Equal([Night, Night], live.Published.Select(p => p.Night));
     }
+
+    /// <summary>#113: an open page follows a phase as it opens or closes, by hand and on schedule, a night being cancelled, and a game made preferred.</summary>
+    [Fact]
+    public async Task A_phase_opening_or_closing_and_a_preferred_game_reach_the_nights_watchers()
+    {
+        var live = new RecordingLiveVotes();
+        var handler = new PublishRankedCounts(new StubQueries(), live);
+        async Task HearAsync<T>(T e) where T : IDomainEvent
+        {
+            var hears = Assert.IsAssignableFrom<IDomainEventHandler<T>>(handler);
+            await hears.HandleAsync(e, TestContext.Current.CancellationToken);
+        }
+
+        await HearAsync(new PhaseChanged(Night, "Voting", "Closed", null, null));
+        await HearAsync(new PhaseOpened(Night, "Voting", null));
+        await HearAsync(new PhaseClosed(Night, "Voting"));
+        await HearAsync(new GameNightCancelled(Night, null));
+        await HearAsync(new NominationPreferred(Night, A, PersonId.New(), null, Channel.SignedIn));
+
+        Assert.Equal([Night, Night, Night, Night, Night], live.Published.Select(p => p.Night));
+    }
 }

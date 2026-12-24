@@ -164,9 +164,9 @@ public sealed record AttendeeNightView(
     /// </summary>
     public bool MustWaitForPlace => Full || (WaitingList?.Count ?? 0) > 0;
 
-    /// <summary>The phase open now, else the next to open, else the last (board 17: one phase per night).</summary>
+    /// <summary>The phase open now (the later one when two are, as the Night page says), else the next to open, else the last (board 17: one phase per night).</summary>
     public PhaseView? CurrentPhase =>
-        Phases.FirstOrDefault(p => p.State == "Open") ?? Phases.FirstOrDefault(p => p.State == "Pending") ?? (Phases.Count > 0 ? Phases[^1] : null);
+        Phases.LastOrDefault(p => p.State == "Open") ?? Phases.FirstOrDefault(p => p.State == "Pending") ?? (Phases.Count > 0 ? Phases[^1] : null);
 
     /// <summary>Not open yet: its Host call has not started (FR-055d).</summary>
     public bool NotOpenYet => !Phases.Any(p => p.Kind == "HostCall" && p.State != "Pending");
@@ -179,10 +179,10 @@ public sealed record AttendeeNightView(
 
     /// <summary>
     /// Active (T230, decided 2026-12-10): from when the night's Host call opens until the night has happened
-    /// (its date and closing time, in the club's local time, have passed).
+    /// (its date and closing time, in the club's local time, have passed). A cancelled night is not.
     /// </summary>
     public bool IsActive(DateTime localNow) =>
-        Phases.Any(p => p.Kind == "HostCall" && p.State != "Pending") && Date.ToDateTime(ClosingTime) > localNow;
+        !Cancelled && Phases.Any(p => p.Kind == "HostCall" && p.State != "Pending") && Date.ToDateTime(ClosingTime) > localNow;
 }
 
 /// <summary>Current night first (T230): the one active night to open directly, or none (show the list).</summary>

@@ -6,6 +6,7 @@
 @inject AttendeeSession Session
 @inject IJSRuntime JS
 @inject ScreenAreas Areas
+@inject TimeProvider Clock
 @implements IDisposable
 @* The Night page, as docs/design-canvas/game-nights/core/NightPage.html draws it: the hero, then Who's coming with
    everyone's picks and Games offered (a switch on a phone, side by side on desktop). Picks are made on My picks;
@@ -738,16 +739,26 @@ else
             _watch?.Dispose();
             _watchedNight = View.GameNightId;
             // Someone's picks or games changed: reload so everyone's picks are current (FR-018).
-            _watch = Api.WatchRankedCounts(View.GameNightId, changed => _ = InvokeAsync(() => _nights.UpdateAsync(async () =>
-            {
-                // A refused change's message stays until the person acts again: an update is not their doing (#113).
-                var said = View is null ? null : Error;
-                await Reload();
-                Error ??= said;
-                StateHasChanged();
-            })));
+            _watch = Api.WatchRankedCounts(View.GameNightId, changed => Update());
+        }
+
+        if (View is not null && !_closed)
+        {
+            // A phase opens or closes at its time, whenever the message that says so comes; Sheet view is drawn again with this page.
+            (_phases ??= new NextPhaseTime(Clock, Update)).Watch(View.Phases);
         }
     }
+
+    private void Update() => _ = InvokeAsync(() => _nights.UpdateAsync(async () =>
+    {
+        // A refused change's message stays until the person acts again: an update is not their doing (#113).
+        var said = View is null ? null : Error;
+        await Reload();
+        Error ??= said;
+        StateHasChanged();
+    }));
+
+    private NextPhaseTime? _phases;
 
     private bool _closed;
 
@@ -755,6 +766,7 @@ else
     {
         _closed = true;
         _watch?.Dispose();
+        _phases?.Dispose();
     }
 
     private string NameOf(Guid game) => View?.OfferedGames.FirstOrDefault(g => g.Game.Id == game)?.Game.Name ?? "?";
