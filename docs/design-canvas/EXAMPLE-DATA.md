@@ -75,7 +75,7 @@ Join name suggestions (one set, everywhere): typing "sam" suggests **Sam Pike ·
 is called **"Join name"** everywhere (Night page, Nights, Sheet view: a sheet on a phone, a dialog on desktop, with Close).
 
 Notifications: a row for each message, in this order, each with Email and Browser, so any email can be turned off ("You have a place" has a line of help: "When you're on the Reserves List and a place comes free.", and "No table yet" has "When tables are out and you have no table, and when you can choose a spare seat."):
-Offering opens · Picking opens · Picking closes soon · 1st reminder, 2nd reminder and 3rd reminder · You have a place ·
+Offering opens (NEW) · Picking opens (NEW) · Picking closes soon · 1st reminder, 2nd reminder and 3rd reminder · You have a place ·
 Tables published · No table yet · Your seat changed · Night moved · Night cancelled · Your role changed · Organiser
 announcements. That is 13 for a member (My account says 13). Organisers have two more: Tables not out yet · A member
 claimed a name. A name-only participant has 12, with no Your role changed. Robin's notifications email is
@@ -168,7 +168,7 @@ through the Join name sheet when "I'm coming" is tapped.
 
 Host games once offering has closed (28 Dec) is read-only, and the page says "Offering has closed, so no game can be added or changed."
 
-Wording: the night's four steps are, everywhere, **Offering games · Picking games · Building tables · Tables out**. Each opens and closes on the club's schedule (Club settings: offering opens 13 days before at 09:00; picking opens 5 days before at 20:00; picking closes the day before at 20:00; tables out by 17:00 on the day). An organiser can close a step early from Organise (it asks first) or change one night's times in Night control. The Night page hero shows "Step 2 of 4 · Picking games", a four-part bar and one line for the person looking. List cells (Nights, Night control) read "Picking games · closes Sunday 27 December at 20:00", and for 31 Dec "Offering games · picking opens Saturday 26 December at 20:00". Frames for a later step (Build tables, Tables for 28 Dec) are labelled "Step 3, Building tables": on 28 Dec picking is still open.
+Wording: the night's four steps (NEW) are, everywhere, **Offering games · Picking games · Building tables · Tables out**. Each opens and closes on the club's schedule (Club settings: offering opens 13 days before at 09:00; picking opens 5 days before at 20:00; picking closes the day before at 20:00; tables out by 17:00 on the day). An organiser can close a step early from Organise (it asks first) or change one night's times in Night control. The Night page hero shows "Step 2 of 4 · Picking games", a four-part bar and one line for the person looking. List cells (Nights, Night control) read "Picking games · closes Sunday 27 December at 20:00", and for 31 Dec "Offering games · picking opens Saturday 26 December at 20:00". Frames for a later step (Build tables, Tables for 28 Dec) are labelled "Step 3, Building tables": on 28 Dec picking is still open.
 
 Past nights figures are identical on Home ("Last: Mon 14 December 2026, 10 tables"), Past nights, Past night
 (desktop and phone), Import and Tables.

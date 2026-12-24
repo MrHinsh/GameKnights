@@ -78,15 +78,15 @@ by side. Build tables and Stats each keep their page drawing in one script (`sea
 | Home (signed in) | `Home.dc.html` | Approved 2026-12-10 ("All approved"); replaced board 6 |
 | Nights, with "I'm coming" on its cards | `NightsList.dc.html` | Approved 2026-12-10; 17c approved by Martin 2026-12-16, built in #101, build approved 2026-12-17 (on its branch, not yet on main); its note on withdrawing (design request 18) approved 2026-12-22; its note on when a reserve gets a place (design request 23) approved 2026-12-23 |
 | Join name: a sheet of the Night page, the one name step everywhere | `JoinName.dc.html` | Approved by Martin 2026-12-16; NEW |
-| Night page: the hero shows the night's step (Offering games, Picking games, Building tables, Tables out) in one line with one main button for the person looking; then Who's coming, then Games offered. A Democracy night, so every frame has the Sheet view switcher | `NightPage.html` | Approved by Martin 2026-12-17; the four steps (A1, #137) and your table, no seat, moved, and the hero first on a phone (A2, A4, #137) approved 2026-12-21; the Help card at the top of the page, as drawn, settled by Martin 2026-12-22 (design request 1); a host's own games shown as their picks until they pick (design request 16) approved 2026-12-22; the tutorial link on the game cards, how any game shows, and the shared "Can't come?" sheet (design requests 14, 17 and 18) approved 2026-12-22; the spare seats, and saying "I'm coming" once picking has closed (design request 23) approved 2026-12-23; NEW (design requests 14, 16, 17, 18 and 23 only) |
+| Night page: the hero shows the night's step (Offering games, Picking games, Building tables, Tables out) in one line with one main button for the person looking; then Who's coming, then Games offered. A Democracy night, so every frame has the Sheet view switcher | `NightPage.html` | Approved by Martin 2026-12-17; the four steps (A1, #137) and your table, no seat, moved, and the hero first on a phone (A2, A4, #137) approved 2026-12-21; the Help card at the top of the page, as drawn, settled by Martin 2026-12-22 (design request 1); a host's own games shown as their picks until they pick (design request 16) approved 2026-12-22; the tutorial link on the game cards, how any game shows, and the shared "Can't come?" sheet (design requests 14, 17 and 18) approved 2026-12-22; the spare seats, and saying "I'm coming" once picking has closed (design request 23) approved 2026-12-23; NEW (the four steps, and design requests 14, 16, 17, 18 and 23 only) |
 | Tables, where people take a spare seat once an organiser opens them | `Tables.dc.html` | Approved 2026-12-10; the spare seats (design request 23) approved 2026-12-23, NEW (the spare seats only) |
 | Past nights | `PastNights.dc.html` | Approved by Martin 2026-12-11 |
 | Past night | `PastNight.dc.html` (phone and desktop) | Approved by Martin 2026-12-11 |
-| Organise: one main next-step button carries the night through its four steps, then opens the spare seats | `Organise.html` | Approved by Martin 2026-12-15; next-step button (B1, #137) approved 2026-12-21; opening the spare seats (design request 23) approved 2026-12-23, NEW (the spare seats only) |
-| Night control | `NightControl.dc.html` (phone and desktop) | Approved 2026-12-10; steps and their times (B2, #137) approved 2026-12-21 |
-| Series | `Series.dc.html` | Approved 2026-12-10 |
-| New night | `NewNight.dc.html` | Approved 2026-12-10 |
-| Club settings | `ClubSettings.dc.html` | Approved 2026-12-10; the Schedule (B2, #137) approved 2026-12-21; over the phone height on a 390 px phone, approved by Martin 2026-12-21 (design request 10): "Does not need to be more compact." |
+| Organise: one main next-step button carries the night through its four steps, then opens the spare seats | `Organise.html` | Approved by Martin 2026-12-15; next-step button (B1, #137) approved 2026-12-21; opening the spare seats (design request 23) approved 2026-12-23, NEW (the next-step button and the spare seats only) |
+| Night control | `NightControl.dc.html` (phone and desktop) | Approved 2026-12-10; steps and their times (B2, #137) approved 2026-12-21, NEW (the steps only) |
+| Series | `Series.dc.html` | Approved 2026-12-10; the schedule line (B2, #137) approved 2026-12-21, NEW (this line only) |
+| New night | `NewNight.dc.html` | Approved 2026-12-10; the schedule line (B2, #137) approved 2026-12-21, NEW (this line only) |
+| Club settings | `ClubSettings.dc.html` | Approved 2026-12-10; the Schedule (B2, #137) approved 2026-12-21, NEW (the Schedule only); over the phone height on a 390 px phone, approved by Martin 2026-12-21 (design request 10): "Does not need to be more compact." |
 
 ### Extension · Selection › Game offering › Host picks — `selection/game-offering/host-picks/`
 
@@ -98,7 +98,7 @@ by side. Build tables and Stats each keep their page drawing in one script (`sea
 
 | Board | File | Approval |
 |---|---|---|
-| My picks: your stack-ranked picks, then Games offered with Pick, OK and Not for me | `MyPicks.html` | Approved by Martin 2026-12-17; "You're done" on the 3rd pick (A3, #137) approved 2026-12-21; the tutorial link on the game cards and how any game shows (design requests 14 and 17) approved 2026-12-22, NEW (these two only) |
+| My picks: your stack-ranked picks, then Games offered with Pick, OK and Not for me | `MyPicks.html` | Approved by Martin 2026-12-17; "You're done" on the 3rd pick (A3, #137) approved 2026-12-21; the tutorial link on the game cards and how any game shows (design requests 14 and 17) approved 2026-12-22, NEW ("You're done" and these two only) |
 
 ### Extension · Selection › Modes › Democracy — `selection/modes/democracy/`
 
