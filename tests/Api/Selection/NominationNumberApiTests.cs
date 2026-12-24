@@ -134,6 +134,52 @@ public sealed class NominationNumberApiTests(ApiApp app) : IClassFixture<ApiApp>
     }
 
     /// <summary>
+    /// FR-019: a game typed in as not on BGG joins the club's games only when it is offered: none of the refusals a nomination
+    /// gives leaves it behind, for the host, for a name-only host through the club link and for an organiser acting for one.
+    /// </summary>
+    [Fact]
+    [Covers("POST", "/api/game-nights/{id:guid}/nominations")]
+    [Covers("POST", "/api/game-nights/{id:guid}/nominations/for/{personId:guid}")]
+    [Covers("POST", "/api/n/{link}/nights/{nightId:guid}/host-call/{personId:guid}/nominations")]
+    public async Task A_refused_game_that_is_not_on_BGG_is_not_added_to_the_clubs_games()
+    {
+        var night = await NightAsync();
+        var url = $"/api/game-nights/{night.Value}/nominations";
+        var forDana = $"{url}/for/{app.Dana.Value}";
+        var name = await UseAsync(async sp => (await sp.GetRequiredService<IAddNameOnlyMember>().AddAsync($"Own{Guid.NewGuid():N}"[..12], null, Channel.OpenLink, Ct)).Value!.Id);
+        var browser = await app.AttendeeAsAsync(name);
+        var link = $"/api/n/{Uri.EscapeDataString(app.ClubLink)}/nights/{night.Value}/host-call/{name.Value}/nominations";
+        foreach (var game in new[] { "Full one", "Full two", "Full three" })
+        {
+            await app.Member.Post(url, Own(game)).Ok();
+            await browser.Post(link, Own(game)).Ok();
+        }
+
+        Task<List<string>> GamesAsync() => UseAsync(sp => sp.GetRequiredService<GameKnights.Library.Data.GamesDbContext>().Set<GameKnights.Library.Domain.Game>().Select(g => g.Name).OrderBy(n => n).ToListAsync(Ct));
+        var games = await GamesAsync();
+
+        await app.Member.Post(url, Own("One too many")).Refused(HttpStatusCode.Conflict, "nomination-limit");
+        await browser.Post(link, Own("One too many by link")).Refused(HttpStatusCode.Conflict, "nomination-limit");
+        await app.Organiser.Post(forDana, Own("One too many for a member")).Refused(HttpStatusCode.Conflict, "nomination-limit");
+        await app.Member.Post(url, Own("Upside down", 1, min: 5, max: 2)).Refused(HttpStatusCode.BadRequest, "players-out-of-range");
+        // The most given and the fewest the game's own: held together, as the nomination holds them.
+        await app.Member.Post(url, new { notOnBgg = new { name = "Too few", minPlayers = 3, maxPlayers = 4, playingTimeMinutes = 30 }, preferred = false, number = 1, maxPlayers = 2 })
+            .Refused(HttpStatusCode.BadRequest, "players-out-of-range");
+        // The game's own details are still refused in their own words.
+        await app.Member.Post(url, new { notOnBgg = new { name = "No such range", minPlayers = 5, maxPlayers = 2, playingTimeMinutes = 30 }, preferred = false, number = 1 })
+            .Refused(HttpStatusCode.BadRequest, "game-players");
+
+        // Voting has closed and the host call is open again: replacing is the organiser's alone.
+        await app.Organiser.Post($"/api/game-nights/{night.Value}/phases/HostCall/close", new { }).Ok();
+        await app.Organiser.Post($"/api/game-nights/{night.Value}/phases/Voting/close", new { }).Ok();
+        await app.Organiser.Post($"/api/game-nights/{night.Value}/phases/HostCall/reopen", new { until = DateTimeOffset.UtcNow.AddDays(2) }).Ok();
+        await app.Member.Post(url, Own("Replacing too late", 1)).Refused(HttpStatusCode.Conflict, "voting-closed");
+        await browser.Post(link, Own("Replacing too late by link", 1)).Refused(HttpStatusCode.Conflict, "voting-closed");
+
+        Assert.Equal(games, await GamesAsync());
+    }
+
+    /// <summary>
     /// FR-019: once voting has closed, with the host call open again, a number in use is an organiser's to replace; the host is
     /// refused, keeps the game, and may still offer one at a free number.
     /// </summary>

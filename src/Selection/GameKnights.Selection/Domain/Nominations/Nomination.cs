@@ -117,6 +117,12 @@ public static class HostCall
         return Enumerable.Range(1, used.Count + 1).First(n => !used.Contains(n));
     }
 
+    /// <summary>What the game offering makes of a new game, or why it is refused; it changes nothing. A game at the number asked for is on its way out, so it is not counted.</summary>
+    public static Result<NewOffer> Offer(
+        IGameOfferingPolicy offering, SelectionClubSettings club, IReadOnlyList<Nomination> hostsActive,
+        GameId game, PlayerRange bgg, int? min, int? max, bool preferred, int? number) =>
+        offering.Offer(hostsActive.Where(n => number is null || n.Number != number).Select(ToOffer).ToList(), game, bgg, min, max, preferred, club);
+
     /// <summary>
     /// Add a nomination if the game offering accepts it; a new preferred game replaces the host's old one. With no
     /// <paramref name="number"/> it takes the lowest free one and replaces nothing. With a number in use, the game there is
@@ -138,7 +144,7 @@ public static class HostCall
             return Refuse.Conflict("already-nominated", "You've already nominated that game.");
         }
 
-        var offer = offering.Offer(hostsActive.Where(n => n != replaced).Select(ToOffer).ToList(), game, bgg, min, max, preferred, club);
+        var offer = Offer(offering, club, hostsActive, game, bgg, min, max, preferred, number);
         if (!offer.IsSuccess)
         {
             return offer.Refusal!;

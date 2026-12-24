@@ -108,7 +108,7 @@ public sealed class HostCallScreen(
     public async Task<ApiResult<HostCallView>> NominateForAsync(GameNightId night, GameChoiceInput choice, bool preferred, int? minPlayers, int? maxPlayers, int? number, PersonId me, PersonId? actor, Channel channel, CancellationToken ct)
     {
         // Asked first: choosing a game can add it to the club's games, and a refused offer saves nothing (FR-008, FR-019).
-        if (await nominate.MayOfferAsync(night, me, actor, channel, number, ct) is { } refused)
+        if (await nominate.MayOfferAsync(night, me, actor, channel, number, ct, PlayersOfNew(choice), minPlayers, maxPlayers) is { } refused)
         {
             return OpenLinkScreen.Fail<HostCallView>(refused);
         }
@@ -128,6 +128,10 @@ public sealed class HostCallScreen(
 
         return await AnsweredAsync(night, me, r, ct);
     }
+
+    /// <summary>The players of a game typed in as not on BGG, which is saved only to be offered; null for any other.</summary>
+    private static PlayerRange? PlayersOfNew(GameChoiceInput choice) =>
+        choice.NotOnBgg is { } own ? new PlayerRange(own.MinPlayers, own.MaxPlayers) : null;
 
     /// <summary>The host call after a nomination, with the nomination it replaced, if any (FR-019).</summary>
     private async Task<ApiResult<HostCallView>> AnsweredAsync(GameNightId night, PersonId host, Result<OfferedHostDto> nominated, CancellationToken ct)
@@ -190,7 +194,7 @@ public sealed class HostCallScreen(
     public Task<ApiResult<HostCallView>> NominateForMemberAsync(GameNightId night, PersonId member, GameChoiceInput choice, bool preferred, int? minPlayers, int? maxPlayers, int? number, CancellationToken ct) =>
         AsMeAsync(async organiser =>
         {
-            if (await nominate.MayOfferForAsync(night, member, organiser, number, ct) is { } refused)
+            if (await nominate.MayOfferForAsync(night, member, organiser, number, ct, PlayersOfNew(choice), minPlayers, maxPlayers) is { } refused)
             {
                 return OpenLinkScreen.Fail<HostCallView>(refused);
             }

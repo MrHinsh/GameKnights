@@ -452,13 +452,47 @@ public sealed class Nominate(
     private static Channel Recorded(bool isOrganiser, PersonId? actor, PersonId host, Channel channel) =>
         isOrganiser && actor is { } a && a != host && channel != Channel.Import ? Channel.Proxy : channel;
 
-    public Task<Refusal?> MayOfferAsync(GameNightId nightId, PersonId host, PersonId? actor, Channel channel, int? number, CancellationToken ct) =>
-        MayOfferAsync(nightId, host, actor, channel, number, forMember: false, ct);
+    public async Task<Refusal?> MayOfferAsync(
+        GameNightId nightId, PersonId host, PersonId? actor, Channel channel, int? number, CancellationToken ct,
+        PlayerRange? newGame = null, int? min = null, int? max = null) =>
+        await MayOfferAsync(nightId, host, actor, channel, number, forMember: false, ct)
+            ?? await MayOfferNewGameAsync(nightId, host, actor, number, newGame, min, max, ct);
 
-    public async Task<Refusal?> MayOfferForAsync(GameNightId nightId, PersonId host, PersonId organiser, int? number, CancellationToken ct) =>
+    public async Task<Refusal?> MayOfferForAsync(
+        GameNightId nightId, PersonId host, PersonId organiser, int? number, CancellationToken ct,
+        PlayerRange? newGame = null, int? min = null, int? max = null) =>
         await context.IsOrganiserAsync(organiser, ct)
             ? await MayOfferAsync(nightId, host, organiser, Channel.SignedIn, number, forMember: true, ct)
+                ?? await MayOfferNewGameAsync(nightId, host, organiser, number, newGame, min, max, ct)
             : NotAnOrganiser;
+
+    /// <summary>What would refuse a game that is saved only to be offered, asked before it is saved (FR-019).</summary>
+    private async Task<Refusal?> MayOfferNewGameAsync(
+        GameNightId nightId, PersonId host, PersonId? actor, int? number, PlayerRange? newGame, int? min, int? max, CancellationToken ct)
+    {
+        if (newGame is null)
+        {
+            return null;
+        }
+
+        var hostsActive = await ActiveOfAsync(nightId, host, ct);
+        if (await ReplacingRefusalAsync(nightId, hostsActive, number, await context.IsOrganiserAsync(actor, ct), ct) is { } refused)
+        {
+            return refused;
+        }
+
+        var chosen = await options.ChosenAsync(nightId, ct);
+        // The game's own players are the Library's to refuse, in its words, when they are all there is.
+        var players = min is null && max is null ? new PlayerRange(1, 1) : newGame;
+        return HostCall.Offer(chosen.GameOffering, chosen.Club, hostsActive, GameId.New(), players, min, max, preferred: false, number).Refusal;
+    }
+
+    private async Task<List<Nomination>> ActiveOfAsync(GameNightId nightId, PersonId host, CancellationToken ct) =>
+        (await repo.GetNominationsAsync(nightId, ct)).Where(n => n.HostPersonId == host && !n.Withdrawn).ToList();
+
+    /// <summary>A number in use takes that game off the night, so it is held to the rule for withdrawing one: not once voting has closed.</summary>
+    private async Task<Refusal?> ReplacingRefusalAsync(GameNightId nightId, List<Nomination> hostsActive, int? number, bool isOrganiser, CancellationToken ct) =>
+        number is not null && !isOrganiser && hostsActive.Any(n => n.Number == number) && await VotingHasClosedAsync(nightId, ct) ? VotingClosed : null;
 
     private static readonly Refusal NotAnOrganiser = Refuse.Forbidden("organisers-only", "Only organisers can nominate for someone else.");
 
@@ -515,14 +549,13 @@ public sealed class Nominate(
 
         var game = Result<GameDto>.Ok(found);
 
-        var all = await repo.GetNominationsAsync(request.NightId, ct);
-        var hostsActive = all.Where(n => n.HostPersonId == host && !n.Withdrawn).ToList();
-        // A number in use takes that game off the night, so it is held to the rule for withdrawing one: not once voting has closed.
-        var replacing = request.Number is null ? null : hostsActive.FirstOrDefault(n => n.Number == request.Number);
-        if (replacing is not null && !isOrganiser && await VotingHasClosedAsync(request.NightId, ct))
+        var hostsActive = await ActiveOfAsync(request.NightId, host, ct);
+        if (await ReplacingRefusalAsync(request.NightId, hostsActive, request.Number, isOrganiser, ct) is { } late)
         {
-            return VotingClosed;
+            return late;
         }
+
+        var replacing = request.Number is null ? null : hostsActive.FirstOrDefault(n => n.Number == request.Number);
 
         var nomination = HostCall.Nominate(chosen.GameOffering, chosen.Club, hostsActive, request.NightId, host, game.Value!.Id,
             new PlayerRange(game.Value.MinPlayers, game.Value.MaxPlayers), request.MinPlayers, request.MaxPlayers, request.Preferred, request.Number);
