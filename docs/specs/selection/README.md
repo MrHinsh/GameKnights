@@ -51,8 +51,8 @@ The checked list is `tests/Architecture/ParityTests.cs`.
 | See the whole of a Democracy night at once (Sheet view) | `get_democracy_night` |
 
 Nominating as a name-only member works through the club link and has no tool, as name-only members have no
-account. The phase operations (close now from Organise; change a night's times and reopen from
-Night control; open, no screen) are listed in [game-nights](../game-nights/README.md).
+account. The phase operations (close now, extend, open and reopen, all from Night control) are listed in
+[game-nights](../game-nights/README.md). With #137, not built yet: close now from Organise, and change a night's times from Night control.
 
 ## Extension points
 

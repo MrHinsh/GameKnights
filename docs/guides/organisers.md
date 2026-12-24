@@ -124,7 +124,8 @@ limit caps the number of games, never the players at a table.
 Press **Publish**. The app counts any problems (someone unseated, a table below its minimum) and asks you to
 confirm. Problems warn you; they never stop you.
 
-Publishing shows the tables to everyone, and tells people their table. Offering and picking have already closed.
+Publishing shows the tables to everyone, and tells people their table. If offering or picking
+is still open, publishing closes it.
 
 Changes after publishing stay a draft until you publish again. Only the people whose table or game changed are
 told.

@@ -124,6 +124,8 @@ Its Participant limit starts as the club's; emptied, the night has no limit (0 i
 - With #137, not built yet: the organiser changes this night's times (each phase's open and close, and tables out by), reopens a closed
   phase, and moves or cancels the night. Closing the current phase now is on Organise, not here.
 - Phases cannot change once tables are published.
+- "On paper" links to the registrations CSV, the tables CSV and the print view.
+- "Night policies" opens the policies for that night.
 
 ## Organise
 
@@ -132,8 +134,6 @@ Its Participant limit starts as the club's; emptied, the night has no limit (0 i
 - With #137, not built yet: during a phase, Organise offers to close it now. It asks first; for voting the "Close picking now?" sheet shows
   how many have picked and who hasn't, from the organiser dashboard (`get_organiser_dashboard`). Closing a phase
   early opens the next at once.
-- On Night control, "On paper" links to the registrations CSV, the tables CSV and the print view, and "Night policies"
-  opens the policies for that night.
 - `/organiser/nights?night=<id>` opens Night control on that night; Organise's Night control button uses it.
 
 ## Phase schedule
