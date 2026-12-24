@@ -924,6 +924,44 @@ public class SheetOwnCardsTests(RunningApp app)
         Assert.Contains(await UseAsync(sp => sp.GetRequiredService<IGameNightQueries>().GetRegistrationsAsync(night.Id, Ct)), r => r.PersonId == me);
     }
 
+    /// <summary>
+    /// Once voting has closed nobody moves up by themself (NightPage.html, NightsList.dc.html), so no view says a reserve gets the
+    /// next place, and nobody who can only wait is told they can still sign up.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Sizes))]
+    public async Task After_voting_closes_a_reserve_is_told_an_organiser_gives_the_places(int width, int height)
+    {
+        const string Waiting = "You're on the Reserves List. An organiser can give you a place if one frees up.";
+        static ILocator Status(IPage page) => page.Locator("[aria-live=polite]").Filter(new() { HasText = Waiting });
+        var night = await NightAsync();
+        await RegisterAsync(night, (await NameAsync()).Id);
+        await FullAsync(night, (await NameAsync()).Id);
+        await VotingAsync(night);
+        Assert.True(await UseAsync(async sp => (await sp.GetRequiredService<IControlPhases>().CloseAsync(night.Id, "Voting", night.Organiser, Ct)).IsSuccess));
+
+        var (me, _) = await NameAsync();
+        var page = await OpenAsync(night, width, height, me, "guided");
+        var line = page.Locator("[data-hero-line]");
+        await Assertions.Expect(line).ToHaveTextAsync("Voting has closed. Join the reserves, and an organiser can give you a place if one frees up.");
+        await page.GetByRole(AriaRole.Button, new() { Name = "+ Join the reserves" }).ClickAsync();
+        await Assertions.Expect(page.Locator("[data-reserve]")).ToHaveTextAsync(Waiting);
+        await Assertions.Expect(line).ToHaveTextAsync("Voting has closed.");
+        await Assertions.Expect(Status(page)).ToBeAttachedAsync();
+        await Assertions.Expect(page.Locator(".np-hero").GetByText("next place that frees up")).ToHaveCountAsync(0);
+
+        page = await OpenAsync(night, width, height, (await NameAsync()).Id);
+        await page.GetByRole(AriaRole.Button, new() { Name = "+ Join the reserves" }).ClickAsync();
+        await Assertions.Expect(Status(page)).ToBeAttachedAsync();
+
+        page = await OpenAsync(night, width, height, (await NameAsync()).Id);
+        await page.GotoAsync(app.BaseUrl + app.ClubLinkPath);
+        await Assertions.Expect(page.Locator("[data-live=true]").First).ToBeAttachedAsync();
+        var card = page.GetByRole(AriaRole.Article, new() { NameRegex = new Regex(Regex.Escape(night.Date.ToString("d MMMM")) + "\\b") }).Filter(new() { HasText = night.Date.ToString("yyyy") });
+        await card.GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^\\+ Join the reserves") }).ClickAsync();
+        await Assertions.Expect(page.Locator("[aria-live=polite]").Filter(new() { HasText = "An organiser can give you a place if one frees up." })).ToBeAttachedAsync();
+    }
+
     /// <summary>A Host card draws the club's own number of games, and never fewer than a host's games already hold; the texts say the club's number. Three is as drawn, in seven rows.</summary>
     [Theory]
     [MemberData(nameof(Sizes))]

@@ -86,8 +86,8 @@ else
                     }
                     else if (View.CallerIsWaiting)
                     {
-                        @* #113: on the Reserves List; a reserve gets the next place that frees up (NightPage.html). *@
-                        <p class="np-note" data-reserve>You're on the Reserves List. A reserve gets the next place that frees up.</p>
+                        @* #113: on the Reserves List; a reserve gets the next place that frees up until voting closes (NightPage.html). *@
+                        <p class="np-note" data-reserve>@ScreenWords.OnTheReservesList(VotingClosed)</p>
                         <button type="button" class="np-btn" disabled="@(Busy || !Live)" @onclick="NotComing">Leave the reserves</button>
                     }
                     else if (View.CallerMayWait)
@@ -173,7 +173,7 @@ else
             <p class="np-muted np-small np-phone-only np-flat">Other hosts' games stay in view below, in Games offered.</p>
         }
 
-        <p class="help" role="note"><strong>Help:</strong> This is the club's page for this night. Tap I'm coming and give your name once; this browser remembers you. Pick your 1st, 2nd and 3rd games, offer to host one if you like, and come back when the tables are published to see where you're sitting. You don't need an account. If the night is full, "+ Join the reserves" puts you on the Reserves List; a reserve gets the next place that frees up.</p>
+        <p class="help" role="note"><strong>Help:</strong> This is the club's page for this night. Tap I'm coming and give your name once; this browser remembers you. Pick your 1st, 2nd and 3rd games, offer to host one if you like, and come back when the tables are published to see where you're sitting. You don't need an account. If the night is full, "+ Join the reserves" puts you on the Reserves List; a reserve gets the next place that frees up until voting closes; after that, an organiser signs a reserve up.</p>
 
         @* A phone opens on Who's coming; the switch shows one list at a time. *@
         <div class="np-seg" role="group" aria-label="Show">
@@ -506,10 +506,13 @@ else
         {
             return "Tables are out.";
         }
-        return View.Phases.Any(p => p.Kind == "Voting" && p.State == "Closed")
-            ? "Voting has closed. You can still sign up; you'll come with no picks and be fitted in at a table."
-            : null;
+        return !VotingClosed ? null
+            : View.CallerIsWaiting || MeAsParticipant is not null ? "Voting has closed."
+            : View.CallerMayWait ? "Voting has closed. Join the reserves, and an organiser can give you a place if one frees up."
+            : "Voting has closed. You can still sign up; you'll come with no picks and be fitted in at a table.";
     }
+
+    private bool VotingClosed => View!.Phases.Any(p => p.Kind == "Voting" && p.State == "Closed");
 
     private static string Meta(OfferedGameView g) =>
         (g.HostNames.Count > 0 ? $"Host {string.Join(" and ", g.HostNames)} · " : "")
@@ -872,7 +875,7 @@ else
 
         if (error is null || (named is not null && View?.CallerIsWaiting == true))
         {
-            Status = "You're on the Reserves List. A reserve gets the next place that frees up.";
+            Status = ScreenWords.OnTheReservesList(VotingClosed);
             return null;
         }
 
@@ -973,8 +976,7 @@ else
         await RememberAsync(person);
         await Reload();
         // Sign-up stays open after Voting closes too (FR-001; NM-8): a late sign-up comes with no picks.
-        var votingClosed = View!.Phases.Any(p => p.Kind == "Voting" && p.State == "Closed");
-        Status = votingClosed
+        Status = VotingClosed
             ? $"{person.Name} added. Voting has closed, so you come with no picks; you'll be fitted in at a table."
             : $"{person.Name} added.";
     }

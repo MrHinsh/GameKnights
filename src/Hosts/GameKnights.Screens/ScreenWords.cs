@@ -13,6 +13,13 @@ public static class ScreenWords
     public const string OfferingClosed = "Offering has closed, so no game can be added or changed.";
 
     /// <summary>
+    /// What someone on the Reserves List is told (#113): the next place that frees up is theirs until voting closes; after that an
+    /// organiser gives the places (NightPage.html, NightsList.dc.html).
+    /// </summary>
+    public static string OnTheReservesList(bool votingClosed, string? night = null) =>
+        $"You're on the Reserves List{(night is null ? "" : $" for {night}")}. {(votingClosed ? "An organiser can give you a place if one frees up." : "A reserve gets the next place that frees up.")}";
+
+    /// <summary>
     /// Why someone who isn't coming can't offer a game (#113, FR-008), in Host games on Sheet view and the Night page: they
     /// are waiting for a place, or the night is full. Free places go to the reserves as soon as a phase opens, so a night with
     /// room that they are not in yet is a moment's state: it gets the full night's own words, without saying it is full.

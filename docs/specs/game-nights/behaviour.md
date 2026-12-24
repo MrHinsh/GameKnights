@@ -161,7 +161,7 @@ Its Participant limit starts as the club's; emptied, the night has no limit (0 i
   added place goes at once to the first reserve: after a withdrawal, a raised or removed limit, or a merge of two people who are
   both coming. They are signed up in the same change and get the "You have a place" message by email and in the browser, as they
   chose on Notifications. A reserve who gets a place while games are being offered can offer a game too. At any other time, and so
-  once picking has closed, nobody moves up by themself: the reserves stay on the list in order, the place is kept for them and an
+  once picking has closed, nobody moves up by themself, and every page says an organiser can give a reserve a place: the reserves stay on the list in order, the place is kept for them and an
   organiser signs one up. Whenever the host call or voting opens or reopens (by an organiser, by more time after it closed, by the
   phase before it closing, or on its schedule), the reserves get the kept places at once, in order. So they do when a skipped date
   is put back while one of them is open. On a cancelled night nobody moves up.

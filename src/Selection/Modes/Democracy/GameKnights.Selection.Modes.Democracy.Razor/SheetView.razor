@@ -561,7 +561,7 @@ else
 
             _showOwn = _justNamed = true;
             Status = coming ? "You're coming. Tap your own cards to pick your games."
-                : "You're on the Reserves List. A reserve gets the next place that frees up.";
+                : ScreenWords.OnTheReservesList(Data is { VotingOpen: false, HostCallOpen: false });
             return null;
         });
     }

@@ -360,7 +360,7 @@ else
             if (error is null)
             {
                 await Reload();
-                Status = $"You're on the Reserves List for {NightName(n)}. A reserve gets the next place that frees up.";
+                Status = ScreenWords.OnTheReservesList(n.Phases.Any(p => p.Kind == "Voting" && p.State == "Closed"), NightName(n));
             }
 
             return error;
