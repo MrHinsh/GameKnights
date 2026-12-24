@@ -37,7 +37,7 @@ The club's defaults for new nights, on `/organiser/club`. Nights already open ke
   schedule and the newcomer nights are held by Selection, Seating and GameNights (#117); Club settings checks every
   value before writing any, writes each owner, then keeps Membership's copy up to date.
 - How many first nights someone counts as new (default 3).
-- The Democracy Default view (Sheet view or the Night page: `nightPresentation`, `whole-night` or `guided`) and whether
+- The club night presentation (`nightPresentation`, `whole-night` or `guided`; the page says Default view) and whether
   the view switch shows (`offerNightPresentationChoice`) (#113); carried by `set_club_defaults`.
 - Which placement rules are on and their order.
 - Home's text, links, cost and map link.
@@ -101,8 +101,8 @@ contrast, checked by a test. Each theme has an accent colour for text on the dar
 ## Export
 
 `/admin/export`: says what the file holds and downloads one JSON file in the import file's shape, with a format
-version and the time it was made, named `<club>-YYYY-MM-DD-HHmmssZ.json`. It includes the feedback people gave about
-the app, and carries each nomination's number, each choice in its own place and any game (#113; format 3). Each download is audited.
+version and the time it was made, named `<club>-YYYY-MM-DD-HHmmssZ.json`. It includes the app feedback people
+gave, and carries each nomination's number, each choice in its own place and any game (#113; format 3). Each download is audited.
 
 ## Backups
 

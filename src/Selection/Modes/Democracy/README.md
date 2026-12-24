@@ -16,14 +16,14 @@ SSBG has always run its nights this way in a shared Google Sheet: hosts put game
 
 - Organisers run a night the way the club already knows, with no set-up beyond the club's settings.
 - Hosts nominate the games they will bring, through an open host call.
-- Attendees rank the games they want to play. The votes show the organiser which games are wanted most; table building uses them.
+- Participants rank the games they want to play. The votes show the organiser which games are wanted most; table building uses them.
 
 ## How it works
 
 1. The game night opens and the host call starts.
 2. Members nominate the games they will bring, which makes them hosts (an open host call).
 3. The host call closes and voting opens.
-4. Attendees rank the games they want to play and tick others they would play, or say they will play any game (#113). A night with an attendee limit keeps a waiting list once it is full; while the host call or voting is open, the first person waiting gets the next free place.
+4. Participants rank the games they want to play and tick others they would play, or say they will play any game (#113). A night with an attendee limit keeps a waiting list once it is full; while the host call or voting is open, the first person waiting gets the next free place.
 5. Voting closes. Nothing is scored here: the votes go to Seating as they are.
 6. The organiser builds the tables, by hand or with a strategy that reads the votes ([table building](../../../Seating/TableBuilding/README.md)), checks the draft and publishes them.
 
@@ -68,4 +68,4 @@ The club picks the mode by name in Selection's `ClubSelectionDefaults` (#117); a
 - **Projects:** `GameKnights.Selection.Modes.Democracy` (core) and `GameKnights.Selection.Modes.Democracy.Razor` (Sheet view, #113; built). No `.Mcp` project.
 - **Status:** built.
 
-Where the view is decided: `NightViewer` (`GameKnights.Api/Screens`) finds who is asking (sign-in, or the name the club-link cookie remembers, read directly or sealed by the web host for a screen's call), the view they see (their own choice, else the club's Default view; a `?view=` for one visit is read by the Night page, not the API) and keeps a known person's choice (`PUT /api/me/night-presentation`, `set_my_night_presentation`). `AppFeedbackScreen` there serves the switch-back question's feedback (`POST /api/app-feedback`, `GET /api/app-feedback`). The screens are in [GameKnights.Selection.Modes.Democracy.Razor](GameKnights.Selection.Modes.Democracy.Razor/README.md).
+Where the night presentation is decided: `NightViewer` (`GameKnights.Api/Screens`) finds who is asking (sign-in, or the name the club-link cookie remembers, read directly or sealed by the web host for a screen's call), their night presentation (their own choice, else the club night presentation; a `?view=` for one visit is read by the Night page, not the API) and keeps a known person's choice (`PUT /api/me/night-presentation`, `set_my_night_presentation`). `AppFeedbackScreen` there serves the app feedback (`POST /api/app-feedback`, `GET /api/app-feedback`). The screens are in [GameKnights.Selection.Modes.Democracy.Razor](GameKnights.Selection.Modes.Democracy.Razor/README.md).

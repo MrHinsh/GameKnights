@@ -95,7 +95,7 @@ public sealed class TurnTests(ApiApp app) : IClassFixture<ApiApp>
 
         var answer = await UseAsync(async sp =>
         {
-            Assert.Null(await sp.GetRequiredService<INominate>().MayOfferAsync(night, host, null, Channel.OpenLink, null, Ct));
+            Assert.Null(await sp.GetRequiredService<INominate>().MayNominateAsync(night, host, null, Channel.OpenLink, null, Ct));
             Assert.True((await UseAsync(other => other.GetRequiredService<IScheduleNights>().ChangeAsync(night, new NightChange(null, null, 1, null), app.Alex, Ct))).IsSuccess);
             return await sp.GetRequiredService<INominate>().NominateAsync(new NominateRequest(night, game, false, null, null), host, null, Channel.OpenLink, Ct);
         });

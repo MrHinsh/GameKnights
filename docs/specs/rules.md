@@ -36,7 +36,7 @@ Words are used as in the [lexicon](lexicon.md).
   `people-waiting`) and nothing is saved (no nomination, no sign-up, no new game). Someone already coming nominates as
   usual. An organiser's own nomination, or one they make for a member, is never refused for want of a place. If the last
   place goes between a nomination and the sign-up it leads to, the nomination is taken back
-  (`HostRegistrationRefused`). (`INightPlaces`, `INominate.MayOfferAsync`; #113.)
+  (`HostRegistrationRefused`). (`INightPlaces`, `INominate.MayNominateAsync`; #113.)
 - **A host can't withdraw themself.** A person with a game nominated on a night who withdraws themself is refused
   (409 `hosting`), an organiser included; an organiser can always withdraw someone else who is hosting. Someone on the
   waiting list who withdraws leaves it, and the order of the rest is kept. (`WithdrawFromNightScreen`; #113.)

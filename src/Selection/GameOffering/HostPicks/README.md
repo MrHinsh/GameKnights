@@ -15,7 +15,7 @@ On Sheet view (#113) the same finder opens alone (`FinderOnly`), for "Host games
 - Hosts nominate up to a set number of games, found by name or BGG link.
 - Hosts may mark one game as preferred, set the player range and add expansions.
 - Hosts withdraw a game they can no longer bring.
-- Attendees see each game with its player range before they vote.
+- Participants see each game with its player range before they vote.
 
 ## How it works
 
@@ -23,7 +23,7 @@ On Sheet view (#113) the same finder opens alone (`FinderOnly`), for "Host games
 2. They search for a game by name or paste a BGG link, and nominate it.
 3. Each game has a number, 1 to the most a host may bring, and keeps it (#113, FR-019): choosing a game for a number in use replaces the one there. No game is preferred until they mark one; withdrawing it leaves none preferred.
 4. They set the player range, which starts at BGG's range (or an expansion's maximum) but is not limited by it, and add any expansions.
-5. When voting opens, attendees see the nominated games.
+5. When voting opens, participants see the nominated games.
 
 ---
 

@@ -5,7 +5,7 @@ with other systems are in [rules.md](../rules.md).
 
 ## The club link
 
-- `/n/{link}` is the whole attendee system with no account. It lists every upcoming night, from all series and
+- `/n/{link}` is the whole system for members with no account. It lists every upcoming night, from all series and
   one-offs. With exactly one active night it opens that night directly; with two or more it shows the list. A night
   is active from its host call opening until it has happened; a cancelled night is not. When two phases are open at once, Nights
   names the later one, as the Night page does.
@@ -94,8 +94,8 @@ with other systems are in [rules.md](../rules.md).
 - Creating a series opens its next night at once. After that the minute worker opens the next night once the
   series has no open night from today on.
 - A date can be skipped, with an optional reason shown beside it, and put back.
-- Ending a series needs confirmation. Its open nights after today are cancelled when nobody has signed up or is on the Reserves
-  List; a night with anyone on either is kept, and an organiser can cancel it.
+- Ending a series needs confirmation. Its open nights after today are cancelled when nobody has signed up or is on the waiting
+  list; a night with anyone on either is kept, and an organiser can cancel it.
 - The Series page saves through the save bar.
 - `list_series` and `GET /api/series` take optional `search` (name or venue), `filter` (`all`, `running` or
   `ended`), `page` and `pageSize` (25 or 50); with any of them the answer is one page with `items`, `total`, `page`
@@ -161,37 +161,37 @@ Its Participant limit starts as the club's; emptied, the night has no limit (0 i
 - On a full night (a limit set and reached) a member joins the waiting list, which the screens call the Reserves List, instead ("+ Join the reserves" on Sheet
   view, the Night page and Nights; `wait_for_place`). The list keeps the order people joined.
 - **Who gets a free place (#113, FR-008).** While games are being offered or picked (the host call or voting is open), a freed or
-  added place goes at once to the first reserve: after a withdrawal, a raised or removed limit, or a merge of two people who are
+  added place goes at once to the first on the waiting list: after a withdrawal, a raised or removed limit, or a merge of two people who are
   both coming. They are signed up in the same change and get the "You have a place" message by email and in the browser, as they
-  chose on Notifications. A reserve who gets a place while games are being offered can offer a game too. At any other time, and so
-  once picking has closed, nobody moves up by themself, and every page says an organiser can give a reserve a place: the reserves stay on the list in order, the place is kept for them and an
+  chose on Notifications. Someone on the waiting list who gets a place while games are being offered can nominate a game too. At any other time, and so
+  once picking has closed, nobody moves up by themself, and every page says an organiser can give someone on the waiting list a place: the people waiting stay on the list in order, the place is kept for them and an
   organiser signs one up. Whenever the host call or voting opens or reopens (by an organiser, by more time after it closed, by the
-  phase before it closing, or on its schedule), the reserves get the kept places at once, in order. So they do when a skipped date
+  phase before it closing, or on its schedule), the people waiting get the kept places at once, in order. So they do when a skipped date
   is put back while one of them is open. On a cancelled night nobody moves up.
-- While anyone is on the Reserves List, the list stays on show, "+ Join the reserves" replaces "I'm coming" and "+ Attending this week" even
-  with a place free, and a sign-up (`register`, or joining by name) by anyone, a reserve included, is refused with
-  `night-full` while the night is full; when it has room, a reserve is refused `already-waiting` and anyone else `people-waiting`: reserves move up in order, so only an organiser signs anyone up then. Once the list is empty, anyone may take a free place. Lowering
-  the limit keeps everyone already in. A night that never had a limit has no Reserves List; one whose limit is removed
+- While anyone is on the waiting list, the list stays on show, "+ Join the reserves" replaces "I'm coming" and "+ Attending this week" even
+  with a place free, and a sign-up (`register`, or joining by name) by anyone, someone on the waiting list included, is refused with
+  `night-full` while the night is full; when it has room, someone on the waiting list is refused `already-waiting` and anyone else `people-waiting`: the people waiting move up in order, so only an organiser signs anyone up then. Once the list is empty, anyone may take a free place. Lowering
+  the limit keeps everyone already in. A night that never had a limit has no waiting list; one whose limit is removed
   while neither the host call nor voting is open keeps the list it has, until one of them opens or the list empties. Someone a
   merge leaves coming is taken off the list.
-- Joining the Reserves List, leaving it and being taken off it are each in the audit trail (`WaitingListChanged`), with who
-  did it and how; a reserve who gets a place is there once, as registered. Coming off the list has a reason: `Stopped` (they
+- Joining the waiting list, leaving it and being taken off it are each in the audit trail (`WaitingListChanged`), with who
+  did it and how; someone on the waiting list who gets a place is there once, as registered. Coming off the list has a reason: `Stopped` (they
   left it themselves), `TakenOff` (an organiser took them off) or `GotPlace` (a place is theirs, an organiser's sign-up included, and they get the message); joining has none.
 - Withdrawing, by any route, removes the person's choices for that night: picks, OK and "Not for me" marks, teach answers and
   any game. Someone who comes back while voting is open chooses again; after it closes they come back with no choices. A seat
   at a table already published is not changed. How: [Selection, Voting](../selection/behaviour.md#voting).
 - Requests that arrive together take turns, each seeing what the one before it saved: the last place goes to one person, nobody is
-  on the Reserves List twice, every freed place is given, and a game offered while its host withdraws leaves either the host
-  coming or no game offered.
-- Undoing a merge puts the two people's sign-ups and waits back as they were, keeps the place of one who joined the Reserves List
+  on the waiting list twice, every freed place is given, and a game nominated while its host withdraws leaves either the host
+  coming or no game nominated.
+- Undoing a merge puts the two people's sign-ups and waits back as they were, keeps the place of one who joined the waiting list
   since, and takes no place from anyone given one since,
   so the night may stand over its limit, as when a limit is lowered. A place it leaves free while the host call or
-  voting is open goes to the first reserve.
-- A reserve who withdraws leaves the list. A person withdrawing themself while they have a game nominated on the night
+  voting is open goes to the first on the waiting list.
+- Someone on the waiting list who withdraws leaves it. A person withdrawing themself while they have a game nominated on the night
   is refused (409 `hosting`), an organiser included; an organiser can always withdraw someone else.
-- Hosts count towards the limit: while the night is full, or anyone is on the Reserves List, a person who isn't coming
-  can't offer a game (`night-full`, `already-waiting` or `people-waiting` as for a sign-up, nothing saved). An organiser can still sign a host up. In the rare case that the
-  last place goes between an offer and its sign-up, GameNights raises `HostRegistrationRefused` and Selection takes the offer back.
+- Hosts count towards the limit: while the night is full, or anyone is on the waiting list, a person who isn't coming
+  can't nominate a game (`night-full`, `already-waiting` or `people-waiting` as for a sign-up, nothing saved). An organiser can still sign a host up. In the rare case that the
+  last place goes between a nomination and its sign-up, GameNights raises `HostRegistrationRefused` and Selection takes the nomination back.
 - A person who withdraws and signs up again gets their registration back.
 - Organisers can add or remove anyone at any time; the change is audited.
 

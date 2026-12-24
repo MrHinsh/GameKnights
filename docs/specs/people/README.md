@@ -9,7 +9,7 @@ Code: `src/People/` ([README](../../../src/People/README.md)).
 One record per person, with or without an account: their name, profile (BGG and Board Game Arena usernames),
 sign-in identities and a separate notifications email. Name-only members, who take part through the club link, are
 people too. It also owns the merge of a name-only record into an account, by an organiser or once by the member,
-and the undo of that, how each person's Democracy nights are presented, and feedback about the app (#113).
+and the undo of that, how each person's Democracy nights are presented, and app feedback (#113).
 
 Not here: profile privacy settings, deleting an account, confirming a replacement notifications email, and members
 seeing each other's profiles (Feature issues #2 and #29).
@@ -65,8 +65,8 @@ People has no `.Razor` project of its own; its operations are in screens compose
 | Organiser: see and dismiss name claims | `GET /api/members/claims`, `DELETE /api/members/{id}/claim-notice` | `list_name_claims`, `dismiss_name_claim` |
 | Organiser: undo a member's claim | `POST /api/members/{id}/undo-merge` | `undo_member_merge` |
 | Choose how Democracy nights are presented to me | `PUT /api/me/night-presentation` | `set_my_night_presentation` |
-| Give feedback about the app when choosing the whole night again | `POST /api/app-feedback` | `give_app_feedback` |
-| System admin: read the feedback | `GET /api/app-feedback`, with optional `from` and `to` dates, both included, in the club's local time as in the audit trail (403 `not-system-admin` for anyone else) | `list_app_feedback` |
+| Give app feedback when choosing the whole-night presentation again | `POST /api/app-feedback` | `give_app_feedback` |
+| System admin: read the app feedback | `GET /api/app-feedback`, with optional `from` and `to` dates, both included, in the club's local time as in the audit trail (403 `not-system-admin` for anyone else) | `list_app_feedback` |
 
 ## Extension points
 

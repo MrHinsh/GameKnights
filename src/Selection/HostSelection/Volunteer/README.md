@@ -14,13 +14,13 @@ A night needs hosts who bring and run games. At SSBG, anyone who wants to host s
 
 - Members nominate games, and so host, while the host call is open, with or without an account: a name-only member nominates through the club's link.
 - Organisers add a host at any time, even after the host call closes.
-- Whoever offers a game that runs hosts its table.
+- Whoever nominates a game that runs hosts its table.
 
 ## How it works
 
 1. The game night opens, and so does the host call.
-2. A member presses "Host games" on the Night page (signed in, or from the club's link) and offers a game. That makes them a host.
-3. The host call closes on the club's deadline. Members can no longer offer games.
+2. A member presses "Host games" on the Night page (signed in, or from the club's link) and nominates a game. That makes them a host.
+3. The host call closes on the club's deadline. After that members can't nominate games.
 4. An organiser can still add a host after that.
 
 ---

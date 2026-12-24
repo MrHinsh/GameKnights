@@ -452,22 +452,22 @@ public sealed class Nominate(
     private static Channel Recorded(bool isOrganiser, PersonId? actor, PersonId host, Channel channel) =>
         isOrganiser && actor is { } a && a != host && channel != Channel.Import ? Channel.Proxy : channel;
 
-    public async Task<Refusal?> MayOfferAsync(
+    public async Task<Refusal?> MayNominateAsync(
         GameNightId nightId, PersonId host, PersonId? actor, Channel channel, int? number, CancellationToken ct,
         PlayerRange? newGame = null, int? min = null, int? max = null) =>
-        await MayOfferAsync(nightId, host, actor, channel, number, forMember: false, ct)
-            ?? await MayOfferNewGameAsync(nightId, host, actor, number, newGame, min, max, ct);
+        await MayNominateAsync(nightId, host, actor, channel, number, forMember: false, ct)
+            ?? await MayNominateNewGameAsync(nightId, host, actor, number, newGame, min, max, ct);
 
-    public async Task<Refusal?> MayOfferForAsync(
+    public async Task<Refusal?> MayNominateForAsync(
         GameNightId nightId, PersonId host, PersonId organiser, int? number, CancellationToken ct,
         PlayerRange? newGame = null, int? min = null, int? max = null) =>
         await context.IsOrganiserAsync(organiser, ct)
-            ? await MayOfferAsync(nightId, host, organiser, Channel.SignedIn, number, forMember: true, ct)
-                ?? await MayOfferNewGameAsync(nightId, host, organiser, number, newGame, min, max, ct)
+            ? await MayNominateAsync(nightId, host, organiser, Channel.SignedIn, number, forMember: true, ct)
+                ?? await MayNominateNewGameAsync(nightId, host, organiser, number, newGame, min, max, ct)
             : NotAnOrganiser;
 
     /// <summary>What would refuse a game that is saved only to be offered, asked before it is saved (FR-019).</summary>
-    private async Task<Refusal?> MayOfferNewGameAsync(
+    private async Task<Refusal?> MayNominateNewGameAsync(
         GameNightId nightId, PersonId host, PersonId? actor, int? number, PlayerRange? newGame, int? min, int? max, CancellationToken ct)
     {
         if (newGame is null)
@@ -497,7 +497,7 @@ public sealed class Nominate(
     private static readonly Refusal NotAnOrganiser = Refuse.Forbidden("organisers-only", "Only organisers can nominate for someone else.");
 
     /// <summary>The refusals known before the game is looked at, in order (docs/specs/selection/behaviour.md): who may offer now, a place, then the number.</summary>
-    private async Task<Refusal?> MayOfferAsync(GameNightId nightId, PersonId host, PersonId? actor, Channel channel, int? number, bool forMember, CancellationToken ct)
+    private async Task<Refusal?> MayNominateAsync(GameNightId nightId, PersonId host, PersonId? actor, Channel channel, int? number, bool forMember, CancellationToken ct)
     {
         var (allowed, isOrganiser) = await MayActForAsync(host, actor, channel, ct);
         if (!allowed)
@@ -532,7 +532,7 @@ public sealed class Nominate(
     private async Task<Result<OfferedHostDto>> NominateInTurnAsync(
         NominateRequest request, PersonId host, PersonId? actor, Channel channel, bool forMember, CancellationToken ct)
     {
-        if (await MayOfferAsync(request.NightId, host, actor, channel, request.Number, forMember, ct) is { } refused)
+        if (await MayNominateAsync(request.NightId, host, actor, channel, request.Number, forMember, ct) is { } refused)
         {
             return refused;
         }

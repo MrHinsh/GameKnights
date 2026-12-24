@@ -4,7 +4,7 @@
 
 ## Scope and acceptance
 
-Name-only participants can explicitly subscribe each browser through the club link; deliver eligible night kinds to all enabled devices, respecting per-kind/channel preferences. Sign-out revokes current browser only. Reminder defaults720/300/60 each email+browser; no manual-close reminders. Organiser plain-subject/safe-Markdown messages support all members/night attendees/individuals, hidden addresses and reviewed idempotent sending. People supplies active confirmed email only. These are approved targets with remaining code/design gaps.
+Name-only participants can explicitly subscribe each browser through the club link; deliver eligible night kinds to all enabled devices, respecting per-kind/channel preferences. Sign-out revokes current browser only. Reminder defaults720/300/60 each email+browser; no manual-close reminders. Organiser plain-subject/safe-Markdown messages support all members/night participants/individuals, hidden addresses and reviewed idempotent sending. People supplies active confirmed email only. These are approved targets with remaining code/design gaps.
 
 [Approved decisions](../../docs/archive/001-first-slice/decisions-2026-12-13.md) · [Completion plan](../../docs/archive/001-first-slice/completion-plan.md). Requirements and recorded implementation status are separate; see the completion plan for remaining verification.
 

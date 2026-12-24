@@ -10,8 +10,8 @@ Every night runs the same four steps in every mode; a Democracy night:
 1. The night opens and the host call starts on its scheduled open, or at once when it has none.
 2. Members nominate the games they will bring. Nominating makes a person a host and signs them up: Selection raises
    `HostNominated` with the nomination, and GameNights signs the host up (#120). Hosts count towards the night's limit:
-   on a full night, or while anyone is on the Reserves List, an offer from someone who isn't coming is refused with
-   `night-full`, or, in the moment before a reserve has been given its free place, `already-waiting` (you are one of them) or `people-waiting`, before anything is saved, by every route (Sheet view, the Night page, the API and `nominate_game`).
+   on a full night, or while anyone is on the waiting list, a nomination from someone who isn't coming is refused with
+   `night-full`, or, in the moment before someone on the waiting list has been given their free place, `already-waiting` (you are one of them) or `people-waiting`, before anything is saved, by every route (Sheet view, the Night page, the API and `nominate_game`).
 3. The host call closes on its schedule, or when an organiser closes it in Night control (with #137, not built yet, from
    Organise), and voting opens at once.
 4. Participants rank the games they want and may mark others OK or "Not for me".
@@ -61,7 +61,7 @@ same sign-ups, picks and nominations.
 - **Three cells, whatever the night ranks.** A night may let people rank more than three games (My picks); the sheet
   shows and changes the first three, and a game ranked 4th or lower can be chosen into a cell.
 - **A refused change says why**, and the message stays through live updates until the person does something else.
-- **The Night page** is the other view, unchanged.
+- **The Night page** is the guided presentation.
 - **Which view opens:** a `?view=` in the Night page's address for the visit (the page reads it, not the API), else the
   person's own presentation (`whole-night` is Sheet view, `guided` the Night page), else the club's. "Can't come?" on Nights and the "You have a place" message open the
   Night page this way (`?view=guided`), for that visit; nothing is kept.
@@ -82,7 +82,7 @@ same sign-ups, picks and nominations.
   old game is withdrawn and the new one saved in one step, and the answer's `replacedNominationId` names it. So a refused choice
   costs the host nothing, and a game typed in as not on BGG is added to the club's games only when nothing refuses its nomination. The game being replaced does not count towards the limit, and a preferred one does not pass
   that mark on. Once voting has closed only an organiser can replace one, as with withdrawing.
-- A host's live games never share a number, however many offers arrive together; a withdrawn game holds none.
+- A host's live games never share a number, however many nominations arrive together; a withdrawn game holds none.
 - With no number the game takes the lowest free one and never replaces a game. A number outside 1 to the most is refused
   `nomination-number-invalid`, before the game is looked up.
 - When a name is merged into an account, the account's numbers stay; a game that moves keeps its number if it is free there,
@@ -168,7 +168,7 @@ same sign-ups, picks and nominations.
   due, Notifications sends what the night's strategies declare. A reopened phase is not announced again. Two
   strategies declaring one message kind stop the app at start-up.
 - Live vote counts reach open pages through the live-updates port. The pages then read the night again, so changes to the
-  games offered, who is coming, the Reserves List, a phase, a night cancelled, put back, moved or changed (its venue, end or limits) and the published tables show without a reload on
+  games offered, who is coming, the waiting list, a phase, a night cancelled, put back, moved or changed (its venue, end or limits) and the published tables show without a reload on
   Sheet view (the popup open on it included), the Night page, My picks and Nights. An open page also reads again when a phase's scheduled
   time comes, so it changes at that moment, not when the minute worker next runs.
 

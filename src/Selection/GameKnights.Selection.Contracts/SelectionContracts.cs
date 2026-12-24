@@ -137,19 +137,19 @@ public interface INominate
 {
     Task<Result<OfferedHostDto>> NominateAsync(NominateRequest request, PersonId host, PersonId? actor, Channel channel, CancellationToken ct);
     /// <summary>
-    /// Why this person can't offer a game to the night at all now (not theirs to offer, nominations closed, or
+    /// Why this person can't nominate a game for the night at all now (not theirs to nominate, nominations closed, or
     /// <c>night-full</c>, <c>already-waiting</c> or <c>people-waiting</c> for someone who isn't coming, FR-008), or not with this
     /// <paramref name="number"/> (<c>nomination-number-invalid</c>, FR-019); null when they can. Asked before the game is looked
-    /// up or added, so a refused offer saves nothing. With <paramref name="newGame"/>, the players of a game the club's games don't
+    /// up or added, so a refused nomination saves nothing. With <paramref name="newGame"/>, the players of a game the club's games don't
     /// have yet, everything else that would refuse it is asked too (<c>voting-closed</c> for a number in use, <c>nomination-limit</c>
     /// and <c>players-out-of-range</c> for the <paramref name="min"/> and <paramref name="max"/> asked for): such a game is saved to be offered.
     /// </summary>
-    Task<Refusal?> MayOfferAsync(
+    Task<Refusal?> MayNominateAsync(
         GameNightId nightId, PersonId host, PersonId? actor, Channel channel, int? number, CancellationToken ct,
         PlayerRange? newGame = null, int? min = null, int? max = null);
 
     /// <summary>The same, asked before <see cref="NominateForAsync"/>: <c>organisers-only</c> for anyone else.</summary>
-    Task<Refusal?> MayOfferForAsync(
+    Task<Refusal?> MayNominateForAsync(
         GameNightId nightId, PersonId host, PersonId organiser, int? number, CancellationToken ct,
         PlayerRange? newGame = null, int? min = null, int? max = null);
 

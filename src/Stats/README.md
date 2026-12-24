@@ -13,7 +13,7 @@ The club's stats and each member's own (boards 34 and 34b, T249), at `/stats`, `
 (T253), at `GET /api/stats/my-collection?year=` and the MCP tool `get_my_collection_stats`.
 
 - **Stored, never computed per visit.** `GameKnights.Stats` reads the history through the other capabilities'
-  Contracts (nights, published tables, sign-ups, offers, ballots, game weights, names), computes the club's and every
+  Contracts (nights, published tables, sign-ups, nominations, ballots, game weights, names), computes the club's and every
   member's stats for each year and for all time (`Domain/StatsCalculator`), and stores them as sheets in its own
   tables (`stats_StatsSheet`).
 - **Recomputed in the background.** Tables published or republished, past nights or tables imported, a night

@@ -7,7 +7,7 @@ Code: `src/GameNights/` ([README](../../../src/GameNights/README.md)). Behaviour
 ## What it owns today
 
 Game nights and the series they come from, each night's registrations, the phase schedule (when each phase opens
-and closes, counted back from the night), and the read of past nights. It also holds the club link's attendee
+and closes, counted back from the night), and the read of past nights. It also holds the club link's
 pages, though the link itself is Membership's and the phases are Selection's. It owns the club's phase schedule
 (`ClubPhaseSchedule`, #117). A night stores only the table building strategy and selection mode an organiser chose;
 Seating fixes the night's strategy when it opens and reads it, and every open night, through `IGameNightQueries`
@@ -20,7 +20,7 @@ A full night has a waiting list (#113; the screens call it the Reserves List): `
 Sequence: their place in the order the list keeps), owned by the night, with
 `WaitForPlace`, `LeaveWaitingList` and `GiveFreePlaces` on `GameNight`; `Capacity` stays the attendee limit, with no new
 column. `WaitingListChanged` says who went on the list or came off it (`Change`: `Joined`, `Left`) and, for someone who came off it, why (`Reason`: `Stopped`, `TakenOff`, `GotPlace`; none on joining); it audits all but `GotPlace`, whose audit is the registration. `GameNight.NoPlaceFor` is the one rule for who can
-take a place themself; signing up asks it, and Selection asks it through `INightPlaces` before it takes an offer to host
+take a place themself; signing up asks it, and Selection asks it through `INightPlaces` before it takes a nomination
 (`night-full`; or, when the night has room that is kept for the waiting list, `already-waiting` for someone on it and `people-waiting` for anyone else, FR-008). `HostRegistrationRefused` is raised when the last place went before a nominating host was signed up, with the refusal's code as its `Reason`.
 
 Not here: guests, check-in and the Going, Maybe, Can't make it answer are not built (Feature issues #11 and #12).
@@ -46,7 +46,7 @@ Operations are under `/api`; the checked list is `tests/Architecture/ParityTests
 
 | Moment | API | MCP tool |
 | --- | --- | --- |
-| See upcoming nights; open one | attendee and member night reads; `GET /api/me/nights` takes the paging contract (`search`, `filter` all or coming, `page`, `pageSize`, `total`) | `list_upcoming_nights` (same parameters), `get_night`; resource `club://nights/upcoming` |
+| See upcoming nights; open one | the club link's and members' night reads; `GET /api/me/nights` takes the paging contract (`search`, `filter` all or coming, `page`, `pageSize`, `total`) | `list_upcoming_nights` (same parameters), `get_night`; resource `club://nights/upcoming` |
 | Register, withdraw (anyone withdrawing themself while hosting, an organiser included: 409 `hosting`; never for an organiser withdrawing someone else) | registration operations | `register_for_night`, `withdraw_from_night` |
 | Wait for a place on a full night | `PUT /api/nights/{nightId}/wait` | `wait_for_place` |
 | Join by name through the club link | join and register by name | none (name-only members have no account) |

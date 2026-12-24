@@ -19,7 +19,7 @@ popups, the view line ("Sheet view | Night page") and the switch-back question. 
 - A Host card has the club's number of Game cells (`DemocracyNight.MaxNominationsPerHost`), and never fewer than a host's highest number.
 - Each of a host's games is in the cell of its `Number`. `HostGamesPopup` with a `Number` is that cell: its game with Clear, then
   the finder (`NominateGames` with `FinderOnly`), which replaces it there; past the most a host may bring it has only Clear. With none it is "Host games", the finder alone. It
-  reads again while it is open when what the host may do, or their games, change: a reserve given a place goes on and offers a game.
+  reads again while it is open when what the host may do, or their games, change: someone on the waiting list given a place goes on and nominates a game.
 - "Any Game (No Preference)" (`ScreenWords.AnyGame`) is first in every Choice popup and shows as the 1st Choice.
 - `LeavePopup` (in `GameKnights.Screens`, as the Night page uses it too) is "Can't come?", opened from your own name on your Participant card or the Reserves List, and by "Can't come?" and "Leave the reserves" there; a host is told to
   withdraw their games first.
@@ -33,7 +33,7 @@ popups, the view line ("Sheet view | Night page") and the switch-back question. 
   view is saved.
 - A full night (a limit set and reached), and one with anyone still waiting, shows the Reserves List in the Voting column and "+ Join the reserves" in
   place of "+ Attending this week"; with no name on this browser, Join name comes first (`JoinPopup` with `NameOnly`). A night not open yet (`NightOpened` is false: its Host call has not started) shows neither button.
-- A name-only member's presentation, feedback and waiting for a place go by the browser's own call (`gkSetNightPresentation`, `gkGiveAppFeedback`,
+- A name-only member's presentation, app feedback and waiting for a place go by the browser's own call (`gkSetNightPresentation`, `gkGiveAppFeedback`,
   `gkWaitForPlace` and `gkNightPresentation` in `App.razor`), so the club-link cookie says who it is. The screens' server-side calls carry a sign-in,
   or the remembered name and its club link sealed by the web host (`ForwardedCaller`); the API trusts no unsealed name.
 - A front end: it references only the SharedKernel, Contracts, `GameKnights.Api.Client`, `GameKnights.Screens` and
@@ -41,6 +41,6 @@ popups, the view line ("Sheet view | Night page") and the switch-back question. 
 - Only `GameKnights.Web` references it.
 - Colours are the existing theme roles the board names (Nominations `--accent`, Voting `--accent-2`, Tables
   `--surface`, Useful links `--bar`); no page names a colour or font.
-- "Participant" is a screen label only; the code keeps the system's terms (`Capacity`, attendee).
+- "Participant limit" is a screen label only; the system's term is attendee limit (`Capacity` in the code).
 
 Status: Sheet view, the view line and the switch-back question are built.

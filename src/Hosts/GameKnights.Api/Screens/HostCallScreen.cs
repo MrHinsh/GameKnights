@@ -108,7 +108,7 @@ public sealed class HostCallScreen(
     public async Task<ApiResult<HostCallView>> NominateForAsync(GameNightId night, GameChoiceInput choice, bool preferred, int? minPlayers, int? maxPlayers, int? number, PersonId me, PersonId? actor, Channel channel, CancellationToken ct)
     {
         // Asked first: choosing a game can add it to the club's games, and a refused offer saves nothing (FR-008, FR-019).
-        if (await nominate.MayOfferAsync(night, me, actor, channel, number, ct, PlayersOfNew(choice), minPlayers, maxPlayers) is { } refused)
+        if (await nominate.MayNominateAsync(night, me, actor, channel, number, ct, PlayersOfNew(choice), minPlayers, maxPlayers) is { } refused)
         {
             return OpenLinkScreen.Fail<HostCallView>(refused);
         }
@@ -194,7 +194,7 @@ public sealed class HostCallScreen(
     public Task<ApiResult<HostCallView>> NominateForMemberAsync(GameNightId night, PersonId member, GameChoiceInput choice, bool preferred, int? minPlayers, int? maxPlayers, int? number, CancellationToken ct) =>
         AsMeAsync(async organiser =>
         {
-            if (await nominate.MayOfferForAsync(night, member, organiser, number, ct, PlayersOfNew(choice), minPlayers, maxPlayers) is { } refused)
+            if (await nominate.MayNominateForAsync(night, member, organiser, number, ct, PlayersOfNew(choice), minPlayers, maxPlayers) is { } refused)
             {
                 return OpenLinkScreen.Fail<HostCallView>(refused);
             }

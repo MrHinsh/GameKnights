@@ -86,7 +86,7 @@ Comes with #139 (design request 23). Who may take a seat is in [rules.md](../rul
 - **Refused.** "You can't sit at Table 11. Choose another table." The words are the same whether the last seat has gone or
   the person is kept apart from someone there, so a keep-apart pair is never revealed.
 - **Someone not coming** signs up first ([game nights behaviour](../game-nights/behaviour.md), "Once picking has closed").
-  A reserve can take a seat only once an organiser has given them a place.
+  Someone on the waiting list can take a seat only once an organiser has given them a place.
 - **Withdrawing** once tables are out makes the person's seat a spare seat at once. A host asks an organiser instead.
 - **Full or short tables.** With no spare seat left, Organise says "Every table is full." and names anyone with no seat.
   If a move leaves a table below its minimum, Organise says so, with a link to Build tables.

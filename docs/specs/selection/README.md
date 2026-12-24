@@ -12,7 +12,7 @@ that run are decided at table building, in Seating. It owns the club's default s
 (`ClubSelectionDefaults`, #117); a night's settings snapshot keeps points only for nights opened before #117.
 
 One mode is built, Democracy: an open host call, host picks, ranked choice, then table building. Other modes and
-strategies are Feature issues #15 and #16. A Democracy night can be seen as Sheet view or on the Night page (#113; see
+strategies are Feature issues #15 and #16. A Democracy night has a whole-night and a guided presentation (#113; see
 [behaviour.md](behaviour.md)).
 
 ## Screens
@@ -48,7 +48,7 @@ The checked list is `tests/Architecture/ParityTests.cs`.
 | Turn table teach on or off for my table | `set_table_teach` |
 | Organiser: nominate or withdraw for a member | `nominate_for_member` (no screen) |
 | Organiser: see every strategy by stage | `list_strategies` (no screen) |
-| See the whole of a Democracy night at once (Sheet view) | `get_democracy_night` |
+| See the whole of a Democracy night at once | `get_democracy_night` |
 
 Nominating as a name-only member works through the club link and has no tool, as name-only members have no
 account. The phase operations (close now, extend, open and reopen, all from Night control) are listed in
