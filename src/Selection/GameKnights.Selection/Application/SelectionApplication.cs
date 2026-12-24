@@ -294,6 +294,11 @@ public sealed class RankOfferedGames(
         GameNightId nightId, PersonId person, IReadOnlyList<GameId> ranks, IReadOnlyList<GameId> ok, IReadOnlyList<GameId> no,
         PersonId? actor, Channel channel, IReadOnlyDictionary<GameId, TeachAnswer>? teach, bool? anyGame, CancellationToken ct)
     {
+        if ((await nights.GetAsync(nightId, ct))?.Status == GameNightStatusDto.Cancelled)
+        {
+            return Refuse.Conflict("night-not-open", "That game night is already closed or cancelled.");
+        }
+
         var isOrganiser = await context.IsOrganiserAsync(actor, ct);
         if (!isOrganiser)
         {

@@ -127,7 +127,8 @@ same sign-ups, picks and nominations.
   saved as you go.
 - Picks can be changed while voting is open, each person only their own: the picks API and `set_my_picks` refuse a
   change to anyone else's. On any night, Democracy included, `set_my_picks` keeps an empty place (an all-zeros id), as
-  Sheet view does. An organiser can set anyone's picks at any time through `sign_up_for_member`, audited.
+  Sheet view does. An organiser can set anyone's picks at any time, audited: `PUT /api/game-nights/{id}/ballots/{personId}`, or
+  `sign_up_for_member` with `picks` (ranked games only; it signs the person up if they aren't coming). On a cancelled night nobody can: `night-not-open`.
 - `get_my_picks` returns the places, the marks and the remembered marks; `list_offered_games` (and
   `GET /api/me/nights/{id}`) takes optional `players`, `playTime` (`short`, `medium` or `long`), `teaching` and
   `hidePicked`.

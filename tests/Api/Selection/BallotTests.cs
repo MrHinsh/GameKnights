@@ -68,6 +68,27 @@ public sealed class BallotTests(ApiApp app) : IClassFixture<ApiApp>
         await asGus.Put($"{Link}/ballots/{gus}", new BallotInput([Guid.Empty, Guid.Empty, Guid.Empty, azul], [], [])).Refused(HttpStatusCode.BadRequest, "too-many-ranks");
     }
 
+    /// <summary>A cancelled night takes no picks, from the person or from an organiser (#113), as it takes no sign-ups.</summary>
+    [Fact]
+    [Covers("PUT", "/api/me/nights/{id:guid}/ballot")]
+    [Covers("PUT", "/api/game-nights/{id:guid}/ballots/{personId:guid}")]
+    public async Task A_ballot_on_a_cancelled_night_is_refused()
+    {
+        var made = await app.Organiser.Post("/api/game-nights", new { date = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(31), startTime = "14:00" }).Ok<GameNightDto>();
+        var night = made.Id.Value;
+        await app.Organiser.Put($"/api/game-nights/{night}/registrations/{app.Dana.Value}", new { registered = true }).Ok();
+        await app.Organiser.Post($"/api/game-nights/{night}/phases/Voting/open", new { until = (DateTimeOffset?)null }).Ok();
+        await app.Member.Put($"/api/me/nights/{night}/ballot", new BallotInput([], [], [], AnyGame: true)).Ok<BallotView>();
+        await app.Organiser.Post($"/api/game-nights/{night}/cancel").Ok();
+
+        // A cancelled night has left the person's nights, so theirs is not found; an organiser's reaches the night itself.
+        await app.Member.Put($"/api/me/nights/{night}/ballot", new BallotInput([], [], [])).Refused(HttpStatusCode.NotFound, "night-not-found");
+        await app.Organiser.Put($"/api/game-nights/{night}/ballots/{app.Dana.Value}", new BallotInput([], [], [])).Refused(HttpStatusCode.Conflict, "night-not-open");
+        using var scope = app.Services.CreateScope();
+        var refused = await scope.ServiceProvider.GetRequiredService<IRankOfferedGames>().CastAsync(new(night), app.Dana, [], [], [], app.Dana, GameKnights.SharedKernel.Events.Channel.SignedIn, TestContext.Current.CancellationToken);
+        Assert.Equal("night-not-open", refused.Refusal?.Code);
+    }
+
     /// <summary>
     /// The assistant's set_my_picks on a Democracy night (#113): an empty place is kept, so a game picked 3rd only stays the
     /// 3rd, as on Sheet view, and get_my_picks and the sheet say the same.
