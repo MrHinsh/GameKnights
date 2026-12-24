@@ -211,7 +211,7 @@ else
             _watches[night.GameNightId] = Api.WatchRankedCounts(night.GameNightId, changed => Update());
         }
 
-        (_phases ??= new NextPhaseTime(Clock, Update)).Watch(Nights.Nights.SelectMany(n => n.Phases));
+        (_phases ??= new NextPhaseTime(Clock, Update)).Watch(Nights.Nights.SelectMany(n => n.Phases).SelectMany(p => new[] { p.OpensAt, p.ClosesAt }));
     }
 
     private void Update() => _ = InvokeAsync(() => _answers.UpdateAsync(async () =>

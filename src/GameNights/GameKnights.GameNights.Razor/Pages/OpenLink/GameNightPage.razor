@@ -748,7 +748,7 @@ else
         if (View is not null && !_closed)
         {
             // A phase opens or closes at its time, whenever the message that says so comes; Sheet view is drawn again with this page.
-            (_phases ??= new NextPhaseTime(Clock, Update)).Watch(View.Phases);
+            (_phases ??= new NextPhaseTime(Clock, Update)).Watch(View.Phases.SelectMany(p => new[] { p.OpensAt, p.ClosesAt }));
         }
     }
 

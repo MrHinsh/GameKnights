@@ -1,5 +1,3 @@
-using GameKnights.Selection.Contracts;
-
 namespace GameKnights.Screens;
 
 /// <summary>
@@ -21,12 +19,12 @@ public sealed class NextPhaseTime(TimeProvider clock, Action reached) : IDisposa
     private bool _closed;
 
     /// <summary>Waits for the first of these times still to come, in place of the one waited for before.</summary>
-    public void Watch(IEnumerable<PhaseView> phases)
+    public void Watch(IEnumerable<DateTimeOffset?> times)
     {
         lock (_turn)
         {
             var now = clock.GetUtcNow();
-            _next = phases.SelectMany(p => new[] { p.OpensAt, p.ClosesAt }).Where(t => t > now).Min();
+            _next = times.Where(t => t > now).Min();
             Wait(now);
         }
     }

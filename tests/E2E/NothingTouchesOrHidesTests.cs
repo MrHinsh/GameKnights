@@ -72,9 +72,28 @@ public class NothingTouchesOrHidesTests(RunningApp app)
     [InlineData(1280, 800)]
     public async Task The_Nights_heading_stands_clear_of_its_Help(int width, int height)
     {
+        // Two nights: the club link opens a single open night directly, not the list.
+        await NightAsync();
         await NightAsync();
         var page = await OrganiserAsync(app.ClubLinkPath, width, height);
         Assert.InRange(await NumberAsync(page, "() => document.querySelector('.nl-help').getBoundingClientRect().top - document.querySelector('h1').getBoundingClientRect().bottom"), 12, 24);
+    }
+
+    [Fact]
+    public async Task The_end_of_Games_by_points_scrolls_clear_of_Not_seated()
+    {
+        var (night, organiser, _) = await NightAsync();
+        for (var i = 0; i < 40; i++)
+        {
+            await SignUpAsync(night, organiser);
+        }
+
+        var page = await OrganiserAsync($"/organiser/build-tables?night={night.Value}", 1280, 720);
+        // As tall as many tables make it: the panel then stays where it is while the page scrolls.
+        await (await BuildTablesPage.ToolAsync(page, "☰ Games by points")).ClickAsync();
+        await Assertions.Expect(page.Locator("#games-drawer summary").Filter(new() { HasText = "On paper" })).ToBeVisibleAsync();
+        Assert.True(await page.EvaluateAsync<bool>("() => { document.querySelector('.bw-main').style.minHeight = '2000px'; scrollTo(0, 600); const d = document.querySelector('#games-drawer .bw-in'); d.scrollTop = d.scrollHeight; return d.querySelector('.bw-more:last-of-type').getBoundingClientRect().bottom <= document.querySelector('.bw-tray').getBoundingClientRect().top; }"),
+            "\"On paper\" is behind Not seated");
     }
 
     [Theory]
