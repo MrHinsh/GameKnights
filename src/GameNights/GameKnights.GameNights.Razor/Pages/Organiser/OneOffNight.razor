@@ -79,6 +79,7 @@
     private string? ClubTableBuilding;
     /// <summary>The most who can come (the night's attendee limit); it starts from the club's, and empty is none.</summary>
     private int? Capacity;
+    private bool ClubRead;
     private int? MaxRanks;
     private IReadOnlyList<OptionChoiceView> Modes = [];
     private IReadOnlyList<OptionChoiceView> Strategies = [];
@@ -102,6 +103,11 @@
             TableBuilding = clubs?.Name;
             Capacity = defaults.Value.Capacity;
             Start ??= defaults.Value.StartTime;
+            ClubRead = true;
+        }
+        else
+        {
+            Error = defaults.Message;
         }
     }
 
@@ -116,8 +122,8 @@
 
     private async Task Create()
     {
-        // A limit left out would be the club's; 0 says there is none, as the emptied field does.
-        var r = await Api.CreateOneOffNightAsync(new OneOffNightRequest(Date!.Value, Start, End, Name, Venue, Capacity ?? 0, Mode, TableBuilding));
+        // A limit left out is the club's; 0 says there is none, as the field does once the club's was read into it and emptied.
+        var r = await Api.CreateOneOffNightAsync(new OneOffNightRequest(Date!.Value, Start, End, Name, Venue, ClubRead ? Capacity ?? 0 : Capacity, Mode, TableBuilding));
         if (r.Ok)
         {
             Nav.NavigateTo($"/organiser/nights?night={r.Value!.Id.Value}");
