@@ -28,11 +28,17 @@ The club's defaults for new nights, on `/organiser/club`. Nights already open ke
 - Venue, usual weekday, start and end time (the weekday and start time are optional and only starting values for a
   new series or one-off night).
 - An optional table limit and an optional attendee limit; none by default.
-- An optional phase schedule; with none, every phase closes by hand.
+- The phase schedule: when each phase opens and closes, a weekday and time each, all optional; none by default, so each phase
+  stays open until an organiser closes it.
+- With #137, not built yet: the phase schedule is required: when each phase opens and closes and the tables out by time (default: host call
+  opens 13 days before at 09:00; voting opens 5 days before at 20:00; voting closes the day before at 20:00; tables
+  out by 17:00 on the day).
 - The selection mode, the table building strategy Build tables opens with, and the points per rank. These, the phase
   schedule and the newcomer nights are held by Selection, Seating and GameNights (#117); Club settings checks every
   value before writing any, writes each owner, then keeps Membership's copy up to date.
 - How many first nights someone counts as new (default 3).
+- The club night presentation (`nightPresentation`, `whole-night` or `guided`; the page says Default view) and whether
+  the view switch shows (`offerNightPresentationChoice`) (#113); carried by `set_club_defaults`.
 - Which placement rules are on and their order.
 - Home's text, links, cost and map link.
 - The club's name. Nothing about the club is set at deploy: the first organiser enters it in the app.
@@ -50,12 +56,15 @@ The club's defaults for new nights, on `/organiser/club`. Nights already open ke
 
 ## Audit trail
 
-- `/organiser/audit`: who did what, when and how (signed in, the club link, for someone else, or the app), newest
-  first, 50 to a page, with Previous and Next.
+- `/organiser/audit`: who did what, when and how (signed in, the club link, for someone else, the app, or
+  Automatic), newest first, 50 to a page, with Previous and Next.
 - Filters: night, person (who did it or whom it was about), kind, and a date range in the club's local dates.
 - `get_audit_log` and `GET /api/audit` also take the paging contract: `search` (words in who, kind or change),
   `filter` (a kind), `page` and `pageSize` (25 or 50; left out, 50), with `total` in the answer and a page past the
   end giving the last.
+- Changes to a night's waiting list (the Reserves List on the screens) are audited (`WaitingListChanged`, #113): the page says after the person's name whether
+  they joined it, left it, or were added or taken off by an organiser.
+- With #137, not built yet: a phase opened or closed by the worker on its time is recorded with who "The schedule" and how "Automatic".
 - Hosting is audited: nominations (`Nominated`, or `NominatedForMember` for an organiser acting for a member),
   preferred marks (`NominationPreferred`), changes and withdrawals, each with the channel it was made through.
 - Every domain event is saved with where the change came from. Keep-apart details are restricted, and through the
@@ -83,6 +92,9 @@ contrast, checked by a test. Each theme has an accent colour for text on the dar
   who have none, games, the file's series and one-off nights, past nights as closed nights with their tables,
   nominations and ballots, and this week's night with name-only people's nominations, registrations and ballots.
 - Accounts, roles, the club link and the club's settings stay as they are.
+- A game takes its number in the file when that is free, else the lowest free one: an import never replaces a game. A ballot
+  holding both any game and picks is reported among the warnings, on a dry run too, and left out (#113).
+- App feedback in the file is not read (#113).
 - The file may be up to 20 MB. The same file twice adds nothing.
 - Every addition is audited on the Import channel by the person who ran it. The import runs apart from the
   request; the last run's result can be read back.
@@ -90,7 +102,10 @@ contrast, checked by a test. Each theme has an accent colour for text on the dar
 ## Export
 
 `/admin/export`: says what the file holds and downloads one JSON file in the import file's shape, with a format
-version and the time it was made, named `<club>-YYYY-MM-DD-HHmmssZ.json`. Each download is audited.
+version and the time it was made, named `<club>-YYYY-MM-DD-HHmmssZ.json`. It includes the app feedback people
+gave and the club's two settings for how Democracy nights open (an import changes neither), and carries each nomination's number,
+each choice in its own place and any game (#113; format 3). Each download is audited.
+The file does not carry a night's waiting list, so a club moved by export and import loses who was waiting; a backup keeps it (#113).
 
 ## Backups
 

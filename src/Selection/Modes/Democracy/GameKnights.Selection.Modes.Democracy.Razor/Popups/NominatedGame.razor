@@ -1,0 +1,19 @@
+@* One of this week's nominations as the shared game card (Library's GameCard), with the cell's own buttons. The details
+   include BGG's rating, as the Useful links column says. *@
+
+<GameCard Name="@Game.Name" ImageUrl="@Game.ImageUrl" Details="@Details" TutorialLink="@Nominated.TutorialLink">
+    <div class="np-act">@ChildContent</div>
+</GameCard>
+
+@code {
+    [Parameter, EditorRequired] public SheetNomination Nominated { get; set; } = default!;
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private GameView Game => Nominated.Game;
+
+    private string Details =>
+        (Nominated.Hosts.Count > 0 ? $"Host {string.Join(" and ", Nominated.Hosts)} · " : "")
+        + $"{Nominated.MinPlayers}–{Nominated.MaxPlayers} players · {Game.PlayingTimeMinutes} min"
+        + (Game.Weight > 0 ? $" · Complexity {Game.Weight:0.0}" : "")
+        + (Game.OnBgg && Game.BggRating > 0 ? $" · BGG {Game.BggRating:0.0}" : "");
+}

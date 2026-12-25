@@ -8,12 +8,12 @@ Hosts and organisers want to see votes come in without reloading the page. Signa
 
 ## What it allows
 
-- Anyone on the Night page sees live vote counts.
+- Anyone on the Night page or Sheet view sees live vote counts, and there and on Nights sees a phase open or close.
 
 ## How it works
 
 1. Someone saves their picks.
-2. The app publishes the new counts under the night's topic.
+2. The app publishes the new counts under the night's topic. It does the same when anything else those pages show changes, such as who is coming, a phase or the published tables.
 3. SignalR sends them to browsers watching that topic (`/hubs/votes`), and to pages drawn on the server.
 
 ---

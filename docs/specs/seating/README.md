@@ -22,8 +22,11 @@ night dated today or later) not fixed yet, with the values still in force. Its u
 open nights' strategies. Its upgrade step `FreezeOpenNightPolicies` gives nights opened before freezing their list, once, at
 start-up.
 
-Not here: players claiming their own seats, swaps and moves by players, the Fairness rule and "Prefer tables of
-four" (Feature issues #9, #11 and #15); a screen for the analyses (#22).
+With #139, not built yet: people taking a spare seat themselves once tables are out ([behaviour.md](behaviour.md), "Spare
+seats"). Its API operations and MCP tools are not named yet.
+
+Not here: players claiming seats as the way tables are filled, swaps between players, the Fairness rule and "Prefer
+tables of four" (Feature issues #9, #11 and #15); a screen for the analyses (#22).
 
 ## Screens
 
@@ -60,7 +63,8 @@ The checked list is `tests/Architecture/ParityTests.cs`. Seating's operations ar
 | Mark someone new or not new | `mark_newcomer` |
 | Export the tables as CSV | `export_tables_csv` |
 
-The print view has no tool: an assistant gets the same lists as CSV.
+With #137, not built yet: every building and publishing operation and tool is refused with "voting-open" until the night's voting has
+closed. Today tables can be built and published while voting is open, and publishing closes it. The print view has no tool: an assistant gets the same lists as CSV.
 
 ## Extension points
 

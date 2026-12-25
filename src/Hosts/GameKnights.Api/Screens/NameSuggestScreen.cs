@@ -8,7 +8,7 @@ using GameKnights.SharedKernel;
 namespace GameKnights.Api.Screens;
 
 /// <summary>
-/// Joining with one name field (FR-314-1, FR-101-4, board 17d; research R-1): the club names that start like what is
+/// Joining with one name field (FR-314-1, FR-101-4, board 17d): the club names that start like what is
 /// typed, from People (the names on the club link's list: name-only members; account holders sign in, and a name
 /// merged into an account is no longer listed), each with the date they last came to a night, from GameNights.
 /// Only the id, the name and that date. Composes the two capabilities' contracts; holds no rules.

@@ -27,25 +27,64 @@ const body = desk => `${GK.backToParent('Tables', 'Past night')}
 <div class="gk-card" style="background:var(--accent);color:var(--accent-ink)"><span class="gk-small" style="font-weight:600">You're at</span><strong class="gk-h2">Table ${mine.n}: ${mine.game}</strong><span class="gk-small">Hosted by ${mine.host}</span></div>
 <div class="${desk ? 'gk-grid3' : 'gk-stack'}">${tables.map(card).join('')}</div>
 <p class="gk-muted gk-small" style="margin:0">${n.games} games offered: the ${n.tables} that got a table, and ${D.noTable14.length} with no table (${D.noTable14.join(', ')}).</p>`;
-/* The next night once voting has closed: table building is open, so the tables are not out yet. */
+/* The next night once picking has closed: table building is open, so the tables are not out yet. */
 const n28 = D.night('2026-12-28');
 const body28 = `${GK.backToParent('Tables', 'Night page')}
 <h1 class="gk-h1">${n28.day} ${n28.date}</h1>
 <p class="gk-muted" style="margin:0">${D.club.venueLine}</p>
-<div class="gk-card"><strong class="gk-h2">Tables aren't out yet</strong><span class="gk-small">Voting has closed and the organisers are building the tables. You'll see your table here, and on the Night page, as soon as they're published.</span></div>`;
+<div class="gk-card"><strong class="gk-h2">Tables aren't out yet</strong><span class="gk-small">Picking has closed and the organisers are building the tables. They're out ${n28.tablesBy}. You'll see your table here, and on the Night page, as soon as they're published.</span></div>`;
+/* Spare seats, 28 Dec once tables are out. me: who is looking; zach: Zach has taken a seat; at: the table Sam has moved to; host: they host a table; out: they aren't coming; no: the table that refused them. */
+const B = D.build, max = g => +D.game(g).players.split('–').pop();
+const spareTables = o => Object.keys(B.seating).map((g, i) => { let s = B.seating[g].slice();
+  if (o.zach && g === B.spare.chosen[1]) s.push('Zach');
+  if (o.at || o.out) { s = s.filter(p => p !== o.me); if (o.at === g) s.push(o.me); }
+  const isMine = s.includes(o.me), free = max(g) - s.length;
+  return { n: i + 1, game: g, host: s[0], seated: s.length, people: s.slice(1), mine: isMine, free, mark: ['Sam', 'Hannah'].includes(o.me) && !o.out && g === D.sam28.p1 ? 'Your 1st' : '', act: free && !isMine && !o.host && !o.out && o.no !== i + 1 ? '<button type="button" class="gk-btn" data-gk-open="sit" style="margin-left:auto">Sit here</button>' : '' }; });
+const spareBody = (o, desk) => { const ts = spareTables(o), at = ts.find(t => t.mine), open = ts.filter(t => t.free), free = open.reduce((a, t) => a + t.free, 0);
+  const list = ts.filter(t => t.mine).concat(open.filter(t => !t.mine), ts.filter(t => !t.free && !t.mine));
+  return `${GK.backToParent('Tables', 'Night page')}
+<h1 class="gk-h1">${n28.day} ${n28.date}</h1>
+<p class="gk-muted" style="margin:0">${D.club.venueLine}</p>
+<p class="gk-muted" style="margin:0">Tables are out · ${ts.length} tables · ${o.out ? 42 : 43} people</p>
+${at ? `<div class="gk-card" style="background:var(--accent);color:var(--accent-ink)"><span class="gk-small" style="font-weight:600">You're at</span><strong class="gk-h2">Table ${at.n}: ${at.game}</strong><span class="gk-small">${o.host ? 'You\'re hosting' : 'Hosted by ' + at.host}</span></div>` : ''}
+<div class="gk-card"><strong class="gk-h2">${o.first ? (at ? 'You can move first' : 'You choose a spare seat first') : 'The spare seats are open'} ${GK.newTag()}</strong><span class="gk-small">${free} spare seats at ${open.length} tables. ${o.host ? 'You\'re hosting, so you stay at your table.' : o.first ? (at ? 'None of your picks is running, so you can move before they open to everyone. Or stay where you are.' : 'Choose one before they open to everyone.') : o.out ? 'Say you\'re coming to take one.' : 'First come, first served.'}</span>${o.out ? '<div><button type="button" class="gk-btn gk-primary">I\'m coming</button></div>' : ''}</div>
+<div class="${desk ? 'gk-grid3' : 'gk-stack'}">${list.map(t => card(t)).join('')}</div>`; };
+const sitSam = GK.sitSheet({ n: 6, game: 'Planet Unknown', host: 'Alex', with: 'Violet and Zach', from: 'Table 1: Galactic Cruise' });
+const sitZach = GK.sitSheet({ n: 6, game: 'Planet Unknown', host: 'Alex', with: 'Violet' });
+const taken = GK.toast('You can\'t sit at Table 11. Choose another table.', { k: 'taken' }) + GK.toast('You\'re at Table 6: Planet Unknown.', { k: 'moved' });
+const sparePair = (label, who, o, open) => { const ov = (o.first ? sitZach : o.host ? '' : sitSam) + taken; return { label, frames: [
+  { label: 'Phone', html: GK.phone({ who, tab: 'Nights', body: spareBody(o, false), overlay: ov, open }) },
+  { label: 'Desktop', html: GK.desktop({ who, current: 'Nights', body: spareBody(o, true), overlay: ov, open }) }] }; };
+const spareNotes = `<section class="gk-card" style="max-width:1500px"><p class="gk-eyebrow-b">Taking a spare seat ${GK.newTag()}</p><ol class="gk-stack" style="margin:0;padding-left:20px;gap:6px">
+  <li>Once an organiser opens the spare seats (${GK.a('Organise')}), each table says how many spare seats it has, or "Full", with "Sit here" on every table with room. Your own table comes first, then the tables with room, then the full ones; each keeps its number, and the order holds still while you have the page open. A game you marked says so: "Your 1st", "OK" or "Not for me". Before then, and once the night starts, this page only shows the tables.</li>
+  <li><b>Going first:</b> if the organiser lets them choose first, only people with no seat, or who aren't hosting, made picks and none of them is running, see the spare seats. Everyone else sees the tables as usual until the organiser opens them to everyone.</li>
+  <li>"Sit here" asks once, then says "You're at Table 6: Planet Unknown." The tables change at once for everyone; the organiser doesn't publish again. You can move again while the spare seats are open.</li>
+  <li>You can move to another table, however many stay. If you can't come, "Can't come?" on the ${GK.a('Night page')} makes your seat a spare seat at once, however many stay. A host stays at their own table: they see the spare seats with no "Sit here".</li>
+  <li>If you can't have the seat: "You can't sit at Table 11. Choose another table.", and that table loses its "Sit here" for you. The words are the same whether someone took the last seat first or you are kept apart from someone there; the reason is never shown. If the seats have closed meanwhile: "The spare seats have closed." With no connection: "That didn't save. Try again." No other policy stops anyone; ${GK.a('Build tables')} shows the organiser any problem.</li>
+  <li>Someone not coming sees no "Sit here": the card says "Say you're coming to take one", with "I'm coming"; it signs them up, and "Sit here" appears. While anyone is on the Reserves List it is "+ Join the reserves" instead. A reserve sees no "Sit here" either, and the card says why: "You're 1st on the Reserves List. You can choose a seat once an organiser gives you a place." Once an organiser signs them up they have no seat, so they go first, or choose like everyone else. With no name in this browser, "I'm coming" or "+ Join the reserves" opens ${GK.a('Join name')} first.</li></ol></section>`;
 GK.board({ help: 'tables',
   page: 'Tables',
   title: 'Tables',
-  intro: 'For the next night, the Night page\'s "Your table" opens this page and its back link returns to the Night page. For a past night, opened from Past nights or Past night ("See the tables"), the back link returns to Past night. Each table opens its game\'s detail.',
+  intro: 'For the next night, the Night page\'s buttons open this page once tables are out, and its back link returns to the Night page. For a past night, opened from Past nights or Past night ("See the tables"), the back link returns to Past night. Each table opens its game\'s detail.',
   rows: [
     { label: 'Monday 14 December 2026 · tables out', frames: [
       { label: 'Phone · member Sam', html: GK.phone({ who: 'sam', tab: 'Nights', body: body(false) }) },
       { label: 'Desktop · member Sam', html: GK.desktop({ who: 'sam', current: 'Nights', body: body(true) }) }
     ]},
-    { label: 'Monday 28 December 2026 · after voting closes', frames: [
+    { label: 'Monday 28 December 2026 · Step 3, Building tables', frames: [
       { label: 'Phone · member Sam', html: GK.phone({ who: 'sam', tab: 'Nights', body: body28 }) },
       { label: 'Desktop · member Sam', html: GK.desktop({ who: 'sam', current: 'Nights', body: body28 }) }
-    ]}
+    ]},
+    spareNotes,
+    sparePair('Step 4, Tables out · Zach has no table and goes first', 'zach', { me: 'Zach', first: 1 }),
+    sparePair('Step 4, Tables out · Ben has a table and can move first', 'ben', { me: 'Ben', first: 1 }),
+    sparePair('Zach taps "Sit here" at Table 6', 'zach', { me: 'Zach', first: 1 }, 'sit'),
+    sparePair('Step 4, Tables out · spare seats open to everyone · Sam', 'sam', { me: 'Sam', zach: 1 }),
+    sparePair('Sam taps "Sit here" at Table 6', 'sam', { me: 'Sam', zach: 1 }, 'sit'),
+    sparePair('Sam has moved to Table 6', 'sam', { me: 'Sam', zach: 1, at: 'Planet Unknown' }, 'moved'),
+    sparePair('Zach taps "Sit here" at Table 11, but can\'t have the seat', 'zach', { me: 'Zach', first: 1, no: 11 }, 'taken'),
+    sparePair('Spare seats open to everyone · Sam isn\'t coming', 'sam', { me: 'Sam', zach: 1, out: 1 }),
+    sparePair('Spare seats open to everyone · Hannah, hosting Table 1', 'hannah', { me: 'Hannah', zach: 1, host: 1 })
   ]
 });
 }

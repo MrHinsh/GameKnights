@@ -26,11 +26,18 @@ public sealed class ForwardSignIn(
 {
     private static readonly TimeSpan Lifetime = TimeSpan.FromMinutes(5);
 
+    /// <summary>
+    /// The browser this page is for, kept from its first call: one page session has one browser. A live update makes the page
+    /// read again from the event's delivery, not from the browser's connection, so there is no request to read it from then.
+    /// </summary>
+    private string? _browser;
+
     public async Task ApplyAsync(HttpRequestMessage request, CancellationToken ct)
     {
         // Which browser this is, for the API's limits (FR-101-4) and for whose picks it may change (FR-305-9): the name
         // given in this session first, as the cookie the session started with may not have it yet. Sealed, so only this app can say it.
-        if ((session?.PersonId is { } given ? $"attendee:{given}" : ForwardBrowser.KeyFor(http.HttpContext, pass)) is { } browser)
+        _browser ??= ForwardBrowser.KeyFor(http.HttpContext, pass);
+        if ((session is { PersonId: { } given, Link: { } link } ? ForwardedCaller.AttendeeKey(given, link) : _browser) is { } browser)
         {
             request.Headers.Add(ForwardedCaller.Header, ForwardBrowser.Seal(protection, browser));
         }

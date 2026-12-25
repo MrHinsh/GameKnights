@@ -3,7 +3,7 @@ using GameKnights.Api.Client.Screens;
 namespace GameKnights.Tests.Unit.People;
 
 /// <summary>
-/// How typed letters match club names for joining with one name field (FR-314-1, FR-101-4; data-model.md,
+/// How typed letters match club names for joining with one name field (FR-314-1, FR-101-4;
 /// NameSuggestion): starts like a word of the name, ignoring case and accents; at least 2 letters; at most 5, best first.
 /// </summary>
 public class NameSuggestionTests

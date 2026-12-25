@@ -13,7 +13,7 @@ namespace GameKnights.Selection.Mcp;
 public sealed class TeachTools
 {
     [McpServerTool(Name = "set_teach_answers", Idempotent = true)]
-    [Description("Say which games on your picks you need taught and which you already know, replacing any answers you gave. Only games you ranked or ticked OK count; any game left out has no answer. Optional, and only you and the organisers see it. Use gameIds from list_offered_games; voting must be open.")]
+    [Description("Say which games on your picks you need taught and which you already know, replacing any answers you gave. Only games you ranked or ticked OK count; any game left out has no answer, and someone who will play any game (anyGame) has none to give. Optional, and only you and the organisers see it. Use gameIds from list_offered_games; voting must be open.")]
     public static async Task<BallotView> SetTeachAnswers(
         IClubApi api,
         [Description("The night's gameNightId.")] Guid gameNightId,

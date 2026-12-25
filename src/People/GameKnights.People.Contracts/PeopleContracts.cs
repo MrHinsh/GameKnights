@@ -9,6 +9,58 @@ public enum PersonKindDto
     Account,
 }
 
+/// <summary>
+/// How a Democracy night is presented (#113): the whole night at once, or guided, a step at a time.
+/// A person's own choice is <c>Person.NightPresentation</c> (People); the club's, for anyone with no choice of their own,
+/// is in the club settings (Membership). Sent, read and stored as "whole-night" and "guided" (<see cref="NightPresentationName"/>).
+/// </summary>
+[System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<NightPresentation>))]
+public enum NightPresentation
+{
+    [System.Text.Json.Serialization.JsonStringEnumMemberName("whole-night")]
+    WholeNight,
+    [System.Text.Json.Serialization.JsonStringEnumMemberName("guided")]
+    Guided,
+}
+
+/// <summary>The names a <see cref="NightPresentation"/> is sent, read and stored by.</summary>
+public static class NightPresentationName
+{
+    public const string WholeNight = "whole-night";
+    public const string Guided = "guided";
+
+    public static string Of(NightPresentation presentation) => presentation == NightPresentation.WholeNight ? WholeNight : Guided;
+
+    /// <summary>The presentation with exactly this name; null for any other.</summary>
+    public static NightPresentation? Parse(string? name) => name switch
+    {
+        WholeNight => NightPresentation.WholeNight,
+        Guided => NightPresentation.Guided,
+        _ => null,
+    };
+}
+
+/// <summary>Set how Democracy nights are presented to me (#113, <c>PUT /api/me/night-presentation</c>): <c>{ "nightPresentation": "whole-night" | "guided" }</c>.</summary>
+public sealed record NightPresentationRequest(NightPresentation NightPresentation);
+
+/// <summary>
+/// Feedback about the app (#113, <c>POST /api/app-feedback</c>), in the general form: the question asked, the moment it was
+/// asked (what the person was doing, in the system's own words), the answer (plain text, at most 1000 characters) and whether the person may be contacted. The server adds
+/// who gave it and when.
+/// </summary>
+public sealed record AppFeedbackRequest(string Question, string Moment, string Answer, bool MayContact);
+
+/// <summary>The moments the app itself asks for feedback at (#113, FR-015): the system's own words, never a page's name.</summary>
+public static class AppFeedbackMoments
+{
+    public const string ReadingNight = "whole-night-chosen-while-reading-night";
+    public const string Nominating = "whole-night-chosen-while-nominating";
+    public const string Ranking = "whole-night-chosen-while-ranking";
+}
+
+/// <summary>One piece of feedback as system administrators read it (#113, <c>GET /api/app-feedback</c>), newest first.</summary>
+public sealed record AppFeedbackDto(string Question, string Moment, string Answer, bool MayContact, PersonSummary Person, DateTimeOffset GivenAt);
+
 public sealed record PersonSummary(PersonId Id, string DisplayName, PersonKindDto Kind);
 
 /// <summary>The name of a name-only member who was merged into an account: the name is still taken, by that account.</summary>
@@ -229,7 +281,37 @@ public interface IRenameMember
 /// <summary>A signed-in member's own account (board 22, My account): name, sign-in email and optional BGG username.</summary>
 public sealed record MyAccountDto(
     PersonId Id, string DisplayName, string? Email, string? BggUsername, string? BgaUsername = null,
-    string SignInProvider = "", string SignInDisplay = "", string? NotificationsEmail = null, bool NotificationsEmailConfirmed = false);
+    string SignInProvider = "", string SignInDisplay = "", string? NotificationsEmail = null, bool NotificationsEmailConfirmed = false,
+    NightPresentation? NightPresentation = null);
+
+/// <summary>Keep feedback about the app (#113); true when a row was kept (empty text with no tick keeps nothing).</summary>
+public interface IGiveAppFeedback
+{
+    Task<Result<bool>> GiveAsync(PersonId person, AppFeedbackRequest request, CancellationToken ct);
+}
+
+/// <summary>The feedback given, newest first (#113); system administrators only, checked by the caller.</summary>
+public interface IAppFeedbackQueries
+{
+    /// <summary>Given at or after <paramref name="from"/> and before <paramref name="to"/>; the caller turns the club's dates into these times.</summary>
+    Task<IReadOnlyList<AppFeedbackDto>> ListAsync(DateTimeOffset? from, DateTimeOffset? to, CancellationToken ct);
+}
+
+/// <summary>Deletes feedback 365 days after it was given (#113); returns how many rows went.</summary>
+public interface IPurgeAppFeedback
+{
+    Task<int> PurgeAsync(CancellationToken ct);
+}
+
+/// <summary>
+/// How Democracy nights are presented to a person (#113): accounts and name-only
+/// members alike. Null means as the club presents them. Only the person sets their own.
+/// </summary>
+public interface INightPresentations
+{
+    Task<NightPresentation?> GetAsync(PersonId person, CancellationToken ct);
+    Task<Result<NightPresentation?>> SetAsync(PersonId person, NightPresentation? presentation, CancellationToken ct);
+}
 
 /// <summary>
 /// Driving port: a signed-in member reads and changes their own account (board 22; M10, M110, T237): their

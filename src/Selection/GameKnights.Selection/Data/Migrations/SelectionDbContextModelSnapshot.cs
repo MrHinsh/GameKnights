@@ -41,6 +41,9 @@ namespace GameKnights.Selection.Data.Migrations
                     b.Property<int>("MinPlayers")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int>("Number")
+                        .HasColumnType("INTEGER");
+
                     b.Property<bool>("Preferred")
                         .HasColumnType("INTEGER");
 
@@ -68,6 +71,10 @@ namespace GameKnights.Selection.Data.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("GameNightId");
+
+                    b.HasIndex("GameNightId", "HostPersonId", "Number")
+                        .IsUnique()
+                        .HasFilter("\"Withdrawn\" = 0");
 
                     b.ToTable("selection_Nomination", (string)null);
                 });
@@ -174,6 +181,9 @@ namespace GameKnights.Selection.Data.Migrations
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("TEXT");
+
+                    b.Property<bool>("AnyGame")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("Channel")
                         .IsRequired()

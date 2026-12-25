@@ -14,6 +14,8 @@ The few things every system needs in the same form:
 - The current member port: who is making the request.
 - Domain events and the outbox: each system saves its events in the same transaction as its change, and the
   outbox dispatcher delivers them to other systems' handlers.
+- Turns: a change that must be decided on what is stored now takes a turn (`OutboxDbContextBase.InTurnAsync`), one writer
+  at a time, and is saved whole or not at all (#113).
 - The live-updates port, by which live counts reach open pages.
 - `IUpgradeStep`: a capability's fill of values older data lacks, run by the host once per start after the
   database is made and before seeding; it fills only empty values, so running it again changes nothing.

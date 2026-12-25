@@ -14,6 +14,18 @@ public sealed class ScreenAreas
     /// <summary>The game night page's "Players choose" area: where a participant's choice is edited.</summary>
     public const string ParticipantChoice = "ParticipantChoice";
 
+    /// <summary>
+    /// The Night page's other view of a night (#113): the selection mode's own layout, such as Democracy's Sheet view. The
+    /// Night page shows it in place of its own content when the night opens in that view.
+    /// </summary>
+    public const string NightView = "NightView";
+
+    /// <summary>The view line on the Night page (#113): switches to the mode's own view of the night, such as Sheet view.</summary>
+    public const string NightViewSwitch = "NightViewSwitch";
+
+    /// <summary>The one name field of "Join name" (the Night page, Nights and Sheet view's sheet, #113).</summary>
+    public const string JoinName = "JoinName";
+
     private readonly Dictionary<string, Type> _areas = new(StringComparer.Ordinal);
 
     public ScreenAreas Add(string area, Type component)

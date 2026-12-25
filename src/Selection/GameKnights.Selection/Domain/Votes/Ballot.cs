@@ -25,8 +25,8 @@ public sealed class Ballot
     public IReadOnlyList<GameId> Ranks => _ranks.Where(g => g != EmptyPlace).ToList();
 
     /// <summary>
-    /// The places as the voter chose them on a night that is not a Democracy night (1st, 2nd, 3rd): an empty place
-    /// is <see cref="EmptyPlace"/>, so a game chosen 3rd stays 3rd. Trailing empty places are not kept.
+    /// The places as the voter chose them (1st, 2nd, 3rd), on every kind of night: an empty place is
+    /// <see cref="EmptyPlace"/>, so a game chosen 3rd stays 3rd, and counts as a 3rd (FR-018). Trailing empty places are not kept.
     /// </summary>
     public IReadOnlyList<GameId> Places => _ranks;
 
@@ -40,6 +40,12 @@ public sealed class Ballot
     /// by the system, and only for games ranked or ticked OK.
     /// </summary>
     public IReadOnlyDictionary<GameId, TeachAnswer> Teach => _teach;
+
+    /// <summary>
+    /// The voter will play any game, in place of picks (#113, FR-021): then there are no ranks, OK marks or teach answers,
+    /// and the "Not for me" marks stay. It counts as having chosen and adds no points.
+    /// </summary>
+    public bool AnyGame { get; private set; }
     public Channel Channel { get; private set; }
     public bool IsProxy { get; private set; }
     public DateTimeOffset UpdatedAt { get; private set; }
@@ -54,12 +60,13 @@ public sealed class Ballot
         new() { Id = Guid.NewGuid(), GameNightId = night, PersonId = person };
 
     /// <summary>
-    /// A ballot as it was cast on a past night (the club import): its ranks and OK marks as given, kept to the games
-    /// offered that night, with no policy to check because voting is long closed.
+    /// A ballot as it was cast on a past night (the club import): its places and OK marks as given, kept to the games
+    /// offered that night (any other leaves its place empty), with no policy to check because voting is long closed.
     /// </summary>
-    public static Ballot Record(GameNightId night, PersonId person, IReadOnlyList<GameId> ranks, IReadOnlyList<GameId> ok, IReadOnlySet<GameId> offered, DateTimeOffset now)
+    public static Ballot Record(
+        GameNightId night, PersonId person, IReadOnlyList<GameId> ranks, IReadOnlyList<GameId> ok, IReadOnlySet<GameId> offered, DateTimeOffset now, bool anyGame = false)
     {
-        var top = ranks.Where(offered.Contains).Distinct().ToList();
+        var top = Trimmed(ranks.Select((g, i) => offered.Contains(g) && !ranks.Take(i).Contains(g) ? g : EmptyPlace));
         return new()
         {
             Id = Guid.NewGuid(),
@@ -67,6 +74,7 @@ public sealed class Ballot
             PersonId = person,
             _ranks = top,
             _ok = [.. ok.Where(g => offered.Contains(g) && !top.Contains(g)).Distinct()],
+            AnyGame = anyGame,
             Channel = Channel.Import,
             IsProxy = true,
             UpdatedAt = now,
@@ -78,15 +86,17 @@ public sealed class Ballot
         new() { Id = Guid.Empty, GameNightId = night, PersonId = host, _ranks = [.. nominations], IsDefault = true };
 
     /// <summary>
-    /// The ballots that count (FR-016a): every cast ballot, and for each host who has not cast one,
-    /// a default of their own active nominations, preferred first. Once a host saves picks, their own ballot replaces it.
+    /// The ballots that count (FR-016a): every ballot cast by someone coming, and for each host coming who has not cast one,
+    /// a default of their own active nominations, preferred first and then by number (FR-020). Once a host saves picks, their own ballot replaces it.
+    /// Someone who has withdrawn has no choices (FR-022): a host an organiser took off the night has their games still offered, but
+    /// they stand in for nobody until the host comes back.
     /// A night never opened for voting counts only the ballots cast (SC-005): <paramref name="choicePhase"/> is the id of the phase its
     /// participant choice runs. Opening a night sets up all its phases together (SetUpPhases), so the only nights without that
     /// phase are those the club import brought in.
     /// </summary>
     public static IReadOnlyList<Ballot> WithHostDefaults(
-        GameNightId night, IReadOnlyList<Ballot> cast, IEnumerable<(PersonId Host, GameId Game, bool Preferred)> activeNominations,
-        IEnumerable<Phase> phases, string? choicePhase)
+        GameNightId night, IReadOnlyList<Ballot> cast, IEnumerable<(PersonId Host, GameId Game, bool Preferred, int Number)> activeNominations,
+        IReadOnlySet<PersonId> coming, IEnumerable<Phase> phases, string? choicePhase)
     {
         if (choicePhase is null || !phases.Any(p => p.Kind == choicePhase))
         {
@@ -95,10 +105,10 @@ public sealed class Ballot
 
         var voted = cast.Select(b => b.PersonId).ToHashSet();
         var defaults = activeNominations
-            .Where(n => !voted.Contains(n.Host))
+            .Where(n => coming.Contains(n.Host) && !voted.Contains(n.Host))
             .GroupBy(n => n.Host)
-            .Select(g => HostDefault(night, g.Key, g.OrderByDescending(n => n.Preferred).Select(n => n.Game).Distinct().ToList()));
-        return [.. cast, .. defaults];
+            .Select(g => HostDefault(night, g.Key, g.OrderByDescending(n => n.Preferred).ThenBy(n => n.Number).Select(n => n.Game).Distinct().ToList()));
+        return [.. cast.Where(b => coming.Contains(b.PersonId)), .. defaults];
     }
 
     /// <summary>
@@ -106,16 +116,28 @@ public sealed class Ballot
     /// teach answers are one ballot (FR-016d): <paramref name="teach"/> replaces the answers when given; when
     /// not given (null) the answers already on the ballot stay for the games still listed.
     /// </summary>
+    /// <param name="anyGame">
+    /// True: any game, in place of picks (FR-021), refused with a filled rank or an OK mark. The ranks, OK marks and teach
+    /// answers go; choosing it keeps the "Not for me" marks there are, with any sent. False clears it. Left out (null): a
+    /// rank or an OK mark replaces it, and nothing else does.
+    /// </param>
     public Refusal? Cast(
         IParticipantChoicePolicy choice, SelectionClubSettings club,
         IReadOnlyList<GameId> ranks, IReadOnlyCollection<GameId> ok, IReadOnlyCollection<GameId> no,
         IReadOnlySet<GameId> offered, Channel channel, bool isProxy, DateTimeOffset now,
-        IReadOnlyDictionary<GameId, TeachAnswer>? teach = null)
+        IReadOnlyDictionary<GameId, TeachAnswer>? teach = null, bool? anyGame = null)
     {
-        var places = ranks.ToList();
-        while (places.Count > 0 && places[^1] == EmptyPlace)
+        var places = Trimmed(ranks);
+        var picks = places.Count > 0 || ok.Count > 0;
+        if (anyGame == true && picks)
         {
-            places.RemoveAt(places.Count - 1);
+            return Refuse.Invalid("any-game-with-picks", "Choose any game, or pick games: not both.");
+        }
+
+        var any = anyGame ?? (AnyGame && !picks);
+        if (any && !AnyGame)
+        {
+            no = [.. no.Union(_no.Where(offered.Contains))];
         }
 
         var refused = choice.Validate(places, ok, no, offered, club);
@@ -128,10 +150,32 @@ public sealed class Ballot
         _ok = [.. ok];
         _no = [.. no];
         _teach = Listed(teach ?? _teach);
+        AnyGame = any;
         Channel = channel;
         IsProxy = isProxy;
         UpdatedAt = now;
         return null;
+    }
+
+    /// <summary>
+    /// Whether this ballot goes with its voter's withdrawal from the night at this time (FR-022): not one they cast after
+    /// coming back.
+    /// </summary>
+    public bool GoesWithWithdrawal(DateTimeOffset at) => UpdatedAt <= at;
+
+    /// <summary>The same, for the last withdrawal of each person; one with none keeps their ballot.</summary>
+    public bool GoesWithWithdrawal(IReadOnlyDictionary<PersonId, DateTimeOffset> withdrawals) => withdrawals.TryGetValue(PersonId, out var at) && GoesWithWithdrawal(at);
+
+    /// <summary>The places without trailing empty ones.</summary>
+    private static List<GameId> Trimmed(IEnumerable<GameId> places)
+    {
+        var kept = places.ToList();
+        while (kept.Count > 0 && kept[^1] == EmptyPlace)
+        {
+            kept.RemoveAt(kept.Count - 1);
+        }
+
+        return kept;
     }
 
     /// <summary>The teach answers for games on the ballot; an answer goes when its game leaves the ballot.</summary>
@@ -144,7 +188,10 @@ public sealed class Ballot
     public IReadOnlyDictionary<GameId, TeachAnswer> EffectiveTeach(IReadOnlySet<GameId> offered) =>
         _teach.Where(kv => offered.Contains(kv.Key)).ToDictionary(kv => kv.Key, kv => kv.Value);
 
-    /// <summary>Ranks with withdrawn games removed, so later choices move up.</summary>
+    /// <summary>The places with each withdrawn game's own left empty: the later choices stay where they are (FR-017).</summary>
+    public IReadOnlyList<GameId> EffectivePlaces(IReadOnlySet<GameId> offered) => Trimmed(_ranks.Select(g => offered.Contains(g) ? g : EmptyPlace));
+
+    /// <summary>The ranked games still offered, in order of preference; <see cref="EffectivePlaces"/> says which place each holds.</summary>
     public IReadOnlyList<GameId> EffectiveRanks(IReadOnlySet<GameId> offered) => _ranks.Where(offered.Contains).ToList();
 
     public IReadOnlyList<GameId> EffectiveOk(IReadOnlySet<GameId> offered) => _ok.Where(offered.Contains).ToList();
@@ -166,7 +213,7 @@ public sealed class Ballot
 
     /// <summary>The ballot as a merge record keeps it (FR-006a).</summary>
     public BallotSnapshot Snapshot() => new(Id, GameNightId.Value, PersonId.Value, [.. _ranks.Select(g => g.Value)], [.. _ok.Select(g => g.Value)],
-        [.. _no.Select(g => g.Value)], _teach.ToDictionary(kv => kv.Key.Value, kv => kv.Value), Channel, IsProxy, UpdatedAt);
+        [.. _no.Select(g => g.Value)], _teach.ToDictionary(kv => kv.Key.Value, kv => kv.Value), Channel, IsProxy, UpdatedAt, AnyGame);
 
     /// <summary>A ballot that lost a merge clash, put back when the merge is undone.</summary>
     public static Ballot Restore(BallotSnapshot s) => new()
@@ -181,6 +228,7 @@ public sealed class Ballot
         Channel = s.Channel,
         IsProxy = s.IsProxy,
         UpdatedAt = s.UpdatedAt,
+        AnyGame = s.AnyGame,
     };
 
     /// <summary>Undo a merge: the moved ballot is the name-only member's again.</summary>
@@ -190,4 +238,4 @@ public sealed class Ballot
 /// <summary>A ballot as it stood before a merge.</summary>
 public sealed record BallotSnapshot(
     Guid Id, Guid Night, Guid Person, IReadOnlyList<Guid> Ranks, IReadOnlyList<Guid> Ok, IReadOnlyList<Guid> No,
-    IReadOnlyDictionary<Guid, TeachAnswer> Teach, Channel Channel, bool IsProxy, DateTimeOffset UpdatedAt);
+    IReadOnlyDictionary<Guid, TeachAnswer> Teach, Channel Channel, bool IsProxy, DateTimeOffset UpdatedAt, bool AnyGame = false);

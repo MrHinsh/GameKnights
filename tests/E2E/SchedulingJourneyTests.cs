@@ -17,7 +17,7 @@ namespace GameKnights.Tests.E2E;
 /// The app on a fresh database with no sample club: one organiser, set up as first-run setup does, and
 /// nothing else. No game night exists until the organiser makes one (FR-008).
 /// </summary>
-public sealed class FreshApp : IAsyncLifetime
+public sealed class FreshApp : IAsyncLifetime, ISharedBrowser
 {
     private readonly string _db = Path.Combine(Path.GetTempPath(), $"bgc-e2e-fresh-{Guid.NewGuid():N}.db");
     private WebApplicationFactory<Program> _factory = null!;
@@ -142,7 +142,8 @@ public class SchedulingJourneyTests(FreshApp app)
 
         // The club link shows the night; an attendee adds their name.
         var attendee = await (await app.Browser.NewContextAsync()).NewPageAsync();
-        await attendee.GotoAsync(app.BaseUrl + app.ClubLinkPath() + "/nights/" + night.Value);
+        // The Night page itself: a Democracy night opens in Sheet view by default (#113).
+        await attendee.GotoAsync(app.BaseUrl + app.ClubLinkPath() + "/nights/" + night.Value + "?view=guided");
         await Assertions.Expect(attendee.Locator("[data-live=true]")).ToBeAttachedAsync();
         await JoinStep.AddNameAndPickAsync(attendee, "Quinn");
         await Assertions.Expect(attendee.GetByRole(AriaRole.Heading, new() { Level = 1, NameRegex = new System.Text.RegularExpressions.Regex("^My picks") })).ToBeVisibleAsync();

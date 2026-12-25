@@ -14,7 +14,7 @@ namespace GameKnights.Tests.E2E;
 /// A fresh deployment (FR-035, T088): no club, no organiser, the setup token from configuration (Key Vault on
 /// Azure) and the club's name from configuration. Two people with accounts and no role.
 /// </summary>
-public sealed class FirstRunApp : IAsyncLifetime
+public sealed class FirstRunApp : IAsyncLifetime, ISharedBrowser
 {
     public const string Token = "first-run-token-for-tests";
     /// <summary>A club name in configuration, which setting up ignores: the name is entered in the app (FR-036).</summary>

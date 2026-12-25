@@ -32,7 +32,7 @@
 .bw-drawer { width: 0; overflow: hidden; background: var(--surface); border-right: 1px solid var(--line); }
 .bw-drawer.open { width: 340px; }
 .bw-drawer.right { border-right: 0; border-left: 1px solid var(--line); }
-.bw-drawer .bw-in { width: 340px; padding: 12px; max-height: calc(100vh - 160px); overflow: auto; position: sticky; top: 120px; }
+.bw-drawer .bw-in { box-sizing: border-box; width: 340px; padding: 12px 12px 40vh; max-height: calc(100vh - 160px); overflow: auto; position: sticky; top: 120px; }
 .bw-main { padding: 14px 16px 160px; min-width: 0; }
 .bw-banner { border-radius: var(--bw-r); padding: 10px 12px; margin-bottom: 12px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .bw-banner.preview { background: color-mix(in srgb, var(--link) 15%, var(--surface)); border: 1px solid var(--link); }
@@ -56,11 +56,16 @@
 .bw-cap i.over { background: var(--no); }
 .bw-meta { font-size: 12px; color: var(--ink-muted); display: flex; gap: 8px; flex-wrap: wrap; }
 .bw-chips { display: flex; flex-wrap: wrap; gap: 4px; margin: 8px 0 0; padding: 0; list-style: none; }
-.bw-chip { display: inline-flex; align-items: center; gap: 5px; background: var(--line); border: 1px solid transparent; border-radius: 16px; padding: 3px 9px; font-size: 13px; cursor: grab; user-select: none; }
+.bw-chip { box-sizing: border-box; max-width: 100%; display: inline-flex; flex-wrap: wrap; align-items: center; gap: 5px; background: var(--line); border: 1px solid transparent; border-radius: 16px; padding: 3px 9px; font-size: 13px; cursor: grab; user-select: none; }
 .bw-chip.static { cursor: default; }
+.bw-chip.offer { flex-flow: column nowrap; align-items: stretch; border-radius: var(--bw-r); padding: 8px; }
+.bw-tray .bw-chips { align-items: flex-start; }
+.bw-chip.offer .bw-chip-name { text-align: left; font-weight: 700; }
+.bw-chip.seat-here { padding: 0; border: 0; background: none; }
+.bw-chip.seat-here button { flex: 1 1 auto; text-align: left; overflow-wrap: anywhere; }
 .bw-chip:hover { border-color: var(--ink-muted); }
-.bw-chip-name { background: transparent; border: 0; padding: 0; color: var(--ink); font: inherit; cursor: pointer; min-height: 24px !important; min-width: 24px; }
-.bw-b { font-size: 10px; border-radius: 8px; padding: 0 5px; background: var(--line); color: var(--ink); }
+.bw-chip-name { max-width: 100%; overflow-wrap: anywhere; background: transparent; border: 0; padding: 0; color: var(--ink); font: inherit; cursor: pointer; min-height: 24px !important; min-width: 24px; }
+.bw-b { white-space: nowrap; font-size: 10px; border-radius: 8px; padding: 0 5px; background: var(--line); color: var(--ink); }
 .bw-b.r1 { background: color-mix(in srgb, var(--ok) 25%, var(--surface)); color: var(--ok); }
 .bw-b.r2 { background: color-mix(in srgb, var(--link) 25%, var(--surface)); color: var(--link); }
 .bw-b.r3 { background: var(--warn-bg); color: var(--warn); }
@@ -78,7 +83,7 @@
 .bw-flag { font-size: 12px; margin: 6px 0 0; }
 .bw-flag.bad { color: var(--no); }
 .bw-flag.sug { color: var(--link); }
-.bw-tray { position: fixed; left: 0; right: 0; bottom: 0; background: var(--surface); border-top: 1px solid var(--line); padding: 10px 20px; z-index: 6; max-height: 40vh; overflow: auto; }
+.bw-tray { margin: 0; position: fixed; left: 0; right: 0; bottom: 0; background: var(--surface); border-top: 1px solid var(--line); padding: 10px 20px; z-index: 6; max-height: 40vh; overflow: auto; }
 .bw-tray.drop { background: color-mix(in srgb, var(--link) 10%, var(--surface)); }
 .bw-tray-toggle { background: transparent; border: 0; color: var(--ink); font: inherit; font-weight: 700; padding: 0; cursor: default; }
 .bw-gitem { border-bottom: 1px solid var(--line); padding: 8px 0; }
@@ -122,7 +127,7 @@
     .bw-layout { display: block; }
     .bw-drawer { position: fixed; inset: 0; z-index: 38; width: 100% !important; display: none; }
     .bw-drawer.open { display: block; }
-    .bw-drawer .bw-in { width: 100%; height: 100vh; max-height: none; position: static; }
+    .bw-drawer .bw-in { width: 100%; padding-bottom: 12px; height: 100vh; max-height: none; position: static; }
     .bw-main { padding: 10px 0 110px; }
     .bw-grid { grid-template-columns: 1fr; }
     .bw-card { min-height: 0; }
@@ -130,6 +135,8 @@
     .bw-card.focus .bw-cmenu { display: flex; }
     .bw-cmenu button { min-height: 44px; }
     .bw-chip { padding: 6px 10px; min-height: 44px; }
+    .bw-chip.offer, .bw-chip.seat-here { width: 100%; }
+    p > .bw-phone-only { display: inline !important; }
     .bw-chip-name, .bw-x { min-height: 44px !important; min-width: 32px; }
     .bw-tray { padding: 8px 12px; }
     .bw-tray:not(.exp) .bw-tray-extra { display: none; }
@@ -141,5 +148,5 @@
 
 /* Above the shared tab bar, which shows at 40rem and narrower. */
 @media (max-width: 40rem) {
-    .bw-tray { bottom: calc(59px + env(safe-area-inset-bottom)); }
+    .bw-tray, .bw-modal { bottom: calc(59px + env(safe-area-inset-bottom)); }
 }

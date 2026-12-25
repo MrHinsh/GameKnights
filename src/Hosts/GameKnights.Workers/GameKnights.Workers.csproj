@@ -21,5 +21,6 @@
     <ProjectReference Include="..\..\GameNights\GameKnights.GameNights.Contracts\GameKnights.GameNights.Contracts.csproj" />
     <ProjectReference Include="..\..\Membership\GameKnights.Membership.Contracts\GameKnights.Membership.Contracts.csproj" />
     <ProjectReference Include="..\..\Stats\GameKnights.Stats.Contracts\GameKnights.Stats.Contracts.csproj" />
+    <ProjectReference Include="..\..\People\GameKnights.People.Contracts\GameKnights.People.Contracts.csproj" />
   </ItemGroup>
 </Project>

@@ -142,7 +142,7 @@ internal static class HandSeating
             draft.Where(t => t.Seats.Count < t.MinPlayers).Select(t => t.TableNo).ToList());
     }
 
-    /// <summary>Who to tell: everyone seated the first time, else only those whose table or game changed.</summary>
+    /// <summary>Who to tell: everyone seated the first time, else only those it seats, moves, gives another game or leaves without the seat they had.</summary>
     public static SeatingPublication Publish(IReadOnlyList<TableDto> draft, IReadOnlyList<TableDto>? published, IReadOnlyList<PersonId> participants)
     {
         var before = published is null ? [] : Seats(published);

@@ -22,7 +22,7 @@ public sealed record GameView(
     /// <summary>The game's page on BoardGameGeek; null for a game not on BGG (FR-012d).</summary>
     public string? BggUrl => BggId is { } id ? $"https://boardgamegeek.com/boardgame/{id}" : null;
 
-    /// <summary>False for a game a host added that is not on BGG: its card says "Not on BGG" (FR-012d).</summary>
+    /// <summary>False for a game a host added that is not on BGG: Collection labels it "Not on BGG" (FR-012d).</summary>
     public bool OnBgg => BggId is not null;
 }
 

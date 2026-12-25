@@ -9,15 +9,16 @@ What the system does today.
 - A BGG game is stale after 7 days and is refreshed in the background by the minute worker.
 - All BGG calls go through one lease, so only one worker calls BGG at a time. BGG's "try again" answer is retried.
 - A game not on BGG has a name, players and playing time, with weight, link, picture and game types optional. Its
-  card shows a "Not on BGG" label in place of the BGG link and rating, and a plain placeholder without a picture.
+  card on the Night page looks like any other, with a plain placeholder without a picture; Collection labels it "Not on
+  BGG" and gives it no BGG link.
   It is kept for anyone to nominate again, can be changed by the host who added it, and is skipped by the refresh.
 - Playing time can be checked against a night's closing time (a pure rule in the code; hosts are not shown it).
 
 ## Game types
 
 Each game carries BGG's types: Strategy, Thematic, Wargames, Family, Party, Abstract, Customizable and Children's
-Games, or "Unclassified" when BGG gives none. A game not on BGG takes its host's choice. Cards show them as chips
-and the shared finder filters by them.
+Games, or "Unclassified" when BGG gives none. A game not on BGG takes its host's choice. Collection and My picks show
+them, and the shared finder filters by them.
 
 ## The game card and finder
 
@@ -41,6 +42,7 @@ and the shared finder filters by them.
 - `/collection` lists every game members own, a page at a time, with each game's owners and who wants to play it.
 - Filters: search, game type, complexity, owner and mechanism. Within a filter a game matches any value chosen;
   across filters it must match every one.
+- The search box keeps every letter while results are still coming, however slow the connection.
 - The filters run in memory after one query.
 - `get_collection` and `GET /api/collection` also take `search` (as name), `players` (at least that many),
   `playTime` (`short`, `medium` or `long`: up to 30, 60 or 120 minutes) and `pageSize` (25 or 50; anything else is

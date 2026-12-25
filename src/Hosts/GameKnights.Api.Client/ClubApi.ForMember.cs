@@ -10,7 +10,7 @@ namespace GameKnights.Api.Client;
 /// </summary>
 public partial interface IClubApi
 {
-    Task<ApiResult<HostCallView>> NominateForMemberAsync(Guid gameNightId, Guid personId, int bggId, bool preferred, CancellationToken ct = default);
+    Task<ApiResult<HostCallView>> NominateForMemberAsync(Guid gameNightId, Guid personId, int bggId, bool preferred, int? number = null, CancellationToken ct = default);
     Task<ApiResult<HostCallView>> WithdrawNominationForMemberAsync(Guid gameNightId, Guid personId, Guid nominationId, CancellationToken ct = default);
     Task<ApiResult<bool>> SetRegistrationForMemberAsync(Guid gameNightId, Guid personId, bool registered, CancellationToken ct = default);
     Task<ApiResult<BallotView>> SetBallotForMemberAsync(Guid gameNightId, Guid personId, BallotInput ballot, CancellationToken ct = default);
@@ -18,8 +18,8 @@ public partial interface IClubApi
 
 public sealed partial class HttpClubApi
 {
-    public Task<ApiResult<HostCallView>> NominateForMemberAsync(Guid gameNightId, Guid personId, int bggId, bool preferred, CancellationToken ct = default) =>
-        SendAsync<HostCallView>(HttpMethod.Post, $"api/game-nights/{gameNightId}/nominations/for/{personId}", new { bggId, preferred }, ct);
+    public Task<ApiResult<HostCallView>> NominateForMemberAsync(Guid gameNightId, Guid personId, int bggId, bool preferred, int? number = null, CancellationToken ct = default) =>
+        SendAsync<HostCallView>(HttpMethod.Post, $"api/game-nights/{gameNightId}/nominations/for/{personId}", new { bggId, preferred, number }, ct);
 
     public Task<ApiResult<HostCallView>> WithdrawNominationForMemberAsync(Guid gameNightId, Guid personId, Guid nominationId, CancellationToken ct = default) =>
         SendAsync<HostCallView>(HttpMethod.Delete, $"api/game-nights/{gameNightId}/nominations/for/{personId}/{nominationId}", null, ct);

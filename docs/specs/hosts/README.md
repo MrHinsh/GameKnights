@@ -97,12 +97,25 @@ and only then lets the workers go.
 with its phase, "{n} coming · {x} of {n} have picked · {g} games offered", Build tables and Night control, and the
 WhatsApp reminder's summary with "Copy reminder for WhatsApp".
 
+## Fields that listen as you type
+
+A field that listens as you type keeps every letter, however slow the connection: it binds with `@bind` and
+`@bind:event="oninput"`, never `value="@…"` with `@oninput`, which writes an earlier answer over what was typed since. A
+sheet that opens late leaves the cursor in the field someone is already typing in.
+
+Focus goes into a sheet as it opens and back to what opened it as it closes, and Escape closes the sheet on top only: a
+filter opened over Host games closes, and Host games stays (`sheets.js` in `GameKnights.Web`, `SheetDialog` in `GameKnights.Screens`).
+
 ## Composed screens in the API
 
 `GameKnights.Api/Screens/` composes journeys that span systems: Night control, Organise, Club settings (club
 defaults), the club link's pages, name suggestions for the Join name sheet (`NameSuggestScreen`: People's names
 with GameNights' last-came dates), the audit trail, past nights, your nights and the offered games' filters
-(`MeScreen`), email setup, system admins, the club import and the club export.
+(`MeScreen`), email setup, system admins, the club import, the club export, the whole Democracy night, night presentation, app feedback, the waiting list and withdrawing from a night.
+
+For #113 these are `DemocracyNightScreen`, `WaitingListScreen`, `WithdrawFromNightScreen` and `AppFeedbackScreen`; `NightViewer` finds
+who is asking, by account or by the name the browser remembers.
+The minute worker deletes app feedback 365 days after it was given.
 
 Lists share one paging contract (FR-101-6), on the audit trail, past nights, series, the nights list and the
 Collection and their MCP tools: optional `search`, `filter`, `page` (from 1) and `pageSize` (25 or 50; anything

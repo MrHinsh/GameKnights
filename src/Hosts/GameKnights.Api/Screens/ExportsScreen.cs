@@ -57,7 +57,8 @@ public sealed class ExportsScreen(
 
         string Name(PersonId p) => names.TryGetValue(p, out var x) ? x.DisplayName : "Unknown";
         string Game(GameId g) => gameNames.GetValueOrDefault(g, "Unknown game");
-        List<string> Games(IEnumerable<GameId> ids) => ids.Select(Game).ToList();
+        // An empty place is an empty name, so each pick stays in its own column (#113, FR-018).
+        List<string> Games(IEnumerable<GameId> ids) => ids.Select(g => g.Value == Guid.Empty ? "" : Game(g)).ToList();
 
         OfferedHostDto? Offer(TableDto t) => offered.FirstOrDefault(o => o.GameId == t.GameId)?.Hosts.FirstOrDefault(h => h.Host == t.Host);
 
@@ -75,9 +76,10 @@ public sealed class ExportsScreen(
                     Name(r.PersonId),
                     TimeZoneInfo.ConvertTime(r.RegisteredAt, zone).ToString("yyyy-MM-dd HH:mm", En),
                     ChannelName(r.Channel),
-                    b is null ? [] : Games(b.Ranks),
+                    b is null ? [] : Games(b.Places ?? b.Ranks),
                     b is null ? [] : Games(b.Ok),
-                    b is null ? [] : Games(b.No));
+                    b is null ? [] : Games(b.No),
+                    b?.AnyGame ?? false);
             })
             .OrderBy(r => r.Name, StringComparer.CurrentCulture)
             .ToList();
@@ -91,7 +93,7 @@ public sealed class ExportsScreen(
             night.Id.Value, settings.Name, night.Name, night.Date, night.StartTime, night.ClosingTime, night.Venue, rows, tables is not null, sheetTables));
     }
 
-    /// <summary>Registrations with votes: one row per person, up to the club's ranks, then OK and not for me.</summary>
+    /// <summary>Registrations with votes: one row per person, each pick in its own place's column up to the club's ranks, then OK, not for me and any game.</summary>
     public async Task<ApiResult<CsvFile>> RegistrationsCsvAsync(Guid nightId, CancellationToken ct)
     {
         var sheet = await GetAsync(nightId, ct);
@@ -104,10 +106,10 @@ public sealed class ExportsScreen(
         var ranks = Math.Max(3, s.Registrations.Select(r => r.Ranked.Count).DefaultIfEmpty(0).Max());
         var header = RegistrationColumns
             .Concat(Enumerable.Range(1, ranks).Select(Ordinal))
-            .Concat(["OK", "Not for me"]);
+            .Concat(["OK", "Not for me", "Any game"]);
         var rows = s.Registrations.Select(r => new[] { r.Name, r.RegisteredAt, r.Channel }
             .Concat(Enumerable.Range(0, ranks).Select(i => i < r.Ranked.Count ? r.Ranked[i] : ""))
-            .Concat([string.Join("; ", r.Ok), string.Join("; ", r.No)]));
+            .Concat([string.Join("; ", r.Ok), string.Join("; ", r.No), r.AnyGame ? "Yes" : ""]));
         return ApiResult<CsvFile>.Success(new CsvFile($"registrations-{s.Date:yyyy-MM-dd}.csv", Csv.Write(rows.Prepend(header))));
     }
 

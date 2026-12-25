@@ -3,10 +3,12 @@
 #   1. the working tree is clean (nothing uncommitted or untracked);
 #   2. the branch has a remote branch and matches it (nothing unpushed, nothing to pull);
 #   3. the shared copies under .specify/extensions/ match their source (nkda-speckit's extensions/);
-#   4. the item meets the policy for In review (the build and tests included);
+#   4. the item meets the policy for In review (the build and tests included); for a parent, each of its items the
+#      pull request names ('Refs #n') is in In review or past it;
 #   5. the PR's required CI checks have passed. The end-to-end scenarios run in the merge queue, on the combined result.
 # The source is NKDA_SPECKIT_SOURCE, or `sharedSource` in .specify/memory/workflow.json, relative to the
 # repo's main checkout. In the source repo itself there are no copies to compare.
+[CmdletBinding()]  # an unknown parameter is an error, never ignored
 param([int]$Number)
 $ErrorActionPreference = 'Stop'
 $fail = [Collections.Generic.List[string]]::new()
@@ -105,26 +107,45 @@ if (Test-Path .specify/items/current.json) {
 $temp = @(git ls-files -- .specify/bugs .specify/assessments .specify/reviews .specify/wkr 2>$null)
 if ($temp) { $fail.Add("temporary workflow files are tracked on this branch: $($temp -join ', '). Fold what matters into the item's record or the docs, then remove them (git rm) in this pull request") }
 
-# The blind review has run with no open findings, and the completion report is written, before the PR is ready (#160).
+# The blind review has run with no open blockers (or the item is in escrow), and the completion report is written, before the PR is ready (#160).
 if ((Test-Path .specify/items/current.json) -and -not $isSource) {
     $br = '.specify/reviews/blind-review.md'
     if (-not (Test-Path $br)) { $fail.Add("the blind review has not run ($br is missing)") }
-    else { $last = @(Get-Content $br | Where-Object { $_.Trim() }) | Select-Object -Last 1; $m = [regex]::Match("$last", '^\s*Open findings:\s*(\d+)\s*$')
-        if (-not $m.Success) { $fail.Add("$br does not end with 'Open findings: N'") } elseif ([int]$m.Groups[1].Value -gt 0) { $fail.Add("$br has $($m.Groups[1].Value) open findings") } }
+    else {
+        # Get-ReviewProblem is the one reader of the counts: the review's Read: section may come before or after them.
+        if ($why = Get-ReviewProblem $br '.' $curId) { $fail.Add($why) }
+    }
     if (-not (Test-Path .specify/reviews/completion-report.md)) { $fail.Add('the completion report has not been written (.specify/reviews/completion-report.md is missing)') }
+    elseif ($why = Get-LeftoversProblem '.specify/reviews/completion-report.md' $br '.' $curId) { $fail.Add($why) }
+    # Escrow never passes a home path (it names a person) that this change adds.
+    if (Get-ItemEscrow '.' $curId) {
+        $added = @(git diff --name-only --diff-filter=ACMR 'origin/main...HEAD' 2>$null | ForEach-Object {
+            $p = $_; $tmp = [IO.Path]::GetTempFileName()
+            [IO.File]::WriteAllLines($tmp, [string[]]@(git diff -U0 'origin/main...HEAD' -- $p | Where-Object { $_ -match '^\+(?!\+\+)' } | ForEach-Object { $_.Substring(1) }))
+            @{ rel = $p; path = $tmp }
+        })
+        $personal = @(Get-PersonalDataProblems '.' $added | Where-Object { $_ -match 'home path' } | ForEach-Object { $_ -replace ' line \d+', '' } | Select-Object -Unique)
+        $added | ForEach-Object { Remove-Item $_.path -ErrorAction SilentlyContinue }
+        if ($personal.Count) { $fail.Add("the change adds personal data: $($personal -join '; ')") }
+    }
 }
 
 # Ready means the item is in In review, or its move there passes.
 if (-not $fail.Count -and (Test-Path .specify/items/current.json) -and -not (Test-Path 'extensions/workflow-gates/extension.yml')) {
     $rid = (Get-Content .specify/items/current.json -Raw | ConvertFrom-Json).number
     # An item already in In review or past it (Validating, Delivering) has met that gate: only an earlier one is checked.
-    $past = try {
-        $rcfg = Get-WorkflowConfig -Root '.'; $ritem = & (Get-BoardAdapter $rcfg '.').GetItem "$rid"; $rorder = Get-ItemOrder $rcfg $ritem
-        # A state the item's route skips (a Bug in Validating) is placed by the full order.
-        if ((Get-StateIndex $rorder $ritem.state) -lt 0) { $rorder = @($rcfg.order) }
-        $ri = Get-StateIndex $rorder 'In review'; $ri -ge 0 -and (Get-StateIndex $rorder $ritem.state) -ge $ri
-    } catch { $false }
-    if (-not $past) { $chk = pwsh -NoProfile -File (Join-Path $PSScriptRoot 'move-state.ps1') -Id $rid -To 'In review' -Reason 'pr-ready check' -WhatIf -RunScripts
+    # A parent never enters In review: its work package is checked by its items.
+    $past = $false; $byItems = $false
+    try {
+        $rcfg = Get-WorkflowConfig -Root '.'; $rad = Get-BoardAdapter $rcfg '.'; $ritem = & $rad.GetItem "$rid"
+        $byItems = Test-ReadyByItems $rcfg $ritem
+        if (-not $byItems) { $past = Test-InReviewOrPast $rcfg $ritem }
+    } catch { }
+    if ($byItems) {
+        try { foreach ($p in @(Get-ParentPackageProblems $rcfg $rad $ritem "$($pr.body)")) { $fail.Add($p) } }
+        catch { $fail.Add("#$rid's items could not be checked: $_") }
+    }
+    elseif (-not $past) { $chk = pwsh -NoProfile -File (Join-Path $PSScriptRoot 'move-state.ps1') -Id $rid -To 'In review' -Reason 'pr-ready check' -WhatIf -RunScripts
     if ($LASTEXITCODE -ne 0) { $fail.Add("#$rid does not meet the policies for In review yet: $(($chk | Select-Object -Skip 1) -join ' ')") } }
 }
 if (-not $fail.Count -and $pr) {
@@ -155,6 +176,8 @@ if (-not $mine) { Write-Error 'this branch has no open pull request.'; exit 1 }
 if ($Number -and $Number -ne $mine.number) { Write-Error "PR #$Number is not this branch's pull request (#$($mine.number)); only the branch that passed the checks can be marked ready."; exit 1 }
 gh pr ready $mine.number
 if ($LASTEXITCODE -ne 0) { exit 1 }
+# The leftovers are kept for the operator's answer: the reviews folder does not outlive the worktree.
+if ($curId) { $lo = Get-Leftovers '.specify/reviews/completion-report.md'; if ($null -ne $lo) { Set-StoredLeftovers '.' $curId $lo } }
 # The guard's cached answer for this branch said draft: it is ready now, so the guard reads it again.
 $gd = git rev-parse --absolute-git-dir 2>$null; if ($gd) { Remove-Item (Join-Path $gd 'nkda-guard-pr.json') -ErrorAction SilentlyContinue }
 exit 0

@@ -57,7 +57,7 @@ public class BuildTablesBoardTests(OwnClubApp app) : IClassFixture<OwnClubApp>
         await pandemic.HoverAsync();
         await pandemic.GetByRole(AriaRole.Button, new() { Name = "Focus Pandemic" }).ClickAsync();
         await Assertions.Expect(pandemic.GetByRole(AriaRole.Button, new() { Name = "Focus Pandemic" })).ToHaveAttributeAsync("aria-pressed", "true");
-        await page.GetByRole(AriaRole.Checkbox, new() { Name = "Only those who voted for the focused table" }).CheckAsync();
+        await page.GetByRole(AriaRole.Checkbox, new() { NameRegex = new Regex("^Only those who picked Table \\d+, Pandemic\\. Tap a name to seat them there\\.$") }).CheckAsync();
         await Assertions.Expect(NotSeated(page)).ToContainTextAsync("Ellis Player");
         await Assertions.Expect(NotSeated(page)).Not.ToContainTextAsync("Gus");
         await NotSeated(page).GetByRole(AriaRole.Button, new() { Name = "Seat Ellis Player at Pandemic", Exact = true }).ClickAsync();

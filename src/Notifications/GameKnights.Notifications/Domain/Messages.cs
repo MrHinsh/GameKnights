@@ -19,6 +19,8 @@ public enum MessageKind
     VotingClosesSoon3,
     /// <summary>Organisers: a member said which name on the list is theirs (FR-006a, T234).</summary>
     NameClaimed,
+    /// <summary>Someone on a night's waiting list was given a place (#113): they're coming now.</summary>
+    PlaceOnNight,
 }
 
 /// <summary>How a message reaches the person: email, or a browser notification (Web Push, board 19).</summary>

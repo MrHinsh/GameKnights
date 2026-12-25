@@ -90,13 +90,13 @@ public sealed class ReadClubHistory(
             var offers = (await selection.GetOfferedGamesAsync(n.Id, ct))
                 .SelectMany(o => o.Hosts.Select(x => new Offer(o.GameId, x.Host)))
                 .ToList();
-            // A host's untouched default ballot is not a vote (FR-016a).
+            // A host's untouched default ballot is not a vote (FR-016a), and any game is no wish for a game (#113, FR-021).
             var votes = (await selection.GetBallotsAsync(n.Id, ct)).Where(b => !b.IsDefault && b.Ranks.Count > 0)
-                .Select(b => new Vote(b.PersonId, b.Ranks)).ToList();
+                .Select(b => new Vote(b.PersonId, b.Places ?? b.Ranks)).ToList();
             held.Add(new HeldNight(n.Id, n.Date, [.. tables.Select(t => new PlayedTable(t.GameId, t.Host, t.Seats))], signedUp, offers, votes));
         }
 
-        var gameIds = held.SelectMany(n => n.Tables.Select(t => t.Game).Concat(n.Offers.Select(o => o.Game)).Concat(n.Votes.SelectMany(v => v.Ranks)))
+        var gameIds = held.SelectMany(n => n.Tables.Select(t => t.Game).Concat(n.Offers.Select(o => o.Game)).Concat(n.Votes.SelectMany(v => v.Games)))
             .Distinct().ToList();
         var facts = (await games.GetManyAsync(gameIds, ct)).ToDictionary(g => g.Key, g => new GameFacts(g.Value.Name, g.Value.Weight, g.Value.BggId));
         var personIds = held.SelectMany(n => n.SignedUp.Concat(n.Tables.SelectMany(t => t.Players)).Concat(n.Offers.Select(o => o.Host)).Concat(n.Votes.Select(v => v.Person)))

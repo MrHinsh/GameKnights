@@ -7,7 +7,9 @@ using GameKnights.Workers.Dispatch;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.Mvc.Testing.Handlers;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace GameKnights.Tests.Api;
@@ -28,6 +30,9 @@ public sealed class ApiApp : IAsyncLifetime
     private WebApplicationFactory<Program> _factory = null!;
 
     public IServiceProvider Services => _factory.Services;
+
+    /// <summary>Selection modes this copy offers besides the club's own, for what holds on a night of any mode.</summary>
+    public IReadOnlyList<GameKnights.Selection.Contracts.ISelectionMode> AlsoOffers { get; init; } = [];
 
     /// <summary>Organiser who set the club up.</summary>
     public PersonId Alex { get; private set; }
@@ -70,7 +75,9 @@ public sealed class ApiApp : IAsyncLifetime
     {
         var template = await Template.Value;
         File.Copy(template, _db);
-        _factory = Start(_db);
+        _factory = AlsoOffers.Count == 0
+            ? Start(_db)
+            : Start(_db).WithWebHostBuilder(b => b.ConfigureTestServices(s => AlsoOffers.ToList().ForEach(m => s.AddSingleton(m))));
         _ = _factory.Services;
         using var scope = Services.CreateScope();
         var sp = scope.ServiceProvider;
@@ -98,6 +105,27 @@ public sealed class ApiApp : IAsyncLifetime
         var offered = (await sp.GetRequiredService<GameKnights.Selection.Contracts.ISelectionQueries>().GetOfferedGamesAsync(Night, default)).Select(o => o.GameId).ToList();
         var games = await sp.GetRequiredService<GameKnights.Library.Contracts.IGameQueries>().GetManyAsync(offered, default);
         return games.Values.First(g => g.Name.StartsWith(name, StringComparison.OrdinalIgnoreCase)).Id.Value;
+    }
+
+    /// <summary>This many games offered on the club's night, to nominate on another.</summary>
+    public async Task<IReadOnlyList<Guid>> OfferedGamesAsync(int count)
+    {
+        using var scope = Services.CreateScope();
+        var offered = await scope.ServiceProvider.GetRequiredService<GameKnights.Selection.Contracts.ISelectionQueries>().GetOfferedGamesAsync(Night, default);
+        return [.. offered.Select(o => o.GameId.Value).Distinct().Take(count)];
+    }
+
+    /// <summary>
+    /// Moves when a night's host call opens, saying nothing: in the past it is open and no free place has been given yet (the
+    /// moment before the event is handled); in the future it waits for its time.
+    /// </summary>
+    public async Task HostCallOpensAsync(GameNightId night, DateTimeOffset at)
+    {
+        using var scope = Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<GameKnights.Selection.Data.SelectionDbContext>();
+        var phase = await db.Set<GameKnights.Selection.Domain.Phases.Phase>().SingleAsync(p => p.GameNightId == night && p.Kind == "HostCall");
+        db.Entry(phase).Property(p => p.OpensAt).CurrentValue = at;
+        await db.SaveChangesAsync();
     }
 
     /// <summary>A client signed in as this person through the development sign-in, the scheme the E2E tests use.</summary>

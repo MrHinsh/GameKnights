@@ -525,7 +525,7 @@ public sealed class ArrangeSeating(
             .SelectMany(g => g.Hosts.Select(h => new HostOfferDto(h.NominationId, g.GameId, h.Host, h.MinPlayers, h.MaxPlayers, h.Preferred)))
             .ToList();
         var ballots = (await selection.GetBallotsAsync(night, ct))
-            .Select(b => new VoterBallot(b.PersonId, b.Ranks, b.Ok, b.Teach?.ToDictionary(kv => kv.Key, kv => kv.Value == TeachAnswer.NeedsTeach)))
+            .Select(b => new VoterBallot(b.PersonId, b.Places ?? b.Ranks, b.Ok, b.Teach?.ToDictionary(kv => kv.Key, kv => kv.Value == TeachAnswer.NeedsTeach), b.No, b.AnyGame))
             .ToList();
         // The ranks the night opened with (Selection's snapshot) and the points (Seating's, #117), not the club's current settings.
         var snapshot = await selection.GetNightSettingsAsync(night, ct);

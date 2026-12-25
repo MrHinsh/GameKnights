@@ -18,6 +18,15 @@ public partial class HelpTests
         ["LinkHostCall.razor"] = "The old hosting address through the club link: it only goes to the night's page, which has help (T231).",
     };
 
+    /// <summary>
+    /// Views with no route of their own that stand in for a page, so carry the page's help themselves: Sheet view (#113,
+    /// FR-012) is the Night page laid out as the sign-up sheet, shown inside /n/{link}/nights/{id}.
+    /// </summary>
+    private static readonly string[] PageParts =
+    [
+        "Selection/Modes/Democracy/GameKnights.Selection.Modes.Democracy.Razor/SheetView.razor",
+    ];
+
     public static TheoryData<string> Pages()
     {
         var src = Path.Combine(RepositoryRoot(), "src");
@@ -25,7 +34,7 @@ public partial class HelpTests
             .Where(f => !f.Split(Path.DirectorySeparatorChar).Any(p => p is "bin" or "obj"))
             .Where(f => PageDirective().IsMatch(File.ReadAllText(f)))
             .Select(f => Path.GetRelativePath(src, f).Replace('\\', '/'));
-        return [.. pages];
+        return [.. pages.Concat(PageParts)];
     }
 
     [Theory]
@@ -49,7 +58,7 @@ public partial class HelpTests
     [GeneratedRegex(@"<p(?=[^>]*\sclass=""(?:[^""]*\s)?help[\s""])(?=[^>]*\srole=""note"")[^>]*>\s*<strong>Help:</strong>(?<text>.*?)</p>", RegexOptions.Singleline)]
     private static partial Regex HelpBlock();
 
-    private static string RepositoryRoot()
+    internal static string RepositoryRoot()
     {
         for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
         {

@@ -59,7 +59,7 @@ public sealed class GameNightSeries
         : r.FirstNight.DayOfWeek != r.Weekday ? $"The first night must be a {r.Weekday}."
         : r.WeekOfMonth is { } w && !IsWeekOfMonth(r.FirstNight, w) ? $"The first night must be the {Ordinal(w)} {r.Weekday} of its month."
         : r.LastNight is { } last && last < r.FirstNight ? "The last night can't be before the first."
-        : r.Capacity is < 0 ? "An attendee limit can't be negative."
+        : r.Capacity is < 0 ? "A participant limit can't be negative."
         : r.Tables is < 0 ? "A table limit can't be negative."
         : PhaseScheduleProblem(r);
 

@@ -30,17 +30,30 @@ public sealed record PointsPerRank(decimal First = 3, decimal Second = 2, decima
 public sealed record HostOfferDto(Guid OfferId, GameId GameId, PersonId Host, int MinPlayers, int MaxPlayers, bool Preferred);
 
 /// <summary>
-/// A participant's ballot as table building reads it. <see cref="Teach"/> is the voter's teach answer per
-/// listed game: true "Needs a teach", false "Knows the game" (FR-016d); it never changes points.
+/// A participant's ballot as table building reads it. <see cref="Ranks"/> holds each choice in its own place, an empty id where
+/// a place is empty: a choice counts as the place it holds, so a lone 3rd is a 3rd (#113, FR-018). <see cref="Teach"/> is the
+/// voter's teach answer per listed game: true "Needs a teach", false "Knows the game" (FR-016d); it never changes points.
+/// <see cref="No"/> are the games marked "Not for me". <see cref="AnyGame"/>: they will play any game but those, and have no
+/// ranks or OK marks (FR-021).
 /// </summary>
-public sealed record VoterBallot(PersonId Voter, IReadOnlyList<GameId> Ranks, IReadOnlyList<GameId> Ok, IReadOnlyDictionary<GameId, bool>? Teach = null)
+public sealed record VoterBallot(
+    PersonId Voter, IReadOnlyList<GameId> Ranks, IReadOnlyList<GameId> Ok, IReadOnlyDictionary<GameId, bool>? Teach = null,
+    IReadOnlyList<GameId>? No = null, bool AnyGame = false)
 {
-    /// <summary>Whether the voter ranked the game or ticked it OK.</summary>
-    public bool Supports(GameId game) => Ranks.Contains(game) || Ok.Contains(game);
+    /// <summary>The choices with a game in them, each with its place (0 is 1st), in order.</summary>
+    public IEnumerable<(GameId Game, int Place)> Choices => Ranks.Select((g, i) => (g, i)).Where(x => x.g.Value != Guid.Empty);
 
-    /// <summary>Where the voter ranked the game (0 is 1st), or null.</summary>
+    /// <summary>Whether the voter ranked the game or ticked it OK.</summary>
+    public bool Supports(GameId game) => PlaceOf(game) is not null || Ok.Contains(game);
+
+    /// <summary>The place the voter gave the game (0 is 1st), or null.</summary>
     public int? PlaceOf(GameId game)
     {
+        if (game.Value == Guid.Empty)
+        {
+            return null;
+        }
+
         for (var i = 0; i < Ranks.Count; i++)
         {
             if (Ranks[i] == game)

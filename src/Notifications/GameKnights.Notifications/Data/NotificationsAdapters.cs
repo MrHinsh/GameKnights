@@ -174,6 +174,7 @@ public static class NotificationsModule
         services.AddScoped<IDomainEventHandler<TablesPublished>, TellSeatedTablesPublished>();
         services.AddScoped<IDomainEventHandler<GameNightCancelled>, TellRegisteredNightCancelled>();
         services.AddScoped<IDomainEventHandler<GameNightMoved>, TellRegisteredNightMoved>();
+        services.AddScoped<IDomainEventHandler<WaitingListChanged>, TellPlaceOnNight>();
         return services;
     }
 }

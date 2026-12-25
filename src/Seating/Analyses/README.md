@@ -14,7 +14,7 @@ Building tables is easier with a few facts beside the draft, such as which games
 
 ## What choosing it decides
 
-What is shown beside a draft. The organiser chooses; the club sets what attendees may see.
+What is shown beside a draft. The organiser chooses; the club sets what members may see.
 
 ## How the choices differ
 

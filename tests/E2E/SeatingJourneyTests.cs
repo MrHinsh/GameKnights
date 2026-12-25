@@ -46,9 +46,9 @@ public partial class SeatingJourneyTests(RunningApp app) : IClassFixture<Running
         await Assertions.Expect(Table(page, "Pandemic")).ToContainTextAsync("Blair Organiser");
         await Assertions.Expect(page.Locator("[data-stat=state]")).ToHaveTextAsync("Draft · not published");
 
-        // Everyone registered and not seated is listed, with their first pick or "Didn't vote".
+        // Everyone registered and not seated is listed, with their first pick or "No picks".
         var unseated = BuildTablesPage.NotSeated(page);
-        await Assertions.Expect(unseated.GetByRole(AriaRole.Listitem).Filter(new() { HasText = "Gus" })).ToContainTextAsync("Didn't vote");
+        await Assertions.Expect(unseated.GetByRole(AriaRole.Listitem).Filter(new() { HasText = "Gus" })).ToContainTextAsync("No picks");
         await Assertions.Expect(unseated.GetByRole(AriaRole.Listitem).Filter(new() { HasText = "Harper" })).ToContainTextAsync("1st CATAN");
 
         // Moving people with "Seat at…", the alternative to dragging.

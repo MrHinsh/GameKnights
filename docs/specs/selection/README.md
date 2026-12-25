@@ -12,7 +12,8 @@ that run are decided at table building, in Seating. It owns the club's default s
 (`ClubSelectionDefaults`, #117); a night's settings snapshot keeps points only for nights opened before #117.
 
 One mode is built, Democracy: an open host call, host picks, ranked choice, then table building. Other modes and
-strategies are Feature issues #15 and #16.
+strategies are Feature issues #15 and #16. A Democracy night has a whole-night and a guided presentation (#113; see
+[behaviour.md](behaviour.md)).
 
 ## Screens
 
@@ -23,6 +24,8 @@ Selection's screens are areas shown on GameNights' pages.
 | Phase banner | Night page and My picks | Everyone |
 | Host games (nominate) | In place on `/n/{link}/nights/{nightId}` | Anyone with the link, signed-in members |
 | My picks and teach answers | `/n/{link}/nights/{nightId}/picks/{personId}` | Anyone with the link, signed-in members |
+| Sheet view (Democracy, #113) | In place on `/n/{link}/nights/{nightId}` (`?view=whole-night`), from `GameKnights.Selection.Modes.Democracy.Razor` | Anyone with the link, signed-in members |
+| View line and the switch-back question | Top of Sheet view, the Night page and My picks | Everyone, unless the club turns the view switch off |
 
 `/host-call` and `/n/{link}/nights/{nightId}/host` are old addresses that go to the Night page with hosting open.
 
@@ -34,10 +37,12 @@ The checked list is `tests/Architecture/ParityTests.cs`.
 | --- | --- |
 | See the games offered; search, filter and sort them, by players, playing time, teaching and hiding what I've picked among the filters | `list_offered_games` (optional `players`, `playTime` short, medium or long, `teaching`, `hidePicked`; the same filters on `GET /api/me/nights/{id}`) |
 | See and set my picks: the places, the OK and Not for me marks, and the marks remembered from last time | `get_my_picks`, `set_my_picks` (my own picks only) |
+| Say I will play any game, in place of picks | `set_my_picks` (`anyGame`) |
 | Say which games I need taught or already know | `set_teach_answers` |
 | Find a game on BGG, with how many members own or want it | `search_games` |
 | See my nominations, and how many voters need a teach | `get_my_nominations` |
-| Nominate a game (on BGG, not on BGG, or a club game added before) | `nominate_game` |
+| Nominate a game (on BGG, not on BGG, or a club game added before); `night-full`, `already-waiting` or `people-waiting` for someone who isn't coming and has no place | `nominate_game` |
+| Put a game at Game 1, 2 or 3, in place of the one there (`nomination-number-invalid`) | `nominate_game` (`number`) |
 | Change a game I added that is not on BGG | `edit_game` |
 | Withdraw; mark preferred; set players | `withdraw_nomination`, `mark_preferred_nomination`, `set_nomination_players` |
 | Add or remove an expansion | `add_expansion`, `remove_expansion` |
@@ -45,10 +50,11 @@ The checked list is `tests/Architecture/ParityTests.cs`.
 | Turn table teach on or off for my table | `set_table_teach` |
 | Organiser: nominate or withdraw for a member | `nominate_for_member` (no screen) |
 | Organiser: see every strategy by stage | `list_strategies` (no screen) |
+| See the whole of a Democracy night at once | `get_democracy_night` |
 
 Nominating as a name-only member works through the club link and has no tool, as name-only members have no
-account. The phase operations (close, open, reopen, extend) are served from Night control in
-[game-nights](../game-nights/README.md).
+account. The phase operations (close now, extend, open and reopen, all from Night control) are listed in
+[game-nights](../game-nights/README.md). With #137, not built yet: close now from Organise, and change a night's times from Night control.
 
 ## Extension points
 

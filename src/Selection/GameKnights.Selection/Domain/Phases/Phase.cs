@@ -152,6 +152,19 @@ public sealed class Phase
         RemindersSent = "";
         return null;
     }
+
+    /// <summary>It has just opened: whether that is still to be said, which marks it said, so the minute worker doesn't say it again.</summary>
+    public bool TakeOpenedAnnouncement()
+    {
+        if (Announced >= PhaseState.Open)
+        {
+            return false;
+        }
+
+        Announced = PhaseState.Open;
+        return true;
+    }
+
     /// <summary>Which announcements are due now; marks them announced.</summary>
     public IReadOnlyList<PhaseAnnouncement> TakeDueAnnouncements(DateTimeOffset now)
     {

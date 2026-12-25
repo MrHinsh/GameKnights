@@ -39,7 +39,7 @@ public sealed class SchedulingTools
         Answer.From(await api.EditSeriesAsync(seriesId, series, ct));
 
     [McpServerTool(Name = "end_series", Destructive = true)]
-    [Description("Organisers: end a series, so no more of its nights open (nights already open stay). Ask the person to confirm, then call with confirm=true.")]
+    [Description("Organisers: end a series, so no more of its nights open (a night already open stays if anyone has signed up or is waiting for a place; later ones with nobody are cancelled). Ask the person to confirm, then call with confirm=true.")]
     public static async Task<GameNightSeriesDto> EndSeries(IClubApi api, Guid seriesId, [Description("True only once the person has confirmed.")] bool confirm, CancellationToken ct) =>
         confirm ? Answer.From(await api.EndSeriesAsync(seriesId, ct)) : throw new McpException("Not ended: ask the person to confirm, then call again with confirm=true.");
 
@@ -55,7 +55,7 @@ public sealed class SchedulingTools
         Answer.From(await api.UnskipDateAsync(seriesId, date, ct));
 
     [McpServerTool(Name = "create_one_off_night")]
-    [Description("Organisers: a single night outside any series. Empty times, venue and attendee limit use the club's; its phases follow the club's phase schedule. selectionMode and tableBuilding are the night's selection mode and the table building strategy Build tables opens with, names from the lists get_club_defaults gives; empty uses the club's.")]
+    [Description("Organisers: a single night outside any series. Empty times, venue and attendee limit (capacity) use the club's, and a capacity of 0 is no limit; its phases follow the club's phase schedule. selectionMode and tableBuilding are the night's selection mode and the table building strategy Build tables opens with, names from the lists get_club_defaults gives; empty uses the club's.")]
     public static async Task<GameNightDto> CreateOneOffNight(IClubApi api, OneOffNightRequest night, CancellationToken ct) =>
         Answer.From(await api.CreateOneOffNightAsync(night, ct));
 

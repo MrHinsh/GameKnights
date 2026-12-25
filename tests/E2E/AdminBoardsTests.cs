@@ -107,6 +107,23 @@ public class AdminBoardsTests(OwnClubApp app) : IClassFixture<OwnClubApp>
         await Shot(page, $"admin-email-{width}.png");
     }
 
+    /// <summary>The save bar slides in, but Save is there from the moment something changes: it doesn't wait for a slow browser to draw the slide.</summary>
+    [Fact]
+    public async Task Save_is_there_as_soon_as_something_changes_however_slowly_the_bar_slides_in()
+    {
+        var page = await AdminAtAsync("/admin/email", 1280, 900);
+        var port = page.GetByRole(AriaRole.Region, new() { Name = "Mail account" }).GetByLabel("Port", new() { Exact = false });
+        await Assertions.Expect(port).ToBeVisibleAsync();
+        // A browser too busy to draw: animations stand still.
+        var browser = await page.Context.NewCDPSessionAsync(page);
+        await browser.SendAsync("Animation.enable");
+        await browser.SendAsync("Animation.setPlaybackRate", new() { ["playbackRate"] = 0 });
+
+        await port.FillAsync("2525");
+
+        await Assertions.Expect(page.GetByText("Port Changed")).ToBeVisibleAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Region, new() { Name = "Unsaved changes" }).GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true })).ToBeVisibleAsync();
+    }
     [Theory]
     [InlineData(1280, 900)]
     [InlineData(375, 812)]

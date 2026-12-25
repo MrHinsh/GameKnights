@@ -15,7 +15,12 @@ While the host call is open:
    it and how many own it.
 4. Nominate it.
 
-Offering a game makes you a host and signs you up for the night. By default you can offer up to three games.
+On **Sheet view**, press **Host games** to find your first game; it goes into Game 1 on your Host card. Tap Game 1, 2 or 3 to
+fill it, swap its game for another, or **Clear** it; your other games stay where they are.
+
+Offering a game makes you a host and signs you up for the night. By default you can offer up to three games. Hosts
+count towards the night's limit like everyone else: if the night is full and you aren't coming yet, join its reserves
+first; you can offer games once you have a place, or an organiser can sign you up.
 
 **Not on BGG?** Use "Not on BGG? Add it yourself" and give its name, players and playing time. Weight, a link, a
 picture and its game types are optional. The game is kept so anyone can offer it again, and you can change its
@@ -38,13 +43,16 @@ For each game you offer you can:
 
   This is a suggestion to players. The app does not enforce it.
 - **Add a tutorial link**, such as a how-to-play video. It must start with `https://`.
-- **Withdraw it** if you can no longer bring it.
+- **Withdraw it** if you can no longer bring it. Your other games keep their places.
+
+While you have a game on a night, you can't take yourself off that night: withdraw your games first, or ask an
+organiser. If an organiser takes you off, your games stay on offer until they are withdrawn, but don't count as your picks.
 
 After voting closes, only an organiser can change a game's players or expansions.
 
 ## Your own picks
 
-Hosts pick games too. Your picks start as your own games, preferred first. You can change them like anyone else.
+Hosts pick games too. Your picks start as your own games, the preferred one first and then in the order of their numbers. You can change them like anyone else.
 
 ## Seeing interest
 

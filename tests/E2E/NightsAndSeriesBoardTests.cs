@@ -21,7 +21,7 @@ public class NightsAndSeriesBoardTests(RunningApp app)
         await page.GetByRole(AriaRole.Button, new() { Name = "New series" }).ClickAsync();
         var repeats = page.GetByLabel("Repeats");
         await Assertions.Expect(repeats.Locator("option")).ToHaveTextAsync(["Every week", "Every other week", "Monthly, on a weekday"]);
-        await Assertions.Expect(page.GetByLabel("Attendee limit")).ToHaveCountAsync(0);
+        await Assertions.Expect(page.GetByLabel(new System.Text.RegularExpressions.Regex("^(Attendee|Participant) limit"))).ToHaveCountAsync(0);
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Phase schedule" })).ToBeVisibleAsync();
         await Assertions.Expect(page.GetByLabel(new System.Text.RegularExpressions.Regex("^Use the club defaults"))).ToBeCheckedAsync();
 
@@ -220,6 +220,42 @@ public class NightsAndSeriesBoardTests(RunningApp app)
         }
     }
 
+    /// <summary>"Empty means no limit." (NewNight.dc.html): with a club limit of 9 the field starts at 9, and emptied the night has none (#113).</summary>
+    [Fact]
+    public async Task A_new_nights_limit_starts_as_the_clubs_and_emptied_there_is_none()
+    {
+        var page = await OrganiserAsync("/organiser/nights/new", 1280, 900);
+        Task SetClubLimitAsync(int limit) => page.EvaluateAsync(
+            "async limit => { const d = await (await fetch('/api/club/defaults')).json(); const r = await fetch('/api/club/defaults', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...d, capacity: limit }) }); if (!r.ok) throw new Error(await r.text()); }", limit);
+        using var scope = app.Services.CreateScope();
+        var nights = scope.ServiceProvider.GetRequiredService<GameKnights.GameNights.Contracts.IGameNightQueries>();
+        var ct = CancellationToken.None;
+        try
+        {
+            await SetClubLimitAsync(9);
+            await page.ReloadAsync();
+            await Assertions.Expect(page.Locator("[data-live=true]").First).ToBeAttachedAsync();
+            var limit = page.GetByLabel("Participant limit", new() { Exact = true });
+            await Assertions.Expect(limit).ToHaveValueAsync("9");
+            await page.GetByLabel("Name (optional)", new() { Exact = true }).FillAsync("Open to all");
+            await page.GetByLabel("Date", new() { Exact = true }).FillAsync(DateTime.Today.AddDays(45).ToString("yyyy-MM-dd"));
+            await limit.FillAsync("");
+            await page.GetByRole(AriaRole.Button, new() { Name = "Create night" }).ClickAsync();
+            await page.WaitForURLAsync(new System.Text.RegularExpressions.Regex("night="));
+            Assert.Null((await nights.GetUpcomingAsync(ct)).Single(n => n.Name == "Open to all").Capacity);
+        }
+        finally
+        {
+            await SetClubLimitAsync(0);
+            var organiser = (await scope.ServiceProvider.GetRequiredService<GameKnights.Membership.Contracts.IMembershipQueries>().GetOrganisersAsync(ct))[0];
+            var schedule = scope.ServiceProvider.GetRequiredService<GameKnights.GameNights.Contracts.IScheduleNights>();
+            foreach (var made in (await nights.GetUpcomingAsync(ct)).Where(n => n.Name == "Open to all"))
+            {
+                await schedule.CancelAsync(made.Id, organiser, ct);
+            }
+        }
+    }
+
     [Theory]
     [InlineData(1280, 900, "oneoff-1280.png")]
     [InlineData(375, 812, "oneoff-375.png")]
@@ -228,31 +264,36 @@ public class NightsAndSeriesBoardTests(RunningApp app)
         var page = await OrganiserAsync("/organiser/nights/new", width, height);
 
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "The night" })).ToBeVisibleAsync();
-        foreach (var label in new[] { "Name", "Date", "Starts", "Ends", "Venue" })
+        foreach (var label in new[] { "Name (optional)", "Date", "Starts", "Ends", "Venue" })
         {
             await Assertions.Expect(page.GetByLabel(label, new() { Exact = true })).ToBeVisibleAsync();
         }
 
-        await Assertions.Expect(page.GetByLabel("Attendee limit")).ToHaveCountAsync(0);
+        // The Participant limit as the board draws it (#113): it starts from the club's, which has none here.
+        var limit = page.GetByLabel("Participant limit", new() { Exact = true });
+        await Assertions.Expect(limit).ToHaveValueAsync("");
+        await Assertions.Expect(page.GetByText("Empty means no limit. At the limit the night shows \"Full\" and offers \"+ Join the reserves\".")).ToBeVisibleAsync();
         await Assertions.Expect(page.GetByRole(AriaRole.Link, new() { Name = "Cancel" })).ToHaveAttributeAsync("href", "/organiser/series");
 
         // Board 13: the night's selection mode and table building, from those the club offers, the club's default first chosen.
         var mode = page.GetByLabel("Selection mode", new() { Exact = true });
         var tables = page.GetByLabel("Table building", new() { Exact = true });
         await Assertions.Expect(mode.Locator("option").First).ToHaveTextAsync("Democracy: everyone ranks their top 3");
-        await Assertions.Expect(tables.Locator("option").Nth(0)).ToHaveTextAsync("By hand (default)");
+        await Assertions.Expect(tables.Locator("option").Nth(0)).ToHaveTextAsync("By hand");
+        await Assertions.Expect(page.GetByText("Starts from the club's choice in Club settings: By hand.")).ToBeVisibleAsync();
         await Assertions.Expect(tables.Locator("option").Nth(1)).ToHaveTextAsync("Borda");
         await Assertions.Expect(tables).ToHaveValueAsync("ByHand");
 
-        await page.GetByLabel("Name", new() { Exact = true }).FillAsync($"Festive games night {width}");
+        await page.GetByLabel("Name (optional)", new() { Exact = true }).FillAsync($"Festive games night {width}");
         await page.GetByLabel("Date", new() { Exact = true }).FillAsync(DateTime.Today.AddDays(width < 640 ? 40 : 41).ToString("yyyy-MM-dd"));
         await page.GetByLabel("Starts", new() { Exact = true }).FillAsync("18:00");
         await mode.SelectOptionAsync("Democracy");
         await tables.SelectOptionAsync("Borda");
         await Assertions.Expect(tables).ToHaveValueAsync("Borda");
+        await limit.FillAsync("12");
         await ShotAsync(page, shot);
 
-        // The night keeps both choices.
+        // The night keeps both choices and the limit.
         using var scope = app.Services.CreateScope();
         var nights = scope.ServiceProvider.GetRequiredService<GameKnights.GameNights.Contracts.IGameNightQueries>();
         try
@@ -263,6 +304,7 @@ public class NightsAndSeriesBoardTests(RunningApp app)
             var night = await nights.GetAsync(new GameKnights.SharedKernel.GameNightId(id), TestContext.Current.CancellationToken);
             Assert.Equal("Democracy", night!.SelectionMode);
             Assert.Equal("Borda", night.TableBuilding);
+            Assert.Equal(12, night.Capacity);
         }
         finally
         {
@@ -284,6 +326,10 @@ public class NightsAndSeriesBoardTests(RunningApp app)
     {
         var page = await OrganiserAsync("/organiser/nights", width, height);
         await SeriesJourneyTests.PhasesSetUpAsync(page);
+
+        // "Participant" is the screens' word (FR-012), in the phone's and the desktop's help alike.
+        await Assertions.Expect(page.Locator("p.help.nc-wide")).ToContainTextAsync("Participants see the change on the club link straight away.");
+        await Assertions.Expect(page.Locator("body")).Not.ToContainTextAsync("ttendee");
 
         var phone = width < 640;
         await Assertions.Expect(page.GetByRole(AriaRole.Navigation, new() { Name = "Upcoming nights" })).ToBeVisibleAsync(new() { Visible = !phone });

@@ -25,13 +25,33 @@ If someone already uses your name, add an initial or a nickname, for example "Sa
 ## Signing up for a night
 
 Press **I'm coming** on the night's card in Nights or at the top of its Night page. It then reads **You're coming
-✓**, with **Change** and **Pick your games →**. Plans changed? Press **Change** to open **Your place tonight**, and
-**Can't come? Withdraw from this night**.
+✓**, with **Can't come?** and **Pick your games →**. Plans changed? Press **Can't come?**, and then
+**Withdraw from this night**. On Sheet view, tap your own name instead. Your picks are removed with
+you: come back while picking is open and you pick again, or after it has closed and you come with no picks. If you have a game on
+the night, withdraw your games first, or ask an organiser.
 
 You can sign up while games are being offered, while picking is open, and even after picking has closed. If you
 sign up late you come with no picks, and the organiser finds you a seat.
 
-If the club has set a limit for the night and it is full, you are told so. Speak to an organiser.
+If the club has set a limit for the night and it is full, press **+ Join the reserves** instead. You go on the
+night's Reserves List, in the order people joined. While games are being offered or picked, when a place frees up or an
+organiser raises the limit, the first reserve is signed up at once and gets the "You have a place" message, by email and in
+the browser as they chose on **Notifications**. If games are still being offered, they can offer one too. Once picking has
+closed, a place that frees up is kept for the reserves, and an organiser signs one up. The message's link opens the Night page, where you can withdraw. To leave the list,
+press **Leave the Reserves List** on the night's page, or tap your own name on Sheet view, then press **Leave the Reserves List** in the sheet that opens.
+
+## Sheet view
+
+A Democracy night can also be seen as **Sheet view**, laid out like the club's sign-up sheet (its Google Sheet): each host's
+games, then everyone's cards with their 1st, 2nd and 3rd Choice and "Also happy to play", then the tables once
+they're out. Press **+ Attending this week** to sign up, then tap your own card to pick. Each choice stays in the cell you
+put it in, so you can fill in only your 3rd, or clear your 1st and keep the others where they are. (On My picks, taking a pick out
+moves the later ones up, unless you had already left a place empty: then each stays where it is.) Happy with anything? Choose **Any Game (No Preference)**, first in every Choice list: it replaces all your picks,
+and choosing a game later replaces it. The line at the top,
+**Sheet view | Night page**, switches between the two. With an account, or once this browser knows your name, your
+choice is kept; you can also set it on My account. When you switch back to Sheet view you're asked how the app
+could be better: **Just switch** sends nothing, **Send and switch** sends your answer to the people who build
+GameKnights, not to the club.
 
 ## Seeing what is on offer
 
@@ -41,7 +61,7 @@ The Night page has two lists, side by side on a desktop and as two tabs on a pho
 yet". Your own row comes first, with **Edit my picks**. Search it with **Find a person or game**. Picks are open:
 everyone with the club link can see them, by their "Your name".
 
-**Games offered** shows every game a host is bringing: its card with the host and details, and how many picked it
+**Games offered** shows every game a host is bringing: its card with the host, details and a tutorial link if the host added one, and how many picked it
 1st, 2nd and 3rd; **who** lists them. Search with **Find a game or host**. On a desktop, filter and sort with the
 Complexity, Game type, Host, Mechanisms and Most wanted chips; on a phone, **Filters** opens them all, with players,
 playing time, teaching and "hide what I've picked" as well.
@@ -54,11 +74,12 @@ When voting is open:
 
 1. Open **My picks** from the Night page with **Pick your games →** or **Edit my picks**. Opening it does not
    sign you up.
-2. Press **Pick** on the games you most want. Each fills your next empty place, best first. By default you have
-   three places.
+2. Press **Pick** on the games you most want, best first. Each goes after your last pick, or into your first empty place
+   if your last place is taken. By default you have three places.
 3. Change the order with **↑** and **↓**, and free a place with **✕**.
-4. If you like, mark other games **OK** (you would happily play it) or **Not for me**. Your marks are remembered:
-   the next time a game you marked is offered, it shows "OK from last time" or "Not for me from last time".
+4. If you like, mark other games **OK** (you would happily play it) or **Not for me**. The next time a
+   game you marked OK is offered, it says "OK from last time": press **OK** if you would play it this time too. Mark
+   **Not for me** again each time.
 5. Under **Do you know these games?**, you can say **I know it** or **I need a teach** for each pick. This is
    optional. Only you and the organisers see it.
 
@@ -101,11 +122,16 @@ On **My account** you can:
 - Add your Board Game Arena username.
 - Set where the club's emails go, or clear it to get none.
 - See your BGG want-to-play list.
+- Choose whether your Democracy nights open in Sheet view or on the Night page.
 
 On **Notifications** you choose, for each kind of message, whether you get an email, a browser notification, or
-both. The messages are: nominations open, voting open, voting closes soon, tables published, your seat changed,
-and a night cancelled or moved. To get browser notifications, press **Turn on notifications** in each browser you
-use.
+both. Any email can be turned off. The messages are: offering opens, picking opens, picking closes soon (up to three
+reminders), you have a place, tables published, your seat changed, a night moved or cancelled, and your role changed.
+(The app takes the names "offering" and "picking" with #137, not built yet; today it says "Nominations open", "Voting open" and
+"Voting closes soon".)
+Organisers also hear when a member claims a name. (With #137, not built yet: no table yet, and for organisers, when tables are
+not out yet.) To get browser notifications,
+press **Turn on notifications** in each browser you use.
 
 **AI assistant**, reached from My account, explains how to connect an AI assistant. Through it you
 can see nights, sign up, pick games and ask where you are sitting.

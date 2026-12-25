@@ -3,7 +3,7 @@ using GameKnights.People.Contracts;
 namespace GameKnights.Api.Client.Screens;
 
 /// <summary>
-/// A club name offered while someone types their name to join (FR-314-1, FR-101-4; data-model.md, NameSuggestion):
+/// A club name offered while someone types their name to join (FR-314-1, FR-101-4):
 /// the person's id, so one tap joins the right person when two share a name, their name, and the date of the last night
 /// they came to ("last came {date}", board 17d), or none if they never came.
 /// </summary>

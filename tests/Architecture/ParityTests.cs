@@ -66,6 +66,9 @@ public class ParityTests
         new("GameNights", "Open one night", ["GetNightAsync", "GetMyNightAsync"], NightPage, ["get_night"]),
         new("GameNights", "Register for a night", ["RegisterExistingAsync", "RegisterMeAsync"], NightPage, ["register_for_night"]),
         new("GameNights", "Withdraw from a night", ["WithdrawAsync", "WithdrawMeAsync"], NightPage, ["withdraw_from_night"]),
+        // #113: the waiting list on a full night (both presentations and Nights), and the 409 hosting refusal.
+        new("GameNights", "Wait for a place on a full night", ["WaitForPlaceAsync"], NightPage, ["wait_for_place"]),
+        new("GameNights", "Withdraw a host as an organiser; refused for oneself while hosting (409 hosting)", ["WithdrawAsync", "WithdrawMeAsync"], NightPage, ["withdraw_from_night"]),
         new("GameNights", "Join by name through the club link", ["JoinByNameAsync", "RegisterNewNameAsync"], LinkPage, [], NoToolBecause: NameOnly),
         new("GameNights", "Organiser: the night at a glance", ["GetDashboardAsync"], "/organiser", ["get_organiser_dashboard"]),
         new("GameNights", "Organiser: see the series", ["GetSeriesAsync"], "/organiser/series", ["list_series"]),
@@ -120,6 +123,16 @@ public class ParityTests
         new("Selection", "Add or remove an expansion", ["AddExpansionAsync", "RemoveExpansionAsync"], HostCall, ["add_expansion", "remove_expansion"]),
         new("Selection", "Say how players learn a nominated game", ["SetTeachingAsync"], HostCall, ["set_nomination_teaching"]),
         new("Selection", "Give a nominated game a tutorial link", ["SetTutorialLinkAsync"], HostCall, ["set_tutorial_link"]),
+        // #113: the whole-night presentation of a Democracy night, chosen inside the Night page (no route of its own).
+        new("Selection", "See the whole of a Democracy night at once", ["GetDemocracyNightAsync"], NightPage, ["get_democracy_night"]),
+        new("Selection", "Say I will play any game, in place of picks", ["SaveBallotAsync", "SaveMyBallotAsync"], NightPage, ["set_my_picks"]),
+        new("Selection", "Put a game at Game 1, 2 or 3, in place of the one there", ["NominateAsync"], NightPage, ["nominate_game"]),
+        new("People", "Choose how Democracy nights are presented to me", ["SetMyNightPresentationAsync"], "/me", ["set_my_night_presentation"]),
+        // #113: the question is asked on the Night page (and its Host games part) and on My picks, by the view line.
+        new("People", "Give feedback about the app when choosing the whole night again", ["GiveAppFeedbackAsync", "SetMyNightPresentationAsync"], NightPage, ["give_app_feedback"]),
+        new("People", "System admin: read the feedback about the app", ["ListAppFeedbackAsync"], null, ["list_app_feedback"],
+            NoScreenBecause: "No approved board shows the feedback: system administrators read it through the API and list_app_feedback."),
+        new("Membership", "Organiser: set the club's Default view and the view switch", ["GetClubDefaultsAsync", "SaveClubDefaultsAsync"], "/organiser/club", ["get_club_defaults", "set_club_defaults"]),
         new("Selection", "Turn table teach on or off for my own table (M107)", ["SetTableTeachAsync"], HostCall, ["set_table_teach"]),
         new("Selection", "See how many voters need a teach for my nominated games, with no names", ["GetHostCallAsync"], HostCall, ["get_my_nominations"]),
         new("Selection", "Organiser: nominate or withdraw a game for a chosen member, at any time", ["NominateForMemberAsync", "WithdrawNominationForMemberAsync"], null, ["nominate_for_member"],

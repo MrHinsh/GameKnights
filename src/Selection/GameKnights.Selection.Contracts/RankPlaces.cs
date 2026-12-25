@@ -1,7 +1,7 @@
 namespace GameKnights.Selection.Contracts;
 
 /// <summary>
-/// The 1st, 2nd and 3rd places on a night that is not a Democracy night (My picks): each place is that exact place.
+/// The 1st, 2nd and 3rd places of a ballot, on every kind of night: each place is that exact place, and a choice counts as the place it holds (#113, FR-018).
 /// A place with no game is <see cref="Guid.Empty"/>, so a game chosen 3rd stays 3rd; trailing empty places are dropped.
 /// </summary>
 public static class RankPlaces

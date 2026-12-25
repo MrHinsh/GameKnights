@@ -114,7 +114,7 @@ public static class StatsCalculator
         var newToMe = firstPlayed.Where(f => year is null || f.Value.Year == year)
             .OrderByDescending(f => f.Value).ThenBy(f => h.GameName(f.Key), StringComparer.OrdinalIgnoreCase)
             .Select(f => h.GameName(f.Key)).ToList();
-        var wish = Counted(nights.SelectMany(n => n.Votes.Where(v => v.Person == me)).SelectMany(v => v.Ranks.Distinct()))
+        var wish = Counted(nights.SelectMany(n => n.Votes.Where(v => v.Person == me)).SelectMany(v => v.Games.Distinct()))
             .Where(c => !firstPlayed.ContainsKey(c.Key));
 
         return new MyStatsView(
@@ -266,9 +266,13 @@ public static class StatsCalculator
         var points = new Dictionary<GameId, int>();
         foreach (var v in votes)
         {
+            // By the place each choice holds: a lone 3rd earns a 3rd's point (#113, FR-018).
             for (var i = 0; i < Math.Min(Points.Length, v.Ranks.Count); i++)
             {
-                points[v.Ranks[i]] = points.GetValueOrDefault(v.Ranks[i]) + Points[i];
+                if (v.Ranks[i].Value != Guid.Empty)
+                {
+                    points[v.Ranks[i]] = points.GetValueOrDefault(v.Ranks[i]) + Points[i];
+                }
             }
         }
 
@@ -291,7 +295,8 @@ public static class StatsCalculator
 
     /// <summary>
     /// "Got their pick": everyone (or one person) who voted and was seated, by which of their first three choices
-    /// their table's game was, or none of them.
+    /// their table's game was, or none of them: the place it holds, with a gap before it or not. Someone who said any game
+    /// had no pick to get, so they are left out.
     /// </summary>
     private static PickShares Picks(IReadOnlyList<HeldNight> nights, PersonId? only)
     {

@@ -26,6 +26,12 @@ page as it is, with every approved part in place in every frame where it applies
 a feature. A shared part's board draws the pattern only, and lists the pages that use it. Before anything goes to the
 operator, every board is checked against the page list and every other board, and each conflict is fixed first.
 
+Never ask for or add wording that only says what does not happen, unless a reader would otherwise get it wrong.
+
+Ask the operator only for decisions about the product, its design or its architecture. A correction that changes none of these needs no approval: make it or drop it. Never repeat a question they have not answered.
+
+What the operator has approved in one session is approved in all of them. Before asking, check the approved designs, the architecture docs, the spec and the recorded approvals. If the answer is there, use it and say where it is. Never ask them to approve again a design, name or wording that has not changed since they approved it.
+
 ## States and gates
 
 Each move is made and checked by `design.ps1`; `pwsh -NoProfile -File .specify/extensions/workflow-gates/scripts/design.ps1` lists the requests.
@@ -47,5 +53,6 @@ Each move is made and checked by `design.ps1`; `pwsh -NoProfile -File .specify/e
 - `speckit-workflow-gates-design-approve`: Integrating and Handed off, after the operator's approval.
 - `speckit-workflow-gates-design-page`: a change to the page list.
 - `design.ps1 -Settled -Id <d> -Words "<his words>"`: a request the operator settles with no change to the design, recorded with his words.
+- `design.ps1 -Withdrawn -Id <d> -Reason "<why>"`: a request raised by mistake, closed before any drawing.
 
 $ARGUMENTS

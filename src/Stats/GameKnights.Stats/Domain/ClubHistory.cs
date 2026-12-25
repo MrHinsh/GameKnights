@@ -12,8 +12,12 @@ public sealed record PlayedTable(GameId Game, PersonId Host, IReadOnlyList<Perso
 /// <summary>A game a host offered for a night, and whether they offered to teach it.</summary>
 public sealed record Offer(GameId Game, PersonId Host);
 
-/// <summary>A voter's ranked choices for a night, best first.</summary>
-public sealed record Vote(PersonId Person, IReadOnlyList<GameId> Ranks);
+/// <summary>A voter's choices for a night, each in its own place (1st, 2nd, 3rd), an empty id where a place is empty.</summary>
+public sealed record Vote(PersonId Person, IReadOnlyList<GameId> Ranks)
+{
+    /// <summary>The games ranked, empty places left out.</summary>
+    public IEnumerable<GameId> Games => Ranks.Where(g => g.Value != Guid.Empty);
+}
 
 /// <summary>
 /// A club night that ran: its published tables, who signed up, what was offered and how people voted. Only nights

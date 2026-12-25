@@ -16,7 +16,7 @@ namespace GameKnights.Tests.E2E;
 /// nights, a series, a one-off and the weekly night with games offered. Its organiser is made a System admin too, so
 /// the admin pages show as they are, not refused.
 /// </summary>
-public class AccessibilityApp : IAsyncLifetime
+public class AccessibilityApp : IAsyncLifetime, ISharedBrowser
 {
     private readonly string _db = Path.Combine(Path.GetTempPath(), $"bgc-a11y-{Guid.NewGuid():N}.db");
     private WebApplicationFactory<Program> _factory = null!;
@@ -33,6 +33,11 @@ public class AccessibilityApp : IAsyncLifetime
 
     /// <summary>The club data file the app is seeded from.</summary>
     protected virtual string SeedFile() => Path.Combine(AppContext.BaseDirectory, "assets", "senario-democracy-01.json");
+
+    /// <summary>The view the club's Democracy nights open in; <see cref="SheetDefaultApp"/> is the club as it starts, on Sheet view.</summary>
+    protected virtual NightPresentation DefaultView => NightPresentation.Guided;
+
+    public IServiceProvider Services => _factory.Services;
 
     public async ValueTask InitializeAsync()
     {
@@ -68,6 +73,15 @@ public class AccessibilityApp : IAsyncLifetime
                         break;
                     }
                 }
+            }
+
+            // #113: a club starts on Sheet view. The budgets and boards here are the Night page's (and /host-call opens
+            // hosting on it), so this club's Default view is the Night page, as in RunningApp.
+            var view = await sp.GetRequiredService<IChangeClubSettings>().ChangeAsync(
+                new ClubSettingsChange(NightPresentation: DefaultView), organiser, ct);
+            if (!view.IsSuccess)
+            {
+                throw new InvalidOperationException(view.Refusal!.Message);
             }
 
             var night = await ScenarioNight.GetAsync(sp, ct);
@@ -156,7 +170,7 @@ public class AccessibilityTests(AccessibilityApp app)
     private async Task<IPage> NewPageAsync(bool phone) =>
         await (await app.Browser.NewContextAsync(MyPagesTests.Size(phone))).NewPageAsync();
 
-    private static async Task NoViolationsAsync(IPage page, string path)
+    internal static async Task NoViolationsAsync(IPage page, string path)
     {
         await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
         await Assertions.Expect(page.Locator("h1").First).ToBeAttachedAsync();

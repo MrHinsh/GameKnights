@@ -14,13 +14,13 @@ A night needs hosts who bring and run games. At SSBG, anyone who wants to host s
 
 - Members nominate games, and so host, while the host call is open, with or without an account: a name-only member nominates through the club's link.
 - Organisers add a host at any time, even after the host call closes.
-- Whoever offers a game that runs hosts its table.
+- Whoever nominates a game that runs hosts its table.
 
 ## How it works
 
 1. The game night opens, and so does the host call.
-2. A member presses "Host games" on the Night page (signed in, or from the club's link) and offers a game. That makes them a host.
-3. The host call closes on the club's deadline. Members can no longer offer games.
+2. A member presses "Host games" on the Night page (signed in, or from the club's link) and nominates a game. That makes them a host.
+3. The host call closes on the club's deadline. After that members can't nominate games.
 4. An organiser can still add a host after that.
 
 ---
@@ -37,17 +37,17 @@ From `VolunteerSettings`:
 
 ### Organiser
 
-- Add a host after the host call → the Night page (`/n/{link}/nights/{nightId}`), with "Host games" (decided 2026-12-10; the separate page is to be removed by T231), allowed for organisers at any time.
-- Add a host by assistant → MCP (not built).
+- Add a host after the host call → the Night page (`/n/{link}/nights/{nightId}`), with "Host games" (decided 2026-12-10; there is no separate page), allowed for organisers at any time.
+- Add a host by assistant → `nominate_for_member`.
 
 ### Host
 
-- Nominate games to host → the Night page (`/n/{link}/nights/{nightId}`), with "Host games" (decided 2026-12-10; the separate page is to be removed by T231), signed in or with no account from the club's link, searching BGG by name or link.
+- Nominate games to host → the Night page (`/n/{link}/nights/{nightId}`), with "Host games" (decided 2026-12-10; there is no separate page), signed in or with no account from the club's link, searching BGG by name or link.
 - Be reminded that nominations are open → the "nominations open" email.
 
 ### Attendee
 
-- Nominate games for any upcoming night, which is what makes a person a host (there is no "offer to host" step in Democracy, decided 2026-12-09) → the Night page (`/n/{link}/nights/{nightId}`), with "Host games" (decided 2026-12-10; the separate page is to be removed by T231), on the club's link. Works without an account; the browser remembers the name given on the link.
+- Nominate games for any upcoming night, which is what makes a person a host (there is no "offer to host" step in Democracy, decided 2026-12-09) → the Night page (`/n/{link}/nights/{nightId}`), with "Host games" (decided 2026-12-10; there is no separate page), on the club's link. Works without an account; the browser remembers the name given on the link.
 
 ## Technical
 
@@ -55,5 +55,5 @@ From `VolunteerSettings`:
 - **Phases:** Host call: opens when the game night opens and closes on the club's host-call deadline.
 - **Messages:** declares "nominations open" (`NominationsOpen`) for the phase it runs (in Democracy, the host call), with its wording, its "Nominate games" link and its row on My messages (`Messages`, #114). Notifications sends it.
 - **Data:** none of its own. Nominations are Selection's data.
-- **Projects:** `GameKnights.Selection.HostSelection.Volunteer` (core) and `GameKnights.Selection.HostSelection.Volunteer.Razor` (as built the `/host-call` page and the link's `/n/{link}/nights/{nightId}/host` page, to be removed by T231 in favour of "Host games" on the Night page; they show the night's game offering strategy in its "Offer games" area). No `.Mcp` project.
+- **Projects:** `GameKnights.Selection.HostSelection.Volunteer` (core) and `GameKnights.Selection.HostSelection.Volunteer.Razor` (`/host-call` and `/n/{link}/nights/{nightId}/host`, which only open the night's page with "Host games" shown). No `.Mcp` project.
 - **Status:** built.

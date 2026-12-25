@@ -191,7 +191,7 @@
                 await module.InvokeVoidAsync("unguard");
                 await module.DisposeAsync();
             }
-            catch (JSDisconnectedException)
+            catch (Exception e) when (e is JSDisconnectedException or TaskCanceledException)
             {
             }
         }

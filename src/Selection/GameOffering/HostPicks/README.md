@@ -8,20 +8,22 @@ Design: "Host games" is [Host games](../../../../docs/design-canvas/selection/ga
 
 Hosts know which of their games they can bring and run. Players learn a game from a video unless its host offers to teach it. In the sheet, each host listed up to three. HostPicks keeps that limit, and lets hosts say how many can play and which expansions they will add.
 
+On Sheet view (#113) the same finder opens alone (`FinderOnly`), for "Host games" and for each of Game 1 to 3 (`Number`), where another game replaces the one there.
+
 ## What it allows
 
 - Hosts nominate up to a set number of games, found by name or BGG link.
 - Hosts may mark one game as preferred, set the player range and add expansions.
 - Hosts withdraw a game they can no longer bring.
-- Attendees see each game with its player range before they vote.
+- Participants see each game with its player range before they vote.
 
 ## How it works
 
 1. A host presses "Host games" on the Night page while the host call is open; the other hosts' games and who picked them stay in view (FR-012c).
 2. They search for a game by name or paste a BGG link, and nominate it.
-3. No game is preferred until they mark one; withdrawing it leaves none preferred.
+3. Each game has a number, 1 to the most a host may bring, and keeps it (#113, FR-019): choosing a game for a number in use replaces the one there. No game is preferred until they mark one; withdrawing it leaves none preferred.
 4. They set the player range, which starts at BGG's range (or an expansion's maximum) but is not limited by it, and add any expansions.
-5. When voting opens, attendees see the nominated games.
+5. When voting opens, participants see the nominated games.
 
 ---
 
@@ -40,11 +42,11 @@ From `HostPicksSettings`:
 ### Organiser
 
 - Check enough games are offered → Organise (`/organiser`).
-- Nominate for a host by assistant → MCP (not built).
+- Nominate for a host by assistant → `nominate_for_member`.
 
 ### Host
 
-- Nominate a game, by name or BGG link → the Night page (`/n/{link}/nights/{nightId}`), with "Host games" (decided 2026-12-10; there is no separate page), signed in or with no account from the club's link. "Host games" is in the Night page's hero and opens the search and the host's nominations in place, above "Games offered"; a game not on BGG can be nominated too, from a "Not on BGG? Add it yourself" link in that search (FR-012d, T232): name, players and playing time, with weight, link and picture optional; it is kept in the club's games for anyone to nominate again (NM-28, decided 2026-12-10; not built).
+- Nominate a game, by name or BGG link → the Night page (`/n/{link}/nights/{nightId}`), with "Host games" (decided 2026-12-10; there is no separate page), signed in or with no account from the club's link. "Host games" is in the Night page's hero and opens the search and the host's nominations in place, above "Games offered"; a game not on BGG can be nominated too, from a "Not on BGG? Add it yourself" link in that search (FR-012d, T232): name, players and playing time, with weight, link and picture optional; it is kept in the club's games for anyone to nominate again (NM-28, decided 2026-12-10).
 - Set players, add or remove expansions, mark a preferred game, withdraw a game → the same area.
 
 ### Attendee

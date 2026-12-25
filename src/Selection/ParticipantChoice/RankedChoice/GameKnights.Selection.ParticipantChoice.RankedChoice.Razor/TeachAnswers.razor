@@ -30,25 +30,13 @@
     [Parameter, EditorRequired] public Guid PersonId { get; set; }
 
     /// <summary>The answers being edited, by game; the ballot keeps them when it saves.</summary>
-    [Parameter, EditorRequired] public Dictionary<Guid, string> Answers { get; set; } = [];
+    [Parameter, EditorRequired] public IReadOnlyDictionary<Guid, string> Answers { get; set; } = new Dictionary<Guid, string>();
 
-    /// <summary>An answer was given or cleared.</summary>
-    [Parameter] public EventCallback AnswersChanged { get; set; }
+    /// <summary>An answer was given, or cleared (null).</summary>
+    [Parameter] public EventCallback<(Guid Game, string? Answer)> OnAnswer { get; set; }
 
     [Parameter] public bool Busy { get; set; }
 
-    private async Task Set(Guid game, string answer)
-    {
-        // Pressing the chosen answer again clears it.
-        if (Answers.GetValueOrDefault(game) == answer)
-        {
-            Answers.Remove(game);
-        }
-        else
-        {
-            Answers[game] = answer;
-        }
-
-        await AnswersChanged.InvokeAsync();
-    }
+    /// <summary>Pressing the chosen answer again clears it.</summary>
+    private Task Set(Guid game, string answer) => OnAnswer.InvokeAsync((game, Answers.GetValueOrDefault(game) == answer ? null : answer));
 }

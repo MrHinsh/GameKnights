@@ -5,7 +5,7 @@ namespace GameKnights.Tests.E2E;
 
 /// <summary>
 /// Organise (Organise.html) and Club defaults (board 11) as drawn, on a desktop and a phone; Club defaults' three
-/// cards (the club, phase schedule, how games are chosen) with the points row ending in "4th and lower", and Save
+/// cards (the club, phase schedule, how games are chosen) with the points row 1st, 2nd, 3rd and OK, and Save
 /// defaults with Cancel. Set ORG_SHOTS to a folder to keep screenshots.
 /// </summary>
 public class OrganiserBoardsTests(OwnClubApp app) : IClassFixture<OwnClubApp>
@@ -116,9 +116,10 @@ public class OrganiserBoardsTests(OwnClubApp app) : IClassFixture<OwnClubApp>
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Limits" })).ToHaveCountAsync(0);
         var chosen = page.GetByRole(AriaRole.Region, new() { Name = "How games are chosen" });
         await Assertions.Expect(chosen.GetByLabel("Table limit")).ToBeVisibleAsync();
-        await Assertions.Expect(chosen.GetByLabel("Attendee limit")).ToBeVisibleAsync();
-        await Assertions.Expect(chosen.GetByLabel("4th and lower")).ToHaveValueAsync("0");
-        await Assertions.Expect(chosen.GetByLabel("4th and lower")).Not.ToBeEditableAsync();
+        await Assertions.Expect(chosen.GetByLabel("Participant limit")).ToBeVisibleAsync();
+        // The points row is 1st, 2nd, 3rd and OK, as drawn.
+        await Assertions.Expect(chosen.GetByRole(AriaRole.Group, new() { Name = "Points per rank" }).Locator("label")).ToHaveTextAsync(["1st", "2nd", "3rd", "OK"]);
+        await Assertions.Expect(page.GetByText("4th and lower")).ToHaveCountAsync(0);
 
         // Board S1: one save bar for the defaults and the welcome page, hidden until something changes.
         await Assertions.Expect(page.GetByRole(AriaRole.Region, new() { Name = "Unsaved changes" })).ToBeHiddenAsync();

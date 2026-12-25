@@ -45,15 +45,15 @@ public class SameFirstNameTests(RunningApp app)
                 await OpenTheNightAsync(page);
                 // Wait for the hero to show this browser's status before deciding: counting at once could find no
                 // button while it was still rendering, leave the name on the night, and the other size's run then
-                // sees two Bellatrix rows. "Change" opens the withdraw sheet.
-                var leave = page.Locator(".np-hero").GetByRole(AriaRole.Button, new() { Name = "Change" });
+                // sees two Bellatrix rows. "Can't come?" opens the withdraw sheet.
+                var leave = page.Locator(".np-hero").GetByRole(AriaRole.Button, new() { Name = "Can't come?" });
                 // "I'm coming" is always a button on the Night page.
                 var coming = page.GetByRole(AriaRole.Button, new() { Name = "I'm coming" });
                 await Assertions.Expect(leave.Or(coming)).ToBeVisibleAsync();
                 if (await leave.IsVisibleAsync())
                 {
                     await leave.ClickAsync();
-                    await page.GetByRole(AriaRole.Button, new() { Name = "Can't come? Withdraw from this night" }).ClickAsync();
+                    await page.GetByRole(AriaRole.Button, new() { Name = "Withdraw from this night" }).ClickAsync();
                     await Assertions.Expect(coming).ToBeVisibleAsync();
                 }
             }
@@ -66,7 +66,7 @@ public class SameFirstNameTests(RunningApp app)
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
         if (!page.Url.Contains("/nights/", StringComparison.Ordinal))
         {
-            await page.Locator("a[href*='/nights/']").First.ClickAsync();
+            await page.Locator("a[href*='/nights/']:not([href*='#']):not([href*='/picks/'])").First.ClickAsync();
             await Assertions.Expect(page.Locator(".np-hero")).ToBeVisibleAsync();
         }
     }

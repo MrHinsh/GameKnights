@@ -20,7 +20,7 @@
      GK.helpCard(page, html)           -> the one Help card, closed: "Help · {page}", tap to open
      GK.whoPickedBody(game)            -> the who-picked list for a game
      GK.whoPicked(game, {phone, open, k}) -> pop-over beside the card on desktop, sheet on a phone
-     GK.notifTypes                     -> the 6 notification types (D.notifyTypes, held once in data.js)
+     GK.notifTypes                     -> a member's notification types (D.notifyTypes, held once in data.js)
      GK.compactList({... total, shown, phone}) -> "Showing n of N", "Show more", 25 a page on a phone, 50 on desktop
      GK.board({page, ...})             -> with page set, the eyebrow comes from boardHead(page) */
 window.GK = (function () {
@@ -166,7 +166,7 @@ window.GK = (function () {
   /* Pills: one colour each. */
   const phasePill = n => `<span class="gk-pill gk-phase">${(typeof n === 'string' ? D.night(n) : n).phase}</span>`;
   const fullPill = n => `<span class="gk-pill gk-full">${(typeof n === 'string' ? D.night(n) : n).fullLine}</span>`;
-  const comingPill = () => `<span class="gk-pill gk-coming">You're coming ✓</span><a class="gk-change" href="#change" data-gk-open="change">Change</a>`;
+  const comingPill = () => `<span class="gk-pill gk-coming">You're coming ✓</span><a class="gk-change" href="#change" data-gk-open="change">Can't come?</a>`;
   /* Under the page heading wherever a name is remembered on this device. The only form of this line. */
   const rememberedLine = name => `<p class="gk-remembered">You're ${name} on this device. <a href="#forget">Not you? Forget me on this device</a></p>`;
   /* Signed-out frames of Nights and Join name. */
@@ -189,7 +189,13 @@ window.GK = (function () {
   const feedbackSheet = (open, k) => sheet(k || 'fb', 'How can we make the app better?', `<textarea class="gk-input" aria-label="How can we make the app better?"></textarea><label class="gk-check"><input type="checkbox"> It's okay to contact me for more details on my comments.</label>`, `<a class="gk-btn" href="${href('Sheet view')}" style="flex:1">Just switch</a><a class="gk-btn gk-primary" href="${href('Sheet view')}" style="flex:1">Send and switch</a>`, open);
   /* The one Previous link. With no page to go to, it is plain text. */
   const previous = (name, text) => name ? `<a class="gk-btn gk-prev" href="${href(name)}">‹ Previous: ${text}</a>` : `<span class="gk-muted gk-small gk-prev">‹ Previous: ${text}</span>`;
-  /* "+ Join the reserves" opens Join name, everywhere. */
+  /* The one "Can't come?" sheet (Night page and Sheet view). o.day; o.reserve: their place on the Reserves List; o.hosting: they have a game on the night; o.kept: someone is on the Reserves List, so the place goes to them; o.out: tables are out and they have a seat; o.late: tables are out. */
+  const leaveSheet = (o, open) => sheet('change', 'Can\'t come?', o.hosting
+    ? `<p style="margin:0">${o.late ? 'You\'re hosting a table. Ask an organiser, so they can sort out your table.' : 'You\'re hosting on this night. Withdraw your games first, or ask an organiser.'}</p>`
+    : o.reserve
+    ? `<p style="margin:0">You\'re ${o.reserve} on the Reserves List for ${o.day}.</p><button type="button" class="gk-btn gk-danger">Leave the Reserves List</button><p class="gk-muted gk-small" style="margin:0">You can join it again while the night is open.</p>`
+    : `<p style="margin:0">You\'re coming to ${o.day}.</p><button type="button" class="gk-btn gk-danger">Withdraw from this night</button><p class="gk-muted gk-small" style="margin:0">Your picks are removed with you. ${o.out ? 'Your seat becomes a spare seat. ' : ''}${o.kept ? 'Your place is kept for the reserves.' : 'You can say you\'re coming again while the night is open.'}</p>`, '', open);
+  /* "+ Join the reserves" opens Join name, everywhere, with no name in this browser. */
   const reservesButton = () => '<button type="button" class="gk-btn gk-primary" data-gk-open="join">+ Join the reserves</button>';
 
   /* Who picked a game: one body; a pop-over beside the card on desktop, a sheet on a phone. */
@@ -206,29 +212,59 @@ window.GK = (function () {
     return `<div class="gk-popover" role="dialog" aria-label="${esc(title)}" data-gk-k="${k}"${o.open ? '' : ' hidden'}><div class="gk-sheet-head"><strong>${title}</strong><button type="button" class="gk-btn" data-gk-close>Close</button></div>${whoPickedBody(game)}</div>`;
   }
 
-  /* The six notification types. */
+  /* A member's notification types. */
   const notifTypes = D.notifyTypes;
 
   /* In-page parent eyebrow, used on every Organise child. */
   const parentEyebrow = name => { const p = pageInfo(name).parent; return p ? `<p class="gk-eyebrow">${a(p)} › ${name}</p>` : ''; };
 
-  /* Night hero. opts: night id, coming (Sam is coming), phone, hostLabel, actions (override) */
+  /* The night's four steps, the same words on every page. A four-part bar shows where the night is. */
+  const STEPS = ['Offering games', 'Picking games', 'Building tables', 'Tables out'];
+  const stepLine = i => `<p class="gk-step-label">Step ${i + 1} of 4 · ${STEPS[i]}</p><div class="gk-steps" aria-hidden="true">${STEPS.map((_, k) => `<span${k <= i ? ' class="on"' : ''}></span>`).join('')}</div>`;
+  /* One line and at most one main button for where the night is, for the person looking.
+     o.coming: Sam is coming. o.picks: another person's 3 picks. o.picked: they have made 3 picks (default: on when coming). o.step: draw another step. */
+  function heroState(n, o) {
+    const step = o.step != null ? o.step : n.step;
+    const picked = o.picked != null ? o.picked : !!o.coming;
+    const s = D.sam28;
+    const ghost = (t, page) => `<a class="gk-btn gk-ghost" style="color:var(--bar-ink)" href="${href(page)}">${t}</a>`;
+    if (n.full && !o.coming) return { step, line: `${n.fullLine}. ${step < 2 ? 'Join the reserves and you get the next place that frees up.' : 'Join the reserves, and an organiser can give you a place if one frees up.'}`, act: reservesButton() };
+    if (step === 0) return o.coming ? { step, line: `You're in. Picking opens ${n.opens}; we'll let you know.`, act: ghost(o.hostLabel || 'Offer a game', 'Host games') }
+      : { step, line: `Hosts are offering games. Picking opens ${n.opens}.`, act: '<button type="button" class="gk-btn gk-primary" data-gk-open="join">I\'m coming</button>' };
+    if (step === 1) return !o.coming ? { step, line: `Pick 3 games you'd like to play, by ${n.closes}.`, act: '<button type="button" class="gk-btn gk-primary" data-gk-open="join">I\'m coming</button>' }
+      : picked ? { step, line: `You're done. Tables are out ${n.tablesBy}.`, extra: `<div class="gk-line">${rankPills(o.picks || [s.p1, s.p2, s.p3])}</div>`, act: ghost('Change picks', 'My picks') }
+        : { step, line: `Pick your 3 games by ${n.closes}.`, act: `<a class="gk-btn gk-primary" href="${href('My picks')}">Pick your games</a>` };
+    if (step === 2) return { step, line: `Picking has closed. ${o.coming ? 'Your table is' : 'Tables are'} out ${n.tablesBy}.`, extra: o.coming ? `<div class="gk-line">${rankPills(o.picks || [s.p1, s.p2, s.p3])}</div>` : '<p class="gk-small" style="margin:0">You can still come: you\'ll have no picks, and an organiser finds you a seat.</p>', act: o.coming ? '' : '<button type="button" class="gk-btn gk-primary" data-gk-open="join">I\'m coming</button>' };
+    /* Spare seats, o.spare. Some go first: 'first' (Zach, no table), 'ben' (Ben, at a table) or 'wait' (Sam, not going first). Open to everyone: 'open' (Sam at Table 1), 'none' (Olivia, no table), 'moved' (Sam has moved to Table 6), 'host' (Hannah) or, not coming, 'open'. */
+    const small = t => `<p class="gk-small" style="margin:0">${t}</p>`, choose = `<a class="gk-btn gk-primary" href="${href('Tables')}">Choose a seat</a>`;
+    if (!o.coming && o.spare === 'open') return { step, line: 'Tables are out, and the spare seats are open.', extra: small('Say you\'re coming, then choose a seat.'), act: '<button type="button" class="gk-btn gk-primary" data-gk-open="join">I\'m coming</button>' + ghost('See the tables', 'Tables') };
+    if (o.coming && o.spare === 'first') return { step, line: 'You don\'t have a table yet. Choose a spare seat.', extra: small('You go first, before the spare seats open to everyone.'), act: choose };
+    if (o.coming && o.spare === 'ben') return { step, line: 'You\'re at Table 7: Rebirth.', extra: small('Hosted by Lily · with Rory L.') + small('None of your picks is running, so you can move first, before the spare seats open to everyone. Or stay where you are.'), act: ghost('See the spare seats', 'Tables') };
+    if (o.coming && o.spare === 'wait') return { step, line: 'You\'re at Table 1: Galactic Cruise.', extra: small('Hosted by Hannah · with William and Katie') + small('The spare seats open to everyone later, once the people going first have chosen.'), act: ghost('See all tables', 'Tables') };
+    if (o.coming && o.spare === 'host') return { step, line: 'You\'re hosting Table 1: Galactic Cruise.', extra: small('With Sam, William and Katie'), act: ghost('See all tables', 'Tables') };
+    if (o.coming && o.spare === 'none') return { step, line: 'You don\'t have a table yet. Choose a spare seat.', extra: small('The spare seats are open: first come, first served.'), act: choose };
+    if (o.coming && o.spare === 'open') return { step, line: 'You\'re at Table 1: Galactic Cruise.', extra: small('Hosted by Hannah · with William and Katie') + small('The spare seats are open: you can move to one if you like.'), act: ghost('See the spare seats', 'Tables') };
+    if (o.coming && o.spare === 'moved') return { step, line: 'You\'re at Table 6: Planet Unknown.', extra: small('Hosted by Alex · with Violet and Zach') + small('The spare seats are open: you can move to one if you like.'), act: ghost('See the spare seats', 'Tables') };
+    /* A2: o.seat 'none' (no table yet), 'seated' (seated after publishing), 'swapped' (the table's game changed) or 'moved'; otherwise seated. */
+    if (o.coming && o.seat === 'none') return { step, line: 'You don\'t have a table yet.', extra: '<p class="gk-small" style="margin:0">An organiser is sorting it out; you\'ll get a message when you do.</p>', act: ghost('See all tables', 'Tables') };
+    if (o.coming && o.seat === 'seated') return { step, line: 'You have a seat now. You\'re at Table 4: Luthier.', extra: '<p class="gk-small" style="margin:0">Hosted by Ethan · with Maya and Dylan</p>', act: ghost('See all tables', 'Tables') };
+    if (o.coming && o.seat === 'swapped') return { step, line: 'Your table\'s game changed. You\'re now playing Space Cadets at Table 1.', extra: '<p class="gk-small" style="margin:0">Hosted by Hannah · with William and Katie · was Galactic Cruise</p>', act: ghost('See all tables', 'Tables') };
+    if (o.coming && o.seat === 'moved') return { step, line: 'Your table changed. You\'re now at Table 6: Planet Unknown.', extra: '<p class="gk-small" style="margin:0">Hosted by Alex · with Violet · you were at Table 1</p>', act: ghost('See all tables', 'Tables') };
+    return o.coming ? { step, line: 'You\'re at Table 1: Galactic Cruise.', extra: '<p class="gk-small" style="margin:0">Hosted by Hannah · with William and Katie</p>', act: ghost('See all tables', 'Tables') }
+      : { step, line: `Tables are out: ${n.tablesLine.replace(' of about 3', '')}.`, extra: '<p class="gk-small" style="margin:0">You can still come: an organiser finds you a seat.</p>', act: `<a class="gk-btn gk-primary" href="${href('Tables')}">See the tables</a><button type="button" class="gk-btn gk-ghost" style="color:var(--bar-ink)" data-gk-open="join">I'm coming</button>` };
+  }
+  /* Night hero. opts: night id, coming (Sam is coming), picked, step, phone, bare (Sheet view: the facts and the step only) */
   function hero(o) {
     const n = D.night(o.night || '2026-12-28');
     const count = n.full ? n.coming : o.coming ? n.coming : (n.comingWithoutSam || n.coming);
     const venue = n.oneOff ? D.club.oneOffLine : D.club.venueLine;
-    const pills = phasePill(n) + (n.full ? fullPill(n) : '');
-    let main = o.actions != null ? o.actions :
-      (o.coming ? `<a class="gk-btn gk-second" href="${href('My picks')}">Pick your games →</a>` :
-        n.full ? reservesButton() :
-          '<button type="button" class="gk-btn gk-primary" data-gk-open="join">I\'m coming</button>');
-    let host = o.host === false ? '' : `<a class="gk-btn gk-ghost" href="${href('Host games')}" style="color:var(--bar-ink)">${o.hostLabel || 'Host games'}</a>`;
-    let you = o.coming && !n.full ? `<div class="gk-line">${comingPill()}</div>` : '';
-    /* bare: Sheet view's hero, the facts only; the sheet's own cards do signing up, picking and hosting. */
-    if (o.bare) { main = ''; host = ''; you = ''; }
+    const st = heroState(n, o);
+    const you = o.coming && !n.full && !o.bare ? comingPill() : '';
+    const act = o.bare ? '' : st.act;
+    const top = `${stepLine(st.step)}${o.bare ? (n.full ? `<div class="gk-line">${fullPill(n)}</div>` : '') : `<p class="gk-step-line">${st.line}</p>${st.extra || ''}`}`;
     const title = `<h2>${n.day} <span>${n.date}</span></h2>`;
-    if (o.phone) return `<section class="gk-hero${o.bare ? ' gk-hero-bare' : ''}">${title}<p>${venue} · ${count} coming${n.tablesLine && !n.full ? ' · ' + n.tablesLine : ''}</p><div class="gk-line">${pills}</div>${you}<div class="gk-line">${main}<span style="margin-left:auto"></span>${host}</div></section>`;
-    return `<section class="gk-hero${o.bare ? ' gk-hero-bare' : ''}"><div style="flex:1">${title}<p>${venue}</p><div class="gk-line" style="margin-top:8px">${pills}</div></div><div class="gk-hero-side"><div class="gk-stat">${count} <span style="font-size:16px">coming</span></div>${n.tablesLine && !n.full ? `<div class="gk-muted gk-small">${n.tablesLine}</div>` : ''}<div class="gk-line">${o.coming && !n.full && !o.bare ? comingPill() : ''}${main}${host}</div></div></section>`;
+    if (o.phone) return `<section class="gk-hero${o.bare ? ' gk-hero-bare' : ''}">${title}<p>${venue} · ${count} coming</p>${top}${you ? `<div class="gk-line">${you}</div>` : ''}${act ? `<div class="gk-line">${act}</div>` : ''}</section>`;
+    return `<section class="gk-hero${o.bare ? ' gk-hero-bare' : ''}"><div style="flex:1;max-width:680px">${title}<p>${venue}</p>${top}</div><div class="gk-hero-side"><div class="gk-stat">${count} <span style="font-size:16px">coming</span></div><div class="gk-line">${you}${act}</div></div></section>`;
   }
 
   /* Democracy view line: "Democracy night · view" with Sheet view | Night page. */
@@ -275,11 +311,13 @@ window.GK = (function () {
   /* via: which parent this frame was opened from, for a page with more than one. */
   const backToParent = (page, via) => { const i = pageInfo(page); const p = via && i.parents.includes(via) ? via : i.parent; return p ? back(p === 'Admin' ? 'Theme' : p, 'Back to ' + p) : ''; };
 
-  /* Table card: "Table n", game, "Hosted by X · n players", players. */
-  const tableCard = o => `<article class="gk-tablecard${o.mine ? ' gk-mine' : ''}"><span class="gk-tn">Table ${o.n}${o.mine ? ' · Your table' : ''}</span><strong>${o.game}</strong><span class="gk-muted gk-small">Hosted by ${o.host} · ${o.seated} players</span>${o.people ? `<span class="gk-small">${o.people.join(', ')}</span>` : ''}</article>`;
+  /* The one spare-seat sheet (Tables and Sheet view). o: n, game, host, with; o.from: the table they leave, if they have one. */
+  const sitSheet = (o, open) => sheet('sit', `${o.from ? 'Move to' : 'Sit at'} Table ${o.n}?`, `<p style="margin:0"><strong>${o.game}</strong>, hosted by ${o.host}, with ${o.with}.</p>${o.from ? `<p class="gk-small" style="margin:0">You leave ${o.from}, and your seat there becomes a spare seat.</p>` : ''}`, `<button type="button" class="gk-btn" data-gk-close style="flex:1">${o.from ? 'Stay where I am' : 'Not yet'}</button><button type="button" class="gk-btn gk-primary" data-gk-close style="flex:1">${o.from ? 'Move here' : 'Sit here'}</button>`, open);
+  /* Table card: "Table n", game, "Hosted by X · n players", players. While spare seats are open: o.free, how many (0 reads "Full"), o.act, its button, and o.mark, how the person marked its game. */
+  const tableCard = o => `<article class="gk-tablecard${o.mine ? ' gk-mine' : ''}"><span class="gk-tn">Table ${o.n}${o.mine ? ' · Your table' : ''}</span><strong>${o.game}</strong>${o.mark ? `<span><span class="gk-tag">${o.mark}</span></span>` : ''}<span class="gk-muted gk-small">Hosted by ${o.host} · ${o.seated} players</span>${o.people ? `<span class="gk-small">${o.people.join(', ')}</span>` : ''}${o.free != null ? `<div class="gk-line"><span class="gk-pill ${o.free ? 'gk-ok' : ''}">${o.free ? o.free + ' spare seat' + (o.free > 1 ? 's' : '') : 'Full'}</span>${o.act || ''}</div>` : ''}</article>`;
 
-  /* Game card. */
-  const gameCard = (g, act) => `<li class="gk-game"><span class="gk-art" style="background:${g.art || 'var(--surface-2)'}"></span><strong>${g.name}</strong><span class="gk-meta">${g.meta}</span>${act ? `<div class="gk-act">${act}</div>` : ''}</li>`;
+  /* Game card. An offered game whose host gave a tutorial link ends its details line with "Tutorial", which opens it in a new tab. */
+  const gameCard = (g, act) => `<li class="gk-game"><span class="gk-art" style="background:${g.art || 'var(--surface-2)'}"></span><strong>${g.name}</strong><span class="gk-meta">${g.meta}${g.tutorial ? ` · <a class="gk-link" style="white-space:nowrap" href="#tutorial" target="_blank" rel="noopener" aria-label="Tutorial for ${esc(String(g.name).replace(/<[^>]+>/g, ''))} (opens in a new tab)">Tutorial ↗</a>` : ''}</span>${act ? `<div class="gk-act">${act}</div>` : ''}</li>`;
 
   /* The one pick card (My picks, and Sheet view's picks popup): the game card with Sam's marks and "who (n)". dem: Democracy (Pick) or Ranked choice (1st/2nd/3rd). */
   const PRK = { p1: '1st', p2: '2nd', p3: '3rd' };
@@ -293,12 +331,12 @@ window.GK = (function () {
   /* The details line adds the game type and, for a game marked last time, "Not for me from last time"; the name shows the BGG mechanism and description on hover, focus or tap. */
   const pickCard = (n, dem) => { const g = D.game(n), s = markOf(n); const last = s === 'no' ? ' · <b>Not for me from last time</b>' : s === 'ok' ? ' · OK from last time' : ''; return gameCard({ ...g, name: `<span tabindex="0" title="BGG: ${g.mechanism}. ${g.type} game." style="text-decoration:underline dotted">${g.name}</span>`, meta: g.meta + ' · ' + g.type + last }, pickMarks(s, dem) + pickWho(n)).replace('<li class="gk-game"', `<li class="gk-game"${s === 'no' ? ' style="opacity:.7"' : ''}`); };
 
-  /* The one game finder (Host games, and Sheet view's Host card popup): search BGG, filters, a result to nominate. */
-  function findGame(phone) {
+  /* The one game finder (Host games, and Sheet view's Host card popup): search BGG, filters, a result to offer. */
+  function findGame(phone, free) { /* free: this host still has room, so Offer works and there is no "3 of 3" line */
     const Q = D.hostGames.search, cas = D.game('Cascadia');
-    const result = `<ul class="gk-games"><li class="gk-card"><b>${Q.result}</b><span class="gk-muted gk-small">${cas.players} players · ${cas.time} · Complexity ${cas.complexity.toFixed(1)} · BGG ${Q.bgg}</span><div class="gk-chips" aria-label="Game type"><span class="gk-pill">${cas.type}</span></div><span>Want to play: ${Q.want} · Owned by: ${Q.owners} members</span><button type="button" class="gk-btn" disabled>Nominate</button></li></ul>`;
-    const full = '<span class="gk-small" style="color:var(--warn);font-weight:600">You host 3 of 3, the most a host can bring; withdraw one to nominate another.</span>';
-    const tail = `<button type="button" class="gk-link" style="align-self:flex-start">Not on BGG? Add it yourself</button><label class="gk-check"><input type="checkbox"> Make the next game my preferred one</label>${full}${result}<span class="gk-muted gk-small">Expansions are not listed as games to host; add them to a nominated game.</span>`;
+    const result = `<ul class="gk-games"><li class="gk-card"><b>${Q.result}</b><span class="gk-muted gk-small">${cas.players} players · ${cas.time} · Complexity ${cas.complexity.toFixed(1)} · BGG ${Q.bgg}</span><div class="gk-chips" aria-label="Game type"><span class="gk-pill">${cas.type}</span></div><span>Want to play: ${Q.want} · Owned by: ${Q.owners} members</span><button type="button" class="gk-btn"${free ? '' : ' disabled'}>Offer</button></li></ul>`;
+    const full = free ? '' : '<span class="gk-small" style="color:var(--warn);font-weight:600">You host 3 of 3, the most a host can bring; withdraw one to offer another.</span>';
+    const tail = `<button type="button" class="gk-link" style="align-self:flex-start">Not on BGG? Add it yourself</button><label class="gk-check"><input type="checkbox"> Make the next game my preferred one</label>${full}${result}<span class="gk-muted gk-small">Expansions are not listed as games to host; add them to an offered game.</span>`;
     return phone
       ? `<div class="gk-card"><h3 class="gk-h2">Find a game</h3><div class="gk-line" style="flex-wrap:nowrap"><span class="gk-input">${Q.q}</span><button type="button" class="gk-btn gk-on" data-gk-open="fs">Filters</button></div><span class="gk-muted gk-small">${Q.count}</span>${tail}</div>`
       : `<div class="gk-card"><h3 class="gk-h2">Find a game</h3><div class="gk-line" style="flex-wrap:nowrap"><span class="gk-input">${Q.q}</span><button type="button" class="gk-btn gk-primary">Search</button></div><div class="gk-chips">${['Game type', 'Players', 'Playing time', 'Complexity', 'Owner', 'Mechanisms'].map(c => `<button type="button" class="gk-chip">${c} ▾</button>`).join('')}</div>${tail}</div>`;
@@ -381,8 +419,8 @@ window.GK = (function () {
   }
 
   return { D, ROOT, PAGES, href, a, esc, roleOf, newTag, header, top, tabs, meMenu, organiseMenu, adminSelect, side, footer,
-    saveBar, changed, sheet, phone, desktop, phasePill, fullPill, comingPill, rememberedLine, signInLine, rankPills, hero, viewLine, joinBody, joinSheet,
+    saveBar, changed, sheet, phone, desktop, phasePill, fullPill, comingPill, rememberedLine, signInLine, rankPills, hero, stepLine, STEPS, viewLine, joinBody, joinSheet,
     chipGroup, filterSheet, gameFilterGroups, activeChips, sortSheet, compactList, back, tableCard, gameCard, board,
     pageInfo, boardHead, parentEyebrow, backToParent, statusPill, signedOutTop, toast, helpCard, feedbackSheet, pickCard, pickMarks, findGame,
-    whoPickedBody, whoPicked, notifTypes, previous, reservesButton, complexityFilter, parentTab };
+    whoPickedBody, whoPicked, notifTypes, previous, reservesButton, leaveSheet, sitSheet, complexityFilter, parentTab };
 })();

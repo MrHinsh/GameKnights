@@ -23,7 +23,7 @@ Organisers know their members: who is new, who should not sit together, who want
 1. By hand keeps the draft as it is; it never seats anyone itself.
 2. Ticking a game in Points and voters by game gives it a table with its host seated. A host runs one game, and where the night has a table limit, no more games run than that.
 3. Unticking a game removes its table; the people at it return to the Not seated yet list.
-4. Everyone registered and not seated is on the Not seated yet list, with what they voted for, or "Didn't vote".
+4. Everyone registered and not seated is on the Not seated yet list, with what they voted for, "Any game" or "No picks".
 
 ---
 

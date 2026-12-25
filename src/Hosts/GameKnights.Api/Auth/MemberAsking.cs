@@ -18,24 +18,31 @@ public sealed class MemberAsking(IHttpContextAccessor http, IAttendeePassReader 
             return me == person;
         }
 
-        if (pass.Read() is { PersonId: { } remembered } && remembered == person.Value)
-        {
-            return true;
-        }
+        return (pass.Read() is { PersonId: { } remembered } && remembered == person.Value) || Forwarded()?.PersonId == person.Value;
+    }
 
+    /// <summary>
+    /// The name-only member the calling browser remembers and the club link it came through: from its own cookie, else from
+    /// the key the web host sealed for it. An unsealed or altered key names nobody.
+    /// </summary>
+    public (Guid PersonId, string Link)? Remembered() =>
+        pass.Read() is { PersonId: { } remembered } p ? (remembered, p.Link) : Forwarded();
+
+    private (Guid PersonId, string Link)? Forwarded()
+    {
         var sealedKey = http.HttpContext?.Request.Headers[ForwardedCaller.Header].ToString();
         if (string.IsNullOrEmpty(sealedKey))
         {
-            return false;
+            return null;
         }
 
         try
         {
-            return protection.CreateProtector(ForwardedCaller.Purpose).ToTimeLimitedDataProtector().Unprotect(sealedKey) == $"attendee:{person.Value}";
+            return ForwardedCaller.ReadAttendee(protection.CreateProtector(ForwardedCaller.Purpose).ToTimeLimitedDataProtector().Unprotect(sealedKey));
         }
         catch (System.Security.Cryptography.CryptographicException)
         {
-            return false;
+            return null;
         }
     }
 }

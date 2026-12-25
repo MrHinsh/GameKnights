@@ -59,7 +59,7 @@ public sealed class RankedChoice : IParticipantChoicePolicy
             return Refuse.Invalid("too-many-ranks", $"You can rank up to {settings.MaxRanks} games.");
         }
 
-        // An empty place (Guid.Empty) keeps a later pick at its own place: 1st, 2nd or 3rd on a night that is not Democracy.
+        // An empty place (Guid.Empty) keeps a later pick at its own place, on every kind of night.
         var all = ranks.Where(g => g.Value != Guid.Empty).Concat(ok).Concat(no).ToList();
         if (all.Count != all.Distinct().Count())
         {

@@ -249,4 +249,70 @@ public class StvTableBuildingTests
 
         public int Preference(PersonId person, GameId game, PersonId host, IReadOnlyList<PersonId> seated) => person == who ? 1 : 0;
     }
+
+    private static readonly GameId Empty = new(Guid.Empty);
+
+    private static VoterBallot AnyGame(PersonId who, params GameId[] no) => new(who, [], [], No: no, AnyGame: true);
+
+    /// <summary>FR-018: the order of choices moves a vote on; how high someone ranked a game is the place it holds.</summary>
+    [Fact]
+    public void A_lone_3rd_backs_its_game_but_a_1st_keeps_the_seat_at_a_full_table()
+    {
+        // Ark seats two besides Rachel and three back it: Ann's only choice, as her 3rd, gives way to the 1st and the 2nd.
+        VoterBallot[] ballots = [Ballot(Ann, Empty, Empty, Ark), Ballot(Ben, Ark), Ballot(Cat, Empty, Ark)];
+
+        var seats = Table(new Stv().Propose(Input(ballots)), Ark).Seats;
+
+        Assert.Equal(new[] { Rachel, Ben, Cat }.Select(p => p.Value).Order(), seats.Select(p => p.Value).Order());
+
+        // With room, the lone 3rd is seated like any choice.
+        Assert.Contains(Ann, Table(new Stv().Propose(Input(ballots, arkMax: 4)), Ark).Seats);
+    }
+
+    [Fact]
+    public void People_on_any_game_are_seated_after_everyone_with_picks_and_never_at_a_Not_for_me()
+    {
+        // Ark seats two besides Rachel; Dan and Eve are on any game, Eve not at Azul.
+        VoterBallot[] ballots = [Ballot(Ann, Ark), WithOk(Ben, [], Ark), Ballot(Cat, Azul), AnyGame(Dan, Ark, Cascadia), AnyGame(Eve, Azul)];
+
+        var p = new Stv().Propose(Input(ballots));
+
+        Assert.Equal(new[] { Rachel, Ann, Ben }.Select(x => x.Value).Order(), Table(p, Ark).Seats.Select(x => x.Value).Order());
+        Assert.Contains(Dan, Table(p, Azul).Seats);
+        Assert.DoesNotContain(Eve, Table(p, Azul).Seats);
+    }
+
+    /// <summary>FR-021: before a table short of players is dropped, people on any game may bring it up to its fewest.</summary>
+    [Fact]
+    public void A_table_short_of_players_is_filled_before_it_is_dropped()
+    {
+        var offers = new List<HostOfferDto> { new(Guid.NewGuid(), Ark, Rachel, 4, 5, false), new(Guid.NewGuid(), Cascadia, Duncan, 2, 5, false) };
+        VoterBallot[] picks = [Ballot(Ann, Ark), Ballot(Ben, Cascadia), Ballot(Eve, Cascadia)];
+        TableBuildingInput With(params VoterBallot[] more) => new(offers, [.. picks, .. more], [Rachel, Duncan, Ann, Ben, Cat, Dan, Eve], [], null, new PointsPerRank(), Seed: 1);
+
+        Assert.Equal([Cascadia], new Stv().Propose(With()).Tables.Select(t => t.GameId));
+
+        var filled = new Stv().Propose(With(AnyGame(Cat), AnyGame(Dan)));
+        Assert.Equal(new[] { Rachel, Ann, Cat, Dan }.Select(x => x.Value).Order(), Table(filled, Ark).Seats.Select(x => x.Value).Order());
+        Assert.Equal(new[] { Duncan, Ben, Eve }.Select(x => x.Value).Order(), Table(filled, Cascadia).Seats.Select(x => x.Value).Order());
+
+        // Dan won't play Ark, so it can't reach four: it is dropped, and both sit at Cascadia.
+        var dropped = new Stv().Propose(With(AnyGame(Cat), AnyGame(Dan, Ark)));
+        Assert.Equal(new[] { Duncan, Ben, Eve, Cat, Dan }.Select(x => x.Value).Order(), Assert.Single(dropped.Tables).Seats.Select(x => x.Value).Order());
+    }
+
+    /// <summary>The weakest table is spared when people on any game bring it up to its fewest and a stronger one is beyond them.</summary>
+    [Fact]
+    public void People_on_any_game_save_the_table_they_can_fill_not_the_one_they_cant()
+    {
+        var offers = new List<HostOfferDto> { new(Guid.NewGuid(), Ark, Rachel, 7, 8, false), new(Guid.NewGuid(), Cascadia, Duncan, 3, 6, false) };
+        var input = new TableBuildingInput(offers, [Ballot(Ann, Ark, Cascadia), Ballot(Ben, Ark), Ballot(Cat, Cascadia), AnyGame(Dan)],
+            [Rachel, Duncan, Ann, Ben, Cat, Dan], [], null, new PointsPerRank(), Seed: 1);
+
+        var table = Assert.Single(new Stv().Propose(input).Tables);
+
+        // Ark is out of reach, so Ann moves to her 2nd choice and Dan takes a seat that is left.
+        Assert.Equal(Cascadia, table.GameId);
+        Assert.Equal(new[] { Duncan, Ann, Cat, Dan }.Select(x => x.Value).Order(), table.Seats.Select(x => x.Value).Order());
+    }
 }

@@ -32,8 +32,7 @@ public class StrategySnapshotTests
     [
         // Selection: the snapshot itself, and what has no night.
         ("src/Selection/GameKnights.Selection/Application/SelectionApplication.cs", "Task<ClubSelectionDefaults?> GetClubDefaultsAsync(CancellationToken ct);", "The repository port that stores the club's default mode."),
-        ("src/Selection/GameKnights.Selection/Application/SelectionApplication.cs", "var snapshot = NightSettings.Take(night, await ClubNowAsync(ct), clock.GetUtcNow());", "Taking the night's snapshot, once: at opening, or on first read for a night opened before snapshots were kept (#117 FR-003, FR-006)."),
-        ("src/Selection/GameKnights.Selection/Application/SelectionApplication.cs", "(await repo.GetNightSettingsAsync(night, ct))?.ToSettings() ?? await ClubNowAsync(ct);", "PeekAsync: a night not opened yet has no snapshot, so it previews the club's current settings and stores nothing."),
+        ("src/Selection/GameKnights.Selection/Application/SelectionApplication.cs", "var club = await ClubNowAsync(ct);", "NowAsync: what a snapshot taken now would hold. Used once to take the night's snapshot (at opening, or on first read for a night opened before snapshots were kept, #117 FR-003, FR-006), and by PeekAsync to preview a night not opened yet, which stores nothing."),
         ("src/Selection/GameKnights.Selection/Application/SelectionApplication.cs", "public async Task<SelectionClubSettings> ClubNowAsync(CancellationToken ct) =>", "Defines the club's current settings, used only to take a snapshot or preview a night without one."),
         ("src/Selection/GameKnights.Selection/Application/SelectionApplication.cs", "Resolved(SelectionOptions.ToSelection(await membership.GetClubSettingsAsync(ct), await ClubModeAsync(repo, ct)));", "The body of ClubNowAsync."),
         ("src/Selection/GameKnights.Selection/Application/SelectionApplication.cs", "public static async Task<string> ClubModeAsync(ISelectionRepository repo, CancellationToken ct) =>", "Defines the club's default mode (#117)."),
@@ -48,7 +47,7 @@ public class StrategySnapshotTests
         ("src/Selection/GameKnights.Selection/Application/SelectionApplication.cs", "repo.AddClubDefaults(ClubSelectionDefaults.Start(mode));", "Setting the club's default mode, not choosing one for a night."),
         ("src/Selection/GameKnights.Selection.Contracts/SelectionContracts.cs", "Task<string> GetClubSelectionModeAsync(CancellationToken ct) => Task.FromResult(\"\");", "Declares the query Club settings uses to show the club's default mode; no night reads it."),
         ("src/Selection/GameKnights.Selection/Data/SelectionAdapters.cs", "public async Task<ClubSelectionDefaults?> GetClubDefaultsAsync(CancellationToken ct) =>", "The repository adapter that stores the club's default mode."),
-        ("src/Selection/GameKnights.Selection/Data/SelectionAdapters.cs", "db.ClubDefaults.Local.FirstOrDefault() ?? await db.ClubDefaults.FirstOrDefaultAsync(ct);", "The body of the adapter's GetClubDefaultsAsync."),
+        ("src/Selection/GameKnights.Selection/Data/SelectionAdapters.cs", "db.HeldRow<ClubSelectionDefaults>() ?? await db.ClubDefaults.FirstOrDefaultAsync(ct);", "The body of the adapter's GetClubDefaultsAsync."),
         ("src/Selection/GameKnights.Selection/Data/SelectionAdapters.cs", "public void AddClubDefaults(ClubSelectionDefaults defaults) => db.ClubDefaults.Add(defaults);", "The repository adapter that adds the club's default mode."),
 
         // Seating: its own club defaults store, fixing a night once, and settings that are not strategy choices.

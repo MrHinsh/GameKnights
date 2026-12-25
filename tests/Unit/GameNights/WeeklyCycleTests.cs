@@ -148,6 +148,24 @@ public class WeeklyCycleTests
         Assert.Equal(GameNightStatus.Open, signedUp.Status);
     }
 
+    /// <summary>Someone waiting for a place has done something too: their night is kept like one with sign-ups (#113).</summary>
+    [Fact]
+    public async Task Ending_a_series_keeps_a_night_with_only_people_waiting()
+    {
+        var series = (await _schedule.CreateSeriesAsync(Mondays(), _organiser, Ct)).Value!;
+        var night = _nights.All.Single(n => n.Date > new DateOnly(2026, 12, 6) && n.Status == GameNightStatus.Open);
+        night.Edit(null, null, null, null, 1);
+        var (came, waits) = (PersonId.New(), PersonId.New());
+        Assert.True(night.Register(came, Channel.OpenLink, _clock.GetUtcNow(), byOrganiser: false).IsSuccess);
+        Assert.True(night.WaitForPlace(waits, Channel.OpenLink, _clock.GetUtcNow()).IsSuccess);
+        Assert.Null(night.Withdraw(came, _clock.GetUtcNow()));
+
+        await _schedule.EndSeriesAsync(series.Id, _organiser, Ct);
+
+        Assert.Equal(GameNightStatus.Open, night.Status);
+        Assert.Equal([waits], night.WaitingList.Select(w => w.PersonId).ToArray());
+    }
+
     [Fact]
     public async Task Members_cannot_schedule()
     {

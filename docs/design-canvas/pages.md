@@ -45,7 +45,7 @@ series or night chooses for that slot.
 
 | Page part | On | Slot | Board |
 |---|---|---|---|
-| Join name: the "I'm coming" sheet, the one name step everywhere (Nights cards and Sheet view use it too) | Night page | none (core) | `game-nights/core/JoinName.dc.html` |
+| Join name: the one name step everywhere, when you say you're coming, or join the reserves, with no name in this browser (Nights cards, Sheet view and Tables use it too) | Night page | none (core) | `game-nights/core/JoinName.dc.html` |
 | Host games | Night page | Selection › Game offering (Host picks) | `selection/game-offering/host-picks/HostGames.html` |
 | Your picks and the Pick, OK and Not for me marks | My picks | Selection › Participant choice (Ranked choice), Selection › Modes (Democracy) | `selection/participant-choice/ranked-choice/MyPicks.html` |
 | Sheet view | Night page: the Night page on a Democracy night, laid out as the sign-up sheet | Selection › Modes (Democracy) | `selection/modes/democracy/SheetView.dc.html` |

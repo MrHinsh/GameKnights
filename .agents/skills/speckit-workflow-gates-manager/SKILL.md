@@ -44,6 +44,10 @@ Every open pull request of a worker has Auto-fix on. If one is off, tell that wo
 
 Start every worker as your own linked session (`start_session`), so each turn it ends reaches you. If starting it is refused because a goal or loop is active, never end the goal or loop yourself: record `wait.ps1 -On operator -What "worker start blocked by an active goal or loop"` and tell the operator in one line. While any item is in a state with a WIP limit, never end a turn without a wakeup scheduled for your next check-in (`checkInMinutes`); on each wakeup, check every worker as in Checking in. A worker found idle with work it can do is told to continue at once.
 
+Keep one list of everything waiting on the operator, across the worker, designer and architect sessions: what is needed, how long it has waited, what it holds up, and a link to the session to answer in. Show it, longest wait first, whenever something is added and at every check-in while anything is on it.
+
+When a worker's command has run for more than 15 minutes and is not a build, a test run or a wait it recorded, find out why. If it is waiting for a permission prompt, put it at the top of the list.
+
 ## Checking in
 
 Check in with every worker whose item is in a state with a WIP limit, on the repo's cadence (`checkInMinutes` in `workflow.json`, default 30) and on every pass. Ask it:
@@ -95,7 +99,8 @@ When an item stops because it is blocked, tag it at once with `set-blocked.ps1 -
 
 - Before you bring the operator a DECISION, ask Fable once, as workers do, and attach its assessment.
 - Operational choices are yours: pulling the next item when a slot frees, telling a worker to move, restarting a worker. Do them and say what you did; never ask the operator first.
-- Before a worker's DECISION reaches the operator, check it against the worker rules. A question the rules already settle goes back to the worker, naming the rule. So does a work package split without an ordering reason.
+- Before a worker's DECISION reaches the operator, check it against the worker rules. A question the rules already settle goes back to the worker, naming the rule. So does a work package split by layer, or a large item with several usable outcomes and no split.
+- When a worker is in escrow, give it no new work and pass it no new findings. When a work package has had two review rounds and still has blockers, tell the operator that escrow is one of the choices.
 - You never add a step to a worker's work, or ask it for a report the workflow does not ask for. When you think the workflow is missing a step, take it to the operator as a proposed change to the workflow; until he approves it, the worker follows the workflow as it is.
 - Before filing an item the operator has approved, search the board for the same problem or request. If one is there, add to it instead. A duplicate is never filed. The item carries a `Source:` line linking the turn, log or note it came from.
 - Never add `Expedite`. When the operator asks for an item to be expedited, record his words with `record-approval.ps1 -Id <n> -Name Expedite -Words "<his words>"`, then add the tag.

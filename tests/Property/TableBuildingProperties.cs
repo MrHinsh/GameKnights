@@ -36,6 +36,65 @@ public class TableBuildingProperties
         return new TableBuildingInput(offers, ballots, [.. hosts, .. people], [], null, new PointsPerRank(), Seed: seed);
     }
 
+    /// <summary>The same kind of night with gaps between choices, "Not for me" marks and some people on any game (#113, FR-018, FR-021).</summary>
+    private static TableBuildingInput NightWithGapsAndAnyGame(int seed)
+    {
+        var night = Night(seed);
+        var random = new Random(seed ^ 0x5EED);
+        var ballots = night.Ballots.Select(b =>
+        {
+            var no = Games.Where(g => !b.Supports(g) && random.Next(3) == 0).ToArray();
+            return random.Next(3) == 0
+                ? new VoterBallot(b.Voter, [], [], No: no, AnyGame: true)
+                : b with { Ranks = b.Ranks.Count is 1 or 2 && random.Next(2) == 0 ? [new GameId(Guid.Empty), .. b.Ranks] : b.Ranks, No = no };
+        }).ToList();
+        return night with { Ballots = ballots, Offers = night.Offers.Select(o => o with { MinPlayers = random.Next(2, o.MaxPlayers + 1) }).ToList() };
+    }
+
+    /// <summary>#113, FR-021: nobody on any game is seated at a game they marked Not for me, nobody sits twice and no table is over its most.</summary>
+    [Property]
+    public bool People_on_any_game_are_seated_once_and_never_at_a_Not_for_me(int seed)
+    {
+        var night = NightWithGapsAndAnyGame(seed);
+        var ballots = night.Ballots.ToDictionary(b => b.Voter);
+        return new ITableBuildingStrategy[] { new Borda(), new Stv() }.Select(s => s.Propose(night)).All(p =>
+        {
+            var seats = p.Tables.SelectMany(t => t.Seats).ToList();
+            return seats.Count == seats.Distinct().Count()
+                && p.Tables.All(t => t.Seats.Count <= t.MaxPlayers && t.Seats.Where(x => x != t.Host).All(x => ballots[x].AnyGame ? !ballots[x].No!.Contains(t.GameId) : ballots[x].Supports(t.GameId)));
+        });
+    }
+
+    /// <summary>#113, FR-021: someone with picks is never left out for someone on any game: a table one of them wanted has room only when no such person waits.</summary>
+    [Property]
+    public bool Borda_leaves_nobody_with_picks_out_for_someone_on_any_game(int seed)
+    {
+        var night = NightWithGapsAndAnyGame(seed);
+        var tables = new Borda().Propose(night).Tables;
+        var sat = tables.SelectMany(t => t.Seats).ToHashSet();
+        var any = night.Ballots.Where(b => b.AnyGame).Select(b => b.Voter).ToHashSet();
+        return night.Ballots.Where(b => !b.AnyGame && !sat.Contains(b.Voter))
+            .All(b => tables.Where(t => b.Supports(t.GameId)).All(t => !t.Seats.Any(any.Contains)));
+    }
+
+    /// <summary>#113, FR-020: the same night gives the same tables with gaps and any game too, whatever order the ballots come in.</summary>
+    [Property]
+    public bool Nights_with_gaps_and_any_game_are_repeatable(int seed)
+    {
+        var night = NightWithGapsAndAnyGame(seed);
+        var reordered = night with { Ballots = night.Ballots.Reverse().ToList(), Offers = night.Offers.Reverse().ToList() };
+        return Text(new Borda().Propose(night)) == Text(new Borda().Propose(reordered))
+            && Text(new Stv().Propose(night)) == Text(new Stv().Propose(Shuffled(night, seed)));
+    }
+
+    /// <summary>#113, FR-021: any game adds no points, so it changes no game's score.</summary>
+    [Property]
+    public bool Any_game_adds_no_points(int seed)
+    {
+        var night = NightWithGapsAndAnyGame(seed);
+        return Games.All(g => night.Points.For(g, night.Ballots) == night.Points.For(g, night.Ballots.Where(b => !b.AnyGame)));
+    }
+
     private static string Text(TableProposal p) =>
         string.Join(";", p.Tables.OrderBy(t => t.TableNo).Select(t => $"{t.TableNo}:{t.GameId}:{t.Host}:{string.Join(",", t.Seats)}"));
 

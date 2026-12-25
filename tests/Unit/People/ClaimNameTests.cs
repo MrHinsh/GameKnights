@@ -1,4 +1,5 @@
 using GameKnights.People.Application;
+using GameKnights.People.Contracts;
 using GameKnights.People.Domain;
 using GameKnights.SharedKernel;
 using GameKnights.Tests.Fakes;
@@ -77,7 +78,7 @@ public class ClaimNameTests
         var me = Account("Sam B");
         people.Add(me);
 
-        Assert.True(await new ClaimName(people, new FakeTimeProvider(Now)).NeedsStepAsync(me.Id, TestContext.Current.CancellationToken));
+        Assert.True(await new ClaimName(people, new MergeRecordList<Person>(), new FakeTimeProvider(Now)).NeedsStepAsync(me.Id, TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -88,7 +89,7 @@ public class ClaimNameTests
         var scenario = NameOnly("Tester One");
         people.Add(scenario);
         Assert.True((await new TestAccountLinks(people, clock).PreLinkAsync(scenario.Id, null, "auth0", "google-oauth2|1", ["Organiser"], TestContext.Current.CancellationToken)).IsSuccess);
-        var claim = new ClaimName(people, clock);
+        var claim = new ClaimName(people, new MergeRecordList<Person>(), clock);
 
         Assert.Equal(PersonKind.Account, scenario.Kind);
         Assert.False(await claim.NeedsStepAsync(scenario.Id, TestContext.Current.CancellationToken));
@@ -104,8 +105,59 @@ public class ClaimNameTests
         var me = Account("Sam B");
         people.Add(sam);
         people.Add(me);
-        Assert.True((await new MergePeople(people, clock).MergeAsync(sam.Id, me.Id, PersonId.New(), TestContext.Current.CancellationToken)).IsSuccess);
+        Assert.True((await new MergePeople(people, new MergeRecordList<Person>(), clock).MergeAsync(sam.Id, me.Id, PersonId.New(), TestContext.Current.CancellationToken)).IsSuccess);
 
-        Assert.False(await new ClaimName(people, clock).NeedsStepAsync(me.Id, TestContext.Current.CancellationToken));
+        Assert.False(await new ClaimName(people, new MergeRecordList<Person>(), clock).NeedsStepAsync(me.Id, TestContext.Current.CancellationToken));
     }
+
+    [Fact]
+    public async Task Undoing_a_claim_takes_back_the_Democracy_view_the_account_took_from_the_name()
+    {
+        var people = new InMemoryPeople();
+        var clock = new FakeTimeProvider(Now);
+        var sam = NameOnly("Sam");
+        Assert.Null(sam.SetNightPresentation(NightPresentation.Guided));
+        var me = Account("Sam B");
+        people.Add(sam);
+        people.Add(me);
+        var claim = new ClaimName(people, new MergeRecordList<Person>(), clock);
+
+        Assert.True((await claim.ClaimAsync(me.Id, sam.Id, TestContext.Current.CancellationToken)).IsSuccess);
+        Assert.Equal(NightPresentation.Guided, me.NightPresentation);
+
+        Assert.True((await claim.UndoAsync(me.Id, PersonId.New(), TestContext.Current.CancellationToken)).IsSuccess);
+        Assert.Null(me.NightPresentation);
+        Assert.Equal(NightPresentation.Guided, sam.NightPresentation);
+    }
+
+    [Fact]
+    public async Task Undoing_a_claim_keeps_the_account_s_own_Democracy_view()
+    {
+        var people = new InMemoryPeople();
+        var clock = new FakeTimeProvider(Now);
+        var sam = NameOnly("Sam");
+        Assert.Null(sam.SetNightPresentation(NightPresentation.Guided));
+        var me = Account("Sam B");
+        Assert.Null(me.SetNightPresentation(NightPresentation.WholeNight));
+        people.Add(sam);
+        people.Add(me);
+        var claim = new ClaimName(people, new MergeRecordList<Person>(), clock);
+
+        Assert.True((await claim.ClaimAsync(me.Id, sam.Id, TestContext.Current.CancellationToken)).IsSuccess);
+        Assert.True((await claim.UndoAsync(me.Id, PersonId.New(), TestContext.Current.CancellationToken)).IsSuccess);
+
+        Assert.Equal(NightPresentation.WholeNight, me.NightPresentation);
+    }
+}
+
+/// <summary>Merge records in a list, as a module's DbContext keeps them.</summary>
+internal sealed class MergeRecordList<TModule> : IMergeRecords<TModule>
+{
+    private readonly List<MergeRecord> _all = [];
+
+    public void Add(PersonId from, PersonId to, string payload, DateTimeOffset at) =>
+        _all.Add(new MergeRecord { Id = Guid.NewGuid(), Kind = typeof(TModule).Name, From = from.Value, To = to.Value, Payload = payload, At = at });
+
+    public Task<MergeRecord?> FindAsync(PersonId from, PersonId to, CancellationToken ct) =>
+        Task.FromResult(_all.Where(r => r.From == from.Value && r.To == to.Value && r.UndoneAt == null).OrderByDescending(r => r.At).FirstOrDefault());
 }

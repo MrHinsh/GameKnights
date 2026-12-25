@@ -73,7 +73,7 @@
         self?.Dispose();
         if (module is not null)
         {
-            try { await module.DisposeAsync(); } catch (JSDisconnectedException) { }
+            try { await module.DisposeAsync(); } catch (Exception e) when (e is JSDisconnectedException or TaskCanceledException) { } // The person has left the page: there is nothing to put away.
         }
     }
 }

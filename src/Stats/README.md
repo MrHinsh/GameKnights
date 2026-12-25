@@ -13,7 +13,7 @@ The club's stats and each member's own (boards 34 and 34b, T249), at `/stats`, `
 (T253), at `GET /api/stats/my-collection?year=` and the MCP tool `get_my_collection_stats`.
 
 - **Stored, never computed per visit.** `GameKnights.Stats` reads the history through the other capabilities'
-  Contracts (nights, published tables, sign-ups, offers, ballots, game weights, names), computes the club's and every
+  Contracts (nights, published tables, sign-ups, nominations, ballots, game weights, names), computes the club's and every
   member's stats for each year and for all time (`Domain/StatsCalculator`), and stores them as sheets in its own
   tables (`stats_StatsSheet`).
 - **Recomputed in the background.** Tables published or republished, past nights or tables imported, a night
@@ -22,6 +22,9 @@ The club's stats and each member's own (boards 34 and 34b, T249), at `/stats`, `
   nothing ever computed it computes every period. A finished year is recomputed only when a change touches it.
 - **Counts:** a night counts when it is not cancelled and has published tables; a table's players are its host once
   and its seats.
+- **Choices by place** (#113, FR-018): a choice counts as the place it holds, so a 3rd alone earns 1 vote point and is a 3rd in
+  "Got their pick". Someone who said any game made no wish for a game: they are left out of "Got their pick", the points and
+  the wish list.
 - **Privacy:** top hosts lists five only; "Played with most" is only in the member's own sheet and only returned to
   them; no stat lists who sat apart.
 - **Your weight** (Me tab): the average BGG weight of the tables the member played against the club's, the share of

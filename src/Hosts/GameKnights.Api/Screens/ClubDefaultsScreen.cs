@@ -66,7 +66,9 @@ public sealed class ClubDefaultsScreen(
             Tables: body.Tables ?? 0, Capacity: body.Capacity ?? 0, PhaseSchedule: body.PhaseSchedule ?? "",
             SelectionMode: body.SelectionMode is { } m ? modes.Get(m).Name : null,
             TableBuilding: body.TableBuilding is { } t ? strategies.Get(t).Name : null,
-            Borda: body.Points, NewcomerNights: body.NewcomerNights);
+            Borda: body.Points, NewcomerNights: body.NewcomerNights,
+            // #113: how Democracy nights are presented to anyone with no choice of their own, and whether the switch is offered; null keeps each.
+            NightPresentation: body.NightPresentation, OfferNightPresentationChoice: body.OfferNightPresentationChoice);
         // Every value is checked before any is written (#117, FR-004): Membership's own checks, in its order.
         if (await membership.GetRoleAsync(me, ct) != RoleDto.Organiser)
         {
@@ -122,6 +124,11 @@ public sealed class ClubDefaultsScreen(
             return Refuse.Invalid("option-invalid", "Choose one of the options offered.");
         }
 
+        if (c.NightPresentation is { } presentation && !Enum.IsDefined(presentation))
+        {
+            return Refuse.Invalid("presentation-unknown", "Choose Sheet view or Night page.");
+        }
+
         return c.TimeZone is not null && !TimeZoneInfo.TryFindSystemTimeZoneById(c.TimeZone, out _)
             ? Refuse.Invalid("time-zone", $"Unknown time zone \"{c.TimeZone}\".")
             : null;
@@ -137,7 +144,8 @@ public sealed class ClubDefaultsScreen(
             tableBuilding.NewcomerNights,
             modes.All.Select(m => new OptionChoiceView(m.Name, m.Description.Name, m.Description.HowItWorks)).ToList(),
             strategies.All.Select(x => new OptionChoiceView(x.Name, x.Description.Name, x.Description.HowItWorks)).ToList(),
-            s.MeetingDay, s.StartTime, MaxRanks: s.MaxRanks, TimeZone: s.TimeZone);
+            s.MeetingDay, s.StartTime, MaxRanks: s.MaxRanks, TimeZone: s.TimeZone,
+            NightPresentation: s.NightPresentation, OfferNightPresentationChoice: s.OfferNightPresentationChoice);
     }
 
     private async Task<Refusal?> OrganiserAsync(CancellationToken ct) =>

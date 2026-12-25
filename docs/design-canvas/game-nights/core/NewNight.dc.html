@@ -23,7 +23,7 @@ ${f('Name (optional)', inp('', 'One-off'))}
 <div class="gk-line" style="align-items:flex-end">${f('Date', inp(n.day + ' ' + n.date))}${f('Starts', inp('18:30'), 120)}${f('Ends', inp('22:30'), 120)}</div>
 ${f('Venue', inp(n.venue + ', Glasgow'))}
 <div class="gk-line" style="align-items:flex-start">${f('Selection mode', '<select class="gk-select"><option>Democracy: everyone ranks their top 3</option></select>')}${f('Table building', '<select class="gk-select"><option>By hand</option><option>Points (Borda)</option><option>Runoff (STV)</option></select>', 200, "Starts from the club's choice in Club settings: By hand.")}${f('Participant limit', inp(n.limit), 160, 'Empty means no limit. At the limit the night shows "Full" and offers "+ Join the reserves".')}</div>
-<p class="gk-muted gk-small" style="margin:0">The night opens with Nominations open. Each phase stays open until an organiser closes it in Night control.</p>
+<p class="gk-muted gk-small" style="margin:0">The night runs the club's four steps on the club's schedule (Club settings). Change this night's times in Night control. ${GK.newTag()}</p>
 <div class="gk-line"><button type="button" class="gk-btn gk-primary">Create night</button><a class="gk-btn gk-ghost" href="${GK.href('Night control')}">Cancel</a></div></section>`;
 GK.board({
   eyebrow: 'New night · /organiser/nights/new · parent Night control, Series',

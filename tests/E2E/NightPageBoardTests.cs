@@ -46,8 +46,8 @@ public class NightPageBoardTests(RunningApp app)
         // Withdraw, then open My picks again by its link: still not coming.
         await page.GotoAsync(app.BaseUrl + app.NightPath);
         await Live(page);
-        await page.Locator(".np-hero").GetByRole(AriaRole.Button, new() { Name = "Change" }).ClickAsync();
-        await page.GetByRole(AriaRole.Dialog, new() { Name = "Your place tonight" }).GetByRole(AriaRole.Button, new() { Name = "Can't come? Withdraw from this night" }).ClickAsync();
+        await page.Locator(".np-hero").GetByRole(AriaRole.Button, new() { Name = "Can't come?" }).ClickAsync();
+        await page.GetByRole(AriaRole.Dialog, new() { Name = "Can't come?" }).GetByRole(AriaRole.Button, new() { Name = "Withdraw from this night" }).ClickAsync();
         await Assertions.Expect(page.Locator(".np-hero").GetByRole(AriaRole.Button, new() { Name = "I'm coming" })).ToBeVisibleAsync();
         await page.GotoAsync(picks);
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
@@ -127,7 +127,7 @@ public class NightPageBoardTests(RunningApp app)
         await Assertions.Expect(hits).ToContainTextAsync("Cascadia");
         await Assertions.Expect(hits).Not.ToContainTextAsync("Landmarks");
 
-        // Not on BGG: the host adds it with its details; its card says "Not on BGG" with a placeholder.
+        // Not on BGG: the host adds it with its details; its card shows them, with a placeholder for its picture.
         await page.GetByRole(AriaRole.Button, new() { Name = "Not on BGG? Add it yourself" }).ClickAsync();
         var form = page.GetByRole(AriaRole.Form, new() { Name = "A game not on BGG" });
         var name = $"Homebrew Quest {width}";
@@ -426,6 +426,8 @@ public class NightPageBoardTests(RunningApp app)
         await Assertions.Expect(first).ToContainTextAsync(new Regex("Open now|Next night"));
         await Assertions.Expect(first).ToContainTextAsync(new Regex("\\d\\d:\\d\\d–\\d\\d:\\d\\d · .*\\d+ coming"));
         await Assertions.Expect(first.GetByRole(AriaRole.Button, new() { Name = $"I'm coming: {When(nights[0])}" })).ToBeVisibleAsync();
+        // Drawn closed: it opens on a tap.
+        await page.Locator(".nl-help summary").ClickAsync();
         await Assertions.Expect(page.GetByRole(AriaRole.Note).Filter(new() { HasText = "Help:" })).ToHaveTextAsync("Help: Every coming night of the club. Tap I'm coming to sign up, or open a night to pick your games and see who's coming. You don't need an account.");
         var second = page.GetByRole(AriaRole.Article, new() { Name = When(nights[1]) });
         await Assertions.Expect(second).Not.ToContainTextAsync("Host call open");
@@ -472,7 +474,8 @@ public class NightPageLongListTests(AccessibilityApp app)
     {
         var phone = width < 768;
         var page = await (await app.Browser.NewContextAsync(new() { ViewportSize = new() { Width = width, Height = height }, IsMobile = phone, HasTouch = phone })).NewPageAsync();
-        await page.GotoAsync(app.BaseUrl + AccessibilityTests.Resolve(app, "{night}"));
+        // #113: the club starts on Sheet view; this is the Night page's list.
+        await page.GotoAsync(app.BaseUrl + AccessibilityTests.Resolve(app, "{night}") + "?view=guided");
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
         if (phone)
         {

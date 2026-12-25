@@ -21,7 +21,7 @@ namespace GameKnights.Tests.E2E;
 /// browser, for Past nights (board 20 v2) and a past night opened (boards 33, 33b). This week's night, its tables
 /// published, is moved back to 2 December 2026, so some of its offered games show "No table"; 23 November 2026 is cancelled.
 /// </summary>
-public sealed class ScenarioApp : IAsyncLifetime
+public sealed class ScenarioApp : IAsyncLifetime, ISharedBrowser
 {
     private readonly string _db = Path.Combine(Path.GetTempPath(), $"bgc-pastnight-{Guid.NewGuid():N}.db");
     private WebApplicationFactory<Program> _factory = null!;

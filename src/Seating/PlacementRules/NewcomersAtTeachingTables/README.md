@@ -34,7 +34,7 @@ From NewcomersAtTeachingTablesSettings:
 
 ### Host
 
-- Say Willing to teach on a nomination → the Night page (`/n/{link}/nights/{nightId}`), with "Host games" (decided 2026-12-10; the separate page is to be removed by T231); MCP set_nomination_teaching.
+- Say Willing to teach on a nomination → the Night page (`/n/{link}/nights/{nightId}`), with "Host games" (decided 2026-12-10; there is no separate page); MCP set_nomination_teaching.
 
 ### Attendee
 

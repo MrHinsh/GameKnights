@@ -62,6 +62,7 @@ public class BoundaryTests
         "GameKnights.Selection.HostSelection.Volunteer.Razor",
         "GameKnights.Selection.GameOffering.HostPicks.Razor",
         "GameKnights.Selection.ParticipantChoice.RankedChoice.Razor",
+        "GameKnights.Selection.Modes.Democracy.Razor",
     ];
 
     /// <summary>
@@ -75,6 +76,8 @@ public class BoundaryTests
         ["GameKnights.GameNights.Razor"] = ["GameKnights.Selection.Razor", "GameKnights.Library.Razor", "GameKnights.Seating.Razor"],
         // Host picks lists the host's nominations as game cards (Library).
         ["GameKnights.Selection.GameOffering.HostPicks.Razor"] = ["GameKnights.Library.Razor"],
+        // Sheet view's popups show this week's games as the shared game card (Library), as the board draws them (#113).
+        ["GameKnights.Selection.Modes.Democracy.Razor"] = ["GameKnights.Library.Razor"],
     };
 
     /// <summary>
@@ -252,11 +255,12 @@ public class BoundaryTests
         Assert.DoesNotContain("IRegister", used);
     }
 
-    /// <summary>#120 FR-007: GameNights uses Selection's Contracts for the HostNominated event only.</summary>
+    /// <summary>GameNights uses Selection's Contracts for two events only: HostNominated (#120 FR-007) and PhaseOpenedOrReopened (#113 FR-008).</summary>
     [Fact]
-    public void GameNights_uses_Selection_only_for_HostNominated()
+    public void GameNights_uses_Selection_only_for_two_events()
     {
-        Assert.Equal(["HostNominated"], TypesUsedFrom(AssemblyOf("GameNights"), ContractsOf("Selection")).Select(t => t.Name));
+        Assert.Equal(["HostNominated", "PhaseOpenedOrReopened"],
+            TypesUsedFrom(AssemblyOf("GameNights"), ContractsOf("Selection")).Select(t => t.Name).Order(StringComparer.Ordinal));
     }
 
     [Theory]
@@ -397,7 +401,7 @@ public class BoundaryTests
 
     /// <summary>
     /// #114 SC-003: a night's phases belong to its selection mode. No fixed phase list is left in Selection or
-    /// Notifications (no PhaseKind type), and Notifications names no phase id, as a string or an enum member.
+    /// Notifications (no PhaseKind type), and neither Notifications nor Selection's core names a phase id, as a string or an enum member.
     /// </summary>
     [Fact]
     public void No_fixed_phase_list_is_left_in_Selection_or_Notifications()
@@ -408,7 +412,8 @@ public class BoundaryTests
             using var module = Mono.Cecil.ModuleDefinition.ReadModule(Path.Combine(AppContext.BaseDirectory, n + ".dll"));
             var types = AllTypes(module.Types).ToList();
             found.AddRange(types.Where(t => t.Name is "PhaseKind" or "PhaseKindDto").Select(t => $"{n}: type {t.FullName}"));
-            if (!IsOf(n, "Notifications"))
+            // Selection's core asks the night's mode which phase is which (src/Selection/README.md, #113); its options name their own.
+            if (!IsOf(n, "Notifications") && n != "GameKnights.Selection")
             {
                 continue;
             }

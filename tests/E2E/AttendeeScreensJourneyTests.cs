@@ -14,7 +14,12 @@ public class AttendeeScreensJourneyTests(RunningApp app)
         var page = await (await app.Browser.NewContextAsync()).NewPageAsync();
         await page.GotoAsync(app.BaseUrl + app.NightPath);
         await WaitUntilLive(page);
-        await Assertions.Expect(page.GetByRole(AriaRole.Note).First).ToContainTextAsync("This is the club's page for this night.");
+        // The one Help card, closed, with the board's own words (NightPage.html; data.js nightPage).
+        var help = page.Locator(".np-main details.help-card");
+        await Assertions.Expect(help.Locator("summary")).ToHaveTextAsync("Help · Night page");
+        await Assertions.Expect(page.GetByRole(AriaRole.Note)).ToHaveCountAsync(0);
+        await help.Locator("summary").ClickAsync();
+        await Assertions.Expect(help.GetByRole(AriaRole.Note)).ToHaveTextAsync("Help: This is the club's page for this night. Tap I'm coming and give your name once; this browser remembers you. Pick your 1st, 2nd and 3rd games, offer to host one if you like, and come back when the tables are published to see where you're sitting. You don't need an account.");
 
         // Search, filters and BGG details are on My picks (the Night page's games list is the board's summary).
         await JoinStep.AddNameAndPickAsync(page, "Searcher");

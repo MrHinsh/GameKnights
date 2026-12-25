@@ -16,17 +16,17 @@ People want a seat at a game they chose. In the sheet, members ranked their top 
 
 ## What it allows
 
-- Attendees rank the games they most want to play, in order.
-- Attendees mark other games OK or Not for me; the marks are remembered per member and game.
-- Attendees change their picks while voting is open, with or without an account.
-- Organisers change an attendee's picks for them.
+- Participants rank the games they most want to play, in order.
+- Participants mark other games OK or Not for me; the marks are remembered per member and game.
+- Participants change their picks while voting is open, with or without an account.
+- Organisers change a participant's picks for them.
 
 ## How it works
 
 1. The host call closes and voting opens.
-2. An attendee opens the Night page from the club link and registers.
-3. On My picks they press Pick to fill the next place (↑ ↓ ✕ to reorder or clear), and mark other games OK or Not for me; OK and Not for me are remembered for the next night that offers the game.
-4. Each change saves as they go. A ballot may rank no game at all (some people sign up without picking); it marks each game once, and use only games still offered.
+2. A member opens the Night page from the club link and registers.
+3. On My picks they press Pick to put a game after the last pick, or in the first empty place when the last place is taken (↑ ↓ ✕ to reorder or clear), and mark other games OK or Not for me; OK and Not for me are remembered for the next night that offers the game.
+4. Each change saves as they go, made on the ballot as it is saved now; when that can't be read or the save fails, the change is taken back and the page says why. A ballot may rank no game at all (some people sign up without picking); it marks each game once, and use only games still offered. An empty place keeps a later choice in its own place, which is the one it counts as. In place of picks a person can say any game (#113; `anyGame` on the ballot).
 5. Voting closes on the club's deadline. The ballots are kept for table building.
 
 ---
@@ -37,18 +37,18 @@ From `RankedChoiceSettings`:
 
 | Setting | What it changes | Default |
 | --- | --- | --- |
-| `MaxRanks` | How many games an attendee may rank; taken from `ClubSettings.MaxRanks` | 3 |
+| `MaxRanks` | How many games a participant may rank; taken from `ClubSettings.MaxRanks` | 3 |
 
 ## Journeys
 
 ### Organiser
 
-- Change an attendee's picks for them → the organiser's ballot endpoint (`PUT /api/game-nights/{id}/ballots/{personId}`); no screen of its own yet.
+- Change a participant's picks for them → the organiser's ballot endpoint (`PUT /api/game-nights/{id}/ballots/{personId}`); no screen of its own yet.
 - Nudge people who have not voted → MCP (not built).
 
 ### Host
 
-- Rank games like any attendee → My picks (`/n/{link}/nights/{nightId}/picks/{personId}`).
+- Rank games like any participant → My picks (`/n/{link}/nights/{nightId}/picks/{personId}`).
 
 ### Attendee
 

@@ -15,7 +15,7 @@ Anyone can take part from one link with just a name, as with the sheet. The club
 ## What it allows
 
 - Organisers share the club's one link, which stays the same until they reset it.
-- Attendees register, vote, host and nominate from the club link without an account.
+- Members register, vote, host and nominate from the club link without an account.
 - Anyone with the club link sees the published tables.
 - New members join from the club link; the first organiser sets up the club from the setup link.
 

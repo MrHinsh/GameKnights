@@ -1,0 +1,118 @@
+@inject IClubApi Api
+@inject IJSRuntime JS
+@inject NavigationManager Nav
+@* The view line (#113; design-canvas shell.js viewLine): "Democracy night · view  Sheet view | Night page" at the top
+   of Sheet view, the Night page and My picks, hidden when the club turns the view switch off. Choosing a view keeps it
+   for a known person (signed in, or the name this browser remembers), and says so when it can't be; a visitor's choice lasts for this visit only.
+   Switching back to Sheet view asks "How can we make the app better?" first (data-gk-open="fb"); switching to the
+   Night page asks nothing. *@
+
+@if (Show)
+{
+    <div class="sv-viewline" data-view-line>
+        <span class="sv-vl-label">Democracy night · view</span>
+        <span class="sv-seg2">
+            @if (Asks)
+            {
+                @* Asks first (data-gk-open="fb"), so it is a button: following a link would leave before the question. *@
+                <button type="button" class="sv-seg-link" aria-haspopup="dialog" @onclick="ToSheet">Sheet view</button>
+            }
+            else
+            {
+                <a href="@SheetLink" aria-current="@(Current == NightPresentation.WholeNight ? "page" : null)" @onclick="ToSheet" @onclick:preventDefault>Sheet view</a>
+            }
+            @* Saves the view first, so it is a button: following a link, the page leaves before the view is saved. *@
+            <button type="button" class="sv-seg-link" aria-current="@(Current == NightPresentation.Guided ? "page" : null)" @onclick="ToNight">Night page</button>
+        </span>
+    </div>
+    @if (Error is not null)
+    {
+        <p class="problem" role="alert">@Error</p>
+    }
+}
+
+@if (Asking)
+{
+    <SwitchBackSheet Moment="@Moment" SignedIn="SignedIn" Remembered="Remembered" Link="@Link" NightId="NightId" OnClose="() => Asking = false" OnSwitched="() => Nav.NavigateTo(SheetLink)" />
+}
+
+@code {
+    /// <summary>The view on screen now: Sheet view, or the Night page (My picks counts as the Night page).</summary>
+    [Parameter] public NightPresentation Current { get; set; }
+    /// <summary>The club's "Show the view switch" setting.</summary>
+    [Parameter] public bool Show { get; set; } = true;
+    [Parameter] public bool SignedIn { get; set; }
+    /// <summary>This browser remembers a name-only member (the club-link cookie).</summary>
+    [Parameter] public bool Remembered { get; set; }
+    /// <summary>The night's own address (/n/{link}/nights/{id}); the current page's when left out.</summary>
+    [Parameter] public string? NightPath { get; set; }
+    /// <summary>What the person was doing when asked, in the system's own words (FR-015), kept with the answer.</summary>
+    [Parameter] public string Moment { get; set; } = AppFeedbackMoments.ReadingNight;
+    /// <summary>The club link and night, so a visitor can give their name before sending (Join name).</summary>
+    [Parameter] public string Link { get; set; } = "";
+    [Parameter] public Guid NightId { get; set; }
+
+    private bool Asking;
+    private string? Error;
+
+    /// <summary>The switch back to Sheet view always asks (FR-007); a visitor gives their name only if they send.</summary>
+    private bool Asks => Current == NightPresentation.Guided;
+
+    private string SheetLink => ViewLink(NightPresentation.WholeNight);
+
+    private string NightLink => ViewLink(NightPresentation.Guided);
+
+    private string ViewLink(NightPresentation view) => NightPath is { } path
+        ? $"{path}?view={NightPresentationName.Of(view)}"
+        : Nav.GetUriWithQueryParameter("view", NightPresentationName.Of(view));
+
+    private void ToSheet()
+    {
+        if (Current == NightPresentation.WholeNight)
+        {
+            return;
+        }
+
+        if (Asks)
+        {
+            Asking = true;
+            return;
+        }
+
+        Nav.NavigateTo(SheetLink);
+    }
+
+    private async Task ToNight()
+    {
+        if (Current == NightPresentation.Guided && NightPath is null)
+        {
+            return;
+        }
+
+        if (Current != NightPresentation.Guided)
+        {
+            Error = await KeepAsync(Api, JS, NightPresentation.Guided, SignedIn, Remembered);
+            if (Error is not null)
+            {
+                return;
+            }
+        }
+
+        Nav.NavigateTo(NightLink);
+    }
+
+    /// <summary>
+    /// Keeps the view for a known person; null when it is kept, or when nobody is known (a visitor's choice lasts for this
+    /// visit). Otherwise why it could not be kept.
+    /// </summary>
+    internal static async Task<string?> KeepAsync(IClubApi api, IJSRuntime js, NightPresentation view, bool signedIn, bool remembered)
+    {
+        if (signedIn)
+        {
+            return await api.SetMyNightPresentationAsync(view) is { Ok: false } r ? r.Message ?? "Couldn't change your view. Try again." : null;
+        }
+
+        // A name-only member: the browser's own call, so the club-link cookie says who it is (no person id is sent).
+        return remembered ? await js.InvokeAsync<string?>("gkSetNightPresentation", NightPresentationName.Of(view)) : null;
+    }
+}

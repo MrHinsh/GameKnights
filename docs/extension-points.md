@@ -32,14 +32,14 @@ lists each point and what is built.
    - Curated *(later)*: the organiser sets the list.
    - From requests *(later)*: the games come from members' requests.
 4. **Participant choice**: how players vote. Voting only collects ballots; they are assessed at table building.
-   - Ranked choice: players list the games they want, in order. OK marks are available on every night; "Not for me" is hidden on nights that start as STV. For each game listed, a player can say "Needs a teach" or "Knows the game" (optional).
+   - Ranked choice: players list the games they want, in order. OK marks are available on every night; "Not for me" is hidden on nights that start as STV. For each game listed, a player can say "Needs a teach" or "Knows the game" (optional). In place of picks, a player can say they will play any game.
    - No choice *(later)*: no vote.
    - Approval *(later)*: players tick every game they'd play.
    - Points bidding *(later)*: players spend points on games.
 5. **Table building**: decides the games that run and who sits where, together. The organiser always has the final say and publishes.
    - By hand: the organiser picks the games and seats everyone. Works with any ballot.
-   - Borda: points by rank decide the games, then players are seated 1st choices first, then 2nd, and so on. Stack-ranked ballots only.
-   - STV: fills the most-wanted games first and passes their surplus on; when no game is full, drops the weakest. OK marks count as an equal last choice, a vote split equally across the OK games still running once all ranked games are out; warns when players can rank 3 or fewer games.
+   - Borda: points by rank decide the games, then players are seated 1st choices first, then 2nd, and so on, then a game they marked OK. Players who will play any game are seated last and add no points.
+   - STV: fills the most-wanted games first and passes their surplus on; when no game is full, drops the weakest. OK marks count as an equal last choice, a vote split equally across the OK games still running once all ranked games are out; warns when players can rank 3 or fewer games. Players who will play any game are seated last and have no vote.
    - [Choosing an autobuilder](guides/choosing-an-autobuilder.md) compares Borda and STV on the same night.
    - Players claim seats *(later)*: players pick a seat at a host's table; anyone unclaimed goes to the unseated list.
    - Take turns *(later)*: players pick seats in turn.

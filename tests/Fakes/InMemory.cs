@@ -49,7 +49,9 @@ public sealed class InMemoryPeople : IPeopleRepository, IPeopleQueries
         Task.FromResult<IReadOnlyList<PersonSummary>>(All.Where(p => p.Kind == PersonKind.Account).Select(Summary).ToList());
 
     Task<PersonSummary?> IPeopleQueries.GetAsync(PersonId id, CancellationToken ct) =>
-        Task.FromResult(All.Where(p => p.Id == id).Select(Summary).FirstOrDefault());
+        Task.FromResult(All.FirstOrDefault(p => p.Id == id) is { } found
+            ? Summary(found.MergedInto is { } into ? All.First(p => p.Id == into) : found) // as PeopleQueries: a merged name is its account
+            : null);
     public Task<IReadOnlyDictionary<PersonId, PersonSummary>> GetManyAsync(IEnumerable<PersonId> ids, CancellationToken ct) =>
         Task.FromResult<IReadOnlyDictionary<PersonId, PersonSummary>>(All.Where(p => ids.Contains(p.Id)).ToDictionary(p => p.Id, Summary));
     public Task<IReadOnlyList<PersonSummary>> GetNameOnlyMembersAsync(CancellationToken ct) =>
@@ -68,9 +70,13 @@ public sealed class InMemoryPeople : IPeopleRepository, IPeopleQueries
 
 public sealed class InMemoryGameNights : IGameNightRepository
 {
+    public Task<T> InTurnAsync<T>(Func<Task<T>> change, CancellationToken ct) => change();
+
     public List<GameNight> All { get; } = [];
     public ListOutbox Events { get; } = new();
     public IOutbox Outbox => Events;
+    /// <summary>Nothing delivers events here, so none is on its way.</summary>
+    public Task<IReadOnlyList<RegistrationChanged>> GetUndeliveredRegistrationChangesAsync(CancellationToken ct) => Task.FromResult<IReadOnlyList<RegistrationChanged>>([]);
 
     public Task<GameNight?> GetAsync(GameNightId id, CancellationToken ct) => Task.FromResult(All.FirstOrDefault(n => n.Id == id));
     public Task<GameNight?> GetCurrentAsync(DateOnly today, CancellationToken ct) =>
@@ -78,7 +84,7 @@ public sealed class InMemoryGameNights : IGameNightRepository
     public Task<IReadOnlyList<GameNight>> GetOpenAsync(CancellationToken ct) =>
         Task.FromResult<IReadOnlyList<GameNight>>(All.Where(n => n.Status == GameNightStatus.Open).ToList());
     public Task<IReadOnlyList<GameNight>> GetWithPersonAsync(PersonId person, CancellationToken ct) =>
-        Task.FromResult<IReadOnlyList<GameNight>>(All.Where(n => n.Registrations.Any(r => r.PersonId == person)).ToList());
+        Task.FromResult<IReadOnlyList<GameNight>>(All.Where(n => n.Registrations.Any(r => r.PersonId == person) || n.WaitingList.Any(r => r.PersonId == person)).ToList());
     public Task<IReadOnlyList<GameNight>> GetBeforeAsync(DateOnly day, CancellationToken ct) =>
         Task.FromResult<IReadOnlyList<GameNight>>(All.Where(n => n.Date < day).ToList());
     public Task<IReadOnlyList<GameNight>> GetManyAsync(IReadOnlyCollection<GameNightId> ids, CancellationToken ct) =>

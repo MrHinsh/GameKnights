@@ -289,7 +289,7 @@
             {
                 await Push.DisposeAsync();
             }
-            catch (JSDisconnectedException)
+            catch (Exception e) when (e is JSDisconnectedException or TaskCanceledException)
             {
             }
         }

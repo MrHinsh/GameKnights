@@ -2,9 +2,12 @@ using GameKnights.People.Contracts;
 
 namespace GameKnights.Seating.Contracts;
 
-/// <summary>A draft table. <see cref="Notes"/> says, for each seat in order, why the person is there (Host, 1st, 2nd, 3rd, OK or nothing).</summary>
+/// <summary>
+/// A draft table. <see cref="Notes"/> says, for each seat in order, why the person is there (Host, 1st, 2nd, 3rd, OK, any game,
+/// Not for me or nothing). <see cref="GameId"/> is the game a person's <c>No</c> names.
+/// </summary>
 public sealed record SeatingTableView(
-    int TableNo, string GameName, PersonView Host, int MinPlayers, int MaxPlayers, IReadOnlyList<PersonView> Seats,
+    int TableNo, Guid GameId, string GameName, PersonView Host, int MinPlayers, int MaxPlayers, IReadOnlyList<SeatedView> Seats,
     decimal Points = 0, IReadOnlyList<string>? Notes = null, string? Teaching = null, string? TutorialLink = null,
     IReadOnlyList<SeatRuleView>? Rules = null, Guid? OfferId = null, bool? TableTeach = null,
     IReadOnlyList<WantView>? Wants = null)
@@ -12,6 +15,9 @@ public sealed record SeatingTableView(
     public bool Full => Seats.Count >= MaxPlayers;
     public bool BelowMinimum => Seats.Count < MinPlayers;
 }
+
+/// <summary>Someone seated at a draft table; <c>AnyGame</c>: they will play any game, in place of picks (#113, FR-021); <c>No</c>: the ids of the games they marked "Not for me".</summary>
+public sealed record SeatedView(Guid Id, string Name, bool HasAccount, bool AnyGame, IReadOnlyList<Guid> No) : PersonView(Id, Name, HasAccount);
 
 /// <summary>A table as members see it: game and people by "Your name", with how the game is learned and its tutorial link (FR-012a, FR-012b).</summary>
 public sealed record PublicTableView(int TableNo, string GameName, string HostName, IReadOnlyList<string> Names, string? Teaching = null, string? TutorialLink = null);
@@ -40,11 +46,15 @@ public sealed record BoardItemView(string Kind, string Icon, string Text, int? T
 
 /// <summary>One offered game on Points and voters by game: its points, whether it runs, and names by place.</summary>
 public sealed record OfferPointsView(
-    Guid OfferId, string GameName, PersonView Host, decimal Points, bool Runs,
+    Guid OfferId, Guid GameId, string GameName, PersonView Host, decimal Points, bool Runs,
     IReadOnlyList<string> First, IReadOnlyList<string> Second, IReadOnlyList<string> Third, IReadOnlyList<string> Ok);
 
-/// <summary>Someone not seated yet, with what they voted for ("1st Brass · 2nd Ark Nova", or "Didn't vote").</summary>
-public sealed record UnseatedView(PersonView Person, string Picks, IReadOnlyList<PickView>? Ranked = null);
+/// <summary>
+/// Someone not seated yet, with what they voted for ("1st Brass · 2nd Ark Nova", "Any game", or "No picks").
+/// <c>AnyGame</c>: they will play any game, in place of picks (#113, FR-021), so false with nothing ranked or OK means no
+/// picks; <c>No</c>: the ids of the games they marked "Not for me".
+/// </summary>
+public sealed record UnseatedView(PersonView Person, string Picks, IReadOnlyList<PickView>? Ranked = null, bool AnyGame = false, IReadOnlyList<Guid>? No = null);
 
 /// <summary>One of a person's picks, for an offered game: Place 0 to 2 is their 1st to 3rd choice, 3 is OK.</summary>
 public sealed record PickView(Guid OfferId, string GameName, int Place);
@@ -111,5 +121,9 @@ public sealed record TablesBuildView(Guid Id, DateTimeOffset At, string By, stri
 /// <summary>An open night Build tables can switch to: its id and date (T280; the page opens on the soonest not yet past).</summary>
 public sealed record NightOptionView(Guid Id, DateOnly Date);
 
-/// <summary>Someone who voted for a table's game (Who wants this, T280): Place 0 to 2 is 1st to 3rd, 3 is OK; TableNo is where they sit now, null when not seated.</summary>
-public sealed record WantView(PersonView Person, int Place, int? TableNo);
+/// <summary>
+/// Someone who could play a table's game (Who wants this, T280): Place 0 to 2 is 1st to 3rd, 3 is OK; TableNo is where they sit
+/// now, null when not seated. Last come the people on any game (<c>AnyGame</c>, #113, FR-021), with no Place, but for those who
+/// marked this game "Not for me"; <c>No</c>: the ids of the games they marked so.
+/// </summary>
+public sealed record WantView(PersonView Person, int? Place, int? TableNo, bool AnyGame = false, IReadOnlyList<Guid>? No = null);

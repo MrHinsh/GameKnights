@@ -9,7 +9,7 @@ Code: `src/People/` ([README](../../../src/People/README.md)).
 One record per person, with or without an account: their name, profile (BGG and Board Game Arena usernames),
 sign-in identities and a separate notifications email. Name-only members, who take part through the club link, are
 people too. It also owns the merge of a name-only record into an account, by an organiser or once by the member,
-and the undo of that.
+and the undo of that, how each person's Democracy nights are presented, and app feedback (#113).
 
 Not here: profile privacy settings, deleting an account, confirming a replacement notifications email, and members
 seeing each other's profiles (Feature issues #2 and #29).
@@ -21,7 +21,8 @@ seeing each other's profiles (Feature issues #2 and #29).
 - **Sign-in.** One address, `/sign-in`, goes on to the configured sign-in strategy: Auth0 (Google, Microsoft or an
   emailed one-time code; no passwords), or the development sign-in locally and in tests.
 - **My account** (`/me`): the sign-in shown read-only; the person's name, BGG username and Board Game Arena
-  username; the notifications email; My want to play; and links to Notifications and AI assistant.
+  username; the notifications email; the view Democracy nights open in; My want to play; and links to Notifications and AI assistant.
+  One save bar saves every section together; a section that is refused, and anything not saved yet, stays as an unsaved change.
 - **Notifications email.** Where the club's emails go. It defaults to the email from sign-in; the member can
   change or clear it. With none, they get no emails and My account says so. A typed address is format-checked and
   stored as entered. A change is audited without the address.
@@ -33,6 +34,13 @@ seeing each other's profiles (Feature issues #2 and #29).
   merges that record into their account. Organisers get a line on Organise and an email, and can undo it.
 - **Merge and undo.** The account's entries win a clash. Each system keeps a record of what it moved and what lost
   a clash, so "Undo merge" puts everything back; nothing is deleted for good.
+- **Night presentation.** How Democracy nights are presented to each person (#113): `whole-night` (Sheet view on the
+  screens) or `guided` (the Night page), kept for a known person; without one the club's applies.
+- **App feedback.** Anyone the app knows (signed in, or a name-only member through the club-link cookie) can say how the
+  app could be better: the question, the moment it was asked (in the system's own words, never a page's name), the answer (at most 1000 characters), whether they're happy
+  to be contacted, who and when. Empty text with no tick keeps nothing. Only system admins read it, newest first. It
+  goes with the club export, moves with a merge, is deleted with the person and is purged 365 days after it was
+  given.
 - **Import.** A club data file adds name-only members for names nobody has (matched ignoring case) and BGG
   usernames for members who have none.
 
@@ -56,6 +64,9 @@ People has no `.Razor` project of its own; its operations are in screens compose
 | Say which name is me, or that I'm new | `GET /api/me/claim-name?q=`, `POST /api/me/claim-name` | `claim_name` |
 | Organiser: see and dismiss name claims | `GET /api/members/claims`, `DELETE /api/members/{id}/claim-notice` | `list_name_claims`, `dismiss_name_claim` |
 | Organiser: undo a member's claim | `POST /api/members/{id}/undo-merge` | `undo_member_merge` |
+| Choose how Democracy nights are presented to me | `PUT /api/me/night-presentation` | `set_my_night_presentation` |
+| Give app feedback when choosing the whole-night presentation again | `POST /api/app-feedback` | `give_app_feedback` |
+| System admin: read the app feedback | `GET /api/app-feedback`, with optional `from` and `to` dates, both included, in the club's local time as in the audit trail (403 `not-system-admin` for anyone else) | `list_app_feedback` |
 
 ## Extension points
 

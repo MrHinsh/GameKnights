@@ -1,0 +1,81 @@
+@inject IClubApi Api
+@inject ScreenAreas Areas
+@* Join name (board: SheetView, Phone 1): the same sheet as on the Night page and Nights, with its one name field (the
+   "Join name" area): club names suggested as you type, "I'm new" last, a confirm before taking a name. It signs you up,
+   unless NameOnly. *@
+
+<SheetDialog Title="Join name" OnClose="OnClose">
+    <p class="np-muted np-small np-flat">No account needed. Start typing your name; if you've been before, pick it.</p>
+    @if (Areas.For(ScreenAreas.JoinName) is { } field)
+    {
+        <DynamicComponent Type="field" Parameters="Parameters" />
+    }
+    @if (Error is not null)
+    {
+        <p class="problem" role="alert">@Error</p>
+    }
+    @if (Welcome is not null)
+    {
+        <p class="ok" role="status">@Welcome</p>
+    }
+</SheetDialog>
+
+@code {
+    [Parameter, EditorRequired] public string Link { get; set; } = "";
+    [Parameter] public Guid NightId { get; set; }
+    /// <summary>The night the sheet opens on, for "Welcome back, Sam. Opening Mon 28 Dec…".</summary>
+    [Parameter] public DateOnly? Date { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+    /// <summary>
+    /// Name only: the name is picked or added and returned, never signed up for the night. "+ Join the reserves" uses it
+    /// (the night is full, #113), and so does the switch-back question (a visitor names themself to send feedback).
+    /// </summary>
+    [Parameter] public bool NameOnly { get; set; }
+    /// <summary>The person is now coming: the sheet remembers them on this browser and reloads.</summary>
+    [Parameter] public EventCallback<PersonView> OnJoined { get; set; }
+
+    private string? Error;
+    private string? Welcome;
+    private bool Busy;
+
+    private Dictionary<string, object?> Parameters => new()
+    {
+        ["Id"] = "sheetname",
+        ["Link"] = Link,
+        ["Busy"] = Busy,
+        ["OnExisting"] = EventCallback.Factory.Create<NameSuggestion>(this, Take),
+        ["OnNew"] = EventCallback.Factory.Create<string>(this, New),
+    };
+
+    private Task New(string name) => Run("Welcome", name, () => NameOnly ? Api.JoinByNameAsync(Link, name) : Api.RegisterNewNameAsync(Link, NightId, name));
+
+    /// <summary>A club name picked and confirmed. Only name-only members are suggested, so it has no account.</summary>
+    private Task Take(NameSuggestion pick) => Run("Welcome back", pick.Name, () => NameOnly
+        ? Task.FromResult(ApiResult<PersonView>.Success(new PersonView(pick.Id, pick.Name, false)))
+        : Api.RegisterExistingAsync(Link, NightId, pick.Id));
+
+    private async Task Run(string greeting, string name, Func<Task<ApiResult<PersonView>>> call)
+    {
+        Busy = true;
+        Error = null;
+        var first = name.Split(' ', StringSplitOptions.RemoveEmptyEntries) is [var f, ..] ? f : name;
+        Welcome = $"{greeting}, {first}." + (Date is { } d ? $" Opening {d:ddd d MMM}…" : "");
+        StateHasChanged();
+        try
+        {
+            var r = await call();
+            if (r.Ok)
+            {
+                await OnJoined.InvokeAsync(r.Value!);
+                return;
+            }
+
+            Welcome = null;
+            Error = r.Message;
+        }
+        finally
+        {
+            Busy = false;
+        }
+    }
+}

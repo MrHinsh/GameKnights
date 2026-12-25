@@ -16,8 +16,6 @@ public static class OpenLinkEndpoints
 
     public sealed record NameBody(string Name);
 
-    /// <summary>A nomination: a BGG game, a club game by id, or a game not on BGG (FR-012d).</summary>
-    public sealed record NominateBody(int? BggId, bool Preferred, int? MinPlayers, int? MaxPlayers, Guid? GameId = null, OwnGameInput? NotOnBgg = null);
 
     public static IEndpointRouteBuilder MapOpenLinkEndpoints(this IEndpointRouteBuilder app)
     {
@@ -57,8 +55,8 @@ public static class OpenLinkEndpoints
         n.MapGet("/host-call/{personId:guid}", async (string link, Guid nightId, Guid personId, OpenLinkScreen s, CancellationToken ct) =>
             Http.From(await s.GetHostCallAsync(link, nightId, personId, ct)));
 
-        n.MapPost("/host-call/{personId:guid}/nominations", async (string link, Guid nightId, Guid personId, NominateBody body, OpenLinkScreen s, CancellationToken ct) =>
-            Http.From(await s.NominateAsync(link, nightId, personId, new GameChoiceInput(body.BggId, body.GameId, body.NotOnBgg), body.Preferred, body.MinPlayers, body.MaxPlayers, ct)));
+        n.MapPost("/host-call/{personId:guid}/nominations", async (string link, Guid nightId, Guid personId, NominationEndpoints.NominateBody body, OpenLinkScreen s, CancellationToken ct) =>
+            Http.From(await s.NominateAsync(link, nightId, personId, body.Choice, body.Preferred, body.MinPlayers, body.MaxPlayers, body.Number, ct)));
 
         // Its host changes a game they added that is not on BGG (FR-012d).
         n.MapPut("/host-call/{personId:guid}/games/{gameId:guid}", async (string link, Guid nightId, Guid personId, Guid gameId, OwnGameInput body, OpenLinkScreen s, CancellationToken ct) =>
