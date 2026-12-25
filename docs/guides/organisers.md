@@ -77,7 +77,7 @@ change one night's times there.)
 
 People are told when offering and picking open, and get any reminders you set before picking closes.
 
-You can help anyone at any time: sign them up or offer a game for them, unless the night is cancelled. Today these are done
+You can help anyone at any time: sign them up or offer a game for them. Today these are done
 through an AI assistant connected to your account, not from a screen.
 
 ## Building tables

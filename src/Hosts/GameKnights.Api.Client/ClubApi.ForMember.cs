@@ -6,7 +6,7 @@ namespace GameKnights.Api.Client;
 
 /// <summary>
 /// Organisers acting for a chosen member (proxy, audited; NM-17): nominating or withdrawing a game for
-/// them (M21) and signing them up or setting their picks (M34), at any time (never nominating on a cancelled night).
+/// them (M21) and signing them up or setting their picks (M34), at any time.
 /// </summary>
 public partial interface IClubApi
 {

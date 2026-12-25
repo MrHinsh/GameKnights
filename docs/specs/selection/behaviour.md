@@ -11,7 +11,7 @@ Every night runs the same four steps in every mode; a Democracy night:
 2. Members nominate the games they will bring. Nominating makes a person a host and signs them up: Selection raises
    `HostNominated` with the nomination, and GameNights signs the host up (#120). Hosts count towards the night's limit:
    on a full night, or while anyone is on the waiting list, a nomination from someone who isn't coming is refused with
-   `night-full`, or, in the moment before someone on the waiting list has been given their free place, `already-waiting` (you are one of them) or `people-waiting`, before anything is saved, by every route (Sheet view, the Night page, the API and `nominate_game`). On a cancelled night nobody can nominate, an organiser included: `night-not-open` (through the club link, where a cancelled night is no longer shown, `night-not-found`).
+   `night-full`, or, in the moment before someone on the waiting list has been given their free place, `already-waiting` (you are one of them) or `people-waiting`, before anything is saved, by every route (Sheet view, the Night page, the API and `nominate_game`).
 3. The host call closes on its schedule, or when an organiser closes it in Night control (with #137, not built yet, from
    Organise). Closed by hand, voting opens at once; on its schedule, voting opens then, or at its own time when the schedule
    gives it one.
@@ -102,7 +102,7 @@ same sign-ups, picks and nominations.
   choose how it is learned, add a tutorial link, and withdraw it.
 - A host sees how many voters need a teach for each of their games, with no names.
 - A host can turn table teach on or off for their own table.
-- Organisers can withdraw a chosen member's game at any time, and nominate one at any time except on a cancelled night (`night-not-open`), through the API and the assistant.
+- Organisers can nominate or withdraw for a chosen member at any time, through the API and the assistant.
 - Every nomination, preferred mark, change and withdrawal is in the audit trail with who made it and how: signed in,
   the club link (by the person signed in, or the name chosen when nobody is), for someone else when an organiser acts
   for another host, or the import. An organiser's nomination for a member appears once.

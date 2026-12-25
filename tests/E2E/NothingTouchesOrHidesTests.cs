@@ -158,6 +158,8 @@ public class NothingTouchesOrHidesTests(RunningApp app)
         var asks = page.GetByRole(AriaRole.Dialog, new() { NameRegex = new($"^Merge {name} into .+\\?$") });
         await Assertions.Expect(asks).ToContainTextAsync("This can't be undone.");
         await Assertions.Expect(asks.GetByRole(AriaRole.Button, new() { Name = "Yes, merge" })).ToBeInViewportAsync(new() { Ratio = 1 });
+        // Focus moves in once the sheet is open and listening for Escape.
+        await Assertions.Expect(asks).ToBeFocusedAsync();
         await page.Keyboard.PressAsync("Escape");
         await Assertions.Expect(asks).ToHaveCountAsync(0);
         await Assertions.Expect(merge).ToBeFocusedAsync();

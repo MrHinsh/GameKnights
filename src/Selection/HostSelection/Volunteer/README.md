@@ -13,7 +13,7 @@ A night needs hosts who bring and run games. At SSBG, anyone who wants to host s
 ## What it allows
 
 - Members nominate games, and so host, while the host call is open, with or without an account: a name-only member nominates through the club's link.
-- Organisers add a host at any time, even after the host call closes, except on a cancelled night.
+- Organisers add a host at any time, even after the host call closes.
 - Whoever nominates a game that runs hosts its table.
 
 ## How it works
@@ -37,7 +37,7 @@ From `VolunteerSettings`:
 
 ### Organiser
 
-- Add a host after the host call → the Night page (`/n/{link}/nights/{nightId}`), with "Host games" (decided 2026-12-10; there is no separate page), allowed for organisers at any time, except on a cancelled night.
+- Add a host after the host call → the Night page (`/n/{link}/nights/{nightId}`), with "Host games" (decided 2026-12-10; there is no separate page), allowed for organisers at any time.
 - Add a host by assistant → `nominate_for_member`.
 
 ### Host

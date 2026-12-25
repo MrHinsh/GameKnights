@@ -17,8 +17,8 @@ What the system does today.
 ## Game types
 
 Each game carries BGG's types: Strategy, Thematic, Wargames, Family, Party, Abstract, Customizable and Children's
-Games, or "Unclassified" when BGG gives none. A game not on BGG takes its host's choice. Cards show them as chips
-and the shared finder filters by them.
+Games, or "Unclassified" when BGG gives none. A game not on BGG takes its host's choice. Collection and My picks show
+them, and the shared finder filters by them.
 
 ## The game card and finder
 
