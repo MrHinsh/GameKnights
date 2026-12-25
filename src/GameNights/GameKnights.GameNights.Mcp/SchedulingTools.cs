@@ -39,7 +39,7 @@ public sealed class SchedulingTools
         Answer.From(await api.EditSeriesAsync(seriesId, series, ct));
 
     [McpServerTool(Name = "end_series", Destructive = true)]
-    [Description("Organisers: end a series, so no more of its nights open (nights already open stay). Ask the person to confirm, then call with confirm=true.")]
+    [Description("Organisers: end a series, so no more of its nights open (a night already open stays if anyone has signed up or is waiting for a place; later ones with nobody are cancelled). Ask the person to confirm, then call with confirm=true.")]
     public static async Task<GameNightSeriesDto> EndSeries(IClubApi api, Guid seriesId, [Description("True only once the person has confirmed.")] bool confirm, CancellationToken ct) =>
         confirm ? Answer.From(await api.EndSeriesAsync(seriesId, ct)) : throw new McpException("Not ended: ask the person to confirm, then call again with confirm=true.");
 

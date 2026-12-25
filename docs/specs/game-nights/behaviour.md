@@ -42,7 +42,7 @@ with other systems are in [rules.md](../rules.md).
   it reads "You're coming ✓" with "Can't come?", and "Pick your games →" opens My picks. "Can't come?" opens the one
   sheet of that name (`LeavePopup`) with "Withdraw from this night"; while anyone is on the Reserves List it says "Your place
   is kept for the reserves." Sheet view opens the same sheet from your own name. A reserve leaves the Reserves List in it too,
-  from "Leave the reserves" here or their own name there (#113). On a full night, or while anyone is on the Reserves List, someone
+  from "Leave the Reserves List" here or their own name there (#113). On a full night, or while anyone is on the Reserves List, someone
   not coming reads "Join the reserves and you get the next place that frees up." while the host call or voting is open. Nobody with a game on the night can withdraw themself: the sheet tells them to withdraw their games first, or, once
   tables are out, to ask an organiser (the last part: With #139, not built yet).
 - Who's coming comes first: on a phone the first of two tabs, "Who's coming (n)" and "Games offered (n)"; on
@@ -59,7 +59,7 @@ with other systems are in [rules.md](../rules.md).
   "Hosting · n ✓", and Close folds it. Nominating signs the host up: GameNights handles Selection's `HostNominated`
   and registers the host unless they are already coming (a name-only host by the open link). A refused sign-up,
   such as on a cancelled night, is logged; the nomination stands (#120). On a full night, or while anyone is on the
-  Reserves List, someone who isn't coming is told they can't offer a game, with "+ Join the reserves" under it (FR-008). Before offering opens it
+  Reserves List, someone who isn't coming is told they can't offer a game, with "+ Join the reserves" under it (#113, FR-008). Before offering opens it
   says "Offering isn't open yet, so no game can be added."
 - The published tables, once the organiser publishes.
 - A signed-in member not yet linked to a name-only record is asked once, on their first night, which name on the

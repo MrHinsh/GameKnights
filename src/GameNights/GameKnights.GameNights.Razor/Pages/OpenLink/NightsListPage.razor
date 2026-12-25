@@ -43,8 +43,8 @@ else
         <p class="nl-toast"><span>@said</span> <button type="button" class="link" @onclick="CloseToast">Close</button></p>
     }
 
-    @* The Join name sheet (JoinName.dc.html): a browser with no name is asked for one only here, after "I'm coming" on a
-       card: "Join name" with Close, the help line, "Your name", the club's names and "I'm new: join as …", then
+    @* The Join name sheet (JoinName.dc.html): a browser with no name is asked for one only here, after "I'm coming" or
+       "+ Join the reserves" on a card: "Join name" with Close, the help line, "Your name", the club's names and "I'm new: join as …", then
        "Join as {name}?". Nights has no "Join the club" card. *@
     <BottomSheet Title="Join name" @bind-Open="NameSheet">
         <p class="note nl-join-help">No account needed. Start typing your name; if you've been before, pick it.</p>
@@ -126,6 +126,8 @@ else
     private AttendeeNightsView? Nights;
     /// <summary>The night "I'm coming" was tapped on while this browser had no name: the name sheet signs them up to it (board 17c).</summary>
     private AttendeeNightView? ComingTo;
+    /// <summary>It was "+ Join the reserves" that was tapped: the name goes on that night's Reserves List instead (#113).</summary>
+    private bool ToReserves;
     private bool NameSheet;
     /// <summary>The night just signed up to from the list, for the message's Undo (board 17c).</summary>
     private Guid? JustCame;
@@ -300,7 +302,7 @@ else
                     }
                     else if (n.MustWaitForPlace)
                     {
-                        @* A full night, or anyone on the Reserves List (#113, FR-008): "+ Join the reserves"; a browser with no name gives it on the night's page first. *@
+                        @* A full night, or anyone on the Reserves List (#113, FR-008): "+ Join the reserves"; a browser with no name gives it in the Join name sheet first. *@
                         <button type="button" class="primary nl-im-coming" disabled="@Busy" aria-label="@($"+ Join the reserves: {NightName(n)}")" @onclick="() => JoinReserves(n)">+ Join the reserves</button>
                     }
                     else
@@ -339,36 +341,58 @@ else
     {
         if (Who is null)
         {
-            ComingTo = n;
-            NameSheet = true;
+            AskName(n, reserves: false);
             return;
         }
 
         await SignUpAsync(n, Who.Value);
     }
 
-    /// <summary>"+ Join the reserves" on a full night (#113): as yourself; a name-only member by the browser's own call (the club-link cookie).</summary>
+    private void AskName(AttendeeNightView n, bool reserves)
+    {
+        ComingTo = n;
+        ToReserves = reserves;
+        NameSheet = true;
+    }
+
+    /// <summary>"+ Join the reserves" on a full night (#113): as yourself; a browser with no name gives it first, in the same sheet.</summary>
     private async Task JoinReserves(AttendeeNightView n)
     {
         if (Who is null)
         {
-            Nav.NavigateTo($"/n/{Link}/nights/{n.GameNightId}");
+            AskName(n, reserves: true);
             return;
         }
 
-        await Run(async () =>
-        {
-            var error = SignedIn is not null
-                ? (await Api.WaitForPlaceAsync(n.GameNightId)) is { Ok: false } r ? r.Message : null
-                : await JS.InvokeAsync<string?>("gkWaitForPlace", n.GameNightId);
-            if (error is null)
-            {
-                await Reload();
-                Status = ScreenWords.OnTheReservesList(n.Phases.Any(p => p.Kind == "Voting" && p.State == "Closed") && !n.Phases.Any(p => p.State == "Open"), NightName(n));
-            }
+        await Run(() => WaitAsync(n, named: null));
+    }
 
-            return error;
-        });
+    /// <summary>Onto the night's Reserves List: a name-only member by the browser's own call, so the club-link cookie says who it is.</summary>
+    private async Task<string?> WaitAsync(AttendeeNightView n, string? named)
+    {
+        var error = SignedIn is not null
+            ? (await Api.WaitForPlaceAsync(n.GameNightId)) is { Ok: false } r ? r.Message : null
+            : await JS.InvokeAsync<string?>("gkWaitForPlace", n.GameNightId);
+        if (error is null || named is not null)
+        {
+            await Reload();
+        }
+
+        // Refused because the name just given already has its place on the night, or on its list: the card now shows it as theirs.
+        var now = Nights?.Nights.FirstOrDefault(x => x.GameNightId == n.GameNightId);
+        if (error is not null && named is not null && Who is { } me && now?.RegisteredIds.Contains(me) == true)
+        {
+            Status = $"{FirstName(named)}, you're coming on {n.Date:ddd d MMM}.";
+            return null;
+        }
+
+        if (error is null || (named is not null && Who is { } waiting && now?.WaitingList?.Contains(waiting) == true))
+        {
+            Status = ScreenWords.OnTheReservesList(n.Phases.Any(p => p.Kind == "Voting" && p.State == "Closed") && !n.Phases.Any(p => p.State == "Open"), NightName(n));
+            return null;
+        }
+
+        return error;
     }
 
     private async Task SignUpAsync(AttendeeNightView n, Guid person) => await Run(async () =>
@@ -420,7 +444,7 @@ else
         JoinedName = name;
     }
 
-    /// <summary>With a name given from the "I'm coming" sheet, the sign-up it was asked for goes ahead.</summary>
+    /// <summary>With a name given in the Join name sheet, the sign-up or the place on the Reserves List it was asked for goes ahead.</summary>
     private async Task<string?> AfterNameAsync(string greeting, string name)
     {
         // The night named is the one "I'm coming" was tapped on: a live, open night (a skipped or cancelled date has no button).
@@ -433,6 +457,14 @@ else
         Welcome = $"{greeting}, {FirstName(name)}. Opening {night.Date:ddd d MMM}…";
         StateHasChanged();
         ComingTo = null;
+        if (ToReserves)
+        {
+            var error = await WaitAsync(night, name);
+            Welcome = null;
+            NameSheet = false;
+            return error;
+        }
+
         var r = await Api.RegisterExistingAsync(Link, night.GameNightId, me);
         Welcome = null;
         NameSheet = false;

@@ -42,6 +42,26 @@ public class TableAnalysisTests
         Assert.Equal(WarningText.Game(Ark), lines[0].Label); // most points first
     }
 
+    /// <summary>#113 (FR-018, FR-021): a choice counts as the place it holds, whatever is empty before it, and any game is a wish for no game in particular.</summary>
+    [Fact]
+    public void Demand_vs_seats_counts_a_lone_3rd_as_a_3rd_and_any_game_for_no_game()
+    {
+        var none = new GameId(Guid.Empty);
+        var night = Night(
+            new VoterBallot(Ann, [none, none, Ark], []),
+            new VoterBallot(Ben, [none, Azul], []),
+            new VoterBallot(Cat, [], [], AnyGame: true));
+
+        var lines = new DemandVsSeats().Analyse(new TableAnalysisInput(night, [], null));
+
+        Assert.Equal(2, lines.Count);
+        var ark = Assert.Single(lines, l => l.Label == WarningText.Game(Ark));
+        Assert.StartsWith("1st 0 · 2nd 0 · 3rd 1 · OK 0;", ark.Value, StringComparison.Ordinal);
+        var azul = Assert.Single(lines, l => l.Label == WarningText.Game(Azul));
+        Assert.StartsWith("1st 0 · 2nd 1 · 3rd 0 · OK 0;", azul.Value, StringComparison.Ordinal);
+        Assert.All(lines, l => Assert.False(l.Warning)); // nobody wants either first
+    }
+
     [Fact]
     public void Forecast_tables_runs_the_nights_strategy_and_sets_it_beside_the_draft()
     {

@@ -424,7 +424,7 @@
     private async Task End(Guid id)
     {
         ConfirmEnd = false;
-        await Apply(await Api.EndSeriesAsync(id), "Series ended. Nights already open stay.");
+        await Apply(await Api.EndSeriesAsync(id), "Series ended.");
     }
 
     private async Task Apply(ApiResult<GameNightSeriesDto> r, string done)

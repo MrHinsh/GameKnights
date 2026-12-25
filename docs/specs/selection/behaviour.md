@@ -140,7 +140,7 @@ same sign-ups, picks and nominations.
   It is chosen on Sheet view, as "Any Game (No Preference)", or with `anyGame` on the picks API and `set_my_picks`, and replaces
   their picks, OK marks and teach answers; their "Not for me" marks stay. Sent with a filled place or an OK mark it is refused
   `any-game-with-picks`. Picking a game or marking one OK replaces it, and the earlier picks do not come back. No remembered OK mark is offered beside it. It counts as having picked and adds no points.
-- Withdrawing from the night, by any route, removes the person's ballot for it (FR-022): picks, OK and "Not for me" marks, teach
+- Withdrawing from the night, by any route, removes the person's ballot for it (#113, FR-022): picks, OK and "Not for me" marks, teach
   answers and any game. It counts for nothing from the moment they withdraw, and the audit trail records that it went
   (`VotesChanged`, by the app). Someone who comes back while voting is open chooses again, however soon they come back: the earlier choices never
   return and the new ones stay. After it closes they have no choices. Their

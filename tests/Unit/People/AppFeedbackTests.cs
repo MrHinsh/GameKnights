@@ -52,6 +52,15 @@ public sealed class AppFeedbackTests
     }
 
     [Fact]
+    public void A_question_or_moment_over_200_characters_is_refused()
+    {
+        var (longest, over) = (new string('x', 200), new string('x', 201));
+        Assert.True(AppFeedback.Give(PersonId.New(), Switching with { Question = longest, Moment = longest }, Now).IsSuccess);
+        Assert.Equal("feedback-invalid", AppFeedback.Give(PersonId.New(), Switching with { Question = over }, Now).Refusal?.Code);
+        Assert.Equal("feedback-invalid", AppFeedback.Give(PersonId.New(), Switching with { Moment = over }, Now).Refusal?.Code);
+    }
+
+    [Fact]
     public async Task Sending_stores_one_row_and_just_switching_stores_none()
     {
         var repo = new Rows();

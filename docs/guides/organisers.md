@@ -127,8 +127,8 @@ confirm. Problems warn you; they never stop you.
 Publishing shows the tables to everyone, and tells people their table. If offering or picking
 is still open or hasn't opened yet, publishing closes it.
 
-Changes after publishing stay a draft until you publish again. Only the people whose table or game changed are
-told.
+Changes after publishing stay a draft until you publish again. Only the people it seats, whose
+table or game changed, or who lost their seat are told.
 
 ## Policies: who sits where
 

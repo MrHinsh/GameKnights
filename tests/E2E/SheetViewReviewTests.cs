@@ -99,7 +99,7 @@ public class SheetViewReviewTests(RunningApp app)
         }
     }
 
-    /// <summary>A view that can't be kept says why and the page stays, both ways; trying again after feedback was sent sends it once.</summary>
+    /// <summary>A view that can't be kept says why and the page stays, both ways; feedback sent before the view could be kept is not sent again on the next try.</summary>
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -133,6 +133,16 @@ public class SheetViewReviewTests(RunningApp app)
             }
 
             await dialog.GetByRole(AriaRole.Textbox).FillAsync(answer);
+            if (!signedIn)
+            {
+                // The feedback goes and only the view fails (a name-only member's two calls are the browser's own): the next try keeps the view alone.
+                await page.RouteAsync("**/api/me/night-presentation", r => r.AbortAsync());
+                await dialog.GetByRole(AriaRole.Button, new() { Name = "Send and switch" }).ClickAsync();
+                await Assertions.Expect(dialog.GetByRole(AriaRole.Alert)).ToHaveTextAsync("Couldn't change your view. Try again.");
+                Assert.Equal(1, await SentAsync());
+                await page.UnrouteAsync("**/api/me/night-presentation");
+            }
+
             await dialog.GetByRole(AriaRole.Button, new() { Name = "Send and switch" }).ClickAsync();
             await Assertions.Expect(page.Locator("[data-sheet]")).ToBeVisibleAsync();
             Assert.Equal(1, await SentAsync());
@@ -187,7 +197,7 @@ public class SheetViewReviewTests(RunningApp app)
             await page.GotoAsync(app.BaseUrl + app.NightPath + "?view=guided");
             await page.ReloadAsync();
             await Assertions.Expect(page.Locator("[data-reserve]")).ToContainTextAsync("You're on the Reserves List");
-            await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Leave the reserves" })).ToBeVisibleAsync();
+            await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Leave the Reserves List" })).ToBeVisibleAsync();
             await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "+ Join the reserves" })).ToHaveCountAsync(0);
         }
         finally

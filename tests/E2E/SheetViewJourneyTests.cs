@@ -17,6 +17,18 @@ public class SheetViewJourneyTests(RunningApp app)
             ? new BrowserNewContextOptions { ViewportSize = new() { Width = width, Height = height }, IsMobile = true, HasTouch = true }
             : new BrowserNewContextOptions { ViewportSize = new() { Width = width, Height = height } })).NewPageAsync();
 
+    /// <summary>Counts the taps a person makes on the page (typing, and Enter to search, are not taps).</summary>
+    private static async Task CountTapsAsync(IPage page) => await page.EvaluateAsync(
+        "() => { window.gkTaps = 0; document.addEventListener('click', e => { if (e.isTrusted && e.detail > 0) window.gkTaps++; }, true); }");
+
+    /// <summary>SC-002: one tap on the cell and one choice in its popup. The count goes into the test's output.</summary>
+    private static async Task TwoTapsAsync(IPage page, string action, int width)
+    {
+        var taps = await page.EvaluateAsync<int>("() => { const n = window.gkTaps; window.gkTaps = 0; return n; }");
+        TestContext.Current.TestOutputHelper?.WriteLine($"SC-002, {width} wide: {action} took {taps} taps.");
+        Assert.Equal(2, taps);
+    }
+
     private string SheetPath => app.NightPath + "?view=whole-night";
 
     private async Task OpenAsync(IPage page)
@@ -73,8 +85,9 @@ public class SheetViewJourneyTests(RunningApp app)
         Assert.Equal(0, await page.Locator("[role=dialog]").CountAsync());
     }
 
-    [Fact]
-    public async Task A_host_nominates_from_the_game_finder_in_Host_games_and_their_card_shows_the_game()
+    [Theory]
+    [MemberData(nameof(Sizes))]
+    public async Task A_host_nominates_from_the_game_finder_in_Host_games_and_their_card_shows_the_game(int width, int height)
     {
         // The second night has its host call open (sample club).
         GameKnights.SharedKernel.GameNightId next;
@@ -84,11 +97,21 @@ public class SheetViewJourneyTests(RunningApp app)
             next = (await nights.GetUpcomingAsync(TestContext.Current.CancellationToken)).Select(n => n.Id).First(id => id != app.CurrentNight);
         }
 
-        var page = await PageAsync(1280, 800);
+        var page = await PageAsync(width, height);
         await page.GotoAsync(app.BaseUrl + app.ClubLinkPath + "/nights/" + next.Value + "?view=whole-night");
         await Assertions.Expect(page.Locator("[data-sheet-live=true]")).ToBeAttachedAsync();
 
         await HostFromSheetAsync(page);
+
+        // The next game, from its own cell: one tap on the cell, one on the game (SC-002).
+        await CountTapsAsync(page);
+        await page.Locator(".sv-host .sv-mine").GetByRole(AriaRole.Button, new() { NameRegex = new System.Text.RegularExpressions.Regex("^Game 2") }).ClickAsync();
+        var second = page.GetByRole(AriaRole.Dialog, new() { Name = "Game 2" });
+        await second.GetByLabel("Game name or BoardGameGeek link").FillAsync("CATAN");
+        await second.GetByLabel("Game name or BoardGameGeek link").PressAsync("Enter");
+        await second.GetByRole(AriaRole.Button, new() { Name = "Nominate CATAN", Exact = true }).ClickAsync();
+        await Assertions.Expect(second.Locator(".np-game")).ToContainTextAsync("CATAN");
+        await TwoTapsAsync(page, "a nomination", width);
     }
 
     /// <summary>
@@ -162,7 +185,7 @@ public class SheetViewJourneyTests(RunningApp app)
         var host = page.GetByRole(AriaRole.Dialog, new() { Name = "Host games" });
         await Assertions.Expect(host).ToBeVisibleAsync();
         await host.GetByLabel("Game name or BoardGameGeek link").FillAsync("Carcassonne");
-        await host.GetByRole(AriaRole.Button, new() { Name = "Search", Exact = true }).ClickAsync();
+        await host.GetByLabel("Game name or BoardGameGeek link").PressAsync("Enter");
         // The facts give BGG's rating, as drawn ("BGG 7.9"), never the game's BGG id.
         await Assertions.Expect(host.Locator(".hg-card").Filter(new() { Has = host.Page.GetByRole(AriaRole.Button, new() { Name = "Nominate Carcassonne" }) }).Last)
             .ToContainTextAsync(new System.Text.RegularExpressions.Regex(@"BGG \d\.\d(?!\d)"));
@@ -187,11 +210,13 @@ public class SheetViewJourneyTests(RunningApp app)
         await Assertions.Expect(card).ToContainTextAsync(name);
     }
 
-    [Fact]
-    public async Task Joining_by_name_makes_your_card_and_one_tap_plus_one_choice_saves_a_pick()
+    [Theory]
+    [MemberData(nameof(Sizes))]
+    public async Task Joining_by_name_makes_your_card_and_one_tap_plus_one_choice_saves_a_pick(int width, int height)
     {
-        var page = await PageAsync(390, 844);
+        var page = await PageAsync(width, height);
         await OpenAsync(page);
+        await CountTapsAsync(page);
 
         await page.GetByRole(AriaRole.Button, new() { Name = "+ Attending this week" }).ClickAsync();
         var join = page.GetByRole(AriaRole.Dialog, new() { Name = "Join name" });
@@ -201,6 +226,7 @@ public class SheetViewJourneyTests(RunningApp app)
 
         var mine = page.Locator("[data-mine=true]");
         await Assertions.Expect(mine).ToContainTextAsync(name);
+        await TwoTapsAsync(page, "signing up", width);
 
         // One tap on your own 1st Choice, one tap on a game: saved.
         await mine.GetByRole(AriaRole.Button, new() { NameRegex = new System.Text.RegularExpressions.Regex("^1st Choice") }).ClickAsync();
@@ -208,6 +234,7 @@ public class SheetViewJourneyTests(RunningApp app)
         await Assertions.Expect(choice).ToBeVisibleAsync();
         await choice.GetByRole(AriaRole.Button, new() { NameRegex = new System.Text.RegularExpressions.Regex("^Choose .+ as your 1st choice$") }).First.ClickAsync();
         await Assertions.Expect(choice.GetByRole(AriaRole.Button, new() { Name = "1st ✓" })).ToBeVisibleAsync();
+        await TwoTapsAsync(page, "a pick", width);
         await choice.GetByRole(AriaRole.Button, new() { Name = "Close" }).ClickAsync();
         await Assertions.Expect(mine.Locator(".sv-r").Nth(1)).Not.ToContainTextAsync("Choose…");
     }

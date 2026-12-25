@@ -219,6 +219,12 @@ public class SheetChoicesTests(RunningApp app)
         Assert.True(await InAnotherTabAsync(night, [], anyGame: true));
         await page.ReloadAsync();
         await Assertions.Expect(picks).ToHaveTextAsync("Any game");
+
+        // Only OK marks: they did vote, so the picks are empty and the OK column has the game.
+        Assert.True(await InAnotherTabAsync(night, [], ok: [id[second]]));
+        await page.ReloadAsync();
+        await Assertions.Expect(picks).ToHaveTextAsync("");
+        await Assertions.Expect(picks.Locator("xpath=following-sibling::td[1]")).ToHaveTextAsync(second);
     }
 
     /// <summary>A tap does what the person saw to the picks as they are now: a change made in another tab since is never undone by it.</summary>

@@ -88,7 +88,7 @@ else
                     {
                         @* #113: on the Reserves List; a reserve gets the next place that frees up until voting closes (NightPage.html). *@
                         <p class="np-note" data-reserve>@ScreenWords.OnTheReservesList(NoPhaseGivesPlaces)</p>
-                        <button type="button" class="np-btn" disabled="@(Busy || !Live)" @onclick="OpenLeave">Leave the reserves</button>
+                        <button type="button" class="np-btn" disabled="@(Busy || !Live)" @onclick="OpenLeave">Leave the Reserves List</button>
                     }
                     else if (View.CallerMayWait)
                     {
@@ -963,7 +963,7 @@ else
         return r.Ok ? null : r.Message;
     });
 
-    /// <summary>"Can't come?" and "Leave the reserves": opening the sheet is acting again, so what the last change was refused for goes.</summary>
+    /// <summary>"Can't come?" and "Leave the Reserves List": opening the sheet is acting again, so what the last change was refused for goes.</summary>
     private void OpenLeave()
     {
         Error = null;

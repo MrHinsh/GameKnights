@@ -363,7 +363,7 @@ public class SheetViewDefaultTests(RunningApp app)
         await LiveAsync(page);
 
         // The same "Can't come?" sheet Sheet view opens: nothing goes until its button is pressed.
-        var leave = page.GetByRole(AriaRole.Button, new() { Name = "Leave the reserves", Exact = true });
+        var leave = page.Locator(".np-hero").GetByRole(AriaRole.Button, new() { Name = "Leave the Reserves List", Exact = true });
         await leave.ClickAsync();
         var sheet = page.GetByRole(AriaRole.Dialog, new() { Name = "Can't come?" });
         await Assertions.Expect(sheet).ToContainTextAsync($"You're 1st on the Reserves List for {(await UseAsync(sp => sp.GetRequiredService<IGameNightQueries>().GetAsync(night.Id, Ct)))!.Date:dddd d MMMM}.");

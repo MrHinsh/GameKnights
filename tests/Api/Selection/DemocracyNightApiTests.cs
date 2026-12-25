@@ -206,9 +206,7 @@ public sealed class DemocracyNightApiTests(ApiApp app) : IClassFixture<ApiApp>
         Assert.False(Card(sheet, gus.Value).GetProperty("isCaller").GetBoolean());
 
         // nominate_for_member still works on a night whose host call is open.
-        using var nominated = await app.Organiser.Post($"/api/game-nights/{app.NextNight.Value}/nominations/for/{gus.Value}", new { bggId = 13, preferred = false });
-        Assert.NotEqual(HttpStatusCode.Forbidden, nominated.StatusCode);
-        Assert.NotEqual(HttpStatusCode.NotFound, nominated.StatusCode);
+        await app.Organiser.Post($"/api/game-nights/{app.NextNight.Value}/nominations/for/{gus.Value}", new { bggId = 13, preferred = false }).Ok();
     }
 
     /// <summary>docs/specs/architecture.md: "Tools that act for someone else take `confirm` and refuse without it."</summary>

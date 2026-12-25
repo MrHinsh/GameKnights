@@ -115,6 +115,33 @@ public class SwitchBackFeedbackTests(RunningApp app)
         }
     }
 
+    /// <summary>User Story 3, scenario 3: text and the contact tick sent together are kept together, in one row.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Text_and_the_contact_tick_sent_together_are_kept_in_one_row(bool phone)
+    {
+        var (page, dana) = await SignInAsync(phone);
+        var answer = "Ask me about it " + Guid.NewGuid().ToString("N");
+        try
+        {
+            await page.GotoAsync(app.BaseUrl + app.NightPath);
+            await OpenQuestionAsync(page);
+            var dialog = page.GetByRole(AriaRole.Dialog, new() { Name = Question });
+            await dialog.GetByLabel(Question).FillAsync(answer);
+            await dialog.GetByLabel("It's okay to contact me for more details on my comments.").CheckAsync();
+            await dialog.GetByRole(AriaRole.Button, new() { Name = "Send and switch" }).ClickAsync();
+
+            await Assertions.Expect(page.Locator("[data-sheet]")).ToBeVisibleAsync();
+            var row = Assert.Single(await FeedbackAsync(), f => f.Answer == answer);
+            Assert.Equal((Question, AppFeedbackMoments.ReadingNight, true, dana), (row.Question, row.Moment, row.MayContact, row.Person.Id));
+        }
+        finally
+        {
+            await NightPageAgainAsync(dana);
+        }
+    }
+
     [Fact]
     public async Task Switching_to_the_Night_page_asks_nothing()
     {
