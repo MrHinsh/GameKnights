@@ -62,7 +62,7 @@
                             @foreach (var n in rows)
                             {
                                 <tr>
-                                    <td><a class="pn-night" href="@Href(n)">@Short(n.Date)</a></td>
+                                    <td>@if (n.Status == "Cancelled") {<span class="pn-night">@Short(n.Date)</span>} else {<a class="pn-night" href="@Href(n)">@Short(n.Date)</a>}</td>
                                     <td>@(n.Status == "Cancelled" ? "Cancelled" : n.Tables.Count.ToString(En))</td>
                                     <td>@(n.Status == "Cancelled" ? "" : n.People.ToString(En))</td>
                                     <td class="pn-muted">@Games(n)</td>

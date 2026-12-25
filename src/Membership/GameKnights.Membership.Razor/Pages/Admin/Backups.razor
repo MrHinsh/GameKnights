@@ -21,6 +21,11 @@
         <p class="problem" role="alert">@Error</p>
     }
 
+    @if (Done is not null)
+    {
+        <p class="ok">@Done</p>
+    }
+
     @if (View is null)
     {
         @if (Error is null)
@@ -123,6 +128,9 @@
     private string TypedName = "";
     private string? Error;
     private string? Status;
+
+    /// <summary>What was just done (a backup taken or restored), shown on the page as well as read out.</summary>
+    private string? Done;
     private bool Busy;
     private bool Live;
 
@@ -247,6 +255,7 @@
     {
         Busy = true;
         Error = null;
+        Done = null;
         try
         {
             var (error, done) = await act();
@@ -257,6 +266,7 @@
                 return;
             }
 
+            Done = done;
             await Load(done, keepSchedule: true);
         }
         finally

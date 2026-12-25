@@ -34,7 +34,7 @@ same sign-ups, picks and nominations.
   /api/nights/{nightId}/democracy`, `get_democracy_night`), and refuses the same nights as the Night page: a past night, or one
   that isn't a Democracy night, is 404 `night-not-found`. The answer's `refusals` holds the code a change would be refused with (`sign-in-or-name-required` for a visitor nobody knows yet), or null when the caller may make it now. For a nomination null does not cover the most games per host: at that limit one with no number is refused `nomination-limit`, and one with a number in use replaces that game. Useful links holds the
   club link, with Copy, and the games members want to play, with how to update your own list on BoardGameGeek; the games
-  come from Library, not from this call (design requests 31 and 32, approved 2026-12-25; not built). On a full night, or while anyone is on the list, the Voting column ends with the Reserves List and
+  come from Library, not from this call (design requests 31 and 32). On a full night, or while anyone is on the list, the Voting column ends with the Reserves List and
   "+ Join the reserves" in place of "+ Attending this week". A night not open yet (its Host call has not started)
   offers neither, as the Night page offers no actions then (`nightOpened` is false).
 - **On Sheet view each choice stays in the cell it was made in** (#113). A 3rd choice alone is shown 3rd, with the 1st

@@ -220,7 +220,8 @@
     @if (FindOpen is { } fkey && FindDraft is { } draft)
     {
         <div class="np-ov">
-            <div class="np-scrim" @onclick="() => FindOpen = null"></div>
+            @* A desktop filter applies however it is closed; the phone's Filters sheet has Cancel, and Escape or a tap outside is that. *@
+            <div class="np-scrim" @onclick="LeaveFind"></div>
             @if (fkey == AllFilters)
             {
                 <div class="np-sheet" role="dialog" aria-label="Filters">
@@ -381,6 +382,17 @@
         return ApplyFind();
     }
 
+    private Task LeaveFind()
+    {
+        if (FindOpen != AllFilters)
+        {
+            return ApplyFind();
+        }
+
+        FindOpen = null;
+        return Task.CompletedTask;
+    }
+
     private async Task ApplyFind()
     {
         var typesBefore = Types;
@@ -411,10 +423,19 @@
 
     private async Task SearchAgain()
     {
-        if (Hits is not null && (Query?.Trim().Length ?? 0) >= 2)
+        if (Hits is null)
+        {
+            return;
+        }
+
+        if ((Query?.Trim().Length ?? 0) >= 2)
         {
             await Search();
+            return;
         }
+
+        // The box was emptied since: the games found were for another search and other types.
+        Hits = null;
     }
 
     /// <summary>A BGG game by its id; a club game not on BGG by its game id (FR-012d).</summary>

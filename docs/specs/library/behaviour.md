@@ -48,8 +48,10 @@ them, and the shared finder filters by them.
   `playTime` (`short`, `medium` or `long`: up to 30, 60 or 120 minutes) and `pageSize` (25 or 50; anything else is
   refused); with none the page is 24 games as before. `matching` says how many games match, and a page past the end
   gives the last.
-- It is for club members. Opening it to everyone with the club link, names included, is approved (design request 32,
-  2026-12-25), not built. An AI assistant needs a member's account.
+- It is for club members and everyone holding the club's current link, names included (#113), on the page and the API.
+  Who asks is decided in this order, before anything else is checked or read: a member (signed in, or a remembered name)
+  reads it, whatever link they send; the current link opens it; an old link is `link-invalid` (404); signed in but not
+  joined is `members-only` (403); nobody known is `sign-in-or-name-required` (401). An AI assistant needs a member's account.
 
 ## Want to play
 
@@ -57,8 +59,8 @@ them, and the shared finder filters by them.
 - When a host searches for a game to nominate, each result shows how many members want to play it, which, and how
   many own it.
 - Sheet view's Useful links lists every game members want to play, most wanted first and then by name, a page at a time,
-  with how many want each and who; games nobody owns are included. It is for the same people as Collection (design
-  requests 31 and 32, approved 2026-12-25; not built). Its API operation and MCP tool are not named yet.
+  with how many want each and who; games nobody owns are included. It is for the same people as Collection
+  (#113): `GET /api/want-to-play`, and `get_club_want_to_play` for an assistant.
 
 ## Stats
 

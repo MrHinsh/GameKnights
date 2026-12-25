@@ -83,6 +83,9 @@ public interface IPlacementRule : IOption
     string Help { get; }
 
     PlacementCheck Check(PersonId person, PlacementTable table, PlacementSnapshot snapshot);
+
+    /// <summary>Why these settings can't be used, in the organiser's words; null when they can.</summary>
+    string? WhySettingsRefused(object settings) => null;
 }
 
 /// <summary>One rule's result on a seat.</summary>

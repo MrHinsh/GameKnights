@@ -1,4 +1,5 @@
 using System.Net;
+using GameKnights.Api.Client.Screens;
 using GameKnights.Library.Contracts;
 using GameKnights.Library.Data;
 using GameKnights.Library.Domain;
@@ -79,7 +80,34 @@ public sealed class WantToPlayApiTests(ApiApp app) : IClassFixture<ApiApp>
             await app.Anonymous.Get($"{read}?link=an-old-link").Refused(HttpStatusCode.NotFound, "link-invalid");
             await newcomer.Get(read).Refused(HttpStatusCode.Forbidden, "members-only");
             await app.Anonymous.Get(read).Refused(HttpStatusCode.Unauthorized, "sign-in-or-name-required");
+
+            // Who asks comes first: a member keeps it whatever link they send, and a refusal never says anything of the page asked for.
+            await app.Member.Get($"{read}?link=an-old-link").Ok();
+            await newcomer.Get($"{read}?link=an-old-link").Refused(HttpStatusCode.NotFound, "link-invalid");
+            await newcomer.Get($"{read}?pageSize=7").Refused(HttpStatusCode.Forbidden, "members-only");
         }
+    }
+
+    /// <summary>Names, and who owns or wants a game, are for the club: signing in alone shows neither.</summary>
+    [Fact]
+    [Covers("GET", "/api/me/claim-name")]
+    [Covers("POST", "/api/me/claim-name")]
+    [Covers("GET", "/api/games/search")]
+    public async Task Someone_signed_in_who_has_not_joined_needs_the_current_link_to_claim_a_name_and_cannot_search_games()
+    {
+        var (newcomer, _) = await app.NewAccountAsync("claims-not-joined@example.test", "Claims Notjoined");
+        const string claim = "/api/me/claim-name";
+
+        await newcomer.Get(claim).Refused(HttpStatusCode.Forbidden, "members-only");
+        await newcomer.Get($"{claim}?link=an-old-link").Refused(HttpStatusCode.NotFound, "link-invalid");
+        await newcomer.Post(claim, new ClaimNameInput(null, true)).Refused(HttpStatusCode.Forbidden, "members-only");
+        await newcomer.Post($"{claim}?link=an-old-link", new ClaimNameInput(null, true)).Refused(HttpStatusCode.NotFound, "link-invalid");
+        await newcomer.Get("/api/games/search?q=ark").Forbidden();
+
+        var tools = ToolApi.For(newcomer);
+        await Assert.ThrowsAsync<McpException>(() => GameKnights.People.Mcp.ClaimTools.ClaimName(tools, Ct));
+        Assert.True((await GameKnights.People.Mcp.ClaimTools.ClaimName(tools, Ct, link: app.ClubLink)).Show);
+        Assert.False((await newcomer.Post($"{claim}?link={app.ClubLink}", new ClaimNameInput(null, true)).Ok<ClaimStepView>()).Show);
     }
 
     [Fact]

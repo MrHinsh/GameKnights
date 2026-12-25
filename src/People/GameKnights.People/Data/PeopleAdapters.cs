@@ -126,6 +126,30 @@ public sealed class PeopleRepository(PeopleDbContext db) : IPeopleRepository
         db.People.AnyAsync(p => p.MergedInto == account, ct);
 
     public Task SaveAsync(CancellationToken ct) => db.SaveChangesAsync(ct);
+
+    public async Task<bool> SaveNameAsync(CancellationToken ct)
+    {
+        try
+        {
+            await db.SaveChangesAsync(ct);
+            return true;
+        }
+        catch (DbUpdateException)
+        {
+            // Two people gave the same new name at once, and each saw it free. The database keeps names unique.
+            var saving = db.ChangeTracker.Entries<Person>().Where(e => e.State is EntityState.Added or EntityState.Modified).Select(e => e.Entity).ToList();
+            foreach (var person in saving)
+            {
+                if (await db.People.AsNoTracking().AnyAsync(p => p.NormalizedName == person.NormalizedName && p.Id != person.Id, ct))
+                {
+                    db.ChangeTracker.Clear();
+                    return false;
+                }
+            }
+
+            throw;
+        }
+    }
 }
 
 public sealed class AppFeedbackRepository(PeopleDbContext db) : IAppFeedbackRepository

@@ -333,7 +333,7 @@ else
     {
         var count = draft.Apply(View.OfferedGames).Count;
         <div class="np-ov">
-            <div class="np-scrim" @onclick="() => Open = null"></div>
+            <div class="np-scrim" @onclick="LeaveFilter"></div>
             @if (filterKey == AllFilters)
             {
                 <div class="np-sheet" role="dialog" aria-label="Filters">
@@ -348,7 +348,7 @@ else
                     </details>
                     <div class="np-sheet-foot">
                         <button type="button" class="np-btn" @onclick="() => Open = null">Cancel</button>
-                        <button type="button" class="np-btn np-primary np-grow" @onclick="ApplyDraft">Show @count games</button>
+                        <button type="button" class="np-btn np-primary np-grow" @onclick="ApplyDraft">Show @count @(count == 1 ? "game" : "games")</button>
                     </div>
                 </div>
             }
@@ -609,6 +609,18 @@ else
     {
         Draft = Finder;
         Open = key;
+    }
+
+    /// <summary>A tap outside, or Escape: a desktop filter keeps its ticks however it is closed; the phone's Filters sheet has Cancel, and this is that.</summary>
+    private void LeaveFilter()
+    {
+        if (Open == AllFilters)
+        {
+            Open = null;
+            return;
+        }
+
+        ApplyDraft();
     }
 
     private void ApplyDraft()

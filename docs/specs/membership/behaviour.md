@@ -97,7 +97,8 @@ contrast, checked by a test. Each theme has an accent colour for text on the dar
 - App feedback in the file is not read (#113).
 - The file may be up to 20 MB. The same file twice adds nothing.
 - Every addition is audited on the Import channel by the person who ran it. The import runs apart from the
-  request; the last run's result can be read back.
+  request; the last run's result can be read back. A second run asked for while one is going starts when that one ends,
+  and each answers for its own file; the same run asked for again gets the one going.
 
 ## Export
 

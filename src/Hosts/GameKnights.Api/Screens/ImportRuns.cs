@@ -13,22 +13,35 @@ namespace GameKnights.Api.Screens;
 /// </summary>
 public sealed partial class ImportRuns(IServiceScopeFactory scopes, IHostApplicationLifetime lifetime, TimeProvider clock, ILogger<ImportRuns> log)
 {
-    private sealed record Run(Task<ApiResult<ImportSummaryView>> Work, bool DryRun, DateTimeOffset StartedAt);
+    private sealed record Run(Task<ApiResult<ImportSummaryView>> Work, bool DryRun, DateTimeOffset StartedAt, string File);
 
     private readonly ConcurrentDictionary<PersonId, Run> _last = new();
     private readonly Lock _gate = new();
 
-    /// <summary>Starts a run, or hands back the organiser's run still going rather than starting a second one beside it.</summary>
+    /// <summary>
+    /// Starts a run. Asked again for the same one while it is still going, hands that back; asked for another (a different
+    /// file, or the import while its preview still runs), starts it once that has ended, so each caller gets its own result.
+    /// </summary>
     public Task<ApiResult<ImportSummaryView>> Start(PersonId organiser, ClubImport.ClubFile? file, bool dryRun)
     {
         lock (_gate)
         {
-            if (_last.TryGetValue(organiser, out var running) && !running.Work.IsCompleted)
+            var asked = System.Text.Json.JsonSerializer.Serialize(file);
+            var going = _last.TryGetValue(organiser, out var last) && !last.Work.IsCompleted ? last : null;
+            if (going is not null && going.DryRun == dryRun && going.File == asked)
             {
-                return running.Work;
+                return going.Work;
             }
 
-            var run = new Run(Task.Run(() => RunAsync(organiser, file, dryRun)), dryRun, clock.GetUtcNow());
+            var run = new Run(Task.Run(async () =>
+            {
+                if (going is not null)
+                {
+                    await going.Work;
+                }
+
+                return await RunAsync(organiser, file, dryRun);
+            }), dryRun, clock.GetUtcNow(), asked);
             _last[organiser] = run;
             return run.Work;
         }

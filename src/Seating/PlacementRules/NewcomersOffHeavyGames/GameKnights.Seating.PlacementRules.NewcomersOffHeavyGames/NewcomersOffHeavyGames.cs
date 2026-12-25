@@ -32,6 +32,10 @@ public sealed class NewcomersOffHeavyGames : IPlacementRule
     public string Help =>
         "Keeps people who are new to the club away from heavy games they did not choose. Set the weight limit: BoardGameGeek rates games from 1 (light) to 5 (heavy).";
 
+    /// <summary>BoardGameGeek rates games from 1 to 5, so a limit outside that is a slip.</summary>
+    public string? WhySettingsRefused(object settings) =>
+        settings is NewcomersOffHeavyGamesSettings { WeightLimit: >= 1 and <= 5 } ? null : "The weight limit is from 1 (light) to 5 (heavy).";
+
     public PlacementCheck Check(PersonId person, PlacementTable table, PlacementSnapshot snapshot)
     {
         var limit = snapshot.SettingsFor<NewcomersOffHeavyGamesSettings>(Name).WeightLimit;
