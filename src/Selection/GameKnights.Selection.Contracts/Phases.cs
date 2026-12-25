@@ -13,21 +13,28 @@ public enum SelectionStage
 }
 
 /// <summary>
-/// The kinds of phase a night runs, by the id each is stored, scheduled and named by in the API and MCP. A mode lists
-/// which of these it runs; screens find a phase by its kind here, never through a mode.
+/// What a phase is for, whatever its mode calls it: shared screens and seeds find the phase they need by its role, never
+/// by a phase id, which only its mode names.
 /// </summary>
-public static class PhaseKinds
+public enum PhaseRole
 {
-    /// <summary>The host call: hosts nominate the games they will bring.</summary>
-    public const string HostCall = "HostCall";
+    /// <summary>The nominations: hosts offer the games they will bring.</summary>
+    Nominating,
 
-    /// <summary>Voting: people coming rank the games offered.</summary>
-    public const string Voting = "Voting";
+    /// <summary>The ballot: people coming choose from the games offered.</summary>
+    Balloting,
 }
 
-/// <summary>One phase a selection mode declares: its id (the name stored, and used by the API and MCP) and the stage that runs it.</summary>
-public sealed record ModePhase(string Id, SelectionStage RunBy)
+/// <summary>
+/// One phase a selection mode declares: its id (the name stored, and used by the API and MCP), the stage that runs it
+/// and its role.
+/// </summary>
+public sealed record ModePhase(string Id, SelectionStage RunBy, PhaseRole Role)
 {
+    /// <summary>The id of the first phase in a mode's phase list with the role, or null when none has it.</summary>
+    public static string? WithRole(IReadOnlyList<ModePhase> phases, PhaseRole role) =>
+        phases.FirstOrDefault(p => p.Role == role)?.Id;
+
     /// <summary>
     /// The id of the phase a name means in a mode's phase list, or null when it names none. Names match whatever
     /// their case; a whole number names the phase at that place in the list, counting from 0, as the API always took.

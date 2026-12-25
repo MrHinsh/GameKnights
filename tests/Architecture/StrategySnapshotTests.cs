@@ -42,7 +42,7 @@ public class StrategySnapshotTests
         ("src/Selection/GameKnights.Selection/Application/SelectionApplication.cs", "if (await repo.GetClubDefaultsAsync(ct) is not null)", "The copy-first upgrade step (#117 FR-002)."),
         ("src/Selection/GameKnights.Selection/Application/SelectionApplication.cs", "repo.AddClubDefaults(ClubSelectionDefaults.Start((await membership.GetClubSettingsAsync(ct)).SelectionMode));", "The copy-first upgrade step (#117 FR-002)."),
         ("src/Selection/GameKnights.Selection/Application/SelectionApplication.cs", "public Task<SelectionClubSettings> ClubNowAsync(CancellationToken ct) => snapshots.ClubNowAsync(ct);", "The phase list for what no night has yet (the My messages list)."),
-        ("src/Selection/GameKnights.Selection/Application/SelectionApplication.cs", "public async Task<string> GetClubSelectionModeAsync(CancellationToken ct) => phaseList.Modes.ModeFor(await NightSettingsSnapshot.ClubModeAsync(repo, ct)).Name;", "Club settings shows the club's default mode, as NightModeChoice picks it; no night reads it."),
+        ("src/Selection/GameKnights.Selection/Application/SelectionApplication.cs", "public async Task<string> GetClubSelectionModeAsync(CancellationToken ct) => phaseList.ModeForNight.ModeFor(await NightSettingsSnapshot.ClubModeAsync(repo, ct)).Name;", "Club settings shows the club's default mode, as SelectionModeForNight picks it; no night reads it."),
         ("src/Selection/GameKnights.Selection/Application/SelectionApplication.cs", "messages.For(night is { } n ? await snapshots.GetAsync(n, ct) : await phaseList.ClubNowAsync(ct));", "Phase messages with no night read the club; a night reads its snapshot."),
         ("src/Selection/GameKnights.Selection/Application/SelectionApplication.cs", "void AddClubDefaults(ClubSelectionDefaults defaults);", "The repository port that adds the club's default mode."),
         ("src/Selection/GameKnights.Selection/Application/SelectionApplication.cs", "repo.AddClubDefaults(ClubSelectionDefaults.Start(mode));", "Setting the club's default mode, not choosing one for a night."),
@@ -376,5 +376,88 @@ public class StrategySnapshotTests
         Assert.True(named.Count == 0,
             "A shared screen or host page names a strategy; take it from Seating or Selection instead:\n"
             + string.Join("\n", named.Select(x => $"  {x.File}:{x.Line} names {x.n}: {x.Code}")));
+    }
+
+    /// <summary>Every phase id a registered selection mode declares: only the mode names them (FR-003).</summary>
+    private static List<string> PhaseIds() =>
+        Directory.GetFiles(AppContext.BaseDirectory, "GameKnights.*.dll")
+            .Select(Path.GetFileNameWithoutExtension)
+            .OfType<string>()
+            .Where(n => n.Split('.') is { Length: 4 } parts && parts[2] == "Modes")
+            .Select(Assembly.Load)
+            .SelectMany(a => a.GetExportedTypes().Where(t => t is { IsClass: true, IsAbstract: false } && typeof(GameKnights.Selection.Contracts.ISelectionMode).IsAssignableFrom(t)))
+            .Select(t => (GameKnights.Selection.Contracts.ISelectionMode)Activator.CreateInstance(t)!)
+            .SelectMany(m => m.Phases(new GameKnights.Selection.Contracts.SelectionClubSettings()).Select(p => p.Id))
+            .Distinct()
+            .ToList();
+
+    /// <summary>
+    /// The phase-id literals left in shared screens and host pages, each with why it is not a screen choosing a phase by
+    /// name where it could ask Selection. Any other is a breach: a screen finds a phase by the role its mode declares.
+    /// </summary>
+    private static readonly (string File, string Code, string Reason)[] AllowedPhaseIdLiterals =
+    [
+        // The words a person sees: the phase itself is found by its role; only the label shares the id's spelling.
+        ("src/Hosts/GameKnights.Api/Screens/DashboardScreen.cs", "p.Kind == roles.Nominating ? \"Host call\" : \"Voting\",", Shown),
+        ("src/Hosts/GameKnights.Api/Screens/NightControlScreen.cs", "private static string PhaseName(string kind, string? nominating) => kind == nominating ? \"Host call\" : \"Voting\";", Shown),
+
+        // Client views and pages that read the API's phase Kind: they hold no Selection reference to ask a phase's role,
+        // and the API's phase view carries none, which #115 does not change (no API shape changes).
+        ("src/Hosts/GameKnights.Api.Client/Screens/ScreenViews.cs", "public bool NotOpenYet => !Phases.Any(p => p.Kind == \"HostCall\" && p.State != \"Pending\");", Client),
+        ("src/Hosts/GameKnights.Api.Client/Screens/ScreenViews.cs", "public bool HostCallOpen => Phases.Any(p => p.Kind == \"HostCall\" && p.State == \"Open\");", Client),
+        ("src/Hosts/GameKnights.Api.Client/Screens/ScreenViews.cs", "public bool VotingOpen => Phases.Any(p => p.Kind == \"Voting\" && p.State == \"Open\");", Client),
+        ("src/Hosts/GameKnights.Api.Client/Screens/ScreenViews.cs", "public DateTimeOffset? OpensAt => Phases.FirstOrDefault(p => p.Kind == \"HostCall\" && p.State == \"Pending\")?.OpensAt;", Client),
+        ("src/Hosts/GameKnights.Api.Client/Screens/ScreenViews.cs", "Phases.Any(p => p.Kind == \"HostCall\" && p.State != \"Pending\") && Date.ToDateTime(ClosingTime) > localNow;", Client),
+        ("src/Hosts/GameKnights.Web/Pages/Home.razor", "var closes = Close(night, \"Voting\");", Client),
+        ("src/Hosts/GameKnights.Web/Pages/Home.razor", "if (Next is { } n && Close(n, \"Voting\") is { } closes && n.VotingOpen && !n.TablesPublished)", Client),
+        ("src/Hosts/GameKnights.Web/Pages/Home.razor", "return n.Phases.First(p => p.Kind == \"Voting\" && p.State == \"Open\").ClosesAt is { } c", Client),
+        ("src/Hosts/GameKnights.Web/Pages/Home.razor", "return n.Phases.First(p => p.Kind == \"HostCall\" && p.State == \"Open\").ClosesAt is { } c", Client),
+        ("src/Hosts/GameKnights.Web/Pages/Organiser/Dashboard.razor", "\"Voting\" => $\"Voting is open for {day}. Open the club link to pick your games.\",", Client),
+        ("src/GameNights/GameKnights.GameNights.Razor/Pages/OpenLink/GameNightPage.razor", "private string OpensText => View!.Phases.FirstOrDefault(p => p.Kind == \"HostCall\")?.OpensAt is { } opens", Client),
+        ("src/GameNights/GameKnights.GameNights.Razor/Pages/OpenLink/GameNightPage.razor", "var (name, them) = p.Kind == \"Voting\" ? (\"Voting\", \"it\") : (\"Nominations\", \"them\");", Client),
+        ("src/GameNights/GameKnights.GameNights.Razor/Pages/OpenLink/GameNightPage.razor", "return View.Phases.Any(p => p.Kind == \"Voting\" && p.State == \"Closed\")", Client),
+        ("src/GameNights/GameKnights.GameNights.Razor/Pages/OpenLink/GameNightPage.razor", "var votingClosed = View!.Phases.Any(p => p.Kind == \"Voting\" && p.State == \"Closed\");", Client),
+        ("src/GameNights/GameKnights.GameNights.Razor/Pages/OpenLink/NightsListPage.razor", "{ Kind: \"Voting\", State: \"Open\" } p => \"Voting open · \" + (p.ClosesAt is { } c ? $\"closes {c.ToLocalTime():ddd d MMM HH:mm}\" : \"until an organiser closes it\"),", Client),
+        ("src/GameNights/GameKnights.GameNights.Razor/Pages/OpenLink/NightsListPage.razor", "{ Kind: \"HostCall\", State: \"Open\" } p => \"Nominations open · \" + (p.ClosesAt is { } c ? $\"closes {c.ToLocalTime():ddd d MMM HH:mm}\" : \"until an organiser closes them\"),", Client),
+        ("src/Selection/GameKnights.Selection.Razor/PhaseBanner.razor", "private static string Label(string kind) => kind == \"Voting\" ? \"Voting\" : \"Nominations\";", Client),
+
+        // Game nights' phase schedule rows, which store the phase ids themselves (PhaseSchedule.Phases).
+        ("src/GameNights/GameKnights.GameNights.Razor/PhaseScheduleEditor.razor", "<option value=\"\">@(row.Phase == \"HostCall\" ? \"When the night opens\" : \"When the phase before closes\")</option>", Schedule),
+        ("src/GameNights/GameKnights.GameNights.Razor/PhaseScheduleEditor.razor", "Rows = [new(\"HostCall\", \"Host call\"), new(\"Voting\", \"Voting\")];", Schedule),
+        ("src/GameNights/GameKnights.GameNights.Razor/Pages/Organiser/Series.razor", ".Select(r => $\"{r.Opens!.Day} {(r.Phase == \"HostCall\" ? \"host call\" : \"vote\")}\"));", Schedule),
+    ];
+
+    private const string Shown = "The word a person sees for the phase; the phase itself is found by the role its mode gives it.";
+    private const string Client = "A client view or page reading the API's phase Kind: no Selection reference to ask a role, and the API's phase view carries none; #115 changes no API shape.";
+    private const string Schedule = "Game nights' phase schedule rows store the phase ids themselves (PhaseSchedule.Phases), outside Selection.";
+
+    [Fact]
+    public void No_shared_screen_or_host_page_names_a_phase_id()
+    {
+        var root = RepositoryRoot();
+        var ids = PhaseIds();
+        Assert.NotEmpty(ids);
+        // Selection's contract holds no list of phase names: no constant of it is a phase id.
+        var constants = typeof(GameKnights.Selection.Contracts.ISelectionMode).Assembly.GetExportedTypes()
+            .SelectMany(t => t.GetFields(BindingFlags.Public | BindingFlags.Static).Where(f => f.IsLiteral && f.FieldType == typeof(string)))
+            .Where(f => ids.Contains((string)f.GetRawConstantValue()!))
+            .Select(f => $"{f.DeclaringType!.Name}.{f.Name}")
+            .ToList();
+        Assert.True(constants.Count == 0, "Selection's contract names a phase; only a mode names its phases: " + string.Join(", ", constants));
+
+        var hits = SharedScreens(root)
+            .SelectMany(f => CodeLines(f).Select(l => (File: Relative(root, f), l.Line, l.Code)))
+            .Where(l => l.Code.Length > 0)
+            .Where(l => ids.Any(id => l.Code.Contains($"\"{id}\"", StringComparison.Ordinal))
+                || System.Text.RegularExpressions.Regex.IsMatch(System.Text.RegularExpressions.Regex.Replace(l.Code, "\"(?:\\\\.|[^\"\\\\])*\"", "\"\""), @"\bPhaseKinds\b"))
+            .ToList();
+        var unlisted = hits.Where(h => !AllowedPhaseIdLiterals.Any(a => a.File == h.File && a.Code == h.Code)).ToList();
+        Assert.True(unlisted.Count == 0,
+            "A shared screen or host page names a phase id; find the phase by its role (PhaseRole) in the night's mode instead:\n"
+            + string.Join("\n", unlisted.Select(u => $"  {u.File}:{u.Line}: {u.Code}")));
+
+        var stale = AllowedPhaseIdLiterals.Where(a => !hits.Any(h => h.File == a.File && h.Code == a.Code)).ToList();
+        Assert.True(stale.Count == 0, "Allowed phase-id literals no longer in the code; remove them from the list:\n" + string.Join("\n", stale.Select(s => $"  {s.File}: {s.Code}")));
+        Assert.All(AllowedPhaseIdLiterals, a => Assert.False(string.IsNullOrWhiteSpace(a.Reason), $"{a.File}: {a.Code} has no reason."));
     }
 }

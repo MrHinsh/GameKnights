@@ -52,7 +52,7 @@ public class StrategyKitTests(StrategyKitTests.App app) : IClassFixture<Strategy
         public Type SettingsType => typeof(KitOnlySettings);
         public bool RanksInOrder => false;
         public SelectionStages Stages(SelectionClubSettings club) => new("KitOnlyHostSelection", "KitOnlyGameOffering", "KitOnlyParticipantChoice");
-        public IReadOnlyList<ModePhase> Phases(SelectionClubSettings club) => [new("KitOnlyPhase", SelectionStage.HostSelection)];
+        public IReadOnlyList<ModePhase> Phases(SelectionClubSettings club) => [new("KitOnlyPhase", SelectionStage.HostSelection, PhaseRole.Nominating)];
     }
 
     /// <summary>A host selection no mode chooses; it refuses everyone and sends a message of its own.</summary>
@@ -275,7 +275,7 @@ public class StrategyKitTests(StrategyKitTests.App app) : IClassFixture<Strategy
                 Assert.Equal(strategy, back);
                 // Its settings record is the one the stored name resolves to.
                 Assert.Equal(registry.Get(strategy).SettingsType, registry.Get(back).SettingsType);
-                Assert.Equal(Activator.CreateInstance(registry.Get(strategy).SettingsType), Activator.CreateInstance(registry.Get(back).SettingsType));
+                Assert.Equal(Defaults(registry.Get(strategy).SettingsType), Defaults(registry.Get(back).SettingsType));
                 var voters = (await read.ServiceProvider.GetRequiredService<IArrangeSeating>().GetVotersAsync(night, organiser, Ct)).Value!;
                 Assert.Equal(stored, await queries.GetNightOpeningPointsAsync(night, Ct));
                 Assert.Equal(stored, voters.Points);
@@ -502,36 +502,41 @@ public class StrategyKitTests(StrategyKitTests.App app) : IClassFixture<Strategy
         });
     }
 
-    [Theory]
+    /// <summary>
+    /// User Story 2 scenario 2: each table building strategy runs through Seating on the host's own night, with the
+    /// nominations and ballots the sample club seeds, and no table it proposes seats more than its game's maximum.
+    /// </summary>
+    [Fact]
     [Trait("Category", "Integration")]
-    [InlineData(1)]
-    [InlineData(7)]
-    [InlineData(42)]
-    public void No_table_building_strategy_seats_more_than_a_games_maximum(int seed)
+    public async Task No_table_building_strategy_seats_more_than_a_games_maximum_on_seeded_ballots()
     {
-        var games = Enumerable.Range(0, 4).Select(_ => GameId.New()).ToArray();
-        var hosts = games.Select(_ => PersonId.New()).ToArray();
-        var max = new[] { 2, 3, 4, 3 };
-        var offers = games.Select((g, i) => new HostOfferDto(Guid.NewGuid(), g, hosts[i], 2, max[i], false)).ToList();
-        var voters = Enumerable.Range(0, 18).Select(_ => PersonId.New()).ToList();
-        var random = new Random(seed);
-        var ballots = voters.Select(v =>
-        {
-            var order = games.OrderBy(_ => random.Next()).ToList();
-            return new VoterBallot(v, order.Take(3).ToList(), order.Skip(3).ToList());
-        }).ToList();
-        // By hand keeps the draft it is given, so give it one within each game's maximum.
-        var draft = offers.Select((o, i) => new TableDto(i + 1, o.GameId, o.Host, o.MinPlayers, o.MaxPlayers, [o.Host, .. voters.Skip(i * 2).Take(o.MaxPlayers - 1)])).ToList();
-        var input = new TableBuildingInput(offers, ballots, [.. hosts, .. voters], draft, null, new PointsPerRank(), Seed: seed);
+        var organiser = app.Accounts["Alex Organiser"];
+        using var scope = app.Services.CreateScope();
+        var sp = scope.ServiceProvider;
+        var selection = sp.GetRequiredService<ISelectionQueries>();
 
-        Assert.All(Registry<OptionRegistry<ITableBuildingStrategy>>().All, strategy =>
+        // The night's seeded nominations and ballots: more people coming than any game seats, so over-seating can show.
+        var offered = await selection.GetOfferedGamesAsync(app.Night, Ct);
+        var ballots = await selection.GetBallotsAsync(app.Night, Ct);
+        var coming = (await sp.GetRequiredService<IGameNightQueries>().GetRegistrationsAsync(app.Night, Ct)).Count;
+        Assert.NotEmpty(offered);
+        Assert.Contains(ballots, b => b.Ranks.Count > 0);
+        var gameMax = offered.ToDictionary(o => o.GameId, o => o.Hosts.Max(h => h.MaxPlayers));
+        Assert.True(coming > gameMax.Values.Min(), $"The seeded night has {coming} coming, not more than the smallest game's maximum of {gameMax.Values.Min()}.");
+
+        var arrange = sp.GetRequiredService<IArrangeSeating>();
+        var strategies = Registry<OptionRegistry<ITableBuildingStrategy>>().All;
+        Assert.True(strategies.Count >= 3);
+        foreach (var strategy in strategies)
         {
-            var proposal = strategy.Propose(input);
+            var proposed = await arrange.ProposeAsync(app.Night, strategy.Name, null, organiser, Ct);
+            Assert.True(proposed.IsSuccess, $"{strategy.Name}: {proposed.Refusal?.Message}");
+            var proposal = proposed.Value!.Proposals!.MaxBy(p => p.At)!;
             Assert.All(proposal.Tables, t =>
             {
-                var gameMax = offers.Where(o => o.GameId == t.GameId).Max(o => o.MaxPlayers);
-                Assert.True(t.Seats.Count <= gameMax, $"{strategy.Name} seats {t.Seats.Count} at table {t.TableNo}, over its game's maximum of {gameMax}.");
+                var max = gameMax.TryGetValue(t.GameId, out var m) ? m : t.MaxPlayers;
+                Assert.True(t.Seats.Count <= max, $"{strategy.Name} seats {t.Seats.Count} at table {t.TableNo}, over its game's maximum of {max}.");
             });
-        });
+        }
     }
 }

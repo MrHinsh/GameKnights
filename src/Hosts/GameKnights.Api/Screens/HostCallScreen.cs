@@ -54,7 +54,9 @@ public sealed class HostCallScreen(
             return ApiResult<HostCallView>.Fail("members-only", "You're signed in but not a club member yet. Open the invite link an organiser shared to join.");
         }
 
-        var hostCall = (await selection.GetPhasesAsync(nightId, ct)).FirstOrDefault(p => p.Kind == PhaseKinds.HostCall);
+        // The host call is the night's nominations phase, by the role its mode gives it.
+        var nominating = ModePhase.WithRole(await selection.GetPhaseListAsync(nightId, ct), PhaseRole.Nominating);
+        var hostCall = (await selection.GetPhasesAsync(nightId, ct)).FirstOrDefault(p => p.Kind == nominating);
         var offered = await selection.GetOfferedGamesAsync(nightId, ct);
         var mine = offered.SelectMany(o => o.Hosts.Where(h => h.Host == me).Select(h => (o.GameId, h))).ToList();
         var details = await games.GetManyAsync(mine.Select(m => m.GameId), ct);

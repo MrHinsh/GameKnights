@@ -35,14 +35,17 @@ public sealed class Democracy : ISelectionMode
     public SelectionStages Stages(SelectionClubSettings club) =>
         new(Defaults.HostSelection, Defaults.GameOffering, Defaults.ParticipantChoice);
 
-    /// <summary>The host call, run by host selection, then voting, run by participant choice; the stored and API names never change.</summary>
+    /// <summary>
+    /// The host call (the nominations), run by host selection, then voting (the ballot), run by participant choice; the
+    /// stored and API names never change.
+    /// </summary>
     public IReadOnlyList<ModePhase> Phases(SelectionClubSettings club) =>
-        [new(HostCall, SelectionStage.HostSelection), new(Voting, SelectionStage.ParticipantChoice)];
+        [new(HostCall, SelectionStage.HostSelection, PhaseRole.Nominating), new(Voting, SelectionStage.ParticipantChoice, PhaseRole.Balloting)];
 
     /// <summary>The host call's id.</summary>
-    public const string HostCall = PhaseKinds.HostCall;
+    public const string HostCall = "HostCall";
 
     /// <summary>Voting's id.</summary>
-    public const string Voting = PhaseKinds.Voting;
+    public const string Voting = "Voting";
 }
 

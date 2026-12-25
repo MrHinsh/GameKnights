@@ -189,7 +189,7 @@ public sealed class OpenLinkScreen(
             ShowNoMarks: Uses(strategy, s => s.UsesNoMarks),
             Mode: nightSettings.Mode,
             // The night's mode, from its snapshot, says whether picks rank in order (board 1d, FR-101-11).
-            RanksInOrder: (await selection.GetNightModeAsync(nightId, ct))?.RanksInOrder ?? true));
+            RanksInOrder: (await selection.GetNightSelectionModeAsync(nightId, ct))?.RanksInOrder ?? true));
     }
 
     /// <summary>Whether the night's table building strategy reads a kind of mark; an unknown or unset one reads them all.</summary>

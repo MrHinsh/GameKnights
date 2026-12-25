@@ -138,7 +138,7 @@ public class PhasesFromModeTests
     public void A_blank_or_unknown_mode_name_runs_the_hosts_first_registered_mode(string? name)
     {
         var first = new Democracy();
-        var choice = new NightModeChoice(new OptionRegistry<ISelectionMode>([first]));
+        var choice = new SelectionModeForNight(new OptionRegistry<ISelectionMode>([first]));
 
         Assert.Same(first, choice.ModeFor(name));
     }
@@ -146,7 +146,7 @@ public class PhasesFromModeTests
     [Fact]
     public void A_host_with_no_selection_mode_registered_fails_at_start_up()
     {
-        var refused = Assert.Throws<InvalidOperationException>(() => NightModeChoice.Guard(new OptionRegistry<ISelectionMode>([])));
+        var refused = Assert.Throws<InvalidOperationException>(() => SelectionModeForNight.RequireAtLeastOneSelectionMode(new OptionRegistry<ISelectionMode>([])));
 
         Assert.Contains("No selection mode is registered", refused.Message, StringComparison.Ordinal);
     }
@@ -215,7 +215,7 @@ public class PhasesFromModeTests
         public SelectionStages Stages(SelectionClubSettings club) => new("Volunteer", "HostPicks", "RankedChoice");
 
         public IReadOnlyList<ModePhase> Phases(SelectionClubSettings club) =>
-            [new("Propose", SelectionStage.HostSelection), new("Shortlist", SelectionStage.GameOffering), new("Vote", SelectionStage.ParticipantChoice)];
+            [new("Propose", SelectionStage.HostSelection, PhaseRole.Nominating), new("Shortlist", SelectionStage.GameOffering, PhaseRole.Nominating), new("Vote", SelectionStage.ParticipantChoice, PhaseRole.Balloting)];
     }
 
     /// <summary>A participant choice that also claims "nominations open".</summary>

@@ -49,7 +49,7 @@ public class StrategySnapshotTests(StrategySnapshotTests.App app) : IClassFixtur
         public Type SettingsType => typeof(KitSettings);
         public bool RanksInOrder => false;
         public SelectionStages Stages(SelectionClubSettings club) => new("KitHostSelection", "HostPicks", "RankedChoice");
-        public IReadOnlyList<ModePhase> Phases(SelectionClubSettings club) => [new("KitPhase", SelectionStage.HostSelection)];
+        public IReadOnlyList<ModePhase> Phases(SelectionClubSettings club) => [new("KitPhase", SelectionStage.HostSelection, PhaseRole.Nominating)];
     }
 
     /// <summary>A host selection that refuses everyone, so MayHost under KitMode differs from Democracy's.</summary>
@@ -196,7 +196,7 @@ public class StrategySnapshotTests(StrategySnapshotTests.App app) : IClassFixtur
         string first;
         using (var scope = app.Services.CreateScope())
         {
-            first = (await scope.ServiceProvider.GetRequiredService<ISelectionQueries>().GetNightModeAsync(night, Ct))!.Name;
+            first = (await scope.ServiceProvider.GetRequiredService<ISelectionQueries>().GetNightSelectionModeAsync(night, Ct))!.Name;
         }
 
         var (_, otherMode) = Others("Borda", first);
@@ -206,7 +206,7 @@ public class StrategySnapshotTests(StrategySnapshotTests.App app) : IClassFixtur
 
         using (var scope = app.Services.CreateScope())
         {
-            Assert.Equal(first, (await scope.ServiceProvider.GetRequiredService<ISelectionQueries>().GetNightModeAsync(night, Ct))!.Name);
+            Assert.Equal(first, (await scope.ServiceProvider.GetRequiredService<ISelectionQueries>().GetNightSelectionModeAsync(night, Ct))!.Name);
         }
     }
 

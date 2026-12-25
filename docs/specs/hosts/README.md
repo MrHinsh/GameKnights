@@ -113,10 +113,13 @@ The club link's host call passes Selection who acts and how: the person signed i
 is, through the club link. The club import nominates on the Import channel as the organiser who ran it, and the
 sample and sheet seeds as the app (System), so every nomination is audited with its channel.
 
-The composed screens and the seeds name a night's phases by Selection's phase kinds (`PhaseKinds.HostCall`,
-`PhaseKinds.Voting`, in Selection's Contracts), never a strategy's or their own strings; Night control checks a phase name against the night's phase list
-from Selection (#114). The API client's screen views still compare the ids as strings, as the client may reference
-only Contracts and the SharedKernel.
+The composed screens and the seeds never name a phase: they find the phase they need by its role
+(`PhaseRole.Nominating` or `PhaseRole.Balloting`) in the night's phase list from Selection
+(`ISelectionQueries.GetPhaseListAsync`, then `ModePhase.WithRole`), as the night's mode declares it (#115 FR-003).
+Only a mode names its phases; Selection's Contracts hold no list of phase names. Night control checks a phase name
+against the night's phase list from Selection (#114). The API client's screen views still compare the ids as
+strings, as the client may reference only Contracts and the SharedKernel and the API's phase view carries no role; the
+architecture test lists each such line with its reason and fails on any other.
 
 ## Related
 
