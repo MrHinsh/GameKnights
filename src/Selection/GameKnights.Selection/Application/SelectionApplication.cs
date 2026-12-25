@@ -233,6 +233,9 @@ public sealed class TakeNightSettings(NightSettingsSnapshot snapshots) : IDomain
 /// <summary>Shared look-ups used by several Selection use cases.</summary>
 public sealed class SelectionContext(ISelectionRepository repo, IMembershipQueries membership, TimeProvider clock, NightPhaseList phaseList)
 {
+    /// <summary>Nobody offers or picks games on a cancelled night, an organiser included.</summary>
+    public static readonly Refusal NightNotOpen = Refuse.Conflict("night-not-open", "That game night is already closed or cancelled.");
+
     public DateTimeOffset Now => clock.GetUtcNow();
 
     public NightPhaseList PhaseList => phaseList;
@@ -294,7 +297,7 @@ public sealed class RankOfferedGames(
     {
         if ((await nights.GetAsync(nightId, ct))?.Status == GameNightStatusDto.Cancelled)
         {
-            return Refuse.Conflict("night-not-open", "That game night is already closed or cancelled.");
+            return SelectionContext.NightNotOpen;
         }
 
         if (!await context.IsOrganiserAsync(actor, ct))
@@ -428,7 +431,7 @@ public sealed class RemoveChoicesOnWithdrawal(ISelectionRepository repo) : IDoma
 }
 
 public sealed class Nominate(
-    ISelectionRepository repo, SelectionContext context, IGameQueries games, IMembershipQueries membership, IPeopleQueries people, SelectionOptions options, INightPlaces places)
+    ISelectionRepository repo, SelectionContext context, IGameQueries games, IMembershipQueries membership, IPeopleQueries people, SelectionOptions options, INightPlaces places, IGameNightQueries nights)
     : INominate
 {
     public Task<Result<OfferedHostDto>> NominateAsync(NominateRequest request, PersonId host, PersonId? actor, Channel channel, CancellationToken ct) =>
@@ -501,13 +504,18 @@ public sealed class Nominate(
 
     private static readonly Refusal NotAnOrganiser = Refuse.Forbidden("organisers-only", "Only organisers can nominate for someone else.");
 
-    /// <summary>The refusals known before the game is looked at, in order (docs/specs/selection/behaviour.md): who may offer now, a place, then the number.</summary>
+    /// <summary>The refusals known before the game is looked at, in order (docs/specs/selection/behaviour.md): a cancelled night, who may offer now, a place, then the number.</summary>
     private async Task<Refusal?> MayNominateAsync(GameNightId nightId, PersonId host, PersonId? actor, Channel channel, int? number, bool forMember, CancellationToken ct)
     {
         var (allowed, isOrganiser) = await MayActForAsync(host, actor, channel, ct);
         if (!allowed)
         {
             return Refuse.Forbidden("not-yours", "You can only nominate games for yourself.");
+        }
+
+        if ((await nights.GetAsync(nightId, ct))?.Status == GameNightStatusDto.Cancelled)
+        {
+            return SelectionContext.NightNotOpen;
         }
 
         var proxy = Recorded(isOrganiser, actor, host, channel) == Channel.Proxy;

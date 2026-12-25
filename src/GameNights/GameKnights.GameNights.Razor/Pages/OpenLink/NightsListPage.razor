@@ -63,7 +63,10 @@ else
     var now = Clock.GetLocalNow().DateTime;
     var active = Nights.Nights.Where(n => n.IsActive(now)).ToList();
     var later = Nights.Nights.Where(n => !n.IsActive(now)).ToList();
-    <p class="help nl-help" role="note"><strong>Help:</strong> Every coming night of the club. Tap I'm coming to sign up, or open a night to pick your games and see who's coming. You don't need an account.</p>
+    <details class="help-card nl-help">
+        <summary><strong>Help · Nights</strong></summary>
+        <p class="help" role="note"><strong>Help:</strong> Every coming night of the club. Tap I'm coming to sign up, or open a night to pick your games and see who's coming. You don't need an account.</p>
+    </details>
 
     @if (Nights.Nights.Count == 0)
     {
@@ -129,7 +132,7 @@ else
     /// <summary>It was "+ Join the reserves" that was tapped: the name goes on that night's Reserves List instead (#113).</summary>
     private bool ToReserves;
     private bool NameSheet;
-    /// <summary>The night just signed up to from the list, for the message's Undo (board 17c).</summary>
+    /// <summary>The night just signed up to from the list, for the message that says so (board 17c).</summary>
     private Guid? JustCame;
     private string? Error;
     private string? Status;

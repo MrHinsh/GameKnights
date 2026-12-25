@@ -9,7 +9,7 @@
 <div class="compact-list">
     <div class="compact-list-search">
         <label for="@searchId" class="@(Placeholder is null || (desk && DeskPlaceholder is not null) ? null : "sr-only")">@SearchLabel</label>
-        <input id="@searchId" type="search" value="@search" placeholder="@(desk && DeskPlaceholder is not null ? DeskPlaceholder : Placeholder)" autocomplete="off" @oninput="OnSearchInput" />
+        <input id="@searchId" type="search" @bind="typed" @bind:event="oninput" @bind:after="() => SearchAsync(typed)" placeholder="@(desk && DeskPlaceholder is not null ? DeskPlaceholder : Placeholder)" autocomplete="off" />
     </div>
     @if (Filters.Count > 0)
     {
@@ -72,6 +72,8 @@
     private readonly string searchId = "list-search-" + Guid.NewGuid().ToString("N")[..8];
     private readonly List<TItem> items = [];
     private CancellationTokenSource? typing;
+    /// <summary>What is in the search box, as typed; <see cref="search"/> is what is looked for.</summary>
+    private string typed = "";
     private string search = "";
     private string filter = "";
     private int page;
@@ -174,11 +176,10 @@
         StateHasChanged();
     }
 
-    private Task OnSearchInput(ChangeEventArgs e) => SearchAsync(e.Value as string ?? "");
-
     /// <summary>Searches once typing pauses for <see cref="SearchDelay"/>; a newer search cancels an older one.</summary>
     public async Task SearchAsync(string text)
     {
+        typed = text;
         search = text.Trim();
         typing?.Cancel();
         typing?.Dispose();
@@ -209,7 +210,7 @@
     /// <summary>Clears the search and goes back to the first filter.</summary>
     public async Task ClearAsync()
     {
-        search = "";
+        typed = search = "";
         await ChooseFilterAsync(DefaultFilter);
     }
 

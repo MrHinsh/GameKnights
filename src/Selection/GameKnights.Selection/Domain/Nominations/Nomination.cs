@@ -117,11 +117,20 @@ public static class HostCall
         return Enumerable.Range(1, used.Count + 1).First(n => !used.Contains(n));
     }
 
-    /// <summary>What the game offering makes of a new game, or why it is refused; it changes nothing. A game at the number asked for is on its way out, so it is not counted.</summary>
+    /// <summary>
+    /// What the game offering makes of a new game, or why it is refused; it changes nothing. A game at the number asked for is on
+    /// its way out, so it is not counted: a host a merge left over the limit may still replace one, since that adds no game.
+    /// </summary>
     public static Result<NewOffer> Offer(
         IGameOfferingPolicy offering, SelectionClubSettings club, IReadOnlyList<Nomination> hostsActive,
-        GameId game, PlayerRange bgg, int? min, int? max, bool preferred, int? number) =>
-        offering.Offer(hostsActive.Where(n => number is null || n.Number != number).Select(ToOffer).ToList(), game, bgg, min, max, preferred, club);
+        GameId game, PlayerRange bgg, int? min, int? max, bool preferred, int? number)
+    {
+        var others = hostsActive.Where(n => number is null || n.Number != number).Select(ToOffer).ToList();
+        var limits = others.Count < hostsActive.Count
+            ? club with { MaxNominationsPerHost = Math.Max(club.MaxNominationsPerHost, hostsActive.Count) }
+            : club;
+        return offering.Offer(others, game, bgg, min, max, preferred, limits);
+    }
 
     /// <summary>
     /// Add a nomination if the game offering accepts it; a new preferred game replaces the host's old one. With no

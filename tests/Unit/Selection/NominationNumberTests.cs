@@ -91,6 +91,23 @@ public class NominationNumberTests
         Assert.DoesNotContain(all, n => n.Preferred);
     }
 
+    /// <summary>A merge can leave a host with more games than the limit: replacing one adds no game, a new one still does.</summary>
+    [Fact]
+    public void A_host_over_the_limit_can_replace_a_game_but_not_add_one()
+    {
+        var all = new List<Nomination>();
+        for (var i = 0; i < 5; i++)
+        {
+            Nominate(all, limit: 5);
+        }
+
+        Assert.True(Nominate(all, 2).IsSuccess);
+
+        Assert.Equal([1, 3, 4, 5, 2], Numbers(all));
+        Assert.Equal("nomination-limit", Nominate(all).Refusal!.Code);
+        Assert.Equal("already-nominated", Nominate(all, 1, all.Last().GameId).Refusal!.Code);
+    }
+
     [Fact]
     public void A_refused_choice_leaves_the_game_that_was_there()
     {

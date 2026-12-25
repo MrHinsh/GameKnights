@@ -10,7 +10,7 @@ Hosts and players need a game's name, picture, player count and expansions witho
 
 - Hosts find a game by name or BGG link when they nominate it. A game that isn't on BGG can be nominated too (FR-012d, T232): the host enters a name, players and playing time, with weight, link and picture optional; it has no BGG id, so the BGG refresh skips it (NM-28, decided 2026-12-10).
 - Hosts see a game's expansions and BGG's player range.
-- Members see game details on the Night page, including its game types, read from the subdomain ranks of the BGG thing (`stats=1`, ranks with `type="family"`) (FR-013, T248).
+- Members see game details on the Night page and My picks. A game's types show on My picks, and on the Night page they are a filter; they are read from the subdomain ranks of the BGG thing (`stats=1`, ranks with `type="family"`) (FR-013, T248).
 
 ## How it works
 

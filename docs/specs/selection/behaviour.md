@@ -11,7 +11,7 @@ Every night runs the same four steps in every mode; a Democracy night:
 2. Members nominate the games they will bring. Nominating makes a person a host and signs them up: Selection raises
    `HostNominated` with the nomination, and GameNights signs the host up (#120). Hosts count towards the night's limit:
    on a full night, or while anyone is on the waiting list, a nomination from someone who isn't coming is refused with
-   `night-full`, or, in the moment before someone on the waiting list has been given their free place, `already-waiting` (you are one of them) or `people-waiting`, before anything is saved, by every route (Sheet view, the Night page, the API and `nominate_game`).
+   `night-full`, or, in the moment before someone on the waiting list has been given their free place, `already-waiting` (you are one of them) or `people-waiting`, before anything is saved, by every route (Sheet view, the Night page, the API and `nominate_game`). On a cancelled night nobody can nominate, an organiser included: `night-not-open`.
 3. The host call closes on its schedule, or when an organiser closes it in Night control (with #137, not built yet, from
    Organise). Closed by hand, voting opens at once; on its schedule, voting opens then, or at its own time when the schedule
    gives it one.
@@ -81,8 +81,8 @@ same sign-ups, picks and nominations.
 - Nominating with a `number` puts the game there (`nominate_game`, `nominate_for_member`, `POST …/nominations`, signed in, for a
   member or through the club link). A number in use replaces the game there: every refusal is checked first, then the
   old game is withdrawn and the new one saved in one step, and the answer's `replacedNominationId` names it. So a refused choice
-  costs the host nothing, and a game typed in as not on BGG is added to the club's games only when nothing refuses its nomination. The game being replaced does not count towards the limit, and a preferred one does not pass
-  that mark on. Once voting has closed only an organiser can replace one, as with withdrawing.
+  costs the host nothing, and a game typed in as not on BGG is added to the club's games only when nothing refuses its nomination. The game being replaced does not count towards the limit, so a host a merge left with more games than the limit can still
+  replace one, and a preferred one does not pass that mark on. Once voting has closed only an organiser can replace one, as with withdrawing.
 - A host's live games never share a number, however many nominations arrive together; a withdrawn game holds none.
 - With no number the game takes the lowest free one and never replaces a game. A number outside 1 to the most is refused
   `nomination-number-invalid`, before the game is looked up.

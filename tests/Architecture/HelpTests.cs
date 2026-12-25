@@ -58,7 +58,7 @@ public partial class HelpTests
     [GeneratedRegex(@"<p(?=[^>]*\sclass=""(?:[^""]*\s)?help[\s""])(?=[^>]*\srole=""note"")[^>]*>\s*<strong>Help:</strong>(?<text>.*?)</p>", RegexOptions.Singleline)]
     private static partial Regex HelpBlock();
 
-    private static string RepositoryRoot()
+    internal static string RepositoryRoot()
     {
         for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
         {

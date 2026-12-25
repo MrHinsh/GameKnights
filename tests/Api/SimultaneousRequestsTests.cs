@@ -164,6 +164,40 @@ public sealed class SimultaneousRequestsTests(ApiApp app) : IClassFixture<ApiApp
         }
     }
 
+    /// <summary>Whatever asks for the series' next nights at the same moment (the minute worker, another series being made), each has one.</summary>
+    [Fact]
+    public async Task Series_made_together_each_open_one_night()
+    {
+        for (var round = 0; round < Rounds; round++)
+        {
+            var from = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(Interlocked.Increment(ref _days));
+            var ids = await TogetherAsync(Enumerable.Range(0, 4).Select(i => (Func<IServiceProvider, Task<Guid>>)(async sp =>
+                (await sp.GetRequiredService<IScheduleNights>().CreateSeriesAsync(
+                    new SeriesRequest($"Together {round}.{i}", from.DayOfWeek, 1, new TimeOnly(19, 0), new TimeOnly(23, 0), null, null, from, null, null), app.Alex, Ct)).Value!.Id)));
+
+            foreach (var id in ids)
+            {
+                Assert.Equal(1, await UseAsync(sp => sp.GetRequiredService<GameNightsDbContext>().GameNights.CountAsync(n => n.SeriesId == id, Ct)));
+                await UseAsync(sp => sp.GetRequiredService<IScheduleNights>().EndSeriesAsync(id, app.Alex, Ct));
+            }
+        }
+    }
+
+    /// <summary>Nobody nominates on a cancelled night, an organiser for someone else included.</summary>
+    [Fact]
+    public async Task A_cancelled_night_takes_no_nomination()
+    {
+        var game = (await GamesAsync())[0];
+        var host = await NameAsync();
+        var night = await NightAsync(null, host);
+        Assert.True((await UseAsync(sp => sp.GetRequiredService<IScheduleNights>().CancelAsync(night, app.Alex, Ct))).IsSuccess);
+
+        Assert.Equal("night-not-open", await UseAsync(Offer(night, host, game)));
+        Assert.Equal("night-not-open", (await UseAsync(sp => sp.GetRequiredService<INominate>().NominateForAsync(
+            new NominateRequest(night, game, false, null, null), host, app.Alex, Channel.SignedIn, Ct))).Refusal?.Code);
+        Assert.Empty(await LiveAsync(night, host));
+    }
+
     [Fact]
     public async Task Games_a_host_offers_together_each_have_a_number_of_their_own()
     {

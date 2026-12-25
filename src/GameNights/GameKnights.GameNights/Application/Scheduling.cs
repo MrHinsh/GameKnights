@@ -455,11 +455,14 @@ internal static class ClubClock
 /// <summary>
 /// The next night of each active series opens by itself (FR-009): once a series has no open night from
 /// today on, its next date (skipped dates left out) opens with the series' settings, falling back to the
-/// club's. A date that already has a night (cancelled ones too) is never opened twice.
+/// club's. A date that already has a night (cancelled ones too) is never opened twice: what is due is read and saved in one
+/// turn, so two runs at the same moment open one night.
 /// </summary>
 public sealed class OpenNextNights(IGameNightRepository nights, IMembershipQueries membership, TimeProvider clock) : IOpenNextNights
 {
-    public async Task<int> OpenDueAsync(CancellationToken ct)
+    public Task<int> OpenDueAsync(CancellationToken ct) => nights.InTurnAsync(() => OpenDueInTurnAsync(ct), ct);
+
+    private async Task<int> OpenDueInTurnAsync(CancellationToken ct)
     {
         var settings = await membership.GetClubSettingsAsync(ct);
         var clubSchedule = await ClubSchedule.TextAsync(nights, ct);
