@@ -66,7 +66,7 @@ else
         <Line>
             @if (HeroLine() is { } line)
             {
-                <p class="np-note" data-hero-line>@line @if (View.Tables is not null && !View.Cancelled) {<a href="@TablesHref">See the tables</a>}</p>
+                <p class="np-note" data-hero-line>@line@if (View.Tables is not null && !View.Cancelled) {@(" ")<a href="@TablesHref">See the tables</a>}</p>
             }
         </Line>
         <Actions>
@@ -229,7 +229,7 @@ else
                 <div class="np-line np-desk-only"><h2 id="games" class="np-h2">Games offered</h2><span class="np-muted">(@View.OfferedGames.Count)</span></div>
                 <div class="np-line np-find">
                     <label for="gn-search" class="sr-only">Find a game or host</label>
-                    <input id="gn-search" class="np-input" type="search" placeholder="Find a game or host" value="@Finder.Search" @oninput="e => SetFinder(Finder with { Search = e.Value?.ToString() })" />
+                    <input id="gn-search" class="np-input" type="search" placeholder="Find a game or host" disabled="@(!Live)" @bind:get="Finder.Search" @bind:set="s => SetFinder(Finder with { Search = s })" @bind:event="oninput" />
                     <button type="button" class="np-btn np-on np-phone-only" disabled="@(!Live)" @onclick="OpenFilters">Filters@(FilterCount > 0 ? $" · {FilterCount}" : "")</button>
                     @foreach (var (key, label) in DeskFilters)
                     {
@@ -727,7 +727,7 @@ else
         // A name given during this live session (to send feedback on switching view, #113): the circuit's cookie is older than it.
         Me ??= Session.PersonId;
 
-        var asked = _nights.Ask();
+        var (asked, askedAt) = (_nights.Ask(), Clock.GetUtcNow());
         var r = await Api.GetNightAsync(Link, NightId);
         if (!_nights.Take(asked))
         {
@@ -775,7 +775,7 @@ else
         if (View is not null && !_closed)
         {
             // A phase opens or closes at its time, whenever the message that says so comes; Sheet view is drawn again with this page.
-            (_phases ??= new NextPhaseTime(Clock, Update)).Watch(View.Phases.SelectMany(p => new[] { p.OpensAt, p.ClosesAt }));
+            (_phases ??= new NextPhaseTime(Clock, Update)).Watch(View.Phases.SelectMany(p => new[] { p.OpensAt, p.ClosesAt }), askedAt);
         }
     }
 

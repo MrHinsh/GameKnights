@@ -22,7 +22,7 @@ internal static partial class JoinStep
     {
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
         await page.GetByRole(AriaRole.Link, new() { NameRegex = new Regex("^← Back to ") }).ClickAsync();
-        await page.WaitForURLAsync(new Regex("/nights/[0-9a-f-]+(\\?|$)"));
+        await Assertions.Expect(page).ToHaveURLAsync(new Regex("/nights/[0-9a-f-]+(\\?|$)"));
     }
 
     /// <summary>

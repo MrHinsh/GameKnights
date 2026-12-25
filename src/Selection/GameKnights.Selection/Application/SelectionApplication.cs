@@ -233,6 +233,8 @@ public sealed class TakeNightSettings(NightSettingsSnapshot snapshots) : IDomain
 /// <summary>Shared look-ups used by several Selection use cases.</summary>
 public sealed class SelectionContext(ISelectionRepository repo, IMembershipQueries membership, TimeProvider clock, NightPhaseList phaseList)
 {
+    public static readonly Refusal NightNotOpen = Refuse.Conflict("night-not-open", "That game night is already closed or cancelled.");
+
     public DateTimeOffset Now => clock.GetUtcNow();
 
     public NightPhaseList PhaseList => phaseList;
@@ -294,7 +296,7 @@ public sealed class RankOfferedGames(
     {
         if ((await nights.GetAsync(nightId, ct))?.Status == GameNightStatusDto.Cancelled)
         {
-            return Refuse.Conflict("night-not-open", "That game night is already closed or cancelled.");
+            return SelectionContext.NightNotOpen;
         }
 
         if (!await context.IsOrganiserAsync(actor, ct))
@@ -428,7 +430,7 @@ public sealed class RemoveChoicesOnWithdrawal(ISelectionRepository repo) : IDoma
 }
 
 public sealed class Nominate(
-    ISelectionRepository repo, SelectionContext context, IGameQueries games, IMembershipQueries membership, IPeopleQueries people, SelectionOptions options, INightPlaces places)
+    ISelectionRepository repo, SelectionContext context, IGameQueries games, IMembershipQueries membership, IPeopleQueries people, SelectionOptions options, INightPlaces places, IGameNightQueries nights)
     : INominate
 {
     public Task<Result<OfferedHostDto>> NominateAsync(NominateRequest request, PersonId host, PersonId? actor, Channel channel, CancellationToken ct) =>
@@ -508,6 +510,11 @@ public sealed class Nominate(
         if (!allowed)
         {
             return Refuse.Forbidden("not-yours", "You can only nominate games for yourself.");
+        }
+
+        if ((await nights.GetAsync(nightId, ct))?.Status == GameNightStatusDto.Cancelled)
+        {
+            return SelectionContext.NightNotOpen;
         }
 
         var proxy = Recorded(isOrganiser, actor, host, channel) == Channel.Proxy;

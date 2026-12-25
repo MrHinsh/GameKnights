@@ -81,8 +81,8 @@ same sign-ups, picks and nominations.
 - Nominating with a `number` puts the game there (`nominate_game`, `nominate_for_member`, `POST …/nominations`, signed in, for a
   member or through the club link). A number in use replaces the game there: every refusal is checked first, then the
   old game is withdrawn and the new one saved in one step, and the answer's `replacedNominationId` names it. So a refused choice
-  costs the host nothing, and a game typed in as not on BGG is added to the club's games only when nothing refuses its nomination. The game being replaced does not count towards the limit, and a preferred one does not pass
-  that mark on. Once voting has closed only an organiser can replace one, as with withdrawing.
+  costs the host nothing, and a game typed in as not on BGG is added to the club's games only when nothing refuses its nomination. The game being replaced does not count towards the limit, so a host a merge left with more games than the limit can still
+  replace one, and a preferred one does not pass that mark on. Once voting has closed only an organiser can replace one, as with withdrawing.
 - A host's live games never share a number, however many nominations arrive together; a withdrawn game holds none.
 - With no number the game takes the lowest free one and never replaces a game. A number outside 1 to the most is refused
   `nomination-number-invalid`, before the game is looked up.

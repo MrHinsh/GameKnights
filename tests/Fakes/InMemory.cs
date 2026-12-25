@@ -49,7 +49,9 @@ public sealed class InMemoryPeople : IPeopleRepository, IPeopleQueries
         Task.FromResult<IReadOnlyList<PersonSummary>>(All.Where(p => p.Kind == PersonKind.Account).Select(Summary).ToList());
 
     Task<PersonSummary?> IPeopleQueries.GetAsync(PersonId id, CancellationToken ct) =>
-        Task.FromResult(All.Where(p => p.Id == id).Select(Summary).FirstOrDefault());
+        Task.FromResult(All.FirstOrDefault(p => p.Id == id) is { } found
+            ? Summary(found.MergedInto is { } into ? All.First(p => p.Id == into) : found) // as PeopleQueries: a merged name is its account
+            : null);
     public Task<IReadOnlyDictionary<PersonId, PersonSummary>> GetManyAsync(IEnumerable<PersonId> ids, CancellationToken ct) =>
         Task.FromResult<IReadOnlyDictionary<PersonId, PersonSummary>>(All.Where(p => ids.Contains(p.Id)).ToDictionary(p => p.Id, Summary));
     public Task<IReadOnlyList<PersonSummary>> GetNameOnlyMembersAsync(CancellationToken ct) =>

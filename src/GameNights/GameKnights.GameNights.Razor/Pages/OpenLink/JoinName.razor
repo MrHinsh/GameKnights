@@ -9,7 +9,7 @@
     <input id="@($"{Id}-input")" type="text" role="combobox" autocomplete="off" maxlength="40" placeholder="e.g. Sam P"
            aria-autocomplete="list" aria-controls="@($"{Id}-list")" aria-expanded="@(Open ? "true" : "false")"
            aria-activedescendant="@(Active is { } a ? $"{Id}-opt-{a}" : null)"
-           value="@Typed" @oninput="OnInput" @onkeydown="OnKey" disabled="@Busy" @ref="Field" />
+           @bind="Typed" @bind:event="oninput" @bind:after="OnTyped" @onkeydown="OnKey" disabled="@Busy" @ref="Field" />
     @if (Open)
     {
         <ul id="@($"{Id}-list")" role="listbox" aria-label="Names in the club" class="join-list">
@@ -71,9 +71,8 @@
 
     private bool Open => Confirming is null && Taken is null && !Closed && !NameSuggestions.TooShort(Typed);
 
-    private async Task OnInput(ChangeEventArgs e)
+    private async Task OnTyped()
     {
-        Typed = e.Value?.ToString() ?? "";
         Active = null;
         Confirming = null;
         Taken = null;

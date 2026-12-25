@@ -176,6 +176,16 @@ public class GameTypeJourneyTests(RunningApp app)
         await Live(page);
         await page.GetByRole(AriaRole.Button, new() { Name = "Host games" }).ClickAsync();
 
+        // Escape in a filter closes the filter only, and focus goes back to its button.
+        var open = page.Locator("section[aria-labelledby=find]").GetByRole(AriaRole.Button, new() { NameRegex = new Regex(width < 768 ? "^Filters" : "^Game type") });
+        await open.ClickAsync();
+        var filter = page.Locator(".np-ov [role=dialog]");
+        await Assertions.Expect(filter).ToBeFocusedAsync();
+        await page.Keyboard.PressAsync("Escape");
+        await Assertions.Expect(filter).ToHaveCountAsync(0);
+        await Assertions.Expect(open).ToBeFocusedAsync();
+        await Assertions.Expect(page.GetByLabel("Game name or BoardGameGeek link")).ToBeVisibleAsync();
+
         // Find a game: "Codenames" finds two; Party keeps the one BGG calls a party game.
         await page.GetByLabel("Game name or BoardGameGeek link").FillAsync("Codenames");
         await page.GetByLabel("Game name or BoardGameGeek link").PressAsync("Enter");

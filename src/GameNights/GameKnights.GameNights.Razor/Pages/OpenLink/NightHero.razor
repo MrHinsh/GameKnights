@@ -67,7 +67,7 @@
             return p.State switch
             {
                 "Open" => $"{name} open · " + (p.ClosesAt is { } c ? $"closes {c.ToLocalTime():ddd d MMM HH:mm}" : $"until an organiser closes {them}"),
-                "Pending" => $"{name} opens " + (p.OpensAt is { } o ? $"{o.ToLocalTime():ddd d MMM HH:mm}" : "soon"),
+                "Pending" => $"{name} {(p.Kind == "Voting" ? "opens" : "open")} " + (p.OpensAt is { } o ? $"{o.ToLocalTime():ddd d MMM HH:mm}" : "soon"),
                 _ => $"{name} closed",
             };
         }

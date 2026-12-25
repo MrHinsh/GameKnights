@@ -31,8 +31,9 @@ public class BackupsJourneyTests(OwnClubApp app) : IClassFixture<OwnClubApp>
         var taken = list.GetByRole(AriaRole.Row).Filter(new() { HasText = "Taken by Alex Organiser" });
         var before = await taken.CountAsync();
         await list.GetByRole(AriaRole.Button, new() { Name = "Take a backup now" }).ClickAsync();
+        // A copy of the whole database can take a while on a busy machine.
+        await Assertions.Expect(page.Locator(".sr-status")).ToHaveTextAsync("Backup taken.", new() { Timeout = 30_000 });
         await Assertions.Expect(taken).ToHaveCountAsync(before + 1);
-        await Assertions.Expect(page.Locator(".sr-status")).ToHaveTextAsync("Backup taken.");
 
         // Restore the newest backup taken by Alex: confirmed only by the club's name.
         var row = taken.First;

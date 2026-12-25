@@ -4,10 +4,12 @@ const open_ = new WeakMap();
 
 export function open(box, sheet, after) {
   if (!box?.isConnected || open_.has(box)) return;
-  const opener = document.activeElement;
+  // On a slow connection the person may be typing in the sheet before this runs: their field keeps the focus.
+  const inside = box.contains(document.activeElement);
+  const opener = inside ? window.gkCameFrom?.(box) : document.activeElement;
   const state = { waiting: null };
   open_.set(box, state);
-  let last = null;
+  let last = inside ? document.activeElement : null;
 
   const lost = () => { const a = document.activeElement; return !a || a === document.body || a.disabled === true; };
 
@@ -45,7 +47,7 @@ export function open(box, sheet, after) {
   document.addEventListener('keydown', key);
   document.addEventListener('focusin', focused);
   follow.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled'] });
-  box.focus();
+  if (!inside) box.focus();
 }
 
 /** What was chosen shows at the sheet's top: the sheet goes there, and focus with it. */

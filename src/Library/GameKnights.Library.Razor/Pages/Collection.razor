@@ -26,8 +26,8 @@
     <div class="co-filters" role="search" aria-label="Filter the collection">
         <div class="np-line np-find">
             <label for="co-name" class="sr-only">Search games</label>
-            <input id="co-name" class="np-input" type="search" placeholder="Search games" maxlength="200" value="@Name" disabled="@(!Live)"
-                   @oninput="e => SearchTyped(e.Value?.ToString())" />
+            <input id="co-name" class="np-input" type="search" placeholder="Search games" maxlength="200" disabled="@(!Live)"
+                   @bind:get="Name" @bind:set="SearchTyped" @bind:event="oninput" />
             <button type="button" class="np-btn np-phone-only@(ChosenCount > 0 ? " np-on" : "")" disabled="@(!Live)" @onclick="() => OpenSheet(AllFilters)">Filters@(ChosenCount > 0 ? $" · {ChosenCount}" : "")</button>
         </div>
         <div class="np-line np-desk-only">
