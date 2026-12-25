@@ -3,6 +3,14 @@
 const shown = ov => ov.getClientRects().length > 0; // some are for a phone only
 const openers = new Map();
 
+// What had the focus before each sheet, for a person who moved into it before the sheet's own script was running.
+const cameFrom = new WeakMap();
+document.addEventListener('focusin', e => {
+  const sheet = e.target.closest?.('[role=dialog]');
+  if (sheet && e.relatedTarget && !sheet.contains(e.relatedTarget) && !cameFrom.has(sheet)) cameFrom.set(sheet, e.relatedTarget);
+});
+window.gkCameFrom = sheet => cameFrom.get(sheet) ?? null;
+
 const settle = () => {
   for (const [ov, opener] of openers) {
     if (ov.isConnected) continue;
@@ -15,8 +23,8 @@ const settle = () => {
   for (const ov of document.querySelectorAll('.np-ov')) {
     if (openers.has(ov) || !shown(ov)) continue;
     const at = document.activeElement;
-    openers.set(ov, ov.contains(at) ? null : at);
     const sheet = ov.querySelector('[role=dialog]');
+    openers.set(ov, ov.contains(at) ? window.gkCameFrom(sheet) : at);
     if (!sheet || ov.contains(at)) continue;
     sheet.tabIndex = -1;
     sheet.focus({ preventScroll: true });

@@ -229,7 +229,7 @@ else
                 <div class="np-line np-desk-only"><h2 id="games" class="np-h2">Games offered</h2><span class="np-muted">(@View.OfferedGames.Count)</span></div>
                 <div class="np-line np-find">
                     <label for="gn-search" class="sr-only">Find a game or host</label>
-                    <input id="gn-search" class="np-input" type="search" placeholder="Find a game or host" @bind:get="Finder.Search" @bind:set="s => SetFinder(Finder with { Search = s })" @bind:event="oninput" />
+                    <input id="gn-search" class="np-input" type="search" placeholder="Find a game or host" disabled="@(!Live)" @bind:get="Finder.Search" @bind:set="s => SetFinder(Finder with { Search = s })" @bind:event="oninput" />
                     <button type="button" class="np-btn np-on np-phone-only" disabled="@(!Live)" @onclick="OpenFilters">Filters@(FilterCount > 0 ? $" · {FilterCount}" : "")</button>
                     @foreach (var (key, label) in DeskFilters)
                     {

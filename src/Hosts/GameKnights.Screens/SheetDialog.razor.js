@@ -6,7 +6,7 @@ export function open(box, sheet, after) {
   if (!box?.isConnected || open_.has(box)) return;
   // On a slow connection the person may be typing in the sheet before this runs: their field keeps the focus.
   const inside = box.contains(document.activeElement);
-  const opener = inside ? null : document.activeElement;
+  const opener = inside ? window.gkCameFrom?.(box) : document.activeElement;
   const state = { waiting: null };
   open_.set(box, state);
   let last = inside ? document.activeElement : null;

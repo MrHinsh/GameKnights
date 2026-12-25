@@ -47,7 +47,13 @@ public class SlowTypingTests(RunningApp app)
         foreach (var (path, search) in new[] { (app.NightPath + "?view=guided", "#gn-search"), ("/past-nights", ".compact-list-search input") })
         {
             await page.GotoAsync(slow.Url + path);
-            await Assertions.Expect(page.Locator("[data-live=true]").First).ToBeAttachedAsync();
+            if (search != "#gn-search")
+            {
+                await Assertions.Expect(page.Locator("[data-live=true]").First).ToBeAttachedAsync();
+            }
+
+            // The games' search takes typing only once the page is ready for it.
+            await Assertions.Expect(page.Locator(search).First).ToBeEnabledAsync();
             await KeepsAsync(page, page.Locator(search).First);
         }
 
@@ -57,8 +63,14 @@ public class SlowTypingTests(RunningApp app)
 
         await page.GotoAsync(slow.Url + app.NightPath + "?view=guided");
         await Assertions.Expect(page.Locator("[data-live=true]").First).ToBeAttachedAsync();
-        await page.Locator("[data-view-line]").GetByRole(AriaRole.Button, new() { Name = "Sheet view" }).ClickAsync();
+        var opener = page.Locator("[data-view-line]").GetByRole(AriaRole.Button, new() { Name = "Sheet view" });
+        await opener.ClickAsync();
         await KeepsAsync(page, page.GetByRole(AriaRole.Dialog).GetByRole(AriaRole.Textbox));
+
+        // Closing the sheet puts focus back on what opened it, for someone who was typing before it was ready too.
+        await page.Keyboard.PressAsync("Escape");
+        await Assertions.Expect(page.GetByRole(AriaRole.Dialog)).ToHaveCountAsync(0);
+        await Assertions.Expect(opener).ToBeFocusedAsync();
     }
 
     private static async Task KeepsAsync(IPage page, ILocator box)
