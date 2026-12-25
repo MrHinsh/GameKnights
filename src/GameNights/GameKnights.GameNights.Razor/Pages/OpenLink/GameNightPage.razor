@@ -35,7 +35,7 @@ else if (ShowSheet && Areas.For(ScreenAreas.NightView) is { } nightView)
        This page only chooses the view; the sheet has its own hero and help. *@
     @if (SignedIn is not null)
     {
-        <ClaimNameSheet OnAnswered="Claimed" OnProblem="m => Status = m" />
+        <ClaimNameSheet Link="@Link" OnAnswered="Claimed" OnProblem="m => Status = m" />
     }
     <DynamicComponent Type="nightView" Parameters="NightViewParameters" />
 }
@@ -50,7 +50,7 @@ else
     }
     @if (SignedIn is not null)
     {
-        <ClaimNameSheet OnAnswered="Claimed" OnProblem="m => Status = m" />
+        <ClaimNameSheet Link="@Link" OnAnswered="Claimed" OnProblem="m => Status = m" />
     }
     @* JoinName.dc.html: above the hero, "Already have an account? Sign in" while this browser has no name, then the remembered-name line. *@
     @if (Who is null)

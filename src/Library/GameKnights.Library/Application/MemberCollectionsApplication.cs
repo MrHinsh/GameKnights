@@ -21,6 +21,11 @@ public interface IMemberCollectionRepository
     /// the store, with the owners and mechanisms the whole collection has for the filters.
     /// </summary>
     Task<CollectionSlice> FindAsync(CollectionSearch q, CancellationToken ct);
+    /// <summary>
+    /// One page of the games on members' want-to-play lists whose name holds <paramref name="name"/> (all with none), the
+    /// most wanted first and then by name, counted and ordered in the store.
+    /// </summary>
+    Task<WantToPlaySlice> FindWantedAsync(string? name, int skip, int take, CancellationToken ct);
     /// <summary>Everyone who owns a game in the collection or added a game not on BGG.</summary>
     Task<IReadOnlyList<PersonId>> GetCollectionOwnersAsync(CancellationToken ct);
     /// <summary>Each member with a BGG username, and when their collection was last read.</summary>
@@ -50,6 +55,9 @@ public sealed record WeightRange(decimal? Over = null, decimal? From = null, dec
 
 /// <summary>A game in the collection: by BGG id, or (for a game not on BGG) by its game id.</summary>
 public sealed record CollectionKey(int? BggId, GameId? GameId);
+
+/// <summary>A page of the games members want to play, by BGG id, and how many there are in all.</summary>
+public sealed record WantToPlaySlice(IReadOnlyList<int> Page, int Total);
 
 public sealed record CollectionSlice(
     IReadOnlyList<CollectionKey> Page, int Total, int Matching, IReadOnlyList<PersonId> Owners, IReadOnlyList<string> Mechanisms);
@@ -305,6 +313,33 @@ public sealed class ClubCollection(IMemberCollectionRepository collections, IGam
         var wanted = entries.Where(e => e.WantToPlay).ToLookup(e => e.BggId);
         return entries.GroupBy(e => e.BggId).ToDictionary(g => g.Key, g => Interest(g.Where(e => e.Owned), wanted[g.Key], names));
     }
+
+    public async Task<WantToPlayPageDto> GetWantToPlayPageAsync(string? search, int page, int pageSize, CancellationToken ct)
+    {
+        var name = string.IsNullOrWhiteSpace(search) ? null : search.Trim();
+        page = Math.Max(1, page);
+        var slice = await collections.FindWantedAsync(name, SkipTo(page, pageSize), pageSize, ct);
+        if (slice.Page.Count == 0 && page > 1)
+        {
+            // A page past the end gives the last, as the collection's own pages do.
+            page = Math.Max(1, (slice.Total + pageSize - 1) / pageSize);
+            slice = await collections.FindWantedAsync(name, SkipTo(page, pageSize), pageSize, ct);
+        }
+
+        var cached = (await games.GetByBggIdsAsync(slice.Page, ct)).ToDictionary(g => g.BggId!.Value);
+        var wanted = (slice.Page.Count == 0 ? [] : await collections.GetEntriesForAsync(slice.Page, ct)).Where(e => e.WantToPlay).ToLookup(e => e.BggId);
+        var names = await NamesAsync(wanted.SelectMany(w => w).Select(e => e.PersonId), ct);
+        return new WantToPlayPageDto(
+            [.. slice.Page.Select(id =>
+            {
+                var game = cached.TryGetValue(id, out var c) ? c.ToDto() : null;
+                return new WantToPlayGameDto(id, game?.Name ?? wanted[id].Select(e => e.Name).Min(StringComparer.Ordinal) ?? "", game, Named(wanted[id], names));
+            })],
+            slice.Total, page, pageSize);
+    }
+
+    /// <summary>Where a page starts; a page number too big to count to starts past the end.</summary>
+    private static int SkipTo(int page, int size) => (int)Math.Min(int.MaxValue, ((long)page - 1) * size);
 
     public async Task<IReadOnlyList<string>> WantToPlayOfAsync(PersonId person, CancellationToken ct) =>
         (await collections.GetAsync(person, ct))?.Entries.Where(e => e.WantToPlay).Select(e => e.Name).Order(StringComparer.OrdinalIgnoreCase).ToList() ?? [];

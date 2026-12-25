@@ -1,0 +1,125 @@
+using System.Net;
+using GameKnights.Library.Contracts;
+using GameKnights.Library.Data;
+using GameKnights.Library.Domain;
+using GameKnights.Library.Mcp;
+using GameKnights.SharedKernel;
+using Microsoft.Extensions.DependencyInjection;
+using ModelContextProtocol;
+
+namespace GameKnights.Tests.Api;
+
+/// <summary>
+/// #113: the games the club's members want to play, and the collection beside them, over HTTP and as an assistant's
+/// tools: for the club's members and everyone holding its current link.
+/// </summary>
+public sealed class WantToPlayApiTests(ApiApp app) : IClassFixture<ApiApp>
+{
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    private static readonly string[] Reads = ["/api/collection", "/api/want-to-play"];
+
+    /// <summary>Casey owns 900001; Casey and Dana want 900002, which nobody owns; Dana also wants 900003 and 900001.</summary>
+    private async Task RecordAsync()
+    {
+        using var scope = app.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<GamesDbContext>();
+        if (db.MemberCollections.Any(c => c.BggUsername == "casey-wants"))
+        {
+            return;
+        }
+
+        db.MemberCollections.RemoveRange(db.MemberCollections.ToList());
+        await db.SaveChangesAsync(Ct);
+        var now = DateTimeOffset.UtcNow;
+        var casey = MemberCollection.Start(app.Casey, "casey-wants", now);
+        casey.Merge([new CollectionItem(900001, "Ark Nova", true, false), new CollectionItem(900002, "Zoo Vadis", false, true)], now);
+        var dana = MemberCollection.Start(app.Dana, "dana-wants", now);
+        dana.Merge([new CollectionItem(900002, "Zoo Vadis", false, true), new CollectionItem(900003, "brass", false, true), new CollectionItem(900001, "Ark Nova", false, true)], now);
+        db.MemberCollections.AddRange(casey, dana);
+        await db.SaveChangesAsync(Ct);
+    }
+
+    [Fact]
+    [Covers("GET", "/api/want-to-play")]
+    public async Task Every_wanted_game_shows_most_wanted_first_then_by_name_with_who_wants_it()
+    {
+        await RecordAsync();
+
+        var all = await app.Member.Get("/api/want-to-play").Ok<ClubWantToPlayView>();
+        Assert.Equal(["Zoo Vadis", "Ark Nova", "brass"], all.Games.Select(g => g.Name));
+        Assert.Equal((3, 1, 24), (all.Total, all.Page, all.PageSize));
+        Assert.Equal(["Casey Host", "Dana Player"], all.Games[0].WantToPlay.Order());
+        Assert.Equal(["Dana Player"], all.Games[1].WantToPlay);
+
+        // Narrowed by name; a page past the end gives the last; a page is 24, 25 or 50.
+        Assert.Equal(["brass"], (await app.Member.Get("/api/want-to-play?search=BRA").Ok<ClubWantToPlayView>()).Games.Select(g => g.Name));
+        Assert.Equal(0, (await app.Member.Get("/api/want-to-play?search=zzzz").Ok<ClubWantToPlayView>()).Total);
+        var past = await app.Member.Get("/api/want-to-play?page=99&pageSize=25").Ok<ClubWantToPlayView>();
+        Assert.Equal((1, 25, 3), (past.Page, past.PageSize, past.Games.Count));
+        await app.Member.Get("/api/want-to-play?pageSize=24").Refused(HttpStatusCode.BadRequest, "page-size");
+    }
+
+    [Fact]
+    [Covers("GET", "/api/collection")]
+    [Covers("GET", "/api/want-to-play")]
+    public async Task Members_and_everyone_with_the_current_club_link_read_both_lists()
+    {
+        await RecordAsync();
+        var frankie = await app.AttendeeAsAsync(app.NameOnly["Frankie"]);
+        var (newcomer, _) = await app.NewAccountAsync("not-joined@example.test", "Not Joined");
+
+        foreach (var read in Reads)
+        {
+            await app.Member.Get(read).Ok();
+            await frankie.Get(read).Ok();
+            await app.Anonymous.Get($"{read}?link={app.ClubLink}").Ok();
+            await newcomer.Get($"{read}?link={app.ClubLink}").Ok();
+
+            await app.Anonymous.Get($"{read}?link=an-old-link").Refused(HttpStatusCode.NotFound, "link-invalid");
+            await newcomer.Get(read).Refused(HttpStatusCode.Forbidden, "members-only");
+            await app.Anonymous.Get(read).Refused(HttpStatusCode.Unauthorized, "sign-in-or-name-required");
+        }
+    }
+
+    [Fact]
+    public async Task An_assistants_tools_read_both_lists_for_a_member()
+    {
+        await RecordAsync();
+        var member = ToolApi.For(app.Member);
+        var wanted = await CollectionTools.GetClubWantToPlay(member, Ct);
+        Assert.Equal("Zoo Vadis", wanted.Games[0].Name);
+        Assert.Equal(["Ark Nova"], (await CollectionTools.GetClubWantToPlay(member, Ct, search: "ark")).Games.Select(g => g.Name));
+        Assert.True((await member.GetCollectionAsync(ct: Ct)).Ok);
+
+        var (client, _) = await app.NewAccountAsync("tools-not-joined@example.test", "Tools Notjoined");
+        var newcomer = ToolApi.For(client);
+        await Assert.ThrowsAsync<McpException>(() => CollectionTools.GetClubWantToPlay(newcomer, Ct));
+        Assert.Equal("members-only", (await newcomer.GetCollectionAsync(ct: Ct)).Code);
+    }
+}
+
+/// <summary>#113: once the club link is reset, the link before it opens neither list, and the new one opens both.</summary>
+public sealed class WantToPlayAfterResetApiTests(ApiApp app) : IClassFixture<ApiApp>
+{
+    [Fact]
+    public async Task Only_the_current_link_reads_the_lists()
+    {
+        var before = app.ClubLink;
+        var frankie = await app.AttendeeAsAsync(app.NameOnly["Frankie"]);
+        await app.Organiser.Post("/api/club-link/reset", new { }).Ok();
+        string now;
+        using (var scope = app.Services.CreateScope())
+        {
+            now = await scope.ServiceProvider.GetRequiredService<GameKnights.Membership.Contracts.IClubLink>().GetTokenAsync(TestContext.Current.CancellationToken);
+        }
+
+        Assert.NotEqual(before, now);
+        foreach (var read in new[] { "/api/collection", "/api/want-to-play" })
+        {
+            await app.Anonymous.Get($"{read}?link={before}").Refused(HttpStatusCode.NotFound, "link-invalid");
+            await app.Anonymous.Get($"{read}?link={now}").Ok();
+            await frankie.Get(read).Refused(HttpStatusCode.Unauthorized, "sign-in-or-name-required");
+        }
+    }
+}

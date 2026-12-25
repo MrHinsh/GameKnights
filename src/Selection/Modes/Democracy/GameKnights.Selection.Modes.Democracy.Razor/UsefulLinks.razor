@@ -1,0 +1,149 @@
+@inject IClubApi Api
+@inject IJSRuntime JS
+@inject NavigationManager Nav
+@* Sheet view's Useful links column (#113; docs/design-canvas/selection/modes/democracy/SheetView.dc.html, Phones 15 to
+   18): the club link with Copy, then the games members want to play, from their BoardGameGeek lists. The same for
+   everyone with the club link, except how you add your own games. Nothing here is typed or changed; its one link opens
+   BoardGameGeek in a new tab, so the sheet stays open. *@
+<div class="sv-lb" data-club-link>
+    <h3>Club link</h3>
+    <p class="sv-url">@ClubLink</p>
+    <button type="button" class="np-btn np-primary" @onclick="Copy">Copy</button>
+    <p class="sv-ln">Share it with friends and family.</p>
+</div>
+<div class="sv-lb" data-want-to-play>
+    <h3>Want to play</h3>
+    @if (Total == 0)
+    {
+        <p class="sv-ln">Nobody has a want-to-play list yet.</p>
+    }
+    @if (Ready)
+    {
+        @if (Reading is { } reading)
+        {
+            <p class="sv-ln" data-reading>@reading</p>
+        }
+        @if (Mine?.BggUsername is not null)
+        {
+            <p class="sv-ln"><b>To change your list:</b> mark games "Want to Play" in your collection on @BoardGameGeek. Changes show here by the next day.</p>
+        }
+        else
+        {
+            <p class="sv-ln"><b>To add your games:</b></p>
+            <ol class="sv-how">
+                <li>@(SignedIn ? "Add" : "Create an account or sign in, then add") your BGG username on My account.</li>
+                <li>Mark games "Want to Play" in your collection on @BoardGameGeek.</li>
+            </ol>
+            <p class="sv-ln">They show here by the next day.</p>
+        }
+    }
+    @if (Games.Count > 0)
+    {
+        <ul class="sv-w" aria-label="Games members want to play">
+            @foreach (var g in Games.Take(ShownCount))
+            {
+                <li @key="g.BggId"><b>@g.Name</b><span>@g.WantToPlay.Count<span class="sr-only"> @(g.WantToPlay.Count == 1 ? "wants" : "want") to play it</span></span><small>@string.Join(", ", g.WantToPlay)</small></li>
+            }
+        </ul>
+        @if (Total > Shown)
+        {
+            <p class="sv-more-note">Showing @Shown of @Total</p>
+            <button type="button" class="sv-add sv-more" disabled="@Busy" @onclick="ShowMore">Show more</button>
+        }
+    }
+    @if (Problem is not null)
+    {
+        <p class="problem" role="alert">@Problem</p>
+    }
+</div>
+<div role="status">
+    @if (Said is { } said)
+    {
+        <p class="nl-toast"><span>@said</span> <button type="button" class="link" @onclick="() => Said = null">Close</button></p>
+    }
+</div>
+
+@code {
+    /// <summary>The club link this page was opened by.</summary>
+    [Parameter, EditorRequired] public string Link { get; set; } = "";
+
+    /// <summary>The viewer has an account; someone with only a name, or nobody known, does not.</summary>
+    [Parameter] public bool SignedIn { get; set; }
+
+    /// <summary>How many games show at first, and how many more each time.</summary>
+    private const int Step = 6;
+
+    private readonly List<WantToPlayGameView> Games = [];
+    private int ShownCount = Step;
+    private int Page;
+    private int? Total;
+    private bool Ready;
+    private bool Busy;
+    private MyWantToPlayView? Mine;
+    private string? Problem;
+    private string? Said;
+
+    private int Shown => Math.Min(ShownCount, Games.Count);
+
+    private string ClubLink => Nav.ToAbsoluteUri("/n/" + Link).ToString();
+
+    /// <summary>Their own want-to-play list there, or BoardGameGeek's home page when they have none.</summary>
+    private RenderFragment BoardGameGeek => @<a href="@(Mine?.BggListUrl ?? "https://boardgamegeek.com")" target="_blank" rel="noopener noreferrer">BoardGameGeek ↗</a>;
+
+    /// <summary>Their own list is still being read for the first time, or could not be read and why.</summary>
+    private string? Reading => Mine is not { BggUsername: not null } mine ? null
+        : mine.Problem ?? (mine is { LastSyncedAt: null, SyncState: "Queued" } ? "Reading your BGG collection: it shows here in a few minutes." : null);
+
+    protected override async Task OnInitializedAsync()
+    {
+        var mine = SignedIn ? Api.GetMyWantToPlayAsync() : null;
+        await LoadNextAsync();
+        Mine = mine is null ? null : (await mine).Value;
+        Ready = true;
+    }
+
+    private async Task ShowMore()
+    {
+        Busy = true;
+        if (Games.Count < Math.Min(ShownCount + Step, Total ?? 0))
+        {
+            await LoadNextAsync();
+        }
+
+        if (Problem is null)
+        {
+            ShownCount += Step;
+        }
+
+        Busy = false;
+    }
+
+    private async Task LoadNextAsync()
+    {
+        var r = await Api.GetClubWantToPlayAsync(Link, page: Page + 1);
+        Problem = r.Ok ? null : r.Message ?? "What members want to play can't be shown. Try again.";
+        if (r.Value is not { } page)
+        {
+            return;
+        }
+
+        Page = page.Page;
+        Total = page.Total;
+        // The lists may have been read again since the last page, moving a game already shown onto this one.
+        Games.AddRange(page.Games.Where(g => Games.All(shown => shown.BggId != g.BggId)));
+    }
+
+    private async Task Copy()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("navigator.clipboard.writeText", ClubLink);
+            Said = "Club link copied.";
+        }
+        catch (JSException)
+        {
+            // The browser refused the clipboard: the link is still there to select and copy.
+            Said = "Couldn't copy. Select the link and copy it.";
+        }
+    }
+}

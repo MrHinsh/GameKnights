@@ -32,7 +32,7 @@ public class VisitorNavigationTests(RunningApp app)
         if (width >= 768)
         {
             var header = page.Locator("header.topbar");
-            await Assertions.Expect(header.GetByRole(AriaRole.Navigation, new() { Name = "Main" }).GetByRole(AriaRole.Link)).ToHaveTextAsync(["Nights"]);
+            await Assertions.Expect(header.GetByRole(AriaRole.Navigation, new() { Name = "Main" }).GetByRole(AriaRole.Link)).ToHaveTextAsync(["Nights", "Collection"]);
             await Assertions.Expect(header.GetByRole(AriaRole.Link, new() { Name = "Sign in" })).ToBeVisibleAsync();
             await Assertions.Expect(page.GetByRole(AriaRole.Navigation, new() { Name = "Tabs" })).ToBeHiddenAsync();
             nights = header.GetByRole(AriaRole.Link, new() { Name = "Nights", Exact = true });
@@ -43,7 +43,7 @@ public class VisitorNavigationTests(RunningApp app)
             await Assertions.Expect(tabs.Locator("a, button")).ToHaveTextAsync(["Nights", "Me"]);
             await tabs.GetByRole(AriaRole.Button, new() { Name = "Me" }).ClickAsync();
             var me = page.GetByRole(AriaRole.Navigation, new() { Name = "Me" });
-            await Assertions.Expect(me.GetByRole(AriaRole.Link)).ToHaveTextAsync(["Sign in"]);
+            await Assertions.Expect(me.GetByRole(AriaRole.Link)).ToHaveTextAsync(["Collection", "Sign in"]);
             await page.Keyboard.PressAsync("Escape");
             nights = tabs.GetByRole(AriaRole.Link, new() { Name = "Nights", Exact = true });
         }

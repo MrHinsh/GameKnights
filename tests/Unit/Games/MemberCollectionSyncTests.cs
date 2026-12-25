@@ -51,6 +51,13 @@ public class MemberCollectionSyncTests
         public Task SaveAsync(CancellationToken ct) => Task.CompletedTask;
 
         // The store's query in memory; the SQL one is tested against SQLite in Integration (CollectionQueryTests).
+        public Task<WantToPlaySlice> FindWantedAsync(string? name, int skip, int take, CancellationToken ct)
+        {
+            var rows = All.SelectMany(c => c.Entries).Where(e => e.WantToPlay && (name is null || e.Name.Contains(name, StringComparison.OrdinalIgnoreCase)))
+                .GroupBy(e => e.BggId).OrderByDescending(g => g.Count()).ThenBy(g => g.First().Name, StringComparer.OrdinalIgnoreCase).Select(g => g.Key).ToList();
+            return Task.FromResult(new WantToPlaySlice([.. rows.Skip(skip).Take(take)], rows.Count));
+        }
+
         public Task<IReadOnlyList<PersonId>> GetCollectionOwnersAsync(CancellationToken ct) =>
             Task.FromResult<IReadOnlyList<PersonId>>([.. All.SelectMany(c => c.Entries).Where(e => e.Owned).Select(e => e.PersonId)
                 .Concat((Games?.All ?? []).Where(g => g.BggId is null).Select(g => g.AddedBy).OfType<PersonId>()).Distinct()]);

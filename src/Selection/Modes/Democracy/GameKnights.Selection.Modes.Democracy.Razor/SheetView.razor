@@ -216,15 +216,10 @@ else
                 }
             </section>
 
-            @* Useful links: text only, nothing on the sheet leads off it. *@
+            @* Useful links: the club link, and what members want to play. *@
             <section class="sv-col sv-links" aria-labelledby="sv-h-links">
                 <h2 id="sv-h-links" class="sv-hd">Useful links<small>Resources</small></h2>
-                <div class="sv-intro">Below are links to useful resources you might want to check out.</div>
-                @foreach (var (title, description) in UsefulLinks)
-                {
-                    <div class="sv-lk"><b>@title</b></div>
-                    <p class="sv-ld">@description</p>
-                }
+                <UsefulLinks Link="@Link" SignedIn="SignedIn is not null" />
             </section>
         </div>
     </div></div>
@@ -327,15 +322,6 @@ else
 
     /// <summary>Hosts are still offering, so picking has not opened.</summary>
     private bool PickingNotOpenYet => Data is { HostCallOpen: true, VotingOpen: false };
-
-    /// <summary>The Useful links column: the board's four text blocks. Text only; nothing on the sheet leads off it.</summary>
-    private static readonly IReadOnlyList<(string Title, string Description)> UsefulLinks =
-    [
-        ("Nominated Games Info", "This week's nominated games, from Board Game Geek: complexity, play time and rating: on each game in the popups."),
-        ("YouTube Tutorials", "Tutorials to help you learn this week's tabled games: each game's tutorial, if its host added one, is on its card in the popups."),
-        ("I'd Like to Play", "Add games you'd like to play in future."),
-        ("Club link - Copy Here", "Share the club link with friends and family: it is the address of this page."),
-    ];
 
     /// <summary>Why your own picks can't be changed now; null while voting is open.</summary>
     private string? VotingClosedReason => Data is { Night.Cancelled: true } ? "This night is cancelled."

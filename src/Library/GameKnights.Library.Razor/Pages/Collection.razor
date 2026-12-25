@@ -1,8 +1,8 @@
 @page "/collection"
-@attribute [Microsoft.AspNetCore.Authorization.Authorize(Roles = "Member")]
 @rendermode InteractiveServer
 @inject IClubApi Api
 @inject NavigationManager Nav
+@inject IAttendeePassReader Pass
 @inject IJSRuntime JS
 
 <PageTitle>Collection</PageTitle>
@@ -10,11 +10,18 @@
 @* Board 21 v2, Collection (docs/design-canvas/library/core/Collection.dc.html, approved 2026-12-10; M112, T236): every game in
    members' BGG collections, read by each member's BGG username, and hosts' games not on BGG, each with who owns it
    and who wants to play it. Expansions are not listed (FR-012c). Its [TBD]s are not built: the card's actions, and
-   where Collection sits in the navigation (NM-31), so no menu links here yet. *@
+   where Collection sits in the navigation (NM-31), so no menu links here yet. For the club's members and everyone with
+   its current link (#113); the API says who else is refused and why, and nobody known signs in first. *@
 <div aria-live="polite" class="sr-status" data-live="@(Live ? "true" : "false")">@Status</div>
 
 <div class="me-page wide co-page">
     <h1 class="co-h1">Collection</h1>
+    @if (Refused)
+    {
+        <p class="problem" role="alert">@Error</p>
+    }
+    else
+    {
     <details class="help-card">
         <summary><strong>Help · Collection</strong></summary>
         <p class="help" role="note"><strong>Help:</strong> Built by syncing members' BGG collections; games not on BGG come from hosts, labelled "Not on BGG", with no BGG link. Expansions are not listed as games. A chip with choices shows them. A game matches any game type chosen and every other filter. A game not on BGG has the game types its host set.</p>
@@ -196,11 +203,18 @@
             }
         </nav>
     }
+    }
 </div>
 
 
 
 @code {
+    /// <summary>The club link this browser holds, for someone with no account; read once, as the page starts.</summary>
+    private string? Link;
+
+    /// <summary>The club's collection is not for this person: nothing of it shows, only why.</summary>
+    private bool Refused;
+
     [SupplyParameterFromQuery(Name = "name")] private string? NameQuery { get; set; }
     [SupplyParameterFromQuery(Name = "complexity")] private string[]? ComplexityQuery { get; set; }
     [SupplyParameterFromQuery(Name = "owner")] private Guid[]? OwnerQuery { get; set; }
@@ -300,7 +314,7 @@
         var d = Draft;
         var r = await Api.GetCollectionAsync(NullIfEmpty(Name)?.Trim(), d["complexity"], [.. d["owner"].Select(o => Guid.TryParse(o, out var g) ? g : (Guid?)null).OfType<Guid>()],
             d[MechanismKey], 1, d["types"], Sort, players: d["players"].Count > 0 ? int.Parse(d["players"][0], System.Globalization.CultureInfo.InvariantCulture) : null,
-            playTime: d["playTime"].FirstOrDefault());
+            playTime: d["playTime"].FirstOrDefault(), link: Link);
         if (r.Ok && ReferenceEquals(d, Draft))
         {
             DraftCount = r.Value!.Matching;
@@ -384,6 +398,7 @@
 
     protected override async Task OnInitializedAsync()
     {
+        Link = Pass.Read()?.Link;
         if (await Api.GetMeAsync() is { Ok: true, Value: { } me })
         {
             MyName = me.Name;
@@ -417,12 +432,19 @@
         var owners = Owners.Select(o => Guid.TryParse(o, out var g) ? g : (Guid?)null).OfType<Guid>().ToList();
         var types = Types.ToList();
         var ask = ++Asked;
-        var r = await Api.GetCollectionAsync(name, Complexities.ToList(), owners, Mechanisms.ToList(), page, types, Sort, players: PlayersCount(Players), playTime: PlayTime);
+        var r = await Api.GetCollectionAsync(name, Complexities.ToList(), owners, Mechanisms.ToList(), page, types, Sort, players: PlayersCount(Players), playTime: PlayTime, link: Link);
         if (ask != Asked)
         {
             return; // A newer search has been asked for; its answer is the one to show.
         }
 
+        if (r.Code == "sign-in-or-name-required")
+        {
+            Nav.NavigateTo("/sign-in?returnUrl=" + Uri.EscapeDataString("/collection"), forceLoad: true);
+            return;
+        }
+
+        Refused = r.Code is "members-only" or "link-invalid";
         Error = r.Ok ? null : r.Message;
         View = r.Ok ? r.Value : View;
         if (r.Ok)

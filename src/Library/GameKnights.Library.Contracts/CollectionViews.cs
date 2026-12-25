@@ -54,6 +54,18 @@ public sealed record CollectionPageView(
             p.Mechanisms);
 }
 
+/// <summary>One game members want to play: its details (null while BGG's are on the way) and who has it on their BGG want-to-play list.</summary>
+public sealed record WantToPlayGameView(int BggId, string Name, GameView? Game, IReadOnlyList<string> WantToPlay);
+
+/// <summary>A page of the games members want to play, most wanted first and then by name; total counts every game that matches.</summary>
+public sealed record ClubWantToPlayView(IReadOnlyList<WantToPlayGameView> Games, int Total, int Page, int PageSize)
+{
+    public static ClubWantToPlayView From(WantToPlayPageDto p) =>
+        new([.. p.Games.Select(g => new WantToPlayGameView(
+                g.BggId, g.Name, g.Game is { } d ? GameSearchHitView.ToView(d) : null, [.. g.WantToPlay.Select(w => w.Name)]))],
+            p.Total, p.Page, p.PageSize);
+}
+
 /// <summary>A member's own BGG want-to-play list (board 22 v2), and how their collection sync stands.</summary>
 public sealed record MyWantToPlayView(string? BggUsername, IReadOnlyList<string> Games, string? SyncState, DateTimeOffset? LastSyncedAt, string? Problem)
 {

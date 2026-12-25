@@ -19,17 +19,22 @@ public static class LibraryApi
     {
         var api = app.MapGroup("/api").WithTags("Members").DisableAntiforgery();
 
-        api.MapGet("/games/search", async (string q, string[]? gameTypes, string? sort, IFindAGame find, IClubCollection collection, ICurrentMember current, CancellationToken ct) =>
-            Http.From(await SearchAsync(find, collection, current, q, gameTypes, sort, ct)));
+        api.MapGet("/games/search", async (string q, string[]? gameTypes, string? sort, IFindAGame find, IClubCollection collection, ICollectionAccess access, ICurrentMember current, CancellationToken ct) =>
+            Http.From(await SearchAsync(find, collection, access, current, q, gameTypes, sort, ct)));
 
         // complexity, owner and mechanism repeat for several values (a game matches any); one value works as before.
         // FR-101-6, FR-312-2: search (as name), pageSize (25 or 50), players and playTime (short, medium or long), all
         // optional; with none, the page of 24 as before. matching is how many games match.
-        api.MapGet("/collection", async (string? name, string? search, string[]? complexity, Guid[]? owner, string[]? mechanism, string[]? gameTypes, int? page, int? pageSize, string? sort, int? players, string? playTime, IClubCollection collection, ICurrentMember current, CancellationToken ct) =>
+        api.MapGet("/collection", async (string? name, string? search, string[]? complexity, Guid[]? owner, string[]? mechanism, string[]? gameTypes, int? page, int? pageSize, string? sort, int? players, string? playTime, string? link, IClubCollection collection, ICollectionAccess access, CancellationToken ct) =>
         {
+            if (await access.CheckAsync(link, ct) is { } refused)
+            {
+                return Http.From(ApiResult<CollectionPageView>.Fail(refused));
+            }
+
             if (pageSize is { } size && size is not (25 or 50))
             {
-                return Http.From(ApiResult<CollectionPageView>.Fail("page-size", "A page is 25 or 50 rows."));
+                return Http.From(ApiResult<CollectionPageView>.Fail(WrongPageSize));
             }
 
             var minutes = CollectionQuery.PlayTimeMinutes(playTime);
@@ -38,10 +43,14 @@ public static class LibraryApi
                 return Http.From(ApiResult<CollectionPageView>.Fail("play-time-invalid", "Playing time is short, medium or long."));
             }
 
-            return Http.From(await GetCollectionAsync(collection, current,
+            return Http.From(ApiResult<CollectionPageView>.Success(CollectionPageView.From(await collection.GetPageAsync(
                 CollectionQuery.Filter(string.IsNullOrWhiteSpace(search) ? name : search, complexity, owner, mechanism, page, gameTypes, sort)
-                    with { Players = players, MaxMinutes = minutes, Size = pageSize }, ct));
+                    with { Players = players, MaxMinutes = minutes, Size = pageSize }, ct), ClubCollection.Bands, ClubCollection.Band)));
         });
+
+        // Every game on members' BGG want-to-play lists, games nobody owns included, most wanted first and then by name.
+        api.MapGet("/want-to-play", async (string? link, string? search, int? page, int? pageSize, IClubCollection collection, ICollectionAccess access, CancellationToken ct) =>
+            Http.From(await GetClubWantToPlayAsync(collection, access, link, search, page, pageSize, ct)));
 
         api.MapGet("/me/want-to-play", async (IClubCollection collection, ISyncMemberCollections sync, ICurrentMember current, IMyAccount account, CancellationToken ct) =>
             Http.From(await GetMyWantToPlayAsync(collection, sync, current, account, ct)));
@@ -52,11 +61,14 @@ public static class LibraryApi
         return app;
     }
 
+    private static readonly Refusal WrongPageSize = Refuse.Invalid("page-size", "A page is 25 or 50 rows.");
+
     private static ApiResult<T> MembersOnly<T>(string message) => ApiResult<T>.Fail("members-only", message);
 
-    private static async Task<ApiResult<IReadOnlyList<GameSearchHitView>>> SearchAsync(IFindAGame find, IClubCollection collection, ICurrentMember current, string query, string[]? gameTypes, string? sort, CancellationToken ct)
+    private static async Task<ApiResult<IReadOnlyList<GameSearchHitView>>> SearchAsync(IFindAGame find, IClubCollection collection, ICollectionAccess access, ICurrentMember current, string query, string[]? gameTypes, string? sort, CancellationToken ct)
     {
-        if (await current.GetPersonIdAsync() is null)
+        // Each hit says who owns the game and who wants to play it, so this is for the same people as the collection.
+        if (await current.GetPersonIdAsync() is null || await access.CheckAsync(null, ct) is not null)
         {
             return MembersOnly<IReadOnlyList<GameSearchHitView>>("Sign in as a club member to nominate games.");
         }
@@ -67,14 +79,17 @@ public static class LibraryApi
             : ApiResult<IReadOnlyList<GameSearchHitView>>.Fail(hits.Refusal!);
     }
 
-    private static async Task<ApiResult<CollectionPageView>> GetCollectionAsync(IClubCollection collection, ICurrentMember current, CollectionFilter filter, CancellationToken ct)
+    private static async Task<ApiResult<ClubWantToPlayView>> GetClubWantToPlayAsync(
+        IClubCollection collection, ICollectionAccess access, string? link, string? search, int? page, int? pageSize, CancellationToken ct)
     {
-        if (await current.GetPersonIdAsync() is null)
+        if (await access.CheckAsync(link, ct) is { } refused)
         {
-            return MembersOnly<CollectionPageView>("Sign in as a club member to see the club's collection.");
+            return ApiResult<ClubWantToPlayView>.Fail(refused);
         }
 
-        return ApiResult<CollectionPageView>.Success(CollectionPageView.From(await collection.GetPageAsync(filter, ct), ClubCollection.Bands, ClubCollection.Band));
+        return pageSize is null or 25 or 50
+            ? ApiResult<ClubWantToPlayView>.Success(ClubWantToPlayView.From(await collection.GetWantToPlayPageAsync(search, page ?? 1, pageSize ?? CollectionFilter.PageSize, ct)))
+            : ApiResult<ClubWantToPlayView>.Fail(WrongPageSize);
     }
 
     private static async Task<ApiResult<MyWantToPlayView>> GetMyWantToPlayAsync(IClubCollection collection, ISyncMemberCollections sync, ICurrentMember current, IMyAccount account, CancellationToken ct)
