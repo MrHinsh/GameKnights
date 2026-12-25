@@ -430,9 +430,9 @@ else
         ["SignedIn"] = SignedIn,
         // The one remembered-name line, for a name that is not on the night yet.
         ["MyName"] = MyName,
-        // ?host=1 (and the old hosting pages, which come here): the sheet opens its own Host games.
         ["PickingNotOpenYet"] = View?.Phases.Any(p => p.Kind == "Voting" && p.State == "Pending") ?? false,
         ["PickingOpens"] = View?.Phases.FirstOrDefault(p => p.Kind == "Voting")?.OpensAt,
+        // ?host=1 (and the old hosting pages, which come here): the sheet opens its own Host games.
         ["OpenHosting"] = HostQuery is "1" or "true",
         // The shared hero, its facts only; the sheet's own count follows its own sign-ups.
         ["Hero"] = (RenderFragment<DemocracyNightFacts>)SheetHero,

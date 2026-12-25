@@ -77,14 +77,13 @@ public sealed record MyWantToPlayView(string? BggUsername, IReadOnlyList<string>
     /// <summary>
     /// The view as its member may see it: the BGG username, and so its profile link, only when it is the member's own
     /// (on their account). A collection that came with a claimed or merged name, such as an anonymised scenario
-    /// person's, never shows that person's username. Just after they save their own, before its first read is recorded, it
-    /// is theirs and waiting to be read.
+    /// person's, never shows that person's username. Just after they save or change their own, before its first read is
+    /// recorded, it is theirs and waiting to be read, with no games: those recorded are another username's.
     /// </summary>
     public MyWantToPlayView ShownTo(string? ownBggUsername) =>
-        SyncState is null && !string.IsNullOrWhiteSpace(ownBggUsername) ? this with { BggUsername = ownBggUsername.Trim(), SyncState = "Queued" } :
-        BggUsername is not null && !string.Equals(BggUsername, ownBggUsername?.Trim(), StringComparison.OrdinalIgnoreCase)
-            ? this with { BggUsername = null }
-            : this;
+        string.IsNullOrWhiteSpace(ownBggUsername) ? this with { BggUsername = null } :
+        string.Equals(BggUsername, ownBggUsername.Trim(), StringComparison.OrdinalIgnoreCase) ? this :
+        new(ownBggUsername.Trim(), [], "Queued", null, null);
 }
 
 /// <summary>Turns a PersonId-carrying owner filter into the query the port takes.</summary>

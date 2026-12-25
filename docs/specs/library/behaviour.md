@@ -32,7 +32,8 @@ them, and the shared finder filters by them.
 ## Members' collections
 
 - A member who saves a BGG username on My account has their collection queued to be read: owned games and
-  want-to-play.
+  want-to-play. From the moment they save or change it, their own want-to-play read gives the new username as waiting to be
+  read, with no games. If an organiser then undoes their claim of a name, the username saved since stays and is read again.
 - Collections are read again by the minute worker, each about a day after it was last read.
 - An import of a club data file can add BGG usernames for members who have none; each queues a read.
 - `sync_my_bgg_collection` asks for a read now. There is no button for it on the screens.

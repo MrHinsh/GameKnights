@@ -396,8 +396,11 @@ public sealed class MoveMergedCollections(IMemberCollectionRepository collection
     }
 }
 
-/// <summary>An organiser undid a claim: both people's collections go back exactly as the merge record kept them.</summary>
-public sealed class UndoMergedCollections(IMemberCollectionRepository collections, IMergeRecords<MemberCollection> records, TimeProvider clock)
+/// <summary>
+/// An organiser undid a claim: both people's collections go back exactly as the merge record kept them. A BGG username the
+/// account has saved since stays theirs: its collection is read again.
+/// </summary>
+public sealed class UndoMergedCollections(IMemberCollectionRepository collections, IMergeRecords<MemberCollection> records, IMyAccount accounts, TimeProvider clock)
     : IDomainEventHandler<NameClaimUndone>
 {
     public async Task HandleAsync(NameClaimUndone domainEvent, CancellationToken cancellationToken)
@@ -423,9 +426,17 @@ public sealed class UndoMergedCollections(IMemberCollectionRepository collection
             collections.Add(MemberCollection.FromSnapshot(f, domainEvent.NameOnly));
         }
 
-        if (kept.To is { } t)
+        var own = (await accounts.GetAsync(domainEvent.Account, cancellationToken))?.BggUsername;
+        var theirs = kept.To is { } t ? MemberCollection.FromSnapshot(t, domainEvent.Account) : null;
+        if (!string.IsNullOrWhiteSpace(own) && !string.Equals(theirs?.BggUsername, own.Trim(), StringComparison.OrdinalIgnoreCase))
         {
-            collections.Add(MemberCollection.FromSnapshot(t, domainEvent.Account));
+            theirs ??= MemberCollection.Start(domainEvent.Account, own, clock.GetUtcNow());
+            theirs.ChangeUsername(own, clock.GetUtcNow());
+        }
+
+        if (theirs is not null)
+        {
+            collections.Add(theirs);
         }
 
         await collections.SaveAsync(cancellationToken);
