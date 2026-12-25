@@ -96,7 +96,7 @@ WhatsApp reminder's summary with "Copy reminder for WhatsApp".
 
 A field that listens as you type keeps every letter, however slow the connection: it binds with `@bind` and
 `@bind:event="oninput"`, never `value="@…"` with `@oninput`, which writes an earlier answer over what was typed since. A
-popup that opens late leaves the cursor in the field someone is already typing in.
+sheet that opens late leaves the cursor in the field someone is already typing in.
 
 ## Composed screens in the API
 

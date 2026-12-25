@@ -135,7 +135,7 @@ public class ParityTests
         new("Membership", "Organiser: set the club's Default view and the view switch", ["GetClubDefaultsAsync", "SaveClubDefaultsAsync"], "/organiser/club", ["get_club_defaults", "set_club_defaults"]),
         new("Selection", "Turn table teach on or off for my own table (M107)", ["SetTableTeachAsync"], HostCall, ["set_table_teach"]),
         new("Selection", "See how many voters need a teach for my nominated games, with no names", ["GetHostCallAsync"], HostCall, ["get_my_nominations"]),
-        new("Selection", "Organiser: nominate or withdraw a game for a chosen member, at any time", ["NominateForMemberAsync", "WithdrawNominationForMemberAsync"], null, ["nominate_for_member"],
+        new("Selection", "Organiser: nominate or withdraw a game for a chosen member, at any time (never nominating on a cancelled night)", ["NominateForMemberAsync", "WithdrawNominationForMemberAsync"], null, ["nominate_for_member"],
             NoScreenBecause: "Acting for a chosen member on /host-call (T149) needs a design board Martin has approved; the operations and tool come first (NM-17)."),
         new("GameNights", "Organiser: sign a member up, or set their picks, for them, at any time", ["SetRegistrationForMemberAsync", "SetBallotForMemberAsync"], null, ["sign_up_for_member"],
             NoScreenBecause: "Build tables' Not seated yet list is where it goes (T201), once Martin has approved its design; the operations and tool come first (NM-17)."),

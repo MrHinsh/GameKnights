@@ -19,11 +19,11 @@ public sealed class SignUpNominatedHost(IGameNightQueries nights, IGameNightRepo
 {
     public async Task HandleAsync(HostNominated domainEvent, CancellationToken cancellationToken)
     {
-        // A name merged into an account since it nominated is that account now: its other sign-ups have moved already.
+        // A name merged into an account since it nominated is that account now, whether or not its sign-up here has moved to it yet.
         var host = await people.GetAsync(domainEvent.Host, cancellationToken);
         var hostId = host?.Id ?? domainEvent.Host;
         var registered = await nights.GetRegistrationsAsync(domainEvent.GameNightId, cancellationToken);
-        if (registered.Any(r => r.PersonId == hostId))
+        if (registered.Any(r => r.PersonId == hostId || r.PersonId == domainEvent.Host))
         {
             return;
         }

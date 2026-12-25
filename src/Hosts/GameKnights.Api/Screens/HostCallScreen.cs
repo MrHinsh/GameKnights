@@ -74,7 +74,8 @@ public sealed class HostCallScreen(
             hostCall is null ? null : new PhaseView(hostCall.Kind, hostCall.OpensAt, hostCall.ClosesAt, hostCall.State.ToString()),
             snapshot.MaxNominationsPerHost,
             // Someone who isn't coming to a full night, or while anyone waits, can't offer a game (#113, FR-008).
-            role == RoleDto.Organiser || (hostCall?.State == PhaseStateDto.Open && await places.NoPlaceForAsync(nightId, me, ct) is null),
+            // On a cancelled night nobody can, an organiser included (night-not-open).
+            night.Status != GameNightStatusDto.Cancelled && (role == RoleDto.Organiser || (hostCall?.State == PhaseStateDto.Open && await places.NoPlaceForAsync(nightId, me, ct) is null)),
             mine.Where(m => details.ContainsKey(m.GameId))
                 .Select(m => new MyNominationView(
                     m.h.NominationId,
@@ -190,7 +191,7 @@ public sealed class HostCallScreen(
         return r.IsSuccess ? await GetForAsync(night, me, ct) : OpenLinkScreen.Fail<HostCallView>(r.Refusal!);
     }
 
-    /// <summary>An organiser nominates a game for a chosen member (proxy, audited), at any time (M21).</summary>
+    /// <summary>An organiser nominates a game for a chosen member (proxy, audited), at any time except on a cancelled night (M21).</summary>
     public Task<ApiResult<HostCallView>> NominateForMemberAsync(GameNightId night, PersonId member, GameChoiceInput choice, bool preferred, int? minPlayers, int? maxPlayers, int? number, CancellationToken ct) =>
         AsMeAsync(async organiser =>
         {

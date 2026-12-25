@@ -196,6 +196,8 @@ public sealed class SimultaneousRequestsTests(ApiApp app) : IClassFixture<ApiApp
         Assert.Equal("night-not-open", (await UseAsync(sp => sp.GetRequiredService<INominate>().NominateForAsync(
             new NominateRequest(night, game, false, null, null), host, app.Alex, Channel.SignedIn, Ct))).Refusal?.Code);
         Assert.Empty(await LiveAsync(night, host));
+        // The answer the screens and assistants read says so too, to an organiser as to anyone.
+        Assert.False((await app.Organiser.Get($"/api/game-nights/{night.Value}/host-call").Ok()).GetProperty("canNominate").GetBoolean());
     }
 
     [Fact]

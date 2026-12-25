@@ -18,5 +18,5 @@ Open host call lets anyone put themselves forward. Raffle would draw hosts at ra
 
 | Name | In one line | Status |
 | --- | --- | --- |
-| [Open host call](Volunteer/README.md) (built as Volunteer) | Any member can nominate games, and so host, while the host call is open; organisers can add a host at any time. | Built |
+| [Open host call](Volunteer/README.md) (built as Volunteer) | Any member can nominate games, and so host, while the host call is open; organisers can add a host at any time, except on a cancelled night. | Built |
 | Raffle | A set number of hosts are drawn at random, weighted by tickets earned by attending. It will add its own member setting, "Volunteer as Table Host", the opt-in to the draw, shown on profiles only when the club uses Raffle. | Not built |

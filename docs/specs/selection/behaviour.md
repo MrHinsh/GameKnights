@@ -102,7 +102,7 @@ same sign-ups, picks and nominations.
   choose how it is learned, add a tutorial link, and withdraw it.
 - A host sees how many voters need a teach for each of their games, with no names.
 - A host can turn table teach on or off for their own table.
-- Organisers can nominate or withdraw for a chosen member at any time, through the API and the assistant.
+- Organisers can withdraw a chosen member's game at any time, and nominate one at any time except on a cancelled night (`night-not-open`), through the API and the assistant.
 - Every nomination, preferred mark, change and withdrawal is in the audit trail with who made it and how: signed in,
   the club link (by the person signed in, or the name chosen when nobody is), for someone else when an organiser acts
   for another host, or the import. An organiser's nomination for a member appears once.

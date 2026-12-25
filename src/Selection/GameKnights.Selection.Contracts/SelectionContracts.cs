@@ -143,7 +143,7 @@ public interface INominate
 {
     Task<Result<OfferedHostDto>> NominateAsync(NominateRequest request, PersonId host, PersonId? actor, Channel channel, CancellationToken ct);
     /// <summary>
-    /// Why this person can't nominate a game for the night at all now (not theirs to nominate, nominations closed, or
+    /// Why this person can't nominate a game for the night at all now (not theirs to nominate, <c>night-not-open</c> on a cancelled night, nominations closed, or
     /// <c>night-full</c>, <c>already-waiting</c> or <c>people-waiting</c> for someone who isn't coming, FR-008), or not with this
     /// <paramref name="number"/> (<c>nomination-number-invalid</c>, FR-019); null when they can. Asked before the game is looked
     /// up or added, so a refused nomination saves nothing. With <paramref name="newGame"/>, the players of a game the club's games don't
@@ -159,7 +159,7 @@ public interface INominate
         GameNightId nightId, PersonId host, PersonId organiser, int? number, CancellationToken ct,
         PlayerRange? newGame = null, int? min = null, int? max = null);
 
-    /// <summary>An organiser nominates for a chosen member (proxy, audited), at any time (M21; NM-17).</summary>
+    /// <summary>An organiser nominates for a chosen member (proxy, audited), at any time except on a cancelled night (<c>night-not-open</c>) (M21; NM-17).</summary>
     Task<Result<OfferedHostDto>> NominateForAsync(NominateRequest request, PersonId host, PersonId organiser, Channel channel, CancellationToken ct);
     Task<Result<bool>> WithdrawAsync(GameNightId nightId, Guid nominationId, PersonId? actor, Channel channel, CancellationToken ct);
     Task<Result<bool>> MarkPreferredAsync(GameNightId nightId, Guid nominationId, PersonId host, PersonId? actor, Channel channel, CancellationToken ct);

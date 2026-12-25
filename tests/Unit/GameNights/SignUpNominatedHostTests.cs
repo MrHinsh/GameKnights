@@ -80,6 +80,21 @@ public class SignUpNominatedHostTests
         Assert.Equal((account.Id, Channel.SignedIn), (Assert.Single(_night.Active).PersonId, _night.Active.Single().Channel));
     }
 
+    /// <summary>The merge has not reached this night yet, so its sign-up is still under the old name: nobody is signed up twice.</summary>
+    [Fact]
+    public async Task A_merged_host_still_on_the_list_under_the_old_name_is_left_as_they_are()
+    {
+        var name = (await _people.GetAsync(_host, TestContext.Current.CancellationToken))!;
+        _night.Register(_host, Channel.OpenLink, _clock.GetUtcNow(), byOrganiser: false);
+        var account = GameKnights.People.Domain.Person.CreateAccount("Rachel Account", "rachel@example.net", new GameKnights.People.Domain.SignInIdentity("test", "rachel"), _clock.GetUtcNow()).Value!;
+        _people.Add(account);
+        Assert.Null(GameKnights.People.Domain.Person.Merge(name, account));
+
+        await Nominated();
+
+        Assert.Equal(_host, Assert.Single(_night.Active).PersonId);
+    }
+
     [Fact]
     public async Task A_refused_sign_up_is_logged_with_the_night_the_host_and_the_code()
     {
