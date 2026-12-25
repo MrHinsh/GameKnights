@@ -11,5 +11,7 @@
     <ProjectReference Include="..\..\Membership\GameKnights.Membership.Contracts\GameKnights.Membership.Contracts.csproj" />
     <ProjectReference Include="..\..\Library\GameKnights.Library.Contracts\GameKnights.Library.Contracts.csproj" />
     <ProjectReference Include="..\..\GameNights\GameKnights.GameNights.Contracts\GameKnights.GameNights.Contracts.csproj" />
+    <!-- Seating comes later in the query order: its events only (BoundaryTests). -->
+    <ProjectReference Include="..\..\Seating\GameKnights.Seating.Contracts\GameKnights.Seating.Contracts.csproj" />
   </ItemGroup>
 </Project>

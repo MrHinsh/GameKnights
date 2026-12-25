@@ -54,7 +54,7 @@ else
         @if (Link is not null)
         {
             <div class="cd-link" role="group" aria-labelledby="clublink">
-                <div class="cd-linktext"><p id="clublink" class="cd-linkname">Club link</p><p class="note">One link gives attendees everything for every night, no account needed. It stays the same until you reset it.</p></div>
+                <div class="cd-linktext"><p id="clublink" class="cd-linkname">Club link</p><p class="note">One link gives participants everything for every night, no account needed. It stays the same until you reset it.</p></div>
                 <code class="cd-linkcode">@Link</code>
                 <button class="primary" disabled="@Busy" @onclick="Copy">Copy link</button>
                 <button class="cd-reset" disabled="@Busy" @onclick="() => ConfirmingReset = true">Reset link</button>
@@ -91,33 +91,48 @@ else
                 </select>
                 <span class="note">@Modes.FirstOrDefault(m => m.Name == Form.SelectionMode)?.HowItWorks</span>
             </div>
-            <div class="field">
-                <label for="cbuild">Table building <ChangedMark When="@Differs(7)" /></label>
-                <select id="cbuild" @bind="Form.TableBuilding">
-                    @foreach (var s in Strategies)
-                    {
-                        <option value="@s.Name">@s.DisplayName@(s.Name == "ByHand" ? " (default)" : "")</option>
-                    }
-                </select>
-                <span class="note">Build tables opens with this; you can choose another on the night. @Strategies.FirstOrDefault(s => s.Name == Form.TableBuilding)?.HowItWorks</span>
-            </div>
         </div>
+        <fieldset class="cd-democracy">
+            <legend>Democracy</legend>
+            <div class="fields">
+                <div class="field">
+                    <label for="cbuild">Table building <ChangedMark When="@Differs(7)" /></label>
+                    <select id="cbuild" @bind="Form.TableBuilding">
+                        @foreach (var s in Strategies)
+                        {
+                            <option value="@s.Name">@s.DisplayName@(s.Name == "ByHand" ? " (default)" : "")</option>
+                        }
+                    </select>
+                    <span class="note">Build tables opens with this; you can choose another on the night. @Strategies.FirstOrDefault(s => s.Name == Form.TableBuilding)?.HowItWorks</span>
+                </div>
+            </div>
+            <fieldset class="cd-points">
+                <legend>Points per rank</legend>
+                <div class="fields">
+                    <div class="field"><label for="pfirst">1st <ChangedMark When="@Differs(11)" /></label><input id="pfirst" type="number" min="0" step="0.5" @bind="Form.First" /></div>
+                    <div class="field"><label for="psecond">2nd <ChangedMark When="@Differs(12)" /></label><input id="psecond" type="number" min="0" step="0.5" @bind="Form.Second" /></div>
+                    <div class="field"><label for="pthird">3rd <ChangedMark When="@Differs(13)" /></label><input id="pthird" type="number" min="0" step="0.5" @bind="Form.Third" /></div>
+                    <div class="field"><label for="pok">OK <ChangedMark When="@Differs(14)" /></label><input id="pok" type="number" min="0" step="0.5" @bind="Form.Ok" /></div>
+                </div>
+            </fieldset>
+            <div class="fields">
+                <div class="field">
+                    <label for="cview">Default view <ChangedMark When="@Differs(19)" /></label>
+                    <select id="cview" @bind="Form.NightPresentation">
+                        <option value="@NightPresentation.WholeNight">Sheet view</option>
+                        <option value="@NightPresentation.Guided">Night page</option>
+                    </select>
+                    <span class="note">The view every member starts on for Democracy nights. Each member can change their own on My account.</span>
+                </div>
+            </div>
+            <label for="cswitch" class="adm-tog"><input id="cswitch" type="checkbox" @bind="Form.OfferNightPresentationChoice" aria-describedby="cswitchnote" /> <span>Show the view switch on Sheet view and the Night page <ChangedMark When="@Differs(20)" /></span></label>
+            <p class="note" id="cswitchnote">The "Sheet view | Night page" line at the top of a Democracy night. Turned off, members change their view only on My account.</p>
+        </fieldset>
         <div class="fields">
             <div class="field"><label for="ctables">Table limit <ChangedMark When="@Differs(8)" /></label><input id="ctables" type="number" min="0" @bind="Form.Tables" /><span class="note">Most games that can run on one night. Leave empty for no limit.</span></div>
-            <div class="field"><label for="ccap">Attendee limit <ChangedMark When="@Differs(9)" /></label><input id="ccap" type="number" min="0" @bind="Form.Capacity" /><span class="note">Empty means no limit.</span></div>
+            <div class="field"><label for="ccap">Participant limit <ChangedMark When="@Differs(9)" /></label><input id="ccap" type="number" min="0" @bind="Form.Capacity" /><span class="note">Empty means no limit.</span></div>
             <div class="field"><label for="cnew">Newcomer nights <ChangedMark When="@Differs(10)" /></label><input id="cnew" type="number" min="0" max="52" @bind="Form.NewcomerNights" /><span class="note">Someone is new to the club for their first this many game nights; 0 means only those you mark new on Members.</span></div>
         </div>
-        <fieldset class="cd-points">
-            <legend>Points per rank</legend>
-            <div class="fields">
-                <div class="field"><label for="pfirst">1st <ChangedMark When="@Differs(11)" /></label><input id="pfirst" type="number" min="0" step="0.5" @bind="Form.First" /></div>
-                <div class="field"><label for="psecond">2nd <ChangedMark When="@Differs(12)" /></label><input id="psecond" type="number" min="0" step="0.5" @bind="Form.Second" /></div>
-                <div class="field"><label for="pthird">3rd <ChangedMark When="@Differs(13)" /></label><input id="pthird" type="number" min="0" step="0.5" @bind="Form.Third" /></div>
-                <div class="field"><label for="pok">Ticked OK <ChangedMark When="@Differs(14)" /></label><input id="pok" type="number" min="0" step="0.5" @bind="Form.Ok" /></div>
-                <div class="field"><label for="plower">4th and lower</label><input id="plower" type="number" value="0" readonly aria-describedby="plowernote" /></div>
-            </div>
-            <span class="note" id="plowernote">4th and lower always score nothing. A night can change its points on Build tables.</span>
-        </fieldset>
         <PlacementRulesPicker Changed="RulesChanged" />
         <p class="note">Each policy is saved as you change it. <a class="inline-target" href="/organiser/policies">Policies</a> has each policy's settings, Keep-apart pairs and newcomers.</p>
     </section>
@@ -184,6 +199,8 @@ else
         public decimal Third { get; set; }
         public decimal Ok { get; set; }
         public int NewcomerNights { get; set; } = 3;
+        public NightPresentation NightPresentation { get; set; } = NightPresentation.WholeNight;
+        public bool OfferNightPresentationChoice { get; set; } = true;
     }
 
     private IReadOnlyList<OptionChoiceView> Modes = [];
@@ -204,13 +221,15 @@ else
         Form?.First.ToString(System.Globalization.CultureInfo.InvariantCulture), Form?.Second.ToString(System.Globalization.CultureInfo.InvariantCulture),
         Form?.Third.ToString(System.Globalization.CultureInfo.InvariantCulture), Form?.Ok.ToString(System.Globalization.CultureInfo.InvariantCulture),
         Welcome?.Markdown, Welcome?.Cost, Welcome?.MapLink, Welcome is null ? null : string.Join("\n", Welcome.Links.Select(l => l.Label + "\t" + l.Address)),
+        // 19 and 20: the Democracy night presentation defaults (#113), saved with the defaults.
+        Form?.NightPresentation.ToString(), Form?.OfferNightPresentationChoice.ToString(),
     ];
 
     private bool Differs(int i) => Was.Length > i && Values()[i] != Was[i];
 
     private int Changes => Form is null ? 0 : Enumerable.Range(0, Was.Length).Count(Differs);
 
-    private bool DefaultsChanged => Enumerable.Range(0, 15).Any(Differs);
+    private bool DefaultsChanged => Enumerable.Range(0, 15).Any(Differs) || Differs(19) || Differs(20);
 
     private bool WelcomeChanged => Enumerable.Range(15, 4).Any(Differs);
 
@@ -297,8 +316,11 @@ else
             return;
         }
 
+        // Everything is read before any of it shows: a change made between the form showing and Mark would count as what was
+        // loaded, so the save bar would never offer to save it.
+        var texts = await Api.GetWelcomeAsync();
         Fill(r.Value!);
-        if (await Api.GetWelcomeAsync() is { Ok: true, Value: { } welcome })
+        if (texts is { Ok: true, Value: { } welcome })
         {
             FillWelcome(welcome);
         }
@@ -361,6 +383,7 @@ else
             SelectionMode = d.SelectionMode ?? "", TableBuilding = d.TableBuilding ?? "",
             First = d.Points?.First ?? 3, Second = d.Points?.Second ?? 2, Third = d.Points?.Third ?? 1, Ok = d.Points?.Ok ?? 0.5m,
             NewcomerNights = d.NewcomerNights ?? 3,
+            NightPresentation = d.NightPresentation ?? NightPresentation.WholeNight, OfferNightPresentationChoice = d.OfferNightPresentationChoice ?? true,
         };
     }
 
@@ -424,11 +447,12 @@ else
             Form.Tables is 0 ? null : Form.Tables, Form.Capacity is 0 ? null : Form.Capacity, Form.PhaseSchedule,
             string.IsNullOrEmpty(Form.SelectionMode) ? null : Form.SelectionMode, string.IsNullOrEmpty(Form.TableBuilding) ? null : Form.TableBuilding,
             new BordaWeights(Form.First, Form.Second, Form.Third, Form.Ok), Form.NewcomerNights,
-            MeetingDay: Form.MeetingDay, StartTime: Form.StartTime));
+            MeetingDay: Form.MeetingDay, StartTime: Form.StartTime,
+            NightPresentation: Form.NightPresentation, OfferNightPresentationChoice: Form.OfferNightPresentationChoice));
         if (r.Ok)
         {
             // Keep a welcome page still being edited: only the defaults' part is marked saved.
-            var welcome = Was.Length > 15 ? Was[15..] : [];
+            var welcome = Was.Length > 18 ? Was[15..19] : [];
             Fill(r.Value!);
             Error = null;
             Status = "Defaults saved.";

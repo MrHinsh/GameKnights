@@ -12,7 +12,7 @@ Which games are offered for a night, and the rules for offering them. The night'
 
 ## How the choices differ
 
-HostPicks lets each host offer a few games. Curated would let the organiser set the whole list.
+HostPicks lets each host nominate a few games. Curated would let the organiser set the whole list.
 
 ## Strategies
 

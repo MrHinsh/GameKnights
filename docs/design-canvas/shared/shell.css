@@ -153,6 +153,7 @@ a.gk-change{color:var(--link);font-weight:600;font-size:13px;text-decoration:und
 .gk-signin,.gk-top a.gk-signin,.gk-header a.gk-who[href*="Welcome"]{margin-left:auto;display:inline-flex;align-items:center;min-height:36px;padding:0 14px;border-radius:999px;background:var(--accent);color:var(--accent-ink);font-weight:700;text-decoration:none}
 /* Toast. */
 .gk-toast-ov{position:absolute;left:0;right:0;bottom:72px;display:flex;justify-content:center;z-index:30;pointer-events:none}
+.gk-desktop .gk-toast-ov{bottom:140px} /* clear of the footer, which is the same colour */
 .gk-toast{pointer-events:auto;display:flex;align-items:center;gap:12px;background:var(--bar);color:var(--bar-ink);padding:10px 16px;border-radius:10px;font-weight:600}
 .gk-toast .gk-link{color:var(--bar-ink)}
 /* Help card: one style. */
@@ -254,3 +255,10 @@ a.gk-change{color:var(--link);font-weight:600;font-size:13px;text-decoration:und
 .gk-browser-prompt{background:var(--surface);color:var(--ink);border-radius:10px;padding:16px;width:340px;display:flex;flex-direction:column;gap:8px;box-shadow:0 0 0 1px var(--line)}
 .gk-hero.gk-hero-bare{margin-bottom:0}
 .gk-rank{max-width:16ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block;vertical-align:middle}
+
+/* The night's four steps: a label and a four-part bar, then one plain line. */
+.gk-step-label{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;opacity:.85;margin:6px 0 0}
+.gk-steps{display:flex;gap:4px;margin:6px 0 4px}
+.gk-steps span{flex:1;height:4px;border-radius:2px;background:color-mix(in srgb,currentColor 25%,transparent)}
+.gk-steps span.on{background:currentColor}
+.gk-step-line{font-size:17px;line-height:1.35;margin:0}

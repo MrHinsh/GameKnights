@@ -107,6 +107,26 @@ public sealed class Person
         }
 
         nameOnly.MergedInto = account.Id;
+        // #113: the account keeps its own night presentation; with none, it takes the name-only member's.
+        account.NightPresentation ??= nameOnly.NightPresentation;
+        return null;
+    }
+
+    /// <summary>
+    /// How Democracy nights are presented to the person (#113); null means as the club presents them.
+    /// Set only by the person (a name-only member through their club-link cookie).
+    /// </summary>
+    public NightPresentation? NightPresentation { get; private set; }
+
+    /// <summary>Set the person's own presentation, or clear it (null) to follow the club's.</summary>
+    public Refusal? SetNightPresentation(NightPresentation? presentation)
+    {
+        if (presentation is { } v && !Enum.IsDefined(v))
+        {
+            return Refuse.Invalid("presentation-unknown", "Choose Sheet view or Night page.");
+        }
+
+        NightPresentation = presentation;
         return null;
     }
 

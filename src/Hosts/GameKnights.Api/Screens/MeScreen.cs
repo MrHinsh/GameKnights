@@ -151,7 +151,7 @@ public sealed class MeScreen(
     /// <summary>My account (board 22): name, sign-in email and optional BoardGameGeek username.</summary>
     public async Task<ApiResult<MyAccountView>> GetAccountAsync(CancellationToken ct) =>
         await AccountAsync(ct) is { } me && await account.GetAsync(me.Id, ct) is { } mine
-            ? ApiResult<MyAccountView>.Success(ToView(mine))
+            ? ApiResult<MyAccountView>.Success(await WithClubAsync(ToView(mine), ct))
             : MembersOnly<MyAccountView>();
 
     /// <summary>Change my name and BoardGameGeek username (empty clears it); audited as me.</summary>
@@ -163,7 +163,7 @@ public sealed class MeScreen(
         }
 
         var saved = await account.SaveAsync(me.Id, change.Name ?? "", change.BggUsername, ct, change.BgaUsername);
-        return saved.IsSuccess ? ApiResult<MyAccountView>.Success(ToView(saved.Value!)) : OpenLinkScreen.Fail<MyAccountView>(saved.Refusal!);
+        return saved.IsSuccess ? ApiResult<MyAccountView>.Success(await WithClubAsync(ToView(saved.Value!), ct)) : OpenLinkScreen.Fail<MyAccountView>(saved.Refusal!);
     }
 
     /// <summary>Set, change or clear where my emails go (FR-027b, T251); the format is checked; audited as me.</summary>
@@ -175,11 +175,15 @@ public sealed class MeScreen(
         }
 
         var saved = await account.SetNotificationsEmailAsync(me.Id, change.Email, ct);
-        return saved.IsSuccess ? ApiResult<MyAccountView>.Success(ToView(saved.Value!)) : OpenLinkScreen.Fail<MyAccountView>(saved.Refusal!);
+        return saved.IsSuccess ? ApiResult<MyAccountView>.Success(await WithClubAsync(ToView(saved.Value!), ct)) : OpenLinkScreen.Fail<MyAccountView>(saved.Refusal!);
     }
 
+    /// <summary>My account shows the club's presentation next to my own (#113, board My account).</summary>
+    private async Task<MyAccountView> WithClubAsync(MyAccountView v, CancellationToken ct) =>
+        v with { ClubNightPresentation = (await membership.GetClubSettingsAsync(ct)).NightPresentation };
+
     private static MyAccountView ToView(MyAccountDto a) =>
-        new(a.Id.Value, a.DisplayName, a.Email, a.BggUsername, a.BgaUsername, SignInOf(a), NotificationsEmailOf(a));
+        new(a.Id.Value, a.DisplayName, a.Email, a.BggUsername, a.BgaUsername, SignInOf(a), NotificationsEmailOf(a), a.NightPresentation);
 
     private static SignInView SignInOf(MyAccountDto a) => new(a.SignInProvider, a.SignInDisplay);
 

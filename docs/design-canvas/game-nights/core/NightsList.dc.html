@@ -24,7 +24,7 @@ function card(n, s) {
   if (n.notOpen) return `<article class="gk-card"><p class="gk-eyebrow">Next night</p><h3 class="gk-h2" style="font-size:${s.phone ? 22 : 30}px">${date}</h3><span class="gk-muted">${D.club.venueLine}</span><strong>${n.notOpen}</strong></article>`;
   const now = n.id === '2026-12-28';
   const pills = GK.phasePill(n) + `<span class="gk-pill">${count} coming</span>` + (full ? GK.fullPill(n) : '');
-  const main = coming ? `${GK.comingPill()}<a class="gk-btn gk-primary" href="${GK.href('My picks')}">Pick your games →</a>` : full ? '<button type="button" class="gk-btn gk-primary">+ Join the reserves</button>' : `<button type="button" class="gk-btn gk-primary"${s.visitor ? ' data-gk-open="join"' : ''}>I'm coming</button>`;
+  const main = coming ? `${GK.comingPill()}<a class="gk-btn gk-primary" href="${GK.href('My picks')}">Pick your games →</a>` : full ? GK.reservesButton() : `<button type="button" class="gk-btn gk-primary"${s.visitor ? ' data-gk-open="join"' : ''}>I'm coming</button>`;
   return `<article class="gk-card" style="${now ? 'box-shadow:0 0 0 3px var(--accent)' : ''}">${now ? '<p class="gk-eyebrow">Open now · Next night</p>' : ''}<h3 class="gk-h2" style="font-size:${s.phone ? 22 : 30}px">${title}</h3><span class="gk-muted">${venue}</span><div class="gk-line">${pills}</div><div class="gk-line">${main}<a class="gk-btn" href="${GK.href('Night page')}">Open this night</a></div></article>`;
 }
 const help = GK.helpCard('Nights', D.help.nights);
@@ -39,9 +39,9 @@ GK.board({
   rows: [
     `<section class="gk-card" style="max-width:1500px"><p class="gk-eyebrow-b">How the page behaves</p><ol class="gk-stack" style="margin:0;padding-left:20px;gap:6px">
       <li>The current or next night comes first, then the rest by date. With exactly one night open, Nights skips this list and opens that night's ${GK.a('Night page')}.</li>
-      <li>"I'm coming" on a card signs you up; the card then shows the green "You're coming ✓" with "Change" beside it, and "Pick your games →", and you stay on Nights. With no name in this browser, "I'm coming" first opens the ${GK.a('Join name')} sheet; Nights has no "Join the club" card.</li>
-      <li>Withdrawing is only on the Night page: "Change" opens "Withdraw from this night".</li>
-      <li>A full night shows "+ Join the reserves". A reserve is offered the place when someone withdraws; someone already coming sees "You're coming ✓".</li>
+      <li>"I'm coming" on a card signs you up; the card then shows the green "You're coming ✓" with "Can't come?" beside it, and "Pick your games →", and you stay on Nights. With no name in this browser, "I'm coming" first opens the ${GK.a('Join name')} sheet; Nights has no "Join the club" card.</li>
+      <li>"Can't come?" opens that night's page with its withdraw sheet; on Sheet view, tap your own name.</li>
+      <li>A full night shows "+ Join the reserves". A reserve gets the next place that frees up until picking closes; after that, an organiser signs a reserve up; someone already coming sees "You're coming ✓".</li>
       <li>When no night is open, the page shows the next scheduled night at the top with a line saying when it opens, and every scheduled night under it, by date.</li>
       <li>On a phone a member has the tabs Nights · Me, an organiser Nights · Organise · Me. Organise is hidden, not disabled.</li></ol></section>`,
     { frames: [{ label: 'Desktop · member Sam · two nights open', html: desk(head() + '<h2 class="gk-h2">Open now</h2>' + card(N28, {}) + card(N31, {}) + '<h2 class="gk-h2">Scheduled</h2>' + card(N11, {})) }] },

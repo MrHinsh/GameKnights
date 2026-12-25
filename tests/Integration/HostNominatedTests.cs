@@ -141,4 +141,53 @@ public sealed class HostNominatedTests : IAsyncLifetime
         await DispatchAsync();
         Assert.Single(await RegistrationsAsync(night, host));
     }
+
+    /// <summary>
+    /// #113, FR-008: an organiser's sign-up is never held to the limit, so the upgrade keeps an organiser's offer as an
+    /// organiser's (for a member, or their own), and nobody else's.
+    /// </summary>
+    [Theory]
+    [InlineData("for a member", true)]
+    [InlineData("an organiser's own", true)]
+    [InlineData("a member's own", false)]
+    public async Task The_upgrade_keeps_an_organisers_offer_as_an_organisers(string offer, bool byOrganiser)
+    {
+        var (night, member) = await NominateAsync();
+        var organiser = await UseAsync(async sp => (await sp.GetRequiredService<IMembershipQueries>().GetOrganisersAsync(Ct))[0]);
+        var host = offer == "an organiser's own" ? organiser : member;
+        // As the old code saved it, whether or not the audit trail has had its own event already.
+        await UseAsync(async sp =>
+        {
+            var db = sp.GetRequiredService<SelectionDbContext>();
+            await db.Outbox.ExecuteDeleteAsync(Ct);
+            var game = (await sp.GetRequiredService<ISelectionQueries>().GetOfferedGamesAsync(night, Ct))[0].GameId;
+            var outbox = (IOutbox)db;
+            outbox.Add(new GamesOffered(night, game, host));
+            outbox.Add(offer switch
+            {
+                "for a member" => new NominatedForMember(night, game, host, organiser),
+                "an organiser's own" => new Nominated(night, game, host, organiser, Channel.SignedIn),
+                _ => new Nominated(night, game, host, null, Channel.OpenLink),
+            });
+            await db.SaveChangesAsync(Ct);
+            // Saved by an earlier release, so under its own assembly version.
+            foreach (var row in await db.Outbox.ToListAsync(Ct))
+            {
+                db.Entry(row).Property(m => m.Type).CurrentValue = System.Text.RegularExpressions.Regex.Replace(row.Type, "Version=[0-9.]+", "Version=0.0.1.0");
+                db.Entry(row).Property(m => m.DispatchedAt).CurrentValue = row.Type.StartsWith(Offered, StringComparison.Ordinal) ? null : DateTimeOffset.UtcNow;
+            }
+
+            return await db.SaveChangesAsync(Ct);
+        });
+
+        await UseAsync(async sp =>
+        {
+            await sp.GetServices<IUpgradeStep>().Single(s => s.GetType().FullName == UpgradeStep).RunAsync(Ct);
+            return true;
+        });
+
+        var payload = await UseAsync(sp => sp.GetRequiredService<SelectionDbContext>().Outbox.Where(m => EF.Functions.Like(m.Type, HostNominated + "%")).Select(m => m.Payload).SingleAsync(Ct));
+        var raised = System.Text.Json.JsonSerializer.Deserialize<HostNominated>(payload, GameKnights.SharedKernel.Data.OutboxDbContextBase.JsonOptions)!;
+        Assert.Equal((night, host, byOrganiser), (raised.GameNightId, raised.Host, raised.ByOrganiser));
+    }
 }

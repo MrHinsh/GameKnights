@@ -19,13 +19,14 @@ Seating about 50 people by hand takes an evening. Borda gives the organiser a fi
 
 ## How it works
 
-1. Each game's points: 3 for a 1st, 2 for a 2nd, 1 for a 3rd and 0.5 for OK by default (the club's settings); 4th and lower score 0.
+1. Each game's points: 3 for a 1st, 2 for a 2nd, 1 for a 3rd and 0.5 for OK by default (the club's settings); 4th and lower score 0. A choice scores for the place it holds: a 3rd alone scores as a 3rd (#113, FR-018).
 2. Each host runs at most one game: their preferred one when it can run, else their best scored.
-3. A game can run when it has points and its supporters and host reach its minimum players. Two hosts of one game both run only if supporters fill both tables' minimums.
+3. A game can run when it has points and its supporters and host reach its minimum players, counting the people who will play any game and didn't mark it "Not for me". Those add no points, so a game nobody picked doesn't run. Two hosts of one game both run only if supporters fill both tables' minimums.
 4. The best scored games run, up to the night's table limit when one is set. The limit caps the games, never the players at a table.
 5. People are seated in rounds: everyone's 1st choice, then 2nd, then 3rd, then a game they ticked OK, while seats last, in the order they registered.
-6. People who didn't vote stay on the Not seated yet list.
-7. The same ballots always give the same tables, whatever order they arrive in.
+6. People who will play any game (#113, FR-021) are seated after all of them, in the order they registered: first to bring tables short of players up to their minimum, the best scored first, then each at the table the soft rules prefer for them, else the one with the fewest people. They never sit at a game they marked "Not for me", and hard rules hold. A table still short then doesn't run, and the seats are drawn again without it.
+7. People who didn't vote stay on the Not seated yet list.
+8. The same ballots always give the same tables, whatever order they arrive in.
 
 ---
 

@@ -1,3 +1,4 @@
+using GameKnights.GameNights.Application;
 using GameKnights.Membership.Contracts;
 using GameKnights.Selection.Application;
 using GameKnights.Selection.Contracts;
@@ -14,7 +15,7 @@ internal static class DemocracyPhases
     public static NightPhaseList List(ISelectionRepository repo, FakeMembership membership, TimeProvider clock, params ISelectionMode[] modes)
     {
         membership.Settings ??= Club();
-        return new(new NightSettingsSnapshot(repo, membership, clock), new OptionRegistry<ISelectionMode>(modes.Length == 0 ? [new Democracy()] : modes));
+        return new(new NightSettingsSnapshot(repo, membership, new GameNightQueries(new InMemoryGameNights(), membership, clock), clock), new OptionRegistry<ISelectionMode>(modes.Length == 0 ? [new Democracy()] : modes));
     }
 
     public static ClubSettingsDto Club() =>

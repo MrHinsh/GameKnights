@@ -1,6 +1,15 @@
+using GameKnights.GameNights.Application;
+using GameKnights.GameNights.Domain;
+using GameKnights.Library.Contracts;
+using GameKnights.Membership.Contracts;
+using GameKnights.Seating.Contracts;
+using GameKnights.Selection.Contracts;
 using GameKnights.SharedKernel;
+using GameKnights.SharedKernel.Events;
+using GameKnights.Stats.Application;
 using GameKnights.Stats.Contracts;
 using GameKnights.Stats.Domain;
+using GameKnights.Tests.Fakes;
 
 namespace GameKnights.Tests.Unit.Stats;
 
@@ -188,5 +197,86 @@ public class StatsCalculatorTests
         Assert.Equal((1, 1, 0, 0), (m.NightsAttended, m.LongestStreak, m.CurrentStreak, m.GamesPlayed));
         Assert.Contains(P[6], StatsCalculator.PeopleIn(History(), 2026));
         Assert.DoesNotContain(P[6], StatsCalculator.PeopleIn(History(), 2025));
+    }
+
+    /// <summary>FR-018 (#113): a choice counts as the place it holds: a lone 3rd earns a 3rd's points and, seated there, is a 3rd.</summary>
+    [Fact]
+    public void A_lone_3rd_is_a_3rd_in_points_and_in_got_their_pick()
+    {
+        var empty = new GameId(Guid.Empty);
+        var h = History();
+        // P3 and P5 sit at A: P3's only choice is A as their 3rd, and P5's 1st is empty and A their 2nd.
+        var night = h.Nights[0] with { Tables = [new PlayedTable(A, P[1], [P[3], P[5]])], Votes = [new Vote(P[3], [empty, empty, A]), new Vote(P[5], [empty, A, D])] };
+
+        var c = StatsCalculator.Club(h with { Nights = [night] }, null);
+
+        Assert.Equal(new PickShares(2, 0, 1, 1, 0), c.Picks);
+        Assert.Equal([("Azul", 3), ("Dune", 1)], Rows(c.MostWanted));
+        // An empty place is no wish for a game.
+        Assert.Equal([("Dune", 1)], Rows(StatsCalculator.Member(h with { Nights = [night] }, P[5], null, 0).WishList));
+    }
+
+    /// <summary>FR-021 (#113): any game is no pick: it adds no points, is no wish, and its person had no pick to get.</summary>
+    [Fact]
+    public async Task Any_game_is_no_wish_for_a_game_and_no_pick_to_get()
+    {
+        var (nights, membership) = (new InMemoryGameNights(), new FakeMembership());
+        membership.Settings = new ClubSettingsDto("Club", "The Hall", new TimeOnly(23, 0), "Europe/London", 4, 6, 15, new BordaWeights(3, 2, 1, 0.5m), 3, 3, true);
+        var held = GameNight.Schedule(new DateOnly(2026, 1, 5), new TimeOnly(19, 0), new TimeOnly(23, 0), "Hall", null, null);
+        nights.Add(held);
+        var at = new DateTimeOffset(2026, 1, 4, 12, 0, 0, TimeSpan.Zero);
+        foreach (var p in new[] { P[1], P[2], P[3] })
+        {
+            Assert.True(held.Register(p, Channel.SignedIn, at, false).IsSuccess);
+        }
+
+        // P2 will play any game but B, and P3's only choice is A as their 3rd; both sit at A.
+        var empty = new GameId(Guid.Empty);
+        var ballots = new[]
+        {
+            new BallotDto(P[2], [], [], [B], Channel.SignedIn, false, at, AnyGame: true),
+            new BallotDto(P[3], [A], [], [], Channel.SignedIn, false, at, Places: [empty, empty, A]),
+        };
+        var clock = new Microsoft.Extensions.Time.Testing.FakeTimeProvider(new DateTimeOffset(2026, 2, 1, 12, 0, 0, TimeSpan.Zero));
+        var h = await new ReadClubHistory(new GameNightQueries(nights, membership, clock), new Tables(new TableDto(1, A, P[1], 2, 4, [P[2], P[3]])), new Ballots(ballots), new Named(), new InMemoryPeople())
+            .ReadAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(P[3], Assert.Single(Assert.Single(h.Nights).Votes).Person);
+        var club = StatsCalculator.Club(h, null);
+        Assert.Equal([("Azul", 1)], Rows(club.MostWanted));
+        Assert.Equal(new PickShares(1, 0, 0, 1, 0), club.Picks);
+        var theirs = StatsCalculator.Member(h, P[2], null, 0);
+        Assert.Equal((1, 1, 0), (theirs.NightsAttended, theirs.GamesPlayed, theirs.Picks.Seated));
+        Assert.Empty(theirs.WishList);
+
+        // A vote with nothing in it is counted the same way: nothing they could have got.
+        var night = h.Nights[0] with { Votes = [new Vote(P[2], []), new Vote(P[3], [empty, empty, A])] };
+        Assert.Equal(club.Picks, StatsCalculator.Club(h with { Nights = [night] }, null).Picks);
+    }
+
+    private sealed class Tables(TableDto table) : ISeatingQueries
+    {
+        public Task<IReadOnlyList<TableDto>?> GetPublishedAsync(GameNightId night, CancellationToken ct) => Task.FromResult<IReadOnlyList<TableDto>?>([table]);
+        public Task<PointsPerRank?> GetNightPointsAsync(GameNightId night, CancellationToken ct) => throw new NotSupportedException();
+    }
+
+    private sealed class Ballots(IReadOnlyList<BallotDto> ballots) : ISelectionQueries
+    {
+        public Task<IReadOnlyList<OfferedGameDto>> GetOfferedGamesAsync(GameNightId night, CancellationToken ct) => Task.FromResult<IReadOnlyList<OfferedGameDto>>([]);
+        public Task<IReadOnlyList<BallotDto>> GetBallotsAsync(GameNightId night, CancellationToken ct) => Task.FromResult(ballots);
+
+        // Not read for the stats.
+        public Task<IReadOnlyList<PhaseDto>> GetPhasesAsync(GameNightId night, CancellationToken ct) => throw new NotSupportedException();
+        public Task<BallotDto?> GetBallotAsync(GameNightId night, PersonId person, CancellationToken ct) => throw new NotSupportedException();
+        public Task<SelectionClubSettings> GetNightSettingsAsync(GameNightId night, CancellationToken ct) => throw new NotSupportedException();
+        public Task<RememberedMarksDto> GetRememberedMarksAsync(GameNightId night, PersonId person, CancellationToken ct) => throw new NotSupportedException();
+    }
+
+    private sealed class Named : IGameQueries
+    {
+        public Task<GameDto?> GetAsync(GameId id, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyDictionary<GameId, GameDto>> GetManyAsync(IEnumerable<GameId> ids, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyDictionary<GameId, GameDto>>(ids.ToDictionary(g => g, g => new GameDto(g, null, g == A ? "Azul" : "Brass", null, 2, 4, null, 30, 2m, 7m)));
+        public bool FitsTheNight(GameDto game, int teachAllowanceMinutes, bool willingToTeach, TimeOnly start, TimeOnly closing) => throw new NotSupportedException();
     }
 }

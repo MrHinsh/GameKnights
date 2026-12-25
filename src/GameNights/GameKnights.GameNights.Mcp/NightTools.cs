@@ -35,7 +35,7 @@ public sealed class NightTools
     }
 
     [McpServerTool(Name = "get_night", ReadOnly = true, Idempotent = true)]
-    [Description("One game night in full: the games offered with their hosts (and BGG mechanisms and description), who is coming with their picks (each by their \"Your name\"; you first, hosts marked Hosting, a host's untouched picks marked PicksAreDefault), the most games you may rank, and the tables once published.")]
+    [Description("One game night in full: the games offered with their hosts (and BGG mechanisms and description; nominations says which of each host's games it is, by its number), who is coming with their picks (each by their \"Your name\"; you first, hosts marked Hosting, a host's untouched picks marked PicksAreDefault; places holds each pick in its own place, an all-zeros id where one is empty; anyGame when they will play any game in place of picks), the most games you may rank, the tables once published, and on a full night or while anyone is on it the waiting list in order (waitingList), whether you are on it (callerIsWaiting) and whether you can join it (callerMayWait).")]
     public static async Task<OpenLinkView> GetNight(
         IClubApi api,
         [Description("The night's gameNightId from list_upcoming_nights.")] Guid gameNightId,
@@ -59,7 +59,7 @@ public sealed class NightTools
     }
 
     [McpServerTool(Name = "register_for_night", Idempotent = true)]
-    [Description("Say you are coming to a game night (registers you, the signed-in person, only). Open in the host call, while voting is open and after voting closes; a late sign-up comes with no picks and is fitted in at table building. Refused when the night is full.")]
+    [Description("Say you are coming to a game night (registers you, the signed-in person, only). Open in the host call, while voting is open and after voting closes; a late sign-up comes with no picks and is fitted in at table building. Refused with night-full when the club set a limit and it is reached, and when it has room that is kept for the people waiting (they get free places in order while the host call or voting is open; at any other time only an organiser signs anyone up) with already-waiting if you are on its waiting list yourself, else with people-waiting: use wait_for_place then.")]
     public static async Task<string> RegisterForNight(
         IClubApi api,
         [Description("The night's gameNightId from list_upcoming_nights.")] Guid gameNightId,
@@ -70,7 +70,7 @@ public sealed class NightTools
     }
 
     [McpServerTool(Name = "withdraw_from_night", Destructive = true, Idempotent = true)]
-    [Description("Say you are no longer coming to a game night (withdraws you, the signed-in person, only); your picks for that night are dropped with it.")]
+    [Description("Say you are no longer coming to a game night (withdraws you, the signed-in person, only); your choices for that night go with you (picks, OK and not-for-me marks, teach answers, any game), so if you register again while voting is open you choose again, and after it closes you come with none; your last marks are still remembered for later nights. While the host call or voting is open the first person waiting gets your place at once. On the waiting list, it takes you off the list. Refused with hosting (409) while you have a game nominated on the night, organisers included: withdraw your games first, or ask an organiser.")]
     public static async Task<string> WithdrawFromNight(
         IClubApi api,
         [Description("The night's gameNightId from list_upcoming_nights.")] Guid gameNightId,
@@ -78,6 +78,17 @@ public sealed class NightTools
     {
         Answer.From(await api.WithdrawMeAsync(gameNightId, ct));
         return $"You are withdrawn from the night {gameNightId}.";
+    }
+
+    [McpServerTool(Name = "wait_for_place", Idempotent = false)]
+    [Description("Join the end of a full game night's waiting list (you, the signed-in person): while the host call or voting is open, when a place frees up or an organiser raises or removes the limit, the first person waiting is signed up at once and told by email and in the browser, as they chose (set_my_email and set_my_browser_notification, kind PlaceOnNight); someone who gets a place during the host call can nominate a game. At any other time, and so once voting has closed, people waiting stay on the list in order and a freed place is kept for them until the host call or voting opens or reopens, when the first people waiting get the free places at once; someone waiting can't sign themself up for it (register_for_night is refused with already-waiting), only an organiser can. Refused with night-has-room (nobody is on its waiting list and the night has room or no limit: use register_for_night), already-registered, already-waiting or night-not-open.")]
+    public static async Task<string> WaitForPlace(
+        IClubApi api,
+        [Description("The night's gameNightId from list_upcoming_nights.")] Guid gameNightId,
+        CancellationToken ct)
+    {
+        Answer.From(await api.WaitForPlaceAsync(gameNightId, ct));
+        return $"You are on the waiting list for the night {gameNightId}.";
     }
 
     [McpServerTool(Name = "suggest_names", ReadOnly = true, Idempotent = true)]

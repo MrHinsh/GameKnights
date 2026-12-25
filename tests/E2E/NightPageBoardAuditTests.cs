@@ -127,12 +127,12 @@ public class NightPageBoardAuditTests(RunningApp app)
         await ShotAsync(page, await FrameAsync(board, 4, width, "who"), "NightPage-5-who-picked", width);
         await page.GetByRole(AriaRole.Dialog, new() { NameRegex = new Regex("^Who picked ") }).GetByRole(AriaRole.Button, new() { Name = "Close" }).ClickAsync();
 
-        // 6: "Change" next to You're coming.
-        await page.Locator(".np-hero").GetByRole(AriaRole.Button, new() { Name = "Change" }).ClickAsync();
-        var change = page.GetByRole(AriaRole.Dialog, new() { Name = "Your place tonight" });
+        // 6: "Can't come?" next to You're coming.
+        await page.Locator(".np-hero").GetByRole(AriaRole.Button, new() { Name = "Can't come?" }).ClickAsync();
+        var change = page.GetByRole(AriaRole.Dialog, new() { Name = "Can't come?" });
         await Assertions.Expect(change).ToBeVisibleAsync();
         await ShotAsync(page, await FrameAsync(board, 5, width, "change"), "NightPage-6-change", width);
-        await change.GetByRole(AriaRole.Button, new() { Name = "Can't come? Withdraw from this night" }).ClickAsync();
+        await change.GetByRole(AriaRole.Button, new() { Name = "Withdraw from this night" }).ClickAsync();
         await Assertions.Expect(page.Locator(".np-hero").GetByRole(AriaRole.Button, new() { Name = "I'm coming" }).Or(page.Locator(".np-hero").GetByRole(AriaRole.Link, new() { Name = "I'm coming" }))).ToBeVisibleAsync();
     }
 

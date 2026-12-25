@@ -67,16 +67,20 @@ public sealed class ClubImport(
 
     /// <summary>
     /// The newest file format this app writes and reads (T257). A file without one is format 1, from before formats
-    /// were written, and is read as before; a newer file than this is refused rather than half read.
+    /// were written, and is read as before; a newer file than this is refused rather than half read. Format 3 (#113) has a
+    /// game's number, each choice in its own place and any game.
     /// </summary>
-    public const int CurrentFormatVersion = 2;
+    public const int CurrentFormatVersion = 3;
 
     // The file's shape (contracts/club-import.md); unknown properties are ignored. FormatVersion and ExportedAt (UTC)
     // are written by the export (T257).
     public sealed record ClubFile(
         ClubData? Club, string[]? Members, GameData[]? Games, NightData[]? History, CurrentData? Current,
         SeriesData[]? Series = null, OneOffData[]? OneOffs = null, Dictionary<string, string>? BggUsernames = null,
-        int? FormatVersion = null, DateTimeOffset? ExportedAt = null);
+        int? FormatVersion = null, DateTimeOffset? ExportedAt = null, AppFeedbackData[]? AppFeedback = null);
+
+    /// <summary>Feedback about the app (#113), by the giver's name; written by the export, not read by the import.</summary>
+    public sealed record AppFeedbackData(string Person, string Question, string Moment, string Answer, bool MayContact, DateTimeOffset GivenAt);
 
     /// <summary>A weekly series; the file's past nights and this week's night on its weekday are its nights.</summary>
     public sealed record SeriesData(string Name, DayOfWeek Weekday, TimeOnly Start, TimeOnly Close, string? Venue);
@@ -87,7 +91,8 @@ public sealed class ClubImport(
     public sealed record ClubData(
         string Name, string Venue, DayOfWeek? MeetingDay, TimeOnly? Start, TimeOnly Close, string TimeZone, int Tables,
         int? AverageTableSize = null, string? SelectionMode = null, BordaData? Borda = null,
-        int? MaxNominationsPerHost = null, int? MaxRanks = null);
+        int? MaxNominationsPerHost = null, int? MaxRanks = null,
+        string? NightPresentation = null, bool? OfferNightPresentationChoice = null);
 
     public sealed record BordaData(decimal First, decimal Second, decimal Third, decimal Ok);
 
@@ -103,7 +108,45 @@ public sealed class ClubImport(
         PastNominationData[]? Nominations = null, BallotData[]? Ballots = null);
 
     /// <summary>A host's nominations on a past night, by BGG id; the first game is their preferred one.</summary>
-    public sealed record PastNominationData(string Host, int[]? Games);
+    public sealed record PastNominationData(string Host, NominatedGame[]? Games);
+
+    /// <summary>
+    /// A nominated game: its BGG id and which of its host's games it is (#113, FR-019). In the file, <c>{ "bggId", "number" }</c>,
+    /// or the id alone where it has no number (every file before format 3).
+    /// </summary>
+    [JsonConverter(typeof(NominatedGameJson))]
+    public sealed record NominatedGame(int BggId, int? Number = null);
+
+    private sealed class NominatedGameJson : JsonConverter<NominatedGame>
+    {
+        public override NominatedGame Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+        {
+            if (reader.TokenType == JsonTokenType.Number)
+            {
+                return new NominatedGame(reader.GetInt32());
+            }
+
+            using var game = JsonDocument.ParseValue(ref reader);
+            var root = game.RootElement;
+            return root.ValueKind == JsonValueKind.Object && root.TryGetProperty("bggId", out var id) && id.TryGetInt32(out var bgg)
+                ? new NominatedGame(bgg, root.TryGetProperty("number", out var n) && n.ValueKind == JsonValueKind.Number && n.TryGetInt32(out var number) ? number : null)
+                : throw new JsonException("A nominated game is a BGG id, or an object with a bggId and a number.");
+        }
+
+        public override void Write(Utf8JsonWriter writer, NominatedGame value, JsonSerializerOptions options)
+        {
+            if (value.Number is not { } number)
+            {
+                writer.WriteNumberValue(value.BggId);
+                return;
+            }
+
+            writer.WriteStartObject();
+            writer.WriteNumber("bggId", value.BggId);
+            writer.WriteNumber("number", number);
+            writer.WriteEndObject();
+        }
+    }
 
     public sealed record TableData(string? Game, int? BggId, string? Host, string[]? Players);
 
@@ -114,9 +157,18 @@ public sealed class ClubImport(
     public sealed record CurrentData(
         string? Organiser, HostData[]? Hosts, BallotData[]? Ballots, DateOnly? Date = null, TimeOnly? Start = null, string[]? Registered = null);
 
-    public sealed record HostData(string Name, int[]? Games);
+    public sealed record HostData(string Name, NominatedGame[]? Games);
 
-    public sealed record BallotData(string Voter, int[]? Top, int[]? Happy);
+    /// <summary>
+    /// A ballot by BGG id: Top holds each choice in its own place, null where a place is empty (#113, FR-018); AnyGame is true
+    /// for any game in place of picks, and a ballot with both is reported and left out (FR-021).
+    /// </summary>
+    public sealed record BallotData(string Voter, int?[]? Top, int[]? Happy, bool? AnyGame = null)
+    {
+        internal bool HasPicks => (Top ?? []).Any(g => g is not null) || Happy is { Length: > 0 };
+
+        internal bool HasBoth => AnyGame == true && HasPicks;
+    }
 
     private sealed class Tally
     {
@@ -283,8 +335,8 @@ public sealed class ClubImport(
         }
 
         var used = (file.History ?? []).SelectMany(h => h.Tables ?? []).Select(t => t.BggId).OfType<int>()
-            .Concat((file.Current?.Hosts ?? []).SelectMany(h => h.Games ?? []))
-            .Concat((file.History ?? []).SelectMany(h => (h.Nominations ?? []).SelectMany(n => n.Games ?? [])))
+            .Concat((file.Current?.Hosts ?? []).SelectMany(h => h.Games ?? []).Select(g => g.BggId))
+            .Concat((file.History ?? []).SelectMany(h => (h.Nominations ?? []).SelectMany(n => n.Games ?? []).Select(g => g.BggId)))
             .Distinct()
             .Where(id => !games.ContainsKey(id))
             .ToList();
@@ -562,7 +614,7 @@ public sealed class ClubImport(
 
         if (counted > 0)
         {
-            warnings.Add($"{counted} past nights carry attendee and cancellation counts; the app has nowhere to keep those counts, so only who sat at each table is recorded.");
+            warnings.Add($"{counted} past nights carry participant and cancellation counts; the app has nowhere to keep those counts, so only who sat at each table is recorded.");
         }
     }
 
@@ -588,11 +640,11 @@ public sealed class ClubImport(
                     continue;
                 }
 
-                foreach (var bgg in n.Games ?? [])
+                foreach (var offered in n.Games ?? [])
                 {
-                    if (games.TryGetValue(bgg, out var g))
+                    if (games.TryGetValue(offered.BggId, out var g))
                     {
-                        nominations.Add(new PastNomination(host, g.Id, g.MinPlayers, g.MaxPlayers));
+                        nominations.Add(new PastNomination(host, g.Id, g.MinPlayers, g.MaxPlayers, offered.Number));
                     }
                     else
                     {
@@ -605,7 +657,13 @@ public sealed class ClubImport(
             var ballots = new List<PastBallot>();
             foreach (var b in night.Ballots ?? [])
             {
-                if ((b.Top ?? []).Length + (b.Happy ?? []).Length == 0)
+                if (b.HasBoth)
+                {
+                    warnings.Add(BothWarning(b.Voter, night.Date));
+                    continue;
+                }
+
+                if (!b.HasPicks && b.AnyGame != true)
                 {
                     continue;
                 }
@@ -616,7 +674,7 @@ public sealed class ClubImport(
                     continue;
                 }
 
-                ballots.Add(new PastBallot(voter, Ids(b.Top), Ids(b.Happy)));
+                ballots.Add(new PastBallot(voter, Places(b.Top, games, _ => true), Ids(b.Happy), b.AnyGame == true));
             }
 
             var kept = (await pastNights.GetOnDateAsync(night.Date, ct)).FirstOrDefault(n => n.Status != GameNightStatusDto.Cancelled);
@@ -625,7 +683,7 @@ public sealed class ClubImport(
                 if (dry)
                 {
                     t("Past nominations").Added += nominations.DistinctBy(n => (n.Host, n.GameId)).Count();
-                    t("Past ballots").Added += ballots.DistinctBy(b => b.Voter).Count(b => b.Top.Count + b.Happy.Count > 0);
+                    t("Past ballots").Added += ballots.DistinctBy(b => b.Voter).Count(b => b.AnyGame || b.Happy.Count > 0 || b.Top.Any(g => g.Value != Guid.Empty));
                 }
                 else
                 {
@@ -658,6 +716,21 @@ public sealed class ClubImport(
             warnings.Add($"{nobody} past nominations or ballots name nobody who could be added to the club; left out.");
         }
     }
+
+    /// <summary>A ballot's games, each in its own place: a place whose game isn't known, isn't wanted or is there twice is left empty.</summary>
+    private static List<GameId> Places(int?[]? top, Dictionary<int, GameDto> games, Func<GameId, bool> wanted)
+    {
+        var places = new List<GameId>();
+        foreach (var bgg in top ?? [])
+        {
+            places.Add(bgg is { } id && games.TryGetValue(id, out var g) && wanted(g.Id) && !places.Contains(g.Id) ? g.Id : new GameId(Guid.Empty));
+        }
+
+        return places;
+    }
+
+    private static string BothWarning(string voter, DateOnly date) =>
+        $"{voter}'s ballot for {date:yyyy-MM-dd} holds both any game and picks, so it was left out: someone has one or the other.";
 
     private async Task<(Guid?, DateOnly?)> ImportCurrentAsync(
         CurrentData week, ClubData club, ClubSettingsDto settings, DateOnly today, PersonId organiser, bool dry,
@@ -759,10 +832,14 @@ public sealed class ClubImport(
                 continue;
             }
 
-            var gamesOfHost = (host.Games ?? []).Where(games.ContainsKey).Select(b => games[b]).ToList();
+            var gamesOfHost = (host.Games ?? []).Where(g => games.ContainsKey(g.BggId)).ToList();
             var hasAny = offered.Any(o => o.Hosts.Any(h => h.Host == hostId));
-            foreach (var (game, i) in gamesOfHost.Select((g, i) => (g, i)))
+            // An import only adds: a number in use, or beyond what this club allows, is left to be the lowest free one, so no game is replaced.
+            var used = offered.SelectMany(o => o.Hosts).Where(h => h.Host == hostId).Select(h => h.Number).ToHashSet();
+            foreach (var (nominatedGame, i) in gamesOfHost.Select((g, i) => (g, i)))
             {
+                var game = games[nominatedGame.BggId];
+                var number = nominatedGame.Number is { } n4 && n4 >= 1 && n4 <= settings.MaxNominationsPerHost && !used.Contains(n4) ? n4 : (int?)null;
                 if (offered.Any(o => o.GameId == game.Id && o.Hosts.Any(h => h.Host == hostId)))
                 {
                     t("Nominations").Skipped++;
@@ -777,12 +854,14 @@ public sealed class ClubImport(
 
                 if (!dry)
                 {
-                    var nominated = await nominate.NominateAsync(new NominateRequest(nightId!.Value, game.Id, i == 0 && !hasAny, null, null), hostId, organiser, Channel.Import, ct);
+                    var nominated = await nominate.NominateAsync(new NominateRequest(nightId!.Value, game.Id, i == 0 && !hasAny, null, null, number), hostId, organiser, Channel.Import, ct);
                     if (!nominated.IsSuccess)
                     {
                         warnings.Add($"{host.Name} could not nominate {game.Name}: {nominated.Refusal!.Message}");
                         continue;
                     }
+
+                    used.Add(nominated.Value!.Number);
                 }
 
                 willOffer.Add(game.Id);
@@ -828,7 +907,14 @@ public sealed class ClubImport(
         // Ballots: only ids offered this week count; an empty ballot is someone who came without voting.
         foreach (var ballot in week.Ballots ?? [])
         {
-            if ((ballot.Top ?? []).Length + (ballot.Happy ?? []).Length == 0 || NameOnly(ballot.Voter) is not { } id)
+            if (ballot.HasBoth)
+            {
+                warnings.Add(BothWarning(ballot.Voter, date));
+                continue;
+            }
+
+            var anyGame = ballot.AnyGame == true;
+            if ((!ballot.HasPicks && !anyGame) || NameOnly(ballot.Voter) is not { } id)
             {
                 continue;
             }
@@ -841,16 +927,16 @@ public sealed class ClubImport(
             }
 
             List<GameId> Ids(int[]? bgg) => [.. (bgg ?? []).Where(games.ContainsKey).Select(b => games[b].Id).Where(willOffer.Contains).Distinct()];
-            var top = Ids(ballot.Top);
+            var top = Places(ballot.Top, games, willOffer.Contains);
             var happy = Ids(ballot.Happy).Where(g => !top.Contains(g)).ToList();
-            if (top.Count + happy.Count == 0)
+            if (!anyGame && happy.Count == 0 && top.All(g => g.Value == Guid.Empty))
             {
                 continue;
             }
 
             if (!dry)
             {
-                var cast = await rank.CastAsync(nightId!.Value, id, top, happy, [], organiser, Channel.Import, ct);
+                var cast = await rank.CastAsync(nightId!.Value, id, top, happy, [], organiser, Channel.Import, ct, anyGame: anyGame);
                 if (!cast.IsSuccess)
                 {
                     warnings.Add($"{ballot.Voter}'s ballot was left out: {cast.Refusal!.Message}");

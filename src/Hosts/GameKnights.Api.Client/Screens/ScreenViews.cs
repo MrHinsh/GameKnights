@@ -10,19 +10,24 @@ namespace GameKnights.Api.Client.Screens;
 // The views of screens composed across capabilities (GameKnights.Api's Screens). Each capability's own
 // views are in its .Contracts project.
 
-/// <summary>An offered game; Expansions and the host's player range come from the nomination(s) (FR-037).</summary>
+/// <summary>An offered game; Expansions and the host's player range come from the nomination(s) (FR-037), listed in Nominations.</summary>
 public sealed record OfferedGameView(
     GameView Game, IReadOnlyList<string> HostNames, int RankedCount, bool FitsTheNight, IReadOnlyList<PickerView> PickedBy,
     IReadOnlyList<string>? Expansions = null, int? MinPlayers = null, int? MaxPlayers = null,
-    string? Teaching = null, string? TutorialLink = null, bool HostsFirstChoice = false);
+    string? Teaching = null, string? TutorialLink = null, bool HostsFirstChoice = false,
+    IReadOnlyList<NightNomination>? Nominations = null);
+
+/// <summary>One host's nomination of an offered game: who hosts it and which of their games it is, by its number (#113, FR-019).</summary>
+public sealed record NightNomination(Guid NominationId, string HostName, int Number);
 
 /// <summary>
 /// One person coming, with their picks in order (FR-018, FR-032). <c>PicksAreDefault</c>: a host's picks
-/// are still their own nominations, not yet changed (FR-016a); <c>Hosting</c>: they offered a game.
+/// are still their own nominations, not yet changed (FR-016a); <c>Hosting</c>: they offered a game. <c>Places</c> holds each
+/// pick in its own place, an all-zeros id where one is empty; <c>AnyGame</c>: they will play any game, in place of picks (FR-021).
 /// </summary>
 public sealed record ParticipantView(
     Guid Id, string Name, bool HasAccount, IReadOnlyList<Guid> Picks, IReadOnlyList<Guid> Ok,
-    bool PicksAreDefault = false, bool Hosting = false, IReadOnlyList<Guid>? No = null, IReadOnlyList<Guid>? Places = null);
+    bool PicksAreDefault = false, bool Hosting = false, IReadOnlyList<Guid>? No = null, IReadOnlyList<Guid>? Places = null, bool AnyGame = false);
 
 public sealed record OpenLinkView(
     Guid GameNightId,
@@ -45,6 +50,11 @@ public sealed record OpenLinkView(
     int? TableCount = null,
     bool Cancelled = false,
     bool ShowNoMarks = true,
+    IReadOnlyList<PersonView>? WaitingList = null,
+    bool CallerIsWaiting = false,
+    bool CallerMayWait = false,
+    NightPresentation NightPresentation = NightPresentation.WholeNight,
+    bool OfferNightPresentationChoice = true,
     string Mode = "Democracy",
     int? OfferedTotal = null)
 {
@@ -76,12 +86,13 @@ public sealed record SeatingView(
 /// One of the host's nominations: players default to BGG's range (AllowedMax is BGG's suggestion, higher when a chosen BGG expansion
 /// supports more, not a limit); Available is BGG's expansion list less those already added (FR-037). NeedsTeach is how
 /// many voters said they need a teach for the game, with no names (FR-016d, T170). Points are the game's points so far, from the
-/// ballots with the night's points per rank (FR-016c, FR-022): the host sees them for their own games only.
+/// ballots with the night's points per rank (FR-016c, FR-022): the host sees them for their own games only. Number is which of the
+/// host's games it is (FR-019); no other game's moves when one is withdrawn or marked preferred.
 /// </summary>
 public sealed record MyNominationView(
     Guid NominationId, GameView Game, bool Preferred, int MinPlayers, int MaxPlayers, bool FitsTheNight,
     IReadOnlyList<string> Expansions, IReadOnlyList<ExpansionChoiceView> Available, int AllowedMax,
-    string Teaching = "WatchVideo", string? TutorialLink = null, int NeedsTeach = 0, bool? TableTeach = null, bool TableTeachByDefault = false, decimal Points = 0)
+    string Teaching = "WatchVideo", string? TutorialLink = null, int NeedsTeach = 0, bool? TableTeach = null, bool TableTeachByDefault = false, decimal Points = 0, int Number = 0)
 {
     /// <summary>Whether this table gets table teach: the host's switch, else the club's policy (FR-046a, T221).</summary>
     public bool TableTeachOn => TableTeach ?? TableTeachByDefault;
@@ -93,13 +104,18 @@ public sealed record ClubLinkView(string Link);
 
 public sealed record MembersView(string ClubLink, IReadOnlyList<MemberView> Accounts, IReadOnlyList<MemberView> NameOnly);
 
+/// <summary>
+/// A night's host call for one host: their nominations by number. ReplacedNominationId, on the answer to a nomination: the one
+/// that had its number and was withdrawn for it; null when nothing was replaced (FR-019).
+/// </summary>
 public sealed record HostCallView(
     Guid GameNightId,
     DateOnly Date,
     PhaseView? HostCall,
     int MaxNominations,
     bool CanNominate,
-    IReadOnlyList<MyNominationView> Mine);
+    IReadOnlyList<MyNominationView> Mine,
+    Guid? ReplacedNominationId = null);
 
 public sealed record StageView(string Name, string State, string? When);
 
@@ -136,11 +152,21 @@ public sealed record AttendeeNightView(
     bool TablesPublished = false,
     string? Name = null,
     IReadOnlyList<Guid>? HostIds = null,
-    bool Cancelled = false)
+    bool Cancelled = false,
+    IReadOnlyList<Guid>? WaitingList = null)
 {
-    /// <summary>The phase open now, else the next to open, else the last (board 17: one phase per night).</summary>
+    /// <summary>Full only when a limit (Capacity) is set and reached (#113): then "+ Join the reserves".</summary>
+    public bool Full => Capacity is { } limit && Registered >= limit;
+
+    /// <summary>
+    /// Places are kept for the waiting list (FR-008): the night is full, or anyone is on the list (after voting closes a
+    /// freed place is kept for them). Then "+ Join the reserves" replaces "I'm coming".
+    /// </summary>
+    public bool MustWaitForPlace => Full || (WaitingList?.Count ?? 0) > 0;
+
+    /// <summary>The phase open now (the later one when two are, as the Night page says), else the next to open, else the last (board 17: one phase per night).</summary>
     public PhaseView? CurrentPhase =>
-        Phases.FirstOrDefault(p => p.State == "Open") ?? Phases.FirstOrDefault(p => p.State == "Pending") ?? (Phases.Count > 0 ? Phases[^1] : null);
+        Phases.LastOrDefault(p => p.State == "Open") ?? Phases.FirstOrDefault(p => p.State == "Pending") ?? (Phases.Count > 0 ? Phases[^1] : null);
 
     /// <summary>Not open yet: its Host call has not started (FR-055d).</summary>
     public bool NotOpenYet => !Phases.Any(p => p.Kind == "HostCall" && p.State != "Pending");
@@ -153,10 +179,10 @@ public sealed record AttendeeNightView(
 
     /// <summary>
     /// Active (T230, decided 2026-12-10): from when the night's Host call opens until the night has happened
-    /// (its date and closing time, in the club's local time, have passed).
+    /// (its date and closing time, in the club's local time, have passed). A cancelled night is not.
     /// </summary>
     public bool IsActive(DateTime localNow) =>
-        Phases.Any(p => p.Kind == "HostCall" && p.State != "Pending") && Date.ToDateTime(ClosingTime) > localNow;
+        !Cancelled && Phases.Any(p => p.Kind == "HostCall" && p.State != "Pending") && Date.ToDateTime(ClosingTime) > localNow;
 }
 
 /// <summary>Current night first (T230): the one active night to open directly, or none (show the list).</summary>

@@ -12,7 +12,8 @@ public sealed record BordaSettings;
 /// it can run, else their best scored); a game runs when its supporters and host reach its minimum
 /// players; the best scored run first, up to the organiser's number of games and the night's table limit when set. People are then
 /// seated in rounds: everyone's 1st choice, then 2nd, then 3rd, then a game they ticked OK, while
-/// seats last. A game whose shared supporters end up at other games, leaving it below its minimum,
+/// seats last. A choice is seated in the round of the place it holds: a lone 3rd in the 3rd (#113, FR-018). People who will play
+/// any game come after all of them: first to fill a game short of players, then wherever there is room (FR-021). A game whose shared supporters end up at other games, leaving it below its minimum,
 /// doesn't run and is listed as could not satisfy. Participants with no ballot stay unseated. The
 /// organiser changes the draft by hand.
 /// </summary>
@@ -66,7 +67,7 @@ public sealed class Borda : ITableBuildingStrategy
         // organiser's order, go first for a contested seat (FR-045); a seat a hard rule blocks is skipped.
         for (var place = 0; place < 3; place++)
         {
-            foreach (var p in BySoftRules(voters.Where(p => !seated.Contains(p) && ballots[p].Ranks.Count > place), p => ballots[p].Ranks[place], tables, rules))
+            foreach (var p in BySoftRules(voters.Where(p => !seated.Contains(p) && ballots[p].Choices.Any(c => c.Place == place)), p => ballots[p].Ranks[place], tables, rules))
             {
                 if (TrySeat(tables, ballots[p].Ranks[place], p, rules, blocked))
                 {
@@ -93,8 +94,11 @@ public sealed class Borda : ITableBuildingStrategy
             }
         }
 
+        // Everyone with picks is seated where they can be; people on any game fill what is short, then what has room (FR-021).
+        var kept = AnyGameSeats.Seat(tables.Select(t => new OpenTable(t.Offer, t.People)).ToList(), AnyGameSeats.People(voters, ballots), rules);
+
         // What the strategy could not satisfy: people a hard rule kept from a seat they wanted and who stayed unseated.
-        var warnings = blocked.Where(b => !seated.Contains(b.Person)).Select(b => b.Text).Distinct().ToList();
+        var warnings = blocked.Where(b => !seated.Contains(b.Person)).Select(b => b.Text).Concat(kept).Distinct().ToList();
         return (tables, warnings);
     }
 
@@ -104,7 +108,11 @@ public sealed class Borda : ITableBuildingStrategy
     private static List<HostOfferDto> GamesThatRun(TableBuildingInput input, HashSet<Guid> dropped)
     {
         var points = input.Offers.Select(o => o.GameId).Distinct().ToDictionary(g => g, g => input.Points.For(g, input.Ballots));
-        int Supporters(HostOfferDto o) => input.Ballots.Count(b => b.Voter != o.Host && b.Supports(o.GameId));
+        // People on any game add no points, but may be the players a game is short of (FR-021); a game they can't fill after
+        // all is dropped like any other when its seats are drawn.
+        var coming = input.Participants.ToHashSet();
+        int Supporters(HostOfferDto o) => input.Ballots.Count(b => b.Voter != o.Host
+            && (b.Supports(o.GameId) || (b.AnyGame && coming.Contains(b.Voter) && b.No?.Contains(o.GameId) != true)));
         bool CanRun(HostOfferDto o) => !dropped.Contains(o.OfferId) && points[o.GameId] > 0 && Supporters(o) + 1 >= o.MinPlayers;
 
         // Each host's offer: preferred first when it can run, else the best scored.

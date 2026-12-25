@@ -6,12 +6,20 @@
 @inject NavigationManager Nav
 @inject IAttendeePassReader Pass
 @inject AttendeeSession Session
+@inject TimeProvider Clock
+@implements IDisposable
 @* My picks (docs/design-canvas/selection/participant-choice/ranked-choice/MyPicks.html): one participant's picks,
    through the club link, no account needed. The back link returns to the Night page. *@
 
 <PageTitle>My picks</PageTitle>
 
 <div aria-live="polite" class="sr-status" data-live="@(Live ? "true" : "false")">@Status</div>
+
+@* #113: the view line, as drawn on My picks; switching back to Sheet view asks how the app could be better. *@
+@if (View is not null && NightPresentationChoice.IsDemocracy(View.Mode) && Areas.For(ScreenAreas.NightViewSwitch) is { } viewLine)
+{
+    <DynamicComponent Type="viewLine" Parameters="ViewLineParameters" />
+}
 
 <div class="mp-page">
     <a class="mp-back" href="@BackHref" data-enhance-nav="false">← Back to @(View is null ? "the night" : View.Date.ToString("dddd d MMMM"))</a>
@@ -82,6 +90,19 @@
     [Parameter] public Guid PersonId { get; set; }
 
     private OpenLinkView? View;
+
+    private Dictionary<string, object?> ViewLineParameters => new()
+    {
+        ["Current"] = NightPresentation.Guided,
+        ["Show"] = View?.OfferNightPresentationChoice ?? true,
+        ["SignedIn"] = View?.SignedInAs is not null,
+        // A name this browser remembers (the club-link cookie, or one given in this session), as on the Night page.
+        ["Remembered"] = View?.SignedInAs is null && (RememberedPerson ?? Session.PersonId) is not null,
+        ["NightPath"] = NightHref,
+        ["Moment"] = AppFeedbackMoments.Ranking,
+        ["Link"] = Link,
+        ["NightId"] = NightId,
+    };
     private ParticipantView? Who;
     /// <summary>True while the person isn't coming yet: the first save signs them up before saving their picks (T200).</summary>
     private bool SignsUp;
@@ -134,10 +155,29 @@
         }
     }
 
+    /// <summary>
+    /// The name-only member the club-link cookie remembers, read while prerendering and kept for the live page (the
+    /// circuit cannot read the cookie itself), as the Night page's Me.
+    /// </summary>
+    [PersistentState(AllowUpdates = true)] public Guid? RememberedPerson { get; set; }
+
     protected override async Task OnParametersSetAsync()
     {
+        if (RememberedPerson is null && Pass.Read() is { PersonId: { } remembered } pass
+            && (pass.Link == Link || (await Api.GetAttendeeNightsAsync(pass.Link)).Ok))
+        {
+            RememberedPerson = remembered;
+        }
+
+        var asked = _nights.Ask();
         var r = await Api.GetNightAsync(Link, NightId);
+        if (!_nights.Take(asked))
+        {
+            return;
+        }
+
         View = r.Value;
+        Watch();
         Error = r.Ok ? null : r.Message;
         Who = View?.Participants.FirstOrDefault(p => p.Id == PersonId);
         SignsUp = false;
@@ -169,6 +209,51 @@
         // "Pick your games →" once coming). Someone not coming who opens it by link stays not coming until they pick.
     }
 
+    private readonly NewestAnswer _nights = new();
+    private IDisposable? _watch;
+    private Guid? _watchedNight;
+    private NextPhaseTime? _phases;
+    private bool _closed;
+
+    /// <summary>The night is followed while the page is open, as on the Night page (#113), so picks can be made only while voting is open.</summary>
+    private void Watch()
+    {
+        // Closed while the night was being read: updates asked for now would never end.
+        if (View is null || _closed)
+        {
+            return;
+        }
+
+        if (_watchedNight != View.GameNightId)
+        {
+            _watch?.Dispose();
+            _watchedNight = View.GameNightId;
+            _watch = Api.WatchRankedCounts(View.GameNightId, changed => Update());
+        }
+
+        (_phases ??= new NextPhaseTime(Clock, Update)).Watch(View.Phases.SelectMany(p => new[] { p.OpensAt, p.ClosesAt }));
+    }
+
+    /// <summary>Only the night is read again: the person, what they have picked here and why a save was refused are not an update's to change.</summary>
+    private void Update() => _ = InvokeAsync(() => _nights.UpdateAsync(async () =>
+    {
+        var asked = _nights.Ask();
+        var night = (await Api.GetNightAsync(Link, NightId)).Value;
+        if (_nights.Take(asked) && night is not null)
+        {
+            View = night;
+            Watch();
+            StateHasChanged();
+        }
+    }));
+
+    public void Dispose()
+    {
+        _closed = true;
+        _watch?.Dispose();
+        _phases?.Dispose();
+    }
+
     private const string NotYours = "You can only change your own picks.";
 
     /// <summary>The person in the address is this browser's remembered attendee (cookie or this session) or the signed-in member.</summary>
@@ -185,7 +270,15 @@
         ["IsPhone"] = IsPhone,
         ["Busy"] = Busy,
         ["Save"] = (Func<BallotInput, Task<bool>>)SaveAndShow,
+        ["Unread"] = (Action<string?>)ShowUnread,
     };
+
+    /// <summary>The picks could not be read, so nothing was saved: says why, as a failed save does.</summary>
+    private void ShowUnread(string? why)
+    {
+        Error = Status = why ?? NotYours;
+        StateHasChanged();
+    }
 
     /// <summary>
     /// Help on every screen (FR-033a), as MyPicks.html draws it: the one Help card under the heading, closed,

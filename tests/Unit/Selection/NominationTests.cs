@@ -121,13 +121,14 @@ public class NominationTests
     }
 
     [Fact]
-    public void Withdrawing_a_game_moves_lower_votes_up()
+    public void Withdrawing_a_game_empties_its_own_place_and_leaves_the_later_choices_in_theirs()
     {
         GameId a = GameId.New(), b = GameId.New(), c = GameId.New();
         var ballot = Ballot.Start(Night, PersonId.New());
         ballot.Cast(new RankedChoice(), new SelectionClubSettings(), [a, b, c], [], [], new HashSet<GameId> { a, b, c }, Channel.OpenLink, false, DateTimeOffset.UnixEpoch);
 
-        // a is withdrawn: b becomes 1st choice and c 2nd.
+        // a is withdrawn: b stays the 2nd choice and c the 3rd (FR-017, FR-018); in order they are b, then c.
+        Assert.Equal([Ballot.EmptyPlace, b, c], ballot.EffectivePlaces(new HashSet<GameId> { b, c }));
         Assert.Equal([b, c], ballot.EffectiveRanks(new HashSet<GameId> { b, c }));
     }
 }

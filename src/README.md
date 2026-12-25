@@ -19,7 +19,7 @@ behaviour from implementation status and lists decisions still needed.
 - [People](People/README.md): who someone is: person, profile and sign-in identities.
 - [Membership](Membership/README.md): the club, its settings and look, members and roles, the club link, and the audit trail organisers read (`/organiser/audit`).
 - [Library](Library/README.md): games (the cache of BGG data) and, later, collections; Games lives here for now.
-- [GameNights](GameNights/README.md): series, one-off nights, game nights and their registrations, the phase schedule and, later, the reserve list.
+- [GameNights](GameNights/README.md): series, one-off nights, game nights and their registrations, the phase schedule and the waiting list of a full night.
 - [Selection](Selection/README.md): phases, the host call, nominations and ballots. It scores nothing.
 - [Seating](Seating/README.md): table building (the games that run and who sits where), placement rules (who may or should sit where), the draft plan and the published tables. A night's registrations and tables can be exported as CSV or printed, so it can run on paper (the registrations export is GameNights', the tables export and print view are Seating's).
 - [Notifications](Notifications/README.md): messages to members through their chosen channels.
@@ -31,6 +31,7 @@ Each capability folder holds `GameKnights.<Capability>` (Domain/, Application/, 
 `GameKnights.<Capability>.Contracts` (requests, responses, events, queries and extension point interfaces) and,
 when it has screens, `GameKnights.<Capability>.Razor`, and its MCP tools in `GameKnights.<Capability>.Mcp`. Each extension point is a subfolder, `<ExtensionPoint>/<Strategy>/`, with one
 folder per strategy. The root [README](../README.md#extension-points-and-strategies) lists every extension point and strategy.
+A strategy with screens of its own has its own `.Razor` project in its folder, referenced only by `GameKnights.Web`; for example `Selection/Modes/Democracy/GameKnights.Selection.Modes.Democracy.Razor` holds Sheet view (#113).
 
 Extension points with strategies today: [People/SignIn](People/SignIn/README.md), [Library/Reference](Library/Reference/README.md), [GameNights/Links](GameNights/Links/README.md), [Selection/Modes](Selection/Modes/README.md), [Selection/HostSelection](Selection/HostSelection/README.md), [Selection/GameOffering](Selection/GameOffering/README.md), [Selection/ParticipantChoice](Selection/ParticipantChoice/README.md), [Seating/TableBuilding](Seating/TableBuilding/README.md) (By hand, Borda and STV), [Seating/PlacementRules](Seating/PlacementRules/README.md) (Keep-apart pairs, Newcomers off heavy games, Newcomers at teaching tables, Players who need a teach at teaching tables), [Seating/Analyses](Seating/Analyses/README.md) (Demand vs seats, Forecast tables; API and MCP only, the screen waits for its board), [Notifications/Channels](Notifications/Channels/README.md), [SharedKernel/LiveUpdates](SharedKernel/LiveUpdates/README.md).
 

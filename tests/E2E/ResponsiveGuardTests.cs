@@ -4,7 +4,7 @@ using Microsoft.Playwright;
 namespace GameKnights.Tests.E2E;
 
 /// <summary>
-/// T055 to T058 (FR-315-1, FR-101-1): the responsive guard. Every page in the AccessibilityTests lists opens at 320x568,
+/// T055 to T058 (design canvas README rule 9, FR-101-1): the responsive guard. Every page in the AccessibilityTests lists opens at 320x568,
 /// 390x844 and 1280x800 on the seeded club and fails on sideways scrolling, an empty page or an error notice, and at
 /// 390 px on a page taller than its budget (night page, Members, Build tables 4 screens; every other page 6).
 /// <see cref="StillOverBudget"/> names the exceptions the spec allows, each with its reason; a listed page that passes
@@ -16,7 +16,7 @@ public class ResponsiveGuardTests(AccessibilityApp app)
 {
     internal static readonly int[] Widths = [320, 390, 1280];
 
-    /// <summary>Phone pages with a four-screen budget (FR-315-1); every other page has six.</summary>
+    /// <summary>Phone pages with a four-screen budget (design canvas README rule 9); every other page has six.</summary>
     private static readonly string[] FourScreens = ["{night}", "{picks}", "/organiser/members", "/organiser/build-tables"];
 
     /// <summary>
@@ -24,7 +24,6 @@ public class ResponsiveGuardTests(AccessibilityApp app)
     /// </summary>
     internal static readonly IReadOnlyDictionary<string, string> StillOverBudget = new Dictionary<string, string>
     {
-        ["signed-out {night} 390 tall"] = "built to its board (FR-305-10, SC-002)",
         ["signed-in {night} 390 tall"] = "built to its board (FR-305-10, SC-002)",
         ["signed-out {picks} 390 tall"] = "built to its board (FR-305-10, SC-002)",
         ["signed-in {picks} 390 tall"] = "built to its board (FR-305-10, SC-002)",
@@ -122,7 +121,12 @@ public class ResponsiveGuardTests(AccessibilityApp app)
 
     // ---------- shared ----------
 
-    internal static int BudgetOf(string path) => FourScreens.Contains(path) ? 4 : 6;
+    /// <summary>
+    /// Club settings may go over six screens: approved by Martin 2026-12-21 (design canvas register, design request 10). It is
+    /// just at six, over or under by a line or two, as the club link it shows is signed anew on each load and wraps to six to eight
+    /// lines, so it can't be a named exception, which must always be over.
+    /// </summary>
+    internal static int BudgetOf(string path) => FourScreens.Contains(path) ? 4 : path == "/organiser/club" ? 7 : 6;
 
     internal static int HeightOf(int width) => width switch { 320 => 568, 390 => 844, _ => 800 };
 
@@ -156,7 +160,7 @@ public class ResponsiveGuardTests(AccessibilityApp app)
     /// What is wrong with the page as it stands: "wide" (sideways scrolling, with the widest elements), "tall" (at
     /// 390 px, more screens than the budget), "empty" (no content in main) or "error" (an error notice is showing).
     /// </summary>
-    internal static async Task<IReadOnlyList<string>> ProblemsAsync(IPage page, int width, int budget)
+    internal static async Task<IReadOnlyList<string>> ProblemsAsync(IPage page, int width, double budget)
     {
         var problems = new List<string>();
         var (scroll, widest) = await PhoneWidthTests.WidthAsync(page);

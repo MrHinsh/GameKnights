@@ -60,15 +60,15 @@ public class McpJourneyTests(RunningApp app)
         string? Text(JsonElement row, string name) => row.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
 
         Assert.Equal(
-            ["NominationsOpen", "VotingOpen", "VotingClosesSoon", "VotingClosesSoon2", "VotingClosesSoon3", "TablesPublished", "SeatChanged", "NightCancelled", "NightMoved", "RoleChanged", "NameClaimed"],
+            ["NominationsOpen", "VotingOpen", "VotingClosesSoon", "VotingClosesSoon2", "VotingClosesSoon3", "PlaceOnNight", "TablesPublished", "SeatChanged", "NightCancelled", "NightMoved", "RoleChanged", "NameClaimed"],
             rows.Select(r => Text(r, "kind")));
         Assert.Equal(
             ["When the Host call opens and hosts can put games forward", "When sign-up and picks open", "Only where voting's close is scheduled", null, null,
-             "Which table you're at, with a link to the tables", "If an organiser moves you after the tables are out", "If a night you're coming to is cancelled",
+             "When you're on the Reserves List and a place comes free.", "Which table you're at, with a link to the tables", "If an organiser moves you after the tables are out", "If a night you're coming to is cancelled",
              "If a night you're coming to moves to another date", "If you become an organiser or step down", "Organisers: when a member says which name on the list is theirs"],
             rows.Select(r => Text(r, "help")));
         Assert.Equal(
-            ["When it opens", "When it opens", "When an organiser publishes", "When it happens", "When it happens", "When it happens", "When it happens", "When it happens"],
+            ["When it opens", "When it opens", "When it happens", "When an organiser publishes", "When it happens", "When it happens", "When it happens", "When it happens", "When it happens"],
             rows.Where((_, i) => i is < 2 or > 4).Select(r => Text(r, "when")));
         Assert.All(rows.Skip(2).Take(3), r => Assert.Matches("^(.+ before the close|The club doesn't send this reminder)$", Text(r, "when")!));
     }
@@ -243,7 +243,7 @@ public class McpJourneyTests(RunningApp app)
         Assert.Equal(ellisBefore, (await CallAsync(ellis, "get_my_picks", new() { ["gameNightId"] = first })).GetProperty("ballot").GetRawText());
     }
 
-    private static readonly string[] SetMyPicksParameters = ["gameNightId", "no", "ok", "ranked"];
+    private static readonly string[] SetMyPicksParameters = ["anyGame", "gameNightId", "no", "ok", "ranked"];
     private static readonly string[] Cooperative = ["Cooperative Game"];
 
     [Fact]
@@ -299,8 +299,15 @@ public class McpJourneyTests(RunningApp app)
         var hits = await CallAsync(client, "search_games", new() { ["query"] = "Carcassonne" });
         await CallAsync(client, "nominate_game", new() { ["gameNightId"] = second, ["bggId"] = hits[0].GetProperty("bggId").GetInt32(), ["preferred"] = true });
 
-        // FR-016a: shown as the host's picks, counted as their ballot, until they change them.
+        // Their games stand in once they are coming (#113, FR-022): nominating signs them up a moment later, from the outbox.
         var picks = await CallAsync(client, "get_my_picks", new() { ["gameNightId"] = second });
+        for (var i = 0; i < 50 && !picks.GetProperty("isDefault").GetBoolean(); i++)
+        {
+            await Task.Delay(100, TestContext.Current.CancellationToken);
+            picks = await CallAsync(client, "get_my_picks", new() { ["gameNightId"] = second });
+        }
+
+        // FR-016a: shown as the host's picks, counted as their ballot, until they change them.
         Assert.True(picks.GetProperty("isDefault").GetBoolean());
         Assert.Equal("Carcassonne", picks.GetProperty("ranked")[0].GetString());
     }
@@ -391,19 +398,19 @@ public class McpJourneyTests(RunningApp app)
         members = await CallAsync(client, "add_name_only_member", new() { ["name"] = "Tam Proxyplayer" });
         var tam = members.GetProperty("nameOnly").EnumerateArray().First(m => m.GetProperty("name").GetString() == "Tam Proxyplayer").GetProperty("id").GetGuid();
 
-        var call = await CallAsync(client, "nominate_for_member", new() { ["gameNightId"] = second, ["personId"] = sol, ["bggId"] = 9209 });
+        var call = await CallAsync(client, "nominate_for_member", new() { ["gameNightId"] = second, ["personId"] = sol, ["confirm"] = true, ["bggId"] = 9209 });
         var nomination = call.GetProperty("mine").EnumerateArray().Single(n => n.GetProperty("game").GetProperty("name").GetString() == "Ticket to Ride");
-        await CallAsync(client, "nominate_for_member", new() { ["gameNightId"] = second, ["personId"] = sol, ["nominationId"] = nomination.GetProperty("nominationId").GetGuid() });
+        await CallAsync(client, "nominate_for_member", new() { ["gameNightId"] = second, ["personId"] = sol, ["confirm"] = true, ["nominationId"] = nomination.GetProperty("nominationId").GetGuid() });
 
-        await CallAsync(client, "sign_up_for_member", new() { ["gameNightId"] = second, ["personId"] = tam });
+        await CallAsync(client, "sign_up_for_member", new() { ["gameNightId"] = second, ["personId"] = tam, ["confirm"] = true });
         var night = await CallAsync(client, "get_night", new() { ["gameNightId"] = second, ["peopleSearch"] = "Tam" });
         Assert.Contains(night.GetProperty("participants").EnumerateArray(), p => p.GetProperty("id").GetGuid() == tam);
-        await CallAsync(client, "sign_up_for_member", new() { ["gameNightId"] = second, ["personId"] = tam, ["registered"] = false });
+        await CallAsync(client, "sign_up_for_member", new() { ["gameNightId"] = second, ["personId"] = tam, ["confirm"] = true, ["registered"] = false });
 
         await using var member = await ConnectAsync("Dana Player");
-        var refused = await member.CallToolAsync("sign_up_for_member", new Dictionary<string, object?> { ["gameNightId"] = second, ["personId"] = tam }, cancellationToken: TestContext.Current.CancellationToken);
+        var refused = await member.CallToolAsync("sign_up_for_member", new Dictionary<string, object?> { ["gameNightId"] = second, ["personId"] = tam, ["confirm"] = true }, cancellationToken: TestContext.Current.CancellationToken);
         Assert.True(refused.IsError);
-        refused = await member.CallToolAsync("nominate_for_member", new Dictionary<string, object?> { ["gameNightId"] = second, ["personId"] = sol, ["bggId"] = 9209 }, cancellationToken: TestContext.Current.CancellationToken);
+        refused = await member.CallToolAsync("nominate_for_member", new Dictionary<string, object?> { ["gameNightId"] = second, ["personId"] = sol, ["confirm"] = true, ["bggId"] = 9209 }, cancellationToken: TestContext.Current.CancellationToken);
         Assert.True(refused.IsError);
     }
 

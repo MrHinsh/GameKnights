@@ -87,6 +87,37 @@ public class PhasesFromModeTests
         Assert.Equal(Now, _repo.Phases[2].OpensAt);
     }
 
+    /// <summary>#113, FR-008: whichever of its phases a mode opens, by hand or on its schedule, GameNights is told once, so free places are given then.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Each_phase_a_mode_opens_is_said_once(bool scheduled)
+    {
+        _repo.ClubDefaults = GameKnights.Selection.Domain.Settings.ClubSelectionDefaults.Start("ThreeStep");
+        var list = DemocracyPhases.List(_repo, _membership, _clock, new Democracy(), new ThreeStep());
+        var advance = new AdvanceDuePhases(_repo, _clock);
+        await Open(list, new PhaseTimesDto("Propose", null, Now.AddHours(1), null), new PhaseTimesDto("Shortlist", null, scheduled ? Now.AddHours(2) : null, null));
+        await advance.AdvanceAsync(Ct);
+        Assert.Single(_repo.Events.Events.OfType<PhaseOpenedOrReopened>());
+        await advance.AdvanceAsync(Ct);
+        Assert.Single(_repo.Events.Events.OfType<PhaseOpenedOrReopened>());
+
+        _clock.Advance(TimeSpan.FromMinutes(61));
+        await advance.AdvanceAsync(Ct);
+        Assert.Equal(2, _repo.Events.Events.OfType<PhaseOpenedOrReopened>().Count());
+
+        if (scheduled)
+        {
+            _clock.Advance(TimeSpan.FromMinutes(61));
+            await advance.AdvanceAsync(Ct);
+        }
+        else
+        {
+            await Control(list).CloseAsync(_night, "Shortlist", _organiser, Ct);
+        }
+
+        Assert.Equal([_night, _night, _night], _repo.Events.Events.OfType<PhaseOpenedOrReopened>().Select(e => e.GameNightId));
+    }
     [Fact]
     public async Task A_night_whose_mode_is_no_longer_offered_gets_Democracys_phases()
     {

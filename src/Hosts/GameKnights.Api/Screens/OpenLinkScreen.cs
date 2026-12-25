@@ -35,8 +35,10 @@ public sealed class OpenLinkScreen(
     HostCallScreen hostCall,
     CurrentMember current,
     OptionRegistry<ITableBuildingStrategy> tableBuilding,
-    GameKnights.Api.Auth.MemberAsking asking,
-    ISeatingQueries seating)
+    ISeatingQueries seating,
+    NightViewer viewer,
+    WithdrawFromNightScreen withdraw,
+    GameKnights.Api.Auth.MemberAsking asking)
 {
     /// <summary>What the club link gives access to: every upcoming night, the current one first.</summary>
     private sealed record LinkAccess(GameNightId? DefaultNight);
@@ -72,17 +74,18 @@ public sealed class OpenLinkScreen(
                 await seatingScreen.PublishedTablesAsync(n.Id, ct) is not null,
                 n.Name,
                 (await selection.GetOfferedGamesAsync(n.Id, ct)).SelectMany(o => o.Hosts.Select(h => h.Host.Value)).Distinct().ToList(),
-                n.Status == GameNightStatusDto.Cancelled));
+                n.Status == GameNightStatusDto.Cancelled,
+                (await nights.GetWaitingListAsync(n.Id, ct)).Select(r => r.PersonId.Value).ToList()));
         }
 
         // The name only for this browser's own remembered attendee (or the signed-in member): an id alone
         // never looks up someone else's name (FR-314-2).
-        var viewer = you is { } id && await asking.IsAsync(new PersonId(id)) ? await people.GetAsync(new PersonId(id), ct) : null;
+        var asker = you is { } id && await asking.IsAsync(new PersonId(id)) ? await people.GetAsync(new PersonId(id), ct) : null;
         return ApiResult<AttendeeNightsView>.Success(new AttendeeNightsView(
             settings.Name,
             list,
             await SignedInAccountAsync(ct),
-            viewer is null ? null : ToView(viewer)));
+            asker is null ? null : ToView(asker)));
     }
 
     /// <summary>Join through the link as a name-only member, without registering for a night.</summary>
@@ -115,6 +118,14 @@ public sealed class OpenLinkScreen(
         var registrations = await nights.GetRegistrationsAsync(nightId, ct);
         var hostIds = offered.SelectMany(o => o.Hosts.Select(h => h.Host));
         var names = await people.GetManyAsync(registrations.Select(r => r.PersonId).Concat(hostIds), ct);
+        // The waiting list (#113), in join order, and what the caller may do on a full night.
+        var waitingList = await nights.GetWaitingListAsync(nightId, ct);
+        var waitingNames = await people.GetManyAsync(waitingList.Select(r => r.PersonId), ct);
+        var caller = await viewer.CallerAsync(ct);
+        var callerIsWaiting = caller is { } c && waitingList.Any(r => r.PersonId == c);
+        var full = details.Capacity is { } limit && details.Registered >= limit;
+        // Places are kept for the people waiting while anyone is on the list (FR-008), full or not.
+        var callerMayWait = (full || waitingList.Count > 0) && details.Status == GameNightStatusDto.Open && !callerIsWaiting && (caller is null || registrations.All(r => r.PersonId != caller));
 
         // Votes are open, as on the sign-up sheet (FR-018, FR-032): everyone sees everyone's picks, by their "Your name".
         var ballots = (await selection.GetBallotsAsync(nightId, ct)).ToDictionary(b => b.PersonId);
@@ -129,7 +140,7 @@ public sealed class OpenLinkScreen(
                 return new ParticipantView(
                     r.PersonId.Value, First(r.PersonId), names[r.PersonId].Kind == PersonKindDto.Account,
                     b?.Ranks.Select(g => g.Value).ToList() ?? [], b?.Ok.Select(g => g.Value).ToList() ?? [],
-                    b?.IsDefault ?? false, hosting.Contains(r.PersonId), b?.No.Select(g => g.Value).ToList() ?? [], b?.Places?.Select(g => g.Value).ToList());
+                    b?.IsDefault ?? false, hosting.Contains(r.PersonId), b?.No.Select(g => g.Value).ToList() ?? [], b?.Places?.Select(g => g.Value).ToList(), b?.AnyGame ?? false);
             })
             .ToList();
 
@@ -157,7 +168,8 @@ public sealed class OpenLinkScreen(
                     (o.Hosts.Any(h => h.Teaching == TeachingChoice.WillingToTeach) ? TeachingChoice.WillingToTeach : o.Hosts.Select(h => h.Teaching).FirstOrDefault()).Words(),
                     o.Hosts.Select(h => h.TutorialLink).FirstOrDefault(l => l is not null),
                     // A host's first choice is the one most likely to run (board 1).
-                    o.Hosts.Any(h => h.Preferred));
+                    o.Hosts.Any(h => h.Preferred),
+                    o.Hosts.Select(h => new NightNomination(h.NominationId, First(h.Host) is var n && n != "?" ? n : "a host", h.Number)).ToList());
             })
             .OrderBy(o => o.Game.Name)
             .ToList();
@@ -187,6 +199,12 @@ public sealed class OpenLinkScreen(
             TableCount: details.Tables,
             Cancelled: details.Status == GameNightStatusDto.Cancelled,
             ShowNoMarks: Uses(strategy, s => s.UsesNoMarks),
+            // #113: the waiting list, and how a Democracy night is presented: as the caller chose, else as the club does.
+            WaitingList: waitingList.Where(r => waitingNames.ContainsKey(r.PersonId)).Select(r => ToView(waitingNames[r.PersonId])).ToList(),
+            CallerIsWaiting: callerIsWaiting,
+            CallerMayWait: callerMayWait,
+            NightPresentation: await viewer.PresentationForAsync(caller, settings, ct),
+            OfferNightPresentationChoice: settings.OfferNightPresentationChoice,
             // The night's selection mode: Democracy nights rank with Pick, OK and Not for me (board 1d, FR-101-11).
             Mode: nightSettings.Mode));
     }
@@ -244,7 +262,8 @@ public sealed class OpenLinkScreen(
             return Fail<bool>(nightId.Refusal!);
         }
 
-        var result = await register.WithdrawAsync(nightId.Value, new PersonId(personId), actor, channel, ct);
+        // A host can't withdraw themself (409 hosting), an organiser included; an organiser can withdraw another host (#113).
+        var result = await withdraw.WithdrawAsync(nightId.Value, new PersonId(personId), actor, channel, ct);
         return result.IsSuccess ? ApiResult<bool>.Success(true) : Fail<bool>(result.Refusal!);
     }
 
@@ -302,13 +321,14 @@ public sealed class OpenLinkScreen(
         var result = await rank.CastAsync(
             nightId.Value,
             new PersonId(personId),
-            input.Ranks.Select(g => new GameId(g)).ToList(),
-            input.Ok.Select(g => new GameId(g)).ToList(),
-            input.No.Select(g => new GameId(g)).ToList(),
+            Games(input.Ranks),
+            Games(input.Ok),
+            Games(input.No),
             actor,
             channel,
             ct,
-            TeachAnswers.Parse(input.Teach));
+            TeachAnswers.Parse(input.Teach),
+            input.AnyGame);
         return result.IsSuccess ? ApiResult<BallotView>.Success(ToView(result.Value!.PersonId, result.Value)) : Fail<BallotView>(result.Refusal!);
     }
 
@@ -332,8 +352,8 @@ public sealed class OpenLinkScreen(
     public Task<ApiResult<HostCallView>> GetHostCallAsync(string link, Guid night, Guid personId, CancellationToken ct) =>
         AsHostAsync(link, night, personId, (n, me, _, _) => hostCall.GetForAsync(n, me, ct), ct);
 
-    public Task<ApiResult<HostCallView>> NominateAsync(string link, Guid night, Guid personId, GameChoiceInput choice, bool preferred, int? minPlayers, int? maxPlayers, CancellationToken ct) =>
-        AsHostAsync(link, night, personId, (n, me, actor, channel) => hostCall.NominateForAsync(n, choice, preferred, minPlayers, maxPlayers, me, actor, channel, ct), ct);
+    public Task<ApiResult<HostCallView>> NominateAsync(string link, Guid night, Guid personId, GameChoiceInput choice, bool preferred, int? minPlayers, int? maxPlayers, int? number, CancellationToken ct) =>
+        AsHostAsync(link, night, personId, (n, me, actor, channel) => hostCall.NominateForAsync(n, choice, preferred, minPlayers, maxPlayers, number, me, actor, channel, ct), ct);
 
     /// <summary>A name-only host changes a game they added that is not on BGG (FR-012d).</summary>
     public Task<ApiResult<HostCallView>> EditGameAsync(string link, Guid night, Guid personId, Guid gameId, OwnGameInput input, CancellationToken ct) =>
@@ -416,19 +436,23 @@ public sealed class OpenLinkScreen(
 
         if (night is { } asked)
         {
-            var id = new GameNightId(asked);
-            if (access.Value!.DefaultNight != id && (await nights.GetUpcomingAsync(ct)).All(n => n.Id != id))
-            {
-                return Refuse.NotFound("night-not-found", "That game night isn't coming up.");
-            }
-
-            return Result<GameNightId>.Ok(id);
+            return await ComingNightAsync(nights, new GameNightId(asked), ct);
         }
 
         return access.Value!.DefaultNight is { } current
             ? Result<GameNightId>.Ok(current)
             : Refuse.NotFound("night-not-found", "There is no game night coming up.");
     }
+
+    /// <summary>
+    /// A night the club link shows: the current one or any upcoming one, never a past night (its names are for members
+    /// only). The Night page and Sheet view (#113) both ask this, so they refuse the same nights.
+    /// </summary>
+    internal static async Task<Result<GameNightId>> ComingNightAsync(IGameNightQueries nights, GameNightId id, CancellationToken ct) =>
+        (await nights.GetCurrentAsync(ct))?.Id == id || (await nights.GetUpcomingAsync(ct)).Any(n => n.Id == id)
+            ? Result<GameNightId>.Ok(id)
+            : Refuse.NotFound("night-not-found", "That game night isn't coming up.");
+
     internal static ApiResult<T> Fail<T>(Refusal r) => ApiResult<T>.Fail(r);
 
     /// <summary>
@@ -442,7 +466,10 @@ public sealed class OpenLinkScreen(
 
     internal static GameView ToView(GameDto g) => GameSearchHitView.ToView(g);
 
-    private static BallotView ToView(PersonId person, BallotDto? b) =>
+    /// <summary>A ballot's games as sent; a list left out holds none.</summary>
+    internal static List<GameId> Games(IReadOnlyList<Guid>? ids) => (ids ?? []).Select(g => new GameId(g)).ToList();
+
+    internal static BallotView ToView(PersonId person, BallotDto? b) =>
         new(person.Value,
             b?.Ranks.Select(g => g.Value).ToList() ?? [],
             b?.Ok.Select(g => g.Value).ToList() ?? [],
@@ -450,5 +477,6 @@ public sealed class OpenLinkScreen(
             b is { IsDefault: true } ? null : b?.UpdatedAt,
             TeachAnswers.ToText(b?.Teach),
             b?.IsDefault ?? false,
-            Places: b?.Places?.Select(g => g.Value).ToList());
+            Places: b?.Places?.Select(g => g.Value).ToList(),
+            AnyGame: b?.AnyGame ?? false);
 }

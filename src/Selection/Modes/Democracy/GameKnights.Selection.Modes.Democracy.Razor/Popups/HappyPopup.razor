@@ -1,0 +1,27 @@
+@* "Also happy to play" (board: SheetView, desktop): every other nominated game with OK, the OK of My picks. Each
+   tick saves at once; there is no free text and nothing to drag. *@
+
+<SheetDialog Title="Also happy to play" OnClose="OnClose" ReadOnlyReason="@ReadOnlyReason" Error="@Error">
+    <p class="np-muted np-small np-flat">Tick any other nominated games you'd play. Each saves at once.</p>
+    <ul class="np-list np-cols">
+        @foreach (var g in Nominations.Where(g => Picks.All(p => p?.Id != g.Game.Id)))
+        {
+            var on = Ok.Any(o => o.Id == g.Game.Id);
+            <NominatedGame @key="g.Game.Id" Nominated="g">
+                <button type="button" class="@(on ? "np-btn np-on" : "np-btn")" aria-pressed="@(on ? "true" : "false")" aria-label="@($"OK: {g.Game.Name}")" disabled="@(Busy || ReadOnlyReason is not null)" @onclick="() => OnToggle.InvokeAsync(g.Game.Id)">@(on ? "OK ✓" : "OK")</button>
+            </NominatedGame>
+        }
+    </ul>
+</SheetDialog>
+
+@code {
+    [Parameter] public IReadOnlyList<GameView?> Picks { get; set; } = [];
+    [Parameter] public IReadOnlyList<GameView> Ok { get; set; } = [];
+    [Parameter] public IReadOnlyList<SheetNomination> Nominations { get; set; } = [];
+    [Parameter] public bool Busy { get; set; }
+    /// <summary>Why the last change could not be saved.</summary>
+    [Parameter] public string? Error { get; set; }
+    [Parameter] public string? ReadOnlyReason { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+    [Parameter] public EventCallback<Guid> OnToggle { get; set; }
+}

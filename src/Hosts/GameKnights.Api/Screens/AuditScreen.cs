@@ -31,18 +31,14 @@ public sealed class AuditScreen(
             return ApiResult<AuditView>.Fail("organisers-only", "Only organisers can see the audit trail.");
         }
 
-        if (query.From is { } f && query.To is { } t && t < f)
+        if (ClubDays.Refused(query.From, query.To) is { } refused)
         {
-            return ApiResult<AuditView>.Fail("dates-invalid", "The end date is before the start date.");
+            return ApiResult<AuditView>.Fail(refused);
         }
 
         var settings = await membership.GetClubSettingsAsync(ct);
         var zone = TimeZoneInfo.FindSystemTimeZoneById(settings.TimeZone);
-        DateTimeOffset StartOf(DateOnly d)
-        {
-            var local = d.ToDateTime(TimeOnly.MinValue);
-            return new DateTimeOffset(local, zone.GetUtcOffset(local));
-        }
+        var (from, before) = ClubDays.Between(query.From, query.To, settings);
 
         // The shared paging contract (FR-101-6): a page is 25 or 50 rows; with none asked for, the first 50 as before.
         var size = query.PageSize ?? 50;
@@ -58,8 +54,8 @@ public sealed class AuditScreen(
             query.NightId?.ToString(),
             query.PersonId is { } p ? new PersonId(p) : null,
             filter ?? kind,
-            query.From is { } from ? StartOf(from) : null,
-            query.To is { } to ? StartOf(to.AddDays(1)) : null,
+            from,
+            before,
             skip,
             take,
             search,

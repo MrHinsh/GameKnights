@@ -91,6 +91,11 @@ public static class ApiSetup
         services.AddNameSuggestLimit();
         services.AddScoped<SeatingScreen>();
         services.AddScoped<HostCallScreen>();
+        services.AddScoped<DemocracyNightScreen>();
+        services.AddScoped<NightViewer>();
+        services.AddScoped<AppFeedbackScreen>();
+        services.AddScoped<WaitingListScreen>();
+        services.AddScoped<WithdrawFromNightScreen>();
         services.AddScoped<OrganiserOverrides>();
         services.AddScoped<MembersScreen>();
         services.AddScoped<EmailSetupScreen>();
@@ -112,7 +117,17 @@ public static class ApiSetup
         services.AddScoped<ClubExportScreen>();
         services.AddScoped<BackupsScreen>();
         services.AddScoped<SystemAdminsScreen>();
-        services.AddOpenApi();
+        services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new NightPresentationInRequests()));
+        // Read by a converter of its own, so the description is told its names.
+        services.AddOpenApi(o => o.AddSchemaTransformer((schema, context, _) =>
+        {
+            if ((Nullable.GetUnderlyingType(context.JsonTypeInfo.Type) ?? context.JsonTypeInfo.Type) == typeof(NightPresentation))
+            {
+                schema.Enum = [NightPresentationName.WholeNight, NightPresentationName.Guided];
+            }
+
+            return Task.CompletedTask;
+        }));
         return services;
     }
 
@@ -142,6 +157,9 @@ public static class ApiSetup
         app.MapDashboardEndpoints();
         app.MapNightControlEndpoints();
         app.MapMeEndpoints();
+        app.MapDemocracyNightEndpoints();
+        app.MapAppFeedbackEndpoints();
+        app.MapWaitingListEndpoints();
         app.MapClaimNameEndpoints();
         app.MapPastNightsEndpoints();
         app.MapExportEndpoints();

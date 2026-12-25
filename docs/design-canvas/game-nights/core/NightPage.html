@@ -21,16 +21,22 @@ const mechs = [...new Set(D.games.map(g => g.mechanism))];
 
 /* s: { coming, full, filtered, desk } */
 const comingN = s => s.full ? D.night('2026-12-31').coming : s.coming ? 43 : 42;
-const pickOf = (name, s) => (!s.coming && D.picksWithoutSam[name]) ? Object.assign({}, D.picks[name], D.picksWithoutSam[name]) : D.picks[name];
+/* 31 December: only the hosts' own games are picked, so each game is chosen once, at its place on its host's card. */
+const place31 = name => D.games31.filter(g => g.host === D.games31.find(x => x.name === name).host).findIndex(g => g.name === name);
+const pickOf = (name, s) => s.full ? { c: [0, 1, 2].map(i => i === place31(name) ? 1 : 0), who: 1 } : (!s.coming && D.picksWithoutSam[name]) ? Object.assign({}, D.picks[name], D.picksWithoutSam[name]) : D.picks[name];
 /* How many people chose this game as their 1st, 2nd and 3rd pick. Everyone picks at most three, so there is no 4th or 5th. */
 const counts = (name, s) => { const p = pickOf(name, s); return p ? `<span class="gk-muted gk-small" title="How many people picked this game 1st, 2nd and 3rd">Picked</span><span class="gk-pill gk-c1">1st by ${p.c[0]}</span><span class="gk-pill gk-c2">2nd by ${p.c[1]}</span><span class="gk-pill gk-c3">3rd by ${p.c[2]}</span><a class="gk-link gk-small" href="#who" data-gk-open="who" style="margin-left:auto">who (${p.who})</a>` : ''; };
-const gamesFor = s => s.full ? D.games31 : (s.filtered ? LM : counted.map(D.game));
+const gamesFor = s => s.full ? D.games31.slice().sort((a, b) => place31(a.name) - place31(b.name)) : (s.filtered ? LM : counted.map(D.game));
 const gameList = s => `<ul class="gk-games${s.desk ? ' gk-cols' : ''}">${gamesFor(s).map(g => GK.gameCard(g, counts(g.name, s))).join('')}</ul>`;
 /* The one compact-list wording: 25 a page on a phone, 50 on desktop, then "Show more". */
 const showAll = (n, desk) => { const k = desk ? 50 : 25; return n > k ? `<p class="gk-muted gk-small" style="margin:0;text-align:center">Showing ${k} of ${n}</p><button type="button" class="gk-btn" style="align-self:center">Show more</button>` : ''; };
 const nGames = s => s.full ? D.night('2026-12-31').games : 33;
 
-const people = s => s.full ? D.coming31.slice(0, 6).map(p => [p[0], !!p[1], []]) : (s.coming ? [['You · Sam', false, [D.sam28.p1, D.sam28.p2, D.sam28.p3], true]] : []).concat(D.coming28);
+/* From Step 3, picking has closed and Olivia has picked. */
+const coming = s => s.step >= 2 ? D.coming28.map(p => p[0] === 'Olivia' ? [p[0], p[1], SPARE.none[1]] : p) : D.coming28;
+/* Spare seats: who is looking, when it isn't Sam. */
+const SPARE = { first: ['Zach', ['Molly House', 'Terraforming Mars', 'Lords of Waterdeep']], ben: ['Ben', ['Space Cadets', 'Forbidden Desert', 'Camel Up']], host: ['Hannah', ['Galactic Cruise', 'Sankoré: The Pride of Mansa Musa', 'Space Cadets']], none: ['Olivia', ['Pandemic: Reign of Cthulhu', 'Forbidden Desert', 'Camel Up']] };
+const people = s => SPARE[s.spare] ? [['You · ' + SPARE[s.spare][0], false, SPARE[s.spare][1], true]].concat(coming(s).filter(p => p[0] !== SPARE[s.spare][0])) : s.full ? D.coming31.slice(0, 6).map(p => [p[0], !!p[1], D.games31.filter(g => g.host === p[0]).map(g => g.name).slice(0, 3)]) : (s.coming ? [['You · Sam', false, [D.sam28.p1, D.sam28.p2, D.sam28.p3], true]] : []).concat(coming(s));
 const picksOf = p => GK.rankPills(p[2]) || '<span class="gk-muted gk-small">No picks yet</span>';
 const edit = `<a class="gk-link gk-small" href="${GK.href('My picks')}" style="margin-left:auto">Edit my picks</a>`;
 const whoPhone = s => `<span class="gk-input gk-ph">Find a person or game</span><ul class="gk-games">${people(s).map(p => `<li class="gk-card" style="${p[3] ? 'box-shadow:0 0 0 2px var(--accent)' : ''}"><span class="gk-line"><b>${p[0]}</b>${p[1] ? '<span class="gk-tag">Hosting</span>' : ''}${p[3] ? edit : ''}</span><span class="gk-chips">${picksOf(p)}</span></li>`).join('')}</ul>${showAll(comingN(s), 0)}`;
@@ -41,20 +47,20 @@ const gamesDesk = s => `<div class="gk-card"><div class="gk-line"><h2 class="gk-
 
 /* Overlays */
 /* Who picked it: the shell's one form, a sheet on a phone and a pop-over beside the Games offered card on desktop. */
-const whoOv = (s, desk) => desk ? `<div style="position:absolute;right:348px;top:330px;z-index:20">${GK.whoPicked('Galactic Cruise', {})}</div>` : GK.whoPicked('Galactic Cruise', { phone: true });
-const leaveBody = `<p style="margin:0">You're coming to Monday 28 December.</p><button type="button" class="gk-btn gk-danger">Can't come? Withdraw from this night</button><p class="gk-muted gk-small" style="margin:0">Your picks are removed with you. You can say you're coming again while the night is open.</p>`;
+const whoGame = s => s.full ? 'Wingspan' : 'Galactic Cruise';
+const whoOv = (s, desk) => desk ? `<div style="position:absolute;right:348px;top:330px;z-index:20">${GK.whoPicked(whoGame(s), {})}</div>` : GK.whoPicked(whoGame(s), { phone: true });
 const fs = GK.filterSheet({ groups: GK.gameFilterGroups({ weight: ['Light', 'Medium'] }).concat([['Host', hosts]]), more: [['Mechanisms', mechs]], count: `Show ${LM.length} games` });
 const cx = GK.sheet('cx', 'Complexity', ['Light (1–2)', 'Medium (2–3)', 'Heavy (3+)'].map((t, i) => `<label class="gk-check"><input type="checkbox"${i < 2 ? ' checked' : ''}> ${t}</label>`).join('') + '<button type="button" class="gk-btn">Clear</button>');
-const reserves = '<button type="button" class="gk-btn gk-primary" data-gk-open="join">+ Join the reserves</button>';
-const ovs = s => GK.feedbackSheet() + GK.sortSheet('Most wanted') + (s.coming ? '' : GK.joinSheet('typing')) + whoOv(s, s.desk) + (s.coming ? GK.sheet('change', 'Your place tonight', leaveBody) : '') + (s.desk ? cx : fs);
+const ovs = s => GK.feedbackSheet() + GK.sortSheet('Most wanted') + (s.coming ? '' : GK.joinSheet('typing')) + whoOv(s, s.desk) + (s.coming ? GK.leaveSheet({ day: 'Monday 28 December', out: s.step === 3 && s.seat !== 'none' && s.spare !== 'first' && s.spare !== 'none', late: s.step === 3, hosting: s.spare === 'host' }) : '') + (s.desk ? cx : fs);
 
 const nightId = s => s.full ? '2026-12-31' : '2026-12-28';
-const phone = (s, tab, open) => GK.phone({ who: s.full ? 'visitor' : 'sam', tab: 'Nights', open,
-  before: GK.viewLine('Night page') + GK.hero({ phone: true, night: nightId(s), coming: s.coming, actions: s.full ? reserves : null }),
+const whoOf = s => s.full ? 'visitor' : SPARE[s.spare] ? SPARE[s.spare][0].toLowerCase() : 'sam';
+const phone = (s, tab, open) => GK.phone({ who: whoOf(s), tab: 'Nights', open,
+  before: GK.viewLine('Night page') + GK.hero({ phone: true, night: nightId(s), coming: s.coming, step: s.step, seat: s.seat, spare: s.spare }),
   body: `${GK.helpCard('Night page', D.help.nightPage)}<div class="gk-seg"><span class="${tab === 'who' ? 'gk-on' : ''}">Who's coming (${comingN(s)})</span><span class="${tab === 'games' ? 'gk-on' : ''}">Games offered (${nGames(s)})</span></div>${tab === 'who' ? whoPhone(s) : gamesPhone(s)}`,
   overlay: ovs(s) });
-const desk = (s, open) => GK.desktop({ who: s.full ? 'visitor' : 'sam', current: 'Nights', open,
-  before: GK.viewLine('Night page') + GK.hero({ night: nightId(s), coming: s.coming, actions: s.full ? reserves : null }),
+const desk = (s, open) => GK.desktop({ who: whoOf(s), current: 'Nights', open,
+  before: GK.viewLine('Night page') + GK.hero({ night: nightId(s), coming: s.coming, step: s.step, seat: s.seat, spare: s.spare }),
   body: `${GK.helpCard('Night page', D.help.nightPage)}<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:20px;align-items:start">${whoDesk(s)}${gamesDesk(Object.assign({ desk: 1 }, s))}</div>`,
   overlay: ovs(Object.assign({ desk: 1 }, s)) });
 const pair = (label, ph, dk) => ({ label, frames: [{ label: 'Phone · 390', html: ph }, { label: 'Desktop · 1280', html: dk }] });
@@ -62,34 +68,53 @@ const pair = (label, ph, dk) => ({ label, frames: [{ label: 'Phone · 390', html
 GK.board({
   page: 'Night page',
   title: 'Night page',
-  intro: 'The night: Who\'s coming with everyone\'s picks first, then Games offered. A Democracy night, so every frame has the Sheet view switcher. "I\'m coming" opens Join name, "Host games" opens Host games, "Pick your games →" and "Edit my picks" open My picks. Anyone with the club link.',
+  intro: 'The night: the hero says which of the four steps the night is on, in one line with at most one main button for the person looking; then Who\'s coming with everyone\'s picks, then Games offered. A Democracy night, so every frame has the Sheet view switcher. Anyone with the club link.',
   rows: [
     `<section class="gk-card" style="max-width:1500px;background:var(--surface)"><p class="gk-eyebrow-b">How you get between pages</p><div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px">${[
       ['Home', 'Signed in: "See who\'s coming and pick games" opens the next Night page. Header or tab: Nights.'],
-      ['Nights', '"Open this night" or "I\'m coming" on a night opens its Night page. With one night open, Nights opens it directly.'],
-      ['Night page', '"I\'m coming" (with the Join name step if this browser has no name) · "Host games" opens the Host games part in place · "Pick your games →" or "Edit my picks" opens My picks · "Change" opens the withdraw sheet · once tables are published, "Your table" opens Tables.'],
+      ['Nights', '"Open this night" opens its Night page. "I\'m coming" signs you up and you stay on Nights. With one night open, Nights opens it directly.'],
+      ['Night page', 'The hero\'s buttons: "I\'m coming" (with the Join name step if this browser has no name) · "Offer a game" opens the Host games part in place while hosts are offering · "Pick your games", "Change picks" or "Edit my picks" opens My picks · "Can\'t come?" opens the withdraw sheet · once tables are out, "See all tables" or "See the tables" opens Tables.'],
       ['My picks', '"← Back to Monday 28 December" returns to the Night page. Picks save as you go, so leaving loses nothing.'],
       ['Tables', '"← Back to Night page" returns here for the next night; for a past night it returns to Past night. The Nights tab or header returns to Nights.']
     ].map(([n, t], i) => `<div class="gk-stack" style="gap:6px;background:var(--surface-2);border-radius:10px;padding:10px"><b>${i ? '→ ' : ''}${GK.a(n)}</b><span class="gk-muted gk-small">${t}</span></div>`).join('')}</div><p class="gk-muted gk-small" style="margin:0">On a phone the bottom tab "Nights" always returns to Nights; on desktop the header "Nights" does the same. The Organise tab shows for organisers only. The Join name step is ${GK.a('Join name', 'its own board')}; Host games is the ${GK.a('Host games', 'Host games board')}, shown in place on the Night page.</p></section>`,
     `<section class="gk-card" style="max-width:1500px"><p class="gk-eyebrow-b">How the page behaves</p><ol class="gk-stack" style="margin:0;padding-left:20px;gap:6px">
       <li><b>Saving:</b> picks save as you go. There is no Save or Cancel. Choosing and ranking happen on ${GK.a('My picks')}; "Pick your games →" opens it.</li>
-      <li><b>Who's coming</b> is visible to everyone with the club link, before they say they're coming. Someone with no picks shows "No picks yet".</li>
+      <li><b>Who's coming</b> is visible to everyone with the club link, before they say they're coming. Someone with no picks shows "No picks yet". Until a host picks, their own games stand in as their picks, the preferred game first, and count like any others. Someone who chose any game on ${GK.a('Sheet view')} shows "${D.anyGame}" in place of picks; they are done choosing, and it is counted on no game.</li>
       <li>Each person changes only their own picks. Everyone picks at most three games, in order (a 1st, a 2nd and a 3rd), and may mark any others OK or Not for me. There is no 4th or 5th, and nobody ranks the whole list.</li>
       <li><b>The counts on each game</b> say how many people picked it 1st, 2nd and 3rd: "Picked 1st by 6 · 2nd by 2 · 3rd by 0". "who (8)" lists those people, a sheet on a phone and a pop-over on desktop.</li>
-      <li>"Most wanted ▾" opens the shared Sort sheet: Most wanted (by points: 1st 3 · 2nd 2 · 3rd 1 · OK 0.5), By name, Complexity, Playing time. The chip shows the order in use ("By name ▾").</li><li>Filters in use show as removable chips under the search ("Light (1–2) ✕"); tapping one removes it.</li><li>A long game name in a rank pill ends in "…", with the full name as its tooltip.</li>
+      <li>A game whose host added a tutorial link ends its details with "Tutorial ↗", which opens in a new tab.</li><li>"Most wanted ▾" opens the shared Sort sheet: Most wanted (by points: 1st 3 · 2nd 2 · 3rd 1 · OK 0.5), By name, Complexity, Playing time. The chip shows the order in use ("By name ▾").</li><li>Filters in use show as removable chips under the search ("Light (1–2) ✕"); tapping one removes it.</li><li>A long game name in a rank pill ends in "…", with the full name as its tooltip.</li>
       <li>With filters on, the count line reads how many match, "${LM.length} of 33 games" for Light and Medium.</li>
-      <li>A phone opens on Who's coming.</li>
+      <li>On a phone the hero, with its main button, is the first thing under the header; Who's coming and Games offered come after it, and the list opens on Who's coming.</li><li><b>Once tables are out</b> ${GK.newTag()} the hero says where you sit, with the host and who's with you. Normally an organiser seats everyone before publishing. With no table yet, until the spare seats open to you, it says an organiser is sorting it out and you'll get a message; once seated it says "You have a seat now". If your table's game is swapped it names the new game and the old one; moved to another table, it says where you were. The "Your seat changed" notification says the same.</li>
+      <li><b>Spare seats</b> ${GK.newTag()} Once tables are out, an organiser can open the spare seats from ${GK.a('Organise')}. With no table, the button is "Choose a seat", once it is your turn: you go first, or the seats are open to everyone. With a table it is "See the spare seats", as you can move or stay; people who aren't hosting, made picks and have none of them running can move first. Everyone else is told the seats open later. If every table is full, it goes back to "An organiser is sorting it out". A host's hero never mentions spare seats, as a host stays at their table. When it is your turn to choose first, the "No table yet" notification tells you; it tells anyone still without a seat when the seats open to everyone. Both open ${GK.a('Tables')}. After you move, the hero shows your new table, with no message about a move you made yourself. If you withdraw, your seat becomes a spare seat at once. Someone not coming can still say "I'm coming" once tables are out, as at every step: they come with no picks and no table, so they wait for an organiser, go first, or choose a seat, like anyone else with no table. It is the main button while the spare seats are open to everyone; otherwise "See the tables" is. While anyone is on the Reserves List it is "+ Join the reserves" instead.</li>
       <li>Lists show 25 on a phone and 50 on desktop, with "Showing 25 of 42" and "Show more".</li>
-      <li>"Change" opens the withdraw sheet; it is the only place to withdraw.</li>
-      <li>On the Thursday 31 December one-off, which is full at 16, "+ Join the reserves" puts you on the Reserves List; a reserve gets the next place that frees up.</li>
+      <li><b>The four steps</b> ${GK.newTag()}, the same words on every page: Offering games, Picking games, Building tables, Tables out. Each opens and closes on the club\'s schedule (Club settings); the hero shows the step, a four-part bar and one plain line. No member screen says phase, nominations or voting.</li><li>While picking, someone coming with three picks, or any game, sees "You\'re done" ${GK.newTag()}, their picks (or "${D.anyGame}") and when tables are out.</li><li>"You\'re coming ✓" always has "Can\'t come?" beside it; it opens the withdraw sheet, the same one ${GK.a('Sheet view')} opens from your name. Someone with a game on the night is told to withdraw their games first, or ask an organiser; once tables are out, to ask an organiser ${GK.newTag()}.</li>
+      <li>On the Thursday 31 December one-off, which is full at 16, "+ Join the reserves" puts you on the Reserves List; a reserve gets the next place that frees up until picking closes; after that, an organiser signs a reserve up.</li>
       <li>The example night is a Democracy night, so every frame has the "Democracy night · view" line with "Sheet view | Night page" (Night page selected). Tapping "Sheet view" asks "How can we make the app better?" (a bottom sheet on a phone, a dialog on desktop) before switching to ${GK.a('Sheet view')}; "Just switch" skips it. Switching to the Night page asks nothing. Each person's Democracy view is set on ${GK.a('My account')}, and the switch changes it.</li>
-      <li>"I'm coming" with no name in this browser opens the Join name sheet; after "That's me" it shows the confirmation drawn on ${GK.a('Join name')}, "${D.join.welcomeBack}". "Host games" opens the Host games page part in place.</li></ol></section>`,
+      <li>"I'm coming" with no name in this browser opens the Join name sheet; after "That's me" it shows the confirmation drawn on ${GK.a('Join name')}, "${D.join.welcomeBack}". "Offer a game" opens the Host games page part in place.</li></ol></section>`,
     pair('Who\'s coming (the tab a phone opens on) · Sam not coming yet', phone({}, 'who'), desk({})),
     pair('Games offered · Sam not coming yet · 2 filters on (Light, Medium)', phone({ filtered: 1 }, 'games', 'fs'), desk({ filtered: 1 }, 'cx')),
     pair('Who\'s coming · Sam coming', phone({ coming: 1 }, 'who'), desk({ coming: 1 })),
     pair('Thursday 31 December one-off · full · club visitor, no name yet', phone({ full: 1 }, 'who'), desk({ full: 1 })),
+    pair('Step 3, Building tables · Sam coming ' + GK.newTag(), phone({ coming: 1, step: 2 }, 'who'), desk({ coming: 1, step: 2 })),
+    pair('Step 4, Tables out · Sam coming: his table in the hero ' + GK.newTag(), phone({ coming: 1, step: 3 }, 'who'), desk({ coming: 1, step: 3 })),
+    pair('Step 3, Building tables · Sam not coming ' + GK.newTag(), phone({ step: 2 }, 'who'), desk({ step: 2 })),
+    pair('Step 4, Tables out · Sam not coming ' + GK.newTag(), phone({ step: 3 }, 'who'), desk({ step: 3 })),
+    pair('Step 4, Tables out · Sam has no table yet ' + GK.newTag(), phone({ coming: 1, step: 3, seat: 'none' }, 'who'), desk({ coming: 1, step: 3, seat: 'none' })),
+    pair('Step 4, Tables out · Sam seated after publishing ' + GK.newTag(), phone({ coming: 1, step: 3, seat: 'seated' }, 'who'), desk({ coming: 1, step: 3, seat: 'seated' })),
+    pair('Step 4, Tables out · Sam\'s table changed game ' + GK.newTag(), phone({ coming: 1, step: 3, seat: 'swapped' }, 'who'), desk({ coming: 1, step: 3, seat: 'swapped' })),
+    pair('Step 4, Tables out · Sam moved after publishing ' + GK.newTag(), phone({ coming: 1, step: 3, seat: 'moved' }, 'who'), desk({ coming: 1, step: 3, seat: 'moved' })),
+    pair('Spare seats · Zach has no table and goes first ' + GK.newTag(), phone({ coming: 1, step: 3, spare: 'first' }, 'who'), desk({ coming: 1, step: 3, spare: 'first' })),
+    pair('Spare seats · Ben has a table, but none of their picks is running, so can move first ' + GK.newTag(), phone({ coming: 1, step: 3, spare: 'ben' }, 'who'), desk({ coming: 1, step: 3, spare: 'ben' })),
+    pair('Spare seats · Sam has a table and isn\'t going first ' + GK.newTag(), phone({ coming: 1, step: 3, spare: 'wait' }, 'who'), desk({ coming: 1, step: 3, spare: 'wait' })),
+    pair('Spare seats open to everyone · Olivia has no table ' + GK.newTag(), phone({ coming: 1, step: 3, spare: 'none' }, 'who'), desk({ coming: 1, step: 3, spare: 'none' })),
+    pair('Spare seats open to everyone · Sam ' + GK.newTag(), phone({ coming: 1, step: 3, spare: 'open' }, 'who'), desk({ coming: 1, step: 3, spare: 'open' })),
+    pair('Spare seats open to everyone · Sam has moved to Table 6 ' + GK.newTag(), phone({ coming: 1, step: 3, spare: 'moved' }, 'who'), desk({ coming: 1, step: 3, spare: 'moved' })),
+    pair('Spare seats open to everyone · Sam isn\'t coming ' + GK.newTag(), phone({ step: 3, spare: 'open' }, 'who'), desk({ step: 3, spare: 'open' })),
+    pair('"Can\'t come?" while the spare seats are open · Sam ' + GK.newTag(), phone({ coming: 1, step: 3, spare: 'open' }, 'who', 'change'), desk({ coming: 1, step: 3, spare: 'open' }, 'change')),
+    pair('"Can\'t come?" once tables are out · Hannah, hosting ' + GK.newTag(), phone({ coming: 1, step: 3, spare: 'host' }, 'who', 'change'), desk({ coming: 1, step: 3, spare: 'host' }, 'change')),
+    pair('"Can\'t come?" once tables are out ' + GK.newTag(), phone({ coming: 1, step: 3 }, 'who', 'change'), desk({ coming: 1, step: 3 }, 'change')),
     pair('"who (8)" on a game · Sam coming', phone({ coming: 1 }, 'games', 'who'), desk({ coming: 1 }, 'who')),
-    pair('"Change" next to You\'re coming', phone({ coming: 1 }, 'who', 'change'), desk({ coming: 1 }, 'change')),
+    pair('"Can\'t come?" next to You\'re coming', phone({ coming: 1 }, 'who', 'change'), desk({ coming: 1 }, 'change')),
     pair('"I\'m coming" with no name in this browser · the Join name sheet', phone({}, 'who', 'join'), desk({}, 'join')),
     pair('Games offered · tapping "Most wanted ▾" · the Sort sheet', phone({}, 'games', 'sort'), desk({}, 'sort')),
     pair('Tapping "Sheet view" · "How can we make the app better?"', phone({}, 'who', 'fb'), desk({}, 'fb'))

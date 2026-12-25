@@ -1,19 +1,28 @@
 # seating: behaviour
 
-What the system does today. The table and placement rules are in [rules.md](../rules.md); each strategy's steps
+What the system does today; anything marked "With #137, not built yet" or "With #139, not built yet" is approved and still to come. The table and placement rules are in [rules.md](../rules.md); each strategy's steps
 are in its README under `src/Seating/TableBuilding/` and `src/Seating/PlacementRules/`.
 
 ## Build tables
 
 One workspace for the organiser, at `/organiser/build-tables`.
 
+- It opens for a night at any time. While voting is open the picks can still change.
+- With #137, not built yet: it opens for a night only once voting has closed. Before that it says when picking closes, and every building
+  or publishing operation is refused ("voting-open").
 - It opens on the soonest night not yet past. The date in the header switches between the open nights.
 - The header counts people seated, tables against the limit and first choices, says draft or published, and has
   the one Publish.
 - **Games by points.** Every offered game with its points, under every strategy. Ticking a game runs it: it gets a
   table with its host seated. Unticking removes the table and its people return to Not seated.
 - **Voters.** For any game: everyone who voted for it, with their rank or OK mark and their teach answer, and
-  whether they are seated. People can be seated from this list ("Who wants this").
+  whether they are seated. People can be seated from this list ("Who wants this"). People on any game come last,
+  with the badge "any game" and no points, unless they marked the game "Not for me"; its count is of the 1st, 2nd and 3rd choices alone.
+  The focused table's filter keeps them too, by the same rule.
+- **Places and any game** (#113). A vote counts as the place it holds: a 3rd choice alone earns a 3rd's points and shows as a 3rd.
+  Someone who will play any game adds no points. Borda and STV seat them after everyone with picks: first to bring a table short of
+  players up to its fewest, before it is dropped, then wherever there is room; never at a game they marked "Not for me", and
+  the hard rules hold for them too. By hand proposes nothing for them.
 - **Methods.** By hand, Borda and STV. Build tables opens on the night's own method, fixed when the night opened;
   if the night has none, or names one the club no longer offers, it opens on By hand. The club's default method is
   never read for a night that is already open. With no tables yet, a method's draft becomes the tables. With tables,
@@ -28,8 +37,14 @@ One workspace for the organiser, at `/organiser/build-tables`.
   link, remove a table, or clear all. Undo and Redo.
 - **Checks.** Problems and suggestions, each with its fix: anyone not seated, a table below its minimum, a broken
   hard rule, an unmet preference.
-- **Not seated.** Everyone registered and not seated, with what they voted for or "Didn't vote". Late sign-ups
-  appear here.
+- **Not seated.** Everyone registered and not seated, with what they voted for, "Any game" or "No picks". Late sign-ups
+  appear here. Someone on any game is shown with the best table, the first with room that they didn't mark "Not for me", and can be
+  seated there in one tap; with no such table it says so. With a table focused, one tap seats them there instead. For them, "Other table…" lists the games they marked "Not for me" last; the organiser
+  can still seat them there, and their badge then says "Not for me"; at any other table it says "any game". "No picks" is
+  only for someone who chose nothing.
+- **In the API and `get_build_tables`** each person not seated, each person seated and each person who wants a game has
+  `anyGame` and `no` (the ids of the games they marked "Not for me"); a table and an offered game have the `gameId` those
+  name. `anyGame` false with nothing ranked or OK means no picks.
 - **History.** Every build of the night: the first auto build, each use of a method, clearing and each restore.
   Restoring one makes it the draft and adds an entry; after publishing it waits for a re-publish.
 - **On paper.** Print the night, the registrations CSV and the tables CSV.
@@ -39,12 +54,45 @@ One workspace for the organiser, at `/organiser/build-tables`.
 
 ## Publishing
 
-- Publish counts the problems and asks for confirmation first. Problems warn and never block; publishing with no
-  tables is refused.
-- Publishing makes the tables visible to members, closes and locks the night's phases, and tells people: everyone
-  seated the first time, then only those whose table or game changed.
-- Changes after publishing stay a draft until Publish is clicked again.
+- Publish counts the problems and asks for confirmation first, listing them and reading "Publish anyway". Problems warn and
+  never block; publishing with no tables is refused. With #137, not built yet: publishing while voting is open ("voting-open") is refused too.
+- Normally an organiser seats everyone before publishing, by swapping a game, adding a table or asking someone to
+  host at the last minute. Today someone left without a seat is one of the problems listed, and is sent nothing unless a later publish took a seat they had.
+- With #137, not built yet: if anyone coming is still not seated, Publish names them ("3 people have no seat yet: …")
+  and reads "Publish anyway"; they are sent "No table yet", and their Night page says an organiser is sorting it out.
+- Publishing makes the tables visible to members, on pages already open too, closes a phase that is still open or
+  hasn't opened yet, locks the night's phases, and tells people: everyone seated the first time, then only those it seats,
+  those whose table or game changed and those who lost their seat. With #137, not built yet: both phases have already
+  closed, so it closes none.
+- The organiser's changes after publishing stay a draft until Publish is clicked again. With #139, not built yet: seats
+  people take themselves need no publishing (see "Spare seats").
 - Building tables is recorded in the audit trail with the strategy and, for STV, the seed of its draw.
+
+## Spare seats
+
+With #139, not built yet (design request 23). Who may take a seat is in [rules.md](../rules.md), "Table rules every draft keeps".
+
+- **Opening.** Once tables are out, Organise says how many spare seats there are, at how many tables, and who has no
+  seat. "Open the spare seats" names who goes first and asks how they get their seats: "They choose first" or "I'll
+  seat them myself". With nobody to go first, the seats open to everyone without asking.
+- **They choose first.** Only they can take a seat. The app tells them it is their turn, with the "No table yet"
+  message, and Organise names anyone it can't reach because they have no notifications on.
+- **I'll seat them myself.** Nobody can take a seat while the organiser seats them on Build tables.
+- **Open to everyone.** The organiser opens the rest when ready; Organise asks first if someone still has no seat. The
+  "No table yet" message then goes to anyone still without one.
+- **Taking a seat.** On Tables, or in Sheet view's Tables column, "Sit here" asks once. The person's old seat becomes a
+  spare seat, and the tables change at once for everyone, in the published tables and in the organiser's draft. They can
+  move again while the seats are open, however many stay at the table they leave. They get no message about their own move.
+- **Refused.** "You can't sit at Table 11. Choose another table." The words are the same whether the last seat has gone or
+  the person is kept apart from someone there, so a keep-apart pair is never revealed.
+- **Someone not coming** signs up first ([game nights behaviour](../game-nights/behaviour.md), "Once picking has closed").
+  Someone on the waiting list can take a seat only once an organiser has given them a place.
+- **Withdrawing** once tables are out makes the person's seat a spare seat at once. A host asks an organiser instead.
+- **Full or short tables.** With no spare seat left, Organise says "Every table is full." and names anyone with no seat.
+  If a move leaves a table below its minimum, Organise says so, with a link to Build tables.
+- **The organiser keeps the final say.** They can still move anyone and publish. If their draft had already filled a seat
+  someone took, Checks shows the table over its maximum. The audit trail records every seat taken or left.
+- **Closing by hand** is "Close the spare seats" on Organise.
 
 ## Published tables
 

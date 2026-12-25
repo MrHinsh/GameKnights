@@ -13,7 +13,7 @@ namespace GameKnights.Tests.Unit.Notifications;
 internal sealed class DemocracyMessages : ISelectionQueries
 {
     public static PhaseMessageOwners Owners { get; } = new(
-        new NightPhaseList(new NightSettingsSnapshot(null!, null!, TimeProvider.System), new OptionRegistry<ISelectionMode>([new Democracy()])),
+        new NightPhaseList(new NightSettingsSnapshot(null!, null!, null!, TimeProvider.System), new OptionRegistry<ISelectionMode>([new Democracy()])),
         new OptionRegistry<IHostSelectionPolicy>([new Volunteer()]),
         new OptionRegistry<IGameOfferingPolicy>([new HostPicks()]),
         new OptionRegistry<IParticipantChoicePolicy>([new RankedChoice()]));

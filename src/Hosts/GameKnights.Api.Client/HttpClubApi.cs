@@ -185,6 +185,12 @@ public sealed partial class HttpClubApi(HttpClient http, IApiIdentity identity, 
 
         await identity.ApplyAsync(request, ct);
         using var response = await http.SendAsync(request, ct);
+        if (response.StatusCode == System.Net.HttpStatusCode.NoContent && typeof(T) == typeof(bool))
+        {
+            // A write-only operation (204, no body): done.
+            return ApiResult<T>.Success((T)(object)true);
+        }
+
         if (response.IsSuccessStatusCode)
         {
             var value = await response.Content.ReadFromJsonAsync<T>(Json, ct);

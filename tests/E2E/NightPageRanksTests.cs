@@ -80,7 +80,7 @@ public class NightPageRanksTests(RunningApp app)
 
     [Theory]
     [MemberData(nameof(Sizes))]
-    public async Task Coming_shows_you_are_coming_with_change_and_pick_your_games(int width, int height)
+    public async Task Coming_shows_you_are_coming_with_cant_come_and_pick_your_games(int width, int height)
     {
         var page = await JoinedAsync(width, height, $"Comer{width}");
         await page.GotoAsync(app.BaseUrl + app.NightPath);
@@ -92,10 +92,10 @@ public class NightPageRanksTests(RunningApp app)
         await Assertions.Expect(page.Locator(width < 768 ? ".np-person.np-me" : "tr.np-me").GetByRole(AriaRole.Link, new() { Name = "Edit my picks" })).ToBeVisibleAsync();
         await MyPagesTests.NoSideScrollAsync(page);
 
-        await hero.GetByRole(AriaRole.Button, new() { Name = "Change" }).ClickAsync();
-        var sheet = page.GetByRole(AriaRole.Dialog, new() { Name = "Your place tonight" });
+        await hero.GetByRole(AriaRole.Button, new() { Name = "Can't come?" }).ClickAsync();
+        var sheet = page.GetByRole(AriaRole.Dialog, new() { Name = "Can't come?" });
         await Assertions.Expect(sheet).ToContainTextAsync("You're coming to ");
-        await sheet.GetByRole(AriaRole.Button, new() { Name = "Can't come? Withdraw from this night" }).ClickAsync();
+        await sheet.GetByRole(AriaRole.Button, new() { Name = "Withdraw from this night" }).ClickAsync();
         await Assertions.Expect(sheet).ToHaveCountAsync(0);
         await Assertions.Expect(hero.GetByRole(AriaRole.Button, new() { Name = "I'm coming" }).Or(hero.GetByRole(AriaRole.Link, new() { Name = "I'm coming" }))).ToBeVisibleAsync();
     }
@@ -136,9 +136,9 @@ public class NightPageRanksTests(RunningApp app)
     [Theory]
     [InlineData(390, 844)]
     [InlineData(1280, 900)]
-    public async Task On_my_picks_a_remembered_ok_shows_from_last_time(int width, int height)
+    public async Task On_my_picks_an_ok_from_last_time_is_offered_and_never_looks_saved(int width, int height)
     {
-        // FR-101-12: an OK given before and taken off shows on My picks as set, "OK from last time".
+        // An OK given before is offered as "OK from last time"; the button shows only what tonight's ballot holds (#113).
         var page = await JoinedAsync(width, height, $"Rememberer{width}");
         var ok = page.GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^OK: ") }).Nth(3);
         var name = (await ok.GetAttributeAsync("aria-label"))!["OK: ".Length..];
@@ -157,7 +157,7 @@ public class NightPageRanksTests(RunningApp app)
         await page.ReloadAsync();
         await Live(page);
         await Assertions.Expect(page.Locator(".np-game").Filter(new() { HasText = name }).Locator(".mp-last")).ToContainTextAsync("OK from last time");
-        await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = $"OK: {name}" })).ToHaveAttributeAsync("aria-pressed", "true");
+        await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = $"OK: {name}" })).ToHaveAttributeAsync("aria-pressed", "false");
 
         // Any other change (here, picking another game) leaves the carried mark out of tonight's ballot: after a reload
         // it still says "from last time" (a mark written tonight would not).
@@ -169,5 +169,43 @@ public class NightPageRanksTests(RunningApp app)
         await page.ReloadAsync();
         await Live(page);
         await Assertions.Expect(page.Locator(".np-game").Filter(new() { HasText = name }).Locator(".mp-last")).ToContainTextAsync("OK from last time");
+
+        // One tap takes the offer: it is on tonight's ballot, and stays so.
+        await page.GetByRole(AriaRole.Button, new() { Name = $"OK: {name}" }).ClickAsync();
+        await JoinStep.SavedAndBackAsync(page);
+        await page.WaitForURLAsync(new Regex("/nights/[^/]+(\\?|$)"));
+        await page.GoBackAsync();
+        await page.ReloadAsync();
+        await Live(page);
+        await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = $"OK: {name}" })).ToHaveAttributeAsync("aria-pressed", "true");
+        await Assertions.Expect(page.Locator(".np-game").Filter(new() { HasText = name }).Locator(".mp-last")).ToHaveCountAsync(0);
+    }
+
+    /// <summary>
+    /// A "Not for me" that is not on tonight's ballot is not shown: Build tables would offer the person that game (#113). The game
+    /// is listed like any other.
+    /// </summary>
+    [Theory]
+    [InlineData(390, 844)]
+    [InlineData(1280, 900)]
+    public async Task On_my_picks_a_not_for_me_that_is_not_saved_does_not_show(int width, int height)
+    {
+        var page = await JoinedAsync(width, height, $"Forgetter{width}");
+        var no = page.GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^Not for me: ") }).Nth(3);
+        var name = (await no.GetAttributeAsync("aria-label"))!["Not for me: ".Length..];
+        await no.ClickAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Show Not for me (1)" })).ToBeVisibleAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Show Not for me (1)" }).ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = $"Not for me: {name}" }).ClickAsync();
+        await JoinStep.SavedAndBackAsync(page);
+        await page.WaitForURLAsync(new Regex("/nights/[^/]+(\\?|$)"));
+        await page.GoBackAsync();
+        await page.ReloadAsync();
+        await Live(page);
+
+        var card = page.Locator(".np-game").Filter(new() { HasText = name });
+        await Assertions.Expect(card).ToBeVisibleAsync();
+        await Assertions.Expect(card.GetByRole(AriaRole.Button, new() { Name = $"Not for me: {name}" })).ToHaveAttributeAsync("aria-pressed", "false");
+        await Assertions.Expect(card.Locator(".mp-last")).ToHaveCountAsync(0);
     }
 }

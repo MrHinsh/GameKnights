@@ -3,12 +3,12 @@
 > **If you are editing a design, you MUST read [the design canvas rules](../../docs/design-canvas/README.md#reconcile) first.** No design is ever edited without a full reconcile of every page the change touches: one uniform design, with no contradictions, no duplicates and no inconsistencies.
 
 This folder describes GameKnights as it is built on `main`. It is the source of truth for what the product does
-today. It holds nothing planned: work that is not built is a Feature issue on GitHub.
+today. Anything marked "not built yet" is approved and still to come; other unbuilt work is a Feature issue on GitHub.
 
 ## What is here
 
 - [systems.md](systems.md): the systems and the code each one covers.
-- [lexicon.md](lexicon.md): the words the app and these pages use, one word for each thing.
+- [lexicon.md](lexicon.md): the system's terms, one word for each thing. Screens may use other words.
 - [architecture.md](architecture.md): modules, hosts, the API with its two front ends, data, extension points and
   technology.
 - [rules.md](rules.md): the product rules the code enforces (tables, placement, phases, roles, privacy).
@@ -25,7 +25,8 @@ today. It holds nothing planned: work that is not built is a Feature issue on Gi
   same change. A change that alters a rule, a word or the architecture also updates `rules.md`, `lexicon.md` or
   `architecture.md`.
 - The docs check confirms it: an item is not done until its system's folder here matches the code it changed.
-- A page says only what the code does. When the code and a page disagree, the page is wrong and is corrected.
+- Apart from what is marked "not built yet", a page says only what the code does. When the code and a page disagree,
+  the page is wrong and is corrected.
 - The journey list in `tests/Architecture/ParityTests.cs` is the checked list of every screen, API operation and
   MCP tool; the system pages follow it.
 

@@ -33,7 +33,7 @@ public class NightHeroEstimateTests(FreshApp app)
         try
         {
             var page = await (await app.Browser.NewContextAsync(new() { ViewportSize = new() { Width = width, Height = height } })).NewPageAsync();
-            await page.GotoAsync(app.BaseUrl + app.ClubLinkPath() + "/nights/" + night.Value);
+            await page.GotoAsync(app.BaseUrl + app.ClubLinkPath() + "/nights/" + night.Value + "?view=guided"); // #113: the club starts on Sheet view
             await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
             await Assertions.Expect(page.Locator(".np-hero")).ToContainTextAsync("0 coming");
             await Assertions.Expect(page.GetByText(new System.Text.RegularExpressions.Regex(@"tables of about [01]\b"))).ToHaveCountAsync(0);

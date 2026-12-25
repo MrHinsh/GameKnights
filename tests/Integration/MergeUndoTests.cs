@@ -65,7 +65,7 @@ public sealed class MergeUndoTests : IDisposable
             db.Add(Ballot.Restore(Snapshot(_clash, _to, _game2)));
             db.Add(Ballot.Restore(Snapshot(_only, _from, _game)));
             var create = typeof(Nomination).GetMethod("Create", BindingFlags.NonPublic | BindingFlags.Static)!;
-            db.Add((Nomination)create.Invoke(null, [_only, _from, _game, 2, 4, _from])!);
+            db.Add((Nomination)create.Invoke(null, [_only, _from, _game, 1, 2, 4, _from])!);
             // Remembered marks (FR-101-12): one moves; on _game2 the name's later mark beats the account's.
             db.Add(RememberedMark.Give(_from, _game, Mark.Ok, Now));
             db.Add(RememberedMark.Give(_from, _game2, Mark.No, Now.AddMinutes(5)));
@@ -164,7 +164,7 @@ public sealed class MergeUndoTests : IDisposable
     {
         using (var db = Nights())
         {
-            await new RepointMergedRegistrations(new GameNightRepository(db), new MergeRecords<GameNight>(db), _clock).HandleAsync(e, default);
+            await new RepointMergedRegistrations(new GameNightRepository(db), new MergeRecords<GameNight>(db), _clock, new NoPhaseOpen()).HandleAsync(e, default);
         }
 
         using (var db = Members())
@@ -173,8 +173,9 @@ public sealed class MergeUndoTests : IDisposable
         }
 
         using (var db = Selection())
+        using (var nights = Nights())
         {
-            await new RepointMergedSelection(new SelectionRepository(db), new MergeRecords<Ballot>(db), _clock).HandleAsync(e, default);
+            await new RepointMergedSelection(new SelectionRepository(db), new MergeRecords<Ballot>(db), _clock, new GameNightQueries(new GameNightRepository(nights), null!, _clock)).HandleAsync(e, default);
         }
 
         using (var db = Seating())
@@ -195,7 +196,7 @@ public sealed class MergeUndoTests : IDisposable
     {
         using (var db = Nights())
         {
-            await new UndoMergedRegistrations(new GameNightRepository(db), new MergeRecords<GameNight>(db), _clock).HandleAsync(e, default);
+            await new UndoMergedRegistrations(new GameNightRepository(db), new MergeRecords<GameNight>(db), _clock, new NoPhaseOpen()).HandleAsync(e, default);
         }
 
         using (var db = Members())
@@ -239,7 +240,7 @@ public sealed class MergeUndoTests : IDisposable
         using (var db = Selection())
         {
             state.Add((await db.Ballots.ToListAsync(TestContext.Current.CancellationToken)).OrderBy(b => b.Id).Select(b => b.Snapshot()).ToList());
-            state.Add((await db.Nominations.ToListAsync(TestContext.Current.CancellationToken)).Select(n => new { n.Id, n.HostPersonId, n.CopyOwnerPersonId }).ToList());
+            state.Add((await db.Nominations.ToListAsync(TestContext.Current.CancellationToken)).Select(n => new { n.Id, n.HostPersonId, n.CopyOwnerPersonId, n.Number }).ToList());
             state.Add((await db.RememberedMarks.ToListAsync(TestContext.Current.CancellationToken)).OrderBy(m => m.Id).Select(m => m.Snapshot()).ToList());
         }
 
@@ -281,6 +282,13 @@ public sealed class MergeUndoTests : IDisposable
         _seating.Dispose();
     }
 }
+
+/// <summary>No phase is open on any night: a merge gives nobody a place.</summary>
+public sealed class NoPhaseOpen : GameKnights.GameNights.Contracts.INightPhaseState
+{
+    public Task<bool> IsAnyPhaseOpenAsync(GameNightId nightId, CancellationToken ct) => Task.FromResult(false);
+}
+
 /// <summary>Forwards every call to the real repository, counting each SaveAsync.</summary>
 public class CountingSaves : DispatchProxy
 {

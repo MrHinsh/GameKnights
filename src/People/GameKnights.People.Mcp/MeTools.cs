@@ -1,3 +1,4 @@
+using GameKnights.People.Contracts;
 using System.ComponentModel;
 using GameKnights.Api.Client;
 using GameKnights.Api.Client.Screens;
@@ -14,7 +15,7 @@ public sealed class MeTools
     public static async Task<MeView> WhoAmI(IClubApi api, CancellationToken ct) => Answer.From(await api.GetMeAsync(ct));
 
     [McpServerTool(Name = "get_my_account", ReadOnly = true, Idempotent = true)]
-    [Description("Your account in the club (My account): your display name, the email you sign in with, and your BoardGameGeek username if you set one.")]
+    [Description("Your account in the club (My account): your display name, the email you sign in with, your BoardGameGeek username if you set one, and nightPresentation: how Democracy nights are presented to you (whole-night or guided; empty means as the club presents them).")]
     public static async Task<MyAccountView> GetMyAccount(IClubApi api, CancellationToken ct) => Answer.From(await api.GetMyAccountAsync(ct));
 
     [McpServerTool(Name = "set_my_account", Idempotent = true)]
@@ -26,6 +27,14 @@ public sealed class MeTools
         CancellationToken ct,
         [Description("Your Board Game Arena username; leave out to keep it, empty to clear it.")] string? bgaUsername = null) =>
         Answer.From(await api.SaveMyAccountAsync(new MyAccountChange(name, bggUsername, bgaUsername), ct));
+
+    [McpServerTool(Name = "set_my_night_presentation", Idempotent = true)]
+    [Description("Choose how Democracy nights are presented to you: whole-night (everyone's choices, the games and the tables at once) or guided (a step at a time). Just for you: nobody else's changes. Until you choose, nights are presented as the club does (get_club_defaults).")]
+    public static async Task<bool> SetMyNightPresentation(
+        IClubApi api,
+        [Description("whole-night or guided.")] NightPresentation nightPresentation,
+        CancellationToken ct) =>
+        Answer.From(await api.SetMyNightPresentationAsync(nightPresentation, ct));
 
     [McpServerTool(Name = "set_notifications_email", Idempotent = true)]
     [Description("Set, change or clear your notifications email: where the club's emails go, separate from how you sign in. Give an address like name@example.com, or an empty one to clear it; with none you get no emails from the club. It is stored as entered. Which emails you get is set in Notifications.")]

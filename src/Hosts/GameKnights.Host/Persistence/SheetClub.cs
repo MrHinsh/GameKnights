@@ -247,8 +247,8 @@ public static class SheetClub
         return read with
         {
             Current = new ClubImport.CurrentData(current.Organiser,
-                [.. current.Hosts.Select(h => new ClubImport.HostData(h.Name, h.Games))],
-                [.. (current.Ballots ?? []).Select(v => new ClubImport.BallotData(v.Voter, v.Top, v.Happy))]),
+                [.. current.Hosts.Select(h => new ClubImport.HostData(h.Name, [.. h.Games.Select(g => new ClubImport.NominatedGame(g))]))],
+                [.. (current.Ballots ?? []).Select(v => new ClubImport.BallotData(v.Voter, [.. v.Top.Select(g => (int?)g)], v.Happy))]),
         };
     }
 

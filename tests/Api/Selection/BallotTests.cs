@@ -1,7 +1,13 @@
 using System.Net;
 using System.Text.Json;
 using GameKnights.Api.Client.Screens;
+using GameKnights.GameNights.Contracts;
 using GameKnights.Selection.Contracts;
+using GameKnights.Selection.Mcp;
+using GameKnights.SharedKernel;
+using GameKnights.SharedKernel.Options;
+using GameKnights.Workers.Dispatch;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace GameKnights.Tests.Api.Selection;
 
@@ -52,7 +58,7 @@ public sealed class BallotTests(ApiApp app) : IClassFixture<ApiApp>
         var azul = await app.GameAsync("Azul");
         var asGus = await app.AttendeeAsAsync(app.NameOnly["Gus"]);
 
-        // My picks on a night that is not Democracy: each place is that exact place; Guid.Empty is an empty place.
+        // A Democracy night through the club link: each place is that exact place; Guid.Empty is an empty place.
         var saved = await asGus.Put($"{Link}/ballots/{gus}", new BallotInput([Guid.Empty, Guid.Empty, azul], [], [])).Ok<BallotView>();
         Assert.Equal([azul], saved.Ranks);
         Assert.Equal([Guid.Empty, Guid.Empty, azul], saved.Places);
@@ -60,6 +66,150 @@ public sealed class BallotTests(ApiApp app) : IClassFixture<ApiApp>
         Assert.Equal([Guid.Empty, Guid.Empty, azul], read.Places);
 
         await asGus.Put($"{Link}/ballots/{gus}", new BallotInput([Guid.Empty, Guid.Empty, Guid.Empty, azul], [], [])).Refused(HttpStatusCode.BadRequest, "too-many-ranks");
+    }
+
+    /// <summary>A cancelled night takes no picks, from the person or from an organiser (#113), as it takes no sign-ups.</summary>
+    [Fact]
+    [Covers("PUT", "/api/me/nights/{id:guid}/ballot")]
+    [Covers("PUT", "/api/game-nights/{id:guid}/ballots/{personId:guid}")]
+    public async Task A_ballot_on_a_cancelled_night_is_refused()
+    {
+        var made = await app.Organiser.Post("/api/game-nights", new { date = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(31), startTime = "14:00" }).Ok<GameNightDto>();
+        var night = made.Id.Value;
+        await app.Organiser.Put($"/api/game-nights/{night}/registrations/{app.Dana.Value}", new { registered = true }).Ok();
+        await app.Organiser.Post($"/api/game-nights/{night}/phases/Voting/open", new { until = (DateTimeOffset?)null }).Ok();
+        await app.Member.Put($"/api/me/nights/{night}/ballot", new BallotInput([], [], [], AnyGame: true)).Ok<BallotView>();
+        await app.Organiser.Post($"/api/game-nights/{night}/cancel").Ok();
+
+        // A cancelled night has left the person's nights, so theirs is not found; an organiser's reaches the night itself.
+        await app.Member.Put($"/api/me/nights/{night}/ballot", new BallotInput([], [], [])).Refused(HttpStatusCode.NotFound, "night-not-found");
+        await app.Organiser.Put($"/api/game-nights/{night}/ballots/{app.Dana.Value}", new BallotInput([], [], [])).Refused(HttpStatusCode.Conflict, "night-not-open");
+        using var scope = app.Services.CreateScope();
+        var refused = await scope.ServiceProvider.GetRequiredService<IRankOfferedGames>().CastAsync(new(night), app.Dana, [], [], [], app.Dana, GameKnights.SharedKernel.Events.Channel.SignedIn, TestContext.Current.CancellationToken);
+        Assert.Equal("night-not-open", refused.Refusal?.Code);
+    }
+
+    /// <summary>
+    /// The assistant's set_my_picks on a Democracy night (#113): an empty place is kept, so a game picked 3rd only stays the
+    /// 3rd, as on Sheet view, and get_my_picks and the sheet say the same.
+    /// </summary>
+    [Fact]
+    public async Task Set_my_picks_keeps_empty_places_on_a_Democracy_night()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var azul = await app.GameAsync("Azul");
+        var api = ToolApi.For(app.Member);
+        Assert.Equal("Democracy", (await api.GetMyNightAsync(app.Night.Value, ct)).Value!.Mode);
+
+        var saved = await GameKnights.Selection.Mcp.GameChoiceTools.SetMyPicks(api, app.Night.Value, [Guid.Empty, Guid.Empty, azul], null, null, ct: ct);
+
+        Assert.Equal([Guid.Empty, Guid.Empty, azul], saved.Ballot.Places);
+        Assert.Equal([azul], saved.Ballot.Ranks);
+        Assert.Equal([Guid.Empty, Guid.Empty, azul], (await GameKnights.Selection.Mcp.GameChoiceTools.GetMyPicks(api, app.Night.Value, ct)).Ballot.Places);
+        var mine = (await api.GetDemocracyNightAsync(app.Night.Value, ct: ct)).Value!.Participants.Single(p => p.Id == app.Dana.Value);
+        Assert.Equal([null, null, azul], mine.Ranks.Select(g => g?.Id));
+    }
+
+    /// <summary>
+    /// FR-021 (#113): any game in place of picks, through the club link, signed in and by the assistant: one or the other, the
+    /// "Not for me" marks kept, no remembered OK beside it, counted as having picked, and cleared by withdrawing.
+    /// </summary>
+    [Fact]
+    [Covers("PUT", "/api/n/{link}/nights/{nightId:guid}/ballots/{personId:guid}")]
+    [Covers("PUT", "/api/me/nights/{id:guid}/ballot")]
+    public async Task Any_game_replaces_the_picks_and_a_pick_replaces_any_game()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var (azul, catan, splendor, codenames) = (await app.GameAsync("Azul"), await app.GameAsync("CATAN"), await app.GameAsync("Splendor"), await app.GameAsync("Codenames"));
+        // Ellis is the only one of these tests' people on this night's list who also withdraws, so they come back at the end.
+        var ellis = app.As(app.Ellis);
+        var mine = $"/api/me/nights/{app.Night.Value}/ballot";
+        await ellis.Put(mine, new BallotInput([azul], [catan], [codenames], new Dictionary<Guid, string> { [azul] = "NeedsTeach" })).Ok();
+
+        await ellis.Put(mine, new { ranks = new[] { Guid.Empty, azul }, ok = Array.Empty<Guid>(), no = Array.Empty<Guid>(), anyGame = true }).Refused(HttpStatusCode.BadRequest, "any-game-with-picks");
+        await ellis.Put(mine, new { ranks = Array.Empty<Guid>(), ok = new[] { azul }, no = Array.Empty<Guid>(), anyGame = true }).Refused(HttpStatusCode.BadRequest, "any-game-with-picks");
+
+        var any = await ellis.Put(mine, new { ranks = Array.Empty<Guid>(), ok = Array.Empty<Guid>(), no = Array.Empty<Guid>(), anyGame = true }).Ok<BallotView>();
+        Assert.True(any.AnyGame);
+        Assert.Empty(any.Ranks.Concat(any.Places!).Concat(any.Ok));
+        Assert.Empty(any.Teach!);
+        Assert.Equal([codenames], any.No);
+
+        // Ellis's OK on CATAN is remembered, but never offered beside any game; everyone sees it.
+        var read = await ellis.Get(mine).Ok<BallotView>();
+        Assert.True(read.AnyGame);
+        Assert.Empty(read.RememberedOk!);
+        var card = (await ToolApi.For(app.Organiser).GetDemocracyNightAsync(app.Night.Value, ct: ct)).Value!.Participants.Single(p => p.Id == app.Ellis.Value);
+        Assert.True(card.AnyGame);
+        Assert.All(card.Ranks, g => Assert.Null(g));
+        var person = (await ToolApi.For(app.Organiser).GetMyNightAsync(app.Night.Value, ct)).Value!.Participants.Single(p => p.Id == app.Ellis.Value);
+        Assert.True(person.AnyGame);
+        // It is in the audit trail.
+        var audited = (await app.Organiser.Get($"/api/audit?person={app.Ellis.Value}&kind=VotesChanged").Ok()).GetProperty("entries")[0].GetProperty("after").GetString()!;
+        Assert.Contains("\"anyGame\":true", audited, StringComparison.Ordinal);
+
+        // The assistant: refused with both, and a game picked later replaces it without the earlier picks coming back.
+        var tools = ToolApi.For(ellis);
+        var both = await Assert.ThrowsAnyAsync<Exception>(() => GameKnights.Selection.Mcp.GameChoiceTools.SetMyPicks(tools, app.Night.Value, [azul], null, null, true, ct));
+        Assert.Contains("any-game-with-picks", both.Message, StringComparison.Ordinal);
+        Assert.True((await GameKnights.Selection.Mcp.GameChoiceTools.GetMyPicks(tools, app.Night.Value, ct)).AnyGame);
+        // Teach answers need a pick, so they change nothing.
+        Assert.True((await GameKnights.Selection.Mcp.TeachTools.SetTeachAnswers(tools, app.Night.Value, [azul], null, ct)).AnyGame);
+        var picked = await GameKnights.Selection.Mcp.GameChoiceTools.SetMyPicks(tools, app.Night.Value, [Guid.Empty, splendor], null, null, ct: ct);
+        Assert.False(picked.AnyGame);
+        Assert.Equal([Guid.Empty, splendor], picked.Ballot.Places);
+        Assert.True((await GameKnights.Selection.Mcp.GameChoiceTools.SetMyPicks(tools, app.Night.Value, [], null, null, true, ct)).AnyGame);
+
+        // Withdrawing from the night clears it, and coming back doesn't bring it back.
+        await ellis.Delete($"/api/me/nights/{app.Night.Value}/registration").Ok();
+        await ellis.Put($"/api/me/nights/{app.Night.Value}/registration", new { }).Ok();
+        Assert.False((await ellis.Get(mine).Ok<BallotView>()).AnyGame);
+        await ellis.Put(mine, new BallotInput([azul], [], [])).Ok();
+    }
+
+    /// <summary>"Have picked" counts someone on any game, on the dashboard and on Night control.</summary>
+    [Fact]
+    [Covers("GET", "/api/dashboard")]
+    [Covers("GET", "/api/night-control")]
+    public async Task Any_game_counts_as_having_picked()
+    {
+        var gus = app.NameOnly["Gus"];
+        await app.Organiser.Put($"/api/game-nights/{app.Night.Value}/registrations/{gus.Value}", new { registered = true }).Ok();
+        var asGus = await app.AttendeeAsAsync(gus);
+        async Task<(int Dashboard, string Control)> CountsAsync() => (
+            (await app.Organiser.Get("/api/dashboard").Ok()).GetProperty("picked").GetInt32(),
+            System.Text.RegularExpressions.Regex.Match((await app.Organiser.Get($"/api/night-control?night={app.Night.Value}").Ok()).GetRawText(), @"\d+ of \d+ have picked").Value);
+
+        await asGus.Put($"{Link}/ballots/{gus.Value}", new BallotInput([], [], [], AnyGame: false)).Ok();
+        var without = await CountsAsync();
+        await asGus.Put($"{Link}/ballots/{gus.Value}", new BallotInput([], [], [], AnyGame: true)).Ok();
+        var with = await CountsAsync();
+        await asGus.Put($"{Link}/ballots/{gus.Value}", new BallotInput([], [], [], AnyGame: false)).Ok();
+
+        Assert.Equal(without.Dashboard + 1, with.Dashboard);
+        Assert.NotEqual(without.Control, with.Control);
+    }
+
+    /// <summary>FR-017: a game its host withdraws empties only its own place, so the ballot read can be saved again as it is.</summary>
+    [Fact]
+    [Covers("GET", "/api/n/{link}/nights/{nightId:guid}/ballots/{personId:guid}")]
+    public async Task A_withdrawn_game_empties_its_own_place_only()
+    {
+        var gus = app.NameOnly["Gus"];
+        await app.Organiser.Put($"/api/game-nights/{app.Night.Value}/registrations/{gus.Value}", new { registered = true }).Ok();
+        var asGus = await app.AttendeeAsAsync(gus);
+        var azul = await app.GameAsync("Azul");
+        var brought = await app.Organiser.Post($"/api/game-nights/{app.Night.Value}/nominations/for/{app.Blair.Value}",
+            new { notOnBgg = new { name = "Soon gone", minPlayers = 2, maxPlayers = 4, playingTimeMinutes = 30 }, preferred = false }).Ok<HostCallView>();
+        var (gone, nomination) = (brought.Mine[^1].Game.Id, brought.Mine[^1].NominationId);
+        await asGus.Put($"{Link}/ballots/{gus.Value}", new BallotInput([gone, azul], [], [])).Ok();
+
+        await app.Organiser.Delete($"/api/game-nights/{app.Night.Value}/nominations/for/{app.Blair.Value}/{nomination}").Ok();
+
+        var read = await asGus.Get($"{Link}/ballots/{gus.Value}").Ok<BallotView>();
+        Assert.Equal([Guid.Empty, azul], read.Places);
+        Assert.False(read.AnyGame);
+        await asGus.Put($"{Link}/ballots/{gus.Value}", new BallotInput(read.Places!, read.Ok, read.No)).Ok();
     }
 
     [Fact]
@@ -372,5 +522,69 @@ public sealed class OfferedGameFilterTests(ApiApp app) : IClassFixture<ApiApp>
 
         var off = await app.As(app.Ellis).Get($"{Night}?hidePicked=false").Ok<OpenLinkView>();
         Assert.Contains(off.OfferedGames, g => g.Game.Id == splendor);
+    }
+}
+
+/// <summary>FR-017 (#113): an empty place is kept on a night of any mode, not only a Democracy one.</summary>
+public sealed class BallotOfAnotherModeTests : IAsyncLifetime
+{
+    private readonly ApiApp _app = new() { AlsoOffers = [new AnotherMode()] };
+
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    public ValueTask InitializeAsync() => _app.InitializeAsync();
+
+    public ValueTask DisposeAsync() => _app.DisposeAsync();
+
+    [Fact]
+    [Covers("PUT", "/api/me/nights/{id:guid}/ballot")]
+    [Covers("GET", "/api/me/nights/{id:guid}/ballot")]
+    public async Task A_game_chosen_3rd_alone_stays_3rd_on_a_night_that_is_not_Democracy()
+    {
+        Guid night;
+        using (var scope = _app.Services.CreateScope())
+        {
+            var made = await scope.ServiceProvider.GetRequiredService<IScheduleNights>().CreateOneOffAsync(
+                new OneOffNightRequest(DateOnly.FromDateTime(DateTime.UtcNow).AddDays(300), new TimeOnly(19, 0), null, "Another mode", null, null, SelectionMode: AnotherMode.Called), _app.Alex, Ct);
+            Assert.True(made.IsSuccess, made.Refusal?.Message);
+            night = made.Value!.Id.Value;
+        }
+
+        await _app.Services.GetRequiredService<OutboxDispatcher>().DispatchPendingAsync(Ct);
+        var url = $"/api/game-nights/{night}";
+        await _app.Organiser.Post($"{url}/nominations/for/{_app.Casey.Value}", new { notOnBgg = new { name = "Lone third", minPlayers = 2, maxPlayers = 4, playingTimeMinutes = 30 }, preferred = false }).Ok();
+        await _app.Organiser.Put($"{url}/registrations/{_app.Dana.Value}", new { registered = true }).Ok();
+        await _app.Organiser.Post($"{url}/phases/HostCall/close", new { }).Ok();
+
+        var dana = ToolApi.For(_app.Member);
+        var page = (await dana.GetMyNightAsync(night, Ct)).Value!;
+        Assert.Equal((AnotherMode.Called, true), (page.Mode, page.VotingOpen));
+        await _app.Member.Get($"/api/nights/{night}/democracy").Refused(HttpStatusCode.NotFound, "night-not-found");
+        var game = Assert.Single(page.OfferedGames).Game.Id;
+        Guid[] third = [Guid.Empty, Guid.Empty, game];
+
+        var saved = await _app.Member.Put($"/api/me/nights/{night}/ballot", new BallotInput(third, [], [])).Ok<BallotView>();
+        Assert.Equal(third, saved.Places);
+        Assert.Equal([game], saved.Ranks);
+        Assert.Equal(third, (await _app.Member.Get($"/api/me/nights/{night}/ballot").Ok<BallotView>()).Places);
+
+        // The assistant: the 2nd, then the 3rd again, each kept where it was put.
+        var second = await GameChoiceTools.SetMyPicks(dana, night, [Guid.Empty, game], null, null, ct: Ct);
+        Assert.Equal((AnotherMode.Called, "Lone third"), (second.Mode, second.RankedByPlace![1]));
+        await GameChoiceTools.SetMyPicks(dana, night, third, null, null, ct: Ct);
+        Assert.Equal([null, null, "Lone third"], (await GameChoiceTools.GetMyPicks(dana, night, Ct)).RankedByPlace);
+    }
+
+    /// <summary>Democracy's phases and stages under another name, so only the mode differs.</summary>
+    private sealed class AnotherMode : ISelectionMode
+    {
+        public const string Called = "AnotherMode";
+        private static readonly GameKnights.Selection.Modes.Democracy.Democracy Same = new();
+
+        public string Name => Called;
+        public OptionDescription Description => Same.Description;
+        public Type SettingsType => Same.SettingsType;
+        public SelectionStages Stages(SelectionClubSettings club) => Same.Stages(club);
+        public IReadOnlyList<ModePhase> Phases(SelectionClubSettings club) => Same.Phases(club);
     }
 }

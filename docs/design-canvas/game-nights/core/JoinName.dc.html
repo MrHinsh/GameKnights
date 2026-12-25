@@ -25,7 +25,7 @@ const field = `<p class="gk-muted gk-small" style="margin:0">No account needed. 
 GK.board({
   eyebrow: 'Page part of the Night page · a sheet on a phone, a dialog on desktop', isNew: true,
   title: 'Join name',
-  intro: 'One name field: as you type, names already in the club are suggested, and the last line is always "I\'m new: join as …". The one name step everywhere: the Night page, Nights and Sheet view open this sheet when "I\'m coming" is tapped with no name in this browser.',
+  intro: 'One name field: as you type, names already in the club are suggested, and the last line is always "I\'m new: join as …". The one name step everywhere: the Night page, Nights, Sheet view and Tables open this sheet when you say you\'re coming, or join the reserves, with no name in this browser.',
   rows: [{ frames: [
     { label: 'Night page · "I\'m coming" tapped with no name · club visitor · phone', html: GK.phone({ who: 'visitor', tab: 'Nights', before: before(false), body: '', overlay: GK.sheet('join', 'Join name', field, '', true) }) },
     { label: 'After "That\'s me" · what the sheet shows · phone', html: GK.phone({ who: 'visitorNamed', tab: 'Nights', before: before(true), body: '', overlay: GK.joinSheet('welcome', true) }) },
@@ -37,7 +37,7 @@ GK.board({
     <li><b>An exact existing name</b> with "I'm new" does not add a second one: names stay unique.</li>
     <li>After "That's me": "${J.welcomeBack}"; a new person sees "${J.welcomeNew}".</li>
     <li>A combobox: arrows move, Enter picks, Escape closes; the number of matches is announced. Suggestions come from the server (up to 5, for 2 or more letters).</li></ul>
-    <h3>Pages that use it</h3><p>${GK.a('Night page')}, ${GK.a('Nights')}, ${GK.a('Sheet view')}.</p>` }]
+    <h3>Pages that use it</h3><p>${GK.a('Night page')}, ${GK.a('Nights')}, ${GK.a('Sheet view')}, ${GK.a('Tables')}.</p>` }]
 });
 const last = Object.fromEntries(J.list.map(r => [r[0], r[1]])), names = Object.keys(last);
 const nm = document.getElementById('nm'), lb = document.getElementById('lb'), hint = document.getElementById('hint'), ok = document.getElementById('ok');

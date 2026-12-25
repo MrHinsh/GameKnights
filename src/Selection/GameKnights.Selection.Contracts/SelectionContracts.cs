@@ -41,9 +41,13 @@ public static class TeachingChoices
     };
 }
 
+/// <summary>
+/// A host's nomination. <c>Number</c> is which of the host's games it is (#113, FR-019). <c>ReplacedNominationId</c>, only on
+/// the answer to a nomination: the one that had its number and was withdrawn for it; null when nothing was replaced.
+/// </summary>
 public sealed record OfferedHostDto(
     Guid NominationId, PersonId Host, bool Preferred, int MinPlayers, int MaxPlayers, IReadOnlyList<ExpansionDto> Expansions,
-    TeachingChoice Teaching = TeachingChoice.WatchVideo, string? TutorialLink = null, bool? TableTeach = null);
+    TeachingChoice Teaching = TeachingChoice.WatchVideo, string? TutorialLink = null, bool? TableTeach = null, int Number = 0, Guid? ReplacedNominationId = null);
 
 /// <summary>An offered game with the number of participants who ranked it (counts, never names).</summary>
 public sealed record OfferedGameDto(GameId GameId, IReadOnlyList<OfferedHostDto> Hosts, int RankedCount);
@@ -60,11 +64,17 @@ public enum TeachAnswer
 
 /// <summary>
 /// A ballot. <c>Teach</c> holds the voter's teach answers, only for games ranked or ticked OK (FR-016d);
-/// <c>IsDefault</c> marks a host's default of their own nominations, not yet changed (FR-016a).
+/// <c>IsDefault</c> marks a host's default of their own nominations, not yet changed (FR-016a). <c>Ranks</c> leaves empty
+/// places out; <c>Places</c> holds each choice in its own place, which is the place it counts as (FR-018).
+/// <c>AnyGame</c>: the voter will play any game, in place of picks (FR-021).
 /// </summary>
 public sealed record BallotDto(
     PersonId PersonId, IReadOnlyList<GameId> Ranks, IReadOnlyList<GameId> Ok, IReadOnlyList<GameId> No, Channel Channel, bool IsProxy, DateTimeOffset UpdatedAt,
-    IReadOnlyDictionary<GameId, TeachAnswer>? Teach = null, bool IsDefault = false, IReadOnlyList<GameId>? Places = null);
+    IReadOnlyDictionary<GameId, TeachAnswer>? Teach = null, bool IsDefault = false, IReadOnlyList<GameId>? Places = null, bool AnyGame = false)
+{
+    /// <summary>Whether the voter has chosen: picks, or any game. What "have picked" counts.</summary>
+    public bool HasChosen => Ranks.Count > 0 || AnyGame;
+}
 
 public interface ISelectionQueries
 {
@@ -109,10 +119,20 @@ public interface IRankOfferedGames
 {
     Task<Result<BallotDto>> CastAsync(
         GameNightId nightId, PersonId person, IReadOnlyList<GameId> ranks, IReadOnlyList<GameId> ok, IReadOnlyList<GameId> no,
-        PersonId? actor, Channel channel, CancellationToken ct, IReadOnlyDictionary<GameId, TeachAnswer>? teach = null);
+        PersonId? actor, Channel channel, CancellationToken ct, IReadOnlyDictionary<GameId, TeachAnswer>? teach = null, bool? anyGame = null);
+
+    /// <summary>
+    /// Why this person can't change their ballot for the night at all now (voting not open or closed, or they aren't coming);
+    /// null when they can. <see cref="CastAsync"/> asks it first.
+    /// </summary>
+    Task<Refusal?> MayCastAsync(GameNightId nightId, PersonId person, PersonId? actor, Channel channel, CancellationToken ct);
 }
 
-public sealed record NominateRequest(GameNightId NightId, GameId GameId, bool Preferred, int? MinPlayers, int? MaxPlayers);
+/// <summary>
+/// An offer to bring a game. <c>Number</c> (FR-019): which of the host's games it is; one in use replaces the game there, and
+/// left out it is the lowest free one, replacing nothing.
+/// </summary>
+public sealed record NominateRequest(GameNightId NightId, GameId GameId, bool Preferred, int? MinPlayers, int? MaxPlayers, int? Number = null);
 
 /// <summary>
 /// The host call (#54): every method names who acts and how they reached the app, so each change is audited with
@@ -122,6 +142,23 @@ public sealed record NominateRequest(GameNightId NightId, GameId GameId, bool Pr
 public interface INominate
 {
     Task<Result<OfferedHostDto>> NominateAsync(NominateRequest request, PersonId host, PersonId? actor, Channel channel, CancellationToken ct);
+    /// <summary>
+    /// Why this person can't nominate a game for the night at all now (not theirs to nominate, nominations closed, or
+    /// <c>night-full</c>, <c>already-waiting</c> or <c>people-waiting</c> for someone who isn't coming, FR-008), or not with this
+    /// <paramref name="number"/> (<c>nomination-number-invalid</c>, FR-019); null when they can. Asked before the game is looked
+    /// up or added, so a refused nomination saves nothing. With <paramref name="newGame"/>, the players of a game the club's games don't
+    /// have yet, everything else that would refuse it is asked too (<c>voting-closed</c> for a number in use, <c>nomination-limit</c>
+    /// and <c>players-out-of-range</c> for the <paramref name="min"/> and <paramref name="max"/> asked for): such a game is saved to be offered.
+    /// </summary>
+    Task<Refusal?> MayNominateAsync(
+        GameNightId nightId, PersonId host, PersonId? actor, Channel channel, int? number, CancellationToken ct,
+        PlayerRange? newGame = null, int? min = null, int? max = null);
+
+    /// <summary>The same, asked before <see cref="NominateForAsync"/>: <c>organisers-only</c> for anyone else.</summary>
+    Task<Refusal?> MayNominateForAsync(
+        GameNightId nightId, PersonId host, PersonId organiser, int? number, CancellationToken ct,
+        PlayerRange? newGame = null, int? min = null, int? max = null);
+
     /// <summary>An organiser nominates for a chosen member (proxy, audited), at any time (M21; NM-17).</summary>
     Task<Result<OfferedHostDto>> NominateForAsync(NominateRequest request, PersonId host, PersonId organiser, Channel channel, CancellationToken ct);
     Task<Result<bool>> WithdrawAsync(GameNightId nightId, Guid nominationId, PersonId? actor, Channel channel, CancellationToken ct);
@@ -194,9 +231,17 @@ public sealed record GamesOffered(GameNightId GameNightId, GameId GameId, Person
 
 /// <summary>
 /// A host nominated a game, raised in the same save as <see cref="GamesOffered"/> (#120). GameNights handles it and
-/// signs the host up for the night, so Selection never writes GameNights' data.
+/// signs the host up for the night, so Selection never writes GameNights' data. <paramref name="ByOrganiser"/>: an organiser
+/// offered it, so the sign-up is not held to the night's limit (#113, FR-008).
 /// </summary>
-public sealed record HostNominated(GameNightId GameNightId, PersonId Host) : DomainEvent;
+public sealed record HostNominated(GameNightId GameNightId, PersonId Host, bool ByOrganiser = false) : DomainEvent;
+
+/// <summary>
+/// One of a night's phases opened or reopened (#113, FR-008): an organiser opened or reopened it, gave it more time after it
+/// closed, or closed the phase before it, or its scheduled time came. GameNights handles it and gives the free places to the
+/// first people waiting, so Selection never writes GameNights' data.
+/// </summary>
+public sealed record PhaseOpenedOrReopened(GameNightId GameNightId) : DomainEvent;
 
 /// <summary>An organiser nominated a game for a member (proxy); GamesOffered is raised as well.</summary>
 public sealed record NominatedForMember(GameNightId GameNightId, GameId GameId, PersonId Host, PersonId? Actor) : DomainEvent, IAuditableEvent

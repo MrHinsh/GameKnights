@@ -73,11 +73,133 @@ public class BallotTests
     }
 
     [Fact]
-    public void Withdrawn_games_drop_out_so_later_choices_move_up()
+    public void Withdrawn_games_drop_out_and_later_choices_keep_their_places()
     {
         var b = New();
         Cast(b, [A, B, C]);
 
+        Assert.Equal([Empty, B, C], b.EffectivePlaces(new HashSet<GameId> { B, C, D }));
+        Assert.Equal([A], b.EffectivePlaces(new HashSet<GameId> { A }));
+        Assert.Empty(b.EffectivePlaces(new HashSet<GameId> { D }));
         Assert.Equal([B, C], b.EffectiveRanks(new HashSet<GameId> { B, C, D }));
+    }
+
+    private static readonly GameId Empty = Ballot.EmptyPlace;
+
+    private static Refusal? AnyGame(Ballot b, GameId[]? ranks = null, GameId[]? ok = null, GameId[]? no = null, bool? anyGame = true, IReadOnlyDictionary<GameId, TeachAnswer>? teach = null) =>
+        b.Cast(new RankedChoice(), new SelectionClubSettings(), ranks ?? [], ok ?? [], no ?? [], Offered, Channel.OpenLink, false, Now, teach, anyGame);
+
+    /// <summary>FR-021: any game takes the place of the ranks, OK marks and teach answers, and leaves the "Not for me" marks.</summary>
+    [Fact]
+    public void Any_game_clears_the_picks_and_keeps_the_no_marks()
+    {
+        var b = New();
+        Assert.Null(b.Cast(new RankedChoice(), new SelectionClubSettings(), [A, B], [C], [D], Offered, Channel.OpenLink, false, Now,
+            new Dictionary<GameId, TeachAnswer> { [A] = TeachAnswer.NeedsTeach }));
+
+        Assert.Null(AnyGame(b, teach: new Dictionary<GameId, TeachAnswer> { [A] = TeachAnswer.KnowsGame }));
+
+        Assert.True(b.AnyGame);
+        Assert.Empty(b.Places);
+        Assert.Empty(b.Ok);
+        Assert.Empty(b.Teach);
+        Assert.Equal([D], b.No);
+
+        // Once on any game, the no marks sent are the ones kept, so one can be taken off again.
+        Assert.Null(AnyGame(b, no: [B]));
+        Assert.Equal([B], b.No);
+    }
+
+    /// <summary>The no marks kept are those of games still offered: one whose game was withdrawn never blocks the choice.</summary>
+    [Fact]
+    public void Any_game_keeps_no_mark_of_a_game_that_is_gone()
+    {
+        var b = New();
+        Cast(b, [A], no: [C, D]);
+
+        Assert.Null(b.Cast(new RankedChoice(), new SelectionClubSettings(), [], [], [], new HashSet<GameId> { A, D }, Channel.OpenLink, false, Now, anyGame: true));
+
+        Assert.Equal([D], b.No);
+    }
+
+    [Fact]
+    public void Any_game_with_a_filled_place_or_an_OK_mark_is_refused_and_changes_nothing()
+    {
+        var b = New();
+        Cast(b, [A]);
+
+        Assert.Equal("any-game-with-picks", AnyGame(b, ranks: [Empty, B])!.Code);
+        Assert.Equal("any-game-with-picks", AnyGame(b, ok: [B])!.Code);
+        Assert.Equal([A], b.Ranks);
+        Assert.False(b.AnyGame);
+
+        // An empty place is not a pick.
+        Assert.Null(AnyGame(b, ranks: [Empty, Empty]));
+        Assert.True(b.AnyGame);
+    }
+
+    [Fact]
+    public void Ranking_a_game_or_marking_one_OK_replaces_any_game_and_nothing_else_does()
+    {
+        var b = New();
+        Cast(b, [A], no: [D]);
+        AnyGame(b);
+
+        // Only a "Not for me", with any game left out of the request: still any game.
+        Assert.Null(AnyGame(b, no: [C], anyGame: null));
+        Assert.True(b.AnyGame);
+
+        Assert.Null(AnyGame(b, ranks: [Empty, B], anyGame: null));
+        Assert.False(b.AnyGame);
+        Assert.Equal([Empty, B], b.Places); // the earlier A does not come back
+
+        AnyGame(b);
+        Assert.Null(AnyGame(b, ok: [C], anyGame: null));
+        Assert.False(b.AnyGame);
+
+        AnyGame(b);
+        Assert.Null(AnyGame(b, anyGame: false));
+        Assert.False(b.AnyGame);
+    }
+
+    [Fact]
+    public void A_ballot_whose_games_were_all_withdrawn_is_not_any_game()
+    {
+        var b = New();
+        Cast(b, [A, B]);
+
+        Assert.Empty(b.EffectivePlaces(new HashSet<GameId> { C }));
+        Assert.False(b.AnyGame);
+    }
+
+    /// <summary>FR-022: a ballot goes with its voter's withdrawal; one cast after they came back is not touched by the older withdrawal.</summary>
+    [Fact]
+    public void A_ballot_goes_with_a_withdrawal_unless_it_was_cast_since()
+    {
+        var b = New();
+        Cast(b, [A]);
+
+        Assert.True(b.GoesWithWithdrawal(Now.AddMinutes(1)));
+        Assert.True(b.GoesWithWithdrawal(Now));
+        Assert.False(b.GoesWithWithdrawal(Now.AddMinutes(-1)));
+    }
+
+    [Fact]
+    public void A_merge_record_carries_any_game_and_the_places()
+    {
+        var b = New();
+        AnyGame(b, no: [D]);
+        var back = Ballot.Restore(b.Snapshot());
+        Assert.True(back.AnyGame);
+        Assert.Equal([D], back.No);
+    }
+
+    /// <summary>A ballot recorded for a past night keeps its places: a game not offered leaves its own empty.</summary>
+    [Fact]
+    public void A_recorded_ballot_keeps_its_gaps_and_any_game()
+    {
+        var recorded = Ballot.Record(GameNightId.New(), PersonId.New(), [GameId.New(), Empty, A], [B], Offered, Now);
+        Assert.Equal([Empty, Empty, A], recorded.Places);
+        Assert.True(Ballot.Record(GameNightId.New(), PersonId.New(), [], [], Offered, Now, anyGame: true).AnyGame);
     }
 }

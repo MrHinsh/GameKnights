@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+  <PropertyGroup><RootNamespace>GameKnights.Selection.Modes.Democracy.Razor</RootNamespace></PropertyGroup>
+  <ItemGroup><FrameworkReference Include="Microsoft.AspNetCore.App" /></ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\..\SharedKernel\GameKnights.SharedKernel\GameKnights.SharedKernel.csproj" />
+    <ProjectReference Include="..\..\..\GameKnights.Selection.Contracts\GameKnights.Selection.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\..\Hosts\GameKnights.Api.Client\GameKnights.Api.Client.csproj" />
+    <ProjectReference Include="..\..\..\..\Hosts\GameKnights.Screens\GameKnights.Screens.csproj" />
+    <ProjectReference Include="..\..\..\..\Library\GameKnights.Library.Razor\GameKnights.Library.Razor.csproj" />
+  </ItemGroup>
+</Project>

@@ -53,6 +53,6 @@ From DemandVsSeatsSettings:
 - **Extension point interface:** ITableAnalysis in GameKnights.Seating.Contracts.
 - **Phases:** none.
 - **Messages:** none.
-- **Data:** none of its own; it reads the night's offers, ballots and the draft.
+- **Data:** none of its own; it reads the night's nominations, ballots and the draft.
 - **Projects:** GameKnights.Seating.Analyses.DemandVsSeats (core).
 - **Status:** built for the API and MCP (FR-041, T109); the Build tables screen is held until its board is approved.

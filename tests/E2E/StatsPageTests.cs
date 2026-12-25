@@ -26,7 +26,7 @@ namespace GameKnights.Tests.E2E;
 /// published, the outbox is delivered (which marks its year out of date) and the stale periods are recomputed, as the
 /// stats worker does in the background.
 /// </summary>
-public sealed class StatsApp : IAsyncLifetime
+public sealed class StatsApp : IAsyncLifetime, ISharedBrowser
 {
     private readonly string _db = Path.Combine(Path.GetTempPath(), $"bgc-stats-{Guid.NewGuid():N}.db");
     private WebApplicationFactory<Program> _factory = null!;

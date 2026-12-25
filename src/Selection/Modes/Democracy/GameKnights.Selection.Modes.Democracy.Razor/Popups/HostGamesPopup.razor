@@ -1,0 +1,169 @@
+@inject IClubApi Api
+@inject ScreenAreas Areas
+@* "Host games" (board: SheetView, Phone 4): the shared game finder, exactly as on Host games, in the shared sheet; and one of
+   your own Game cells (Phone 5): the game in it with Clear, then the finder to choose another, which replaces it there
+   (FR-019). The finder is the game offering option's own component (the "Offer games" area), so nothing here is drawn for
+   Sheet view alone; nominating signs the host up, as everywhere. *@
+
+<SheetDialog Title="@(Number is { } n ? $"Game {n}" : "Host games")" OnClose="OnClose" ReadOnlyReason="@ReadOnlyReason" Chosen="@Chosen?.NominationId" FocusAfter="[data-card=host].sv-mine button, .sv-host .sv-add">
+    @if (Error is not null)
+    {
+        <p class="problem" role="alert">@Error</p>
+    }
+    @if (NoPlace)
+    {
+        @* Hosts count towards the limit (FR-008): nobody who isn't coming can offer a game; they can join the reserves instead. *@
+        <p class="np-flat" data-no-place>@ScreenWords.NoPlaceToOffer(IsReserve, Full)</p>
+        @if (!IsReserve)
+        {
+            <button type="button" class="np-btn np-primary" @onclick="() => OnJoinReserves.InvokeAsync()">+ Join the reserves</button>
+        }
+    }
+    else if (View is null)
+    {
+        @if (Error is null)
+        {
+            <p class="skeleton" role="status">Loading…</p>
+        }
+    }
+    else
+    {
+        @if (Number is not null)
+        {
+            <h3 class="sv-section">Chosen</h3>
+            <ul class="np-list">
+                @if (Chosen is { } mine)
+                {
+                    <NominatedGame Nominated="@(new SheetNomination(mine.Game, [HostName], mine.MinPlayers, mine.MaxPlayers, mine.TutorialLink))">
+                        <button type="button" class="np-btn" disabled="@(Busy || ReadOnlyReason is not null)" @onclick="() => ClearAsync(mine)">Clear</button>
+                    </NominatedGame>
+                }
+                else
+                {
+                    <li class="np-muted np-small">Nothing chosen yet.</li>
+                }
+            </ul>
+        }
+        @* A game past the most a host may bring now (a merge, an import, a lowered setting) can only be cleared: another there is refused. *@
+        @if (ReadOnlyReason is null && !(Number > View.MaxNominations) && Areas.For(ScreenAreas.GameOffering) is { } offering)
+        {
+            @if (Number is not null)
+            {
+                <h3 class="sv-section">Choose another</h3>
+            }
+            <DynamicComponent Type="offering" Parameters="Parameters" />
+        }
+    }
+</SheetDialog>
+
+@code {
+    [Parameter, EditorRequired] public string Link { get; set; } = "";
+    [Parameter] public Guid NightId { get; set; }
+    /// <summary>The host; null for a visitor with no name yet, who only gets here on a night with no place for them.</summary>
+    [Parameter] public Guid? PersonId { get; set; }
+    /// <summary>Which of the host's games this cell is; null from "Host games", when the game takes the lowest free one.</summary>
+    [Parameter] public int? Number { get; set; }
+    /// <summary>The game just nominated is this one of the host's: its own cell is shown from then on.</summary>
+    [Parameter] public EventCallback<int> OnNumbered { get; set; }
+    /// <summary>The host, as their card names them.</summary>
+    [Parameter] public string HostName { get; set; } = "";
+    /// <summary>The person is on the night's Reserves List.</summary>
+    [Parameter] public bool IsReserve { get; set; }
+    /// <summary>Every place is taken.</summary>
+    [Parameter] public bool Full { get; set; }
+    /// <summary>They have a place on the night.</summary>
+    [Parameter] public bool Coming { get; set; }
+    /// <summary>The host's games as the sheet shows them now, each by its number.</summary>
+    [Parameter] public IReadOnlyList<(int Number, Guid Game)> Games { get; set; } = [];
+    [Parameter] public EventCallback OnJoinReserves { get; set; }
+    [Parameter] public string? ReadOnlyReason { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+    /// <summary>The host's games changed: the sheet reloads.</summary>
+    [Parameter] public EventCallback OnChanged { get; set; }
+    [Parameter] public EventCallback<string> OnStatus { get; set; }
+
+    private HostCallView? View;
+    private string? Error;
+    private bool Busy;
+
+    /// <summary>The game in this cell.</summary>
+    private MyNominationView? Chosen => View?.Mine.FirstOrDefault(m => m.Number == Number);
+
+    /// <summary>Clear empties this cell only: its game is withdrawn, and the host's others keep their numbers.</summary>
+    private async Task ClearAsync(MyNominationView mine)
+    {
+        Busy = true;
+        Error = null;
+        try
+        {
+            var r = await Api.WithdrawNominationAsync(Link, NightId, PersonId!.Value, mine.NominationId);
+            if (!r.Ok)
+            {
+                Error = r.Message;
+                return;
+            }
+
+            _reads.Take(_reads.Ask());
+            View = r.Value;
+            await OnStatus.InvokeAsync($"{mine.Game.Name} withdrawn.");
+            await OnChanged.InvokeAsync();
+        }
+        finally
+        {
+            Busy = false;
+        }
+    }
+
+    /// <summary>Nominations are open, but there is no place on the night for someone who isn't coming.</summary>
+    private bool NoPlace => ReadOnlyReason is null && (PersonId is null || View is { CanNominate: false, HostCall.State: "Open", Mine.Count: 0 });
+
+    private readonly NewestAnswer _reads = new();
+    private (Guid?, bool, bool, bool, string?)? _asOf;
+
+    /// <summary>
+    /// Read when it opens, and again when the sheet shows that what the host may do, or their games, changed meanwhile: a reserve is
+    /// given a place, the night fills, offering opens or closes, another device changes a game (#113).
+    /// </summary>
+    protected override async Task OnParametersSetAsync()
+    {
+        var now = (PersonId, IsReserve, Full, Coming, ReadOnlyReason);
+        var gamesChanged = View is not null && !Games.Order().SequenceEqual(View.Mine.Select(m => (m.Number, m.Game.Id)).Order());
+        if (PersonId is not { } me || (_asOf == now && !gamesChanged))
+        {
+            return;
+        }
+
+        _asOf = now;
+        var asked = _reads.Ask();
+        var r = await Api.GetHostCallAsync(Link, NightId, me);
+        if (!_reads.Take(asked))
+        {
+            return;
+        }
+
+        View = r.Value ?? View;
+        Error = r.Ok ? null : r.Message;
+    }
+
+    private Dictionary<string, object?> Parameters => new()
+    {
+        ["View"] = View,
+        ["ViewChanged"] = EventCallback.Factory.Create<HostCallView>(this, async v =>
+        {
+            var before = View?.Mine.Select(m => m.NominationId).ToHashSet() ?? [];
+            _reads.Take(_reads.Ask());
+            View = v;
+            Error = null;
+            await OnChanged.InvokeAsync();
+            if (Number is null && v.Mine.FirstOrDefault(m => !before.Contains(m.NominationId)) is { } added)
+            {
+                await OnNumbered.InvokeAsync(added.Number);
+            }
+        }),
+        ["StatusChanged"] = EventCallback.Factory.Create<string>(this, s => OnStatus.InvokeAsync(s)),
+        ["Link"] = Link,
+        ["PersonId"] = PersonId,
+        ["FinderOnly"] = true,
+        ["Number"] = Number,
+    };
+}

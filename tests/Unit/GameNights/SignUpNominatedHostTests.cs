@@ -34,8 +34,8 @@ public class SignUpNominatedHostTests
         _membership.Roles[_host] = RoleDto.Member;
     }
 
-    private Task Nominated(IRegister? register = null) =>
-        new SignUpNominatedHost(new GameNightQueries(_nights, _membership, _clock), register ?? new RegisterUseCase(_nights, _people, _membership, _clock), _people, _log)
+    private Task Nominated(ISignUpHost? register = null) =>
+        new SignUpNominatedHost(new GameNightQueries(_nights, _membership, _clock), _nights, register ?? new RegisterUseCase(_nights, _people, _membership, _clock), _people, _log)
             .HandleAsync(new HostNominated(_night.Id, _host), TestContext.Current.CancellationToken);
 
     [Fact]
@@ -72,13 +72,71 @@ public class SignUpNominatedHostTests
         Assert.False(_night.IsRegistered(_host));
     }
 
-    private sealed class RefusingRegister : IRegister
+    /// <summary>A full night with a stranger and the host on its waiting list.</summary>
+    private GameNight FullWithPeopleWaiting()
     {
-        public Task<Result<RegistrationDto>> RegisterAsync(GameNightId nightId, PersonId person, PersonId? actor, Channel channel, CancellationToken ct) =>
-            Task.FromResult<Result<RegistrationDto>>(Refuse.Conflict("night-cancelled", "That night is cancelled."));
+        var full = GameNight.Schedule(new DateOnly(2026, 12, 14), new TimeOnly(19, 0), new TimeOnly(23, 0), "Hall", null, 1);
+        _nights.Add(full);
+        Assert.True(full.Register(PersonId.New(), Channel.SignedIn, _clock.GetUtcNow(), byOrganiser: false).IsSuccess);
+        Assert.True(full.WaitForPlace(PersonId.New(), Channel.SignedIn, _clock.GetUtcNow()).IsSuccess);
+        Assert.True(full.WaitForPlace(_host, Channel.OpenLink, _clock.GetUtcNow()).IsSuccess);
+        return full;
+    }
 
-        public Task<Result<bool>> WithdrawAsync(GameNightId nightId, PersonId person, PersonId? actor, Channel channel, CancellationToken ct) =>
-            throw new NotSupportedException();
+    private Task NominatedFor(GameNight night, bool byOrganiser) =>
+        new SignUpNominatedHost(new GameNightQueries(_nights, _membership, _clock), _nights, new RegisterUseCase(_nights, _people, _membership, _clock), _people, _log)
+            .HandleAsync(new HostNominated(night.Id, _host, byOrganiser), TestContext.Current.CancellationToken);
+
+    /// <summary>
+    /// #113, FR-008: hosts count towards the limit. The offer is refused before it is saved; when the last place goes in
+    /// between, the host gets none, keeps their place on the waiting list, and Selection is told to take the game back.
+    /// </summary>
+    [Fact]
+    public async Task A_host_who_nominates_on_a_full_night_with_people_waiting_gets_no_place_and_their_game_is_taken_back()
+    {
+        var full = FullWithPeopleWaiting();
+
+        await NominatedFor(full, byOrganiser: false);
+
+        Assert.False(full.IsRegistered(_host));
+        Assert.Equal(2, full.WaitingList.Count);
+        var told = Assert.Single(_nights.Events.Events.OfType<HostRegistrationRefused>());
+        Assert.Equal((full.Id, _host), (told.GameNightId, told.Host));
+        Assert.Contains("night-full", Assert.Single(_log.Warnings), StringComparison.Ordinal);
+    }
+
+    /// <summary>A place kept for the people waiting, the host among them, is refused already-waiting: Selection is told then too.</summary>
+    [Fact]
+    public async Task A_host_already_waiting_gets_no_kept_place_and_their_game_is_taken_back()
+    {
+        var kept = FullWithPeopleWaiting();
+        Assert.Null(kept.Withdraw(kept.Active.Single().PersonId, _clock.GetUtcNow())); // voting closed: nobody moved up
+
+        await NominatedFor(kept, byOrganiser: false);
+
+        Assert.Equal("already-waiting", Assert.Single(_nights.Events.Events.OfType<HostRegistrationRefused>()).Reason);
+        Assert.False(kept.IsRegistered(_host));
+    }
+
+    /// <summary>FR-008: an organiser can still sign a host up past the limit; someone waiting they sign up leaves the list.</summary>
+    [Fact]
+    public async Task A_host_an_organiser_nominates_for_gets_a_place_on_a_full_night_and_leaves_the_list()
+    {
+        var full = FullWithPeopleWaiting();
+
+        await NominatedFor(full, byOrganiser: true);
+
+        Assert.True(full.IsRegistered(_host));
+        Assert.DoesNotContain(full.WaitingList, r => r.PersonId == _host);
+        Assert.Single(full.WaitingList);
+        Assert.Empty(_nights.Events.Events.OfType<HostRegistrationRefused>());
+        Assert.Empty(_log.Warnings);
+    }
+
+    private sealed class RefusingRegister : ISignUpHost
+    {
+        public Task<Result<RegistrationDto>> SignUpHostAsync(GameNightId nightId, PersonId host, Channel channel, bool byOrganiser, CancellationToken ct) =>
+            Task.FromResult<Result<RegistrationDto>>(Refuse.Conflict("night-cancelled", "That night is cancelled."));
     }
 
     private sealed class RecordingLog : ILogger<SignUpNominatedHost>

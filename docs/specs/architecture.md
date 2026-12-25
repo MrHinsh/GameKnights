@@ -28,10 +28,10 @@ Screens (Blazor)   MCP server (/mcp)
 
 | Capability | Owns | System page |
 | --- | --- | --- |
-| People | Person, profile (name, BGG and BGA usernames), sign-in identities, notifications email, name-only members | [people](people/README.md) |
-| Membership | Club details, settings and theme, club defaults for new nights (venue, times, limits; the mode, schedule, strategy, points and newcomer nights are their owners', #117), welcome content, members and roles, system admins, newcomer marks, the club link, the audit trail, backups, import and export screens | [membership](membership/README.md) |
+| People | Person, profile (name, BGG and BGA usernames), sign-in identities, notifications email, name-only members, each person's night presentation, app feedback | [people](people/README.md) |
+| Membership | Club details, settings and theme, club defaults for new nights (venue, times, limits; the mode, schedule, strategy, points and newcomer nights are their owners', #117), welcome content, members and roles, system admins, newcomer marks, the club link, the club night presentation and presentation choice, the audit trail, backups, import and export screens | [membership](membership/README.md) |
 | Library | Games (a cache of BGG data, plus games not on BGG), game search, members' BGG collections and want-to-play lists, the Collection page | [library](library/README.md) |
-| GameNights | Game nights, series, registrations, the club's phase schedule, past nights | [game-nights](game-nights/README.md) |
+| GameNights | Game nights, series, registrations, waiting lists, the club's phase schedule, past nights | [game-nights](game-nights/README.md) |
 | Selection | The club's default selection mode, phases, nominations, ballots and teach answers. It scores nothing | [selection](selection/README.md) |
 | Seating | Tables, seats, the draft and the published tables, the build history, table building strategies, the club's default strategy, points per rank and newcomer nights, placement rules and their data, table analyses | [seating](seating/README.md) |
 | Notifications | Messages, each member's channel choices, browser subscriptions, the club's email setup | [notifications](notifications/README.md) |
@@ -48,7 +48,9 @@ Each capability folder, `src/<Capability>/`, holds:
 - `GameKnights.<Capability>`: `Domain/`, `Application/` (use cases), `Data/` and `Api/` (its endpoints).
 - `GameKnights.<Capability>.Contracts`: requests, responses, events, queries and extension point interfaces. This
   is the only project other capabilities reference.
-- `GameKnights.<Capability>.Razor`: its screens, where it has any.
+- `GameKnights.<Capability>.Razor`: its screens, where it has any. A strategy with screens of its own has its own
+  `.Razor` project in its folder, referenced only by `GameKnights.Web` (for example
+  `Selection/Modes/Democracy/GameKnights.Selection.Modes.Democracy.Razor`: the whole-night presentation and its popups, the view line and the app feedback question).
 - `GameKnights.<Capability>.Mcp`: its MCP tools.
 - One subfolder per extension point, `<ExtensionPoint>/<Strategy>/`, with one folder per strategy.
 
@@ -59,7 +61,7 @@ Each capability folder, `src/<Capability>/`, holds:
 - `BoundaryTests`: Domain depends on no other layer; Domain, Application and Contracts stay free of frameworks;
   Contracts depend only on the SharedKernel; a capability reaches another only through its Contracts, and reads only
   capabilities before it in the query order; it may handle a later capability's domain events, and uses nothing else
-  from it (GameNights handles Selection's `HostNominated`, #120); strategies
+  from it (GameNights handles Selection's `HostNominated`, #120, and `PhaseOpenedOrReopened`, #113). Where an earlier capability needs a fact from a later one, it declares the port in its own Contracts and the later one provides it: Selection provides GameNights' `INightPhaseState` (whether any phase is open). Selection asks GameNights' `INightPlaces` whether there is a place before it takes a nomination, and handles its `HostRegistrationRefused`; it also handles Seating's `TablesPublished`, to refresh open pages (#113). Where a check must happen in the same turn as the change, a composed screen passes it in: `WithdrawFromNightScreen` gives `IRegister.WithdrawAsync` Selection's hosting check; strategies
   reference only their capability's Contracts and the SharedKernel; only hosts reference strategies; front ends
   reference only Contracts, the SharedKernel, the API client and Screens; Screens references only the API client.
 - `ArchitectureStyleTests`: the Screaming, Hexagonal and Modular Monolith checks (the source tree is the club's
@@ -94,7 +96,8 @@ All under `src/Hosts/` ([hosts](hosts/README.md)):
   its page route and its tool. Where a front end cannot serve a moment, the entry gives the reason (for example,
   name-only members have no account, so no MCP).
 - **Composed screens.** A screen or journey that spans capabilities (Night control, Organise, Club settings,
-  the club import and export) is composed in `GameKnights.Api/Screens/` from each capability's Contracts. No
+  the club import and export, the whole Democracy night, night presentation, app feedback, the waiting list and withdrawing from a night) is composed in
+  `GameKnights.Api/Screens/` from each capability's Contracts. No
   capability writes another's tables.
 - **Who is calling.** Screens carry the signed-in member in a short-lived cookie, or the club link's attendee
   cookie for someone without an account. The MCP server needs an access token and forwards the caller's account to
@@ -155,7 +158,7 @@ All under `src/Hosts/` ([hosts](hosts/README.md)):
 
 | Worker | What it does |
 | --- | --- |
-| Minute worker | Opens each active series' next night; announces phases that open or close on a schedule and sends "closes soon" reminders; refreshes stale BGG games and re-reads members' collections, one BGG caller at a time |
+| Minute worker | Opens each active series' next night; opens and closes phases on their schedule, announces each opening and sends "closes soon" reminders; refreshes stale BGG games and re-reads members' collections, one BGG caller at a time; deletes app feedback 365 days after it was given |
 | Message worker | Sends queued messages through each person's channels |
 | Outbox dispatcher | Delivers each capability's domain events to their handlers |
 | Stats worker | Recomputes the stats periods marked out of date |

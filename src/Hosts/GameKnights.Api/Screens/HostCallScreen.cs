@@ -22,6 +22,7 @@ public sealed class HostCallScreen(
     IGameQueries games,
     IFindAGame find,
     INominate nominate,
+    INightPlaces places,
     GameKnights.People.Contracts.IPeopleQueries people,
     CurrentMember current,
     GameKnights.Seating.Contracts.IManagePlacementRules policies,
@@ -65,14 +66,15 @@ public sealed class HostCallScreen(
         // Each of the host's own games' points so far (FR-016c): FR-022's points, from the ballots with the night's points per rank.
         var snapshot = await selection.GetNightSettingsAsync(nightId, ct);
         var points = await seating.GetNightPointsAsync(nightId, ct) ?? await seating.GetNightOpeningPointsAsync(nightId, ct);
-        var voterBallots = ballots.Select(b => new GameKnights.Seating.Contracts.VoterBallot(b.PersonId, b.Ranks, b.Ok)).ToList();
+        var voterBallots = ballots.Select(b => new GameKnights.Seating.Contracts.VoterBallot(b.PersonId, b.Places ?? b.Ranks, b.Ok)).ToList();
 
         return ApiResult<HostCallView>.Success(new HostCallView(
             nightId.Value,
             night.Date,
             hostCall is null ? null : new PhaseView(hostCall.Kind, hostCall.OpensAt, hostCall.ClosesAt, hostCall.State.ToString()),
             snapshot.MaxNominationsPerHost,
-            role == RoleDto.Organiser || hostCall?.State == PhaseStateDto.Open,
+            // Someone who isn't coming to a full night, or while anyone waits, can't offer a game (#113, FR-008).
+            role == RoleDto.Organiser || (hostCall?.State == PhaseStateDto.Open && await places.NoPlaceForAsync(nightId, me, ct) is null),
             mine.Where(m => details.ContainsKey(m.GameId))
                 .Select(m => new MyNominationView(
                     m.h.NominationId,
@@ -93,30 +95,54 @@ public sealed class HostCallScreen(
                     NeedsTeach(m.GameId),
                     m.h.TableTeach,
                     tableTeachByDefault,
-                    points.For(m.GameId, voterBallots)))
-                .OrderByDescending(m => m.Preferred).ThenBy(m => m.Game.Name)
+                    points.For(m.GameId, voterBallots),
+                    m.h.Number))
+                // By number: marking one preferred or withdrawing one moves no other (FR-019).
+                .OrderBy(m => m.Number)
                 .ToList()));
     }
 
-    public Task<ApiResult<HostCallView>> NominateAsync(GameNightId night, GameChoiceInput choice, bool preferred, int? minPlayers, int? maxPlayers, CancellationToken ct) =>
-        AsMeAsync(me => NominateForAsync(night, choice, preferred, minPlayers, maxPlayers, me, me, Channel.SignedIn, ct));
+    public Task<ApiResult<HostCallView>> NominateAsync(GameNightId night, GameChoiceInput choice, bool preferred, int? minPlayers, int? maxPlayers, int? number, CancellationToken ct) =>
+        AsMeAsync(me => NominateForAsync(night, choice, preferred, minPlayers, maxPlayers, number, me, me, Channel.SignedIn, ct));
 
-    public async Task<ApiResult<HostCallView>> NominateForAsync(GameNightId night, GameChoiceInput choice, bool preferred, int? minPlayers, int? maxPlayers, PersonId me, PersonId? actor, Channel channel, CancellationToken ct)
+    public async Task<ApiResult<HostCallView>> NominateForAsync(GameNightId night, GameChoiceInput choice, bool preferred, int? minPlayers, int? maxPlayers, int? number, PersonId me, PersonId? actor, Channel channel, CancellationToken ct)
     {
+        // Asked first: choosing a game can add it to the club's games, and a refused offer saves nothing (FR-008, FR-019).
+        if (await nominate.MayNominateAsync(night, me, actor, channel, number, ct, PlayersOfNew(choice), minPlayers, maxPlayers) is { } refused)
+        {
+            return OpenLinkScreen.Fail<HostCallView>(refused);
+        }
+
         var game = await ChooseAsync(choice, me, ct);
         if (!game.IsSuccess)
         {
             return OpenLinkScreen.Fail<HostCallView>(game.Refusal!);
         }
 
-        var r = await nominate.NominateAsync(new NominateRequest(night, game.Value!.Id, preferred, minPlayers, maxPlayers), me, actor, channel, ct);
+        var r = await nominate.NominateAsync(new NominateRequest(night, game.Value!.Id, preferred, minPlayers, maxPlayers, number), me, actor, channel, ct);
         if (r.IsSuccess && game.Value.TutorialLink is { } tutorial)
         {
             // The game's stored tutorial link is prefilled on the new nomination (spec cab7997).
             await nominate.SetTutorialLinkAsync(night, r.Value!.NominationId, tutorial, actor, channel, ct);
         }
 
-        return r.IsSuccess ? await GetForAsync(night, me, ct) : OpenLinkScreen.Fail<HostCallView>(r.Refusal!);
+        return await AnsweredAsync(night, me, r, ct);
+    }
+
+    /// <summary>The players of a game typed in as not on BGG, which is saved only to be offered; null for any other.</summary>
+    private static PlayerRange? PlayersOfNew(GameChoiceInput choice) =>
+        choice.NotOnBgg is { } own ? new PlayerRange(own.MinPlayers, own.MaxPlayers) : null;
+
+    /// <summary>The host call after a nomination, with the nomination it replaced, if any (FR-019).</summary>
+    private async Task<ApiResult<HostCallView>> AnsweredAsync(GameNightId night, PersonId host, Result<OfferedHostDto> nominated, CancellationToken ct)
+    {
+        if (!nominated.IsSuccess)
+        {
+            return OpenLinkScreen.Fail<HostCallView>(nominated.Refusal!);
+        }
+
+        var view = await GetForAsync(night, host, ct);
+        return view.Value is { } v ? ApiResult<HostCallView>.Success(v with { ReplacedNominationId = nominated.Value!.ReplacedNominationId }) : view;
     }
 
     /// <summary>
@@ -165,17 +191,22 @@ public sealed class HostCallScreen(
     }
 
     /// <summary>An organiser nominates a game for a chosen member (proxy, audited), at any time (M21).</summary>
-    public Task<ApiResult<HostCallView>> NominateForMemberAsync(GameNightId night, PersonId member, GameChoiceInput choice, bool preferred, int? minPlayers, int? maxPlayers, CancellationToken ct) =>
+    public Task<ApiResult<HostCallView>> NominateForMemberAsync(GameNightId night, PersonId member, GameChoiceInput choice, bool preferred, int? minPlayers, int? maxPlayers, int? number, CancellationToken ct) =>
         AsMeAsync(async organiser =>
         {
+            if (await nominate.MayNominateForAsync(night, member, organiser, number, ct, PlayersOfNew(choice), minPlayers, maxPlayers) is { } refused)
+            {
+                return OpenLinkScreen.Fail<HostCallView>(refused);
+            }
+
             var game = await ChooseAsync(choice, member, ct);
             if (!game.IsSuccess)
             {
                 return OpenLinkScreen.Fail<HostCallView>(game.Refusal!);
             }
 
-            var r = await nominate.NominateForAsync(new NominateRequest(night, game.Value!.Id, preferred, minPlayers, maxPlayers), member, organiser, Channel.SignedIn, ct);
-            return r.IsSuccess ? await GetForAsync(night, member, ct) : OpenLinkScreen.Fail<HostCallView>(r.Refusal!);
+            var r = await nominate.NominateForAsync(new NominateRequest(night, game.Value!.Id, preferred, minPlayers, maxPlayers, number), member, organiser, Channel.SignedIn, ct);
+            return await AnsweredAsync(night, member, r, ct);
         });
 
     /// <summary>An organiser withdraws a member's nomination for them (M21).</summary>

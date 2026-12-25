@@ -141,7 +141,7 @@ public class NightsListComingTests(RunningApp app)
         await Assertions.Expect(card).ToContainTextAsync("You're coming ✓");
         await Assertions.Expect(card.GetByRole(AriaRole.Link, new() { NameRegex = new System.Text.RegularExpressions.Regex("^Pick your games: ") })).ToBeVisibleAsync();
         await Assertions.Expect(card.GetByRole(AriaRole.Link, new() { NameRegex = new System.Text.RegularExpressions.Regex("^Pick your games: ") })).ToHaveAttributeAsync("href", new System.Text.RegularExpressions.Regex("/picks/"));
-        await Assertions.Expect(card.GetByRole(AriaRole.Link, new() { NameRegex = new System.Text.RegularExpressions.Regex("^Change: ") })).ToBeVisibleAsync();
+        await Assertions.Expect(card.GetByRole(AriaRole.Link, new() { NameRegex = new System.Text.RegularExpressions.Regex("^Can't come\\?: ") })).ToBeVisibleAsync();
         await Assertions.Expect(card.GetByRole(AriaRole.Link, new() { NameRegex = new System.Text.RegularExpressions.Regex("^Open this night: ") })).ToBeVisibleAsync();
         await MyPagesTests.NoSideScrollAsync(page);
 

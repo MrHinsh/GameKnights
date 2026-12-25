@@ -66,6 +66,7 @@
     <Project Path="src/Selection/GameKnights.Selection.Contracts/GameKnights.Selection.Contracts.csproj" />
     <Project Path="src/Selection/GameKnights.Selection/GameKnights.Selection.csproj" />
     <Project Path="src/Selection/HostSelection/Volunteer/GameKnights.Selection.HostSelection.Volunteer/GameKnights.Selection.HostSelection.Volunteer.csproj" />
+    <Project Path="src/Selection/Modes/Democracy/GameKnights.Selection.Modes.Democracy.Razor/GameKnights.Selection.Modes.Democracy.Razor.csproj" />
     <Project Path="src/Selection/Modes/Democracy/GameKnights.Selection.Modes.Democracy/GameKnights.Selection.Modes.Democracy.csproj" />
     <Project Path="src/Selection/ParticipantChoice/RankedChoice/GameKnights.Selection.ParticipantChoice.RankedChoice.Razor/GameKnights.Selection.ParticipantChoice.RankedChoice.Razor.csproj" />
     <Project Path="src/Selection/ParticipantChoice/RankedChoice/GameKnights.Selection.ParticipantChoice.RankedChoice/GameKnights.Selection.ParticipantChoice.RankedChoice.csproj" />

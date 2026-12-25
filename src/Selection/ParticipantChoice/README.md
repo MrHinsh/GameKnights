@@ -14,7 +14,7 @@ People should get a seat at a game they want. The club needs a way for them to s
 
 ## What choosing it decides
 
-How attendees say what they want to play. The night's selection mode chooses (Democracy names RankedChoice).
+How participants say what they want to play. The night's selection mode chooses (Democracy names RankedChoice).
 
 ## How the choices differ
 
@@ -24,5 +24,5 @@ RankedChoice collects an ordered list of picks plus games people would also play
 
 | Name | In one line | Status |
 | --- | --- | --- |
-| [RankedChoice](RankedChoice/README.md) | Each attendee ranks the games they most want, in order, and ticks others they would play. | Built |
+| [RankedChoice](RankedChoice/README.md) | Each participant ranks the games they most want, in order, and ticks others they would play. | Built |
 | NoChoice | No vote. | Not built |

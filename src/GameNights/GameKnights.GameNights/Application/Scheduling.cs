@@ -10,7 +10,8 @@ namespace GameKnights.GameNights.Application;
 /// Organisers only; every change is audited through its event.
 /// </summary>
 public sealed class ScheduleNights(
-    IGameNightRepository nights, IMembershipQueries membership, IOpenNextNights openNext, TimeProvider clock, IOfferedNightStrategies? offered = null)
+    IGameNightRepository nights, IMembershipQueries membership, IOpenNextNights openNext, TimeProvider clock, IOfferedNightStrategies? offered = null,
+    INightPhaseState? phases = null)
     : IScheduleNights
 {
     private DateTimeOffset Now => clock.GetUtcNow();
@@ -79,7 +80,11 @@ public sealed class ScheduleNights(
             return null;
         }, ct);
 
-    public async Task<Result<GameNightSeriesDto>> EndSeriesAsync(Guid seriesId, PersonId organiser, CancellationToken ct)
+    // One turn: whether anyone has joined a night is read as it is when the night is cancelled.
+    public Task<Result<GameNightSeriesDto>> EndSeriesAsync(Guid seriesId, PersonId organiser, CancellationToken ct) =>
+        nights.InTurnAsync(() => EndSeriesInTurnAsync(seriesId, organiser, ct), ct);
+
+    private async Task<Result<GameNightSeriesDto>> EndSeriesInTurnAsync(Guid seriesId, PersonId organiser, CancellationToken ct)
     {
         var result = await ChangeSeriesAsync(seriesId, organiser, "Ended", s =>
         {
@@ -91,11 +96,11 @@ public sealed class ScheduleNights(
             return result;
         }
 
-        // Its nights already created after today are cancelled when nobody has signed up; a night with
-        // sign-ups is kept, so nothing anyone did is lost (NM-38). The organiser can cancel those by hand.
+        // Its nights already created after today are cancelled when nobody has signed up or is waiting for a place; a night
+        // with either is kept, so nothing anyone did is lost (NM-38). The organiser can cancel those by hand.
         var today = await TodayAsync(ct);
         var cancelled = false;
-        foreach (var night in (await nights.GetOfSeriesAsync(seriesId, ct)).Where(n => n.Date > today && n.Status == GameNightStatus.Open && !n.Active.Any()))
+        foreach (var night in (await nights.GetOfSeriesAsync(seriesId, ct)).Where(n => n.Date > today && n.Status == GameNightStatus.Open && !n.Active.Any() && n.WaitingList.Count == 0))
         {
             night.Cancel();
             nights.Outbox.Add(new GameNightCancelled(night.Id, organiser) { OccurredAt = Now });
@@ -149,22 +154,37 @@ public sealed class ScheduleNights(
         }
 
         // The night the skip cancelled is back on, with its registrations (T072).
+        if (!await nights.InTurnAsync(() => RestoreAsync(seriesId, date, organiser, ct), ct))
+        {
+            return result;
+        }
+
+        var series = await nights.GetSeriesAsync(seriesId, ct);
+        return Result<GameNightSeriesDto>.Ok(await ToDtoAsync(series!, await TodayAsync(ct), ct));
+    }
+
+    private async Task<bool> RestoreAsync(Guid seriesId, DateOnly date, PersonId organiser, CancellationToken ct)
+    {
         var restored = false;
         foreach (var night in (await nights.GetOfSeriesAsync(seriesId, ct)).Where(n => n.Date == date && n.Status == GameNightStatus.Cancelled))
         {
             night.Restore();
             nights.Outbox.Add(new GameNightRestored(night.Id, organiser) { OccurredAt = Now });
+            // Nobody moved up while it was cancelled: with a phase open, the free places go to the first people waiting now (#113, FR-008).
+            if (await MayGivePlacesAsync(night.Id, ct))
+            {
+                RegisterUseCase.GiveFreePlaces(night, nights.Outbox, Now);
+            }
+
             restored = true;
         }
 
-        if (!restored)
+        if (restored)
         {
-            return result;
+            await nights.SaveAsync(ct);
         }
 
-        await nights.SaveAsync(ct);
-        var series = await nights.GetSeriesAsync(seriesId, ct);
-        return Result<GameNightSeriesDto>.Ok(await ToDtoAsync(series!, await TodayAsync(ct), ct));
+        return restored;
     }
 
     public async Task<Result<GameNightDto>> CreateOneOffAsync(OneOffNightRequest request, PersonId organiser, CancellationToken ct)
@@ -183,6 +203,11 @@ public sealed class ScheduleNights(
         if (request.StartTime is not { } start)
         {
             return Refuse.Invalid("start-time-required", "Choose when the night starts.");
+        }
+
+        if (request.Capacity is < 0)
+        {
+            return Refuse.Invalid("night-invalid", "A limit can't be below 0; 0 means no limit.");
         }
 
         // The night's mode and table building strategy are names the club offers; empty takes the club's.
@@ -244,7 +269,12 @@ public sealed class ScheduleNights(
     }
 
     public Task<Result<GameNightDto>> ChangeAsync(GameNightId nightId, NightChange change, PersonId organiser, CancellationToken ct) =>
-        ChangeNightAsync(nightId, organiser, n =>
+        nights.InTurnAsync(() => ChangeInTurnAsync(nightId, change, organiser, ct), ct);
+
+    private async Task<Result<GameNightDto>> ChangeInTurnAsync(GameNightId nightId, NightChange change, PersonId organiser, CancellationToken ct)
+    {
+        var phaseOpen = await MayGivePlacesAsync(nightId, ct);
+        return await ChangeNightAsync(nightId, organiser, n =>
         {
             if (n.Status != GameNightStatus.Open)
             {
@@ -269,8 +299,19 @@ public sealed class ScheduleNights(
                 nights.Outbox.Add(new GameNightChanged(n.Id, before, after, organiser) { OccurredAt = Now });
             }
 
+            // While the host call or voting is open, a raised or removed limit gives the first people waiting their places at once; a lowered one keeps everyone (#113).
+            if (phaseOpen)
+            {
+                RegisterUseCase.GiveFreePlaces(n, nights.Outbox, Now);
+            }
+
             return null;
         }, ct);
+    }
+
+    /// <summary>The first people waiting move up only while the host call or voting is open (#113, FR-008).</summary>
+    private async Task<bool> MayGivePlacesAsync(GameNightId nightId, CancellationToken ct) =>
+        phases is null || await phases.IsAnyPhaseOpenAsync(nightId, ct);
 
     private static string Describe(GameNight n) =>
         $"{n.Venue}; until {n.ClosingTime:HH\\:mm}; attendee limit {(n.Capacity is { } c ? c.ToString(System.Globalization.CultureInfo.InvariantCulture) : "none")}; table limit {(n.Tables is { } t ? t.ToString(System.Globalization.CultureInfo.InvariantCulture) : "none")}";
@@ -287,7 +328,10 @@ public sealed class ScheduleNights(
         return Result<GameNightDto>.Ok(result.Value! with { WhatsAppNotice = NightNotice.WhatsApp(club, result.Value!, movedFrom) });
     }
 
-    private async Task<Result<GameNightDto>> ChangeNightAsync(GameNightId nightId, PersonId organiser, Func<GameNight, Refusal?> apply, CancellationToken ct)
+    private Task<Result<GameNightDto>> ChangeNightAsync(GameNightId nightId, PersonId organiser, Func<GameNight, Refusal?> apply, CancellationToken ct) =>
+        nights.InTurnAsync(() => ChangeNightInTurnAsync(nightId, organiser, apply, ct), ct);
+
+    private async Task<Result<GameNightDto>> ChangeNightInTurnAsync(GameNightId nightId, PersonId organiser, Func<GameNight, Refusal?> apply, CancellationToken ct)
     {
         if (await NotOrganiserAsync(organiser, ct) is { } refused)
         {

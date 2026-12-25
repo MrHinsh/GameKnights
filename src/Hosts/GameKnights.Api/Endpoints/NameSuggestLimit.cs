@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.RateLimiting;
 namespace GameKnights.Api.Endpoints;
 
 /// <summary>
-/// The suggest limit (FR-101-4, research R-8): 20 calls a minute per club link and caller, the caller being the
+/// The suggest limit (FR-101-4): 20 calls a minute per club link and caller, the caller being the
 /// signed-in account, else the browser a screen's call was sealed for (<see cref="ForwardedCaller"/>), else the person
 /// or browser the attendee cookie remembers, else the IP address; then 429 as problem details with the code
 /// <c>suggest-rate-limited</c>.

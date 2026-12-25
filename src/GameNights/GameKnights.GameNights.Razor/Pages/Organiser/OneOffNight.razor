@@ -12,7 +12,7 @@
 <div class="narrow">
     <p class="eyebrow">Nights</p>
     <h1>New night</h1>
-    <p class="help" role="note"><strong>Help:</strong> A single night that isn't part of a series, such as a festive special. It shows up on the club link like any other night.</p>
+    <p class="help" role="note"><strong>Help:</strong> A single night that isn't part of a series. It shows up on the club link like any other night.</p>
 
     @if (Error is not null)
     {
@@ -21,7 +21,7 @@
 
     <section class="panel" aria-labelledby="night">
         <h2 id="night">The night</h2>
-        <div class="field"><label for="oname">Name</label><input id="oname" @bind="Name" placeholder="Game night" /></div>
+        <div class="field"><label for="oname">Name (optional)</label><input id="oname" @bind="Name" placeholder="One-off" /></div>
         <div class="fields">
             <div class="field"><label for="odate">Date</label><input id="odate" type="date" @bind="Date" /></div>
             <div class="field"><label for="ostart">Starts</label><input id="ostart" type="time" @bind="Start" /></div>
@@ -40,17 +40,26 @@
             </div>
             <div class="field">
                 <label for="otables">Table building</label>
-                <select id="otables" @bind="TableBuilding">
+                <select id="otables" aria-describedby="otables-help" @bind="TableBuilding">
                     @foreach (var s in Strategies)
                     {
-                        <option value="@s.Name">@s.DisplayName@(string.Equals(s.Name, ClubTableBuilding, StringComparison.OrdinalIgnoreCase) ? " (default)" : "")</option>
+                        <option value="@s.Name">@s.DisplayName</option>
                     }
                 </select>
+                @if (ClubTableBuilding is not null)
+                {
+                    <span id="otables-help" class="note">Starts from the club's choice in Club settings: @ClubTableBuilding.</span>
+                }
+            </div>
+            <div class="field">
+                <label for="ocap">Participant limit</label>
+                <input id="ocap" type="number" min="0" aria-describedby="ocap-help" @bind="Capacity" />
+                <span id="ocap-help" class="note">Empty means no limit. At the limit the night shows "Full" and offers "+ Join the reserves".</span>
             </div>
         </div>
         <p class="note">Uses the club's phase schedule; where it has none, each phase stays open until you close it. Change them later in Night control.</p>
         <div class="row">
-            <button class="primary" disabled="@(Date is null || Start is null)" @onclick="Create">Create night</button>
+            <button class="primary" disabled="@(!ClubRead || Date is null || Start is null)" @onclick="Create">Create night</button>
             <a class="button" href="/organiser/series">Cancel</a>
         </div>
     </section>
@@ -66,7 +75,12 @@
     // from those the club offers; each starts at the club's default.
     private string? Mode;
     private string? TableBuilding;
+    /// <summary>The club's own table building, as the help under the list names it.</summary>
     private string? ClubTableBuilding;
+    /// <summary>The most who can come (the night's attendee limit); it starts from the club's, and empty is none.</summary>
+    private int? Capacity;
+    /// <summary>The club's settings are in the fields: no night is made before, on a guess at what they are.</summary>
+    private bool ClubRead;
     private int? MaxRanks;
     private IReadOnlyList<OptionChoiceView> Modes = [];
     private IReadOnlyList<OptionChoiceView> Strategies = [];
@@ -84,10 +98,17 @@
             MaxRanks = defaults.Value.MaxRanks;
             Mode = Modes.FirstOrDefault(m => string.Equals(m.Name, defaults.Value.SelectionMode, StringComparison.OrdinalIgnoreCase))?.Name
                 ?? Modes.FirstOrDefault()?.Name;
-            ClubTableBuilding = Strategies.FirstOrDefault(s => string.Equals(s.Name, defaults.Value.TableBuilding, StringComparison.OrdinalIgnoreCase))?.Name
-                ?? Strategies.FirstOrDefault()?.Name;
-            TableBuilding = ClubTableBuilding;
+            var clubs = Strategies.FirstOrDefault(s => string.Equals(s.Name, defaults.Value.TableBuilding, StringComparison.OrdinalIgnoreCase))
+                ?? Strategies.FirstOrDefault();
+            ClubTableBuilding = clubs?.DisplayName;
+            TableBuilding = clubs?.Name;
+            Capacity = defaults.Value.Capacity;
             Start ??= defaults.Value.StartTime;
+            ClubRead = true;
+        }
+        else
+        {
+            Error = defaults.Message;
         }
     }
 
@@ -102,7 +123,8 @@
 
     private async Task Create()
     {
-        var r = await Api.CreateOneOffNightAsync(new OneOffNightRequest(Date!.Value, Start, End, Name, Venue, null, Mode, TableBuilding));
+        // The club's limit was read into the field, so emptied it says there is none: 0, as a limit left out is the club's.
+        var r = await Api.CreateOneOffNightAsync(new OneOffNightRequest(Date!.Value, Start, End, Name, Venue, Capacity ?? 0, Mode, TableBuilding));
         if (r.Ok)
         {
             Nav.NavigateTo($"/organiser/nights?night={r.Value!.Id.Value}");

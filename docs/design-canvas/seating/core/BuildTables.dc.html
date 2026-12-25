@@ -25,17 +25,31 @@ const body = `${GK.backToParent('Build tables')}${GK.parentEyebrow('Build tables
 const pBefore = `<div class="gk-top" style="border-top:1px solid var(--line);flex-wrap:wrap"><button type="button" class="gk-btn gk-ghost" data-bt="night" style="color:var(--bar-ink);padding:0;border:0;flex:1 0 100%;justify-content:flex-start">Monday 28 December ▾</button><button type="button" class="gk-btn" data-bt="tools">Tools</button><button type="button" class="gk-btn gk-primary" data-bt="publish" style="flex:1">Publish</button></div>`;
 const pBody = `${GK.backToParent('Build tables')}<div data-bt="status"></div><div class="gk-stack" data-bt="tables" style="gap:8px"></div>`;
 const pTray = `<section data-bt="tray" style="position:absolute;left:0;right:0;bottom:56px;z-index:3;max-height:45%;overflow-y:auto;background:var(--bar);color:var(--bar-ink);border-radius:14px 14px 0 0;padding:0 12px 10px;box-shadow:0 0 0 1px var(--line)"></section>`;
+/* Before picking closes: Build tables says when it opens, in the one wording. */
+const nn = GK.D.night('2026-12-28');
+const early = `<h1 class="gk-h1">Build tables</h1><section class="gk-card"><p class="gk-eyebrow">${nn.day} ${nn.date}</p>${GK.stepLine(nn.step)}<p style="margin:0"><strong>${nn.tableBuilding}.</strong></p><p class="gk-muted gk-small" style="margin:0">Tables can be built once picking has closed, so everyone's picks count. Tables are out ${nn.tablesBy}.</p></section>`;
 GK.board({ help: 'buildTables',
   page: 'Build tables',
   title: 'Build tables',
   intro: 'One build on phone and desktop. On a phone: the status line, one-line tables, a docked tray with each person\'s best place, a ranked "Seat at…", Undo after every move, and Tools in the top bar.',
-  rows: [{ label: 'Organiser Robin · Monday 28 December 2026, after voting closes · 13 tables', frames: [
+  rows: [{ label: 'Organiser Robin · Monday 28 December 2026, Step 3, Building tables · 13 tables', frames: [
     { label: 'Phone' + GK.newTag(), html: GK.phone({ who: 'robin', tab: 'Organise', organiseCurrent: 'Build tables', before: pBefore, body: pBody, overlay: pTray }) },
     { label: 'Desktop', html: GK.desktop({ who: 'robin', current: 'Organise', side: 'organise', sideCurrent: 'Build tables', body }) }
+  ] }, { label: 'What if: Olivia and Priya K. are on any game · Priya K. moved back to Not seated by hand', frames: [
+    { label: 'Phone' + GK.newTag(), html: GK.phone({ who: 'robin', tab: 'Organise', organiseCurrent: 'Build tables', before: pBefore, body: pBody, overlay: pTray }).replace('gk-phone', 'gk-phone bt-any') },
+    { label: 'Desktop', html: GK.desktop({ who: 'robin', current: 'Organise', side: 'organise', sideCurrent: 'Build tables', body }).replace('gk-desktop', 'gk-desktop bt-any') }
+  ] }, `<aside class="gk-notes" style="max-width:1280px"><ul class="gk-muted gk-small">
+    <li><b>Someone on any game</b> (they chose "${GK.D.anyGame}" on ${GK.a('Sheet view')}) shows "Any game" in Not seated, in place of picks, with the best table that has room. At a table, their badge reads "any game" where others show 1st, 2nd, 3rd or OK. "No picks" is only for someone who chose nothing.</li>
+    <li>Points (Borda) and Runoff (STV) seat them after everyone with picks, wherever there is room. No method, and no "Best", puts them at a game they marked "Not for me". "Other table…" lists such a game last and says so, and you can still seat them there; their badge then reads "Not for me". By hand, you seat them yourself.</li>
+    <li>They add no points and are on no game's "who (n)". "Who wants this" lists them last (not for a game they marked "Not for me"), so a table short of players can be filled from there; so does the focused table's filter.</li>
+    <li>They don't count in "got their 1st choice".</li>
+    <li><b>Spare seats</b> ${GK.newTag()} (opened from ${GK.a('Organise')} once tables are out): a seat someone takes, or leaves by withdrawing, shows here at once, in the published tables and in your draft. The audit trail records it. You can still move anyone; publish as usual to send your change. If your draft had already filled that seat, Checks says so, as for any table: "6 seated, more than its 5".</li></ul></aside>`, { label: 'Before picking closes · Monday 28 December 2026, Step 2, Picking games', frames: [
+    { label: 'Phone', html: GK.phone({ who: 'robin', tab: 'Organise', organiseCurrent: 'Build tables', body: GK.backToParent('Build tables') + early }) },
+    { label: 'Desktop', html: GK.desktop({ who: 'robin', current: 'Organise', side: 'organise', sideCurrent: 'Build tables', body: GK.backToParent('Build tables') + early }) }
   ] }]
 });
-document.querySelectorAll('.gk-phone').forEach(f => BuildTables(f, 'phone'));
-document.querySelectorAll('.gk-desktop').forEach(f => BuildTables(f, 'desktop'));
+document.querySelectorAll('.gk-phone').forEach(f => f.querySelector('[data-bt]') && BuildTables(f, 'phone', f.classList.contains('bt-any') ? GK.D.build.anyGame : null));
+document.querySelectorAll('.gk-desktop').forEach(f => f.querySelector('[data-bt]') && BuildTables(f, 'desktop', f.classList.contains('bt-any') ? GK.D.build.anyGame : null));
 }
 </script>
 </body>

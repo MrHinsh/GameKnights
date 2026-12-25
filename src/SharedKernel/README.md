@@ -10,6 +10,8 @@ Some things every capability needs in the same form: ids, results and refusals, 
 
 Ids, `Result` and refusals, `ApiResult` and its HTTP mapping, the current member port, domain events and the outbox, the live-updates port, and `IUpgradeStep` (`Application/`): a capability's fill of values its older data lacks, which the host runs once per start after the database is made and before seeding; a step fills only empty values, so running it again changes nothing. `IMessagesPeople` (`Events/`) marks a handler whose effect leaves the app (email, push, posts): a restore records each such handler as having handled the backup's pending events, and leaves them pending for every other handler (#120).
 
+A change that must be decided on what is stored now takes a turn (`OutboxDbContextBase.InTurnAsync`: SQLite's `BEGIN IMMEDIATE`, one writer at a time). It is saved whole or not at all, and runs again from its first read when the file is busy; a turn inside a turn is part of it; what a refused change had begun is forgotten, so a later save doesn't write it. During a turn every other capability's context answers with what is stored now, not with what the request read earlier (#113).
+
 ## Extension points
 
 - [LiveUpdates](LiveUpdates/README.md): how live changes reach open pages.

@@ -28,7 +28,7 @@
 {
 const D = GK.D, n = D.night('2026-12-28'), C = D.counts;
 const tile = (page, desc, status, cls) => `<li><a class="hm-tile${cls ? ' ' + cls : ''}" href="${GK.href(page)}"><span class="hm-t">${page}</span>${desc ? `<span class="gk-small">${desc}</span>` : ''}${status ? `<span class="hm-s">${status}</span>` : ''}</a></li>`;
-const next = phone => `<section class="gk-stack" style="gap:${phone ? 10 : 14}px"><p class="gk-eyebrow">Next game night</p><h1 class="gk-h1" style="font-size:${phone ? 34 : 64}px;line-height:1">${n.day} <span style="color:var(--accent)">${n.date}</span></h1><p class="gk-muted" style="margin:0;font-size:${phone ? 14 : 18}px">${n.coming} coming · ${n.phase}</p><a class="gk-btn gk-primary" href="${GK.href('Night page')}" style="align-self:${phone ? 'stretch' : 'flex-start'};min-height:52px;font-size:18px">See who's coming and pick games</a></section>`;
+const next = phone => `<section class="gk-stack" style="gap:${phone ? 10 : 14}px"><p class="gk-eyebrow">Next game night</p><h1 class="gk-h1" style="font-size:${phone ? 34 : 64}px;line-height:1">${n.day} <span style="color:var(--accent)">${n.date}</span></h1><p class="gk-muted" style="margin:0;font-size:${phone ? 14 : 18}px">${n.coming} coming · picking closes Sun 27 Dec, 20:00 · tables out Mon 28 Dec, 17:00</p><a class="gk-btn gk-primary" href="${GK.href('Night page')}" style="align-self:${phone ? 'stretch' : 'flex-start'};min-height:52px;font-size:18px">See who's coming and pick games</a></section>`;
 const yours = (phone, picks) => [
   tile('Nights', phone ? '' : 'Every scheduled night, the current one first.', '2 open now'),
   tile('My picks', phone ? '' : 'Rank the games you want to play on Monday.', picks, 'hm-hi'),
@@ -39,10 +39,10 @@ const yours = (phone, picks) => [
   tile('My account', phone ? '' : 'Your name, sign-in, notifications email and BGG username.', 'BGG username not set')
 ].join('');
 const desk = `<div class="gk-line" style="gap:40px;flex-wrap:nowrap"><span class="gk-mark" style="width:160px;height:160px;border-radius:32px;font-size:64px" role="img" aria-label="${D.club.name}">${D.club.mark}</span><div style="flex:1">${next(0)}</div></div>
-<section class="gk-stack"><h2 class="gk-h1" style="font-size:24px">Your pages</h2><p class="gk-muted" style="margin:0">For every member.</p><ul class="hm-grid">${yours(0, 'Change until voting closes')}</ul></section>
+<section class="gk-stack"><h2 class="gk-h1" style="font-size:24px">Your pages</h2><p class="gk-muted" style="margin:0">For every member.</p><ul class="hm-grid">${yours(0, 'Change until picking closes')}</ul></section>
 <section class="gk-stack"><h2 class="gk-h1" style="font-size:24px">Organise</h2><p class="gk-muted" style="margin:0">For organisers only, in the Organise menu's order.</p><ul class="hm-grid">
 ${tile('Organise', 'The current night at a glance and the WhatsApp reminder.', n.picked, 'hm-acc')}
-${tile('Night control', 'Open, close and move phases; move or cancel a night.', n.phase)}
+${tile('Night control', 'Each night\'s steps and their times; move or cancel a night.', n.phase)}
 ${tile('Series', 'The club\'s repeating nights, their dates and skipped dates.', D.series[0].name + ' · 21 Dec and 4 Jan skipped')}
 ${tile('Build tables', 'Run a strategy, adjust the draft and publish.', n.tableBuilding)}
 ${tile('Members', 'Invite, merge names and make organisers.', C.membersLine)}
@@ -56,7 +56,7 @@ ${tile('Import', 'Load the club\'s sheet history.')}
 ${tile('Export', 'Export the club\'s data.')}
 ${tile('Backups', 'Scheduled backups and restore.', `${D.backups.schedule.often} on ${D.backups.schedule.on} · kept ${D.backups.schedule.keep} days`)}
 ${tile('System admins', 'Who can run the site.', C.systemAdmins + ' system admins')}</ul></section>
-<p class="gk-muted" style="margin:0">To register and vote, you can also use the club link the organisers share in WhatsApp.</p>`;
+<p class="gk-muted" style="margin:0">To sign up and pick games, you can also use the club link the organisers share in WhatsApp.</p>`;
 const phone = next(1) + `<h2 class="gk-h2" style="font-size:20px">Your pages</h2><ul class="hm-grid">${yours(1, '3 of 3 picked')}</ul>`;
 GK.board({ help: 'homeIn',
   page: 'Home',

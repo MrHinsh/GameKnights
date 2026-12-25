@@ -104,6 +104,7 @@ public sealed class SchedulingTests(ApiApp app) : IClassFixture<ApiApp>
         await app.Organiser.Post("/api/game-nights", new { date = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-3), startTime = "14:00" })
             .Refused(HttpStatusCode.BadRequest, "date-in-past");
         await app.Organiser.Post("/api/game-nights", new { date, startTime = (string?)null }).Refused(HttpStatusCode.BadRequest, "start-time-required");
+        await app.Organiser.Post("/api/game-nights", new { date, startTime = "14:00", capacity = -1 }).Refused(HttpStatusCode.BadRequest, "night-invalid");
 
         var moved = await app.Organiser.Post($"/api/game-nights/{id}/move", new { date = date.AddDays(1) }).Ok<JsonElement>();
         Assert.Equal(date.AddDays(1).ToString("yyyy-MM-dd"), moved.GetProperty("date").GetString());

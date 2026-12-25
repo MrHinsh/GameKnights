@@ -109,7 +109,7 @@ else
                 {
                 <div class="bw-in">
                     <div class="bw-row"><b class="bw-grow">Games by points</b><button class="ghost" aria-label="Close Games by points" @onclick="() => GamesOpen = false">✕</button></div>
-                    <p class="bw-muted bw-small">1st @Pts(build.Points.First) · 2nd @Pts(build.Points.Second) · 3rd @Pts(build.Points.Third) · OK @Pts(build.Points.Ok)@(build.NightPoints ? ", this night only" : ""). Tick a game to run it; untick to drop its table. Open a row to see who voted.</p>
+                    <p class="bw-muted bw-small">1st @Pts(build.Points.First) · 2nd @Pts(build.Points.Second) · 3rd @Pts(build.Points.Third) · OK @Pts(build.Points.Ok)@(build.NightPoints ? ", this night only" : ""). Tick a game to run it; untick to drop its table. <span class="bw-phone-only">Tap a game to see who picked it.</span><span class="bw-wide-only">Click a row to see who picked it.</span></p>
                     <div class="bw-row bw-small">
                         <label><input type="checkbox" checked="@OnlyRunning" @onchange="e => OnlyRunning = e.Value is true" /> Running only</label>
                         <span class="bw-grow"></span>
@@ -130,7 +130,7 @@ else
                                 <button class="bw-gn" aria-expanded="@(open ? "true" : "false")" @onclick="() => OpenGame = open ? null : g.OfferId">@g.GameName</button>
                                 <span class="bw-pts">@Pts(g.Points)</span>
                             </div>
-                            <p class="bw-muted bw-small bw-indent">@g.Host.Name · @g.First.Count first choices@if (blocked) {<text> · </text><span id="@($"limit-{g.OfferId}")" class="bw-warn" data-why>Not available: limit of @limit tables reached</span>}</p>
+                            <p class="bw-muted bw-small bw-indent">@g.Host.Name · @g.First.Count @("first choices")@if (blocked) {<text> · </text><span id="@($"limit-{g.OfferId}")" class="bw-warn" data-why>Not available: limit of @limit tables reached</span>}</p>
                             @if (open)
                             {
                                 <p class="bw-voters bw-small">1st: @Names(g.First)<br />2nd: @Names(g.Second)<br />3rd: @Names(g.Third)<br />OK: @Names(g.Ok)</p>
@@ -253,10 +253,10 @@ else
                                     {
                                         var p = t.Seats[s];
                                         var isHost = p.Id == t.Host.Id;
-                                        var rank = isHost ? "Host" : t.Notes is { } notes && s < notes.Count && notes[s].Length > 0 ? notes[s] : "didn't vote";
+                                        var rank = isHost ? "Host" : t.Notes is { } notes && s < notes.Count && notes[s].Length > 0 ? notes[s] : "didn't pick";
                                         var isNew = (t.Rules ?? []).Any(r => r.PersonId == p.Id && r.Rule == "Newcomer");
                                         <li class="bw-chip" @key="p.Id" draggable="@(isHost ? "false" : "true")" @ondragstart="() => Dragging = p.Id" @onclick:stopPropagation
-                                            title="@($"{p.Name}: {rank} for {t.GameName}{(isNew ? " · new to the club" : "")}")">
+                                            title="@($"{p.Name}: {RankTitle(rank)} for {t.GameName}{(isNew ? " · new to the club" : "")}")">
                                             @if (isHost)
                                             {
                                                 <span>@p.Name</span>
@@ -284,7 +284,7 @@ else
                                 }
                                 <div class="bw-cmenu" @onclick:stopPropagation>
                                     <button aria-pressed="@(isFocused ? "true" : "false")" aria-label="@($"Focus {t.GameName}")" @onclick="() => FocusOn(t.TableNo)">@(isFocused ? "Focused" : "Focus")</button>
-                                    <button aria-label="@($"Who wants {t.GameName} ({(t.Wants ?? []).Count})")" @onclick="() => OpenMenu(new Menu(MenuKind.Wants, Table: t.TableNo))">Who wants this (@((t.Wants ?? []).Count))</button>
+                                    <button aria-label="@($"Who wants {t.GameName} ({WhoWants(t)})")" @onclick="() => OpenMenu(new Menu(MenuKind.Wants, Table: t.TableNo))">Who wants this (@WhoWants(t))</button>
                                     <button @onclick="() => OpenMenu(new Menu(MenuKind.Swap, Table: t.TableNo))">Swap game…</button>
                                     <button disabled="@(t.OfferId is null)" @onclick="() => OpenTeach(t)">Teaching…</button>
                                     <button @onclick="() => Ask(AskKind.Remove, t.TableNo)">Remove table</button>
@@ -361,23 +361,51 @@ else
                 </h2>
                 <span class="bw-muted bw-small bw-wide-only">Drag a name onto a table, or click it and pick a table. Drop a seated name here to unseat.</span>
                 <span class="bw-grow"></span>
-                <label class="bw-small bw-tray-extra"><input type="checkbox" checked="@OnlyVoters" disabled="@(focused is null)" aria-describedby="@(focused is null ? "voters-why" : null)" @onchange="e => OnlyVoters = e.Value is true" /> Only those who voted for the focused table</label>
-                @if (focused is null) {<span id="voters-why" class="sr-only" data-why>Not available: no table is focused.</span>}
+                @if (focused is not null)
+                {
+                    <label class="bw-small bw-tray-extra"><input type="checkbox" checked="@OnlyVoters" @onchange="e => OnlyVoters = e.Value is true" /> Only those who picked Table @(View.Tables.ToList().IndexOf(focused) + 1), @focused.GameName@(AnyoneOnAnyGame ? ", or are on any game (not those who marked it \"Not for me\")" : ""). Tap a name to seat them there.</label>
+                }
             </div>
             <ul id="tray-body" class="bw-chips bw-tray-extra" aria-label="Not seated">
                 @foreach (var u in shown)
                 {
-                    var first = u.Picks.Split(" · ")[0];
-                    <li class="bw-chip" @key="u.Person.Id" draggable="true" @ondragstart="() => Dragging = u.Person.Id" title="@u.Picks">
-                        <button class="bw-chip-name" disabled="@Busy" aria-label="@(focused is not null ? $"Seat {u.Person.Name} at {focused.GameName}" : $"Seat {u.Person.Name} at…")"
-                                @onclick="() => TrayTapped(u.Person)" @onkeydown="e => SeatKey(e, u.Person)">@u.Person.Name</button>
-                        <span class="bw-muted bw-small">@first</span>
+                    var marked = focused is not null && u.No?.Contains(focused.GameId) == true ? " · marked \"Not for me\"" : "";
+                    var first = u.Picks.Split(" · ")[0] + marked;
+                    var offered = u.AnyGame && focused is null;
+                    var here = u.AnyGame && focused is not null;
+                    <li class="bw-chip @(offered ? "offer" : here ? "seat-here" : "")" @key="u.Person.Id" draggable="true" @ondragstart="() => Dragging = u.Person.Id" title="@(u.AnyGame ? ScreenWords.AnyGame : u.Picks)">
+                        @if (here)
+                        {
+                            @* On any game, with a table focused: the whole row seats them at it, and says so (BuildTables.js trayHtml). *@
+                            <button id="@($"tray-{u.Person.Id}")" disabled="@Busy" @onclick="() => TrayTapped(u.Person)" @onkeydown="e => SeatKey(e, u.Person)"><b>@u.Person.Name</b> <span class="bw-muted bw-small">Seat at @focused!.GameName@(marked)</span></button>
+                        }
+                        else
+                        {
+                            <button id="@($"tray-{u.Person.Id}")" class="bw-chip-name" disabled="@Busy" aria-label="@(focused is not null ? $"Seat {u.Person.Name} at {focused.GameName}" : $"Seat {u.Person.Name} at…")"
+                                    @onclick="() => TrayTapped(u.Person)" @onkeydown="e => SeatKey(e, u.Person)">@u.Person.Name</button>
+                            @if (offered)
+                            {
+                                var best = BestFor(u);
+                                <span class="bw-muted bw-small">Any game. Best: @(best is null ? "no room anywhere" : $"{best.GameName} (has room)")</span>
+                                <span class="bw-row">
+                                    @if (best is not null)
+                                    {
+                                        <button class="primary bw-grow" aria-describedby="@($"tray-{u.Person.Id}")" disabled="@Busy" @onclick="() => SeatAt(u.Person, best.TableNo)">Seat at @best.GameName</button>
+                                    }
+                                    <button aria-describedby="@($"tray-{u.Person.Id}")" disabled="@Busy" @onclick="() => OpenMenu(new Menu(MenuKind.SeatAt, Person: u.Person))">Other table…</button>
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="bw-muted bw-small">@first</span>
+                            }
+                        }
                     </li>
                 }
             </ul>
             @if (shown.Count == 0)
             {
-                <p class="bw-muted bw-small bw-tray-extra">@(build.Unseated.Count == 0 ? "Everyone has a seat." : "Nobody unseated voted for the focused table.")</p>
+                <p class="bw-muted bw-small bw-tray-extra">@(build.Unseated.Count == 0 ? "Everyone is seated." : "Nobody not seated picked this game.")</p>
             }
         </section>
 
@@ -390,14 +418,33 @@ else
                     {
                         case MenuKind.SeatAt:
                             var who = menu.Person!;
-                            foreach (var t in View.Tables)
+                            var (onAnyGame, notForMe) = AboutPerson(who.Id);
+                            // Games they marked "Not for me" come last, and say so; the organiser can still seat them there (FR-021).
+                            foreach (var (heading, tables) in SeatAtGroups(onAnyGame, notForMe))
                             {
-                                var here = t.Seats.Any(x => x.Id == who.Id);
-                                var place = (t.Wants ?? []).FirstOrDefault(w => w.Person.Id == who.Id)?.Place;
-                                var label = place is { } pl ? Places[pl] : "didn't vote";
-                                <button disabled="@(Busy || here)" title="@(t.Full ? $"Full: seating here goes over {t.MaxPlayers}" : null)" @onclick="() => SeatAt(who, t.TableNo)">
-                                    <span>@(View.Tables.ToList().IndexOf(t) + 1). @t.GameName@(t.Full ? " · full" : "")@(here ? " · here" : "")</span><span class="bw-b @RankClass(label)">@label</span>
-                                </button>
+                                if (heading is not null)
+                                {
+                                    <p class="bw-muted bw-small bw-pad" data-group>@heading</p>
+                                }
+
+                                foreach (var t in tables)
+                                {
+                                    var here = t.Seats.Any(x => x.Id == who.Id);
+                                    var place = (t.Wants ?? []).FirstOrDefault(w => w.Person.Id == who.Id)?.Place;
+                                    var label = place is { } pl ? Places[pl] : "didn't pick";
+                                    var room = heading is not null;
+                                    <button disabled="@(Busy || here)" title="@(t.Full ? $"Full: seating here goes over {t.MaxPlayers}" : null)" @onclick="() => SeatAt(who, t.TableNo)">
+                                        <span>@(View.Tables.ToList().IndexOf(t) + 1). @t.GameName@(t.Full && !room ? " · full" : "")@(here ? " · here" : "")</span>
+                                        @if (room)
+                                        {
+                                            <span class="bw-muted bw-small">@(t.Full ? $"Full: seating here goes over {t.MaxPlayers}" : "Has room") · @t.Seats.Count/@t.MaxPlayers</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="bw-b @RankClass(label)">@label</span>
+                                        }
+                                    </button>
+                                }
                             }
                             if (View.Tables.Any(t => t.Seats.Any(x => x.Id == who.Id)))
                             {
@@ -407,6 +454,8 @@ else
                         case MenuKind.Wants:
                             var wt = View.Tables.First(x => x.TableNo == menu.Table);
                             var firstsLeft = (wt.Wants ?? []).Count(w => w.Place == 0 && w.TableNo is null);
+                            var onAny = (wt.Wants ?? []).Count(w => w.AnyGame);
+                            <p class="bw-muted bw-small bw-pad" data-who-wants>who (@WhoWants(wt)) picked it 1st, 2nd or 3rd; @((wt.Wants ?? []).Count(w => w.Place == 3)) marked it OK.@(onAny > 0 ? $" {onAny} {(onAny > 1 ? "people are" : "person is")} on any game: they can fill a seat here, and add no points." : "")</p>
                             <button disabled="@(Busy || wt.Full || firstsLeft == 0)" aria-describedby="@(wt.Full || firstsLeft == 0 ? "firsts-why" : null)" @onclick="() => SeatFirsts(wt)"><span>Seat all 1st choices (@firstsLeft)</span></button>
                             if (wt.Full || firstsLeft == 0)
                             {
@@ -416,12 +465,12 @@ else
                             {
                                 var at = w.TableNo == wt.TableNo ? "here" : w.TableNo is null ? "not seated" : $"at {View.Tables.ToList().FindIndex(x => x.TableNo == w.TableNo) + 1}. {View.Tables.First(x => x.TableNo == w.TableNo).GameName}";
                                 <button disabled="@(Busy || w.TableNo == wt.TableNo)" aria-label="@($"Seat {w.Person.Name} at {wt.GameName}")" @onclick="() => SeatAt(w.Person, wt.TableNo)">
-                                    <span>@w.Person.Name <span class="bw-b @RankClass(Places[w.Place])">@Places[w.Place]</span></span><span class="bw-muted bw-small">@at</span>
+                                    <span>@w.Person.Name <span class="bw-b @RankClass(WantLabel(w))">@WantLabel(w)</span></span><span class="bw-muted bw-small">@at</span>
                                 </button>
                             }
                             if ((wt.Wants ?? []).Count == 0)
                             {
-                                <p class="bw-muted bw-small bw-pad">Nobody voted for it.</p>
+                                <p class="bw-muted bw-small bw-pad">Nobody picked it.</p>
                             }
                             break;
                         case MenuKind.Swap:
@@ -607,8 +656,40 @@ else
 
     private static string RankClass(string rank) => rank switch
     {
-        "Host" => "h", "1st" => "r1", "2nd" => "r2", "3rd" => "r3", "OK" => "ok", _ => "no",
+        "Host" => "h", "1st" => "r1", "2nd" => "r2", "3rd" => "r3", "OK" or "any game" or "Not for me" => "ok", _ => "no",
     };
+
+    /// <summary>A seat's badge in words, for its tooltip.</summary>
+    private static string RankTitle(string rank) => rank switch { "any game" => "on any game, no pick", "Not for me" => "marked Not for me", _ => rank };
+
+    private static string WantLabel(WantView w) => w.Place is { } place ? Places[place] : "any game";
+
+    /// <summary>"Who wants this (n)": the 1st, 2nd and 3rd choices only; an OK mark and any game are on no game's count (FR-021).</summary>
+    private static int WhoWants(SeatingTableView t) => (t.Wants ?? []).Count(w => w.Place is < 3);
+
+    /// <summary>The best table for someone on any game: the first with room that they didn't mark "Not for me"; none when there is no room (FR-021).</summary>
+    private SeatingTableView? BestFor(UnseatedView u) => View!.Tables.FirstOrDefault(t => !t.Full && u.No?.Contains(t.GameId) != true);
+
+    private bool AnyoneOnAnyGame => View is not null && (View.Build.Unseated.Any(u => u.AnyGame) || View.Tables.Any(t => t.Seats.Any(s => s.AnyGame)));
+
+    /// <summary>Whether someone is on any game, and the games they marked "Not for me", wherever they are now.</summary>
+    private (bool AnyGame, IReadOnlyList<Guid> No) AboutPerson(Guid id) =>
+        View!.Build.Unseated.FirstOrDefault(u => u.Person.Id == id) is { } waiting ? (waiting.AnyGame, waiting.No ?? [])
+        : View.Tables.SelectMany(t => t.Seats).FirstOrDefault(s => s.Id == id) is { } seated ? (seated.AnyGame, seated.No)
+        : (false, []);
+
+    /// <summary>
+    /// The tables of "Seat … at…": someone on any game sees those with room, then the full ones; everyone's games marked
+    /// "Not for me" come last. A group with no heading is the plain list, each with its pick.
+    /// </summary>
+    private IEnumerable<(string? Heading, IReadOnlyList<SeatingTableView> Tables)> SeatAtGroups(bool onAnyGame, IReadOnlyList<Guid> notForMe)
+    {
+        var others = View!.Tables.Where(t => !notForMe.Contains(t.GameId)).ToList();
+        (string? Heading, IReadOnlyList<SeatingTableView> Tables)[] groups = onAnyGame
+            ? [("Any game: tables with room", others.Where(t => !t.Full).ToList()), ("Over the limit", others.Where(t => t.Full).ToList())]
+            : [(null, others)];
+        return groups.Append(("Marked \"Not for me\"", View.Tables.Where(t => notForMe.Contains(t.GameId)).ToList())).Where(g => g.Item2.Count > 0);
+    }
 
     private static string TeachWords(SeatingTableView t) =>
         (t.TableTeach switch { true => "Table teach on", false => "Table teach off", _ => t.Teaching ?? "Watch a video" })
@@ -643,7 +724,7 @@ else
 
     private string TableName(int? tableNo) => View?.Tables.FirstOrDefault(t => t.TableNo == tableNo)?.GameName ?? "the table";
 
-    /// <summary>The tray: everyone unseated, or with the filter on only those who voted for the focused table's game, best place first.</summary>
+    /// <summary>The tray: everyone unseated, or with the filter on only those who picked the focused table's game, best place first, then those on any game who didn't mark it "Not for me".</summary>
     private List<UnseatedView> TrayPeople(SeatingTableView? focused)
     {
         var all = View!.Build.Unseated;
@@ -657,6 +738,7 @@ else
             .Where(x => focused.OfferId is not null && x.Pick is not null)
             .OrderBy(x => x.Pick!.Place)
             .Select(x => x.u)
+            .Concat(all.Where(u => u.AnyGame && u.No?.Contains(focused.GameId) != true))
             .ToList();
     }
 
@@ -1316,7 +1398,7 @@ else
                 await Keys.DisposeAsync();
             }
         }
-        catch (JSDisconnectedException)
+        catch (Exception e) when (e is JSDisconnectedException or TaskCanceledException)
         {
         }
 

@@ -40,7 +40,7 @@ or deletion (Feature issues #3 and #29).
 | Merge a name-only member into an account | merge | `merge_name_only_member` |
 | Make someone an organiser; step down | role operations | `make_organiser`, `step_down_organiser` |
 | Mark someone new or not new | `PUT /api/members/{personId}/new` | `mark_newcomer` (in Seating's tools) |
-| See and change the club's defaults | `GET`, `PUT /api/club/defaults` | `get_club_defaults`, `set_club_defaults` |
+| See and change the club's defaults, including the phase schedule (with #137, not built yet: required, with a tables out by time) | `GET`, `PUT /api/club/defaults` | `get_club_defaults`, `set_club_defaults` |
 | Read and edit Home's content | `GET`, `PUT /api/club/welcome` | `get_welcome_content`, `set_welcome_content` |
 | See the audit trail | `GET /api/audit` | `get_audit_log` |
 | Choose the club's theme | `GET /api/club/themes`, `PUT /api/club/theme` | `get_club_themes`, `set_club_theme` |

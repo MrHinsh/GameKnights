@@ -17,8 +17,11 @@ public sealed record StvSettings;
 /// left, then those the soft policies prefer, then a seeded draw; a host's other offer gives way to their
 /// preferred one while that can still run; the rest move on, as whole people, to their next choice. When
 /// no table fills, the weakest is dropped (a tie goes to the seeded draw), until the games left all reach
-/// their minimum players and are no more than the number of games to run. Voters with no game left, and
-/// people who didn't vote, stay unseated. The same ballots and seed give the same tables, whatever order
+/// their minimum players and are no more than the number of games to run. A vote goes to the choices in order;
+/// where who ranked a game higher matters, it is the place the choice holds (#113, FR-018). People who will play
+/// any game (FR-021) are no part of the count: a table short of players that they can fill is not dropped, and
+/// once everyone with picks is seated they fill the short tables, then take the seats left.
+/// Voters with no game left, and people who didn't vote, stay unseated. The same ballots and seed give the same tables, whatever order
 /// the ballots come in (FR-020).
 /// </summary>
 public sealed class Stv : ITableBuildingStrategy
@@ -44,6 +47,23 @@ public sealed class Stv : ITableBuildingStrategy
 
     public TableProposal Propose(TableBuildingInput input)
     {
+        // A table counted on people on any game that a placement rule then kept apart: it can't run, so the count is run
+        // again without it. With nobody on any game nothing is ever left out here.
+        var without = new HashSet<Guid>();
+        while (true)
+        {
+            var (proposal, unfilled) = RunCount(input with { Offers = input.Offers.Where(o => !without.Contains(o.OfferId)).ToList() });
+            if (unfilled is null)
+            {
+                return proposal;
+            }
+
+            without.Add(unfilled.OfferId);
+        }
+    }
+
+    private static (TableProposal Proposal, HostOfferDto? Unfilled) RunCount(TableBuildingInput input)
+    {
         var rng = new Random(input.Seed);
         var notes = new List<string>();
         if (input.MaxRanks is int ranks && ranks <= 3)
@@ -58,6 +78,8 @@ public sealed class Stv : ITableBuildingStrategy
         var participants = input.Participants.Distinct().Where(ballots.ContainsKey).OrderBy(p => p.Value).ToList();
         var count = new Count();
         var blocked = new Dictionary<(PersonId Person, GameId Game), List<string>>();
+        var anyGame = AnyGameSeats.People(participants, ballots);
+        var filling = false; // whether the tables left run only because people on any game fill them
 
         for (var guard = 0; guard < 10_000; guard++)
         {
@@ -144,14 +166,33 @@ public sealed class Stv : ITableBuildingStrategy
             }
 
             var most = input.MostGames;
+            var fewEnough = most is null || open.Count + elected.Count <= most;
             var allReachMinimum = open.All(o => count.Reaches(o, o.MinPlayers - 1));
-            if (open.Count == 0 || (allReachMinimum && (most is null || open.Count + elected.Count <= most)))
+            if (open.Count == 0 || (allReachMinimum && fewEnough))
             {
                 break;
             }
 
-            var fewest = open.Min(count.Weight);
-            var weakest = open.Where(o => count.Weight(o) == fewest).ToList();
+            // Before a short table is dropped, people on any game may bring it up to its fewest players (FR-021), the best
+            // backed first; a table they can fill is not the one to drop.
+            var candidates = open;
+            if (fewEnough && anyGame.Count > 0)
+            {
+                var filled = AnyGameSeats.Fillable(
+                    open.Select(o => (Table: new OpenTable(o, [o.Host, .. count.People(o)]), Short: count.Short(o, o.MinPlayers - 1)))
+                        .Where(t => t.Short > 0).OrderByDescending(t => count.Weight(t.Table.Offer)).ThenBy(t => t.Table.Offer.OfferId).ToList(),
+                    anyGame.Where(b => !hosting.Contains(b.Voter)).ToList(), input.PlacementRules);
+                if (open.All(o => filled.Contains(o) || count.Reaches(o, o.MinPlayers - 1)))
+                {
+                    filling = true;
+                    break;
+                }
+
+                candidates = open.Where(o => !filled.Contains(o)).ToList();
+            }
+
+            var fewest = candidates.Min(count.Weight);
+            var weakest = candidates.Where(o => count.Weight(o) == fewest).ToList();
             var drop = weakest.Count == 1 ? weakest[0] : weakest[rng.Next(weakest.Count)];
             if (weakest.Count > 1)
             {
@@ -183,8 +224,17 @@ public sealed class Stv : ITableBuildingStrategy
             }
         }
 
-        var tables = final
-            .Select((t, i) => new TableDto(i + 1, t.Offer.GameId, t.Offer.Host, t.Offer.MinPlayers, t.Offer.MaxPlayers, [t.Offer.Host, .. t.People]))
+        // Everyone with picks is seated where they can be; people on any game fill what is short, then what has room (FR-021).
+        var seats = final.Select(t => new OpenTable(t.Offer, [t.Offer.Host, .. t.People])).ToList();
+        var runningHosts = seats.Select(t => t.Offer.Host).ToHashSet();
+        var kept = AnyGameSeats.Seat(seats, anyGame.Where(b => !runningHosts.Contains(b.Voter)).ToList(), input.PlacementRules);
+        if (filling && seats.LastOrDefault(t => t.Short > 0) is { } unfilled)
+        {
+            return (new TableProposal([]), unfilled.Offer);
+        }
+
+        var tables = seats
+            .Select((t, i) => new TableDto(i + 1, t.Offer.GameId, t.Offer.Host, t.Offer.MinPlayers, t.Offer.MaxPlayers, t.People))
             .ToList();
 
         // For each person left unseated, the hard rule that kept them from a game they ranked, and its reason (FR-019b, FR-045).
@@ -195,7 +245,8 @@ public sealed class Stv : ITableBuildingStrategy
             .ThenBy(b => ballots[b.Key.Person].PlaceOf(b.Key.Game) ?? int.MaxValue)
             .SelectMany(b => b.Value.Select(rule => $"{WarningText.Person(b.Key.Person)} isn't seated at {WarningText.Game(b.Key.Game)}: {rule}"))
             .Distinct());
-        return new TableProposal(tables, notes);
+        notes.AddRange(kept);
+        return (new TableProposal(tables, notes), null);
     }
 
     /// <summary>The seats a table has for its backers: the seat limit, less the host.</summary>
@@ -309,6 +360,10 @@ public sealed class Stv : ITableBuildingStrategy
         public List<PersonId> Whole(HostOfferDto table) => _whole.TryGetValue(table, out var p) ? p : [];
 
         public long Weight(HostOfferDto table) => People(table).Sum(p => _share[(table, p)]);
+
+        /// <summary>How many whole people more the table needs for its backing to reach the given number of votes.</summary>
+        public int Short(HostOfferDto table, int votes) =>
+            (int)Math.Max((checked(votes * _unit) - Weight(table) + _unit - 1) / _unit, 0);
 
         /// <summary>Whether the table's backing (or that of the given backers) reaches the given number of votes.</summary>
         public bool Reaches(HostOfferDto table, int votes, IEnumerable<PersonId>? backers = null) =>

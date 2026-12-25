@@ -13,6 +13,11 @@
 <div class="me-page">
     <div>
         <h1>My account</h1>
+        @* The one Help card, closed, under the heading, as the board draws it. *@
+        <details class="help-card">
+            <summary><strong>Help · My account</strong></summary>
+            <p class="help" role="note"><strong>Help:</strong> Change the name the club sees and, if you like, add your BoardGameGeek and Board Game Arena usernames. Your sign-in is shown as it is and not changed here; choose where the club's emails go, or leave it empty for none. Sign out is in the Me menu.</p>
+        </details>
         <p class="lead">Your name, how you sign in, where your emails go, and your usernames.</p>
     </div>
 
@@ -43,11 +48,11 @@
                 <span class="me-hint">How you show on nights and tables. 1 to 40 characters, and no one else in the club may have it.</span>
             </label>
             <label class="me-field" for="bgg"><span>BGG username <ChangedMark When="@(Bgg.Trim() != (View.BggUsername ?? ""))" /></span>
-                <input id="bgg" @bind="Bgg" @bind:event="oninput" maxlength="50" placeholder="Your BoardGameGeek username" autocomplete="off" />
-                <span class="me-hint">Used for the club Collection (the games you own) and want-to-play (the games on your BGG want-to-play list). Also, later, your GeekMarket listings in For sale.</span>
+                <input id="bgg" @bind="Bgg" @bind:event="oninput" maxlength="50" placeholder="Your BGG username" autocomplete="off" />
+                <span class="me-hint">@(View.BggUsername is null ? "Not set. " : "")Used for the club Collection and want-to-play.</span>
             </label>
             <label class="me-field" for="bga"><span>Board Game Arena username (optional) <ChangedMark When="@(Bga.Trim() != (View.BgaUsername ?? ""))" /></span>
-                <input id="bga" @bind="Bga" @bind:event="oninput" maxlength="50" placeholder="Your BGA username" autocomplete="off" />
+                <input id="bga" @bind="Bga" @bind:event="oninput" maxlength="50" placeholder="Your Board Game Arena username" autocomplete="off" />
                 <span class="me-hint">For planning online games.</span>
             </label>
         </section>
@@ -55,9 +60,10 @@
         <section class="panel" aria-labelledby="notifyemail">
             <h2 id="notifyemail">Notifications email</h2>
             <label class="me-field" for="notifyaddress"><span>Send the club's emails to <ChangedMark When="@EmailChanged" /></span>
-                <input id="notifyaddress" type="email" @bind="NotifyEmail" @bind:event="oninput" maxlength="254" autocomplete="email" />
+                <input id="notifyaddress" type="email" @bind="NotifyEmail" @bind:event="oninput" maxlength="254" placeholder="you@example.net" autocomplete="email" />
                 <span class="me-hint">It started as the email you signed in with. Change it to have the club's emails sent somewhere else. Which emails you get is set on Notifications.</span>
             </label>
+            <p class="me-hint">The new address is used at once. No confirmation email is sent. Organisers see only whether a member can get email and its delivery status, never the address.</p>
             @if (EmailError is not null)
             {
                 <p class="problem" role="alert">@EmailError</p>
@@ -66,13 +72,25 @@
             {
                 <div role="status" class="me-state" data-state="none"><strong>No notifications email.</strong> You won't get any emails from the club until you add one.</div>
             }
-            else if (View.NotificationsEmail.Confirmed)
-            {
-                <div role="status" class="me-state ok" data-state="confirmed"><strong>Confirmed.</strong> The club's emails go to @address.</div>
-            }
             else
             {
-                <div role="status" class="me-state" data-state="saved"><strong>Saved.</strong> The club's emails go to @address.</div>
+                <div role="status" class="me-state ok" data-state="saved"><strong>Saved.</strong> The club's emails go to @address.</div>
+            }
+        </section>
+
+        @* #113 (board My account): the view Democracy nights open in, for this person only. *@
+        @* Saved by the page-wide save bar with the rest of the page (board S1), like Club settings' Democracy fields. *@
+        <section class="panel" aria-labelledby="democracy" data-democracy>
+            <h2 id="democracy">Democracy</h2>
+            <fieldset class="me-choice">
+                <legend><strong>Democracy nights open in</strong> <ChangedMark When="@ViewChanged" /></legend>
+                <label class="adm-tog"><input type="radio" name="dview" checked="@(ViewChoice == NightPresentation.WholeNight)" @onchange="() => ViewChoice = NightPresentation.WholeNight" /> <span>Sheet view <span class="me-hint">· laid out like the sign-up sheet</span></span></label>
+                <label class="adm-tog"><input type="radio" name="dview" checked="@(ViewChoice == NightPresentation.Guided)" @onchange="() => ViewChoice = NightPresentation.Guided" /> Night page</label>
+            </fieldset>
+            <p class="me-hint">Just for you: nobody else's view changes. You start on the club's default view (@Named(View.ClubNightPresentation), set in Club settings); choose @(View.ClubNightPresentation == NightPresentation.WholeNight ? "Night page to try the app" : "Sheet view to see the sign-up sheet") instead. The line at the top of a night changes it too.</p>
+            @if (ViewError is not null)
+            {
+                <p class="problem" role="alert">@ViewError</p>
             }
         </section>
 
@@ -95,8 +113,6 @@
     }
 </div>
 
-<p class="help" role="note"><strong>Help:</strong> Change the name the club sees and, if you like, add your BoardGameGeek and Board Game Arena usernames. Your sign-in is shown as it is and not changed here; choose where the club's emails go, or leave it empty for none. Sign out is in the Me menu.</p>
-
 @code {
     private MyAccountView? View;
     private string Name = "";
@@ -114,20 +130,34 @@
 
     /// <summary>Each field, in either section, that differs from what is saved.</summary>
     private int Changes => View is null ? 0
-        : (Name.Trim() != View.Name ? 1 : 0) + (Bgg.Trim() != (View.BggUsername ?? "") ? 1 : 0) + (Bga.Trim() != (View.BgaUsername ?? "") ? 1 : 0) + (EmailChanged ? 1 : 0);
+        : (Name.Trim() != View.Name ? 1 : 0) + (Bgg.Trim() != (View.BggUsername ?? "") ? 1 : 0) + (Bga.Trim() != (View.BgaUsername ?? "") ? 1 : 0) + (EmailChanged ? 1 : 0) + (ViewChanged ? 1 : 0);
+
+    private bool ViewChanged => View is not null && ViewChoice != (View.NightPresentation ?? View.ClubNightPresentation);
 
     private void CancelAll()
     {
         Reset();
         NotifyEmail = View?.NotificationsEmail?.Address ?? "";
         EmailError = null;
+        ViewError = null;
     }
 
-    /// <summary>Saves both sections in one go; the email is kept while You is saved, so neither is lost.</summary>
+    /// <summary>
+    /// Saves every section in one go. What a section saves replaces only what was sent: a section not saved yet, one refused,
+    /// and anything typed while saving stay on the page as unsaved changes, so none is lost.
+    /// </summary>
     private async Task<string?> SaveAll()
     {
-        var email = NotifyEmail;
-        var emailChanged = EmailChanged;
+        if (ViewChanged)
+        {
+            await SaveView();
+            if (ViewError is { } refused)
+            {
+                ViewError = null;
+                return refused;
+            }
+        }
+
         if (Changed)
         {
             await Save();
@@ -136,11 +166,9 @@
                 Error = null;
                 return failed;
             }
-
-            NotifyEmail = email;
         }
 
-        if (emailChanged)
+        if (EmailChanged)
         {
             await SaveEmail();
             if (EmailError is { } failed)
@@ -159,46 +187,71 @@
         Show(await Api.GetMyAccountAsync(), null);
         if (await Api.GetMyChannelsAsync() is { Ok: true, Value: { } emails })
         {
-            NotificationsHint = $"Email and browser notifications for each step of a night · {emails.Count(e => e.On || e.Browser)} of {emails.Count} on";
+            var on = emails.Count(e => e.On || e.Browser);
+            NotificationsHint = "Email and browser notifications for each step of a night · " + (on == emails.Count ? $"all {on} on" : $"{on} of {emails.Count} on");
         }
     }
 
     private async Task Save()
     {
         Error = null;
-        try
+        var sent = new MyAccountChange(Name, Bgg, Bga);
+        var r = await Api.SaveMyAccountAsync(sent);
+        if (!r.Ok)
         {
-            Show(await Api.SaveMyAccountAsync(new MyAccountChange(Name, Bgg, Bga)), "Your account is saved.");
+            Error = r.Message;
+            return;
         }
-        finally
-        {
-        }
+
+        View = r.Value;
+        Name = Name == sent.Name ? View!.Name : Name;
+        Bgg = Bgg == sent.BggUsername ? View!.BggUsername ?? "" : Bgg;
+        Bga = Bga == sent.BgaUsername ? View!.BgaUsername ?? "" : Bga;
+        Status = "Your account is saved.";
     }
 
     private async Task SaveEmail()
     {
         EmailError = null;
-        try
+        var sent = NotifyEmail;
+        var r = await Api.SetNotificationsEmailAsync(new NotificationsEmailChange(sent));
+        if (r.Ok)
         {
-            var r = await Api.SetNotificationsEmailAsync(new NotificationsEmailChange(NotifyEmail));
-            if (r.Ok)
-            {
-                View = r.Value;
-                NotifyEmail = View?.NotificationsEmail?.Address ?? "";
-                Status = View?.NotificationsEmail?.Address is null ? "No notifications email: you won't get any emails from the club." : "Your notifications email is saved.";
-            }
-            else
-            {
-                EmailError = r.Message;
-            }
+            View = r.Value;
+            NotifyEmail = NotifyEmail == sent ? View?.NotificationsEmail?.Address ?? "" : NotifyEmail;
+            Status = View?.NotificationsEmail?.Address is null ? "No notifications email: you won't get any emails from the club." : "Your notifications email is saved.";
         }
-        finally
+        else
         {
+            EmailError = r.Message;
+        }
+    }
+
+    private NightPresentation ViewChoice = NightPresentation.WholeNight;
+    private string? ViewError;
+
+    private static string Named(NightPresentation v) => v == NightPresentation.WholeNight ? "Sheet view" : "Night page";
+
+    /// <summary>The night presentation's part of the save bar's Save.</summary>
+    private async Task SaveView()
+    {
+        ViewError = null;
+        var sent = ViewChoice;
+        var r = await Api.SetMyNightPresentationAsync(sent);
+        if (r.Ok)
+        {
+            View = View! with { NightPresentation = sent };
+            Status = $"Democracy nights open in {Named(sent)} for you.";
+        }
+        else
+        {
+            ViewError = r.Message;
         }
     }
 
     private void Reset()
     {
+        ViewChoice = View?.NightPresentation ?? View?.ClubNightPresentation ?? NightPresentation.WholeNight;
         Name = View?.Name ?? "";
         Bgg = View?.BggUsername ?? "";
         Bga = View?.BgaUsername ?? "";
