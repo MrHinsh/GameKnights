@@ -74,17 +74,18 @@ phases. A phase operation takes only a name in the night's list, in any case, or
 - **Closing a phase early opens the next one at once** (closing the host call opens voting), overriding its
   scheduled open.
 - **Closing a phase that has not opened** opens and closes it at once.
-- **Announced once.** People are told once when a phase opens, and by its "closes soon" reminders before it closes.
+- **Announced once.** People are told once when a phase opens, and by voting's "closes soon" reminders before it closes.
   Nobody is told that it has closed. A reopened phase is not announced again.
 - **"Closes soon" reminders.** A phase's close may carry up to three reminders, each a number of
-  minutes before the close. None is sent unless set. Each is sent once; reminders that fall due together go as one.
-  Moving the close clears what was sent.
-- **Tables can be built at any time**, and picks can still change while voting is open. Publishing closes a phase that is
-  still open. After publishing, phase changes are refused ("tables-published").
+  minutes before the close. None is sent unless set. Only voting's reminders send a message. Each is sent once;
+  reminders that fall due together go as one. Moving the close clears what was sent.
+- **Tables can be built at any time**, and picks can still change while voting is open. Publishing closes any phase that
+  is still open or has not opened yet. After publishing, phase changes are refused ("tables-published").
 - **With #137, not built yet: tables are built after voting.** Build tables opens for a night only once voting has
   closed; before that, building and publishing are refused ("voting-open"). Publishing closes no phase, since both have
   already closed.
-- **With #137, not built yet: scheduled changes are audited** with who "The schedule" and how "Automatic".
+- **Phase changes are audited** when an organiser makes them or publishing closes a phase. With #137, not built yet:
+  scheduled changes are audited too, with who "The schedule" and how "Automatic".
 - **Series open their own nights.** The next night of an active series opens once the series has no open night
   from today on. Running the worker twice opens nothing more.
 
@@ -151,9 +152,9 @@ These hold under every table building strategy and for changes by hand.
 - **Tables stay a draft until published.** Members see nothing until the organiser publishes. The organiser's later
   changes stay a draft until published again. With #139, not built yet: a spare seat
   someone takes or leaves themself shows at once.
-- **Who is told.** The first publish tells everyone seated. A later publish tells only the people it seats, or whose
-  table or game changed. With #137, not built yet: anyone coming who is left without a seat is told an
-  organiser is sorting it out.
+- **Who is told.** The first publish tells everyone seated. A later publish tells only the people it seats, whose
+  table or game changed, or who lost their seat. Someone who had no seat before and still has none is told nothing.
+  With #137, not built yet: anyone coming who is left without a seat is told an organiser is sorting it out.
 - **With #139, not built yet: people can take a spare seat themselves** once tables are out and an organiser has opened the spare seats. The
   organiser either lets the people going first choose, or seats them, and then opens the rest to everyone, first come
   first served. Going first are the people with no seat, and those who aren't hosting, made picks and have none of them

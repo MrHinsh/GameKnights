@@ -52,7 +52,7 @@ These are the system's terms, set by the API and system spec. What a screen show
 | Stage | One of the four choices a mode sets: host selection, game offering, participant choice, table building | Step |
 | Step | One of the four parts every night runs, in every selection mode: host call, voting, table building, published tables. With #137, not built yet: screens say "Offering games", "Picking games", "Building tables" and "Tables out" | Stage |
 | Phase | A timed part of selection: the host call, then voting. Table building is not a phase | Stage |
-| Phase schedule | When each phase opens and closes. Each time is optional. With #137, not built yet: required, with a tables out by time, counted back from the night, and changeable for one night | |
+| Phase schedule | When each phase opens and closes, counted back from the night. Each time is optional. With #137, not built yet: required, with a tables out by time, and changeable for one night | |
 | Tables out by | With #137, not built yet: the time members are told tables will be published; if it passes unpublished, organisers get a reminder | |
 | Offered game | A game nominated for a night by one or more hosts | |
 | Nomination | One game a host brings to a night, with its number (from 1). To nominate is to bring a game. Screens say offer | |
