@@ -155,12 +155,11 @@ const spareF = (desk, none, out) => GK[desk ? 'desktop' : 'phone']({ who: 'sam',
 
 GK.board({
   eyebrow: 'Extension · Selection › Modes › Democracy · a page part of the Night page',
-  isNew: true,
   title: 'Sheet view',
   intro: 'The Night page on a Democracy night, laid out as the sign-up sheet. You fill in only your own cards; tapping one of your cells opens a sheet to choose from, and every choice saves at once. Everyone else\'s cards are read only.',
   rows: [
     { frames: [
-      { label: 'Phone 1 · club visitor from the club link · "I\'m coming" tapped with no name', html: p1 },
+      { label: 'Phone 1 · club visitor from the club link · "+ Attending this week" tapped with no name', html: p1 },
       { label: 'Phone 2 · Sam · tapping your 2nd Choice', html: p2 },
       { label: 'Phone 3 · Thursday 31 December one-off · full · club visitor, no name yet', html: p3 },
       { label: 'Phone 4 · Sam · 31 December, hosts offering · tapping "Host games" · the shared game finder', html: p4 }
@@ -176,14 +175,14 @@ GK.board({
       <li>The Voting column shows the first cards, then "Showing n of N" and "Show more", as every list does.</li></ul>
       <h3>Arriving</h3><ul>
       <li>The club link opens the open night straight away; with none open, ${GK.a('Nights')}.</li>
-      <li>"I'm coming" with no name opens the ${GK.a('Join name')} sheet over the page, with Close, as on the Night page (Phone 1): club names suggested as you type, "I'm new" last, a confirm before taking a name.</li>
+      <li>"+ Attending this week" with no name opens the ${GK.a('Join name')} sheet over the page, with Close, as on the Night page (Phone 1): club names suggested as you type, "I'm new" last, a confirm before taking a name.</li>
       <li>Signing up: "+ Attending this week" at the bottom of the blue column (above Reserves), the same as "Host games" in the gold column. It adds your Participant card there, outlined in yellow, ready for your choices. With no name on this browser yet, it opens Join name first.</li>
       <li>A night has no sign-up limit unless an organiser sets one. Only then can it fill: on a full night "+ Attending this week" becomes "+ Join the reserves", below Reserves, (Phone 3, the 31 December one-off, limit 16).</li>
       <li>Each button shows only while you have no card in that column. "Host games" shows while its step is open; "+ Attending this week" stays until the night starts, as people can sign up late.</li>
-      <li>The hero is the Night page's shared hero with the facts only: date, venue, the step (with its four-part bar) and 42 coming (43 on every 28 December frame where Sam is coming). It has no buttons: the sheet's own cards sign you up, take your picks and add your games, so nothing takes you off the sheet.</li>
+      <li>The hero is the Night page's shared hero with the facts only: date, venue, the step (with its four-part bar) ${GK.newTag()} and 42 coming (43 on every 28 December frame where Sam is coming). It has no buttons: the sheet's own cards sign you up, take your picks and add your games, so nothing takes you off the sheet.</li>
       <li>Once named, the sheet scrolls to your own cards. A signed-in person sees "Signed in as Sam · Participant 05"; a name remembered on this browser shows the one remembered-name line, with "Not you?".</li></ul>
       <h3>Can't come</h3><ul>
-      <li>On the club's sheet people clear their own name. Here, tapping your own name on your Participant card opens the Night page's "Can't come?" sheet, with "Withdraw from this night" (Phone 8). Nothing is removed until you press it. Your card then goes, and "+ Attending this week" comes back. While anyone is on the Reserves List, "+ Join the reserves" comes back instead, and the sheet says "Your place is kept for the reserves." Someone with a game on the night is told to withdraw their games first, or ask an organiser; once tables are out, to ask an organiser (Phone 10).</li>
+      <li>On the club's sheet people clear their own name. Here, tapping your own name on your Participant card opens the Night page's "Can't come?" sheet, with "Withdraw from this night" (Phone 8). Nothing is removed until you press it. Your card then goes, and "+ Attending this week" comes back. While anyone is on the Reserves List, "+ Join the reserves" comes back instead, and the sheet says "Your place is kept for the reserves." Someone with a game on the night is told to withdraw their games first, or ask an organiser; once tables are out, to ask an organiser ${GK.newTag()} (Phone 10).</li>
       <li>On a full night, tapping your own name on the Reserves List opens the same sheet with "Leave the Reserves List" (Phone 9). The reserves below you move up.</li></ul>
       <h3>Spare seats ${GK.newTag()}</h3><ul>
       <li>Once tables are out and an organiser opens the spare seats, each empty seat in the Tables column reads "Sit here", up to the game's most players (Phone 12), and every table shows. With no table yet, or when you go first, the line above the sheet says so, and the sheet opens at the Tables column (Phone 13). Someone not coming sees no "Sit here" until they tap "+ Attending this week"; while the seats are open to everyone the sheet opens at that button, then moves to the Tables column (Phone 14). Tapping it opens the sheet of ${GK.a('Tables')}, "Move to Table 6?" or "Sit at Table 6?". Your name then fills that cell and your old one becomes a spare seat. Who goes first, hosts, refusals and everything else work as on ${GK.a('Tables')}.</li></ul>

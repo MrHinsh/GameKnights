@@ -72,7 +72,7 @@ name-only Kai Turner and Zoe Palmer. Members reads "58 members · 4 new".
 
 Join name suggestions (one set, everywhere): typing "sam" suggests **Sam Pike · last came 14 Dec** and
 **Samuel Turner · last came 7 Dec**, then "I'm new: join as “Sam”"; the confirm reads "Join as Sam Pike?". The step
-is called **"Join name"** everywhere (Night page, Nights, Sheet view: a sheet on a phone, a dialog on desktop, with Close).
+is called **"Join name"** everywhere (Night page, Nights, Sheet view, Tables: a sheet on a phone, a dialog on desktop, with Close).
 
 Notifications: a row for each message, in this order, each with Email and Browser, so any email can be turned off ("You have a place" has a line of help: "When you're on the Reserves List and a place comes free.", and "No table yet" has "When tables are out and you have no table, and when you can choose a spare seat."):
 Offering opens (NEW) · Picking opens (NEW) · Picking closes soon · 1st reminder, 2nd reminder and 3rd reminder · You have a place ·
@@ -164,7 +164,7 @@ Drawn with the one Help card in every frame of their page.
 
 Joining: after "That's me" the Join name sheet shows "Welcome back, Sam. Opening Mon 28 Dec…" (a new person:
 "Welcome, Sam. …"), drawn once on Join name. Nights has no card of its own for this; the name is asked only
-through the Join name sheet when "I'm coming" is tapped.
+through the Join name sheet, when you say you're coming, or join the reserves, with no name in this browser.
 
 Host games once offering has closed (28 Dec) is read-only, and the page says "Offering has closed, so no game can be added or changed."
 

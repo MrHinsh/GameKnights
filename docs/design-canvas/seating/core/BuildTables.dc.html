@@ -37,7 +37,7 @@ GK.board({ help: 'buildTables',
     { label: 'Desktop', html: GK.desktop({ who: 'robin', current: 'Organise', side: 'organise', sideCurrent: 'Build tables', body }) }
   ] }, { label: 'What if: Olivia and Priya K. are on any game · Priya K. moved back to Not seated by hand', frames: [
     { label: 'Phone' + GK.newTag(), html: GK.phone({ who: 'robin', tab: 'Organise', organiseCurrent: 'Build tables', before: pBefore, body: pBody, overlay: pTray }).replace('gk-phone', 'gk-phone bt-any') },
-    { label: 'Desktop' + GK.newTag(), html: GK.desktop({ who: 'robin', current: 'Organise', side: 'organise', sideCurrent: 'Build tables', body }).replace('gk-desktop', 'gk-desktop bt-any') }
+    { label: 'Desktop', html: GK.desktop({ who: 'robin', current: 'Organise', side: 'organise', sideCurrent: 'Build tables', body }).replace('gk-desktop', 'gk-desktop bt-any') }
   ] }, `<aside class="gk-notes" style="max-width:1280px"><ul class="gk-muted gk-small">
     <li><b>Someone on any game</b> (they chose "${GK.D.anyGame}" on ${GK.a('Sheet view')}) shows "Any game" in Not seated, in place of picks, with the best table that has room. At a table, their badge reads "any game" where others show 1st, 2nd, 3rd or OK. "No picks" is only for someone who chose nothing.</li>
     <li>Points (Borda) and Runoff (STV) seat them after everyone with picks, wherever there is room. No method, and no "Best", puts them at a game they marked "Not for me". "Other table…" lists such a game last and says so, and you can still seat them there; their badge then reads "Not for me". By hand, you seat them yourself.</li>
