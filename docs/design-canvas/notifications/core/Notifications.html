@@ -31,7 +31,7 @@ const body = (on, nameOnly, org) => `${GK.backToParent('Notifications')}<h1 clas
 GK.board({ help: 'notifications',
   page: 'Notifications', isNew: true,
   title: 'Notifications',
-  intro: 'The same page for a member with an account and for a name-only participant (a name on this browser and no account). Every message the club sends has its own row, by email and by browser, so any email can be turned off; a name-only participant has browser notifications only. The save bar is the only save on this page. A name-only person has no account, so the Me menu holds their name, Notifications, "Forget me on this device" and Sign in.',
+  intro: 'The same page for a member with an account and for a name-only participant (a name on this browser and no account). Every message the club sends has its own row, by email and by browser, so any email can be turned off; a name-only participant has browser notifications only. The save bar is the only save on this page. A name-only person has no account, so the Me menu holds their name, Notifications, "Forget me on this device" and Sign in. The "You have a place" row is built; the rest of this page is NEW.',
   rows: [
     { label: 'Member with an account', frames: [
       { label: 'Phone · member Sam · this browser not enabled yet', html: GK.phone({ who: 'sam', tab: 'Me', meCurrent: 'Notifications', body: body(false), saveBar: true }) },
