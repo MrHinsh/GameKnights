@@ -9,7 +9,7 @@ public sealed record VolunteerSettings;
 
 /// <summary>
 /// Open host call (built as Volunteer, NM-27): any club member, name-only through the club's link or signed in, may nominate games
-/// while the host call is open; an organiser may add a host at any time. Only someone the club doesn't
+/// while the host call is open; an organiser may add a host at any time except on a cancelled night. Only someone the club doesn't
 /// know as a member (an account that hasn't joined) is refused.
 /// </summary>
 public sealed class Volunteer : IHostSelectionPolicy
@@ -18,7 +18,7 @@ public sealed class Volunteer : IHostSelectionPolicy
 
     public OptionDescription Description { get; } = new(
         "Open host call",
-        "Any member, with or without an account, can put themselves forward to host while the host call is open; organisers can add a host at any time.",
+        "Any member, with or without an account, can put themselves forward to host while the host call is open; organisers can add a host at any time, except on a cancelled night.",
         ["Host call: opens when the game night opens, closes on the club's host-call deadline"]);
 
     public Type SettingsType => typeof(VolunteerSettings);
