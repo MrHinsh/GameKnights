@@ -17,8 +17,9 @@ suggestions, For sale, ratings and notes (Feature issues #18 to #21).
 
 | Page | Route | Who |
 | --- | --- | --- |
-| Collection | `/collection` | Club members |
+| Collection | `/collection` | Club members, and everyone with the club link (approved 2026-12-25, not built) |
 | My want to play | A section of `/me` | The member |
+| What members want to play | The Useful links column of Sheet view (approved 2026-12-25, not built) | Club members, and everyone with the club link |
 | The game card and game finder | Shared components on the Night page, My picks, Host games and Collection | Everyone who sees a game |
 
 ## API and MCP tools

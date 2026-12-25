@@ -104,7 +104,7 @@ window.GK = (function () {
   /* Desktop header: brand · Nights · Past nights (NEW) · Organise · Admin (system admins) · name ▾ */
   function header(who, current) {
     const r = D.roles[roleOf(who)];
-    const items = r.header.map(n => `<a href="${href(n)}"${n === current ? ' aria-current="page"' : ''}>${n}${n === 'Past nights' ? newTag() : ''}</a>`).join('');
+    const items = r.header.map(n => `<a href="${href(n)}"${n === current ? ' aria-current="page"' : ''}>${n}${n === 'Past nights' || (n === 'Collection' && r.signIn) ? newTag() : ''}</a>`).join('');
     const right = r.signIn ? a('Sign in', 'Sign in', ' class="gk-who"') : `<a class="gk-who" href="${href('My account')}">${nameOf(who)} ▾</a>`;
     return `<header class="gk-header">${brand(who)}<nav class="gk-nav" aria-label="Main">${items}</nav>${right}</header>`;
   }
@@ -126,7 +126,7 @@ window.GK = (function () {
     return `<nav class="gk-menu" aria-label="Me">${r.me.map(n =>
       n === '{name}' ? `<strong class="gk-menu-name">${nameOf(who)}</strong><span class="gk-muted gk-small">On this device</span>`
       : n === 'Forget me on this device' ? `<button type="button" class="gk-plain">${n}</button>`
-      : `<a href="${href(n)}"${n === current ? ' aria-current="page"' : ''}${n === 'Sign out' ? ' class="gk-plain"' : ''}>${n}</a>`).join('')}</nav>`;
+      : `<a href="${href(n)}"${n === current ? ' aria-current="page"' : ''}${n === 'Sign out' ? ' class="gk-plain"' : ''}>${n}${n === 'Collection' && r.signIn ? ' ' + newTag() : ''}</a>`).join('')}</nav>`;
   }
   /* Organise menu (phone list) and side menu (desktop), in the approved order. */
   const organiseMenu = current => `<nav class="gk-menu" aria-label="Organise">${D.organiseMenu.map(n => `<a href="${href(n)}"${n === current ? ' aria-current="page"' : ''}>${n}</a>`).join('')}</nav>`;

@@ -104,7 +104,7 @@ Club members can look back:
   by year.
 - **Stats**: the club's year (most played games, attendance, top hosts and more) and your own (your games, whether
   you got your picks, who you played with most).
-- **Collection**: the games members own, with who owns each and who wants to play it.
+- **Collection**: the games members own, with who owns each and who wants to play it. Soon, everyone with the club link will see it too.
 
 ## Having an account (optional)
 

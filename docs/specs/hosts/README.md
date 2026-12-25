@@ -23,6 +23,8 @@ each handler marked `IMessagesPeople` is recorded as having handled them, so nob
 
 - **Header:** Nights (the club's Nights page; for a signed-in member the app resolves the club's current link),
   Organise for organisers, Admin for system admins, and the person's "Your name" as a Me menu with Sign out (it reads "Me" until the name loads, never the sign-in service's name).
+- **A club visitor** (the club link, no account) also gets Collection, in the header and in the Me menu, and their Sign in
+  joins the club by its link (design request 32, approved 2026-12-25; not built).
 - **Side menus:** Organise has Organise, Night control, Series, Build tables, Members, Policies
   (`/organiser/policies`), Club settings and Audit trail, as `docs/design-canvas/pages.md` names them. Admin has
   Theme, Email, Import, Export, Backups and System admins. The current page is marked, and a line above the page
