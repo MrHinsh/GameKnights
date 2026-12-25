@@ -24,7 +24,7 @@ function card(n, s) {
   if (n.notOpen) return `<article class="gk-card"><p class="gk-eyebrow">Next night</p><h3 class="gk-h2" style="font-size:${s.phone ? 22 : 30}px">${date}</h3><span class="gk-muted">${D.club.venueLine}</span><strong>${n.notOpen}</strong></article>`;
   const now = n.id === '2026-12-28';
   const pills = GK.phasePill(n) + `<span class="gk-pill">${count} coming</span>` + (full ? GK.fullPill(n) : '');
-  const main = coming ? `${GK.comingPill()}<a class="gk-btn gk-primary" href="${GK.href('My picks')}">Pick your games →</a>` : full ? '<button type="button" class="gk-btn gk-primary">+ Join the reserves</button>' : `<button type="button" class="gk-btn gk-primary"${s.visitor ? ' data-gk-open="join"' : ''}>I'm coming</button>`;
+  const main = coming ? `${GK.comingPill()}<a class="gk-btn gk-primary" href="${GK.href('My picks')}">Pick your games →</a>` : full ? GK.reservesButton() : `<button type="button" class="gk-btn gk-primary"${s.visitor ? ' data-gk-open="join"' : ''}>I'm coming</button>`;
   return `<article class="gk-card" style="${now ? 'box-shadow:0 0 0 3px var(--accent)' : ''}">${now ? '<p class="gk-eyebrow">Open now · Next night</p>' : ''}<h3 class="gk-h2" style="font-size:${s.phone ? 22 : 30}px">${title}</h3><span class="gk-muted">${venue}</span><div class="gk-line">${pills}</div><div class="gk-line">${main}<a class="gk-btn" href="${GK.href('Night page')}">Open this night</a></div></article>`;
 }
 const help = GK.helpCard('Nights', D.help.nights);
