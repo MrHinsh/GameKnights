@@ -256,19 +256,22 @@ public sealed class TurnTests(ApiApp app) : IClassFixture<ApiApp>
         Assert.Empty(await LiveAsync(night, host));
     }
 
-    /// <summary>The refusal names the account a name was merged into; the merge may not have reached the games yet, so they are still under the name.</summary>
-    [Fact]
-    public async Task The_games_of_a_host_merged_into_an_account_since_are_taken_back_too()
+    /// <summary>A name merged into an account: the refusal can name the account and the games still be under the name, or the other way round.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task The_games_of_a_host_merged_into_an_account_since_are_taken_back_too(bool gamesAlreadyMoved)
     {
-        var host = await NameAsync();
+        var name = await NameAsync();
+        var account = await NameAsync();
         var night = await NightAsync();
+        var (host, told) = gamesAlreadyMoved ? (account, name) : (name, account);
         await OfferAsync(night, host, (await GamesAsync())[0]);
         await UseAsync(sp => sp.GetRequiredService<SelectionDbContext>().Outbox.Where(m => m.DispatchedAt == null && m.Type.StartsWith("GameKnights.Selection.Contracts.HostNominated,")).ExecuteDeleteAsync(Ct));
-        var account = PersonId.New();
         await UseAsync(async sp =>
         {
-            var people = MergedInto.Wrap(sp.GetRequiredService<IPeopleQueries>(), host, account);
-            await ActivatorUtilities.CreateInstance<TakeBackUnplacedHostsGames>(sp, people).HandleAsync(new HostRegistrationRefused(night, account, "night-full"), Ct);
+            var people = MergedInto.Wrap(sp.GetRequiredService<IPeopleQueries>(), name, account);
+            await ActivatorUtilities.CreateInstance<TakeBackUnplacedHostsGames>(sp, people).HandleAsync(new HostRegistrationRefused(night, told, "night-full"), Ct);
             return true;
         });
 

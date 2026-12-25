@@ -17,15 +17,16 @@ public sealed class TakeBackUnplacedHostsGames(ISelectionRepository repo, INomin
 
     private async Task<bool> TakeBackAsync(HostRegistrationRefused e, CancellationToken ct)
     {
-        if ((await nights.GetRegistrationsAsync(e.GameNightId, ct)).Any(r => r.PersonId == e.Host))
+        // A name merged into an account: the refusal, the place and the games may each still be under the name, or already under the account.
+        var now = (await people.GetAsync(e.Host, ct))?.Id ?? e.Host;
+        if ((await nights.GetRegistrationsAsync(e.GameNightId, ct)).Any(r => r.PersonId == e.Host || r.PersonId == now))
         {
             return false;
         }
 
         foreach (var offer in (await repo.GetNominationsAsync(e.GameNightId, ct)).Where(n => !n.Withdrawn).ToList())
         {
-            // A name merged into this account since may still be on its games here.
-            if (offer.HostPersonId != e.Host && (await people.GetAsync(offer.HostPersonId, ct))?.Id != e.Host)
+            if (offer.HostPersonId != e.Host && offer.HostPersonId != now && (await people.GetAsync(offer.HostPersonId, ct))?.Id != now)
             {
                 continue;
             }
