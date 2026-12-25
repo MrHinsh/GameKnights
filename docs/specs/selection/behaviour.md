@@ -11,7 +11,7 @@ Every night runs the same four steps in every mode; a Democracy night:
 2. Members nominate the games they will bring. Nominating makes a person a host and signs them up: Selection raises
    `HostNominated` with the nomination, and GameNights signs the host up (#120). Hosts count towards the night's limit:
    on a full night, or while anyone is on the waiting list, a nomination from someone who isn't coming is refused with
-   `night-full`, or, in the moment before someone on the waiting list has been given their free place, `already-waiting` (you are one of them) or `people-waiting`, before anything is saved, by every route (Sheet view, the Night page, the API and `nominate_game`). On a cancelled night nobody can nominate, an organiser included: `night-not-open`.
+   `night-full`, or, in the moment before someone on the waiting list has been given their free place, `already-waiting` (you are one of them) or `people-waiting`, before anything is saved, by every route (Sheet view, the Night page, the API and `nominate_game`). On a cancelled night nobody can nominate, an organiser included: `night-not-open` (through the club link, where a cancelled night is no longer shown, `night-not-found`).
 3. The host call closes on its schedule, or when an organiser closes it in Night control (with #137, not built yet, from
    Organise). Closed by hand, voting opens at once; on its schedule, voting opens then, or at its own time when the schedule
    gives it one.

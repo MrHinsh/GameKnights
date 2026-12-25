@@ -1640,7 +1640,7 @@ a.np-btn { color: var(--ink); text-decoration: none; }
 .help-card.sv-help { border-radius: 0; }
 .sv-sw { margin: 0; padding: 6px 16px; font-size: 12px; color: var(--ink-muted); border-bottom: 1px solid var(--line); }
 .sv-hint-phone { display: none; }
-.sv-remembered { margin: 0; padding: 0 16px; font-size: 14px; color: var(--ink-muted); }
+.sv-remembered { margin: 0; padding: 8px 16px; font-size: 14px; color: var(--ink-muted); }
 .sv-me { display: flex; justify-content: space-between; align-items: center; margin: 0; padding: 8px 16px; background: var(--surface); border-bottom: 1px solid var(--line); font-size: 13px; }
 
 .sv-wrap { padding: 24px 32px 0; }
