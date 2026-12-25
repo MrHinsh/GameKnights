@@ -126,6 +126,7 @@ public class MemberCollectionSyncTests
         public FindAGameTests.Games Games { get; } = new();
         public FakeBggCollections Bgg { get; } = new();
         public FakeGameReference Reference { get; } = new();
+        public Accounts Accounts { get; } = new();
         public SyncMemberCollections Sync { get; }
         public ClubCollection Club { get; }
 
@@ -137,7 +138,7 @@ public class MemberCollectionSyncTests
                 Reference.Games[id] = new GameReferenceData(id, name, null, 2, 5, 4, 60, 2.3m, 7.2m);
             }
 
-            Sync = new SyncMemberCollections(Collections, Games, Bgg, Reference, new AlwaysLease(), Clock);
+            Sync = new SyncMemberCollections(Collections, Games, Bgg, Reference, new AlwaysLease(), Accounts, Clock);
             Club = new ClubCollection(Collections, Games, new Names());
         }
     }
@@ -298,8 +299,9 @@ public class MemberCollectionSyncTests
     private sealed class Accounts : IMyAccount
     {
         public Dictionary<PersonId, string> BggUsernames { get; } = [];
+        public bool Unreadable { get; set; }
         public Task<MyAccountDto?> GetAsync(PersonId person, CancellationToken ct) =>
-            Task.FromResult<MyAccountDto?>(new(person, "A member", null, BggUsernames.GetValueOrDefault(person), null, "", ""));
+            Unreadable ? throw new InvalidOperationException("The account could not be read.") : Task.FromResult<MyAccountDto?>(new(person, "A member", null, BggUsernames.GetValueOrDefault(person), null, "", ""));
         public Task<Result<MyAccountDto>> SaveAsync(PersonId person, string name, string? bggUsername, CancellationToken ct, string? bgaUsername = null) => throw new NotSupportedException();
         public Task<Result<MyAccountDto>> SetNotificationsEmailAsync(PersonId person, string? email, CancellationToken ct) => throw new NotSupportedException();
     }
@@ -334,6 +336,72 @@ public class MemberCollectionSyncTests
         await w.Sync.RunDueAsync(5, Ct);
         Assert.Equal(["Acquire"], await w.Club.WantToPlayOfAsync(Daisy, Ct));
         Assert.Equal(["Catan"], await w.Club.WantToPlayOfAsync(Bella, Ct));
+    }
+
+    [Fact]
+    public async Task An_undo_whose_account_read_fails_changes_nothing_and_can_be_tried_again()
+    {
+        var w = new World();
+        var records = new Records();
+        w.Bgg.Users["bella"] = [Want(Catan)];
+        w.Bgg.Users["daisy"] = [Want(Acquire)];
+        await w.Sync.UsernameChangedAsync(Bella, "bella", Ct);
+        await w.Sync.UsernameChangedAsync(Daisy, "daisy", Ct);
+        await w.Sync.RunDueAsync(5, Ct);
+        await new MoveMergedCollections(w.Collections, records, w.Clock)
+            .HandleAsync(new PeopleMerged(Bella, Daisy, Daisy, GameKnights.SharedKernel.Events.Channel.SignedIn), Ct);
+        var undo = new UndoMergedCollections(w.Collections, records, w.Accounts, w.Clock);
+        var undone = new NameClaimUndone(Daisy, Bella, Callum);
+
+        w.Accounts.Unreadable = true;
+        await Assert.ThrowsAsync<InvalidOperationException>(() => undo.HandleAsync(undone, Ct));
+        Assert.Null(records.All.Single().UndoneAt);
+        Assert.Equal(["Acquire"], await w.Club.WantToPlayOfAsync(Daisy, Ct));
+
+        w.Accounts.Unreadable = false;
+        await undo.HandleAsync(undone, Ct);
+        Assert.Equal(["Acquire"], await w.Club.WantToPlayOfAsync(Daisy, Ct));
+        Assert.Equal(["Catan"], await w.Club.WantToPlayOfAsync(Bella, Ct));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task An_undo_follows_the_accounts_username_as_it_is_now(bool nameOnlyHadOne)
+    {
+        var w = new World();
+        var records = new Records();
+        w.Bgg.Users["bella"] = [Want(Catan)];
+        w.Bgg.Users["daisy"] = [Want(Acquire)];
+        if (nameOnlyHadOne)
+        {
+            await w.Sync.UsernameChangedAsync(Bella, "bella", Ct);
+        }
+
+        await w.Sync.UsernameChangedAsync(Daisy, "daisy", Ct);
+        await w.Sync.RunDueAsync(5, Ct);
+        await new MoveMergedCollections(w.Collections, records, w.Clock)
+            .HandleAsync(new PeopleMerged(Bella, Daisy, Daisy, GameKnights.SharedKernel.Events.Channel.SignedIn), Ct);
+        await w.Sync.UsernameChangedAsync(Daisy, null, Ct);
+
+        await new UndoMergedCollections(w.Collections, records, w.Accounts, w.Clock).HandleAsync(new NameClaimUndone(Daisy, Bella, Callum), Ct);
+
+        Assert.Null(await w.Sync.GetStatusAsync(Daisy, Ct));
+        Assert.Equal(nameOnlyHadOne ? ["Catan"] : [], await w.Club.WantToPlayOfAsync(Bella, Ct));
+    }
+
+    [Fact]
+    public async Task A_read_asked_for_just_after_saving_a_first_username_is_queued()
+    {
+        var w = new World();
+        w.Bgg.Users["daisy"] = [Want(Acquire)];
+        w.Accounts.BggUsernames[Daisy] = "daisy";
+
+        Assert.Equal(("daisy", "Queued"), ((await w.Sync.RequestAsync(Daisy, Ct)).Value!.BggUsername, (await w.Sync.GetStatusAsync(Daisy, Ct))!.State));
+        await w.Sync.UsernameChangedAsync(Daisy, "daisy", Ct);
+        await w.Sync.RunDueAsync(5, Ct);
+
+        Assert.Equal(["Acquire"], await w.Club.WantToPlayOfAsync(Daisy, Ct));
     }
 
     [Fact]

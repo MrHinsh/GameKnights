@@ -34,7 +34,7 @@ seeing each other's profiles (Feature issues #2 and #29).
   closest to their sign-in name; typing shows up to 8 matches; never the whole list. A pick is confirmed first and
   merges that record into their account. Organisers get a line on Organise and an email, and can undo it.
 - **Merge and undo.** The account's entries win a clash. Each system keeps a record of what it moved and what lost
-  a clash, so "Undo merge" puts everything back; nothing is deleted for good.
+  a clash, so "Undo merge" puts everything back; nothing is deleted for good. The account's BGG username stays as it is now.
 - **Night presentation.** How Democracy nights are presented to each person (#113): `whole-night` (Sheet view on the
   screens) or `guided` (the Night page), kept for a known person; without one the club's applies.
 - **App feedback.** Anyone the app knows (signed in, or a name-only member through the club-link cookie) can say how the

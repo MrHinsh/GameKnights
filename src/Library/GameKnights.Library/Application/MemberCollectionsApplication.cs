@@ -74,6 +74,7 @@ public sealed class SyncMemberCollections(
     IMemberCollectionImport bgg,
     IGameReference reference,
     ILease lease,
+    IMyAccount accounts,
     TimeProvider clock) : ISyncMemberCollections
 {
     /// <summary>The BGG lease every BGG caller shares (RefreshGames holds the same one).</summary>
@@ -115,7 +116,14 @@ public sealed class SyncMemberCollections(
         var mine = await collections.GetAsync(person, ct);
         if (mine is null)
         {
-            return Refuse.Invalid("no-bgg-username", "Set your BGG username on My account first.");
+            // Just after a first username is saved its collection is not recorded yet: the account has it already.
+            if ((await accounts.GetAsync(person, ct))?.BggUsername is not { } own || string.IsNullOrWhiteSpace(own))
+            {
+                return Refuse.Invalid("no-bgg-username", "Set your BGG username on My account first.");
+            }
+
+            mine = MemberCollection.Start(person, own, clock.GetUtcNow());
+            collections.Add(mine);
         }
 
         mine.Queue(clock.GetUtcNow());
@@ -398,7 +406,8 @@ public sealed class MoveMergedCollections(IMemberCollectionRepository collection
 
 /// <summary>
 /// An organiser undid a claim: both people's collections go back exactly as the merge record kept them. A BGG username the
-/// account has saved since stays theirs: its collection is read again.
+/// account has saved since stays theirs: its collection is read again. One it has removed since stays removed: a merge leaves
+/// the account a collection when either person had one, so an account with none now removed its username.
 /// </summary>
 public sealed class UndoMergedCollections(IMemberCollectionRepository collections, IMergeRecords<MemberCollection> records, IMyAccount accounts, TimeProvider clock)
     : IDomainEventHandler<NameClaimUndone>
@@ -411,12 +420,13 @@ public sealed class UndoMergedCollections(IMemberCollectionRepository collection
         }
 
         var kept = System.Text.Json.JsonSerializer.Deserialize<MergedCollections>(record.Payload, MergeJson.Options) ?? new MergedCollections(null, null);
-        foreach (var person in new[] { domainEvent.NameOnly, domainEvent.Account })
+        // Everything is read before anything is saved, so a read that fails leaves the undo to be tried again.
+        var own = (await accounts.GetAsync(domainEvent.Account, cancellationToken))?.BggUsername;
+        var nameOnlys = await collections.GetAsync(domainEvent.NameOnly, cancellationToken);
+        var accountsNow = await collections.GetAsync(domainEvent.Account, cancellationToken);
+        foreach (var now in new[] { nameOnlys, accountsNow }.OfType<MemberCollection>())
         {
-            if (await collections.GetAsync(person, cancellationToken) is { } now)
-            {
-                collections.Remove(now);
-            }
+            collections.Remove(now);
         }
 
         record.UndoneAt = clock.GetUtcNow();
@@ -426,8 +436,7 @@ public sealed class UndoMergedCollections(IMemberCollectionRepository collection
             collections.Add(MemberCollection.FromSnapshot(f, domainEvent.NameOnly));
         }
 
-        var own = (await accounts.GetAsync(domainEvent.Account, cancellationToken))?.BggUsername;
-        var theirs = kept.To is { } t ? MemberCollection.FromSnapshot(t, domainEvent.Account) : null;
+        var theirs = kept.To is { } t && accountsNow is not null ? MemberCollection.FromSnapshot(t, domainEvent.Account) : null;
         if (!string.IsNullOrWhiteSpace(own) && !string.Equals(theirs?.BggUsername, own.Trim(), StringComparison.OrdinalIgnoreCase))
         {
             theirs ??= MemberCollection.Start(domainEvent.Account, own, clock.GetUtcNow());
