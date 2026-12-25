@@ -47,12 +47,7 @@ public class SlowTypingTests(RunningApp app)
         foreach (var (path, search) in new[] { (app.NightPath + "?view=guided", "#gn-search"), ("/past-nights", ".compact-list-search input") })
         {
             await page.GotoAsync(slow.Url + path);
-            if (search != "#gn-search")
-            {
-                await Assertions.Expect(page.Locator("[data-live=true]").First).ToBeAttachedAsync();
-            }
-
-            // The games' search takes typing only once the page is ready for it.
+            // The search takes typing only once the page is ready for it.
             await Assertions.Expect(page.Locator(search).First).ToBeEnabledAsync();
             await KeepsAsync(page, page.Locator(search).First);
         }

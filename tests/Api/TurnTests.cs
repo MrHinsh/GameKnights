@@ -256,6 +256,49 @@ public sealed class TurnTests(ApiApp app) : IClassFixture<ApiApp>
         Assert.Empty(await LiveAsync(night, host));
     }
 
+    /// <summary>The refusal names the account a name was merged into; the merge may not have reached the games yet, so they are still under the name.</summary>
+    [Fact]
+    public async Task The_games_of_a_host_merged_into_an_account_since_are_taken_back_too()
+    {
+        var host = await NameAsync();
+        var night = await NightAsync();
+        await OfferAsync(night, host, (await GamesAsync())[0]);
+        await UseAsync(sp => sp.GetRequiredService<SelectionDbContext>().Outbox.Where(m => m.DispatchedAt == null && m.Type.StartsWith("GameKnights.Selection.Contracts.HostNominated,")).ExecuteDeleteAsync(Ct));
+        var account = PersonId.New();
+        await UseAsync(async sp =>
+        {
+            var people = MergedInto.Wrap(sp.GetRequiredService<IPeopleQueries>(), host, account);
+            await ActivatorUtilities.CreateInstance<TakeBackUnplacedHostsGames>(sp, people).HandleAsync(new HostRegistrationRefused(night, account, "night-full"), Ct);
+            return true;
+        });
+
+        Assert.Empty(await LiveAsync(night, host));
+    }
+
+    /// <summary>People as they are once a name has been merged into an account.</summary>
+    public class MergedInto : DispatchProxy
+    {
+        private IPeopleQueries _inner = null!;
+        private PersonId _name;
+        private PersonId _account;
+
+        public static IPeopleQueries Wrap(IPeopleQueries inner, PersonId name, PersonId account)
+        {
+            var proxy = Create<IPeopleQueries, MergedInto>();
+            ((MergedInto)(object)proxy)._inner = inner;
+            ((MergedInto)(object)proxy)._name = name;
+            ((MergedInto)(object)proxy)._account = account;
+            return proxy;
+        }
+
+        protected override object? Invoke(MethodInfo? targetMethod, object?[]? args) =>
+            targetMethod!.Name == nameof(IPeopleQueries.GetAsync) && args![0] is PersonId id && id == _name
+                ? NameAsAccountAsync()
+                : targetMethod.Invoke(_inner, args);
+
+        private async Task<PersonSummary?> NameAsAccountAsync() => (await _inner.GetAsync(_name, CancellationToken.None))! with { Id = _account };
+    }
+
     /// <summary>Refuses the second game taken back.</summary>
     public class SecondWithdrawalFails : DispatchProxy
     {

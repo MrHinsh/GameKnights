@@ -99,7 +99,7 @@ A field that listens as you type keeps every letter, however slow the connection
 sheet that opens late leaves the cursor in the field someone is already typing in.
 
 Focus goes into a sheet as it opens and back to what opened it as it closes, and Escape closes the sheet on top only: a
-filter opened over Host games closes, and Host games stays (`overlays.js` in `GameKnights.Web`, `SheetDialog` in `GameKnights.Screens`).
+filter opened over Host games closes, and Host games stays (`sheets.js` in `GameKnights.Web`, `SheetDialog` in `GameKnights.Screens`).
 
 ## Composed screens in the API
 

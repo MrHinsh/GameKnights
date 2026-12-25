@@ -1,4 +1,5 @@
 using GameKnights.GameNights.Contracts;
+using GameKnights.People.Contracts;
 using GameKnights.Selection.Contracts;
 using GameKnights.SharedKernel.Events;
 
@@ -9,7 +10,7 @@ namespace GameKnights.Selection.Application;
 /// offered come back off the night, so nobody hosts without a place. Someone who has a place by now keeps theirs. It is one
 /// turn: every game comes back or none does, and when one can't, the failure makes the dispatcher deliver the event again.
 /// </summary>
-public sealed class TakeBackUnplacedHostsGames(ISelectionRepository repo, INominate nominate, IGameNightQueries nights) : IDomainEventHandler<HostRegistrationRefused>
+public sealed class TakeBackUnplacedHostsGames(ISelectionRepository repo, INominate nominate, IGameNightQueries nights, IPeopleQueries people) : IDomainEventHandler<HostRegistrationRefused>
 {
     public Task HandleAsync(HostRegistrationRefused domainEvent, CancellationToken cancellationToken) =>
         repo.InTurnAsync(() => TakeBackAsync(domainEvent, cancellationToken), cancellationToken);
@@ -21,8 +22,14 @@ public sealed class TakeBackUnplacedHostsGames(ISelectionRepository repo, INomin
             return false;
         }
 
-        foreach (var offer in (await repo.GetNominationsAsync(e.GameNightId, ct)).Where(n => n.HostPersonId == e.Host && !n.Withdrawn).ToList())
+        foreach (var offer in (await repo.GetNominationsAsync(e.GameNightId, ct)).Where(n => !n.Withdrawn).ToList())
         {
+            // A name merged into this account since may still be on its games here.
+            if (offer.HostPersonId != e.Host && (await people.GetAsync(offer.HostPersonId, ct))?.Id != e.Host)
+            {
+                continue;
+            }
+
             var taken = await nominate.WithdrawAsync(e.GameNightId, offer.Id, null, Channel.System, ct);
             if (!taken.IsSuccess)
             {
