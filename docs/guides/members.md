@@ -44,7 +44,7 @@ press **Leave the Reserves List** on the night's page, or tap your own name on S
 
 A Democracy night can also be seen as **Sheet view**, laid out like the club's sign-up sheet (its Google Sheet): each host's
 games, then everyone's cards with their 1st, 2nd and 3rd Choice and "Also happy to play", then the tables once
-they're out. Press **+ Attending this week** to sign up, then tap your own card to pick. Each choice stays in the cell you
+they're out. Press **+ Attending this week** to sign up, then, while picking is open, tap your own card to pick. Each choice stays in the cell you
 put it in, so you can fill in only your 3rd, or clear your 1st and keep the others where they are. (On My picks, taking a pick out
 moves the later ones up, unless you had already left a place empty: then each stays where it is.) Happy with anything? Choose **Any Game (No Preference)**, first in every Choice list: it replaces all your picks,
 and choosing a game later replaces it. The line at the top,

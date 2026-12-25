@@ -53,6 +53,10 @@ same sign-ups, picks and nominations.
   the assistant do the same with the existing withdraw (`withdraw_from_night`), refused `hosting` for a host.
 - **A closed phase** leaves your cells open to look at: the ▾ goes, and each popup is read only and says why. Your own name keeps
   its ▾. Before picking opens, your Choice cells look as they will then, and their popups say it isn't open.
+- **When picking isn't open** (approved, not built yet, #113; today it says "Picking is closed until an organiser opens it." both before and after), a
+  Choice or "Also happy to play" popup says why. Before it opens: "Picking isn't open yet. It opens Saturday 26 December at 20:00.", with
+  the night's own date and time, or only the first sentence if none is set. After it closes: "Picking has closed." With no
+  other game to tick, "Also happy to play" says "No other games to tick."
 - **A popup keeps the keyboard.** Escape closes it after a choice as before one; a choice brings its top, with the game chosen,
   into view; and closing it gives focus back to the cell it was opened from (or to your own card, when that cell is new).
 - **The sheet opens at your own card** when it knows who you are, and once you give your name or sign up.
