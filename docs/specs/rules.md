@@ -92,7 +92,8 @@ phases. A phase operation takes only a name in the night's list, in any case, or
 ## Hosting and nominations
 
 - **Any member can host**, with or without an account, while the host call is open. An organiser can add a
-  nomination at any time. (Open host call.)
+  nomination at any time before or after the host call. **Nobody can nominate on a cancelled night**, an organiser
+  included (`night-not-open`). (Open host call.)
 - **Up to three games per host** by default (a club setting), and one may be marked preferred. No game is preferred
   until the host marks one.
 - **Player range.** A nomination starts with BGG's player range; the host can set their own, not limited by BGG's.
