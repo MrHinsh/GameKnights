@@ -6,8 +6,8 @@ Code: `src/Selection/` ([README](../../../src/Selection/README.md)). Behaviour: 
 
 ## What it owns today
 
-The selection mode, the phases of a night (the host call, then voting), hosts, nominations with their teaching
-choice and tutorial link, and ballots with their teach answers. It collects ballots and scores nothing: the games
+The selection mode, the phases of a night (the host call, then voting), hosts, nominations with their
+tutorial link, and ballots. Today it also holds teaching choices and teach answers; #137 removes both. It collects ballots and scores nothing: the games
 that run are decided at table building, in Seating. It owns the club's default selection mode
 (`ClubSelectionDefaults`, #117); a night's settings snapshot keeps points only for nights opened before #117.
 
@@ -23,7 +23,7 @@ Selection's screens are areas shown on GameNights' pages.
 | --- | --- | --- |
 | Phase banner | Night page and My picks | Everyone |
 | Host games (nominate) | In place on `/n/{link}/nights/{nightId}` | Anyone with the link, signed-in members |
-| My picks and teach answers | `/n/{link}/nights/{nightId}/picks/{personId}` | Anyone with the link, signed-in members |
+| My picks (and teach answers, built today; #137 removes them) | `/n/{link}/nights/{nightId}/picks/{personId}` | Anyone with the link, signed-in members |
 | Sheet view (Democracy, #113) | In place on `/n/{link}/nights/{nightId}` (`?view=whole-night`), from `GameKnights.Selection.Modes.Democracy.Razor` | Anyone with the link, signed-in members |
 | View line and the switch-back question | Top of Sheet view, the Night page and My picks | Everyone, unless the club turns the view switch off |
 
@@ -35,19 +35,20 @@ The checked list is `tests/Architecture/ParityTests.cs`.
 
 | Moment | MCP tool |
 | --- | --- |
-| See the games offered; search, filter and sort them, by players, playing time, teaching and hiding what I've picked among the filters | `list_offered_games` (optional `players`, `playTime` short, medium or long, `teaching`, `hidePicked`; the same filters on `GET /api/me/nights/{id}`) |
+| See the games offered; search, filter and sort them, by players, playing time, teaching and hiding what I've picked among the filters | `list_offered_games` (optional `players`, `playTime` short, medium or long, `teaching` (built today; #137 removes it), `hidePicked`; the same filters on `GET /api/me/nights/{id}`) |
 | See and set my picks: the places, the OK and Not for me marks, and the marks remembered from last time | `get_my_picks`, `set_my_picks` (my own picks only) |
 | Say I will play any game, in place of picks | `set_my_picks` (`anyGame`) |
-| Say which games I need taught or already know | `set_teach_answers` |
+| Say which games I need taught or already know (built today; #137 removes it) | `set_teach_answers` |
 | Find a game on BGG, with how many members own or want it | `search_games` |
-| See my nominations, and how many voters need a teach | `get_my_nominations` |
+| See my nominations (and how many voters need a teach, built today; #137 removes the count) | `get_my_nominations` |
 | Nominate a game (on BGG, not on BGG, or a club game added before); `night-full`, `already-waiting` or `people-waiting` for someone who isn't coming and has no place | `nominate_game` |
 | Put a game at Game 1, 2 or 3, in place of the one there (`nomination-number-invalid`) | `nominate_game` (`number`) |
 | Change a game I added that is not on BGG | `edit_game` |
 | Withdraw; mark preferred; set players | `withdraw_nomination`, `mark_preferred_nomination`, `set_nomination_players` |
 | Add or remove an expansion | `add_expansion`, `remove_expansion` |
-| Set how the game is learned; give a tutorial link | `set_nomination_teaching`, `set_tutorial_link` |
-| Turn table teach on or off for my table | `set_table_teach` |
+| Give a tutorial link | `set_tutorial_link` |
+| Set how the game is learned (built today; #137 removes it) | `set_nomination_teaching` |
+| Turn table teach on or off for my table (built today; #137 removes it) | `set_table_teach` |
 | Organiser: nominate or withdraw for a member | `nominate_for_member` (no screen) |
 | Organiser: see every strategy by stage | `list_strategies` (no screen) |
 | See the whole of a Democracy night at once | `get_democracy_night` |

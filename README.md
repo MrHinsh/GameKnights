@@ -44,7 +44,7 @@ it, not an evening.
 - **Seating in minutes.** The organiser builds tables by hand or from a draft (Borda or STV), sees every game's
   votes, adjusts anything and publishes. The organiser always has the final say.
 - **Fair, clear rules, not AI.** Fixed rules decide who plays where: keep two people apart, keep newcomers off
-  heavy games, seat people who need a teach with a host who's willing to teach.
+  heavy games.
 - **Your club's way.** Choose how hosts are found, how games are offered, how people vote and how tables are
   built, in settings, without code. See [extension points](docs/extension-points.md).
 - **The club's game library.** Game details from BoardGameGeek, and a library built from members' BGG collections.

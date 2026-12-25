@@ -317,7 +317,8 @@ window.GK = (function () {
   const tableCard = o => `<article class="gk-tablecard${o.mine ? ' gk-mine' : ''}"><span class="gk-tn">Table ${o.n}${o.mine ? ' · Your table' : ''}</span><strong>${o.game}</strong>${o.mark ? `<span><span class="gk-tag">${o.mark}</span></span>` : ''}<span class="gk-muted gk-small">Hosted by ${o.host} · ${o.seated} players</span>${o.people ? `<span class="gk-small">${o.people.join(', ')}</span>` : ''}${o.free != null ? `<div class="gk-line"><span class="gk-pill ${o.free ? 'gk-ok' : ''}">${o.free ? o.free + ' spare seat' + (o.free > 1 ? 's' : '') : 'Full'}</span>${o.act || ''}</div>` : ''}</article>`;
 
   /* Game card. An offered game whose host gave a tutorial link ends its details line with "Tutorial", which opens it in a new tab. */
-  const gameCard = (g, act) => `<li class="gk-game"><span class="gk-art" style="background:${g.art || 'var(--surface-2)'}"></span><strong>${g.name}</strong><span class="gk-meta">${g.meta}${g.tutorial ? ` · <a class="gk-link" style="white-space:nowrap" href="#tutorial" target="_blank" rel="noopener" aria-label="Tutorial for ${esc(String(g.name).replace(/<[^>]+>/g, ''))} (opens in a new tab)">Tutorial ↗</a>` : ''}</span>${act ? `<div class="gk-act">${act}</div>` : ''}</li>`;
+  const tutorialLink = g => g.tutorial ? ` · <a class="gk-link" style="white-space:nowrap" href="#tutorial" target="_blank" rel="noopener" aria-label="Tutorial for ${esc(String(g.name).replace(/<[^>]+>/g, ''))} (opens in a new tab)">Tutorial ↗</a>` : '';
+  const gameCard = (g, act) => `<li class="gk-game"><span class="gk-art" style="background:${g.art || 'var(--surface-2)'}"></span><strong>${g.name}</strong><span class="gk-meta">${g.meta}${tutorialLink(g)}</span>${act ? `<div class="gk-act">${act}</div>` : ''}</li>`;
 
   /* The one pick card (My picks, and Sheet view's picks popup): the game card with Sam's marks and "who (n)". dem: Democracy (Pick) or Ranked choice (1st/2nd/3rd). */
   const PRK = { p1: '1st', p2: '2nd', p3: '3rd' };
@@ -420,7 +421,7 @@ window.GK = (function () {
 
   return { D, ROOT, PAGES, href, a, esc, roleOf, newTag, header, top, tabs, meMenu, organiseMenu, adminSelect, side, footer,
     saveBar, changed, sheet, phone, desktop, phasePill, fullPill, comingPill, rememberedLine, signInLine, rankPills, hero, stepLine, STEPS, viewLine, joinBody, joinSheet,
-    chipGroup, filterSheet, gameFilterGroups, activeChips, sortSheet, compactList, back, tableCard, gameCard, board,
+    chipGroup, filterSheet, gameFilterGroups, activeChips, sortSheet, compactList, back, tableCard, gameCard, tutorialLink, board,
     pageInfo, boardHead, parentEyebrow, backToParent, statusPill, signedOutTop, toast, helpCard, feedbackSheet, pickCard, pickMarks, findGame,
     whoPickedBody, whoPicked, notifTypes, previous, reservesButton, leaveSheet, sitSheet, complexityFilter, parentTab };
 })();

@@ -47,13 +47,13 @@ with other systems are in [rules.md](../rules.md).
   tables are out, to ask an organiser (the last part: With #139, not built yet).
 - Who's coming comes first: on a phone the first of two tabs, "Who's coming (n)" and "Games offered (n)"; on
   desktop the left column, with Games offered on the right. It lists everyone registered, "Hosting" marked, with
-  their picks in order or "No picks yet" (a host's own games until they pick; "Any Game (No Preference)" for someone on any game, #113); the viewer's row is first and highlighted with "Edit my picks". "Find a
+  their picks in order or "No picks yet" (a host's own games until they pick; "Any Game (No Preference)" for someone on any game, #113, or "Any Game (Light)" and so on where they said how heavy, approved, not built yet, #113); the viewer's row is first and highlighted with "Edit my picks". "Find a
   person or game" searches people and the games in anyone's picks. Lists show 25, then "Show all". Anyone with the
   link sees it before saying they are coming.
 - Games offered: each game's card with its host and details, how many picked it 1st, 2nd and 3rd, and "who (n)",
   which lists them by place (a sheet on a phone, a pop-over on desktop). "Find a game or host" searches; on desktop
   the chips Complexity, Game type, Host, Mechanisms and "Most wanted" filter and sort, and on a phone Filters opens
-  the filter sheet, which also has players, playing time, teaching and "hide what I've picked". The Night page has
+  the filter sheet, which also has players, playing time, teaching (built today; #137 removes it) and "hide what I've picked". The Night page has
   no ranking and no Pick, OK or Not for me: choosing and ranking happen on My picks.
 - "Host games" opens Selection's Host games in place above Who's coming; once hosting the button reads
   "Hosting · n ✓", and Close folds it. Nominating signs the host up: GameNights handles Selection's `HostNominated`
@@ -70,7 +70,7 @@ with other systems are in [rules.md](../rules.md).
   - The hero shows the night's step ("Step N of 4": Offering games, Picking games, Building tables, Tables out), one line
     for the person looking and at most one main button. "I'm coming" signs up; once coming it reads "You're coming ✓"
     with "Can't come?" beside it, which opens "Withdraw from this night".
-  - While picking, someone coming with 3 picks, or on any game (#113), sees "You're done", their picks or "Any Game (No Preference)", and when tables are out. My picks shows
+  - While picking, someone coming with 3 picks, or on any game (#113), sees "You're done", their picks or "Any Game (No Preference)" (or "Any Game (Light)" and so on where they said how heavy: approved, not built yet, #113), and when tables are out. My picks shows
     a "You're done" status card the moment the 3rd pick is made.
   - Once tables are out, the hero says where you sit: your table, its game, the host and who's with you. With no seat
     it says an organiser is sorting it out and you'll get a message, until the spare seats open to you; once seated, "You have a seat now". If your
@@ -177,7 +177,7 @@ Its Participant limit starts as the club's; emptied, the night has no limit (0 i
 - Joining the waiting list, leaving it and being taken off it are each in the audit trail (`WaitingListChanged`), with who
   did it and how; someone on the waiting list who gets a place is there once, as registered. Coming off the list has a reason: `Stopped` (they
   left it themselves), `TakenOff` (an organiser took them off) or `GotPlace` (a place is theirs, an organiser's sign-up included, and they get the message); joining has none.
-- Withdrawing, by any route, removes the person's choices for that night: picks, OK and "Not for me" marks, teach answers and
+- Withdrawing, by any route, removes the person's choices for that night: picks, OK and "Not for me" marks, teach answers (built today; #137 removes them) and
   any game. Someone who comes back while voting is open chooses again; after it closes they come back with no choices. A seat
   at a table already published is not changed. How: [Selection, Voting](../selection/behaviour.md#voting).
 - Requests that arrive together take turns, each seeing what the one before it saved: the last place goes to one person, nobody is
@@ -207,4 +207,5 @@ Its Participant limit starts as the club's; emptied, the night has no limit (0 i
 ## Exports
 
 The registrations CSV lists everyone registered for a night with when and how each signed up, and their picks, each in the
-column of the place it holds (a 3rd choice alone is under 3rd), or "Yes" under Any game.
+column of the place it holds (a 3rd choice alone is under 3rd), or "Yes" under Any game. Where they said how heavy, that
+column says "Any Game (Light)", "Any Game (Medium)" or "Any Game (Heavy)" instead of "Yes" (approved, not built yet, #113).

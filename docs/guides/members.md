@@ -44,10 +44,11 @@ press **Leave the Reserves List** on the night's page, or tap your own name on S
 
 A Democracy night can also be seen as **Sheet view**, laid out like the club's sign-up sheet (its Google Sheet): each host's
 games, then everyone's cards with their 1st, 2nd and 3rd Choice and "Also happy to play", then the tables once
-they're out. Press **+ Attending this week** to sign up, then tap your own card to pick. Each choice stays in the cell you
+they're out. Press **+ Attending this week** to sign up, then, while picking is open, tap your own card to pick. Each choice stays in the cell you
 put it in, so you can fill in only your 3rd, or clear your 1st and keep the others where they are. (On My picks, taking a pick out
-moves the later ones up, unless you had already left a place empty: then each stays where it is.) Happy with anything? Choose **Any Game (No Preference)**, first in every Choice list: it replaces all your picks,
-and choosing a game later replaces it. The line at the top,
+moves the later ones up, unless you had already left a place empty: then each stays where it is.) Happy with anything? Choose **Any Game (No Preference)**, first in every Choice list: it replaces all your picks and ticks,
+and choosing a game later replaces it. (Coming: once you've chosen it you can also say light, medium or heavy. You get a table of that weight if
+one has room, or the closest.) The line at the top,
 **Sheet view | Night page**, switches between the two. With an account, or once this browser knows your name, your
 choice is kept; you can also set it on My account. When you switch back to Sheet view you're asked how the app
 could be better: **Just switch** sends nothing, **Send and switch** sends your answer to the people who build
@@ -64,7 +65,7 @@ everyone with the club link can see them, by their "Your name".
 **Games offered** shows every game a host is bringing: its card with the host, details and a tutorial link if the host added one, and how many picked it
 1st, 2nd and 3rd; **who** lists them. Search with **Find a game or host**. On a desktop, filter and sort with the
 Complexity, Game type, Host, Mechanisms and Most wanted chips; on a phone, **Filters** opens them all, with players,
-playing time, teaching and "hide what I've picked" as well.
+playing time, teaching (in the app today; being removed with #137) and "hide what I've picked" as well.
 
 To bring games yourself, press **Host games** and search for them.
 
@@ -81,7 +82,7 @@ When voting is open:
    game you marked OK is offered, it says "OK from last time": press **OK** if you would play it this time too. Mark
    **Not for me** again each time.
 5. Under **Do you know these games?**, you can say **I know it** or **I need a teach** for each pick. This is
-   optional. Only you and the organisers see it.
+   optional. Only you and the organisers see it. (In the app today; being removed with #137.)
 
 Everything is saved as you go; there is no Save button.
 
@@ -92,7 +93,7 @@ Your picks do not choose the games on their own. The organiser uses everyone's p
 ## Finding your table
 
 When the organiser publishes the tables, they appear on the Night page. Each table shows its game, its host, the
-players by their "Your name", how the game is learned, and a tutorial link if the host added one.
+players by their "Your name", how the game is learned (in the app today; being removed with #137), and a tutorial link if the host added one.
 
 If the organiser changes your seat later, the tables update when they publish again.
 
@@ -142,7 +143,7 @@ can see nights, sign up, pick games and ask where you are sitting.
 
 - Everyone sees you by your "Your name", exactly as you typed it. Use a first name or nickname if you'd rather not show your surname.
 - Your picks are open to everyone with the club link.
-- Whether you need a game taught is seen only by you and the organisers.
+- Whether you need a game taught is seen only by you and the organisers. (In the app today; being removed with #137.)
 - Organisers cannot open or change your account settings.
 
 ## Feedback, issues and bugs
