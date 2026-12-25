@@ -1,8 +1,9 @@
 # Product rules
 
-The rules the code enforces today, in the club's words. Each names where it lives so it can be checked. The
-principles they serve are in the [constitution](../../.specify/memory/constitution.md); the reasoning and the rules
-not built yet are in [docs/archive/design.md](../archive/design.md) and the Feature issues.
+The rules the code enforces today, in the club's words; anything marked "With #137, not built yet" or "With #139, not
+built yet" is approved and still to come. Each names where it lives so it can be checked. The
+principles they serve are in the [constitution](../../.specify/memory/constitution.md); the reasoning and the other
+rules not built yet are in [docs/archive/design.md](../archive/design.md) and the Feature issues.
 
 Words are used as in the [lexicon](lexicon.md).
 
@@ -13,8 +14,8 @@ Words are used as in the [lexicon](lexicon.md).
 - **One name each.** A new name that someone in the club already uses is refused; the person is asked to add an
   initial or a nickname. (People.)
 - **Sign-up has no phase of its own.** People sign up while the host call or voting is open, and still can after
-  voting closes; a late sign-up comes with no picks and the organiser seats them, or they take a spare seat
-  themselves when it is their turn (#139). (GameNights;
+  voting closes; a late sign-up comes with no picks and the organiser seats them. With #139, not built yet:
+  or they take a spare seat themselves when it is their turn. (GameNights;
   `tests/E2E/LateSignUpJourneyTests.cs`.)
 - **No limit unless the club sets one.** With an attendee limit set and reached, a night is full. While a night is full,
   or anyone is on its waiting list, only an organiser can sign anyone up; anyone else is refused: `night-full` while it
@@ -49,34 +50,42 @@ Words are used as in the [lexicon](lexicon.md).
 
 ## Phases
 
-Every night, in every selection mode (Ranked choice included), runs the same four steps: the host call (screen:
-"Offering games"), voting ("Picking games"), table building ("Building tables") and publishing ("Tables out"). The
-host call and voting are the night's phases; every selection mode declares them, in that order
+Every night, in every selection mode (Ranked choice included), runs the same four steps: the host call, voting, table
+building and publishing. With #137, not built yet: screens call the steps "Offering games", "Picking games", "Building
+tables" and "Tables out". The host call and voting are the night's phases; every selection mode declares them, in that order
 (`ISelectionMode.Phases`: `HostCall`, then `Voting`). Table building and publishing are Seating's steps, not
 phases. A phase operation takes only a name in the night's list, in any case, or the phase's position in that list
 ("0", "1"); any other is refused ("phase-not-found"). (`Selection/Domain/Phases/Phase.cs`,
 `Selection/Modes/Democracy/`.)
 
-- **Every phase opens and closes on the phase schedule.** The club's phase schedule is required and starts as: the
-  host call opens 13 days before the night at 09:00; voting opens, and the host call closes, 5 days before at 20:00;
-  voting closes the day before at 20:00; tables out by 17:00 on the day. The club sets it once (Club settings); an
-  organiser can change one night's times (Night control). The worker opens and closes each phase at its time.
-- **"Tables out by"** is a time shown to members (club default, changeable per night). If tables are not published
-  by then, organisers get a reminder. It closes nothing.
-- **An organiser can** close the current phase now (from Organise, which asks first), change one night's times, and
-  reopen a closed phase (Night control). A new close must be in the future and after the phase opens.
+- **A phase opens and closes on the phase schedule, or by hand.** Each time in the schedule is optional and none is set
+  to start with. With no opening time, the host call opens when the night opens and voting opens when the host call
+  closes; with no closing time, a phase stays open until an organiser closes it. The worker opens and closes each phase
+  that has a time.
+- **With #137, not built yet: the phase schedule is required.** The club's starts as: the host call opens 13 days before
+  the night at 09:00; voting opens, and the host call closes, 5 days before at 20:00; voting closes the day before at
+  20:00; tables out by 17:00 on the day. The club sets it once (Club settings); an organiser can change one night's
+  times (Night control).
+- **"Tables out by".** With #137, not built yet: a time shown to members (club default, changeable per night). If tables
+  are not published by then, organisers get a reminder. It closes nothing.
+- **An organiser can** open a phase, close it now, give it a new close and reopen a closed one (Night control). A new
+  close must be in the future and after the phase opens. With #137, not built yet: closing the current phase now is on
+  Organise, which asks first, and Night control changes one night's times.
 - **Closing a phase early opens the next one at once** (closing the host call opens voting), overriding its
   scheduled open.
 - **Closing a phase that has not opened** opens and closes it at once.
-- **Announced once.** People are told once when a phase opens, and by its "closes soon" reminders before it closes.
+- **Announced once.** People are told once when a phase opens, and by voting's "closes soon" reminders before it closes.
   Nobody is told that it has closed. A reopened phase is not announced again.
 - **"Closes soon" reminders.** A phase's close may carry up to three reminders, each a number of
-  minutes before the close. None is sent unless set. Each is sent once; reminders that fall due together go as one.
-  Moving the close clears what was sent.
-- **Tables are built after voting.** Build tables opens for a night only once voting has closed; before that,
-  building and publishing are refused ("voting-open"). Publishing closes no phase, since both have already closed.
-  After publishing, phase changes are refused ("tables-published").
-- **Scheduled changes are audited** with who "The schedule" and how "Automatic".
+  minutes before the close. None is sent unless set. Only voting's reminders send a message. Each is sent once;
+  reminders that fall due together go as one. Moving the close clears what was sent.
+- **Tables can be built at any time**, and picks can still change while voting is open. Publishing closes any phase that
+  is still open or has not opened yet. After publishing, phase changes are refused ("tables-published").
+- **With #137, not built yet: tables are built after voting.** Build tables opens for a night only once voting has
+  closed; before that, building and publishing are refused ("voting-open"). Publishing closes no phase, since both have
+  already closed.
+- **Phase changes are audited** when an organiser makes them or publishing closes a phase. With #137, not built yet:
+  scheduled changes are audited too, with who "The schedule" and how "Automatic".
 - **Series open their own nights.** The next night of an active series opens once the series has no open night
   from today on. Running the worker twice opens nothing more.
 
@@ -141,15 +150,17 @@ These hold under every table building strategy and for changes by hand.
 - **Publishing warns and never blocks.** Anyone left unseated, or a table below its minimum, is a warning. The one
   refusal is publishing with no tables at all ("no-tables").
 - **Tables stay a draft until published.** Members see nothing until the organiser publishes. The organiser's later
-  changes stay a draft until published again. A spare seat someone takes or leaves themself shows at once (#139).
-- **Who is told.** The first publish tells everyone seated. A later publish tells only the people it seats, or whose
-  table or game changed. Anyone coming who is left without a seat is told an organiser is sorting it out.
-- **People can take a spare seat themselves** once tables are out and an organiser has opened the spare seats. The
+  changes stay a draft until published again. With #139, not built yet: a spare seat
+  someone takes or leaves themself shows at once.
+- **Who is told.** The first publish tells everyone seated. A later publish tells only the people it seats, whose
+  table or game changed, or who lost their seat. Someone who had no seat before and still has none is told nothing.
+  With #137, not built yet: anyone coming who is left without a seat is told an organiser is sorting it out.
+- **With #139, not built yet: people can take a spare seat themselves** once tables are out and an organiser has opened the spare seats. The
   organiser either lets the people going first choose, or seats them, and then opens the rest to everyone, first come
   first served. Going first are the people with no seat, and those who aren't hosting, made picks and have none of them
   running. A host stays at their own table, no table goes over its maximum, and keep-apart pairs are never seated
   together this way; no other policy stops anyone. The spare seats close when the night starts, or when an organiser
-  closes them. Details: [seating behaviour](seating/behaviour.md), "Spare seats". (Comes with #139.)
+  closes them. Details: [seating behaviour](seating/behaviour.md), "Spare seats".
 - **Building again never replaces the tables.** Once there are tables, a strategy's new draft is kept to compare,
   and the tables change only when the organiser uses it. Every build is kept in History and can be restored.
 
