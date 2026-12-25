@@ -42,6 +42,7 @@ and the shared finder filters by them.
 - `/collection` lists every game members own, a page at a time, with each game's owners and who wants to play it.
 - Filters: search, game type, complexity, owner and mechanism. Within a filter a game matches any value chosen;
   across filters it must match every one.
+- The search box keeps every letter while results are still coming, however slow the connection.
 - The filters run in memory after one query.
 - `get_collection` and `GET /api/collection` also take `search` (as name), `players` (at least that many),
   `playTime` (`short`, `medium` or `long`: up to 30, 60 or 120 minutes) and `pageSize` (25 or 50; anything else is
