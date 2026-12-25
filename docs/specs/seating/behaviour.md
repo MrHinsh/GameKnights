@@ -139,7 +139,8 @@ screen for them.
 ## Print and CSV
 
 - Print the night shows the published tables and everyone registered with their picks, with a print stylesheet
-  that leaves out the top bar and buttons.
+  that leaves out the top bar and buttons. Someone on any game shows "Any game" in place of picks, or "Any Game (Light)",
+  "Any Game (Medium)" or "Any Game (Heavy)" where they said how heavy (approved, not built yet, #113).
 - The tables CSV has one row per player.
 
 ## Import

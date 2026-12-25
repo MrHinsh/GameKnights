@@ -207,4 +207,5 @@ Its Participant limit starts as the club's; emptied, the night has no limit (0 i
 ## Exports
 
 The registrations CSV lists everyone registered for a night with when and how each signed up, and their picks, each in the
-column of the place it holds (a 3rd choice alone is under 3rd), or "Yes" under Any game.
+column of the place it holds (a 3rd choice alone is under 3rd), or "Yes" under Any game. Where they said how heavy, that
+column says "Any Game (Light)", "Any Game (Medium)" or "Any Game (Heavy)" instead of "Yes" (approved, not built yet, #113).
