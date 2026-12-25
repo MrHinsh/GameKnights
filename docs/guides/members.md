@@ -46,8 +46,9 @@ A Democracy night can also be seen as **Sheet view**, laid out like the club's s
 games, then everyone's cards with their 1st, 2nd and 3rd Choice and "Also happy to play", then the tables once
 they're out. Press **+ Attending this week** to sign up, then, while picking is open, tap your own card to pick. Each choice stays in the cell you
 put it in, so you can fill in only your 3rd, or clear your 1st and keep the others where they are. (On My picks, taking a pick out
-moves the later ones up, unless you had already left a place empty: then each stays where it is.) Happy with anything? Choose **Any Game (No Preference)**, first in every Choice list: it replaces all your picks,
-and choosing a game later replaces it. The line at the top,
+moves the later ones up, unless you had already left a place empty: then each stays where it is.) Happy with anything? Choose **Any Game (No Preference)**, first in every Choice list: it replaces all your picks and ticks,
+and choosing a game later replaces it. (Coming: once you've chosen it you can also say light, medium or heavy. You get a table of that weight if
+one has room, or the closest.) The line at the top,
 **Sheet view | Night page**, switches between the two. With an account, or once this browser knows your name, your
 choice is kept; you can also set it on My account. When you switch back to Sheet view you're asked how the app
 could be better: **Just switch** sends nothing, **Send and switch** sends your answer to the people who build

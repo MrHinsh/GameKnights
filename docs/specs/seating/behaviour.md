@@ -22,7 +22,8 @@ One workspace for the organiser, at `/organiser/build-tables`.
 - **Places and any game** (#113). A vote counts as the place it holds: a 3rd choice alone earns a 3rd's points and shows as a 3rd.
   Someone who will play any game adds no points. Borda and STV seat them after everyone with picks: first to bring a table short of
   players up to its fewest, before it is dropped, then wherever there is room; never at a game they marked "Not for me", and
-  the hard rules hold for them too. By hand proposes nothing for them.
+  the hard rules hold for them too. By hand proposes nothing for them. Someone who said light, medium or heavy is seated by
+  [rules.md](../rules.md), "Any game, how heavy", which comes before filling a short table (approved, not built yet, #113).
 - **Methods.** By hand, Borda and STV. Build tables opens on the night's own method, fixed when the night opened;
   if the night has none, or names one the club no longer offers, it opens on By hand. The club's default method is
   never read for a night that is already open. With no tables yet, a method's draft becomes the tables. With tables,
@@ -43,9 +44,13 @@ One workspace for the organiser, at `/organiser/build-tables`.
   seated there in one tap; with no such table it says so. With a table focused, one tap seats them there instead. For them, "Other table…" lists the games they marked "Not for me" last; the organiser
   can still seat them there, and their badge then says "Not for me"; at any other table it says "any game". "No picks" is
   only for someone who chose nothing.
+- **Not seated, how heavy** (approved, not built yet, #113). Someone who said light is "Any light game" and their badge says "any light game"; the same for
+  medium and heavy. Their best table shows its weight: "Best: Luthier (heavy, has room)". When no table of that weight has room it
+  says so: "No light table has room. Closest: Rebirth (medium, has room)". "Other table…" lists the tables with room, closest first,
+  each with its weight, or "no complexity".
 - **In the API and `get_build_tables`** each person not seated, each person seated and each person who wants a game has
   `anyGame` and `no` (the ids of the games they marked "Not for me"); a table and an offered game have the `gameId` those
-  name. `anyGame` false with nothing ranked or OK means no picks.
+  name. `anyGame` false with nothing ranked or OK means no picks. How heavy they said is returned too, under a name still to be approved (approved, not built yet, #113).
 - **History.** Every build of the night: the first auto build, each use of a method, clearing and each restore.
   Restoring one makes it the draft and adds an entry; after publishing it waits for a re-publish.
 - **On paper.** Print the night, the registrations CSV and the tables CSV.

@@ -145,6 +145,12 @@ same sign-ups, picks and nominations.
   It is chosen on Sheet view, as "Any Game (No Preference)", or with `anyGame` on the picks API and `set_my_picks`, and replaces
   their picks, OK marks and teach answers (built today; #137 removes them); their "Not for me" marks stay. Sent with a filled place or an OK mark it is refused
   `any-game-with-picks`. Picking a game or marking one OK replaces it, and the earlier picks do not come back. No remembered OK mark is offered beside it. It counts as having picked and adds no points.
+- Any game, how heavy (approved, not built yet, #113). Choosing any game on Sheet view saves at once with no preference; the popup stays open as "Your 1st
+  choice" and asks "How heavy?": No preference, Light or closest, Medium or closest, Heavy or closest. Each saves at once and nobody has
+  to answer. The cell, the Night page and My picks then say "Any Game (Light)", "Any Game (Medium)" or "Any Game (Heavy)". What it means
+  for a seat is in [rules.md](../rules.md). While on any game, a game chosen from a cell goes into that
+  cell; straight after choosing any game, that is the 1st. The picks API and `set_my_picks` take how heavy, and every read of a ballot
+  returns it, under a name still to be approved.
 - Withdrawing from the night, by any route, removes the person's ballot for it (#113, FR-022): picks, OK and "Not for me" marks, teach
   answers (built today; #137 removes them) and any game. It counts for nothing from the moment they withdraw, and the audit trail records that it went
   (`VotesChanged`, by the app). Someone who comes back while voting is open chooses again, however soon they come back: the earlier choices never
@@ -154,7 +160,7 @@ same sign-ups, picks and nominations.
   not any game.
 - An offered game's card, on the Night page and in Sheet view's popups, ends its details with "Tutorial ↗" when its host added a
   link; it opens in a new tab. It is that host's own link for the night: none shows when they gave none.
-- Someone on any game shows "Any Game (No Preference)" in place of picks on the Night page, never "No picks yet", and Home's tile
+- Someone on any game shows "Any Game (No Preference)" (or "Any Game (Light)" and so on, as above) in place of picks on the Night page, never "No picks yet", and Home's tile
   for their picks says "Change until picking closes", never "0 of 3 picked".
 - A host's picks start as their own nominations, the preferred one first and then by number, from the 1st down, and count as picks until they change one. A host an organiser takes off the night
   keeps their games on offer, but those stand in for nobody and score nothing until the host comes back; then they stand in again, whatever the host had chosen before. A night the club import brought in was never opened

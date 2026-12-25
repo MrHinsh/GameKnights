@@ -262,8 +262,10 @@ Planet Unknown, Terraforming Mars, Codenames: Critical Role Adventures.
 Sam with only a 3rd choice so far (Sheet view: Phone 6 and the second desktop): Sankoré: The Pride of Mansa Musa in the
 3rd cell, the 1st and 2nd cells empty, "Also happy to play" Terraforming Mars.
 
-Sam on any game (what-if, Sheet view: Phone 11 and the last desktop): "Any Game (No Preference)" in the 1st cell, every other
-cell empty. In the Choice popup (Phone 2) it comes first, with "Seat me anywhere. This replaces all your picks."
+Sam on any game (what-if, Sheet view): "Any Game (Light)" (Phone 11, any light game) or "Any Game (No Preference)" (the last desktop) in the 1st
+cell, every other cell empty. In the Choice popup (Phone 2) it comes first, with "Seat me at any game. You can then say light,
+medium or heavy. This replaces all your picks and ticks." Once chosen, "How heavy?" offers No preference (on), Light or closest,
+Medium or closest and Heavy or closest.
 
 Sam's "Not for me" marks on 28 Dec: Takenoko and Camel Up (2), so My picks reads "31 of 33" with "Show Not for
 me (2)", and "33 of 33" once shown.
@@ -306,8 +308,8 @@ Oscar · Cosmoctopus Freya, Priya I. · Autobahn Kieran, Bella N. No table seats
 Game, Ben Camel Up, Leo The Cost, Samuel Forbidden Desert.
 Spare seats, 28 Dec once those 13 tables are out as built (NEW): 16 spare seats at 10 tables (every table but 1, 2 and 5, which are full). Going first, 4 people: Olivia, Priya K. and Zach (no seat) and Ben (not hosting, made picks, and none of them is running). Zach chooses first, Table 6: Planet Unknown, which leaves 15 at 10 tables; then the spare seats open to everyone and Sam moves from Table 1 to Table 6, which leaves 15 at 11 tables. Zach, Ben, Olivia and Hannah are drawn signed in. Zach is refused at Table 11, Salamandra, being kept apart from Oscar. What-ifs: with Sam not coming there are 42 people and 16 spare seats at 11 tables; with Sam coming but not seated, the same seats are free; with every table full there are 10 tables (without Tables 2, 3 and 13), which hold 42, so of the 43 people only Olivia has no seat. Priya K. has no notifications on, so the app can't tell them it is their turn. By then picking has closed, and Olivia, Priya K. and Violet have picked, as on Build tables' ballots.
 
-What-if on Build tables: Olivia and Priya K. are on any game, so their picks above don't count (Amun-Re has 12.5 points). Points
-(Borda) seated both last, where there was room: Olivia at Table 3, Amun-Re, and Priya K. at Table 4, Luthier (42 of 43 seated, 1
+What-if on Build tables: Olivia and Priya K. are on any game (Olivia no preference, Priya K. light), so their picks above don't count (Amun-Re has 12.5 points). Points
+(Borda) seated both last, where there was room: Olivia at Table 3, Amun-Re, and Priya K. at Table 7, Rebirth (no light table is running; the closest with room, level with Table 8, Mechs vs. Minions, and first in table order) (42 of 43 seated, 1
 problem). Robin has moved Priya K. back by hand, so 41 of 43 are seated, with 2 problems (Priya K. and Zach); still 19 got their
 1st choice. Priya K. marked Autobahn "Not for me".
 Newcomers: Ben and Violet (their first night; Rory L. came on 14 Dec, so is not one). Keep-apart pair: Zach and Oscar. Build tables lists this night's policies by Policies' names, "Captured when
