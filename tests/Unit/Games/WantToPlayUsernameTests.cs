@@ -30,6 +30,15 @@ public class WantToPlayUsernameTests
     }
 
     [Fact]
+    public void Just_after_saving_it_the_members_own_username_is_shown_as_waiting_to_be_read()
+    {
+        var shown = MyWantToPlayView.From(null, []).ShownTo(" fake-user-5 ");
+
+        Assert.Equal(("fake-user-5", "Queued"), (shown.BggUsername, shown.SyncState));
+        Assert.Null(MyWantToPlayView.From(null, []).ShownTo(null).BggUsername);
+    }
+
+    [Fact]
     public void A_different_own_username_does_not_reveal_the_collections()
     {
         Assert.Null(View("fake-user-3").ShownTo("fake-user-4").BggUsername);

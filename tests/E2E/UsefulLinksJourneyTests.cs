@@ -97,11 +97,12 @@ public class UsefulLinksJourneyTests(RunningApp app)
         Assert.False(await page.EvaluateAsync<bool>("document.documentElement.scrollWidth > document.documentElement.clientWidth"));
     }
 
-    [Fact]
-    public async Task A_member_with_no_BGG_username_adds_it_on_My_account_and_one_with_it_changes_their_list_on_BGG()
+    [Theory]
+    [MemberData(nameof(Sizes))]
+    public async Task A_member_with_no_BGG_username_adds_it_on_My_account_and_one_with_it_changes_their_list_on_BGG(int width, int height)
     {
         await RecordAsync();
-        var without = await OpenAsync(1280, 800, "Blair Organiser");
+        var without = await OpenAsync(width, height, "Blair Organiser");
         await Assertions.Expect(without.Locator(".sv-how")).ToContainTextAsync("Add your BGG username on My account.");
 
         PersonId casey;
@@ -110,11 +111,17 @@ public class UsefulLinksJourneyTests(RunningApp app)
             casey = (await scope.ServiceProvider.GetRequiredService<IPeopleQueries>().GetAccountsAsync(TestContext.Current.CancellationToken)).Single(p => p.DisplayName == "Casey Host").Id;
         }
 
-        var page = await OpenAsync(1280, 800, "Casey Host");
+        var page = await OpenAsync(width, height, "Casey Host");
         var saved = await page.APIRequest.PutAsync(app.BaseUrl + "/api/me/account", new() { DataObject = new { name = "Casey Host", bggUsername = "casey-links" } });
         Assert.True(saved.Ok, await saved.TextAsync());
         try
         {
+            // From the moment it is saved they are not asked for it again; the list is still being read.
+            await page.ReloadAsync();
+            await Assertions.Expect(page.Locator("[data-want-to-play]")).ToContainTextAsync("To change your list:");
+            await Assertions.Expect(page.Locator("[data-want-to-play] [data-reading]")).ToHaveTextAsync("Reading your BGG collection: it shows here in a few minutes.");
+            Assert.False(await page.EvaluateAsync<bool>("document.documentElement.scrollWidth > document.documentElement.clientWidth"));
+
             for (var i = 0; i < 100; i++)
             {
                 using var scope = app.Services.CreateScope();

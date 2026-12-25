@@ -23,7 +23,7 @@
         {
             <p class="sv-ln" data-reading>@reading</p>
         }
-        @if (Mine?.BggUsername is not null)
+        @if (Mine?.BggUsername is not null || MineUnread)
         {
             <p class="sv-ln"><b>To change your list:</b> mark games "Want to Play" in your collection on @BoardGameGeek. Changes show here by the next day.</p>
         }
@@ -80,6 +80,8 @@
     private bool Ready;
     private bool Busy;
     private MyWantToPlayView? Mine;
+    /// <summary>Their own list could not be fetched, so whether they gave a BGG username is not known: they are not told to add one.</summary>
+    private bool MineUnread;
     private string? Problem;
     private string? Said;
 
@@ -99,20 +101,22 @@
         var mine = SignedIn ? Api.GetMyWantToPlayAsync() : null;
         await LoadNextAsync();
         Mine = mine is null ? null : (await mine).Value;
+        MineUnread = mine is not null && Mine is null;
         Ready = true;
     }
 
     private async Task ShowMore()
     {
         Busy = true;
-        if (Games.Count < Math.Min(ShownCount + Step, Total ?? 0))
+        Problem = null;
+        while (Problem is null && Games.Count < Math.Min(ShownCount + Step, Total ?? 0))
         {
             await LoadNextAsync();
         }
 
         if (Problem is null)
         {
-            ShownCount += Step;
+            ShownCount = Math.Min(ShownCount + Step, Math.Max(Step, Games.Count));
         }
 
         Busy = false;
@@ -131,6 +135,11 @@
         Total = page.Total;
         // The lists may have been read again since the last page, moving a game already shown onto this one.
         Games.AddRange(page.Games.Where(g => Games.All(shown => shown.BggId != g.BggId)));
+        if (Page * page.PageSize >= page.Total)
+        {
+            // The last page: whatever moved, there is nothing more to show.
+            Total = Games.Count;
+        }
     }
 
     private async Task Copy()

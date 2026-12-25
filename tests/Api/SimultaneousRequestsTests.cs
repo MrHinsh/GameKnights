@@ -196,10 +196,6 @@ public sealed class SimultaneousRequestsTests(ApiApp app) : IClassFixture<ApiApp
         Assert.Equal("night-not-open", (await UseAsync(sp => sp.GetRequiredService<INominate>().NominateForAsync(
             new NominateRequest(night, game, false, null, null), host, app.Alex, Channel.SignedIn, Ct))).Refusal?.Code);
         Assert.Empty(await LiveAsync(night, host));
-        // A host with a name and no account, on the club link, is told the same as a member.
-        var onTheLink = await UseAsync(sp => sp.GetRequiredService<OpenLinkScreen>().NominateAsync(
-            app.ClubLink, night.Value, host.Value, new GameKnights.Api.Client.Screens.GameChoiceInput(GameId: game.Value), false, null, null, null, Ct));
-        Assert.Equal("night-not-open", onTheLink.Code);
         // The answer the screens and assistants read says so too, to an organiser as to anyone.
         Assert.False((await app.Organiser.Get($"/api/game-nights/{night.Value}/host-call").Ok()).GetProperty("canNominate").GetBoolean());
     }

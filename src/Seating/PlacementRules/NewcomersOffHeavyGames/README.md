@@ -25,7 +25,7 @@ From NewcomersOffHeavyGamesSettings:
 
 | Setting | What it changes | Default |
 | --- | --- | --- |
-| WeightLimit | The BoardGameGeek weight at or above which newcomers are kept off a game they did not rank | 3.0 |
+| WeightLimit | The BoardGameGeek weight at or above which newcomers are kept off a game they did not rank, from 1 to 5 | 3.0 |
 
 ## Journeys
 

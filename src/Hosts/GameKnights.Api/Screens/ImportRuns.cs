@@ -26,7 +26,8 @@ public sealed partial class ImportRuns(IServiceScopeFactory scopes, IHostApplica
     {
         lock (_gate)
         {
-            var asked = System.Text.Json.JsonSerializer.Serialize(file);
+            // Only its fingerprint is kept with the run, never the file itself.
+            var asked = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(file)));
             var going = _last.TryGetValue(organiser, out var last) && !last.Work.IsCompleted ? last : null;
             if (going is not null && going.DryRun == dryRun && going.File == asked)
             {

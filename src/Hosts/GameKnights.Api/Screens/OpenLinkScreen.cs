@@ -353,17 +353,7 @@ public sealed class OpenLinkScreen(
         AsHostAsync(link, night, personId, (n, me, _, _) => hostCall.GetForAsync(n, me, ct), ct);
 
     public Task<ApiResult<HostCallView>> NominateAsync(string link, Guid night, Guid personId, GameChoiceInput choice, bool preferred, int? minPlayers, int? maxPlayers, int? number, CancellationToken ct) =>
-        CancelledSaysSoAsync(link, night, AsHostAsync(link, night, personId, (n, me, actor, channel) => hostCall.NominateForAsync(n, choice, preferred, minPlayers, maxPlayers, number, me, actor, channel, ct), ct), ct);
-
-    /// <summary>A cancelled night isn't coming up, but someone nominating for it is told that, as a member is, not that it doesn't exist.</summary>
-    private async Task<ApiResult<HostCallView>> CancelledSaysSoAsync(string link, Guid night, Task<ApiResult<HostCallView>> nominating, CancellationToken ct)
-    {
-        var r = await nominating;
-        return r.Code == "night-not-found" && (await ResolveLinkAsync(link, ct)).IsSuccess
-            && await nights.GetAsync(new GameNightId(night), ct) is { Status: GameNightStatusDto.Cancelled }
-            ? ApiResult<HostCallView>.Fail(Refuse.Conflict("night-not-open", "That game night is already closed or cancelled."))
-            : r;
-    }
+        AsHostAsync(link, night, personId, (n, me, actor, channel) => hostCall.NominateForAsync(n, choice, preferred, minPlayers, maxPlayers, number, me, actor, channel, ct), ct);
 
     /// <summary>A name-only host changes a game they added that is not on BGG (FR-012d).</summary>
     public Task<ApiResult<HostCallView>> EditGameAsync(string link, Guid night, Guid personId, Guid gameId, OwnGameInput input, CancellationToken ct) =>
