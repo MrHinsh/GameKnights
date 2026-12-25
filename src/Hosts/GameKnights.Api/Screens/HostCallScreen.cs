@@ -74,7 +74,7 @@ public sealed class HostCallScreen(
             hostCall is null ? null : new PhaseView(hostCall.Kind, hostCall.OpensAt, hostCall.ClosesAt, hostCall.State.ToString()),
             snapshot.MaxNominationsPerHost,
             // Someone who isn't coming to a full night, or while anyone waits, can't offer a game (#113, FR-008).
-            role == RoleDto.Organiser || (hostCall?.State == PhaseStateDto.Open && await places.NoPlaceForAsync(nightId, me, ct) is null),
+            night.Status != GameNightStatusDto.Cancelled && (role == RoleDto.Organiser || (hostCall?.State == PhaseStateDto.Open && await places.NoPlaceForAsync(nightId, me, ct) is null)),
             mine.Where(m => details.ContainsKey(m.GameId))
                 .Select(m => new MyNominationView(
                     m.h.NominationId,

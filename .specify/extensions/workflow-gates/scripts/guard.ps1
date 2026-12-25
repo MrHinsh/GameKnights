@@ -581,15 +581,17 @@ if ($scopeRoot -and (Test-Path (Join-Path $scopeRoot '.specify/memory/workflow.j
                 [Console]::Error.WriteLine("guard: $($productTargets[0]) is product code, and #$itemId is in $state. Product code is changed only in $($codeStates): through Refining, the operator's approval of the spec, and the Ready gate.")
                 exit 2
             }
-            if (@($gItem.tags) -contains 'spec-reconcile-required') {
-                [Console]::Error.WriteLine("guard: $($productTargets[0]) is product code, and #$itemId is tagged spec-reconcile-required. Revise the spec and get the operator's approval of the new version first; then clear the tag with set-blocked.ps1 -Clear.")
+            # Only the product code the revision affects is held (set-blocked.ps1 -Holds); with none named, all of it.
+            $heldTargets = @($productTargets | Where-Object { Test-PathHeld $scopeRoot $itemId $_ })
+            if ($heldTargets.Count -and @($gItem.tags) -contains 'spec-reconcile-required') {
+                [Console]::Error.WriteLine("guard: $($heldTargets[0]) is product code, and #$itemId is tagged spec-reconcile-required. Revise the spec and get the operator's approval of the new version first; then clear the tag with set-blocked.ps1 -Clear.")
                 exit 2
             }
             # While a wait on the operator is recorded for the item, no product code changes: his answer comes first (#296).
             # A wait whose condition is gone (the item moved on, his approval recorded since) does not hold the edit.
             $opWait = Get-StoredWait $itemId
-            if ($opWait -and "$($opWait['on'])" -eq 'operator' -and -not (Get-WaitGone $wcfg $gItem $opWait (Get-BoardAdapter $wcfg $scopeRoot) $scopeRoot)) {
-                [Console]::Error.WriteLine("guard: $($productTargets[0]) is product code, and #$itemId waits on the operator ($($opWait['what'])). Get his answer first; then clear the wait with wait.ps1 -Clear.")
+            if ($heldTargets.Count -and $opWait -and "$($opWait['on'])" -eq 'operator' -and -not (Get-WaitGone $wcfg $gItem $opWait (Get-BoardAdapter $wcfg $scopeRoot) $scopeRoot)) {
+                [Console]::Error.WriteLine("guard: $($heldTargets[0]) is product code, and #$itemId waits on the operator ($($opWait['what'])). Get his answer first; then clear the wait with wait.ps1 -Clear.")
                 exit 2
             }
         }
@@ -617,7 +619,7 @@ if ($scopeRoot -and (Test-Path (Join-Path $scopeRoot '.specify/memory/workflow.j
 # A worker never moves or deletes a file it did not make (#93): an untracked file that is not its own goes to the manager.
 # What the worker makes is noted here as it is written (nkda-made.json in the worktree's git dir). A file counts as its
 # own when it was noted, added on the branch since main, is one of the workflow's own files for the item, or is a
-# tracked file inside the item's paths (which the agreed spec names).
+# tracked file inside the item's paths (which the agreed spec names). A file it may move or rename stays its own under the new name.
 function Get-ShellMoveDeleteSources([string]$Command) {
     $t = [Collections.Generic.List[string]]::new()
     $plain = [regex]::Replace($Command, '(?s)@''.*?''@|@".*?"@', ' ')
@@ -628,17 +630,20 @@ function Get-ShellMoveDeleteSources([string]$Command) {
             if ($c -match '^(?i)git$') { $j = $i + 1; while ($j -lt $toks.Count -and $toks[$j] -match '^-') { if ($toks[$j] -eq '-C') { $j++ }; $j++ }; if ($j -lt $toks.Count -and $toks[$j] -match '^(rm|mv)$') { $c = "git-$($toks[$j])"; $i = $j; $git = $true } else { continue } }
             elseif ($i -gt 0 -and $toks[$i - 1] -match '^(?i)(git|dotnet|npm|gh)$') { continue }
             if ($c -notmatch '^(?i)(Remove-Item|ri|rm|del|erase|rmdir|rd|Move-Item|mi|mv|move|Rename-Item|rni|ren|git-rm|git-mv)$') { continue }
-            $named = @(); $pos = [Collections.Generic.List[string]]::new(); $take = $null
+            $named = @(); $pos = [Collections.Generic.List[string]]::new(); $take = $null; $dest = $null
             for ($j = $i + 1; $j -lt $toks.Count; $j++) {
                 $v = $toks[$j]
-                if ($take) { if ($take -eq 'path') { $named += $v }; $take = $null; continue }
+                if ($take) { if ($take -eq 'path') { $named += $v } elseif ($take -eq 'dest') { $dest = $v }; $take = $null; continue }
                 if ($v -match '^(?i)-(Path|LiteralPath)$') { $take = 'path'; continue }
-                if ($v -match '^(?i)-(Destination|NewName|Filter|Include|Exclude)$') { $take = 'skip'; continue }
+                if ($v -match '^(?i)-(Destination|NewName)$') { $take = 'dest'; continue }
+                if ($v -match '^(?i)-(Filter|Include|Exclude)$') { $take = 'skip'; continue }
                 if ($v -match '^-') { continue }
                 $pos.Add($v)
             }
             $isMove = $c -match '^(?i)(Move-Item|mi|mv|move|Rename-Item|rni|ren|git-mv)$'
-            $src = if ($named.Count) { $named } elseif ($isMove) { @($pos | Select-Object -SkipLast 1) } else { @($pos) }
+            $src = if ($named.Count) { $named } elseif ($isMove -and -not $dest) { @($pos | Select-Object -SkipLast 1) } else { @($pos) }
+            if ($isMove -and -not $dest -and $pos.Count) { $dest = $pos[$pos.Count - 1] }
+            if ($isMove -and $dest -and $dest -notmatch '[$*?]') { foreach ($s in $src) { if ($s -and $s -notmatch '[$*?]') { $script:guardMoves += @{ from = $s; to = $dest; rename = ($c -match '^(?i)(Rename-Item|rni|ren)$') } } } }
             foreach ($s in $src) { if ($s -and $s -notmatch '\$' -and $s -match '[\w]') { $t.Add($s) } }
         }
     }
@@ -652,7 +657,7 @@ if ($scope -and -not $scope.missing) {
     $toRel = { param($p) $f = [IO.Path]::GetFullPath($(if ([IO.Path]::IsPathRooted($p)) { $p } else { Join-Path "$($call.cwd)" $p })); if ($f.StartsWith($mRoot, [StringComparison]::OrdinalIgnoreCase)) { $f.Substring($mRoot.Length).Replace('\', '/').TrimEnd('/') } else { $null } }
     # What this call creates is the worker's own.
     $newOnes = @(@($hand) + @(if ($isShell -and $cmd -match '(?i)\bNew-Item\b|\bmkdir\b|\bmd\b') { [regex]::Matches($cmd, '(?i)\b(?:New-Item|mkdir|md)\b(?:\s+-\w+(?:\s+(?!-)\S+)?)*\s+(?<p>"[^"]+"|''[^'']+''|[^\s;|&-]\S*)') | ForEach-Object { $_.Groups['p'].Value.Trim('"', "'") } }) | Where-Object { $_ -and "$_" -notmatch '\$' } | ForEach-Object { $r = & $toRel $_; if ($r -and -not (Test-Path (Join-Path $scopeRoot $r))) { $r } })
-    if ($newOnes.Count -and $madePath) { try { ConvertTo-Json -InputObject @(@($made) + $newOnes | Select-Object -Unique) | Set-Content $madePath -Encoding utf8 } catch { } }
+    $script:guardMoves = @()
     $sources = if ($isShell) { @(Get-ShellMoveDeleteSources $cmd) } else { @() }
     if ($isShell -and $cmd -match '(?i)\bgit\b(\s+-\S+(\s+[^\s-]\S*)?)*\s+clean\b' -and $cmd -match '(?i)\s-\w*f') { $sources += @(git -C $scopeRoot ls-files --others --exclude-standard 2>$null) }
     if ($sources.Count) {
@@ -664,7 +669,7 @@ if ($scope -and -not $scope.missing) {
             $files = @(if (Test-Path -LiteralPath (Join-Path $scopeRoot $rel) -PathType Container) { @(git -C $scopeRoot ls-files -- $rel 2>$null) + @(git -C $scopeRoot ls-files --others --exclude-standard -- $rel 2>$null) } elseif (Test-Path (Join-Path $scopeRoot $rel)) { $rel } else { @() })
             foreach ($f in $files) {
                 git -C $scopeRoot check-ignore -q -- $f 2>$null; if ($LASTEXITCODE -eq 0) { continue }
-                if ($f -match '^/?(\.specify/(wkr|items|reviews|bugs|assessments)(/|$)|specs(/|$)|\.specify/feature\.json$)') { continue }
+                if ($f -match '^/?(\.specify/(wkr|items|reviews|bugs|assessments)(/|$)|specs(/|$)|\.specify/(feature|step-setup|step-baseline)\.json$)') { continue }
                 if ($made | Where-Object { $f -eq $_ -or $f.StartsWith("$_/") }) { continue }
                 if ($added -contains $f) { continue }
                 git -C $scopeRoot ls-files --error-unmatch -- $f 2>$null | Out-Null
@@ -674,7 +679,17 @@ if ($scope -and -not $scope.missing) {
                 exit 2
             }
         }
+        # Every file moved here is the worker's to move, so its new name is noted; a name already taken is not claimed.
+        $kept = @(foreach ($m in $script:guardMoves) {
+            $from = & $toRel $m.from; if (-not $from -or -not (Test-Path -LiteralPath (Join-Path $scopeRoot $from))) { continue }
+            $to = if ($m.rename) { & $toRel (Join-Path (Split-Path (Join-Path $scopeRoot $from)) (Split-Path $m.to -Leaf)) } else { & $toRel $m.to }
+            if ($to -and -not $m.rename -and (Test-Path -LiteralPath (Join-Path $scopeRoot $to) -PathType Container)) { $to = "$to/$(Split-Path $from -Leaf)" }
+            if ($to -and -not (Test-Path -LiteralPath (Join-Path $scopeRoot $to))) { $to }
+        })
+        $newOnes += $kept
     }
+    # Noted only once the call is not refused here: a refused call makes nothing.
+    if ($newOnes.Count -and $madePath) { try { ConvertTo-Json -InputObject @(@($made) + $newOnes | Where-Object { $_ } | Select-Object -Unique) | Set-Content $madePath -Encoding utf8 } catch { } }
 }
 if ($scope) {
     $outside ="This is outside the Purpose of #$($scope.id): $($scope.purpose) (paths: $($scope.paths -join ', '))."

@@ -29,7 +29,7 @@ public class NightPageRanksTests(RunningApp app)
         await page.GotoAsync(app.BaseUrl + app.NightPath);
         await Live(page);
         await JoinStep.AddNameAndPickAsync(page, name);
-        await page.WaitForURLAsync(new Regex("/picks/"));
+        await Assertions.Expect(page).ToHaveURLAsync(new Regex("/picks/"));
         return page;
     }
 
@@ -144,7 +144,7 @@ public class NightPageRanksTests(RunningApp app)
         var name = (await ok.GetAttributeAsync("aria-label"))!["OK: ".Length..];
         await ok.ClickAsync();
         await JoinStep.SavedAndBackAsync(page);
-        await page.WaitForURLAsync(new Regex("/nights/[^/]+(\\?|$)"));
+        await Assertions.Expect(page).ToHaveURLAsync(new Regex("/nights/[^/]+(\\?|$)"));
         await page.GoBackAsync();
         await page.ReloadAsync();
         await Live(page);
@@ -152,7 +152,7 @@ public class NightPageRanksTests(RunningApp app)
         await Assertions.Expect(again).ToHaveAttributeAsync("aria-pressed", "true");
         await again.ClickAsync();
         await JoinStep.SavedAndBackAsync(page);
-        await page.WaitForURLAsync(new Regex("/nights/[^/]+(\\?|$)"));
+        await Assertions.Expect(page).ToHaveURLAsync(new Regex("/nights/[^/]+(\\?|$)"));
         await page.GoBackAsync();
         await page.ReloadAsync();
         await Live(page);
@@ -164,7 +164,7 @@ public class NightPageRanksTests(RunningApp app)
         var other = page.Locator(".np-game").Filter(new() { HasNotText = name }).GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^(Pick|1st): ") }).First;
         await other.ClickAsync();
         await JoinStep.SavedAndBackAsync(page);
-        await page.WaitForURLAsync(new Regex("/nights/[^/]+(\\?|$)"));
+        await Assertions.Expect(page).ToHaveURLAsync(new Regex("/nights/[^/]+(\\?|$)"));
         await page.GoBackAsync();
         await page.ReloadAsync();
         await Live(page);
@@ -173,7 +173,7 @@ public class NightPageRanksTests(RunningApp app)
         // One tap takes the offer: it is on tonight's ballot, and stays so.
         await page.GetByRole(AriaRole.Button, new() { Name = $"OK: {name}" }).ClickAsync();
         await JoinStep.SavedAndBackAsync(page);
-        await page.WaitForURLAsync(new Regex("/nights/[^/]+(\\?|$)"));
+        await Assertions.Expect(page).ToHaveURLAsync(new Regex("/nights/[^/]+(\\?|$)"));
         await page.GoBackAsync();
         await page.ReloadAsync();
         await Live(page);
@@ -198,7 +198,7 @@ public class NightPageRanksTests(RunningApp app)
         await page.GetByRole(AriaRole.Button, new() { Name = "Show Not for me (1)" }).ClickAsync();
         await page.GetByRole(AriaRole.Button, new() { Name = $"Not for me: {name}" }).ClickAsync();
         await JoinStep.SavedAndBackAsync(page);
-        await page.WaitForURLAsync(new Regex("/nights/[^/]+(\\?|$)"));
+        await Assertions.Expect(page).ToHaveURLAsync(new Regex("/nights/[^/]+(\\?|$)"));
         await page.GoBackAsync();
         await page.ReloadAsync();
         await Live(page);

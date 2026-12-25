@@ -103,7 +103,7 @@ public interface IScheduleNights
     Task<Result<IReadOnlyList<GameNightSeriesDto>>> ListSeriesAsync(PersonId organiser, CancellationToken ct);
     Task<Result<GameNightSeriesDto>> CreateSeriesAsync(SeriesRequest request, PersonId organiser, CancellationToken ct);
     Task<Result<GameNightSeriesDto>> EditSeriesAsync(Guid seriesId, SeriesRequest request, PersonId organiser, CancellationToken ct);
-    /// <summary>End a series: no more nights open; a night already open stays if anyone has signed up or is waiting for a place, else it is cancelled.</summary>
+    /// <summary>End a series: no more nights open. Its open nights after today are cancelled when nobody has signed up or is waiting for a place; today's, and any with someone on it, stay.</summary>
     Task<Result<GameNightSeriesDto>> EndSeriesAsync(Guid seriesId, PersonId organiser, CancellationToken ct);
     /// <summary>Skip a date, with an optional reason: no night is created then; an open night on that date is cancelled.</summary>
     Task<Result<GameNightSeriesDto>> SkipAsync(Guid seriesId, DateOnly date, string? reason, PersonId organiser, CancellationToken ct);

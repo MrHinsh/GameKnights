@@ -22,7 +22,7 @@
                 <h2 id="claim-title">Are you one of these people?</h2>
                 <p class="note">People who came through the club link without an account. If one is you, pick it so what they did is yours.</p>
                 <label for="claim-search">Type your name</label>
-                <input id="claim-search" type="search" autocomplete="off" value="@Query" @oninput="Search" placeholder="Type your name" />
+                <input id="claim-search" type="search" autocomplete="off" @bind="Query" @bind:event="oninput" @bind:after="Search" placeholder="Type your name" />
                 <p class="note cn-hint">@Hint(step)</p>
                 @if (step.Names.Count > 0)
                 {
@@ -64,9 +64,8 @@
         _ => "Names that match.",
     };
 
-    private async Task Search(ChangeEventArgs e)
+    private async Task Search()
     {
-        Query = e.Value?.ToString() ?? "";
         var mine = ++searches;
         var r = await Api.GetClaimStepAsync(Query);
         if (mine == searches && r.Value is { } found)

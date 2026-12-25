@@ -13,13 +13,13 @@ with other systems are in [rules.md](../rules.md).
   like it are suggested (`suggest_names`, `GET /api/n/{link}/people/suggest`: at most 5, each with its id, the name
   and "last came {date}"; 20 a minute per link and caller); picking one asks to confirm ("That's me"), and the last
   choice adds a new name (names stay unique). No list of every name is sent to the page. The sheet then reads
-  "Welcome back, {name}. Opening {night}…" ("Welcome, …" for a new name), signs them up and closes on that night's
-  Night page. After that they can sign up for, withdraw from, pick games for and host on any night, and see its
+  "Welcome back, {name}. Opening {night}…" ("Welcome, …" for a new name), signs them up (or puts them on
+  the waiting list, when that is what they tapped) and closes on that night's Night page; opened from Nights or Sheet view it closes there, and they stay where they were. After that they can sign up for, withdraw from, pick games for and host on any night, and see its
   tables once published.
 - Nights shows each night as a card: the date, times and venue, then pills for the phase, "{n} coming" and, when
   full, "Full · {n} of {limit} places". Each open night has "I'm coming" and "Open this night": one tap signs up
   through the existing operation, and the card then says "You're coming ✓" with "Can't come?" (which opens the Night
-  page with its withdraw sheet, as you can withdraw from your own name on Sheet view) and "Pick your games →"; a message offers Undo. A browser with no name gives it in the
+  page with its withdraw sheet, as you can withdraw from your own name on Sheet view) and "Pick your games →"; a message says so, with "Close". A browser with no name gives it in the
   Join name sheet first. A night not open yet says when it opens, with no button; a full night has no "I'm coming".
 - `list_upcoming_nights` and `GET /api/me/nights` take optional `search` (name, venue or date), `filter` (`all` or
   `coming`), `page` and `pageSize` (25 or 50); with any of them the answer carries `total`, `page` and `pageSize`,

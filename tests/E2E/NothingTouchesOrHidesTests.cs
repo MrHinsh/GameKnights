@@ -78,6 +78,8 @@ public class NothingTouchesOrHidesTests(RunningApp app)
         var page = await OrganiserAsync(app.ClubLinkPath, width, height);
         // The page is live while the nights are still being read ("Loading…"): the heading and Help come with them.
         await Assertions.Expect(page.Locator(".nl-help")).ToBeVisibleAsync();
+        // NightsList.dc.html draws the Help card closed.
+        await Assertions.Expect(page.Locator(".nl-help .help")).ToBeHiddenAsync();
         Assert.InRange(await NumberAsync(page, "() => document.querySelector('.nl-help').getBoundingClientRect().top - document.querySelector('h1').getBoundingClientRect().bottom"), 12, 24);
     }
 
@@ -156,6 +158,8 @@ public class NothingTouchesOrHidesTests(RunningApp app)
         var asks = page.GetByRole(AriaRole.Dialog, new() { NameRegex = new($"^Merge {name} into .+\\?$") });
         await Assertions.Expect(asks).ToContainTextAsync("This can't be undone.");
         await Assertions.Expect(asks.GetByRole(AriaRole.Button, new() { Name = "Yes, merge" })).ToBeInViewportAsync(new() { Ratio = 1 });
+        // Focus moves in once the sheet is open and listening for Escape.
+        await Assertions.Expect(asks).ToBeFocusedAsync();
         await page.Keyboard.PressAsync("Escape");
         await Assertions.Expect(asks).ToHaveCountAsync(0);
         await Assertions.Expect(merge).ToBeFocusedAsync();

@@ -94,6 +94,15 @@ and only then lets the workers go.
 with its phase, "{n} coming · {x} of {n} have picked · {g} games offered", Build tables and Night control, and the
 WhatsApp reminder's summary with "Copy reminder for WhatsApp".
 
+## Fields that listen as you type
+
+A field that listens as you type keeps every letter, however slow the connection: it binds with `@bind` and
+`@bind:event="oninput"`, never `value="@…"` with `@oninput`, which writes an earlier answer over what was typed since. A
+sheet that opens late leaves the cursor in the field someone is already typing in.
+
+Focus goes into a sheet as it opens and back to what opened it as it closes, and Escape closes the sheet on top only: a
+filter opened over Host games closes, and Host games stays (`sheets.js` in `GameKnights.Web`, `SheetDialog` in `GameKnights.Screens`).
+
 ## Composed screens in the API
 
 `GameKnights.Api/Screens/` composes journeys that span systems: Night control, Organise, Club settings (club

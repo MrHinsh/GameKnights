@@ -426,6 +426,8 @@ public class NightPageBoardTests(RunningApp app)
         await Assertions.Expect(first).ToContainTextAsync(new Regex("Open now|Next night"));
         await Assertions.Expect(first).ToContainTextAsync(new Regex("\\d\\d:\\d\\d–\\d\\d:\\d\\d · .*\\d+ coming"));
         await Assertions.Expect(first.GetByRole(AriaRole.Button, new() { Name = $"I'm coming: {When(nights[0])}" })).ToBeVisibleAsync();
+        // Drawn closed: it opens on a tap.
+        await page.Locator(".nl-help summary").ClickAsync();
         await Assertions.Expect(page.GetByRole(AriaRole.Note).Filter(new() { HasText = "Help:" })).ToHaveTextAsync("Help: Every coming night of the club. Tap I'm coming to sign up, or open a night to pick your games and see who's coming. You don't need an account.");
         var second = page.GetByRole(AriaRole.Article, new() { Name = When(nights[1]) });
         await Assertions.Expect(second).Not.ToContainTextAsync("Host call open");

@@ -169,7 +169,7 @@
             RememberedPerson = remembered;
         }
 
-        var asked = _nights.Ask();
+        var (asked, askedAt) = (_nights.Ask(), Clock.GetUtcNow());
         var r = await Api.GetNightAsync(Link, NightId);
         if (!_nights.Take(asked))
         {
@@ -177,7 +177,7 @@
         }
 
         View = r.Value;
-        Watch();
+        Watch(askedAt);
         Error = r.Ok ? null : r.Message;
         Who = View?.Participants.FirstOrDefault(p => p.Id == PersonId);
         SignsUp = false;
@@ -216,7 +216,7 @@
     private bool _closed;
 
     /// <summary>The night is followed while the page is open, as on the Night page (#113), so picks can be made only while voting is open.</summary>
-    private void Watch()
+    private void Watch(DateTimeOffset asked)
     {
         // Closed while the night was being read: updates asked for now would never end.
         if (View is null || _closed)
@@ -231,18 +231,18 @@
             _watch = Api.WatchRankedCounts(View.GameNightId, changed => Update());
         }
 
-        (_phases ??= new NextPhaseTime(Clock, Update)).Watch(View.Phases.SelectMany(p => new[] { p.OpensAt, p.ClosesAt }));
+        (_phases ??= new NextPhaseTime(Clock, Update)).Watch(View.Phases.SelectMany(p => new[] { p.OpensAt, p.ClosesAt }), asked);
     }
 
     /// <summary>Only the night is read again: the person, what they have picked here and why a save was refused are not an update's to change.</summary>
     private void Update() => _ = InvokeAsync(() => _nights.UpdateAsync(async () =>
     {
-        var asked = _nights.Ask();
+        var (asked, askedAt) = (_nights.Ask(), Clock.GetUtcNow());
         var night = (await Api.GetNightAsync(Link, NightId)).Value;
         if (_nights.Take(asked) && night is not null)
         {
             View = night;
-            Watch();
+            Watch(askedAt);
             StateHasChanged();
         }
     }));
@@ -292,7 +292,7 @@
     /// <summary>Search, then Filters on a phone and a menu for each filter on desktop, as on the Night page.</summary>
     private RenderFragment FinderBar => @<text><div class="np-line np-find">
         <label for="gn-search" class="sr-only">Find a game or host</label>
-        <input id="gn-search" class="np-input" type="search" placeholder="Find a game or host" value="@Finder.Search" @oninput="e => SetFinder(Finder with { Search = e.Value?.ToString() })" />
+        <input id="gn-search" class="np-input" type="search" placeholder="Find a game or host" disabled="@(!Live)" @bind:get="Finder.Search" @bind:set="s => SetFinder(Finder with { Search = s })" @bind:event="oninput" />
         <button type="button" class="np-btn np-on np-phone-only" disabled="@(!Live)" @onclick="() => OpenFilter(AllFilters)">Filters@(FilterCount > 0 ? $" · {FilterCount}" : "")</button>
         @foreach (var (key, label) in DeskFilters)
         {

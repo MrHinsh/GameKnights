@@ -1,5 +1,5 @@
 {
-  "sharedCommit": "7a6267ec0460ce9ebd60e57520835b72d4132cce",
+  "sharedCommit": "c8c5c0f739ed8cc5e05c863df56166d7eca3891c",
   "$comment": "GameKnights' workflow settings, from docs/adoption-plan.md. Based on nkda-speckit's workflow.default.json; WIP limits, stuck limits, design approval and the feature check were set by Martin (D7).",
   "sharedSource": "../nkda-speckit",
   "docsRoot": "docs/specs",

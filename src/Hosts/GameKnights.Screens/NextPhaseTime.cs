@@ -18,13 +18,16 @@ public sealed class NextPhaseTime(TimeProvider clock, Action reached) : IDisposa
     private DateTimeOffset? _next;
     private bool _closed;
 
-    /// <summary>Waits for the first of these times still to come, in place of the one waited for before.</summary>
-    public void Watch(IEnumerable<DateTimeOffset?> times)
+    /// <summary>
+    /// Waits for the first of these times after they were asked for, in place of the one waited for before. One that came while the
+    /// answer was on its way counts too: the page may show the phase as it was before.
+    /// </summary>
+    public void Watch(IEnumerable<DateTimeOffset?> times, DateTimeOffset asked)
     {
         lock (_turn)
         {
             var now = clock.GetUtcNow();
-            _next = times.Where(t => t > now).Min();
+            _next = times.Where(t => t > asked).Min();
             Wait(now);
         }
     }
@@ -36,7 +39,9 @@ public sealed class NextPhaseTime(TimeProvider clock, Action reached) : IDisposa
             return;
         }
 
-        var due = _next is not { } next ? Timeout.InfiniteTimeSpan : next - now + Past is var left && left < Longest ? left : Longest;
+        var due = _next is not { } next ? Timeout.InfiniteTimeSpan
+            : next <= now ? Past
+            : next - now + Past is var left && left < Longest ? left : Longest;
         _timer ??= clock.CreateTimer(_ => Tick(), null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
         _timer.Change(due, Timeout.InfiniteTimeSpan);
     }
