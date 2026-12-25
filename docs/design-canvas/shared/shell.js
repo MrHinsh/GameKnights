@@ -195,7 +195,7 @@ window.GK = (function () {
     : o.reserve
     ? `<p style="margin:0">You\'re ${o.reserve} on the Reserves List for ${o.day}.</p><button type="button" class="gk-btn gk-danger">Leave the Reserves List</button><p class="gk-muted gk-small" style="margin:0">You can join it again while the night is open.</p>`
     : `<p style="margin:0">You\'re coming to ${o.day}.</p><button type="button" class="gk-btn gk-danger">Withdraw from this night</button><p class="gk-muted gk-small" style="margin:0">Your picks are removed with you. ${o.out ? 'Your seat becomes a spare seat. ' : ''}${o.kept ? 'Your place is kept for the reserves.' : 'You can say you\'re coming again while the night is open.'}</p>`, '', open);
-  /* "+ Join the reserves" opens Join name, everywhere. */
+  /* "+ Join the reserves" opens Join name, everywhere, with no name in this browser. */
   const reservesButton = () => '<button type="button" class="gk-btn gk-primary" data-gk-open="join">+ Join the reserves</button>';
 
   /* Who picked a game: one body; a pop-over beside the card on desktop, a sheet on a phone. */
