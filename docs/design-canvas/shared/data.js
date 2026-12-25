@@ -95,7 +95,7 @@ window.GKD = (function () {
     buildTables: "Build the night's tables here. Run an auto build, or tick games in Games by points and seat people yourself: click a name to pick a table, focus a table to seat from Not seated with one click, or drag names on a computer. Checks lists problems with a fix; History keeps every build so you can restore one. Members see nothing until you publish, and nothing blocks publishing.",
     policies: "Policies say who should or shouldn't sit where when tables are built. A hard policy must not be broken; a soft one is a preference, and an earlier soft policy outweighs a later one. Every series and night starts with the club's; pick Series or This night above to change them there.",
     auditTrail: "Every change through the club link, every change made for someone else and every organiser override, step change and settings change is kept here, with who did it, how and when.",
-    members: "Everyone in the club. Share the club link in the group chat so people can join; reset it only if it leaks, as the old link then stops working. Merge a name-only member into their account when they sign up. A member's name and emails are theirs to change, on their own account. \"Make organiser\" gives someone with an account the organiser's pages. \"New\" marks someone new to the club: everyone is new for their first game nights (the number is on Club settings), and \"Mark new\" or \"Not new\" overrides that; Build tables and the newcomer policies use it.",
+    members: "Everyone in the club. Share the club link in the group chat so people can join; reset it only if it leaks, as the old link then stops working. Merge a name-only member into their account when they sign up. A member's name and emails are theirs to change, on their own account. \"Make organiser\" gives someone with an account the organiser's pages. \"New\" marks someone new to the club: everyone is new for their first game nights (the number is on Club settings), and \"Mark new\" or \"Not new\" overrides that; Build tables and the newcomer policy use it.",
     theme: "The theme sets the club's logo, colours and fonts on every page and email. The layout stays the same.",
     email: "The club sends email from its own mail account. Send yourself a test before you turn it on.",
     import: "Import loads the club's past nights, people, games and tables from the club import file, made by the club-import tool. It is the same import the site runs when it is built. Importing only adds what is missing: accounts, roles, the club link, the club's settings and everything already here stay as they are, and importing the same file again adds nothing.",
@@ -396,12 +396,10 @@ window.GKD = (function () {
   build.anyGame = { people: ['Olivia', 'Priya K.'], auto: { Olivia: 'Amun-Re', 'Priya K.': 'Luthier' }, movedBack: ['Priya K.'], notForMe: { 'Priya K.': ['Autobahn'] } };
   /* Spare seats, once the 28 Dec tables are out as built: 16 at 10 tables. Who goes first: no seat, or they aren't hosting, made picks and none of them is running. Zach chooses first. */
   build.spare = { first: ['Ben', 'Olivia', 'Priya K.', 'Zach'], chosen: ['Zach', 'Planet Unknown'] };
-  build.teach = { 'Galactic Cruise': 'Host teaches', 'Amun-Re': 'Host teaches' }; /* every other game: Watch a video */
-  build.teachChoices = ['Host teaches', 'Someone at the table teaches', 'Watch a video', 'Everyone knows it'];
   build.methods = [['By hand', 'You seat everyone yourself; nothing is placed for you.'], ['Points (Borda)', 'Each pick scores points by rank; people are seated round by round, first choices first.'], ['Runoff (STV)', 'Games with too few picks drop out and the people who picked them move to their next choice, until every table is full.']];
   /* This night's policies: the one set of names on Policies, captured when the night opened. */
-  const policyNames = { keepApart: 'Apply keep-apart pairs', teach: 'Prefer teaching tables for players who need a teach', newcomersTeach: 'Prefer newcomers at teaching tables', newcomersHeavy: 'Keep newcomers off heavy games (weight over 3.0, unless they ranked it)', size: 'Prefer a target table size' };
-  build.policies = { note: 'Captured when this night opened. Change them on Policies.', list: [policyNames.keepApart + ' (hard)', policyNames.teach, policyNames.newcomersTeach, policyNames.newcomersHeavy, policyNames.size + ' · Target players 3'] };
+  const policyNames = { keepApart: 'Apply keep-apart pairs', newcomersHeavy: 'Keep newcomers off heavy games (weight over 3.0, unless they ranked it)', size: 'Prefer a target table size' };
+  build.policies = { note: 'Captured when this night opened. Change them on Policies.', list: [policyNames.keepApart + ' (hard)', policyNames.newcomersHeavy, policyNames.size + ' · Target players 3'] };
   build.policyNames = policyNames;
 
   /* Collection. */
@@ -478,7 +476,7 @@ window.GKD = (function () {
   };
 
   /* AI assistant prompts. */
-  const aiPrompts = ['Sign me up for Monday and pick Galactic Cruise first, Cascadia second.', 'I\'ll bring Takenoko on Monday, and I\'m willing to teach.'];
+  const aiPrompts = ['Sign me up for Monday and pick Galactic Cruise first, Cascadia second.', 'I\'ll bring Takenoko on Monday.'];
   aiPrompts.general = 'What\'s on at the next club night, and am I signed up?';
   aiPrompts.server = '[site]/mcp';
 

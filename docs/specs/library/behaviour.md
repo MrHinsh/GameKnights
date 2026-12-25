@@ -26,7 +26,7 @@ and the shared finder filters by them.
 - Where a card lists who picked it, each person shows by their "Your name", exactly as stored.
 - The finder searches, filters (game type among others) and sorts. It is used on the Night page, My picks,
   Collection and Host games. On the Night page and My picks the offered games also filter by players, playing time,
-  teaching and "hide what I've picked" (`OfferedGameFilters`, one logic for the desktop chips and the phone filter
+  teaching (built today; #137 removes it) and "hide what I've picked" (`OfferedGameFilters`, one logic for the desktop chips and the phone filter
   sheet).
 
 ## Members' collections

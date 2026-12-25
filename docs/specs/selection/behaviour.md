@@ -43,7 +43,7 @@ same sign-ups, picks and nominations.
   where it is empty. A choice counts as the place it holds, on every kind of night: scoring, table building, stats and exports
   read the ballot's `places`, so a 3rd choice alone earns a 3rd's points. A ballot's `ranks` are the same games in order with the
   empty places left out. My picks saves each choice in the place it holds too: marking
-  another game, answering a teach question or picking another game moves none of them. On a Democracy night it lists the
+  another game, answering a teach question (built today; #137 removes it) or picking another game moves none of them. On a Democracy night it lists the
   picks one after another; taking one out moves the later ones up only when no place was empty.
 - **Game 1, 2 and 3 on a Host card do the same** (#113): a game goes into the cell tapped, replacing the one there, and
   clearing the cell withdraws that game. Tapping a cell opens that game alone, with Clear, then the finder to choose another; the
@@ -57,7 +57,7 @@ same sign-ups, picks and nominations.
   into view; and closing it gives focus back to the cell it was opened from (or to your own card, when that cell is new).
 - **The sheet opens at your own card** when it knows who you are, and once you give your name or sign up.
 - **"Host games"** opens the shared game finder alone; the game goes into the lowest free cell (Game 1), which is then the one open. A
-  game's players, expansions, teaching and tutorial are set in Host games on the Night page. With no place on the night it says so instead, before asking a
+  game's players, expansions, teaching (built today; #137 removes it) and tutorial are set in Host games on the Night page. With no place on the night it says so instead, before asking a
   visitor for a name, and offers "+ Join the reserves": it says the night is full only when it is. The hosting links (`/host-call` and `?host=1`) open it
   at once, on Sheet view as on the Night page.
 - **Three cells, whatever the night ranks.** A night may let people rank more than three games (My picks); the sheet
@@ -100,9 +100,9 @@ same sign-ups, picks and nominations.
 - "Not on BGG? Add it yourself" takes a name, players and playing time, with weight, link, picture and game types
   optional. The game is kept in the club's games; its host can change it later.
 - For each nomination the host can mark it preferred, set the player range, add or remove expansions (up to 10),
-  choose how it is learned, add a tutorial link, and withdraw it.
-- A host sees how many voters need a teach for each of their games, with no names.
-- A host can turn table teach on or off for their own table.
+  choose how it is learned (built today; #137 removes it), add a tutorial link, and withdraw it.
+- A host sees how many voters need a teach for each of their games, with no names (built today; #137 removes it).
+- A host can turn table teach on or off for their own table (built today; #137 removes it).
 - Organisers can nominate or withdraw for a chosen member at any time, through the API and the assistant.
 - Every nomination, preferred mark, change and withdrawal is in the audit trail with who made it and how: signed in,
   the club link (by the person signed in, or the name chosen when nobody is), for someone else when an organiser acts
@@ -118,7 +118,7 @@ same sign-ups, picks and nominations.
   place, by touch and keyboard, with no drag grip (FR-016); an empty place reads "Empty — tap Pick on a game
   below". On desktop they sit in the right column, which stays in view.
 - Below, "Games offered · x of y" with "Show Not for me (n)" (then "Hide Not for me"), search with the same filters
-  as the Night page (players, playing time, teaching and "hide what I've picked" among them), then the cards. On
+  as the Night page (players, playing time, teaching, built today until #137 removes it, and "hide what I've picked" among them), then the cards. On
   Democracy nights each card has Pick, OK and Not for me; Pick puts the game after the last pick, or in the first empty place when the last place is taken, and a picked card reads
   "Picked · 1st ✓". With every place filled, Pick is greyed with "You have 3 picks. Remove one to pick another."
   Nights without Democracy have 1st, 2nd and 3rd buttons with OK and Not for me beside them.
@@ -129,20 +129,20 @@ same sign-ups, picks and nominations.
   My picks shows no "Not for me" from last time, as it is on no ballot and Build tables could still offer them that game;
   `get_my_picks` returns it as `rememberedNo`. Others never see either.
 - "Do you know these games?" (the teach card) follows the games: for each pick, "I know it" or "I need a teach",
-  saved as you go.
+  saved as you go. Built today; #137 removes it.
 - Picks can be changed while voting is open, each person only their own: the picks API and `set_my_picks` refuse a
   change to anyone else's. On any night, Democracy included, `set_my_picks` keeps an empty place (an all-zeros id), as
   Sheet view does. An organiser can set anyone's picks at any time, audited: `PUT /api/game-nights/{id}/ballots/{personId}`, or
   `sign_up_for_member` with `picks` (ranked games only; it signs the person up if they aren't coming). On a cancelled night nobody can: `night-not-open`.
 - `get_my_picks` returns the places, the marks and the remembered marks; `list_offered_games` (and
-  `GET /api/me/nights/{id}`) takes optional `players`, `playTime` (`short`, `medium` or `long`), `teaching` and
+  `GET /api/me/nights/{id}`) takes optional `players`, `playTime` (`short`, `medium` or `long`), `teaching` (built today; #137 removes it) and
   `hidePicked`.
 - Any game (#113) is something the person says in place of picks, not a game on their ballot: they have any game or picks, never both.
   It is chosen on Sheet view, as "Any Game (No Preference)", or with `anyGame` on the picks API and `set_my_picks`, and replaces
-  their picks, OK marks and teach answers; their "Not for me" marks stay. Sent with a filled place or an OK mark it is refused
+  their picks, OK marks and teach answers (built today; #137 removes them); their "Not for me" marks stay. Sent with a filled place or an OK mark it is refused
   `any-game-with-picks`. Picking a game or marking one OK replaces it, and the earlier picks do not come back. No remembered OK mark is offered beside it. It counts as having picked and adds no points.
 - Withdrawing from the night, by any route, removes the person's ballot for it (#113, FR-022): picks, OK and "Not for me" marks, teach
-  answers and any game. It counts for nothing from the moment they withdraw, and the audit trail records that it went
+  answers (built today; #137 removes them) and any game. It counts for nothing from the moment they withdraw, and the audit trail records that it went
   (`VotesChanged`, by the app). Someone who comes back while voting is open chooses again, however soon they come back: the earlier choices never
   return and the new ones stay. After it closes they have no choices. Their
   remembered marks are not changed, so "OK from last time" may be offered to them again, and is on no ballot until they tap it.
@@ -155,7 +155,7 @@ same sign-ups, picks and nominations.
 - A host's picks start as their own nominations, the preferred one first and then by number, from the 1st down, and count as picks until they change one. A host an organiser takes off the night
   keeps their games on offer, but those stand in for nobody and score nothing until the host comes back; then they stand in again, whatever the host had chosen before. A night the club import brought in was never opened
   for voting, so it counts only the ballots cast on the sheet; no default is added.
-- Everyone with the club link sees who picked what. Teach answers are shown only to the voter and organisers.
+- Everyone with the club link sees who picked what. Teach answers are shown only to the voter and organisers (built today; #137 removes them).
 
 ## Phases and messages
 

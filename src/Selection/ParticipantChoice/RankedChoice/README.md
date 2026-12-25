@@ -4,7 +4,7 @@
 
 ## Scope and acceptance
 
-My picks (approved 2026-12-17) is built in #101: the picks at the top, moved by ↑ and ↓ and cleared by ✕ (touch and keyboard, no drag grip), then Games offered with Pick, OK and Not for me; picks, marks and teach answers save as you go, with no Save or Cancel. Teach answers stay private to the voter and organisers.
+My picks (approved 2026-12-17) is built in #101: the picks at the top, moved by ↑ and ↓ and cleared by ✕ (touch and keyboard, no drag grip), then Games offered with Pick, OK and Not for me; picks, marks and teach answers save as you go, with no Save or Cancel. Teach answers stay private to the voter and organisers; #137 removes them.
 
 [Approved decisions](../../../../docs/archive/001-first-slice/decisions-2026-12-13.md) · [Completion plan](../../../../docs/archive/001-first-slice/completion-plan.md). Requirements and recorded implementation status are separate; see the completion plan for remaining verification.
 

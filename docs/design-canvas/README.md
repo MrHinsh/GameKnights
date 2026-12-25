@@ -70,13 +70,13 @@ by side. Build tables and Stats each keep their page drawing in one script (`sea
 | One save bar for every form | `SaveBar.dc.html` | Approved by Martin 2026-12-16: "Approve as drawn"; the pattern only, with the pages that use it (Policies, Club settings, My account, Notifications, Theme, Email, Backups, Series); NEW |
 | One compact list for every long list | `CompactList.dc.html` | Approved by Martin 2026-12-16: "Approve as drawn"; the pattern only, with the pages that use it (Members, Audit trail, Past nights, Night control, Import, Backups); NEW |
 | Organiser and admin on a phone | `OrganiserPhone.dc.html` | Approved by Martin 2026-12-16; the pattern only (the phone Organise menu and Admin menu), with the pages that use it; NEW |
-| Game list filters on a phone | `FilterSheet.dc.html` | Approved by Martin 2026-12-16: "Approve as drawn"; redrawn for the Night page and My picks, approved 2026-12-17; the pattern only, with the pages that use it (Night page, My picks, Host games, Collection), each drawing its filters in its own frames; NEW |
+| Game list filters on a phone | `FilterSheet.dc.html` | Approved by Martin 2026-12-16: "Approve as drawn"; redrawn for the Night page and My picks, approved 2026-12-17; the pattern only, with the pages that use it (Night page, My picks, Host games, Collection), each drawing its filters in its own frames; no Teaching filter on My picks (design request 33) approved 2026-12-25; NEW |
 
 ### Core · Game nights — `game-nights/core/`
 
 | Board | File | Approval |
 |---|---|---|
-| Home (signed out) | `Welcome.dc.html` (phone and desktop) | Approved 2026-12-10 |
+| Home (signed out) | `Welcome.dc.html` (phone and desktop) | Approved 2026-12-10; no mention of hosts teaching (design request 33) approved 2026-12-25 |
 | Home (signed in) | `Home.dc.html` | Approved 2026-12-10 ("All approved"); replaced board 6 |
 | Nights, with "I'm coming" on its cards | `NightsList.dc.html` | Approved 2026-12-10; 17c approved by Martin 2026-12-16, built in #101, build approved 2026-12-17 (on its branch, not yet on main); its note on withdrawing (design request 18) approved 2026-12-22; its note on when a reserve gets a place (design request 23) approved 2026-12-23 |
 | Join name: a sheet of the Night page, the one name step everywhere | `JoinName.dc.html` | Approved by Martin 2026-12-16; NEW |
@@ -100,7 +100,7 @@ by side. Build tables and Stats each keep their page drawing in one script (`sea
 
 | Board | File | Approval |
 |---|---|---|
-| My picks: your stack-ranked picks, then Games offered with Pick, OK and Not for me | `MyPicks.html` | Approved by Martin 2026-12-17; "You're done" on the 3rd pick (A3, #137) approved 2026-12-21; the tutorial link on the game cards and how any game shows (design requests 14 and 17) approved 2026-12-22; NEW ("You're done" only) |
+| My picks: your stack-ranked picks, then Games offered with Pick, OK and Not for me | `MyPicks.html` | Approved by Martin 2026-12-17; "You're done" on the 3rd pick (A3, #137) approved 2026-12-21; the tutorial link on the game cards and how any game shows (design requests 14 and 17) approved 2026-12-22; no questions or filter about teaching (design request 33) approved 2026-12-25; NEW ("You're done" only) |
 
 ### Extension · Selection › Modes › Democracy — `selection/modes/democracy/`
 
@@ -112,8 +112,8 @@ by side. Build tables and Stats each keep their page drawing in one script (`sea
 
 | Board | File | Approval |
 |---|---|---|
-| Build tables | `BuildTables.dc.html` (phone and desktop) | Desktop approved by Martin 2026-12-14; phone approved by Martin 2026-12-16, NEW (the phone frame only); how any game shows, with "Not for me" marks (design request 22), approved 2026-12-22; its note on seats people take themselves (design request 23) approved 2026-12-23, NEW |
-| Policies | `Policies.html` | Approved by Martin 2026-12-15; draws all three scopes with the Club → Series → This night scope selector, and holds the one set of policy names; NEW |
+| Build tables | `BuildTables.dc.html` (phone and desktop) | Desktop approved by Martin 2026-12-14; phone approved by Martin 2026-12-16, NEW (the phone frame only); how any game shows, with "Not for me" marks (design request 22), approved 2026-12-22; its note on seats people take themselves (design request 23) approved 2026-12-23, NEW; teaching is only the tutorial link (design request 33) approved 2026-12-25, NEW (the link on a table) |
+| Policies | `Policies.html` | Approved by Martin 2026-12-15; draws all three scopes with the Club → Series → This night scope selector, and holds the one set of policy names; the two teaching policies removed (design request 33) approved 2026-12-25; NEW |
 
 ### Core · Library — `library/core/`
 

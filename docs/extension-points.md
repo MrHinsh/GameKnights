@@ -32,7 +32,7 @@ lists each point and what is built.
    - Curated *(later)*: the organiser sets the list.
    - From requests *(later)*: the games come from members' requests.
 4. **Participant choice**: how players vote. Voting only collects ballots; they are assessed at table building.
-   - Ranked choice: players list the games they want, in order. OK marks are available on every night; "Not for me" is hidden on nights that start as STV. For each game listed, a player can say "Needs a teach" or "Knows the game" (optional). In place of picks, a player can say they will play any game.
+   - Ranked choice: players list the games they want, in order. OK marks are available on every night; "Not for me" is hidden on nights that start as STV. For each game listed, a player can say "Needs a teach" or "Knows the game" (optional; built today; #137 removes it). In place of picks, a player can say they will play any game.
    - No choice *(later)*: no vote.
    - Approval *(later)*: players tick every game they'd play.
    - Points bidding *(later)*: players spend points on games.
@@ -44,11 +44,11 @@ lists each point and what is built.
    - Players claim seats *(later)*: players pick a seat at a host's table; anyone unclaimed goes to the unseated list.
    - Take turns *(later)*: players pick seats in turn.
    - Optimiser *(later)*: finds the best overall fit.
-6. **Policies** (placement rules in the code): where a person may or should sit, on top of whichever table building strategy runs. Each policy is hard (must not be broken) or soft (a preference). The organiser chooses which apply and their order, and can override any of them on any seat. They are set on one page grouped by feature, at club, series and night level: a series or night inherits the club's until changed, and freezes when a night opens. Tools: `get_policies` and `set_policies` (scope club, series or night), and `set_table_teach` for a host's table.
+6. **Policies** (placement rules in the code): where a person may or should sit, on top of whichever table building strategy runs. Each policy is hard (must not be broken) or soft (a preference). The organiser chooses which apply and their order, and can override any of them on any seat. They are set on one page grouped by feature, at club, series and night level: a series or night inherits the club's until changed, and freezes when a night opens. Tools: `get_policies` and `set_policies` (scope club, series or night), and `set_table_teach` for a host's table (built today; #137 removes it).
    - Keep-apart pairs (hard): two people the organiser has listed are not seated at the same table.
    - Newcomers off heavy games (hard): a newcomer isn't seated at a game above the weight limit unless they ranked it.
-   - Newcomers at teaching tables (soft): prefers tables whose host is "Willing to teach".
-   - Players who need a teach at teaching tables (soft): prefers seating a player who said "Needs a teach" for a game where its host is "Willing to teach".
+   - Newcomers at teaching tables (soft; built today; #137 removes it): prefers tables whose host is "Willing to teach".
+   - Players who need a teach at teaching tables (soft; built today; #137 removes it): prefers seating a player who said "Needs a teach" for a game where its host is "Willing to teach".
    - Fairness (soft): people who missed their top choices recently get priority.
    - Sit-with *(later)* (soft): members ask to sit with someone, and organisers see the requests.
    - Mixing *(later)* (soft): prefers people who have rarely played together.
@@ -147,7 +147,7 @@ contribute a new one by pull request. Each extension point's README lists its st
 | --- | --- | --- | --- |
 | [TableBuilding](../src/Seating/TableBuilding/README.md) | Which games run and the first draft of seats | The organiser, on Build tables | [ByHand](../src/Seating/TableBuilding/ByHand/README.md) (default), [Borda](../src/Seating/TableBuilding/Borda/README.md), [Stv](../src/Seating/TableBuilding/Stv/README.md) |
 | [Analyses](../src/Seating/Analyses/README.md) | What is shown beside a draft | The organiser | [DemandVsSeats](../src/Seating/Analyses/DemandVsSeats/README.md), [ForecastTables](../src/Seating/Analyses/ForecastTables/README.md) (API and MCP `get_table_analyses`; screen held until its board is approved) |
-| [PlacementRules](../src/Seating/PlacementRules/README.md) (shown as Policies) | Where a person may or should sit, on top of whichever table building strategy runs | The organiser: which policies are on, their order, and an override on any seat; club, series and night levels | [KeepApart](../src/Seating/PlacementRules/KeepApart/README.md), [NewcomersOffHeavyGames](../src/Seating/PlacementRules/NewcomersOffHeavyGames/README.md), [NewcomersAtTeachingTables](../src/Seating/PlacementRules/NewcomersAtTeachingTables/README.md), [NeedsATeachAtTeachingTables](../src/Seating/PlacementRules/NeedsATeachAtTeachingTables/README.md), Fairness (not built) |
+| [PlacementRules](../src/Seating/PlacementRules/README.md) (shown as Policies) | Where a person may or should sit, on top of whichever table building strategy runs | The organiser: which policies are on, their order, and an override on any seat; club, series and night levels | [KeepApart](../src/Seating/PlacementRules/KeepApart/README.md), [NewcomersOffHeavyGames](../src/Seating/PlacementRules/NewcomersOffHeavyGames/README.md), [NewcomersAtTeachingTables](../src/Seating/PlacementRules/NewcomersAtTeachingTables/README.md), [NeedsATeachAtTeachingTables](../src/Seating/PlacementRules/NeedsATeachAtTeachingTables/README.md) (the last two are built today; #137 removes them), Fairness (not built) |
 
 ### Notifications
 

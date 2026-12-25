@@ -53,7 +53,7 @@ with other systems are in [rules.md](../rules.md).
 - Games offered: each game's card with its host and details, how many picked it 1st, 2nd and 3rd, and "who (n)",
   which lists them by place (a sheet on a phone, a pop-over on desktop). "Find a game or host" searches; on desktop
   the chips Complexity, Game type, Host, Mechanisms and "Most wanted" filter and sort, and on a phone Filters opens
-  the filter sheet, which also has players, playing time, teaching and "hide what I've picked". The Night page has
+  the filter sheet, which also has players, playing time, teaching (built today; #137 removes it) and "hide what I've picked". The Night page has
   no ranking and no Pick, OK or Not for me: choosing and ranking happen on My picks.
 - "Host games" opens Selection's Host games in place above Who's coming; once hosting the button reads
   "Hosting · n ✓", and Close folds it. Nominating signs the host up: GameNights handles Selection's `HostNominated`
@@ -177,7 +177,7 @@ Its Participant limit starts as the club's; emptied, the night has no limit (0 i
 - Joining the waiting list, leaving it and being taken off it are each in the audit trail (`WaitingListChanged`), with who
   did it and how; someone on the waiting list who gets a place is there once, as registered. Coming off the list has a reason: `Stopped` (they
   left it themselves), `TakenOff` (an organiser took them off) or `GotPlace` (a place is theirs, an organiser's sign-up included, and they get the message); joining has none.
-- Withdrawing, by any route, removes the person's choices for that night: picks, OK and "Not for me" marks, teach answers and
+- Withdrawing, by any route, removes the person's choices for that night: picks, OK and "Not for me" marks, teach answers (built today; #137 removes them) and
   any game. Someone who comes back while voting is open chooses again; after it closes they come back with no choices. A seat
   at a table already published is not changed. How: [Selection, Voting](../selection/behaviour.md#voting).
 - Requests that arrive together take turns, each seeing what the one before it saved: the last place goes to one person, nobody is

@@ -138,7 +138,7 @@ Drawn with the one Help card in every frame of their page.
 - Build tables: "Build the night's tables here. Run an auto build, or tick games in Games by points and seat people yourself: click a name to pick a table, focus a table to seat from Not seated with one click, or drag names on a computer. Checks lists problems with a fix; History keeps every build so you can restore one. Members see nothing until you publish, and nothing blocks publishing."
 - Policies: "Policies say who should or shouldn't sit where when tables are built. A hard policy must not be broken; a soft one is a preference, and an earlier soft policy outweighs a later one. Every series and night starts with the club's; pick Series or This night above to change them there."
 - Audit trail: "Every change through the club link, every change made for someone else and every organiser override, step change and settings change is kept here, with who did it, how and when."
-- Members: "Everyone in the club. Share the club link in the group chat so people can join; reset it only if it leaks, as the old link then stops working. Merge a name-only member into their account when they sign up. A member's name and emails are theirs to change, on their own account. "Make organiser" gives someone with an account the organiser's pages. "New" marks someone new to the club: everyone is new for their first game nights (the number is on Club settings), and "Mark new" or "Not new" overrides that; Build tables and the newcomer policies use it."
+- Members: "Everyone in the club. Share the club link in the group chat so people can join; reset it only if it leaks, as the old link then stops working. Merge a name-only member into their account when they sign up. A member's name and emails are theirs to change, on their own account. "Make organiser" gives someone with an account the organiser's pages. "New" marks someone new to the club: everyone is new for their first game nights (the number is on Club settings), and "Mark new" or "Not new" overrides that; Build tables and the newcomer policy use it."
 - Theme: "The theme sets the club's logo, colours and fonts on every page and email. The layout stays the same."
 - Email: "The club sends email from its own mail account. Send yourself a test before you turn it on."
 - Import: "Import loads the club's past nights, people, games and tables from the club import file, made by the club-import tool. It is the same import the site runs when it is built. Importing only adds what is missing: accounts, roles, the club link, the club's settings and everything already here stay as they are, and importing the same file again adds nothing."
@@ -310,8 +310,7 @@ What-if on Build tables: Olivia and Priya K. are on any game, so their picks abo
 (Borda) seated both last, where there was room: Olivia at Table 3, Amun-Re, and Priya K. at Table 4, Luthier (42 of 43 seated, 1
 problem). Robin has moved Priya K. back by hand, so 41 of 43 are seated, with 2 problems (Priya K. and Zach); still 19 got their
 1st choice. Priya K. marked Autobahn "Not for me".
-Newcomers: Ben and Violet (their first night; Rory L. came on 14 Dec, so is not one). Keep-apart pair: Zach and Oscar. Teaching: Galactic Cruise and Amun-Re "Host teaches",
-every other game "Watch a video". Build tables lists this night's policies by Policies' names, "Captured when
+Newcomers: Ben and Violet (their first night; Rory L. came on 14 Dec, so is not one). Keep-apart pair: Zach and Oscar. Build tables lists this night's policies by Policies' names, "Captured when
 this night opened", with Target players 3. The publish dialog (Step 3, Building tables) reads "Members see their
 table on the Night page at once. You can still change tables and publish again." Night switcher: "Monday 28
 December" and "Thursday 31 December · one-off". The clear action is "Clear all tables".
@@ -321,7 +320,7 @@ links**. Hosts take the first rows in host order, Host and Participant 01 Hannah
 Isaac, 04 Alex; then Sam (Participant 05), then everyone else. The same on every frame.
 
 AI assistant prompts use 28 Dec games: "Sign me up for Monday and pick Galactic Cruise first, Cascadia
-second." and "I'll bring Takenoko on Monday, and I'm willing to teach.", after the general "What's on at the next
+second." and "I'll bring Takenoko on Monday.", after the general "What's on at the next
 club night, and am I signed up?". The assistant's server address is `[site]/mcp`.
 
 ## Monday 14 December: the earlier night

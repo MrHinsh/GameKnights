@@ -42,7 +42,7 @@ Words are used as in the [lexicon](lexicon.md).
   (409 `hosting`), an organiser included; an organiser can always withdraw someone else who is hosting. Someone on the
   waiting list who withdraws leaves it, and the order of the rest is kept. (`WithdrawFromNightScreen`; #113.)
 - **Withdrawing removes a person's choices for that night**, by any route: ranks, OK marks, "Not for me" marks, teach
-  answers and any game. A withdrawn host's games stay offered until they are withdrawn, but don't stand in as choices or
+  answers (built today; #137 removes them) and any game. A withdrawn host's games stay offered until they are withdrawn, but don't stand in as choices or
   score while the host isn't coming. (#113.)
 - **Nominating signs the host up.** A person who nominates a game is registered for that night, if it has a place for them.
 - **Organisers can act for anyone.** An organiser can sign a member up or off, set their picks and nominate for
@@ -99,9 +99,12 @@ phases. A phase operation takes only a name in the night's list, in any case, or
   After voting closes only an organiser can change a nomination's players or expansions.
 - **Games not on BGG** can be nominated: the host gives a name, players and playing time. The game is kept for
   anyone to nominate again and is not refreshed from BGG.
-- **Teaching choice.** Each nomination says how the game is learned: "Watch a video" (the default), "Willing to
-  teach" or "Must watch a video". It is a suggestion and is never enforced. A tutorial link must start with
-  `https://`.
+- **Teaching is only the tutorial link.** A host, or an organiser for them, can give a game a tutorial link, which must start
+  with `https://`; it shows with the game. Whether a host teaches is between them and their table. With #137, not built yet:
+  the app asks nothing about teaching, and it changes no picks, seats or times. Until then the app still has what is marked
+  "#137 removes it" or "#137 removes them" here, and a teach allowance that nothing sets (`TeachAllowanceMinutes`), which #137 removes too.
+- **Teaching choice** (#137 removes it). Each nomination says how the game is learned: "Watch a video" (the default),
+  "Willing to teach" or "Must watch a video". It is a suggestion and is never enforced.
 - **A host's games keep their numbers.** A number a host gives is from 1 to the club's most per host (else
   `nomination-number-invalid`); a merge or an import may number above it, so no game is lost. Nominating with a number
   already used replaces that game in one step, once every check has passed; with no number, it takes the lowest free one.
@@ -127,7 +130,7 @@ phases. A phase operation takes only a name in the night's list, in any case, or
   brought in by the club import counts only the ballots cast on the sheet; no default is added.
 - **Every reorder has buttons.** Picks are reordered with ↑ and ↓ and removed with ✕; there is no drag grip, and
   they save as you go. (FR-016; Constitution XII.)
-- **Teach answers are optional.** For each pick a voter may say "I need a teach" or "I know it". It is always the voter's own choice.
+- **Teach answers are optional** (#137 removes them). For each pick a voter may say "I need a teach" or "I know it". It is always the voter's own choice.
 
 ## Table rules every draft keeps
 
@@ -193,8 +196,8 @@ Rules about where a person may or should sit, applied on top of whichever strate
 | --- | --- | --- |
 | Keep-apart pairs | Hard | Two people organisers have paired are not seated at the same table; blocked when the other person sits at or hosts the table |
 | Newcomers off heavy games | Hard | A newcomer is not seated at a game at or above the weight limit (BGG weight, default 3.0) unless they ranked it. A game with no weight is not blocked |
-| Newcomers at teaching tables | Soft | Prefers a newcomer at a table whose host is willing to teach, unless the newcomer answered for that game |
-| Players who need a teach at teaching tables | Soft | Prefers someone who said "Needs a teach" for a game at a table of that game whose host is willing to teach |
+| Newcomers at teaching tables (#137 removes it) | Soft | Prefers a newcomer at a table whose host is willing to teach, unless the newcomer answered for that game |
+| Players who need a teach at teaching tables (#137 removes it) | Soft | Prefers someone who said "Needs a teach" for a game at a table of that game whose host is willing to teach |
 
 - **Hard and soft.** A hard rule keeps a strategy from a seat: Borda tries the person's next choice; under STV the
   person cannot stay at that game. A soft rule orders who gets a contested seat; an earlier rule in the organiser's
@@ -206,7 +209,7 @@ Rules about where a person may or should sit, applied on top of whichever strate
   have its own, or follows its series' or the club's, and can go back to it. A series or night turns policies on or
   off and changes their settings; the order is the club's.
 - **What could not be satisfied is listed** on the draft, with the rule and its reason.
-- **A host's table teach switch** decides whether the teaching policies apply at their own table.
+- **A host's table teach switch** (#137 removes it) decides whether the teaching policies apply at their own table.
 - **A pair needs two different people**, and the same pair is not listed twice.
 
 ### Who is a newcomer
@@ -239,7 +242,7 @@ Not a rule's data: Membership keeps the marks and Seating works out the flag.
 - **Your name.** People show everywhere by their "Your name", exactly as they typed it. It is unique in the club. Use a
   first name or nickname if you'd rather not show your surname.
 - **Picks are open.** Everyone with the club link sees who picked what.
-- **Teach answers are private.** Only the voter and organisers see them. A host sees how many voters need a teach
+- **Teach answers are private** (#137 removes them). Only the voter and organisers see them. A host sees how many voters need a teach
   for their games, with no names.
 - **Keep-apart pairs are for organisers only.** Anyone else sees a neutral reason that names no one. Audit entries
   about pairs are restricted.
