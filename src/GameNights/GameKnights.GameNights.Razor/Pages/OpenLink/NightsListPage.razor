@@ -174,7 +174,7 @@ else
             // The club has one link: a remembered token still current is this same link, whatever its signature.
             Me = remembered;
         }
-        var asked = _answers.Ask();
+        var (asked, askedAt) = (_answers.Ask(), Clock.GetUtcNow());
         var r = await Api.GetAttendeeNightsAsync(Link, Me);
         if (!_answers.Take(asked))
         {
@@ -184,7 +184,7 @@ else
         Nights = r.Value;
         Account = SignedIn is null && Nights?.You is { HasAccount: true } you && you.Id != Me ? you.Id : null;
         Error = r.Ok ? null : r.Message;
-        Watch();
+        Watch(askedAt);
         if (Nights is not null && !_arrived
             && CurrentNight.OnlyActive(Nights.Nights, Clock.GetLocalNow().DateTime) is { } only)
         {
@@ -201,7 +201,7 @@ else
     private bool _closed;
 
     /// <summary>Every night listed is kept current while the page is open (#113): its phases, who is coming and its reserves.</summary>
-    private void Watch()
+    private void Watch(DateTimeOffset asked)
     {
         // Closed while the nights were being read: updates asked for now would never end.
         if (Nights is null || _closed)
@@ -220,7 +220,7 @@ else
             _watches[night.GameNightId] = Api.WatchRankedCounts(night.GameNightId, changed => Update());
         }
 
-        (_phases ??= new NextPhaseTime(Clock, Update)).Watch(Nights.Nights.SelectMany(n => n.Phases).SelectMany(p => new[] { p.OpensAt, p.ClosesAt }));
+        (_phases ??= new NextPhaseTime(Clock, Update)).Watch(Nights.Nights.SelectMany(n => n.Phases).SelectMany(p => new[] { p.OpensAt, p.ClosesAt }), asked);
     }
 
     private void Update() => _ = InvokeAsync(() => _answers.UpdateAsync(async () =>

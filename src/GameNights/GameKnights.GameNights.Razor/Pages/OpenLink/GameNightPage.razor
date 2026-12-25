@@ -727,7 +727,7 @@ else
         // A name given during this live session (to send feedback on switching view, #113): the circuit's cookie is older than it.
         Me ??= Session.PersonId;
 
-        var asked = _nights.Ask();
+        var (asked, askedAt) = (_nights.Ask(), Clock.GetUtcNow());
         var r = await Api.GetNightAsync(Link, NightId);
         if (!_nights.Take(asked))
         {
@@ -775,7 +775,7 @@ else
         if (View is not null && !_closed)
         {
             // A phase opens or closes at its time, whenever the message that says so comes; Sheet view is drawn again with this page.
-            (_phases ??= new NextPhaseTime(Clock, Update)).Watch(View.Phases.SelectMany(p => new[] { p.OpensAt, p.ClosesAt }));
+            (_phases ??= new NextPhaseTime(Clock, Update)).Watch(View.Phases.SelectMany(p => new[] { p.OpensAt, p.ClosesAt }), askedAt);
         }
     }
 
