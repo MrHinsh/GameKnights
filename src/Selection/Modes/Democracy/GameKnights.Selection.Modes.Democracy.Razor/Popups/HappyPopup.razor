@@ -2,9 +2,14 @@
    tick saves at once; there is no free text and nothing to drag. *@
 
 <SheetDialog Title="Also happy to play" OnClose="OnClose" ReadOnlyReason="@ReadOnlyReason" Error="@Error">
+    @if (Others.Count == 0)
+    {
+        <p class="np-muted np-small np-flat" data-no-others>No other games to tick.</p>
+        return;
+    }
     <p class="np-muted np-small np-flat">Tick any other nominated games you'd play. Each saves at once.</p>
     <ul class="np-list np-cols">
-        @foreach (var g in Nominations.Where(g => Picks.All(p => p?.Id != g.Game.Id)))
+        @foreach (var g in Others)
         {
             var on = Ok.Any(o => o.Id == g.Game.Id);
             <NominatedGame @key="g.Game.Id" Nominated="g">
@@ -15,6 +20,9 @@
 </SheetDialog>
 
 @code {
+    /// <summary>The nominated games that are not already one of your choices.</summary>
+    private IReadOnlyList<SheetNomination> Others => [.. Nominations.Where(g => Picks.All(p => p?.Id != g.Game.Id))];
+
     [Parameter] public IReadOnlyList<GameView?> Picks { get; set; } = [];
     [Parameter] public IReadOnlyList<GameView> Ok { get; set; } = [];
     [Parameter] public IReadOnlyList<SheetNomination> Nominations { get; set; } = [];

@@ -12,6 +12,13 @@ public static class ScreenWords
     /// <summary>Host games, once hosts can no longer offer.</summary>
     public const string OfferingClosed = "Offering has closed, so no game can be added or changed.";
 
+    /// <summary>Your choices on Sheet view, before picking opens, with when it does if the night has a time for it.</summary>
+    public static string PickingNotOpen(DateTimeOffset? opens) =>
+        "Picking isn't open yet." + (opens is { } at ? $" It opens {at.ToLocalTime():dddd d MMMM} at {at.ToLocalTime():HH:mm}." : "");
+
+    /// <summary>Your choices on Sheet view, once picking has closed.</summary>
+    public const string PickingClosed = "Picking has closed.";
+
     /// <summary>
     /// What someone on the Reserves List is told (#113): the next place that frees up is theirs until voting closes; after that an
     /// organiser gives the places (NightPage.html, NightsList.dc.html).

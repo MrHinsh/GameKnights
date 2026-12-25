@@ -42,6 +42,9 @@
 }
 
 @code {
+    /// <summary>The club link the page came by: it lets someone who has not joined yet answer.</summary>
+    [Parameter] public string? Link { get; set; }
+
     /// <summary>After an answer: the name claimed, or null for "None of these, I'm new".</summary>
     [Parameter] public EventCallback<Guid?> OnAnswered { get; set; }
 
@@ -54,7 +57,7 @@
     private bool Busy;
     private int searches;
 
-    protected override async Task OnInitializedAsync() => Step = (await Api.GetClaimStepAsync()).Value;
+    protected override async Task OnInitializedAsync() => Step = (await Api.GetClaimStepAsync(link: Link)).Value;
 
     private static string Hint(ClaimStepView step) => (step.Query, step.Names.Count) switch
     {
@@ -67,7 +70,7 @@
     private async Task Search()
     {
         var mine = ++searches;
-        var r = await Api.GetClaimStepAsync(Query);
+        var r = await Api.GetClaimStepAsync(Query, Link);
         if (mine == searches && r.Value is { } found)
         {
             // Only the newest search's answer counts, so a slow earlier one never overwrites it.
@@ -78,7 +81,7 @@
     private async Task Answer(Guid? person)
     {
         Busy = true;
-        var r = await Api.ClaimNameAsync(new ClaimNameInput(person, person is null));
+        var r = await Api.ClaimNameAsync(new ClaimNameInput(person, person is null), Link);
         Busy = false;
         Pick = null;
         if (!r.Ok)

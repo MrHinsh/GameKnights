@@ -187,7 +187,7 @@ public sealed class MemberCollectionRepository(GamesDbContext db) : IMemberColle
 
         if (q.Name is { } name)
         {
-            var pattern = "%" + name.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_") + "%";
+            var pattern = Holding(name);
             rows = rows.Where(r => EF.Functions.Like(r.Name, pattern, "\\"));
         }
 
@@ -262,6 +262,31 @@ public sealed class MemberCollectionRepository(GamesDbContext db) : IMemberColle
             [.. page.Select(p => new CollectionKey(p.BggId, p.GameId))], total, matching,
             owners, [.. mechanisms.SelectMany(m => m).Distinct().Order(StringComparer.OrdinalIgnoreCase)]);
     }
+
+    public async Task<WantToPlaySlice> FindWantedAsync(string? name, int skip, int take, CancellationToken ct)
+    {
+        var wanting = db.CollectionEntries.Where(e => e.WantToPlay);
+        var rows =
+            from id in wanting.Select(e => e.BggId).Distinct()
+            join g in db.Games on (int?)id equals g.BggId into cached
+            from g in cached.DefaultIfEmpty()
+            select new { BggId = id, Name = g == null ? wanting.Where(e => e.BggId == id).Min(e => e.Name)! : g.Name };
+        if (name is not null)
+        {
+            var pattern = Holding(name);
+            rows = rows.Where(r => EF.Functions.Like(r.Name, pattern, "\\"));
+        }
+
+        var page = await rows
+            .OrderByDescending(r => wanting.Count(e => e.BggId == r.BggId))
+            .ThenBy(r => EF.Functions.Collate(r.Name, "NOCASE")).ThenBy(r => r.BggId)
+            .Skip(skip).Take(take).Select(r => r.BggId).ToListAsync(ct);
+        return new WantToPlaySlice(page, await rows.CountAsync(ct));
+    }
+
+    /// <summary>The LIKE pattern for a name holding this text, its own wildcards taken as written.</summary>
+    private static string Holding(string text) =>
+        "%" + text.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_") + "%";
 
     public async Task<IReadOnlyList<PersonId>> GetCollectionOwnersAsync(CancellationToken ct)
     {

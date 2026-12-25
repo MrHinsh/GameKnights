@@ -27,7 +27,7 @@ others. A board that needs a fact not listed here adds it here first. All names 
 | Role | Person |
 |---|---|
 | Member | Sam (account; picks and plays; hosts nothing on 28 Dec; not new: he came on 8 Dec 2025 and 14 Dec 2026). Signs in with Google as sam@example.org; notifications email **sam.games@example.net**, confirmed, and **email is on** everywhere (My account, Notifications). **BGG username: not set**, everywhere (My account shows it empty; Stats' My collection shows the no-BGG frame) |
-| Organiser | Robin (also a system admin) |
+| Organiser | Robin (also a system admin). **BGG username: set**, drawn as "[Robin's BGG username]"; not coming on 28 Dec |
 | System admin | Martin (also an organiser) |
 
 | Count | Value | Shown on |
@@ -47,7 +47,7 @@ Monday meetup: every Monday from **Monday 29 June 2026**, 18:30 to 22:30, no end
 
 Older past nights (Past nights list) use only the 28 Dec game list and first names from this file; for example Mon 8 Dec 2025: Terraforming Mars, Takenoko (Alex, Daisy, Sam, Jasmine); Mon 15 Dec 2025: Lords of Waterdeep, Codenames: Critical Role Adventures. All 6 tables of each 2025 night: 8 Dec Terraforming Mars, Takenoko, Camel Up, Forbidden Desert, Flamme Rouge, Amun-Re; 15 Dec Lords of Waterdeep, Codenames: Critical Role Adventures, Santa's Workshop (Second Edition), Glass Road, Takenoko, Flamme Rouge. Robin came to neither.
 
-Navigation without an account: someone who arrived by the club link (name-only, or no name yet) is a **club visitor**: desktop header Nights · Sign in; phone tabs Nights · Me. With no name yet, Me holds only Sign in. With a name given (name-only, the example is Kim), Me holds the name, Notifications, "Forget me on this device" and Sign in. Past nights, Collection and Stats are members only and never shown to a visitor. Only someone with neither the club link nor an account (Welcome, or a signed-out page reached without the link) gets no tabs.
+Navigation without an account: someone who arrived by the club link (name-only, or no name yet) is a **club visitor**: desktop header Nights · Collection · Sign in; phone tabs Nights · Me. With no name yet, Me holds Collection and Sign in. With a name given (name-only, the example is Kim), Me holds the name, Notifications, Collection, "Forget me on this device" and Sign in. Past nights and Stats are members only and never shown to a visitor. An account that has not joined the club through its link sees none of them. Only someone with neither the club link nor an account (Welcome, or a signed-out page reached without the link) gets no tabs.
 
 Accounts are Martin, Robin, Sam, the 43 people coming on 28 Dec less those who are name-only, and Ellis (a
 member not coming on 28 Dec). Series: 3, Monday meetup (every Monday, active), Big game Saturday (ended) and
@@ -56,7 +56,7 @@ Summer garden games (ended).
 Name-only members (Members "Name-only (12)", the only names an Audit trail "(name only)" entry uses): Sam
 (matches Sam's account, to merge), Robin (matches Robin's account), Kim, Gus Reid, Ivy Shaw, Kai Turner, Mia
 Owens, Owen Baker, Ruby Carter, Sue Norris, Zoe Palmer, Tom Lawson. A name-only person's Me menu is their
-name, Notifications, "Forget me on this device" and Sign in, with no My account. The name-only example person (Notifications for
+name, Notifications, Collection, "Forget me on this device" and Sign in, with no My account. The name-only example person (Notifications for
 someone with a name on this browser and no account) is **Kim**, never Sam. Wherever a name is remembered on the
 device, a muted line under the page heading reads "You're Kim on this device. Not you? Forget me on this device".
 A visitor with no name sees "Already have an account? Sign in" there instead (Nights and Join name). Once Kim is
@@ -463,7 +463,22 @@ Collection cards (mechanisms are BGG's; owners and want-to-play come from member
 
 The filtered example (Game type Family or Strategy · Complexity Medium · Mechanisms Tile Placement) shows
 "31 of 2,730 games"; of the cards above only Carcassonne and Isle of Skye match it. Complexity bands: Light
-under 2, Medium 2 to under 3, Heavy 3 and over. Pages of 24 ("1–24 of 31").
+under 2, Medium 2 to under 3, Heavy 3 and over. Pages of 24 ("1–24 of 31"). A club visitor sees the same cards, with
+"Owned by Sam" where Sam sees "you".
+
+### Want to play on Sheet view
+
+Members want **48 games** in all. Sheet view's Useful links shows the 6 most wanted, most wanted first and then by name
+("Showing 6 of 48"). Everyone with the club link sees them, names included.
+
+| Game | Members | Who |
+|---|---|---|
+| Wingspan | 5 | Amber, Freya, Harvey, Maya, William |
+| Azul | 4 | Finn, Katie, Lily, Violet |
+| Castles of Burgundy | 4 | Ethan, George, Bella B., Chloe |
+| Cascadia | 3 | Hannah, Alex, Isaac |
+| Ticket to Ride | 3 | Dylan, Katie, Mason |
+| Isle of Skye | 2 | Freya, Kieran |
 
 ## Art colours
 

@@ -90,6 +90,17 @@ public sealed class ClubImportTests(ApiApp app) : IClassFixture<ApiApp>
     private static string Accented(string name) =>
         new([.. name.Select(c => c switch { 'a' => 'á', 'e' => 'é', 'i' => 'í', 'o' => 'ó', 'u' => 'ú', _ => c })]);
 
+    /// <summary>A second file sent while the first is still going has its own result, never the first one's.</summary>
+    [Fact]
+    [Covers("POST", "/api/import")]
+    public async Task Two_different_imports_sent_together_each_answer_for_their_own_file()
+    {
+        var one = app.SystemAdmin.Post("/api/import", MembersFile("Import Together One")).Ok<ImportSummaryView>();
+        var two = app.SystemAdmin.Post("/api/import", MembersFile("Import Together Two", "Import Together Three")).Ok<ImportSummaryView>();
+
+        Assert.Equal((1, 2), (Added(await one, "Members"), Added(await two, "Members")));
+    }
+
     [Fact]
     [Covers("POST", "/api/import")]
     public async Task A_member_who_differs_only_by_case_spacing_or_accents_is_not_added_again()

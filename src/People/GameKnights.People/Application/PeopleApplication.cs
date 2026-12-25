@@ -25,6 +25,15 @@ public interface IPeopleRepository
     Task<bool> HasMergedIntoAsync(PersonId account, CancellationToken ct);
     IOutbox Outbox { get; }
     Task SaveAsync(CancellationToken ct);
+
+    /// <summary>Saves a new or changed name; false when someone else took that name at the same moment, and nothing is saved.</summary>
+    Task<bool> SaveNameAsync(CancellationToken ct);
+}
+
+internal static class NameTaken
+{
+    public static readonly Refusal Refusal = Refuse.Conflict("name-taken",
+        "Someone in the club already uses that name. Add an initial or a nickname, for example \"Sam B\".");
 }
 
 internal static class Map
@@ -45,16 +54,14 @@ public sealed class AddNameOnlyMember(IPeopleRepository people, TimeProvider clo
 
         if (await people.FindByNormalizedNameAsync(DisplayNames.Normalize(name), ct) is not null)
         {
-            return Refuse.Conflict("name-taken",
-                "Someone in the club already uses that name. Add an initial or a nickname, for example \"Sam B\".");
+            return NameTaken.Refusal;
         }
 
         var created = Person.CreateNameOnly(name, clock.GetUtcNow());
         var person = created.Value!;
         people.Add(person);
         people.Outbox.Add(new NameOnlyMemberAdded(person.Id, person.DisplayName, actor, channel) { OccurredAt = clock.GetUtcNow() });
-        await people.SaveAsync(ct);
-        return Result<PersonSummary>.Ok(person.ToSummary());
+        return await people.SaveNameAsync(ct) ? Result<PersonSummary>.Ok(person.ToSummary()) : NameTaken.Refusal;
     }
 }
 
@@ -366,14 +373,12 @@ public sealed class RenameMember(IPeopleRepository people, TimeProvider clock) :
 
         if (await people.FindByNormalizedNameAsync(DisplayNames.Normalize(name), ct) is { } other && other.Id != member.Id)
         {
-            return Refuse.Conflict("name-taken",
-                "Someone in the club already uses that name. Add an initial or a nickname, for example \"Sam B\".");
+            return NameTaken.Refusal;
         }
 
         member.Rename(name);
         people.Outbox.Add(new MemberRenamed(member.Id, from, member.DisplayName, organiser, Channel.Proxy) { OccurredAt = clock.GetUtcNow() });
-        await people.SaveAsync(ct);
-        return Result<PersonSummary>.Ok(member.ToSummary());
+        return await people.SaveNameAsync(ct) ? Result<PersonSummary>.Ok(member.ToSummary()) : NameTaken.Refusal;
     }
 }
 
@@ -426,8 +431,7 @@ public sealed class MyAccount(IPeopleRepository people, TimeProvider clock) : IM
         {
             if (await people.FindByNormalizedNameAsync(DisplayNames.Normalize(name), ct) is { } other && other.Id != me.Id)
             {
-                return Refuse.Conflict("name-taken",
-                    "Someone in the club already uses that name. Add an initial or a nickname, for example \"Sam B\".");
+                return NameTaken.Refusal;
             }
 
             me.Rename(name);
@@ -456,8 +460,7 @@ public sealed class MyAccount(IPeopleRepository people, TimeProvider clock) : IM
             people.Outbox.Add(new BgaUsernameChanged(me.Id, bgaFrom, me.BgaUsername, me.Id, Channel.SignedIn) { OccurredAt = clock.GetUtcNow() });
         }
 
-        await people.SaveAsync(ct);
-        return Result<MyAccountDto>.Ok(View(me));
+        return await people.SaveNameAsync(ct) ? Result<MyAccountDto>.Ok(View(me)) : NameTaken.Refusal;
     }
 
     public async Task<Result<MyAccountDto>> SetNotificationsEmailAsync(PersonId person, string? email, CancellationToken ct)

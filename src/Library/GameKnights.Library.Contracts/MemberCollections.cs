@@ -81,6 +81,21 @@ public sealed record CollectionPageDto(
     IReadOnlyList<CollectionGameDto> Games, int Total, int Matching, int Page, IReadOnlyList<PersonSummaryName> Owners, IReadOnlyList<string> Mechanisms,
     int PageSize = CollectionFilter.PageSize);
 
+/// <summary>One game on members' BGG want-to-play lists: its details (null while BGG's are on the way) and who wants it, by name.</summary>
+public sealed record WantToPlayGameDto(int BggId, string Name, GameDto? Game, IReadOnlyList<PersonSummaryName> WantToPlay);
+
+public sealed record WantToPlayPageDto(IReadOnlyList<WantToPlayGameDto> Games, int Total, int Page, int PageSize);
+
+/// <summary>
+/// Driven port: who may read the club's collection and what its members want to play. The club's members may, and so may
+/// everyone who holds its current link; nobody else. The host answers it, as it knows who is calling.
+/// </summary>
+public interface ICollectionAccess
+{
+    /// <summary>Null when the caller may read them, by who they are or by the club <paramref name="link"/> they give; else why not.</summary>
+    Task<Refusal?> CheckAsync(string? link, CancellationToken ct);
+}
+
 /// <summary>Driving port: the club's collection, built from members' BGG collections and hosts' games not on BGG.</summary>
 public interface IClubCollection
 {
@@ -88,6 +103,12 @@ public interface IClubCollection
 
     /// <summary>Owners and want-to-play for each BGG id asked for (board 7's counts); ids nobody has are left out.</summary>
     Task<IReadOnlyDictionary<int, ClubInterestDto>> InterestAsync(IReadOnlyCollection<int> bggIds, CancellationToken ct);
+
+    /// <summary>
+    /// A page of every game on members' BGG want-to-play lists, games nobody owns included, most wanted first and then by
+    /// name. Page counts from 1; one past the end gives the last.
+    /// </summary>
+    Task<WantToPlayPageDto> GetWantToPlayPageAsync(string? search, int page, int pageSize, CancellationToken ct);
 
     /// <summary>A member's own want-to-play list from BGG, by name (board 22).</summary>
     Task<IReadOnlyList<string>> WantToPlayOfAsync(PersonId person, CancellationToken ct);

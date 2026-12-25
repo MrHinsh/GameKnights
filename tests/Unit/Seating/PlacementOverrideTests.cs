@@ -214,6 +214,20 @@ public class PlacementOverrideTests
         Assert.Contains("\"name\":\"KeepApart\",\"on\":false", PolicyLevels.Night(await _settings.GetAllAsync(Ct), GameNightId.New()), StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("{\"weightLimit\":99}")]
+    [InlineData("{\"weightLimit\":-1}")]
+    [InlineData("null")]
+    public async Task A_weight_limit_no_game_can_have_is_refused_for_the_club_a_series_and_a_night(string settings)
+    {
+        await OpenNight(_night, null);
+        List<PlacementRuleChoice> choices = [new("NewcomersOffHeavyGames", true, settings)];
+
+        Assert.Equal("settings-invalid", (await _rules.SetSettingsAsync("NewcomersOffHeavyGames", settings, _organiser, Ct)).Refusal?.Code);
+        Assert.Equal("settings-invalid", (await _rules.SetSeriesAsync(Guid.NewGuid(), choices, _organiser, Ct)).Refusal?.Code);
+        Assert.Equal("settings-invalid", (await _rules.SetNightAsync(_night, choices, _organiser, Ct)).Refusal?.Code);
+    }
+
     [Fact]
     public async Task An_organisers_change_to_an_open_night_applies_with_the_clubs_order_and_its_own_settings()
     {

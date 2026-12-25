@@ -200,6 +200,21 @@ public sealed class SimultaneousRequestsTests(ApiApp app) : IClassFixture<ApiApp
         Assert.False((await app.Organiser.Get($"/api/game-nights/{night.Value}/host-call").Ok()).GetProperty("canNominate").GetBoolean());
     }
 
+    /// <summary>Two people giving the same new name at once: one has it, the other is told it is taken.</summary>
+    [Fact]
+    public async Task The_same_new_name_given_together_is_taken_once()
+    {
+        for (var round = 0; round < Rounds; round++)
+        {
+            var name = $"Same{Guid.NewGuid():N}"[..14];
+            var answers = await TogetherAsync(Enumerable.Range(0, 4).Select(_ => (Func<IServiceProvider, Task<string?>>)(async sp =>
+                (await sp.GetRequiredService<IAddNameOnlyMember>().AddAsync(name, null, Channel.OpenLink, Ct)).Refusal?.Code)));
+
+            Assert.Single(answers, a => a is null);
+            Assert.All(answers.Where(a => a is not null), a => Assert.Equal("name-taken", a));
+        }
+    }
+
     [Fact]
     public async Task Games_a_host_offers_together_each_have_a_number_of_their_own()
     {

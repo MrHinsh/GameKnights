@@ -278,6 +278,25 @@ public sealed class TurnTests(ApiApp app) : IClassFixture<ApiApp>
         Assert.Empty(await LiveAsync(night, host));
     }
 
+    /// <summary>#113: someone who does have a place keeps their games, though the place is still under the name they had before.</summary>
+    [Fact]
+    public async Task The_games_of_a_host_whose_place_is_under_the_name_they_had_are_kept()
+    {
+        var name = await NameAsync();
+        var account = await NameAsync();
+        var night = await NightAsync(null, name);
+        await OfferAsync(night, account, (await GamesAsync())[0]);
+        await UseAsync(sp => sp.GetRequiredService<SelectionDbContext>().Outbox.Where(m => m.DispatchedAt == null && m.Type.StartsWith("GameKnights.Selection.Contracts.HostNominated,")).ExecuteDeleteAsync(Ct));
+        await UseAsync(async sp =>
+        {
+            var people = MergedInto.Wrap(sp.GetRequiredService<IPeopleQueries>(), name, account);
+            await ActivatorUtilities.CreateInstance<TakeBackUnplacedHostsGames>(sp, people).HandleAsync(new HostRegistrationRefused(night, account, "night-full"), Ct);
+            return true;
+        });
+
+        Assert.Single(await LiveAsync(night, account));
+    }
+
     /// <summary>People as they are once a name has been merged into an account.</summary>
     public class MergedInto : DispatchProxy
     {

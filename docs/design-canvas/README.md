@@ -65,7 +65,7 @@ by side. Build tables and Stats each keep their page drawing in one script (`sea
 
 | Board | File | Approval |
 |---|---|---|
-| Navigation: header, side menus, phone tabs | `Navigation.dc.html` | Approved by Martin 2026-12-16; the Past nights header link is NEW, tagged on every board |
+| Navigation: header, side menus, phone tabs | `Navigation.dc.html` | Approved by Martin 2026-12-16; the Past nights header link is NEW, tagged on every board; Collection in a club visitor's header and Me menu (design request 32) approved 2026-12-25, NEW |
 | Footer, with "Feedback and issues on GitHub" | `Footer.dc.html` | Approved by Martin 2026-12-16 (#75) |
 | One save bar for every form | `SaveBar.dc.html` | Approved by Martin 2026-12-16: "Approve as drawn"; the pattern only, with the pages that use it (Policies, Club settings, My account, Notifications, Theme, Email, Backups, Series); NEW |
 | One compact list for every long list | `CompactList.dc.html` | Approved by Martin 2026-12-16: "Approve as drawn"; the pattern only, with the pages that use it (Members, Audit trail, Past nights, Night control, Import, Backups); NEW |
@@ -106,7 +106,7 @@ by side. Build tables and Stats each keep their page drawing in one script (`sea
 
 | Board | File | Approval |
 |---|---|---|
-| Sheet view: the Night page on a Democracy night, laid out as the sign-up sheet | `SheetView.dc.html` | Approved by Martin 2026-12-17: "Approve as drawn"; placed and renamed 2026-12-17; redrawn as a view only, with the shared popups and its own help note, approved 2026-12-18; design requests 2–6 for #113 integrated 2026-12-19; each choice stays in the cell it was put in (design request 13), Game 1, 2 and 3 on a Host card keep theirs, and a host's own games stand in as their choices (design requests 15 and 16) approved 2026-12-22; the tutorial link on the game cards, any game, and withdrawing from your own name (design requests 14, 17 and 18) approved 2026-12-22; over the Night page's phone height on a 390 px phone, at about 5 screens, approved by Martin 2026-12-22 (design request 20), because it copies the club's paper sheet; taking a spare seat in the Tables column (design request 23) approved 2026-12-23; NEW (the four steps and the spare seats only) |
+| Sheet view: the Night page on a Democracy night, laid out as the sign-up sheet | `SheetView.dc.html` | Approved by Martin 2026-12-17: "Approve as drawn"; placed and renamed 2026-12-17; redrawn as a view only, with the shared popups and its own help note, approved 2026-12-18; design requests 2–6 for #113 integrated 2026-12-19; each choice stays in the cell it was put in (design request 13), Game 1, 2 and 3 on a Host card keep theirs, and a host's own games stand in as their choices (design requests 15 and 16) approved 2026-12-22; the tutorial link on the game cards, any game, and withdrawing from your own name (design requests 14, 17 and 18) approved 2026-12-22; over the Night page's phone height on a 390 px phone, at about 5 screens, approved by Martin 2026-12-22 (design request 20), because it copies the club's paper sheet; taking a spare seat in the Tables column (design request 23) approved 2026-12-23; the Useful links column, with the club link and what members want to play, seen by everyone with the club link (design requests 31 and 32) approved 2026-12-25; NEW (the four steps, the spare seats and Useful links only) |
 
 ### Core · Seating — `seating/core/`
 
@@ -119,7 +119,7 @@ by side. Build tables and Stats each keep their page drawing in one script (`sea
 
 | Board | File | Approval |
 |---|---|---|
-| Collection, with the game type chips | `Collection.dc.html` | Approved 2026-12-10; game type approved by Martin 2026-12-11; "Want to play" is NEW; the Help card under the heading in every frame (design request 7) approved 2026-12-22 |
+| Collection, with the game type chips | `Collection.dc.html` | Approved 2026-12-10; game type approved by Martin 2026-12-11; "Want to play" is NEW; the Help card under the heading in every frame (design request 7) approved 2026-12-22; open to everyone with the club link (design request 32) approved 2026-12-25, NEW |
 
 ### Core · Account, assistant and theme — `hosts/core/`
 

@@ -108,13 +108,14 @@
             <a class="brand" href="/"><span class="mark" aria-hidden="true">@Initials</span>@ClubName</a>
             @if (ClubVisitor)
             {
-                @* Navigation.dc.html, club visitor: header Nights · Sign in; Nights opens the club link's Nights list. *@
+                @* Navigation.dc.html, club visitor: header Nights · Collection · Sign in; Nights opens the club link's Nights list. *@
                 <nav class="areas" aria-label="Main">
                     <a href="@NightsHref" class="@(Path == NightsHref ? "active" : null)" aria-current="@(Path == NightsHref ? "page" : null)">Nights</a>
+                    <a href="/collection" class="@(OnCollection ? "active" : null)" aria-current="@(OnCollection ? "page" : null)">Collection</a>
                 </nav>
             }
-            @* Whichever sign-in option is configured, then back home (Api/Auth/SignInEndpoints.cs). *@
-            <a href="/sign-in">Sign in</a>
+            @* Whichever sign-in option is configured, then back home (Api/Auth/SignInEndpoints.cs); a club visitor joins by their link. *@
+            <a href="@SignInHref">Sign in</a>
         </div></header>
         <div class="nav-progress" aria-hidden="true"></div>
         <main id="main" tabindex="-1">
@@ -123,13 +124,14 @@
         @SiteFooter
         @if (ClubVisitor)
         {
-            @* Navigation.dc.html, club visitor on a phone: tabs Nights · Me; with no name yet Me holds only Sign in. *@
+            @* Navigation.dc.html, club visitor on a phone: tabs Nights · Me; Me holds Collection and Sign in. *@
             <nav id="me-menu" class="me-menu" popover aria-label="Me">
-                <a href="/sign-in">Sign in</a>
+                <a href="/collection">Collection</a>
+                <a href="@SignInHref">Sign in</a>
             </nav>
             <nav class="tabbar" aria-label="Tabs">
                 <a href="@NightsHref" class="@(Path == NightsHref ? "active" : null)">Nights</a>
-                <button type="button" popovertarget="me-menu">Me</button>
+                <button type="button" class="@(OnCollection ? "active" : null)" popovertarget="me-menu">Me</button>
             </nav>
         }
     </NotAuthorized>
@@ -177,6 +179,9 @@
 
     /// <summary>Came by the club link without an account (Navigation.dc.html, club visitor).</summary>
     private bool ClubVisitor;
+
+    /// <summary>A club visitor signs in through their link, so it joins them to the club; anyone else just signs in.</summary>
+    private string SignInHref => ClubVisitor ? string.Concat("/join/", NightsHref.AsSpan("/n/".Length), "?signin=1") : "/sign-in";
 
     // The Me menu names the person by their "Your name" (rules.md, Your name; #42), not the sign-in service's name.
     private string? MyName;

@@ -35,7 +35,7 @@ public sealed class PlacementRuleTools
         Answer.From(await api.ClearNightPlacementRulesAsync(gameNightId, ct));
 
     [McpServerTool(Name = "set_placement_rule_settings", Idempotent = true)]
-    [Description("Change one policy's settings, as JSON. NewcomersOffHeavyGames takes {\"weightLimit\": 3.0}. Organisers only.")]
+    [Description("Change one policy's settings, as JSON. NewcomersOffHeavyGames takes {\"weightLimit\": 3.0}, a weight from 1 to 5. Organisers only.")]
     public static async Task<PlacementRulesView> SetPlacementRuleSettings(
         IClubApi api, [Description("The rule's name.")] string rule, [Description("The settings as JSON.")] string settings, CancellationToken ct) =>
         Answer.From(await api.SetPlacementRuleSettingsAsync(rule, settings, ct));
@@ -57,7 +57,7 @@ public sealed class PlacementRuleTools
         [Description("The series id (scope series) or gameNightId (scope night); empty for club.")] Guid? id,
         [Description("Policy names that are on, in order.")] string[] on,
         [Description("Policy names that are off.")] string[]? off,
-        [Description("Optional, series or night only: settings by policy name as JSON, for example {\"NewcomersOffHeavyGames\": {\"weightLimit\": 2.5}}.")] string? settings,
+        [Description("Optional, series or night only: settings by policy name as JSON, for example {\"NewcomersOffHeavyGames\": {\"weightLimit\": 2.5}}; the weight limit is from 1 to 5.")] string? settings,
         CancellationToken ct)
     {
         System.Text.Json.JsonElement? own = string.IsNullOrWhiteSpace(settings) ? null : System.Text.Json.JsonDocument.Parse(settings).RootElement;

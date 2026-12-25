@@ -13,7 +13,7 @@ approval of the change to this file.
 | Tables | `/n/{link}/nights/{nightId}/tables` | Night page, Past night (its back link returns to whichever opened it) | Anyone with the link | `game-nights/core/Tables.dc.html` |
 | Past nights | `/past-nights` | Home | Club members | `game-nights/core/PastNights.dc.html` |
 | Past night | `/past-nights/{date}` | Past nights | Club members | `game-nights/core/PastNight.dc.html` |
-| Collection | `/collection` | Home | Club members | `library/core/Collection.dc.html` |
+| Collection | `/collection` | Home | Anyone with the link, and club members | `library/core/Collection.dc.html` |
 | Stats | `/stats` | Home | Club members | `stats/core/Stats.dc.html` |
 | My account | `/me` | Home | Signed-in members | `hosts/core/MyAccount.dc.html` |
 | Notifications | `/me/notifications` | My account | Signed-in members, and visitors who have given a name (name-only) | `notifications/core/Notifications.html` |

@@ -216,15 +216,10 @@ else
                 }
             </section>
 
-            @* Useful links: text only, nothing on the sheet leads off it. *@
+            @* Useful links: the club link, and what members want to play. *@
             <section class="sv-col sv-links" aria-labelledby="sv-h-links">
                 <h2 id="sv-h-links" class="sv-hd">Useful links<small>Resources</small></h2>
-                <div class="sv-intro">Below are links to useful resources you might want to check out.</div>
-                @foreach (var (title, description) in UsefulLinks)
-                {
-                    <div class="sv-lk"><b>@title</b></div>
-                    <p class="sv-ld">@description</p>
-                }
+                <UsefulLinks Link="@Link" SignedIn="SignedIn is not null" />
             </section>
         </div>
     </div></div>
@@ -271,6 +266,12 @@ else
     [Parameter] public string? MyName { get; set; }
     /// <summary>The Night page's shared hero with the facts only, drawn from this sheet's own counts.</summary>
     [Parameter] public RenderFragment<DemocracyNightFacts>? Hero { get; set; }
+
+    /// <summary>Picking has never opened on this night, whether or not hosts are still offering.</summary>
+    [Parameter] public bool PickingNotOpenYet { get; set; }
+
+    /// <summary>When picking opens, where the night has a time for it.</summary>
+    [Parameter] public DateTimeOffset? PickingOpens { get; set; }
 
     /// <summary>Open Host games at once, for a hosting link (?host=1); once only, so closing it is final.</summary>
     [Parameter] public bool OpenHosting { get; set; }
@@ -325,23 +326,11 @@ else
 
     private bool CanHostNow => Data is { HostCallOpen: true };
 
-    /// <summary>Hosts are still offering, so picking has not opened.</summary>
-    private bool PickingNotOpenYet => Data is { HostCallOpen: true, VotingOpen: false };
-
-    /// <summary>The Useful links column: the board's four text blocks. Text only; nothing on the sheet leads off it.</summary>
-    private static readonly IReadOnlyList<(string Title, string Description)> UsefulLinks =
-    [
-        ("Nominated Games Info", "This week's nominated games, from Board Game Geek: complexity, play time and rating: on each game in the popups."),
-        ("YouTube Tutorials", "Tutorials to help you learn this week's tabled games: each game's tutorial, if its host added one, is on its card in the popups."),
-        ("I'd Like to Play", "Add games you'd like to play in future."),
-        ("Club link - Copy Here", "Share the club link with friends and family: it is the address of this page."),
-    ];
-
     /// <summary>Why your own picks can't be changed now; null while voting is open.</summary>
     private string? VotingClosedReason => Data is { Night.Cancelled: true } ? "This night is cancelled."
         : Data is { TablesPublished: true } ? "The tables are published, so picks are closed."
         : HasAccount && SignedIn is null ? $"{MyName} has an account, so only they can change their picks, signed in."
-        : Data is { VotingOpen: false } ? "Picking is closed until an organiser opens it."
+        : Data is { VotingOpen: false } ? PickingNotOpenYet ? ScreenWords.PickingNotOpen(PickingOpens) : ScreenWords.PickingClosed
         : null;
 
     /// <summary>Why a Host card can't be changed now; null while nominations are open.</summary>

@@ -93,6 +93,8 @@ public static class ApiSetup
         services.AddScoped<HostCallScreen>();
         services.AddScoped<DemocracyNightScreen>();
         services.AddScoped<NightViewer>();
+        services.AddScoped<ClubAccess>();
+        services.AddScoped<GameKnights.Library.Contracts.ICollectionAccess>(sp => sp.GetRequiredService<ClubAccess>());
         services.AddScoped<AppFeedbackScreen>();
         services.AddScoped<WaitingListScreen>();
         services.AddScoped<WithdrawFromNightScreen>();
