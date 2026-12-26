@@ -373,7 +373,7 @@ else
                     var first = u.Picks.Split(" · ")[0] + marked;
                     var offered = u.AnyGame && focused is null;
                     var here = u.AnyGame && focused is not null;
-                    <li class="bw-chip @(offered ? "offer" : here ? "seat-here" : "")" @key="u.Person.Id" draggable="true" @ondragstart="() => Dragging = u.Person.Id" title="@(u.AnyGame ? ScreenWords.AnyGameOf(u.PreferredComplexity) : u.Picks)">
+                    <li class="bw-chip @(offered ? "offer" : here ? "seat-here" : "")" @key="u.Person.Id" draggable="true" @ondragstart="() => Dragging = u.Person.Id" title="@(u.AnyGame ? AnyGameWords.InPlaceOfPicks(u.PreferredComplexity) : u.Picks)">
                         @if (here)
                         {
                             @* On any game, with a table focused: the whole row seats them at it, and says so (BuildTables.js trayHtml). *@
@@ -662,15 +662,13 @@ else
     /// <summary>A seat's badge in words, for its tooltip.</summary>
     private static string RankTitle(string rank) => rank switch { _ when OnAny(rank) => $"on {rank}, no pick", "Not for me" => "marked Not for me", _ => rank };
 
-    /// <summary>"any game", or "any light game" where they said how heavy (FR-027).</summary>
-    private static string AnyGame(string? preferredComplexity) => preferredComplexity is null ? "any game" : $"any {preferredComplexity.ToLowerInvariant()} game";
 
     private static bool OnAny(string rank) => rank.StartsWith("any ", StringComparison.Ordinal);
 
     /// <summary>How heavy a table's game is, in a word.</summary>
     private static string WeightWord(SeatingTableView t) => PreferredComplexities.Of(t.Weight)?.ToString().ToLowerInvariant() ?? "no complexity";
 
-    private static string WantLabel(WantView w) => w.Place is { } place ? Places[place] : AnyGame(w.PreferredComplexity);
+    private static string WantLabel(WantView w) => w.Place is { } place ? Places[place] : AnyGameWords.Badge(w.PreferredComplexity);
 
     /// <summary>"Who wants this (n)": the 1st, 2nd and 3rd choices only; an OK mark and any game are on no game's count (FR-021).</summary>
     private static int WhoWants(SeatingTableView t) => (t.Wants ?? []).Count(w => w.Place is < 3);
@@ -689,7 +687,7 @@ else
     private static string BestWords(UnseatedView u, SeatingTableView? best)
     {
         var asked = PreferredComplexities.Named(u.PreferredComplexity);
-        return $"A{AnyGame(u.PreferredComplexity)[1..]}. " + (best is null ? "Best: no room anywhere"
+        return $"{AnyGameWords.NotSeated(u.PreferredComplexity)}. " + (best is null ? "Best: no room anywhere"
             : asked is null ? $"Best: {best.GameName} (has room)"
             : $"{(PreferredComplexities.Of(best.Weight) == asked ? "Best" : $"No {u.PreferredComplexity!.ToLowerInvariant()} table has room. Closest")}: {best.GameName} ({WeightWord(best)}, has room)");
     }
@@ -710,7 +708,7 @@ else
     {
         var others = View!.Tables.Where(t => !notForMe.Contains(t.GameId)).ToList();
         (string? Heading, IReadOnlyList<SeatingTableView> Tables)[] groups = onAnyGame
-            ? [($"A{AnyGame(preferredComplexity)[1..]}: tables with room{(preferredComplexity is null ? "" : ", closest first")}", Nearest(others.Where(t => !t.Full), preferredComplexity).ToList()), ("Over the limit", others.Where(t => t.Full).ToList())]
+            ? [($"{AnyGameWords.NotSeated(preferredComplexity)}: tables with room{(preferredComplexity is null ? "" : ", closest first")}", Nearest(others.Where(t => !t.Full), preferredComplexity).ToList()), ("Over the limit", others.Where(t => t.Full).ToList())]
             : [(null, others)];
         return groups.Append(("Marked \"Not for me\"", View.Tables.Where(t => notForMe.Contains(t.GameId)).ToList())).Where(g => g.Item2.Count > 0);
     }

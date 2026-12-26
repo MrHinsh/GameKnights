@@ -4,7 +4,7 @@
    it: how heavy (FR-027). A game ranked 4th or lower on My picks has no
    cell here, so it can be chosen into this one. *@
 
-<SheetDialog Title="@($"Your {Ordinal(Slot)} choice")" OnClose="OnClose" ReadOnlyReason="@ReadOnlyReason" Error="@Error" Chosen="@(AnyGame ? ScreenWords.AnyGame : Picks.ElementAtOrDefault(Slot)?.Id)"
+<SheetDialog Title="@($"Your {Ordinal(Slot)} choice")" OnClose="OnClose" ReadOnlyReason="@ReadOnlyReason" Error="@Error" Chosen="@(AnyGame ? AnyGameWords.NoPreference : Picks.ElementAtOrDefault(Slot)?.Id)"
              FocusOn="@(AnyGame ? ".sv-heavy [aria-pressed=true]" : null)">
     <h3 class="sv-section">Chosen</h3>
     <ul class="np-list">
@@ -42,9 +42,9 @@
     <ul class="np-list np-cols">
         @if (!AnyGame)
         {
-            <GameCard Name="@ScreenWords.AnyGame" Details="@AnyGameDetails">
+            <GameCard Name="@AnyGameWords.NoPreference" Details="@AnyGameDetails">
                 <div class="np-act">
-                    <button type="button" class="np-btn" disabled="@(Busy || ReadOnlyReason is not null)" aria-label="@($"Choose {ScreenWords.AnyGame}")" @onclick="() => OnChooseAnyGame.InvokeAsync()">Choose</button>
+                    <button type="button" class="np-btn" disabled="@(Busy || ReadOnlyReason is not null)" aria-label="@($"Choose {AnyGameWords.NoPreference}")" @onclick="() => OnChooseAnyGame.InvokeAsync()">Choose</button>
                 </div>
             </GameCard>
         }

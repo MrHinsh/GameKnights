@@ -1,6 +1,7 @@
 @implements IDisposable
 @inject TimeProvider Clock
-@* Content that is loading, the same on every page (board Loading.dc.html, 2 and 3): a line that says what is loading over a
+@inject IJSRuntime JS
+@* Content that is loading, the same on every page (docs/design-canvas/shared/Loading.dc.html, 2 and 3): a line that says what is loading over a
    grey shape, then the content, or that it didn't load with "Try again". It asks for nothing itself: the page does, and says
    where that stands. Content that arrives after it was given up on is still shown. *@
 <div class="sr-only" role="status">@Said</div>
@@ -14,7 +15,7 @@ else
     {
         <div class="load-failed" role="alert">
             <p>@($"{char.ToUpperInvariant(What[0])}{What[1..]} didn't load.")</p>
-            <button type="button" class="np-btn" @ref="Again" @onclick="AskAgain">Try again</button>
+            <button type="button" class="np-btn" @ref="Again" @onclick="AskAgain" @onfocus="() => OnAgain = true" @onblur="() => OnAgain = false">Try again</button>
         </div>
     }
     else
@@ -53,7 +54,8 @@ else
     private long _from;
     private TimeSpan _waited;
     private bool _waiting, _closed;
-    private bool TimedOut, AskedAgain, FailedOnce;
+    private bool TimedOut, AskedAgain, FailedOnce, OnAgain;
+    private LoadingState? _last;
     private string? Said;
     private Place? _focus;
 
@@ -65,6 +67,8 @@ else
 
     protected override void OnParametersSet()
     {
+        var changed = State != _last;
+        _last = State;
         if (State == LoadingState.Loading)
         {
             if (!_waiting && !TimedOut)
@@ -75,15 +79,15 @@ else
             return;
         }
 
-        var waited = _waiting || TimedOut;
-        Stop();
-        TimedOut = false;
-        FailedOnce |= State == LoadingState.Failed;
-        if (!waited)
+        // Nothing new: the page was drawn again. A second failure can come with no loading drawn between, but it ends a wait.
+        if (!changed && !_waiting && !TimedOut)
         {
             return;
         }
 
+        Stop();
+        TimedOut = false;
+        FailedOnce |= State == LoadingState.Failed;
         if (State == LoadingState.Failed)
         {
             Said = null;
@@ -92,9 +96,9 @@ else
         }
 
         // Nothing is said for a wait too short to have been mentioned.
-        Said = Said is not null || AskedAgain ? "Loaded." : null;
-        _focus = AskedAgain ? Place.Loaded : null;
-        AskedAgain = false;
+        Said = Said is not null || FailedOnce ? "Loaded." : null;
+        _focus = AskedAgain || OnAgain ? Place.Loaded : null;
+        AskedAgain = OnAgain = false;
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -102,7 +106,8 @@ else
         if (_focus is { } place)
         {
             _focus = null;
-            await (place switch { Place.Line => Line, Place.Again => Again, _ => Loaded }).FocusAsync(preventScroll: true);
+            // Only when focus went with what was replaced: the person may be typing somewhere else by now.
+            await JS.InvokeVoidAsync("gkFocusIfLost", place switch { Place.Line => Line, Place.Again => Again, _ => Loaded });
         }
     }
 
@@ -110,6 +115,7 @@ else
     {
         TimedOut = false;
         AskedAgain = true;
+        OnAgain = false;
         Said = null;
         _focus = Place.Line;
         Wait();

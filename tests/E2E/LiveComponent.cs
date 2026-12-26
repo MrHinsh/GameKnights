@@ -5,10 +5,18 @@ using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Components.HtmlRendering.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.JSInterop;
 
 #pragma warning disable BL0006 // The framework's own renderer is the only one a test can ask to render a live component with no circuit.
 
 namespace GameKnights.Tests.E2E;
+
+/// <summary>A browser that runs no script: a component that asks it to is refused.</summary>
+internal sealed class NoScript : IJSRuntime
+{
+    public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args) => throw new NotSupportedException(identifier);
+    public ValueTask<TValue> InvokeAsync<TValue>(string identifier, CancellationToken cancellationToken, object?[]? args) => throw new NotSupportedException(identifier);
+}
 
 /// <summary>A component rendered with no circuit, with everything inside it: a test can read its text and press its buttons.</summary>
 internal sealed class LiveComponent(ServiceProvider services) : StaticHtmlRenderer(services, NullLoggerFactory.Instance), IAsyncDisposable
@@ -63,6 +71,20 @@ internal sealed class LiveComponent(ServiceProvider services) : StaticHtmlRender
 
     /// <summary>The keys of its list items that are numbers.</summary>
     public int[] ItemKeys() => [.. Frames(_id).SelectMany(f => f).Where(f => f.FrameType == RenderTreeFrameType.Element && f.ElementName == "li" && f.ElementKey is int).Select(f => (int)f.ElementKey)];
+
+    /// <summary>What ended it: an exception nothing in it caught, which would take a live page down. Null while it goes on.</summary>
+    public Exception? Ended { get; private set; }
+
+    protected override void HandleException(Exception exception) => Ended = exception;
+
+    /// <summary>Waits until this is so, or 10 seconds.</summary>
+    public async Task UntilAsync(Func<bool> so)
+    {
+        for (var tries = 0; tries < 400 && !await Dispatcher.InvokeAsync(so); tries++)
+        {
+            await Task.Delay(25);
+        }
+    }
 
     /// <summary>Lets everything already answered reach it.</summary>
     public Task SettleAsync() => Dispatcher.InvokeAsync(() => { });

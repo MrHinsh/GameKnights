@@ -51,7 +51,7 @@ public sealed record OfferPointsView(
     IReadOnlyList<string> First, IReadOnlyList<string> Second, IReadOnlyList<string> Third, IReadOnlyList<string> Ok);
 
 /// <summary>
-/// Someone not seated yet, with what they voted for ("1st Brass · 2nd Ark Nova", "Any game", or "No picks").
+/// Someone not seated yet, with what they voted for ("1st Brass · 2nd Ark Nova", "Any game", "Any light game", "Any medium game", "Any heavy game", or "No picks").
 /// <c>AnyGame</c>: they will play any game, in place of picks (#113, FR-021), so false with nothing ranked or OK means no
 /// picks; <c>No</c>: the ids of the games they marked "Not for me"; <c>PreferredComplexity</c>: how heavy someone on any game
 /// would like it, null for no preference (FR-027).

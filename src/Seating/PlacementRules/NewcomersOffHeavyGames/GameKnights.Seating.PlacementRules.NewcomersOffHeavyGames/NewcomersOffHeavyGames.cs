@@ -4,7 +4,7 @@ using GameKnights.SharedKernel.Options;
 
 namespace GameKnights.Seating.PlacementRules.NewcomersOffHeavyGames;
 
-/// <summary>The BGG weight above which a newcomer is kept off a game they did not ask for (default 3.0).</summary>
+/// <summary>The BGG weight at or above which a newcomer is kept off a game they did not ask for (default 3.0).</summary>
 public sealed record NewcomersOffHeavyGamesSettings(decimal WeightLimit = 3.0m)
 {
     public NewcomersOffHeavyGamesSettings() : this(3.0m) { }

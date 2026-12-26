@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
+using Microsoft.JSInterop;
 
 namespace GameKnights.Tests.E2E;
 
@@ -98,6 +99,63 @@ public class LoadingContentTests
         Assert.Null(part.Role("alert"));
     }
 
+    [Fact]
+    public async Task Content_that_comes_after_it_was_given_up_on_or_failed_is_said_once()
+    {
+        await using var part = await StartAsync(LoadingState.Loading);
+        _clock.Advance(TimeSpan.FromSeconds(30));
+        await part.SetAsync(With(LoadingState.Failed));
+        await part.ClickAsync("Try again");
+        await part.SetAsync(With(LoadingState.Loading));
+        await part.SetAsync(With(LoadingState.Failed));
+
+        // An older answer brings it after the newer one failed.
+        await part.SetAsync(With(LoadingState.Loaded));
+        Assert.Equal("Loaded.", part.Role("status"));
+        Assert.Contains("The content", part.Text());
+    }
+
+    [Fact]
+    public async Task Its_timer_stops_when_the_page_is_left()
+    {
+        var clock = new CountedTimers();
+        var part = new LiveComponent(Services(clock));
+        await part.StartAsync<LoadingContent>(With(LoadingState.Loading));
+        Assert.Equal(1, clock.Running);
+
+        await ((IAsyncDisposable)part).DisposeAsync();
+        Assert.Equal(0, clock.Running);
+    }
+
+    /// <summary>Counts the timers started and not yet disposed.</summary>
+    private sealed class CountedTimers : TimeProvider
+    {
+        public int Running { get; private set; }
+
+        public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
+        {
+            Running++;
+            return new Counted(this, base.CreateTimer(callback, state, dueTime, period));
+        }
+
+        private sealed class Counted(CountedTimers owner, ITimer timer) : ITimer
+        {
+            public bool Change(TimeSpan dueTime, TimeSpan period) => timer.Change(dueTime, period);
+
+            public void Dispose()
+            {
+                owner.Running--;
+                timer.Dispose();
+            }
+
+            public ValueTask DisposeAsync()
+            {
+                owner.Running--;
+                return timer.DisposeAsync();
+            }
+        }
+    }
+
     private Dictionary<string, object?> With(LoadingState state) => new()
     {
         ["What"] = "your list",
@@ -107,9 +165,12 @@ public class LoadingContentTests
         ["Unloaded"] = (RenderFragment)(b => b.AddContent(0, "The rest")),
     };
 
+    private static ServiceProvider Services(TimeProvider clock) =>
+        new ServiceCollection().AddSingleton(clock).AddSingleton<IJSRuntime, NoScript>().AddSingleton<ILoggerFactory>(NullLoggerFactory.Instance).BuildServiceProvider();
+
     private async Task<LiveComponent> StartAsync(LoadingState state)
     {
-        var part = new LiveComponent(new ServiceCollection().AddSingleton<TimeProvider>(_clock).AddSingleton<ILoggerFactory>(NullLoggerFactory.Instance).BuildServiceProvider());
+        var part = new LiveComponent(Services(_clock));
         await part.StartAsync<LoadingContent>(With(state));
         return part;
     }

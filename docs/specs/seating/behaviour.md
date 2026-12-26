@@ -17,7 +17,7 @@ One workspace for the organiser, at `/organiser/build-tables`.
   table with its host seated. Unticking removes the table and its people return to Not seated.
 - **Voters.** For any game: everyone who voted for it, with their rank or OK mark and their teach answer (built today; #137 removes it), and
   whether they are seated. People can be seated from this list ("Who wants this"). People on any game come last,
-  with the badge "any game" and no points, unless they marked the game "Not for me"; its count is of the 1st, 2nd and 3rd choices alone.
+  with the badge "any game" (or "any light game" and so on, where they said how heavy) and no points, unless they marked the game "Not for me"; its count is of the 1st, 2nd and 3rd choices alone.
   The focused table's filter keeps them too, by the same rule.
 - **Places and any game** (#113). A vote counts as the place it holds: a 3rd choice alone earns a 3rd's points and shows as a 3rd.
   Someone who will play any game adds no points. Borda and STV seat them after everyone with picks: first to bring a table short of
@@ -40,17 +40,15 @@ One workspace for the organiser, at `/organiser/build-tables`.
 - **Checks.** Problems and suggestions, each with its fix: anyone not seated, a table below its minimum, a broken
   hard rule, an unmet preference. With #137, not built yet: no suggestion is about teaching.
 - **Not seated.** Everyone registered and not seated, with what they voted for, "Any game" or "No picks". Late sign-ups
-  appear here. Someone on any game is shown with the best table, the first with room that they didn't mark "Not for me", and can be
-  seated there in one tap; with no such table it says so. With a table focused, one tap seats them there instead. For them, "Other table…" lists the games they marked "Not for me" last; the organiser
-  can still seat them there, and their badge then says "Not for me"; at any other table it says "any game". "No picks" is
+  appear here. Someone on any game is shown with the best table, the nearest to how heavy they said (the first, if they didn't say) of those with room that they didn't mark "Not for me", and can be
+  seated there in one tap; with no such table it says so. Someone who said light is "Any light game" and their badge says "any light game"; the same for
+  medium and heavy (#113). Their best table shows its weight: "Best: Luthier (heavy, has room)". When no table of that weight has room it
+  says so: "No light table has room. Closest: Rebirth (medium, has room)". With a table focused, one tap seats them there instead. For them, "Other table…" lists the tables with room, closest first, each with its weight or "no complexity", and the games they marked "Not for me" last; the organiser
+  can still seat them there, and their badge then says "Not for me"; at any other table it says "any game", or how heavy they said. "No picks" is
   only for someone who chose nothing.
-- **Not seated, how heavy** (#113). Someone who said light is "Any light game" and their badge says "any light game"; the same for
-  medium and heavy. Their best table shows its weight: "Best: Luthier (heavy, has room)". When no table of that weight has room it
-  says so: "No light table has room. Closest: Rebirth (medium, has room)". "Other table…" lists the tables with room, closest first,
-  each with its weight, or "no complexity".
 - **In the API and `get_build_tables`** each person not seated, each person seated and each person who wants a game has
   `anyGame` and `no` (the ids of the games they marked "Not for me"); a table and an offered game have the `gameId` those
-  name. `anyGame` false with nothing ranked or OK means no picks. How heavy they said is `preferredComplexity`: Light, Medium or Heavy, or null where they didn't say.
+  name, and a table has its game's BGG `weight` (0 when none is known), which Seating reads from Library. `anyGame` false with nothing ranked or OK means no picks. How heavy they said is `preferredComplexity`: Light, Medium or Heavy, or null where they didn't say.
 - **History.** Every build of the night: the first auto build, each use of a method, clearing and each restore.
   Restoring one makes it the draft and adds an entry; after publishing it waits for a re-publish.
 - **On paper.** Print the night, the registrations CSV and the tables CSV.

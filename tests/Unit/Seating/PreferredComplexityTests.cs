@@ -45,6 +45,32 @@ public class PreferredComplexityTests
         return at.Single();
     }
 
+    [Fact]
+    public void Someone_without_a_seat_gets_the_one_beside_a_person_they_are_kept_apart_from_who_moves_nearer()
+    {
+        // Ann said heavy but gave way to bring the light table up; Cat is kept apart from her and won't play the heavy game.
+        var (light, heavy, cat) = (GameId.New(), GameId.New(), PersonId.New());
+        OpenTable Table(GameId game, decimal weight) => PersonId.New() is var host ? new(new HostOfferDto(Guid.NewGuid(), game, host, 2, 4, false, weight), [host]) : null!;
+        var (lightTable, heavyTable) = (Table(light, 1.5m), Table(heavy, 3.5m));
+        heavyTable.People.Add(PersonId.New());
+        VoterBallot[] people = [Any(Ann, PreferredComplexity.Heavy), Any(Ben, null, heavy), Any(cat, null, heavy)];
+
+        var notes = AnyGameSeats.Seat([lightTable, heavyTable], people, new KeptApart(Ann, cat), new HashSet<PersonId> { Ann });
+
+        Assert.Contains(Ann, heavyTable.People);
+        Assert.Equal([lightTable.Offer.Host, Ben, cat], lightTable.People);
+        Assert.Empty(notes);
+    }
+
+    private sealed class KeptApart(PersonId one, PersonId other) : IPlacementRules
+    {
+        public IReadOnlyList<PlacementResult> Check(PersonId person, GameId game, PersonId host, IReadOnlyList<PersonId> seated) =>
+            (person == one && seated.Contains(other)) || (person == other && seated.Contains(one))
+                ? [new("Keep apart", PlacementRuleKind.Hard, PlacementVerdict.Block, "Why", "Why")] : [];
+
+        public int Preference(PersonId person, GameId game, PersonId host, IReadOnlyList<PersonId> seated) => 0;
+    }
+
     [Theory]
     // Light is under 2, medium from 2 to under 3, heavy 3 or more, however heavy.
     [InlineData(PreferredComplexity.Light, 1.99, 2.0, 1.99)]

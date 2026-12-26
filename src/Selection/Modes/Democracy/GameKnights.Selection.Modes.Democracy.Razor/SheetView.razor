@@ -123,7 +123,7 @@ else
                         @for (var s = 0; s < ChoicePopup.Cells; s++)
                         {
                             var slot = s;
-                            var pick = p.AnyGame && s == 0 ? ScreenWords.AnyGameOf(p.PreferredComplexity) : p.Ranks.ElementAtOrDefault(s)?.Name;
+                            var pick = p.AnyGame && s == 0 ? AnyGameWords.InPlaceOfPicks(p.PreferredComplexity) : p.Ranks.ElementAtOrDefault(s)?.Name;
                             @if (mine && s < Data.MaxRanks)
                             {
                                 @* Once voting closes the cell loses its ▾, and its popup is read only and says why. *@

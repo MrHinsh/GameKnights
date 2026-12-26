@@ -132,6 +132,7 @@
 
         StateHasChanged();
     }
+
     private async Task ShowMore()
     {
         Busy = true;
@@ -153,11 +154,17 @@
     {
         var r = await Api.GetClubWantToPlayAsync(Link, page: Page + 1);
         Problem = r.Ok ? null : r.Message ?? "What members want to play can't be shown. Try again.";
-        if (r.Value is not { } page)
+        if (r.Value is { } page)
         {
-            return;
+            Add(page);
         }
 
+        // Shown now: at first their own list may still be on its way.
+        StateHasChanged();
+    }
+
+    private void Add(ClubWantToPlayView page)
+    {
         Page = page.Page;
         Total = page.Total;
         // The lists may have been read again since the last page, moving a game already shown onto this one.

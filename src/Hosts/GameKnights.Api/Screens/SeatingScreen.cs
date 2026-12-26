@@ -196,20 +196,13 @@ public sealed class SeatingScreen(
         string GameName(GameId g) => gameNames.GetValueOrDefault(g, "?");
         string[] places = ["1st", "2nd", "3rd"];
 
-        static string AnyOf(VoterBallot b) => b.PreferredComplexity switch
-        {
-            PreferredComplexity.Light => "light game",
-            PreferredComplexity.Medium => "medium game",
-            PreferredComplexity.Heavy => "heavy game",
-            _ => "game",
-        };
 
         string Picks(PersonId p)
         {
             // Any game in place of picks (#113, FR-021), and how heavy where they said (FR-027); "No picks" is only for someone who chose nothing.
             if (ballots.TryGetValue(p, out var b) && b.AnyGame)
             {
-                return $"Any {AnyOf(b)}";
+                return AnyGameWords.NotSeated(HowHeavy(p));
             }
 
             if (b is null || (!b.Choices.Any() && b.Ok.Count == 0))
@@ -237,7 +230,7 @@ public sealed class SeatingScreen(
             // Someone on any game says so, unless the organiser seated them at a game they marked "Not for me" (FR-021).
             return b.PlaceOf(t.GameId) is { } i && i < 3 ? places[i]
                 : b.Ok.Contains(t.GameId) ? "OK"
-                : b.AnyGame ? (NotForMe(p).Contains(t.GameId.Value) ? "Not for me" : $"any {AnyOf(b)}")
+                : b.AnyGame ? (NotForMe(p).Contains(t.GameId.Value) ? "Not for me" : AnyGameWords.Badge(HowHeavy(p)))
                 : "";
         }
 

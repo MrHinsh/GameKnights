@@ -104,27 +104,33 @@ public static class AnyGameSeats
             }
         }
 
-        var notes = new List<string>();
         foreach (var person in people.Where(p => !at.ContainsKey(p)).ToList())
         {
             if (Nearest(person) is { } seat)
             {
                 Sit(person, seat);
             }
-            else if (!MakeRoom(person, []))
+            else
             {
-                notes.AddRange(tables.Where(t => t.People.Count < t.Offer.MaxPlayers && Plays(person, t))
-                    .SelectMany(t => rules.Check(person.Voter, t.Offer.GameId, t.Offer.Host, t.People)
-                        .Where(r => r is { Kind: PlacementRuleKind.Hard, Verdict: PlacementVerdict.Block })
-                        .Select(r => $"{WarningText.Person(person.Voter)} isn't seated at {WarningText.Game(t.Offer.GameId)}: {r.Rule}: {r.Reason}")));
+                MakeRoom(person, []);
             }
         }
 
         // Someone who said how heavy goes nearer after all once there is room and the table they are at can do without them: they
-        // gave way to fill it, or the nearer one was full and someone has left it.
+        // gave way to fill it, or the nearer one was full and someone has left it. Whoever is still without a seat gets one that
+        // this frees, such as one beside someone they are kept apart from who has moved on.
         for (var moved = true; moved;)
         {
             moved = false;
+            foreach (var person in people.Where(p => !at.ContainsKey(p)).ToList())
+            {
+                if (Nearest(person) is { } seat)
+                {
+                    Sit(person, seat);
+                    moved = true;
+                }
+            }
+
             foreach (var person in people.Where(p => p.PreferredComplexity is not null && at.ContainsKey(p)))
             {
                 var table = at[person];
@@ -137,7 +143,12 @@ public static class AnyGameSeats
             }
         }
 
-        return [.. notes.Distinct()];
+        return [.. people.Where(p => !at.ContainsKey(p))
+            .SelectMany(person => tables.Where(t => t.People.Count < t.Offer.MaxPlayers && Plays(person, t))
+                .SelectMany(t => rules.Check(person.Voter, t.Offer.GameId, t.Offer.Host, t.People)
+                    .Where(r => r is { Kind: PlacementRuleKind.Hard, Verdict: PlacementVerdict.Block })
+                    .Select(r => $"{WarningText.Person(person.Voter)} isn't seated at {WarningText.Game(t.Offer.GameId)}: {r.Rule}: {r.Reason}")))
+            .Distinct()];
 
         void Sit(VoterBallot person, OpenTable table)
         {

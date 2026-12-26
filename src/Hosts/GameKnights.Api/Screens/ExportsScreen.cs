@@ -110,7 +110,7 @@ public sealed class ExportsScreen(
             .Concat(["OK", "Not for me", "Any game"]);
         var rows = s.Registrations.Select(r => new[] { r.Name, r.RegisteredAt, r.Channel }
             .Concat(Enumerable.Range(0, ranks).Select(i => i < r.Ranked.Count ? r.Ranked[i] : ""))
-            .Concat([string.Join("; ", r.Ok), string.Join("; ", r.No), r.AnyGame ? r.PreferredComplexity is { } heavy ? $"Any Game ({heavy})" : "Yes" : ""]));
+            .Concat([string.Join("; ", r.Ok), string.Join("; ", r.No), r.AnyGame ? r.PreferredComplexity is { } heavy ? AnyGameWords.InPlaceOfPicks(heavy) : "Yes" : ""]));
         return ApiResult<CsvFile>.Success(new CsvFile($"registrations-{s.Date:yyyy-MM-dd}.csv", Csv.Write(rows.Prepend(header))));
     }
 

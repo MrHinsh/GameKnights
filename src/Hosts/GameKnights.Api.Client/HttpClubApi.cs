@@ -175,7 +175,31 @@ public sealed partial class HttpClubApi(HttpClient http, IApiIdentity identity, 
     public Task<ApiResult<IReadOnlyList<ChannelSettingView>>> SetMyChannelAsync(string kind, bool on, CancellationToken ct = default) =>
         SendAsync<IReadOnlyList<ChannelSettingView>>(HttpMethod.Put, "api/me/notifications", new { kind, on }, ct);
 
-    private async Task<ApiResult<T>> SendAsync<T>(HttpMethod method, string path, object? body, CancellationToken ct)
+    private Task<ApiResult<T>> SendAsync<T>(HttpMethod method, string path, object? body, CancellationToken ct) =>
+        AnsweredAsync(() => RequestAsync<T>(method, path, body, ct), ct);
+
+    /// <summary>
+    /// What the API answered. A connection that was lost (http-503) or a request that took too long (http-504) is a failure like
+    /// any other, never an exception that ends a live page. Only the caller cancelling is still a cancellation.
+    /// </summary>
+    private static async Task<ApiResult<T>> AnsweredAsync<T>(Func<Task<ApiResult<T>>> request, CancellationToken ct)
+    {
+        try
+        {
+            return await request();
+        }
+        catch (HttpRequestException)
+        {
+            return ApiResult<T>.Fail("http-503", "The request failed.");
+        }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        {
+            return ApiResult<T>.Fail("http-504", "The request failed.");
+        }
+    }
+
+    /// <summary>One request and its answer; throws when the connection is lost or it takes too long.</summary>
+    private async Task<ApiResult<T>> RequestAsync<T>(HttpMethod method, string path, object? body, CancellationToken ct)
     {
         using var request = new HttpRequestMessage(method, new Uri(path, UriKind.Relative));
         if (body is not null)

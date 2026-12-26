@@ -88,7 +88,7 @@ public class TableBuildingProperties
 
     /// <summary>
     /// #113, FR-027: for the same night, saying how heavy never leaves more people on any game without a seat than saying nothing.
-    /// Checked over many nights, as only a crowded one shows it.
+    /// Nor is any of them left without one while a table they may sit at has room. Checked over many nights, as only a crowded one shows it.
     /// </summary>
     [Fact]
     public void Saying_how_heavy_never_costs_anyone_on_any_game_a_seat()
@@ -103,8 +103,17 @@ public class TableBuildingProperties
             var silent = night with { Ballots = [.. night.Ballots.Select(b => b with { PreferredComplexity = null })] };
             foreach (var strategy in new ITableBuildingStrategy[] { new Borda(), new Stv() })
             {
-                int Seated(TableBuildingInput n) => strategy.Propose(n).Tables.SelectMany(t => t.Seats).Count(any.Contains);
-                var (said, nothing) = (Seated(night), Seated(silent));
+                int Seated(TableProposal p) => p.Tables.SelectMany(t => t.Seats).Count(any.Contains);
+                var built = strategy.Propose(night);
+                foreach (var left in night.Ballots.Where(b => b.AnyGame && !built.Tables.Any(t => t.Seats.Contains(b.Voter))))
+                {
+                    if (built.Tables.Any(t => t.Seats.Count < t.MaxPlayers && !left.No!.Contains(t.GameId) && (night.Rules?.Check(left.Voter, t.GameId, t.Host, t.Seats).Count ?? 0) == 0))
+                    {
+                        wrong.Add($"{strategy.Name} {seed}: someone has no seat though a table has room for them");
+                    }
+                }
+
+                var (said, nothing) = (Seated(built), Seated(strategy.Propose(silent)));
                 if (said < nothing)
                 {
                     wrong.Add($"{strategy.Name} {seed}: {said} seated, {nothing} without a wish");

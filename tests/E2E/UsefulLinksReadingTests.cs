@@ -1,3 +1,5 @@
+using System.Net;
+using System.Net.Http.Json;
 using System.Reflection;
 using GameKnights.Api.Client;
 using GameKnights.Library.Contracts;
@@ -51,10 +53,10 @@ public class UsefulLinksReadingTests
         var answers = new[] { new TaskCompletionSource<ApiResult<MyWantToPlayView>>(), new TaskCompletionSource<ApiResult<MyWantToPlayView>>() };
         var clock = new FakeTimeProvider();
         await using var column = await OpenAsync(new Queue<Task<ApiResult<MyWantToPlayView>>>(answers.Select(a => a.Task)), [[1]], clock);
+        // The games don't wait for their own list.
         Assert.Contains("Loading your list…", column.Text());
-        clock.Advance(TimeSpan.FromSeconds(0.3));
-        clock.Advance(TimeSpan.FromSeconds(9.7));
-        clock.Advance(TimeSpan.FromSeconds(20));
+        Assert.Equal([1], column.ItemKeys());
+        GiveUp(clock);
         Assert.Contains(Change, column.Text());
         await column.ClickAsync("Try again", wait: false);
 
@@ -67,6 +69,62 @@ public class UsefulLinksReadingTests
         await column.SettleAsync();
         Assert.Contains(Add, column.Text());
         Assert.Equal([1], column.ItemKeys());
+    }
+
+    [Fact]
+    public async Task The_first_answer_is_used_when_it_brings_the_list_late_and_does_not_replace_a_newer_one()
+    {
+        foreach (var newerFirst in new[] { false, true })
+        {
+            var answers = new[] { new TaskCompletionSource<ApiResult<MyWantToPlayView>>(), new TaskCompletionSource<ApiResult<MyWantToPlayView>>() };
+            var clock = new FakeTimeProvider();
+            await using var column = await OpenAsync(new Queue<Task<ApiResult<MyWantToPlayView>>>(answers.Select(a => a.Task)), [[1]], clock);
+            GiveUp(clock);
+            await column.ClickAsync("Try again", wait: false);
+
+            // Only the first has the reason, so what shows tells which one is used.
+            void First() => answers[0].SetResult(ApiResult<MyWantToPlayView>.Success(new("fake-user", [], "Failed", null, "The first answer.")));
+            void Second() => answers[1].SetResult(ApiResult<MyWantToPlayView>.Success(new(null, [], null, null, null)));
+            (newerFirst ? (Action)Second : First)();
+            await column.SettleAsync();
+            Assert.Equal(!newerFirst, column.Text().Contains("The first answer."));
+            Assert.Equal(newerFirst, column.Text().Contains(Add));
+
+            // The newer one replaces the older, never the other way about.
+            (newerFirst ? (Action)First : Second)();
+            await column.SettleAsync();
+            Assert.DoesNotContain("The first answer.", column.Text());
+            Assert.Contains(Add, column.Text());
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_first_request_whose_connection_is_lost_never_ends_the_page(bool afterTheListLoaded)
+    {
+        var first = new TaskCompletionSource<HttpResponseMessage>();
+        var asked = 0;
+        var api = new HttpClubApi(new HttpClient(new Answers(path => path.EndsWith("/api/me/want-to-play", StringComparison.Ordinal)
+            ? ++asked == 1 ? first.Task : Json(new MyWantToPlayView(null, [], null, null, null))
+            : Json(new ClubWantToPlayView([new(1, "Game 1", null, ["Bella"])], 1, 1, 6)))) { BaseAddress = new("http://localhost/") }, new AnonymousApiIdentity(), null!);
+        var clock = new FakeTimeProvider();
+        await using var column = await OpenAsync(api, clock);
+        if (afterTheListLoaded)
+        {
+            await column.UntilAsync(() => column.ItemKeys() is [1]);
+            GiveUp(clock);
+            await column.ClickAsync("Try again");
+            Assert.Contains(Add, column.Text());
+        }
+
+        first.SetException(new HttpRequestException("Lost"));
+        await column.UntilAsync(() => column.Text().Contains(afterTheListLoaded ? Add : "Your list didn't load."));
+        await Task.Delay(100, TestContext.Current.CancellationToken);
+
+        Assert.Equal(afterTheListLoaded, column.Text().Contains(Add));
+        Assert.Equal([1], column.ItemKeys());
+        Assert.Null(column.Ended);
     }
 
     [Fact]
@@ -89,11 +147,32 @@ public class UsefulLinksReadingTests
         var api = DispatchProxy.Create<IClubApi, Lists>();
         ((Lists)(object)api).Mine = mine;
         ((Lists)(object)api).Pages = pages;
-        var services = new ServiceCollection().AddSingleton(api).AddSingleton<NavigationManager>(new Here()).AddSingleton<IJSRuntime>(new NoScript())
+        return await OpenAsync(api, clock);
+    }
+
+    private static async Task<LiveComponent> OpenAsync(IClubApi api, TimeProvider clock)
+    {
+        var services = new ServiceCollection().AddSingleton(api).AddSingleton<NavigationManager>(new Here()).AddSingleton<IJSRuntime, NoScript>()
             .AddSingleton(clock).AddSingleton<ILoggerFactory>(NullLoggerFactory.Instance).BuildServiceProvider();
         var column = new LiveComponent(services);
         await column.StartAsync<UsefulLinks>(new() { ["Link"] = "club", ["SignedIn"] = true });
         return column;
+    }
+
+    /// <summary>30 seconds, in the steps the part itself waits in.</summary>
+    private static void GiveUp(FakeTimeProvider clock)
+    {
+        clock.Advance(TimeSpan.FromSeconds(0.3));
+        clock.Advance(TimeSpan.FromSeconds(9.7));
+        clock.Advance(TimeSpan.FromSeconds(20));
+    }
+
+    private static Task<HttpResponseMessage> Json<T>(T value) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = JsonContent.Create(value) });
+
+    /// <summary>The API's answers, by the path asked for.</summary>
+    private sealed class Answers(Func<string, Task<HttpResponseMessage>> answer) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) => answer(request.RequestUri!.AbsolutePath);
     }
 
     /// <summary>What members want to play in the pages given, six to a page, and the member's own list.</summary>
@@ -121,11 +200,5 @@ public class UsefulLinksReadingTests
     private sealed class Here : NavigationManager
     {
         public Here() => Initialize("http://localhost/", "http://localhost/n/club");
-    }
-
-    private sealed class NoScript : IJSRuntime
-    {
-        public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args) => throw new NotSupportedException(identifier);
-        public ValueTask<TValue> InvokeAsync<TValue>(string identifier, CancellationToken cancellationToken, object?[]? args) => throw new NotSupportedException(identifier);
     }
 }

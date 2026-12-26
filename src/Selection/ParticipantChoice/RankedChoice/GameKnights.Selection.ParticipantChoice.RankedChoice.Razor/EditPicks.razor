@@ -103,7 +103,7 @@
             @if (AnyGame)
             {
                 @* Any game in place of picks (#113, FR-021), chosen on Sheet view: picking a game, or marking one OK, replaces it. *@
-                <li class="mp-rank"><span class="mp-rank-name">@ScreenWords.AnyGameOf(Ballot.PreferredComplexity)</span></li>
+                <li class="mp-rank"><span class="mp-rank-name">@AnyGameWords.InPlaceOfPicks(Ballot.PreferredComplexity)</span></li>
             }
             @for (var i = 0; i < Ranks.Count; i++)
             {
