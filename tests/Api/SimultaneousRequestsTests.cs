@@ -279,6 +279,74 @@ public sealed class SimultaneousRequestsTests(ApiApp app) : IClassFixture<ApiApp
         }
     }
 
+    /// <summary>A first BGG username's collection is recorded once, however many ask for it to be read as it is saved.</summary>
+    [Fact]
+    public async Task Asking_for_a_first_read_together_queues_one_collection()
+    {
+        for (var round = 0; round < Rounds; round++)
+        {
+            var person = await AccountAsync("simtogether");
+
+            var answers = await TogetherAsync([RequestRead(person), RequestRead(person), RecordUsername(person, "simtogether"), RequestRead(person)]);
+
+            Assert.All(answers, Assert.Null);
+            Assert.Equal("simtogether", await UsernameReadAsync(person));
+            await DeliverAsync();
+            Assert.Equal("simtogether", await UsernameReadAsync(person));
+        }
+    }
+
+    /// <summary>A claim is undone while the account asks for its collection to be read: both people have their own again.</summary>
+    [Fact]
+    public async Task Undoing_a_claim_as_a_read_is_asked_for_gives_both_their_collections_back()
+    {
+        for (var round = 0; round < Rounds; round++)
+        {
+            var (name, account) = (await NameAsync(), await AccountAsync("simaccount"));
+            await TogetherAsync([RecordUsername(name, "simname"), RecordUsername(account, "simaccount")]);
+            await UseAsync(async sp =>
+            {
+                await sp.GetServices<IDomainEventHandler<PeopleMerged>>().OfType<GameKnights.Library.Application.MoveMergedCollections>().Single()
+                    .HandleAsync(new PeopleMerged(name, account, app.Alex, Channel.SignedIn), Ct);
+                return true;
+            });
+            Assert.Null(await UsernameReadAsync(name));
+
+            var answers = await TogetherAsync([RequestRead(account), async sp =>
+            {
+                await sp.GetServices<IDomainEventHandler<NameClaimUndone>>().OfType<GameKnights.Library.Application.UndoMergedCollections>().Single()
+                    .HandleAsync(new NameClaimUndone(account, name, app.Alex), Ct);
+                return null;
+            }, RequestRead(account), RequestRead(account)]);
+
+            Assert.All(answers, Assert.Null);
+            Assert.Equal(("simname", "simaccount"), (await UsernameReadAsync(name), await UsernameReadAsync(account)));
+        }
+    }
+
+    /// <summary>A new account that has just saved its first BGG username.</summary>
+    private async Task<PersonId> AccountAsync(string username)
+    {
+        var name = $"Sim{Guid.NewGuid():N}"[..14];
+        var person = new PersonId((await app.NewAccountAsync($"{name}@example.net", name)).Id);
+        await DeliverAsync();
+        var saved = await UseAsync(sp => sp.GetRequiredService<IMyAccount>().SaveAsync(person, name, username, Ct));
+        Assert.True(saved.IsSuccess, saved.Refusal?.Code);
+        return person;
+    }
+
+    private static Func<IServiceProvider, Task<string?>> RequestRead(PersonId person) => async sp =>
+        (await sp.GetRequiredService<ISyncMemberCollections>().RequestAsync(person, Ct)).Refusal?.Code;
+
+    private static Func<IServiceProvider, Task<string?>> RecordUsername(PersonId person, string username) => async sp =>
+    {
+        await sp.GetRequiredService<ISyncMemberCollections>().UsernameChangedAsync(person, username, Ct);
+        return null;
+    };
+
+    private Task<string?> UsernameReadAsync(PersonId person) => UseAsync(async sp =>
+        (await sp.GetRequiredService<ISyncMemberCollections>().GetStatusAsync(person, Ct))?.BggUsername);
+
     /// <summary>A name is merged into an account, and then given back, while others sign up and join the list: the limit holds and nobody is lost.</summary>
     [Fact]
     public async Task A_merge_and_its_undo_during_sign_ups_lose_nobody_and_keep_the_limit()
