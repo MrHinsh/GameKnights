@@ -87,13 +87,11 @@ public sealed record ChosenSelectionOptions(
 public sealed class SelectionModeForNight
 {
     private readonly OptionRegistry<ISelectionMode> _modes;
-    private readonly NightSettingsSnapshot? _snapshots;
 
-    public SelectionModeForNight(OptionRegistry<ISelectionMode> modes, NightSettingsSnapshot? snapshots = null)
+    public SelectionModeForNight(OptionRegistry<ISelectionMode> modes)
     {
         RequireAtLeastOneSelectionMode(modes);
         _modes = modes;
-        _snapshots = snapshots;
     }
 
     /// <summary>Refuses a host that registers no selection mode: it cannot run a night.</summary>
@@ -107,14 +105,6 @@ public sealed class SelectionModeForNight
 
     public ISelectionMode ModeFor(string? name) => Named(name) ?? _modes.All.First();
 
-    /// <summary>
-    /// The mode the night runs, from its settings as <see cref="NightSettingsSnapshot.ForNightAsync"/> reads them.
-    /// </summary>
-    public async Task<ISelectionMode> ModeForNightAsync(GameNightId night, CancellationToken ct)
-    {
-        var snapshots = _snapshots ?? throw new InvalidOperationException("No night settings to read the night's mode from.");
-        return ModeFor((await snapshots.ForNightAsync(night, ct)).Mode);
-    }
 
     private ISelectionMode? Named(string? name) =>
         string.IsNullOrWhiteSpace(name) ? null : _modes.All.FirstOrDefault(m => m.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
@@ -288,7 +278,7 @@ internal sealed class CopyClubSelectionDefaults(ISelectionRepository repo, IMemb
 public sealed class NightPhaseList(NightSettingsSnapshot snapshots, OptionRegistry<ISelectionMode> modes)
 {
     /// <summary>The choice of mode each list comes from.</summary>
-    public SelectionModeForNight ModeForNight { get; } = new(modes, snapshots);
+    public SelectionModeForNight ModeForNight { get; } = new(modes);
 
     /// <summary>
     /// The night's list, from its settings snapshot. Only opening the night takes the snapshot (<paramref name="take"/>);
@@ -995,8 +985,7 @@ public sealed class SelectionQueries(
 
     public async Task<string> GetClubSelectionModeAsync(CancellationToken ct) => phaseList.ModeForNight.ModeFor(await NightSettingsSnapshot.ClubModeAsync(repo, ct)).Name;
 
-    public async Task<ISelectionMode?> GetNightSelectionModeAsync(GameNightId night, CancellationToken ct) =>
-        await phaseList.ModeForNight.ModeForNightAsync(night, ct);
+    public ISelectionMode SelectionModeOf(SelectionClubSettings nightSettings) => phaseList.ModeForNight.ModeFor(nightSettings.Mode);
 
     public async Task<IReadOnlyList<PhaseDto>> GetPhasesAsync(GameNightId night, CancellationToken ct)
     {

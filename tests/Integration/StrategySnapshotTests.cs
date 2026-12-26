@@ -196,7 +196,7 @@ public class StrategySnapshotTests(StrategySnapshotTests.App app) : IClassFixtur
         string first;
         using (var scope = app.Services.CreateScope())
         {
-            first = (await scope.ServiceProvider.GetRequiredService<ISelectionQueries>().GetNightSelectionModeAsync(night, Ct))!.Name;
+            first = await ModeNameAsync(scope.ServiceProvider, night);
         }
 
         var (_, otherMode) = Others("Borda", first);
@@ -206,7 +206,7 @@ public class StrategySnapshotTests(StrategySnapshotTests.App app) : IClassFixtur
 
         using (var scope = app.Services.CreateScope())
         {
-            Assert.Equal(first, (await scope.ServiceProvider.GetRequiredService<ISelectionQueries>().GetNightSelectionModeAsync(night, Ct))!.Name);
+            Assert.Equal(first, await ModeNameAsync(scope.ServiceProvider, night));
         }
     }
 
@@ -258,7 +258,7 @@ public class StrategySnapshotTests(StrategySnapshotTests.App app) : IClassFixtur
 
         Assert.Equal([PhasePurpose.HostCall, PhasePurpose.Voting], (await PhasesAsync(night)).Select(p => p.Purpose!.Value));
         using var scope = app.Services.CreateScope();
-        Assert.Equal("Democracy", (await scope.ServiceProvider.GetRequiredService<ISelectionQueries>().GetNightSelectionModeAsync(night, Ct))!.Name);
+        Assert.Equal("Democracy", await ModeNameAsync(scope.ServiceProvider, night));
     }
 
     [Fact]
@@ -267,6 +267,13 @@ public class StrategySnapshotTests(StrategySnapshotTests.App app) : IClassFixtur
     {
         using var scope = app.Services.CreateScope();
         Assert.Contains(scope.ServiceProvider.GetServices<GameKnights.SharedKernel.Application.IUpgradeStep>(), s => s.GetType().Name == "RefuseHostWithoutSelectionMode");
+    }
+
+    /// <summary>The mode the night runs, as a screen finds it: from the night's settings.</summary>
+    private static async Task<string> ModeNameAsync(IServiceProvider sp, GameNightId night)
+    {
+        var selection = sp.GetRequiredService<ISelectionQueries>();
+        return selection.SelectionModeOf(await selection.GetNightSettingsAsync(night, Ct)).Name;
     }
 
     private async Task ForgetSnapshotAsync(GameNightId night)
@@ -298,7 +305,7 @@ public class StrategySnapshotTests(StrategySnapshotTests.App app) : IClassFixtur
         {
             var sp = scope.ServiceProvider;
             Assert.Empty(await sp.GetRequiredService<ISelectionRepository>().GetPhasesAsync(night, Ct));
-            Assert.Equal("Democracy", (await sp.GetRequiredService<ISelectionQueries>().GetNightSelectionModeAsync(night, Ct))!.Name);
+            Assert.Equal("Democracy", await ModeNameAsync(sp, night));
             Assert.NotNull(await sp.GetRequiredService<ISelectionRepository>().GetNightSettingsAsync(night, Ct));
         }
 
@@ -307,7 +314,7 @@ public class StrategySnapshotTests(StrategySnapshotTests.App app) : IClassFixtur
 
         using (var scope = app.Services.CreateScope())
         {
-            Assert.Equal("Democracy", (await scope.ServiceProvider.GetRequiredService<ISelectionQueries>().GetNightSelectionModeAsync(night, Ct))!.Name);
+            Assert.Equal("Democracy", await ModeNameAsync(scope.ServiceProvider, night));
         }
     }
 
@@ -322,7 +329,7 @@ public class StrategySnapshotTests(StrategySnapshotTests.App app) : IClassFixtur
 
         using var scope = app.Services.CreateScope();
         var sp = scope.ServiceProvider;
-        Assert.Equal("Democracy", (await sp.GetRequiredService<ISelectionQueries>().GetNightSelectionModeAsync(night, Ct))!.Name);
+        Assert.Equal("Democracy", await ModeNameAsync(sp, night));
         Assert.Equal("Democracy", (await sp.GetRequiredService<ISelectionQueries>().GetNightSettingsAsync(night, Ct)).Mode);
         Assert.Null(await sp.GetRequiredService<ISelectionRepository>().GetNightSettingsAsync(night, Ct));
     }

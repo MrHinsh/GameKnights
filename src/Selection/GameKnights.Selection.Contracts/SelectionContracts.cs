@@ -101,11 +101,10 @@ public interface ISelectionQueries
     Task<string> GetClubSelectionModeAsync(CancellationToken ct) => Task.FromResult("");
 
     /// <summary>
-    /// The mode the night runs, as Selection's mode resolver picks it from the night's snapshot (an empty or unknown
-    /// name runs the club's, else the first registered mode). Screens ask it how the night behaves, such as whether
-    /// picks rank in order; null when no Selection is there to say.
+    /// The selection mode a night with these settings runs: the one they name, else the first mode the host registers.
+    /// Reads nothing. Screens ask it how the night behaves, such as whether picks rank in order.
     /// </summary>
-    Task<ISelectionMode?> GetNightSelectionModeAsync(GameNightId night, CancellationToken ct) => Task.FromResult<ISelectionMode?>(null);
+    ISelectionMode SelectionModeOf(SelectionClubSettings nightSettings) => throw new NotSupportedException();
 
     /// <summary>The night's phases as its selection mode declares them, in order, each with the stage that runs it.</summary>
     Task<IReadOnlyList<ModePhase>> GetPhaseListAsync(GameNightId night, CancellationToken ct) =>

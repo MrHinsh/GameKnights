@@ -18,6 +18,7 @@ public class SeriesSettingsTests
     private readonly FakeMembership _membership = new();
     private readonly FakeTimeProvider _clock = new(new DateTimeOffset(2026, 12, 1, 12, 0, 0, TimeSpan.Zero));
     private readonly PersonId _organiser = PersonId.New();
+    private readonly Offered _offered = new();
     private readonly ScheduleNights _schedule;
 
     public SeriesSettingsTests()
@@ -26,7 +27,7 @@ public class SeriesSettingsTests
         _membership.Settings = new ClubSettingsDto(
             "Club", "The Hall", new TimeOnly(23, 0), "Europe/London", 4, null, 15,
             new BordaWeights(3, 2, 1, 0.5m), 3, 3, true, SelectionMode: "Democracy", TableBuilding: "ByHand");
-        _schedule = new ScheduleNights(_nights, _membership, new OpenNextNights(_nights, _membership, _clock), _clock, new Offered());
+        _schedule = new ScheduleNights(_nights, _membership, new OpenNextNights(_nights, _membership, _clock), _clock, _offered);
     }
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
@@ -105,15 +106,35 @@ public class SeriesSettingsTests
         Assert.Equal("series-invalid", edited.Refusal!.Code);
     }
 
+    /// <summary>#115: the mode's phases are asked for only when there is a schedule to check, and never for someone who may not edit.</summary>
+    [Fact]
+    public async Task The_modes_phases_are_asked_for_only_to_check_a_schedule_an_organiser_sent()
+    {
+        var made = await _schedule.CreateSeriesAsync(Series(), _organiser, Ct);
+        await _schedule.EditSeriesAsync(made.Value!.Id, Series(schedule: []), _organiser, Ct);
+        var refused = await _schedule.EditSeriesAsync(made.Value.Id, Series(schedule: Schedule), PersonId.New(), Ct);
+
+        Assert.False(refused.IsSuccess);
+        Assert.Equal(0, _offered.PhasesAsked);
+
+        Assert.True((await _schedule.EditSeriesAsync(made.Value.Id, Series(schedule: Schedule), _organiser, Ct)).IsSuccess);
+        Assert.Equal(1, _offered.PhasesAsked);
+    }
+
     private sealed class Offered : IOfferedNightStrategies
     {
+        public int PhasesAsked { get; private set; }
+
         private static readonly string[] Modes = ["Democracy"];
         private static readonly string[] Strategies = ["ByHand", "Borda", "Stv"];
 
         public string? SelectionMode(string name) => Modes.FirstOrDefault(m => string.Equals(m, name, StringComparison.OrdinalIgnoreCase));
 
-        public Task<IReadOnlyList<string>?> PhasesOfAsync(string? selectionMode, CancellationToken ct) =>
-            Task.FromResult<IReadOnlyList<string>?>(string.IsNullOrEmpty(selectionMode) || SelectionMode(selectionMode) is not null ? ["HostCall", "Voting"] : null);
+        public Task<IReadOnlyList<string>?> PhasesOfAsync(string? selectionMode, CancellationToken ct)
+        {
+            PhasesAsked++;
+            return Task.FromResult<IReadOnlyList<string>?>(string.IsNullOrEmpty(selectionMode) || SelectionMode(selectionMode) is not null ? ["HostCall", "Voting"] : null);
+        }
 
         public string? TableBuilding(string name) => Strategies.FirstOrDefault(s => string.Equals(s, name, StringComparison.OrdinalIgnoreCase));
     }
