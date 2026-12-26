@@ -170,8 +170,7 @@ public sealed class ArrangeSeating(
                     input.Points.For(o.GameId, input.Ballots),
                     draft.Any(t => t.GameId == o.GameId && t.Host == o.Host),
                     VotersAt(input.Ballots, o.GameId, 0), VotersAt(input.Ballots, o.GameId, 1), VotersAt(input.Ballots, o.GameId, 2),
-                    input.Ballots.Where(b => b.Ok.Contains(o.GameId)).Select(b => b.Voter).ToList(),
-                    o.Weight))
+                    input.Ballots.Where(b => b.Ok.Contains(o.GameId)).Select(b => b.Voter).ToList()))
                 .OrderByDescending(o => o.Points)
                 .ThenBy(o => o.GameId.Value)
                 .ToList(),
@@ -198,7 +197,7 @@ public sealed class ArrangeSeating(
         var seed = BitConverter.ToInt32(night.Value.ToByteArray(), 0);
         var forecast = strategy == DefaultStrategy || chosen.Strategies.FirstOrDefault(s => s.Name == strategy) is not { } runs
             ? null
-            : runs.Propose(input with { GamesToRun = plan.GamesToRun, Seed = seed }).Tables;
+            : runs.Propose((await WithWeightsAsync(input, ct)) with { GamesToRun = plan.GamesToRun, Seed = seed }).Tables;
         var analyses = chosen.Analyses ?? [];
 
         // A proposal is analysed with the rule data it was built with (#55, FR-005); one built before reads it as it
@@ -434,7 +433,7 @@ public sealed class ArrangeSeating(
             // The seed comes from the night, so the same ballots give the same tables; it is in the audit trail.
             var seed = BitConverter.ToInt32(night.Value.ToByteArray(), 0);
             var now = clock.GetUtcNow();
-            var proposal = option.Propose(await InputAsync(plan, ct) with { GamesToRun = games, Seed = seed });
+            var proposal = option.Propose((await WithWeightsAsync(await InputAsync(plan, ct), ct)) with { GamesToRun = games, Seed = seed });
             // The proposal keeps the rule data it was built with, so its analyses never move (#55, FR-005).
             var snapshot = ruleData is { } rules ? new SeatingSnapshot(await rules.RuleDataAsync(night, ct)) : null;
             var kept = plan.Keep(option.Name, games, seed, now, proposal, snapshot);
@@ -521,15 +520,26 @@ public sealed class ArrangeSeating(
 
     private (GameNightId Night, TableBuildingInput Input, PointsPerRank ClubPoints)? _input;
 
+    /// <summary>
+    /// The input with how heavy each offered game is, for the people on any game who said how heavy they would like (#113, FR-027).
+    /// Only a strategy that builds tables uses it, so nothing else reads the games.
+    /// </summary>
+    private async Task<TableBuildingInput> WithWeightsAsync(TableBuildingInput input, CancellationToken ct)
+    {
+        if (games is null)
+        {
+            return input;
+        }
+
+        var details = await games.GetManyAsync(input.Offers.Select(o => o.GameId).Distinct().ToList(), ct);
+        return input with { Offers = input.Offers.Select(o => o with { Weight = details.GetValueOrDefault(o.GameId)?.Weight ?? 0 }).ToList() };
+    }
+
     private async Task<(TableBuildingInput Input, PointsPerRank ClubPoints)> ReadInputAsync(SeatingPlan plan, CancellationToken ct)
     {
         var night = plan.GameNightId;
-        var offered = await selection.GetOfferedGamesAsync(night, ct);
-        // How heavy each game is, for the people on any game who said how heavy they would like (#113, FR-027).
-        var details = games is null ? null : await games.GetManyAsync(offered.Select(g => g.GameId), ct);
-        var offers = offered
-            .SelectMany(g => g.Hosts.Select(h => new HostOfferDto(
-                h.NominationId, g.GameId, h.Host, h.MinPlayers, h.MaxPlayers, h.Preferred, details?.GetValueOrDefault(g.GameId)?.Weight ?? 0)))
+        var offers = (await selection.GetOfferedGamesAsync(night, ct))
+            .SelectMany(g => g.Hosts.Select(h => new HostOfferDto(h.NominationId, g.GameId, h.Host, h.MinPlayers, h.MaxPlayers, h.Preferred)))
             .ToList();
         var ballots = (await selection.GetBallotsAsync(night, ct))
             .Select(b => new VoterBallot(b.PersonId, b.Places ?? b.Ranks, b.Ok, b.Teach?.ToDictionary(kv => kv.Key, kv => kv.Value == TeachAnswer.NeedsTeach), b.No, b.AnyGame, b.PreferredComplexity))

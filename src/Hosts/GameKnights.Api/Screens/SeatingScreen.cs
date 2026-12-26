@@ -179,7 +179,8 @@ public sealed class SeatingScreen(
         var settings = await membership.GetClubSettingsAsync(ct);
         var voters = (await seating.GetVotersAsync(s.GameNightId, organiser, ct)).Value!;
         var named = WarningText.Named((s.Warnings ?? []).Concat((s.Proposals ?? []).SelectMany(p => p.Warnings)));
-        var gameNames = await GameNamesAsync(voters.Offers.Select(g => g.GameId).Concat(s.Draft.Select(t => t.GameId)).Concat(named.Games), ct);
+        var details = await games.GetManyAsync(voters.Offers.Select(g => g.GameId).Concat(s.Draft.Select(t => t.GameId)).Concat(named.Games).Distinct().ToList(), ct);
+        var gameNames = details.ToDictionary(kv => kv.Key, kv => kv.Value.Name);
         var offered = await selection.GetOfferedGamesAsync(s.GameNightId, ct);
         var tableName = TableNames(offered, gameNames);
         var learn = Learning(offered);
@@ -314,7 +315,7 @@ public sealed class SeatingScreen(
                 t.TableNo, t.GameId.Value, tableName(t.GameId, t.Host), Person(t.Host), t.MinPlayers, t.MaxPlayers, t.Seats.Select(Seated).ToList(),
                 PointsOf(t.GameId), t.Seats.Select(p => Note(t, p)).ToList(), learn(t.GameId, t.Host).Teaching, learn(t.GameId, t.Host).TutorialLink,
                 SeatRules(t.TableNo), OfferOf(t), TableTeachOf(t), WantsOf(t),
-                voters.Offers.FirstOrDefault(o => o.GameId == t.GameId)?.Weight ?? 0)).ToList(),
+                details.GetValueOrDefault(t.GameId)?.Weight ?? 0)).ToList(),
             s.Unseated.Select(Person).ToList(),
             s.TablesBelowMinimum,
             Public(s.Draft, tableName, learn, First),

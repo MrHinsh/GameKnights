@@ -343,6 +343,25 @@ public class PlacementOverrideTests
         Assert.Equal("0", drafts.Single(d => d.ProposalId is not null).Analyses.Single().Lines.Single().Value);
     }
 
+    [Fact]
+    public async Task Only_building_tables_reads_how_heavy_the_games_are()
+    {
+        // #113: with the club's rules on, a rule reads the games itself; here none is, so every read is for the weights.
+        // A new one per request, as the app's scoped service is.
+        var library = new Games();
+        ArrangeSeating Seating() => new ArrangeSeating(_plans, _membership, new GameNightQueries(_nights, _membership, _clock), _selection,
+            new SeatingOptions(new OptionRegistry<ITableBuildingStrategy>([new ByHand(), new Borda()])), _clock, games: library);
+        Assert.True((await Seating().BuildAsync(_night, "Borda", null, _organiser, Ct)).IsSuccess);
+        Assert.Equal(1, library.Reads);
+
+        Assert.True((await Seating().GetDraftAsync(_night, _organiser, Ct)).IsSuccess);
+        Assert.True((await Seating().GetVotersAsync(_night, _organiser, Ct)).IsSuccess);
+        Assert.True((await Seating().GetBuildsAsync(_night, _organiser, Ct)).IsSuccess);
+        Assert.True((await Seating().UnseatAsync(_night, _ann, _organiser, Ct)).IsSuccess);
+        Assert.True((await Seating().PublishAsync(_night, _organiser, Ct)).IsSuccess);
+        Assert.Equal(1, library.Reads);
+    }
+
     /// <summary>Counts the rules that block Ann next to Ben at a table: shows which rule data an analysis was given.</summary>
     private sealed class RuleProbe(PersonId ann, PersonId ben, GameId game, PersonId host) : ITableAnalysis
     {
@@ -380,8 +399,14 @@ public class PlacementOverrideTests
     private sealed class Games : IGameQueries
     {
         public Task<GameDto?> GetAsync(GameId id, CancellationToken ct) => Task.FromResult<GameDto?>(null);
-        public Task<IReadOnlyDictionary<GameId, GameDto>> GetManyAsync(IEnumerable<GameId> ids, CancellationToken ct) =>
-            Task.FromResult<IReadOnlyDictionary<GameId, GameDto>>(new Dictionary<GameId, GameDto>());
+        public int Reads { get; private set; }
+
+        public Task<IReadOnlyDictionary<GameId, GameDto>> GetManyAsync(IEnumerable<GameId> ids, CancellationToken ct)
+        {
+            Reads++;
+            return Task.FromResult<IReadOnlyDictionary<GameId, GameDto>>(new Dictionary<GameId, GameDto>());
+        }
+
         public bool FitsTheNight(GameDto game, int teachAllowanceMinutes, bool willingToTeach, TimeOnly start, TimeOnly closing) => true;
     }
 
