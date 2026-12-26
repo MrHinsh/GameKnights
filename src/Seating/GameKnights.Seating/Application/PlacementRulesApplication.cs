@@ -127,17 +127,13 @@ public sealed class ManagePlacementRules(
         }
 
         var option = registry.Get(rule);
-        object? parsed;
-        try
+        var read = ReadSettings(option, settings);
+        if (!read.IsSuccess)
         {
-            parsed = JsonSerializer.Deserialize(string.IsNullOrWhiteSpace(settings) ? "{}" : settings, option.SettingsType, Json);
-        }
-        catch (JsonException)
-        {
-            return Refuse.Invalid("settings-invalid", $"Those aren't settings {option.Description.Name} understands.");
+            return read.Refusal!;
         }
 
-        var text = JsonSerializer.Serialize(parsed, option.SettingsType, Json);
+        var text = JsonSerializer.Serialize(read.Value, option.SettingsType, Json);
         await repo.SetAsync(SettingsKey(rule), text, ct);
         Audit($"club/{rule}", $"settings {text}", organiser);
         await repo.SaveAsync(ct);
@@ -447,6 +443,23 @@ public sealed class ManagePlacementRules(
         return features;
     }
 
+    private static Result<object> ReadSettings(IPlacementRule rule, string settings)
+    {
+        try
+        {
+            if (JsonSerializer.Deserialize(string.IsNullOrWhiteSpace(settings) ? "{}" : settings, rule.SettingsType, Json) is { } parsed)
+            {
+                return rule.WhySettingsRefused(parsed) is { } why ? Refuse.Invalid("settings-invalid", why) : Result<object>.Ok(parsed);
+            }
+        }
+        catch (JsonException)
+        {
+            // Said below, as for settings that are nothing at all.
+        }
+
+        return Refuse.Invalid("settings-invalid", $"Those aren't settings {rule.Description.Name} understands.");
+    }
+
     private Refusal? Check(IReadOnlyList<PlacementRuleChoice> choices)
     {
         var unknown = choices.FirstOrDefault(c => registry.All.All(r => r.Name != c.Name));
@@ -457,9 +470,12 @@ public sealed class ManagePlacementRules(
                 : Refuse.NotFound("rule-not-found", $"There is no placement rule called {unknown.Name}.");
         }
 
-        return choices.Select(c => c.Name).Distinct().Count() != choices.Count
-            ? Refuse.Invalid("rule-twice", "Each rule appears once in the list.")
-            : null;
+        if (choices.Select(c => c.Name).Distinct().Count() != choices.Count)
+        {
+            return Refuse.Invalid("rule-twice", "Each rule appears once in the list.");
+        }
+
+        return choices.Where(c => c.Settings is not null).Select(c => ReadSettings(registry.Get(c.Name), c.Settings!)).FirstOrDefault(r => !r.IsSuccess)?.Refusal;
     }
 
     /// <summary>A series or night keeps the club's order (T222): the choices sorted as the parent lists them.</summary>

@@ -249,7 +249,7 @@ Not a rule's data: Membership keeps the marks and Seating works out the flag.
   emails. Email addresses are hidden in audit entries. Assistant tokens carry no email.
 - **Stats.** Top hosts lists five only. "Played with most" is in a member's own stats and returned only to them. No
   stat lists who sat apart.
-- **The Collection** is for club members.
+- **The Collection, and who wants to play what,** are for club members and everyone with the club link.
 
 ## Audit
 

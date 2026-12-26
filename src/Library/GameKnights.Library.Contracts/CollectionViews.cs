@@ -54,6 +54,18 @@ public sealed record CollectionPageView(
             p.Mechanisms);
 }
 
+/// <summary>One game members want to play: its details (null while BGG's are on the way) and who has it on their BGG want-to-play list.</summary>
+public sealed record WantToPlayGameView(int BggId, string Name, GameView? Game, IReadOnlyList<string> WantToPlay);
+
+/// <summary>A page of the games members want to play, most wanted first and then by name; total counts every game that matches.</summary>
+public sealed record ClubWantToPlayView(IReadOnlyList<WantToPlayGameView> Games, int Total, int Page, int PageSize)
+{
+    public static ClubWantToPlayView From(WantToPlayPageDto p) =>
+        new([.. p.Games.Select(g => new WantToPlayGameView(
+                g.BggId, g.Name, g.Game is { } d ? GameSearchHitView.ToView(d) : null, [.. g.WantToPlay.Select(w => w.Name)]))],
+            p.Total, p.Page, p.PageSize);
+}
+
 /// <summary>A member's own BGG want-to-play list (board 22 v2), and how their collection sync stands.</summary>
 public sealed record MyWantToPlayView(string? BggUsername, IReadOnlyList<string> Games, string? SyncState, DateTimeOffset? LastSyncedAt, string? Problem)
 {
@@ -65,12 +77,13 @@ public sealed record MyWantToPlayView(string? BggUsername, IReadOnlyList<string>
     /// <summary>
     /// The view as its member may see it: the BGG username, and so its profile link, only when it is the member's own
     /// (on their account). A collection that came with a claimed or merged name, such as an anonymised scenario
-    /// person's, never shows that person's username.
+    /// person's, never shows that person's username. Just after they save or change their own, before its first read is
+    /// recorded, it is theirs and waiting to be read, with no games: those recorded are another username's.
     /// </summary>
     public MyWantToPlayView ShownTo(string? ownBggUsername) =>
-        BggUsername is not null && !string.Equals(BggUsername, ownBggUsername?.Trim(), StringComparison.OrdinalIgnoreCase)
-            ? this with { BggUsername = null }
-            : this;
+        string.IsNullOrWhiteSpace(ownBggUsername) ? this with { BggUsername = null } :
+        string.Equals(BggUsername, ownBggUsername.Trim(), StringComparison.OrdinalIgnoreCase) ? this :
+        new(ownBggUsername.Trim(), [], "Queued", null, null);
 }
 
 /// <summary>Turns a PersonId-carrying owner filter into the query the port takes.</summary>

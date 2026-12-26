@@ -17,15 +17,17 @@ suggestions, For sale, ratings and notes (Feature issues #18 to #21).
 
 | Page | Route | Who |
 | --- | --- | --- |
-| Collection | `/collection` | Club members |
+| Collection | `/collection` | Club members, and everyone with the club link |
 | My want to play | A section of `/me` | The member |
+| What members want to play | The Useful links column of Sheet view | Club members, and everyone with the club link |
 | The game card and game finder | Shared components on the Night page, My picks, Host games and Collection | Everyone who sees a game |
 
 ## API and MCP tools
 
 | Moment | API | MCP tool |
 | --- | --- | --- |
-| Browse and filter the Collection, with owners and want-to-play; search, players, playing time and page size | `GET /api/collection` (optional `search`, `players`, `playTime` short, medium or long, `pageSize` 25 or 50; `matching` counts the games that match) | `get_collection` (same parameters) |
+| Browse and filter the Collection, with owners and want-to-play; search, players, playing time and page size | `GET /api/collection` (optional `search`, `players`, `playTime` short, medium or long, `pageSize` 25 or 50; `matching` counts the games that match). With no account, `link` is the club link | `get_collection` (same parameters) |
+| See every game members want to play, with who wants it (#113) | `GET /api/want-to-play` (optional `search`, `page`, `pageSize`; with no account, `link`) | `get_club_want_to_play` (same, without `link`) |
 | See my BGG want-to-play list | member read | `get_my_want_to_play` |
 | Ask for my BGG collection to be read again | `POST /api/me/bgg-collection/sync` | `sync_my_bgg_collection` (no screen) |
 | Find a game | `GET /api/games/search`, `GET /api/n/{link}/games/search` | `search_games` (in Selection's tools) |

@@ -48,7 +48,10 @@ public static class MemberEndpoints
         {
             if (!await clubLink.IsCurrentAsync(link, ct))
             {
-                return Notice.Show("invite-invalid");
+                // An old link joins nobody, but someone who asked to sign in still can.
+                return signin is "1" or "true"
+                    ? Results.Challenge(new AuthenticationProperties { RedirectUri = "/" }, [CookieAuthenticationDefaults.AuthenticationScheme])
+                    : Notice.Show("invite-invalid");
             }
 
             if (CurrentMember.Read(http.User) is not { } me || await people.GetAsync(me, ct) is not { } person)

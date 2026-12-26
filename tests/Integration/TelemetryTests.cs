@@ -75,6 +75,7 @@ public class TelemetryTests(TelemetryTests.App app) : IClassFixture<TelemetryTes
         var signUp = await me.PostAsync(new Uri("/dev/sign-in/new", UriKind.Relative),
             new FormUrlEncodedContent(new Dictionary<string, string> { ["email"] = Email, ["name"] = Name }), Ct);
         Assert.True((int)signUp.StatusCode is >= 200 and < 400, await signUp.Content.ReadAsStringAsync(Ct));
+        await me.GetAsync(new Uri($"/join/{app.Link}", UriKind.Relative), Ct);
         var claim = await me.PostAsJsonAsync("/api/me/claim-name", new { personId = nameOnly.Value }, Ct);
         Assert.True(claim.IsSuccessStatusCode, await claim.Content.ReadAsStringAsync(Ct));
 

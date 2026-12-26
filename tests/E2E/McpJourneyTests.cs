@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using GameKnights.Membership.Contracts;
 using GameKnights.People.Contracts;
 using GameKnights.People.SignIn.Development;
 using GameKnights.SharedKernel;
@@ -341,7 +342,10 @@ public class McpJourneyTests(RunningApp app)
         {
             var ct = TestContext.Current.CancellationToken;
             nameOnly = (await scope.ServiceProvider.GetRequiredService<IAddNameOnlyMember>().AddAsync("Mcpclaimed", null, GameKnights.SharedKernel.Events.Channel.OpenLink, ct)).Value!;
-            Assert.True((await scope.ServiceProvider.GetRequiredService<ISignIn>().SignInAsync("development", "mcp-claimer", SignInEmail.Verified("mcp-claimer@example.com"), "Mcp Claimer", ct)).IsSuccess);
+            var claimer = await scope.ServiceProvider.GetRequiredService<ISignIn>().SignInAsync("development", "mcp-claimer", SignInEmail.Verified("mcp-claimer@example.com"), "Mcp Claimer", ct);
+            Assert.True(claimer.IsSuccess);
+            var link = scope.ServiceProvider.GetRequiredService<IClubLink>();
+            Assert.True((await link.JoinAsync(await link.GetTokenAsync(ct), claimer.Value!.Id, ct)).IsSuccess);
         }
 
         await using var member = await ConnectAsync("Mcp Claimer");

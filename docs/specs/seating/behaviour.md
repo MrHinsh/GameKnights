@@ -104,7 +104,7 @@ With #139, not built yet (design request 23). Who may take a seat is in [rules.m
 
 - The Policies page groups the rules by feature: Keep apart, Newcomers and Teaching. Keep apart always shows;
   Newcomers shows once the club counts newcomer nights or someone is marked new; any policy that is on shows.
-- Organisers turn each policy on or off, order them and change their settings (the heavy-game weight limit).
+- Organisers turn each policy on or off, order them and change their settings (the heavy-game weight limit, from 1 to 5; anything else is refused `settings-invalid`).
 - A trail at the top, Club → Series → Nights (or This night), shows which level the page is for and links to the others. Series lists a Policies link for each series; Night control has "Night policies".
 - "Manage pairs" expands in place to add and remove keep-apart pairs; pairs save at once.
 - A series or a night can have its own list at its own address, or follow the level above. When a night opens it

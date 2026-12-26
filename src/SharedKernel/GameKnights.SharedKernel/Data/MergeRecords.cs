@@ -16,4 +16,10 @@ public sealed class MergeRecords<TModule>(DbContext db) : IMergeRecords<TModule>
             .ToListAsync(ct))
             .OrderByDescending(r => r.At)
             .FirstOrDefault();
+
+    public async Task<IReadOnlyList<MergeRecord>> GetMergedIntoAsync(PersonId to, CancellationToken ct) =>
+        [.. (await db.Set<MergeRecord>()
+            .Where(r => r.Kind == Kind && r.To == to.Value && r.UndoneAt == null)
+            .ToListAsync(ct))
+            .OrderByDescending(r => r.At)];
 }

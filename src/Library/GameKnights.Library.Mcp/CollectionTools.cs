@@ -30,7 +30,17 @@ public sealed class CollectionTools
         [Description("Only games up to this long: short (30 minutes), medium (60) or long (120).")] string? playTime = null) =>
         Answer.From(await api.GetCollectionAsync(
             string.IsNullOrWhiteSpace(search) ? name : search, Both(complexity, complexities), Both(owner, owners), Both(mechanism, mechanisms), page, gameTypes, sort,
-            pageSize, players, playTime, ct));
+            pageSize, players, playTime, ct: ct));
+
+    [McpServerTool(Name = "get_club_want_to_play", ReadOnly = true, Idempotent = true)]
+    [Description("The games members want to play: every game on their BoardGameGeek want-to-play lists, games nobody owns included, most wanted first and then by name, each with who wants it (count them for how many). For club members. Members with no BGG username have no list here. 24 games a page, or pageSize 25 or 50; page counts from 1 and a page past the end gives the last; total is how many games match. Members change their own list on BGG; it is read about once a day.")]
+    public static async Task<ClubWantToPlayView> GetClubWantToPlay(
+        IClubApi api,
+        CancellationToken ct,
+        [Description("Part of a game's name.")] string? search = null,
+        [Description("The page, from 1.")] int page = 1,
+        [Description("Games per page, 25 or 50; anything else is refused. Leave out for 24.")] int? pageSize = null) =>
+        Answer.From(await api.GetClubWantToPlayAsync(search: search, page: page, pageSize: pageSize, ct: ct));
 
     /// <summary>The single value (kept for existing callers) and the list, together.</summary>
     internal static string[] Both(string? one, string[]? many) => [.. (one is { } o ? new[] { o } : []).Concat(many ?? [])];
@@ -38,7 +48,7 @@ public sealed class CollectionTools
     internal static Guid[] Both(Guid? one, Guid[]? many) => [.. (one is { } o ? new[] { o } : []).Concat(many ?? [])];
 
     [McpServerTool(Name = "get_my_want_to_play", ReadOnly = true, Idempotent = true)]
-    [Description("Your own BoardGameGeek want-to-play list, read from BGG by the BGG username on your account, and when it was last read. Change the list on BGG; it is read again each night, or ask with sync_my_bgg_collection. Empty when you have no BGG username.")]
+    [Description("Your own BoardGameGeek want-to-play list, read from BGG by the BGG username on your account, and when it was last read. Change the list on BGG; it is read again about once a day, or ask with sync_my_bgg_collection. Empty when you have no BGG username.")]
     public static async Task<MyWantToPlayView> GetMyWantToPlay(IClubApi api, CancellationToken ct) => Answer.From(await api.GetMyWantToPlayAsync(ct));
 
     [McpServerTool(Name = "sync_my_bgg_collection", Idempotent = true)]

@@ -235,7 +235,7 @@ public class SheetViewReviewTests(RunningApp app)
             {
                 await mine.GetByRole(AriaRole.Button, new() { NameRegex = new Regex(cell) }).ClickAsync();
                 var popup = page.GetByRole(AriaRole.Dialog, new() { Name = title });
-                await Assertions.Expect(popup.Locator("[data-read-only]")).ToHaveTextAsync("Picking is closed until an organiser opens it.");
+                await Assertions.Expect(popup.Locator("[data-read-only]")).ToHaveTextAsync("Picking has closed.");
                 foreach (var act in await popup.GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^(Choose |Clear|OK)") }).AllAsync())
                 {
                     await Assertions.Expect(act).ToBeDisabledAsync();

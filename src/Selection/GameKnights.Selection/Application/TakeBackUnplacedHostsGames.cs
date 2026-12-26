@@ -19,9 +19,12 @@ public sealed class TakeBackUnplacedHostsGames(ISelectionRepository repo, INomin
     {
         // A name merged into an account: the refusal, the place and the games may each still be under the name, or already under the account.
         var now = (await people.GetAsync(e.Host, ct))?.Id ?? e.Host;
-        if ((await nights.GetRegistrationsAsync(e.GameNightId, ct)).Any(r => r.PersonId == e.Host || r.PersonId == now))
+        foreach (var place in await nights.GetRegistrationsAsync(e.GameNightId, ct))
         {
-            return false;
+            if (place.PersonId == e.Host || place.PersonId == now || (await people.GetAsync(place.PersonId, ct))?.Id == now)
+            {
+                return false;
+            }
         }
 
         foreach (var offer in (await repo.GetNominationsAsync(e.GameNightId, ct)).Where(n => !n.Withdrawn).ToList())

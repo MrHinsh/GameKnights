@@ -123,6 +123,14 @@ public class SheetOwnCardsTests(RunningApp app)
         return await db.SaveChangesAsync(Ct);
     });
 
+    private Task<int> PhaseClosesAsync(GameNightId night, string kind, DateTimeOffset at) => UseAsync(async sp =>
+    {
+        var db = sp.GetRequiredService<GameKnights.Selection.Data.SelectionDbContext>();
+        var phase = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.SingleAsync(db.Set<GameKnights.Selection.Domain.Phases.Phase>(), p => p.GameNightId == night && p.Kind == kind, Ct);
+        db.Entry(phase).Property(p => p.ClosesAt).CurrentValue = at;
+        return await db.SaveChangesAsync(Ct);
+    });
+
     private Task<BallotDto?> BallotAsync(Night night, PersonId person) => UseAsync(sp => sp.GetRequiredService<ISelectionQueries>().GetBallotAsync(night.Id, person, Ct));
 
     private async Task<IPage> OpenAsync(Night night, int width, int height, PersonId? remembered, string view = "whole-night")
@@ -170,6 +178,45 @@ public class SheetOwnCardsTests(RunningApp app)
     {
         await dialog.GetByLabel("Game name or BoardGameGeek link").FillAsync(game);
         await dialog.GetByLabel("Game name or BoardGameGeek link").PressAsync("Enter");
+    }
+
+    /// <summary>#113: before picking has ever opened, your popups say so, hosts still offering or not; never that it is closed. A host whose games are the only ones is told there are no others.</summary>
+    [Theory]
+    [MemberData(nameof(Sizes))]
+    public async Task Before_picking_opens_your_popups_say_it_is_not_open_yet(int width, int height)
+    {
+        var night = await NightAsync();
+        var (me, name) = await NameAsync();
+        await RegisterAsync(night, me);
+        await OfferAsync(night, me, night.Games[0].Id);
+        var opens = DateTimeOffset.UtcNow.AddDays(20);
+        await PhaseOpensAsync(night.Id, "Voting", opens);
+
+        for (var offering = 0; offering < 2; offering++)
+        {
+            var page = await OpenAsync(night, width, height, me);
+            var card = ParticipantCard(page, name);
+            foreach (var (cell, title) in new[] { ("2nd Choice", "Your 2nd choice"), ("Also happy to play", "Also happy to play") })
+            {
+                await Cell(card, cell).ClickAsync();
+                await Assertions.Expect(Dialog(page, title).Locator("[data-read-only]")).ToHaveTextAsync($"Picking isn't open yet. It opens {opens.ToLocalTime():dddd d MMMM} at {opens.ToLocalTime():HH:mm}.");
+                await Assertions.Expect(Dialog(page, title).Locator("[data-no-others]")).ToHaveCountAsync(cell == "2nd Choice" ? 0 : 1);
+                await CloseAsync(Dialog(page, title));
+            }
+
+            // Then hosts stop offering a while before picking opens.
+            await PhaseClosesAsync(night.Id, "HostCall", DateTimeOffset.UtcNow.AddMinutes(-1));
+        }
+    }
+
+    /// <summary>#113: with nobody's BGG list read yet, Useful links says so in place of the games (Phone 17).</summary>
+    [Theory]
+    [MemberData(nameof(Sizes))]
+    public async Task Useful_links_says_when_nobody_has_a_want_to_play_list(int width, int height)
+    {
+        var page = await OpenAsync(await NightAsync(), width, height, null);
+        await Assertions.Expect(page.Locator("[data-want-to-play]")).ToContainTextAsync("Nobody has a want-to-play list yet.");
+        await Assertions.Expect(page.Locator("[data-want-to-play] .sv-w")).ToHaveCountAsync(0);
     }
 
     [Theory]

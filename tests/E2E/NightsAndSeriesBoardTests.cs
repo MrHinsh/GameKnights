@@ -273,7 +273,7 @@ public class NightsAndSeriesBoardTests(RunningApp app)
         var limit = page.GetByLabel("Participant limit", new() { Exact = true });
         await Assertions.Expect(limit).ToHaveValueAsync("");
         await Assertions.Expect(page.GetByText("Empty means no limit. At the limit the night shows \"Full\" and offers \"+ Join the reserves\".")).ToBeVisibleAsync();
-        await Assertions.Expect(page.GetByRole(AriaRole.Link, new() { Name = "Cancel" })).ToHaveAttributeAsync("href", "/organiser/series");
+        await Assertions.Expect(page.GetByRole(AriaRole.Link, new() { Name = "Cancel" })).ToHaveAttributeAsync("href", "/organiser/nights");
 
         // Board 13: the night's selection mode and table building, from those the club offers, the club's default first chosen.
         var mode = page.GetByLabel("Selection mode", new() { Exact = true });

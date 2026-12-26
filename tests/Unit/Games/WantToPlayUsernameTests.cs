@@ -30,8 +30,22 @@ public class WantToPlayUsernameTests
     }
 
     [Fact]
-    public void A_different_own_username_does_not_reveal_the_collections()
+    public void Just_after_saving_it_the_members_own_username_is_shown_as_waiting_to_be_read()
     {
-        Assert.Null(View("fake-user-3").ShownTo("fake-user-4").BggUsername);
+        var shown = MyWantToPlayView.From(null, []).ShownTo(" fake-user-5 ");
+
+        Assert.Equal(("fake-user-5", "Queued"), (shown.BggUsername, shown.SyncState));
+        Assert.Null(MyWantToPlayView.From(null, []).ShownTo(null).BggUsername);
+    }
+
+    [Fact]
+    public void Just_after_changing_it_the_new_username_is_waiting_to_be_read_and_the_old_ones_games_are_gone()
+    {
+        var shown = new MyWantToPlayView("fake-user-3", ["Azul"], "Failed", DateTimeOffset.UnixEpoch, "Why it failed").ShownTo("fake-user-4");
+
+        Assert.Equal(("fake-user-4", "Queued"), (shown.BggUsername, shown.SyncState));
+        Assert.Empty(shown.Games);
+        Assert.Null(shown.LastSyncedAt);
+        Assert.Null(shown.Problem);
     }
 }

@@ -141,7 +141,7 @@ table or game changed, or who lost their seat are told.
 | Newcomers at teaching tables | Prefers seating a newcomer where the host is willing to teach |
 | Players who need a teach at teaching tables | Prefers seating someone who said "Needs a teach" where the host is willing to teach |
 
-Turn each on or off, order them, and set the weight limit. Policies is one page with a Club, Series and This night
+Turn each on or off, order them, and set the weight limit (1 to 5). Policies is one page with a Club, Series and This night
 selector: a series or a single night can have its own list, and Series and Night control open it at their scope.
 
 On Build tables each seat shows a warning or a hint from the policies. You can seat anyone anywhere regardless;

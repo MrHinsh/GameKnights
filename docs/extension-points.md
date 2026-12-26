@@ -85,7 +85,7 @@ lists each point and what is built.
     - Recorded: game details saved from BGG, for tests and offline runs.
     - Board Game Arena *(later)*, if it has an API.
 12. **Collection import**: where a member's games come from.
-    - BGG collection: owned and want-to-play games, synced each night or on request. Ratings *(later)*.
+    - BGG collection: owned and want-to-play games, synced about once a day or on request. Ratings *(later)*.
 13. **Sale listing sources** *(later)*: where the games in the For sale section come from.
     - In-app listings: what members list themselves.
     - BGG GeekMarket: what a member with a BGG username has for sale or trade on BGG, as far as BGG allows, with a link to it.

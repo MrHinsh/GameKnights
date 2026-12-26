@@ -33,7 +33,7 @@ window.GKD = (function () {
   /* People and roles. Robin is an organiser and a system admin; Martin is a system admin and an organiser. */
   const people = {
     sam: { name: 'Sam', full: 'Sam Pike', role: 'member', account: true, signIn: 'Google · sam@example.org', notifyEmail: 'sam.games@example.net', notifyConfirmed: true, emailOn: true, bgg: null /* BGG username not set, everywhere */ },
-    robin: { name: 'Robin', role: 'organiser', organiser: true, admin: true, account: true },
+    robin: { name: 'Robin', role: 'organiser', organiser: true, admin: true, account: true, bgg: '[Robin\'s BGG username]' },
     martin: { name: 'Martin', role: 'admin', organiser: true, admin: true, account: true },
     ellis: { name: 'Ellis', role: 'member', account: true },
     zach: { name: 'Zach', role: 'member', account: true }, ben: { name: 'Ben', role: 'member', account: true }, olivia: { name: 'Olivia', role: 'member', account: true },
@@ -46,11 +46,11 @@ window.GKD = (function () {
     member: { header: ['Nights', 'Past nights'], tabs: ['Nights', 'Me'], me: ['My account', 'Past nights', 'Collection', 'Stats', 'Sign out'] },
     organiser: { header: ['Nights', 'Past nights', 'Organise'], tabs: ['Nights', 'Organise', 'Me'], me: ['My account', 'Past nights', 'Collection', 'Stats', 'Sign out'] },
     admin: { header: ['Nights', 'Past nights', 'Organise', 'Admin'], tabs: ['Nights', 'Organise', 'Me'], me: ['My account', 'Past nights', 'Collection', 'Stats', 'Admin', 'Sign out'] },
-    /* A club visitor has no account: Past nights, Collection and Stats are members only and never shown.
-       With no name yet the Me menu is Sign in only; with a name given it is the name, Notifications
-       (the name-only page), "Forget me on this device" and Sign in. */
-    visitor: { header: ['Nights'], tabs: ['Nights', 'Me'], me: ['Sign in'], signIn: true },
-    visitorNamed: { header: ['Nights'], tabs: ['Nights', 'Me'], me: ['{name}', 'Notifications', 'Forget me on this device', 'Sign in'], signIn: true },
+    /* A club visitor has the club link and no account: they see Collection; Past nights and Stats are members only and never shown.
+       With no name yet the Me menu is Collection and Sign in; with a name given it is the name, Notifications
+       (the name-only page), Collection, "Forget me on this device" and Sign in. */
+    visitor: { header: ['Nights', 'Collection'], tabs: ['Nights', 'Me'], me: ['Collection', 'Sign in'], signIn: true },
+    visitorNamed: { header: ['Nights', 'Collection'], tabs: ['Nights', 'Me'], me: ['{name}', 'Notifications', 'Collection', 'Forget me on this device', 'Sign in'], signIn: true },
     signedOut: { header: [], tabs: [], me: [], signIn: true }
   };
   const organiseMenu = ['Organise', 'Night control', 'Series', 'Build tables', 'Members', 'Policies', 'Club settings', 'Audit trail'];
@@ -312,6 +312,12 @@ window.GKD = (function () {
     ['Kingdomino', '2–4', '15 min', 1.2, ['Family'], ['Tile Placement', 'Open Drafting'], ['Amber'], []]
   ];
 
+  /* Members' BGG want-to-play lists: the 6 most wanted of 48 games, most wanted first, then by name: [game, who]. Games on a
+     Collection card take that card's names. Sam has no BGG username, so is on none. */
+  const wantedBy = { 'Wingspan': ['Amber', 'Freya', 'Harvey', 'Maya', 'William'], 'Azul': ['Finn', 'Katie', 'Lily', 'Violet'], 'Ticket to Ride': ['Dylan', 'Katie', 'Mason'] };
+  collectionCards.forEach(c => { if (c[7] && c[7].length) wantedBy[c[0]] = c[7]; });
+  const wants = { total: 48, top: Object.entries(wantedBy).sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0])).slice(0, 6) };
+
   /* Past nights: 27 in the club's history, newest first. Figures exist only for the nights EXAMPLE-DATA gives. */
   const pastNights = {
     total: 27,
@@ -467,7 +473,7 @@ window.GKD = (function () {
       played: [['Cascadia', 14, 'Mon 14 Dec 2026', false], ['Planet Unknown', 10, 'Mon 14 Dec 2026', false], ['Takenoko', 7, 'Mon 30 Nov 2026', false]],
       /* Points from the 28 Dec ballots (1st 3 · 2nd 2 · 3rd 1 · OK 0.5); "Wanted by" names the 1st–3rd picks. */
       demand: [['Planet Unknown', '12 pts', 'Alex, Eve, Umar, Violet, Yasmin, Callum, Isla'], ['Cascadia', '10.5 pts', 'Callum, Oscar, Tara'], ['Takenoko', '5.5 pts', 'Isla, Daisy, Umar, Violet']],
-      never: [['Wingspan', 5], ['Azul', 4], ['Ticket to Ride', 3]],
+      never: ['Wingspan', 'Azul', 'Ticket to Ride'].map(g => [g, wantedBy[g].length]),
       tip: '3 people picked Cascadia for Monday 28 December and you own it. Wingspan has never had a table here and 5 people want to play it.' }
   };
 
@@ -513,7 +519,7 @@ window.GKD = (function () {
 
   whoPicked['Wingspan'] = [['Robin', '1st']]; /* 31 December: Robin's own games stand in as Robin's picks. */
   return { policyNames, whoPicked, club, people, roles, organiseMenu, adminMenu, counts, nameOnly, nameOnlyMatching, nameOnlyExample, help, notifyTypes, notifyHelp, notifyTypesOrganiser, notifyTypesNameOnly, oneOffs2025, join, series, nights, night,
-    games, games31, game, art, weight, picks, picksWithoutSam, coming28, notPicked, sam28, anyGame, sam28Third, sheet31Sam, sheetOrder, hostCount, coming31,
+    games, games31, wants, game, art, weight, picks, picksWithoutSam, coming28, notPicked, sam28, anyGame, sam28Third, sheet31Sam, sheetOrder, hostCount, coming31,
     tables14, noTable14, sam14, pastNights, build, collection, gameTypes, admins, emails, stats, aiPrompts, audit, members,
     seats14, noTable14Hosts, pastList, pastWho, collectionCards, emailSetup, backups, files, sheet28, hostGames };
 })();

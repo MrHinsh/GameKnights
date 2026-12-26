@@ -60,12 +60,15 @@
         <p class="note">Uses the club's phase schedule; where it has none, each phase stays open until you close it. Change them later in Night control.</p>
         <div class="row">
             <button class="primary" disabled="@(!ClubRead || Date is null || Start is null)" @onclick="Create">Create night</button>
-            <a class="button" href="/organiser/series">Cancel</a>
+            <a class="button" href="@(From == "series" ? "/organiser/series" : "/organiser/nights")">Cancel</a>
         </div>
     </section>
 </div>
 
 @code {
+    /// <summary>Where New night was chosen, for Cancel to go back to: "series", else Night control.</summary>
+    [SupplyParameterFromQuery(Name = "from")] public string? From { get; set; }
+
     private string? Name;
     private DateOnly? Date;
     private TimeOnly? Start;
