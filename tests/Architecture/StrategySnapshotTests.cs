@@ -32,7 +32,7 @@ public class StrategySnapshotTests
     [
         // Selection: the snapshot itself, and what has no night.
         ("src/Selection/GameKnights.Selection/Application/SelectionApplication.cs", "Task<ClubSelectionDefaults?> GetClubDefaultsAsync(CancellationToken ct);", "The repository port that stores the club's default mode."),
-        ("src/Selection/GameKnights.Selection/Application/SelectionApplication.cs", "var club = await ClubNowAsync(ct);", "NowAsync: what a snapshot taken now would hold. Used once to take the night's snapshot (at opening, or on first read for a night opened before snapshots were kept, #117 FR-003, FR-006), and by PeekAsync to preview a night not opened yet, which stores nothing."),
+        ("src/Selection/GameKnights.Selection/Application/SelectionApplication.cs", "var club = await ClubNowAsync(ct);", "NowAsync: what a snapshot taken now would hold. Used once to take the night's snapshot (at opening, or on first read for a night opened before snapshots were kept, #117 FR-003, FR-006), and by ForNightAsync to preview a night not opened yet, which stores nothing."),
         ("src/Selection/GameKnights.Selection/Application/SelectionApplication.cs", "public async Task<SelectionClubSettings> ClubNowAsync(CancellationToken ct) =>", "Defines the club's current settings, used only to take a snapshot or preview a night without one."),
         ("src/Selection/GameKnights.Selection/Application/SelectionApplication.cs", "Resolved(SelectionOptions.ToSelection(await membership.GetClubSettingsAsync(ct), await ClubModeAsync(repo, ct)));", "The body of ClubNowAsync."),
         ("src/Selection/GameKnights.Selection/Application/SelectionApplication.cs", "public static async Task<string> ClubModeAsync(ISelectionRepository repo, CancellationToken ct) =>", "Defines the club's default mode (#117)."),
@@ -316,7 +316,6 @@ public class StrategySnapshotTests
     [
         ("src/Hosts/GameKnights.Api/Screens/DemocracyNightScreen.cs", "using GameKnights.Selection.Modes.Democracy;", "Democracy's own screen: names its mode to refuse another mode's night."),
         ("src/Hosts/GameKnights.Api/Screens/DemocracyNightScreen.cs", "private static readonly string Mode = new Democracy().Name;", "Democracy's own screen: names its mode to refuse another mode's night."),
-        ("src/Hosts/GameKnights.Api/Screens/DemocracyNightScreen.cs", "if (nightSettings.Mode != Mode)", "Democracy's own screen: refuses a night of another mode."),
     ];
 
     /// <summary>
@@ -424,8 +423,36 @@ public class StrategySnapshotTests
             .Distinct()
             .ToList();
 
+    /// <summary>
+    /// Every line outside a mode that may hold a phase id's text, and why. Two keep the ids (FR-003); the third is the word
+    /// a person reads, which happens to be the same.
+    /// </summary>
+    private static readonly (string File, string Code, string Reason)[] AllowedPhaseIds =
+    [
+        ("src/Selection/GameKnights.Selection.Contracts/Phases.cs", "private static readonly string[] Before = [\"HostCall\", \"Voting\"];", "PhaseIdJsonConverter: reads events stored before a mode named its phases, when 0 and 1 meant these two."),
+        ("src/Hosts/GameKnights.Host/Persistence/SampleClub.cs", "await phaseSchedule.SetAsync(\"HostCall=Mon 21:00/\", a, ct);", "The sample club's seed schedule text, for the mode the sample club runs."),
+        ("src/Selection/GameKnights.Selection.Contracts/Phases.cs", "public static string Words(this PhaseRole? role) => role == PhaseRole.Nominating ? \"Host call\" : \"Voting\";", "PhaseRoleWords: the word a person reads for the ballot, chosen by role; not a phase id."),
+    ];
+
+    /// <summary>A phase id in text: the whole of a quoted text, or a phase of a schedule written as text ("HostCall=Mon 21:00/").</summary>
+    private static bool HoldsPhaseId(string code, string id) =>
+        System.Text.RegularExpressions.Regex.IsMatch(code, $@"""{id}""|""(?:[^""]*[;\s])?{id}=");
+
+    [Theory]
+    [InlineData("x.Kind == \"HostCall\"", true)]
+    [InlineData("SetAsync(\"HostCall=Mon 21:00/\")", true)]
+    [InlineData("SetAsync(\"Other=/;HostCall=Mon 21:00/\")", true)]
+    [InlineData("\"The HostCall opens\"", false)]
+    [InlineData("HostCall = 1", false)]
+    public void A_phase_id_is_found_whole_or_in_schedule_text(string code, bool found) => Assert.Equal(found, HoldsPhaseId(code, "HostCall"));
+
+    /// <summary>Every C# and Razor file of src outside the modes' own folders; the EF migrations are generated history.</summary>
+    private static IEnumerable<string> FilesOutsideModes(string root) =>
+        SourceFiles(Path.Combine(root, "src"), "*.cs", "*.razor")
+            .Where(f => !Relative(root, f).StartsWith("src/Selection/Modes/", StringComparison.Ordinal) && !Relative(root, f).Contains("/Migrations/", StringComparison.Ordinal));
+
     [Fact]
-    public void No_shared_screen_or_host_page_names_a_phase_id()
+    public void No_code_outside_a_mode_names_a_phase_id()
     {
         var root = RepositoryRoot();
         var ids = PhaseIds();
@@ -438,14 +465,18 @@ public class StrategySnapshotTests
             .ToList();
         Assert.True(constants.Count == 0, "Selection's contract names a phase; only a mode names its phases: " + string.Join(", ", constants));
 
-        var hits = SharedScreens(root)
+        var named = FilesOutsideModes(root)
             .SelectMany(f => CodeLines(f).Select(l => (File: Relative(root, f), l.Line, l.Code)))
             .Where(l => l.Code.Length > 0)
-            .Where(l => ids.Any(id => l.Code.Contains($"\"{id}\"", StringComparison.Ordinal))
+            .Where(l => ids.Any(id => HoldsPhaseId(l.Code, id))
                 || System.Text.RegularExpressions.Regex.IsMatch(System.Text.RegularExpressions.Regex.Replace(l.Code, "\"(?:\\\\.|[^\"\\\\])*\"", "\"\""), @"\bPhaseKinds\b"))
             .ToList();
+        Assert.All(AllowedPhaseIds, a => Assert.False(string.IsNullOrWhiteSpace(a.Reason), $"{a.File}: {a.Code} has no reason."));
+        var stale = AllowedPhaseIds.Where(a => !named.Any(l => l.File == a.File && l.Code == a.Code)).ToList();
+        Assert.True(stale.Count == 0, "Allowed phase ids no longer in the code; remove them from the list:\n" + string.Join("\n", stale.Select(s => $"  {s.File}: {s.Code}")));
+        var hits = named.Where(l => !AllowedPhaseIds.Any(a => a.File == l.File && a.Code == l.Code)).ToList();
         Assert.True(hits.Count == 0,
-            "A shared screen or host page names a phase id; find the phase by its role (PhaseRole) in the night's mode instead:\n"
+            "Code outside a mode names a phase id; find the phase by its role (PhaseRole) in the night's mode instead:\n"
             + string.Join("\n", hits.Select(u => $"  {u.File}:{u.Line}: {u.Code}")));
     }
 }

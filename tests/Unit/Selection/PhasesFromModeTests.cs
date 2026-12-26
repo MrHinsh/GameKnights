@@ -175,14 +175,6 @@ public class PhasesFromModeTests
     }
 
     [Fact]
-    public void A_host_with_no_selection_mode_registered_fails_at_start_up()
-    {
-        var refused = Assert.Throws<InvalidOperationException>(() => SelectionModeForNight.RequireAtLeastOneSelectionMode(new OptionRegistry<ISelectionMode>([])));
-
-        Assert.Contains("No selection mode is registered", refused.Message, StringComparison.Ordinal);
-    }
-
-    [Fact]
     public void Two_strategies_declaring_one_message_kind_are_refused_at_start_up()
     {
         var list = DemocracyPhases.List(_repo, _membership, _clock);

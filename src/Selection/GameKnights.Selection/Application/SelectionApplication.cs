@@ -108,13 +108,12 @@ public sealed class SelectionModeForNight
     public ISelectionMode ModeFor(string? name) => Named(name) ?? _modes.All.First();
 
     /// <summary>
-    /// The mode the night runs. An opened night takes and keeps its settings snapshot, as choosing its options does;
-    /// a night not yet opened previews the club's current settings and stores nothing.
+    /// The mode the night runs, from its settings as <see cref="NightSettingsSnapshot.ForNightAsync"/> reads them.
     /// </summary>
-    public async Task<ISelectionMode> ModeForNightAsync(GameNightId night, bool opened, CancellationToken ct)
+    public async Task<ISelectionMode> ModeForNightAsync(GameNightId night, CancellationToken ct)
     {
         var snapshots = _snapshots ?? throw new InvalidOperationException("No night settings to read the night's mode from.");
-        return ModeFor((opened ? await snapshots.GetAsync(night, ct) : await snapshots.PeekAsync(night, ct)).Mode);
+        return ModeFor((await snapshots.ForNightAsync(night, ct)).Mode);
     }
 
     private ISelectionMode? Named(string? name) =>
@@ -180,9 +179,32 @@ public sealed class NightSettingsSnapshot(ISelectionRepository repo, IMembership
         return await repo.AddNightSettingsOnceAsync(snapshot, ct);
     }
 
-    /// <summary>The night's snapshot if it has one, else what one taken now would hold; stores nothing.</summary>
-    public async Task<SelectionClubSettings> PeekAsync(GameNightId night, CancellationToken ct) =>
-        (await repo.GetNightSettingsAsync(night, ct))?.ToSettings() ?? await NowAsync(night, ct);
+    /// <summary>
+    /// The night's settings, to read. An opened night takes and keeps its snapshot, the first time it is read if it has none;
+    /// a night not yet opened previews the club's current settings and stores nothing. Whether it has opened is GameNights'
+    /// fact, which holds a night from the moment it opens: the opening event reaches Selection later (#115 FR-008).
+    /// </summary>
+    public async Task<SelectionClubSettings> ForNightAsync(GameNightId night, CancellationToken ct)
+    {
+        if (await repo.GetNightSettingsAsync(night, ct) is { } taken)
+        {
+            return taken.ToSettings();
+        }
+
+        return await nights.GetAsync(night, ct) is null ? await NowAsync(night, ct) : await GetAsync(night, ct);
+    }
+
+    /// <summary>
+    /// Every open or restorable night without a snapshot takes one now, before the club's defaults change, so a night whose
+    /// opening Selection has not heard of yet keeps the defaults it opened with.
+    /// </summary>
+    public async Task FixOpenNightsAsync(CancellationToken ct)
+    {
+        foreach (var night in await nights.GetOpenOrRestorableAsync(ct))
+        {
+            await GetOrTakeAsync(night.Id, ct);
+        }
+    }
 
     /// <summary>The club's current settings, with the night's own selection mode where it was given one.</summary>
     private async Task<SelectionClubSettings> NowAsync(GameNightId night, CancellationToken ct)
@@ -204,7 +226,7 @@ public sealed class NightSettingsSnapshot(ISelectionRepository repo, IMembership
 }
 
 /// <summary>Set the club's default selection mode (#117); organisers only. The mode is a name the club offers.</summary>
-internal sealed class SetClubSelectionDefaults(ISelectionRepository repo, IMembershipQueries membership) : ISetClubSelectionDefaults
+internal sealed class SetClubSelectionDefaults(ISelectionRepository repo, IMembershipQueries membership, NightSettingsSnapshot snapshots) : ISetClubSelectionDefaults
 {
     public async Task<Result<string>> SetAsync(string mode, PersonId organiser, CancellationToken ct)
     {
@@ -218,6 +240,7 @@ internal sealed class SetClubSelectionDefaults(ISelectionRepository repo, IMembe
             return Refuse.Invalid("option-invalid", "Choose one of the options offered.");
         }
 
+        await snapshots.FixOpenNightsAsync(ct);
         if (await repo.GetClubDefaultsAsync(ct) is { } stored)
         {
             stored.Set(mode);
@@ -260,11 +283,11 @@ public sealed class NightPhaseList(NightSettingsSnapshot snapshots, OptionRegist
     public SelectionModeForNight ModeForNight { get; } = new(modes, snapshots);
 
     /// <summary>
-    /// The night's list, from its settings snapshot. Only opening the night takes the snapshot (<paramref name="take"/>);
-    /// reading a night that has none uses the club's current settings and stores nothing.
+    /// The night's list, from its settings as <see cref="NightSettingsSnapshot.ForNightAsync"/> reads them. The opening
+    /// event itself says the night has opened, so handling it takes the snapshot (<paramref name="take"/>).
     /// </summary>
     public async Task<IReadOnlyList<ModePhase>> ForNightAsync(GameNightId night, CancellationToken ct, bool take = false) =>
-        Of(take ? await snapshots.GetAsync(night, ct) : await snapshots.PeekAsync(night, ct));
+        Of(take ? await snapshots.GetAsync(night, ct) : await snapshots.ForNightAsync(night, ct));
 
     public IReadOnlyList<ModePhase> Of(SelectionClubSettings club) => ModeForNight.ModeFor(club.Mode).Phases(club);
 
@@ -964,13 +987,8 @@ public sealed class SelectionQueries(
 
     public async Task<string> GetClubSelectionModeAsync(CancellationToken ct) => phaseList.ModeForNight.ModeFor(await NightSettingsSnapshot.ClubModeAsync(repo, ct)).Name;
 
-    /// <summary>
-    /// An opened night runs the mode its snapshot keeps; a night not yet opened previews the club's. Whether it has opened is
-    /// GameNights' fact, which holds a night from the moment it opens: the opening event reaches Selection later, so the
-    /// phases stored here can lag.
-    /// </summary>
     public async Task<ISelectionMode?> GetNightSelectionModeAsync(GameNightId night, CancellationToken ct) =>
-        await phaseList.ModeForNight.ModeForNightAsync(night, await nights.GetAsync(night, ct) is not null, ct);
+        await phaseList.ModeForNight.ModeForNightAsync(night, ct);
 
     public async Task<IReadOnlyList<PhaseDto>> GetPhasesAsync(GameNightId night, CancellationToken ct)
     {

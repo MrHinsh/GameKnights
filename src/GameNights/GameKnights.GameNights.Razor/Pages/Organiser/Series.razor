@@ -314,10 +314,15 @@
     protected override async Task OnInitializedAsync()
     {
         await Load();
-        if (await Api.ListStrategiesAsync() is { Ok: true, Value: { } strategies })
+        var strategies = await Api.ListStrategiesAsync();
+        if (!strategies.Ok)
         {
-            Strategies = strategies;
+            // Without the modes' phases no schedule can be shown in words or edited, so say so.
+            Error = strategies.Message;
+            return;
         }
+
+        Strategies = strategies.Value!;
 
         var defaults = await Api.GetClubDefaultsAsync();
         if (defaults.Ok)

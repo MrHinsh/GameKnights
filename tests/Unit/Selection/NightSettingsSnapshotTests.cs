@@ -122,11 +122,21 @@ public class NightSettingsSnapshotTests
 
         var (own, clubs) = (Night(7, "AnotherMode"), Night(14, null));
 
-        Assert.Equal("AnotherMode", (await _snapshots.PeekAsync(own.Id, Ct)).Mode);
-        Assert.Empty(_repo.Settings);
-        var taken = await _snapshots.GetAsync(own.Id, Ct);
+        var taken = await _snapshots.ForNightAsync(own.Id, Ct);
+        Assert.Single(_repo.Settings);
         Assert.Equal(("AnotherMode", 3), (taken.Mode, taken.MaxRanks));
         Assert.Equal("Democracy", (await _snapshots.GetAsync(clubs.Id, Ct)).Mode);
+    }
+
+    /// <summary>A night GameNights does not know has not opened: reading it shows the club's settings now and stores nothing.</summary>
+    [Fact]
+    public async Task A_night_not_yet_opened_previews_the_clubs_settings_and_stores_nothing()
+    {
+        Assert.Equal(3, (await _snapshots.ForNightAsync(_night, Ct)).MaxRanks);
+        _membership.Settings = Club(maxRanks: 5, first: 3);
+
+        Assert.Equal(5, (await _snapshots.ForNightAsync(_night, Ct)).MaxRanks);
+        Assert.Empty(_repo.Settings);
     }
 
     /// <summary>Selection's store, holding only what these tests read.</summary>

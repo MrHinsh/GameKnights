@@ -324,10 +324,15 @@ else
         // Everything is read before any of it shows: a change made between the form showing and Mark would count as what was
         // loaded, so the save bar would never offer to save it.
         var texts = await Api.GetWelcomeAsync();
-        if (await Api.ListStrategiesAsync() is { Ok: true, Value: { } strategies })
+        // The phase schedule's rows are the mode's phases: without them the form could not show the schedule it would save.
+        var strategies = await Api.ListStrategiesAsync();
+        if (!strategies.Ok)
         {
-            SelectionStrategies = strategies;
+            Error = strategies.Message;
+            return;
         }
+
+        SelectionStrategies = strategies.Value!;
 
         Fill(r.Value!);
         if (texts is { Ok: true, Value: { } welcome })

@@ -211,6 +211,72 @@ public class StrategySnapshotTests(StrategySnapshotTests.App app) : IClassFixtur
     }
 
     /// <summary>
+    /// #115 FR-003, FR-008: the phase list of a night opened before snapshots fixes the snapshot too, so its phases keep their
+    /// roles after the club's default mode changes.
+    /// </summary>
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task The_phases_of_an_opened_night_with_no_snapshot_keep_their_roles_after_the_default_mode_changes()
+    {
+        using var organiser = await app.SignedInAsync("Alex Organiser");
+        var opened = await SetDefaultsAsync(organiser, "Democracy", "Borda", OpenedPoints);
+        var night = await OpenOneOffNightAsync(organiser, 90);
+        await app.DeliverAsync();
+        await ForgetSnapshotAsync(night);
+
+        var before = await PhasesAsync(night);
+        Assert.Equal([PhaseRole.Nominating, PhaseRole.Balloting], before.Select(p => p.Role!.Value));
+        using (var scope = app.Services.CreateScope())
+        {
+            Assert.NotNull(await scope.ServiceProvider.GetRequiredService<ISelectionRepository>().GetNightSettingsAsync(night, Ct));
+        }
+
+        await SetDefaultsAsync(organiser, "KitMode", "Borda", OpenedPoints, opened);
+
+        Assert.Equal(before, await PhasesAsync(night));
+    }
+
+    /// <summary>
+    /// Changing the club's default mode first fixes every open night that has no snapshot, read or not: here the opening
+    /// event has not reached Selection when the default changes.
+    /// </summary>
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task An_open_night_nobody_has_read_keeps_the_mode_it_opened_with_when_the_default_mode_changes()
+    {
+        using var organiser = await app.SignedInAsync("Alex Organiser");
+        var opened = await SetDefaultsAsync(organiser, "Democracy", "Borda", OpenedPoints);
+        var night = await OpenOneOffNightAsync(organiser, 95);
+
+        await SetDefaultsAsync(organiser, "KitMode", "Borda", OpenedPoints, opened);
+        await app.DeliverAsync();
+
+        Assert.Equal([PhaseRole.Nominating, PhaseRole.Balloting], (await PhasesAsync(night)).Select(p => p.Role!.Value));
+        using var scope = app.Services.CreateScope();
+        Assert.Equal("Democracy", (await scope.ServiceProvider.GetRequiredService<ISelectionQueries>().GetNightSelectionModeAsync(night, Ct))!.Name);
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public void The_host_checks_at_start_up_that_a_selection_mode_is_registered()
+    {
+        using var scope = app.Services.CreateScope();
+        Assert.Contains(scope.ServiceProvider.GetServices<GameKnights.SharedKernel.Application.IUpgradeStep>(), s => s.GetType().Name == "RefuseHostWithoutSelectionMode");
+    }
+
+    private async Task ForgetSnapshotAsync(GameNightId night)
+    {
+        using var scope = app.Services.CreateScope();
+        await scope.ServiceProvider.GetRequiredService<SelectionDbContext>().NightSettings.Where(s => s.GameNightId == night).ExecuteDeleteAsync(Ct);
+    }
+
+    private async Task<IReadOnlyList<PhaseDto>> PhasesAsync(GameNightId night)
+    {
+        using var scope = app.Services.CreateScope();
+        return await scope.ServiceProvider.GetRequiredService<ISelectionQueries>().GetPhasesAsync(night, Ct);
+    }
+
+    /// <summary>
     /// #115 FR-008: GameNights says whether a night has opened. The opening event reaches Selection later, so a night read
     /// before then has no phases stored, and still fixes and keeps the mode it opened with.
     /// </summary>

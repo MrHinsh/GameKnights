@@ -64,7 +64,7 @@ public sealed class DemocracyNightScreen(
         }
 
         var nightSettings = await selection.GetNightSettingsAsync(nightId, ct);
-        if (nightSettings.Mode != Mode)
+        if ((await selection.GetNightSelectionModeAsync(nightId, ct))?.Name != Mode)
         {
             return ApiResult<DemocracyNight>.Fail(Refuse.NotFound("night-not-found", "That game night isn't a Democracy night, so it has no Sheet view."));
         }
