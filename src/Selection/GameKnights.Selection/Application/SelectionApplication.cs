@@ -991,7 +991,7 @@ public sealed class AdvanceDuePhases(ISelectionRepository repo, TimeProvider clo
 public sealed class SelectionQueries(
     ISelectionRepository repo, TimeProvider clock, NightSettingsSnapshot snapshots, NightPhaseList phaseList, PhaseMessageOwners messages, IGameNightQueries nights) : ISelectionQueries
 {
-    public Task<SelectionClubSettings> GetNightSettingsAsync(GameNightId night, CancellationToken ct) => snapshots.GetAsync(night, ct);
+    public Task<SelectionClubSettings> GetNightSettingsAsync(GameNightId night, CancellationToken ct) => snapshots.ForNightAsync(night, ct);
 
     public async Task<string> GetClubSelectionModeAsync(CancellationToken ct) => phaseList.ModeForNight.ModeFor(await NightSettingsSnapshot.ClubModeAsync(repo, ct)).Name;
 
@@ -1007,7 +1007,7 @@ public sealed class SelectionQueries(
     public Task<IReadOnlyList<ModePhase>> GetPhaseListAsync(GameNightId night, CancellationToken ct) => phaseList.ForNightAsync(night, ct);
 
     public async Task<IReadOnlyList<(string Phase, PhaseMessage Message)>> GetPhaseMessagesAsync(GameNightId? night, CancellationToken ct) =>
-        messages.For(night is { } n ? await snapshots.GetAsync(n, ct) : await phaseList.ClubNowAsync(ct));
+        messages.For(night is { } n ? await snapshots.ForNightAsync(n, ct) : await phaseList.ClubNowAsync(ct));
 
     /// <summary>The id of the phase the night's participant choice runs.</summary>
     private async Task<string?> ChoicePhaseAsync(GameNightId night, CancellationToken ct) =>

@@ -332,6 +332,11 @@
             ClubSchedule = string.Join(", ", PhaseRules.Parse(defaults.Value!.PhaseSchedule).Where(r => r.Opens is not null)
                 .Select(r => $"{r.Opens!.Day} {(phases.Any(p => p.Kind == r.Phase && p.Purpose == PhasePurpose.HostCall) ? "host call" : "vote")}"));
         }
+        else
+        {
+            // Without the club's mode, a series that follows it has no phases to schedule.
+            Error = defaults.Message;
+        }
     }
 
     protected override void OnAfterRender(bool firstRender)

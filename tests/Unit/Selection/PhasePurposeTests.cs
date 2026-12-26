@@ -14,7 +14,7 @@ namespace GameKnights.Tests.Unit.Selection;
 public class PhasePurposeTests
 {
     [Fact]
-    public void Democracy_names_its_phases_and_gives_each_its_role()
+    public void Democracy_names_its_phases_and_gives_each_its_purpose()
     {
         var phases = new Democracy().Phases(new SelectionClubSettings());
 
@@ -26,7 +26,7 @@ public class PhasePurposeTests
     }
 
     [Fact]
-    public void A_phase_is_found_by_its_role_and_the_first_with_it_wins()
+    public void A_phase_is_found_by_its_purpose_and_the_first_with_it_wins()
     {
         IReadOnlyList<ModePhase> phases =
         [

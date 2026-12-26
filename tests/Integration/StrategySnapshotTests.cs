@@ -216,7 +216,7 @@ public class StrategySnapshotTests(StrategySnapshotTests.App app) : IClassFixtur
     /// </summary>
     [Fact]
     [Trait("Category", "Integration")]
-    public async Task The_phases_of_an_opened_night_with_no_snapshot_keep_their_roles_after_the_default_mode_changes()
+    public async Task The_phases_of_an_opened_night_with_no_snapshot_keep_their_purposes_after_the_default_mode_changes()
     {
         using var organiser = await app.SignedInAsync("Alex Organiser");
         var opened = await SetDefaultsAsync(organiser, "Democracy", "Borda", OpenedPoints);
@@ -247,6 +247,7 @@ public class StrategySnapshotTests(StrategySnapshotTests.App app) : IClassFixtur
         using var organiser = await app.SignedInAsync("Alex Organiser");
         var opened = await SetDefaultsAsync(organiser, "Democracy", "Borda", OpenedPoints);
         var night = await OpenOneOffNightAsync(organiser, 95);
+        await ForgetSnapshotAsync(night); // opening it answers with its mode, which already fixes the snapshot
 
         await SetDefaultsAsync(organiser, "KitMode", "Borda", OpenedPoints, opened);
         await app.DeliverAsync();
@@ -287,6 +288,7 @@ public class StrategySnapshotTests(StrategySnapshotTests.App app) : IClassFixtur
         using var organiser = await app.SignedInAsync("Alex Organiser");
         var opened = await SetDefaultsAsync(organiser, "Democracy", "Borda", OpenedPoints);
         var night = await OpenOneOffNightAsync(organiser, 85);
+        await ForgetSnapshotAsync(night); // opening it answers with its mode, which already fixes the snapshot
 
         using (var scope = app.Services.CreateScope())
         {
@@ -316,6 +318,7 @@ public class StrategySnapshotTests(StrategySnapshotTests.App app) : IClassFixtur
         using var scope = app.Services.CreateScope();
         var sp = scope.ServiceProvider;
         Assert.Equal("Democracy", (await sp.GetRequiredService<ISelectionQueries>().GetNightSelectionModeAsync(night, Ct))!.Name);
+        Assert.Equal("Democracy", (await sp.GetRequiredService<ISelectionQueries>().GetNightSettingsAsync(night, Ct)).Mode);
         Assert.Null(await sp.GetRequiredService<ISelectionRepository>().GetNightSettingsAsync(night, Ct));
     }
 

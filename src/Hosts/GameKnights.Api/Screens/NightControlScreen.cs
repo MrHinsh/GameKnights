@@ -43,7 +43,7 @@ public sealed class NightControlScreen(
             // Its open phase; else the last one that has closed ("Voting closed"); "Not open yet" only before any opened.
             var phases = await selection.GetPhasesAsync(n.Id, ct);
             var open = phases.FirstOrDefault(p => p.State == PhaseStateDto.Open);
-            var closed = phases.Where(p => p.State == PhaseStateDto.Closed).OrderBy(p => p.Kind).LastOrDefault();
+            var closed = phases.LastOrDefault(p => p.State == PhaseStateDto.Closed); // in the mode's own order
             var status = open is not null ? $"{open.Purpose.Words()} open" : closed is not null ? $"{closed.Purpose.Words()} closed" : "Not open yet";
             list.Add(new NightListItemView(n.Id.Value, n.Date, n.SeriesId is null ? $"{n.Name ?? "Game night"} · One-off" : $"{n.Name} · {status}", status));
         }
