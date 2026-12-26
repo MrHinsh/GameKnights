@@ -34,7 +34,7 @@ same sign-ups, picks and nominations.
   /api/nights/{nightId}/democracy`, `get_democracy_night`), and refuses the same nights as the Night page: a past night, or one
   that isn't a Democracy night, is 404 `night-not-found`. The answer's `refusals` holds the code a change would be refused with (`sign-in-or-name-required` for a visitor nobody knows yet), or null when the caller may make it now. For a nomination null does not cover the most games per host: at that limit one with no number is refused `nomination-limit`, and one with a number in use replaces that game. Useful links holds the
   club link, with Copy, and the games members want to play, with how to update your own list on BoardGameGeek; the games
-  come from Library, not from this call (design requests 31 and 32, approved 2026-12-25; not built). On a full night, or while anyone is on the list, the Voting column ends with the Reserves List and
+  come from Library, not from this call (design requests 31 and 32, approved 2026-12-25; not built). If your own list doesn't load, the column says so with "Try again", which asks for that list only (approved 2026-12-26, #113; not built). On a full night, or while anyone is on the list, the Voting column ends with the Reserves List and
   "+ Join the reserves" in place of "+ Attending this week". A night not open yet (its Host call has not started)
   offers neither, as the Night page offers no actions then (`nightOpened` is false).
 - **On Sheet view each choice stays in the cell it was made in** (#113). A 3rd choice alone is shown 3rd, with the 1st
@@ -101,6 +101,9 @@ same sign-ups, picks and nominations.
   button reads "Hosting · n ✓"; Close folds it.
 - A game is found by name or by pasting a BGG link. Each result shows the game card and how many members want to
   play it, which, and how many own it. Results can be filtered by game type.
+- **While BGG is asked** (approved 2026-12-26, #149, not built yet), one line above the results says how many games were found
+  and how BGG is getting on. The club's own games can be offered and filtered meanwhile. The board for Host games has the
+  words; Sheet view's finder is the same.
 - "Not on BGG? Add it yourself" takes a name, players and playing time, with weight, link, picture and game types
   optional. The game is kept in the club's games; its host can change it later.
 - For each nomination the host can mark it preferred, set the player range, add or remove expansions (up to 10),

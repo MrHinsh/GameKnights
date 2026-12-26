@@ -37,6 +37,7 @@ GK.board({
       <li><b>One summary row</b> per item, at least 56 px: bold title, one grey line; the row expands in place (› turns).</li>
       <li><b>Show more</b> adds the next 25 on a phone, 50 on desktop. Search and filters run on the server, so paging never hides a match.</li>
       <li><b>Nothing found</b> says so and offers Clear search.</li>
+      <li><b>Loading</b> looks as ${GK.a('Loading')} draws it: "Loading the list…", with the page's own word for the list, in place of the count, over grey shapes, until the first rows are in. While you search, filter or show more, the rows already there stay and the count reads "Loading…"; Show more gets the spinner. While you search, a screen reader hears only the new count, unless it takes over 1 second. If that fails, the rows stay and the count reads "That didn't load." with "Try again". ${GK.newTag()}</li>
       <li><b>Desktop</b> keeps a table with the same search, filters, count and paging.</li>
       <li>Only one line of text per field, cut with "…".</li>
       <li>Each page that uses it draws it on its own board, with its own header, tabs and items; that board is the design for the page. The list operations in the API and MCP take search, filter and page parameters.</li></ul>

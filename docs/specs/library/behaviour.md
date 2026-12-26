@@ -6,6 +6,10 @@ What the system does today.
 
 - A game is found by name or BGG link. Its details (picture, players, playing time, weight, game types, mechanics
   and description) are kept in the club's database, so pages never wait on BGG.
+- **When a host looks for a game to offer, the club's own games show at once** (approved 2026-12-26, #149, not built yet; today it waits for BGG). BGG's
+  other games are added at the end when it answers. If it doesn't answer, the club's games stay, with "Try again", which asks
+  BGG only. A pasted link to a game the club knows shows at once. A link to an expansion or accessory is refused, as it can't
+  be offered as a game.
 - A BGG game is stale after 7 days and is refreshed in the background by the minute worker.
 - All BGG calls go through one lease, so only one worker calls BGG at a time. BGG's "try again" answer is retried.
 - A game not on BGG has a name, players and playing time, with weight, link, picture and game types optional. Its

@@ -154,7 +154,7 @@ a.gk-change{color:var(--link);font-weight:600;font-size:13px;text-decoration:und
 /* Toast. */
 .gk-toast-ov{position:absolute;left:0;right:0;bottom:72px;display:flex;justify-content:center;z-index:30;pointer-events:none}
 .gk-desktop .gk-toast-ov{bottom:140px} /* clear of the footer, which is the same colour */
-.gk-toast{pointer-events:auto;display:flex;align-items:center;gap:12px;background:var(--bar);color:var(--bar-ink);padding:10px 16px;border-radius:10px;font-weight:600}
+.gk-toast{box-shadow:0 0 0 2px var(--bar-ink);pointer-events:auto;display:flex;align-items:center;gap:12px;background:var(--bar);color:var(--bar-ink);padding:10px 16px;border-radius:10px;font-weight:600}
 .gk-toast .gk-link{color:var(--bar-ink)}
 /* Help card: one style. */
 .gk-help{border-left:4px solid var(--accent-2);background:var(--surface);border-radius:0}

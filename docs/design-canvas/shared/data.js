@@ -238,7 +238,11 @@ window.GKD = (function () {
   const hostGames = {
     host: 'Hannah', label: 'Hosting · 3 ✓',
     mine: [['Galactic Cruise', 1, 4, true, true], ['Sankoré: The Pride of Mansa Musa', 2, 4, false, false], ['Space Cadets', 3, 6, true, false]],
-    search: { q: 'Cascadia', result: 'Cascadia (2021)', bgg: '7.9', want: 3, owners: 2, count: '1 of 1 game found' }
+    /* club: what the club already knows, shown at once. bgg: BoardGameGeek's others, added at the end. */
+    search: { q: 'Cascadia',
+      club: [{ name: 'Cascadia (2021)', meta: '1–4 players · 30–45 min · Complexity 1.9 · BGG 7.9', type: 'Family', want: 3, owners: 2 }],
+      bgg: [{ name: 'Cascadia: Rolling Hills (2024)', meta: '1–4 players · 15–30 min · BGG 7.1', type: 'Family', want: 0, owners: 0 }, { name: 'Cascadia: Rolling Rivers (2024)', meta: '1–4 players · 15–30 min · BGG 7.2', type: 'Family', want: 0, owners: 0 }],
+      countAsking: '1 of 1 game found.', count: '3 of 3 games found.', asking: 'Asking BoardGameGeek for more…' }
   };
   /* Sam's marks on 28 Dec. */
   /* Sam's marks on 28 Dec: Not for me is 2 games (Takenoko, Camel Up), so My picks reads "31 of 33" and
