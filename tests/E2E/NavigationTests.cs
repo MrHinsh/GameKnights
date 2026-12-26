@@ -197,7 +197,7 @@ public class NavigationTests(RunningApp app)
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task A_member_reaches_Collection_under_Nights_and_a_visitor_has_no_link_and_is_sent_to_sign_in(bool phone)
+    public async Task A_member_reaches_Collection_under_Nights_and_a_visitor_needs_the_club_link_or_to_sign_in(bool phone)
     {
         var page = await SignInAsync("Dana Player", "/sign-in", phone);
         var collection = phone
@@ -225,6 +225,46 @@ public class NavigationTests(RunningApp app)
         await Assertions.Expect(visitor.Locator("a[href='/collection']")).ToHaveCountAsync(0);
         await visitor.GotoAsync(app.BaseUrl + "/collection");
         await Assertions.Expect(visitor).ToHaveURLAsync(new System.Text.RegularExpressions.Regex("/sign-in"));
+
+        // #113: once they hold the club link, Collection is in their menu and opens, and signing in goes by the link.
+        await visitor.GotoAsync(app.BaseUrl + app.ClubLinkPath);
+        await Assertions.Expect(visitor.Locator("[data-live=true]")).ToBeAttachedAsync();
+        if (phone)
+        {
+            await Tabs(visitor).GetByRole(AriaRole.Button, new() { Name = "Me" }).ClickAsync();
+        }
+
+        var menu = phone ? visitor.GetByRole(AriaRole.Navigation, new() { Name = "Me" }) : visitor.Locator("header.topbar");
+        await Assertions.Expect(menu.GetByRole(AriaRole.Link, new() { Name = "Sign in" })).ToHaveAttributeAsync("href", new System.Text.RegularExpressions.Regex("^/join/.+signin=1$"));
+        await menu.GetByRole(AriaRole.Link, new() { Name = "Collection" }).ClickAsync();
+        await visitor.WaitForURLAsync(new System.Text.RegularExpressions.Regex("/collection$"));
+        await Assertions.Expect(visitor.GetByRole(AriaRole.Heading, new() { Name = "Collection", Level = 1 })).ToBeVisibleAsync();
+        await Assertions.Expect(visitor.Locator("[role=alert]")).ToHaveCountAsync(0);
+
+        // Signing in from that menu joins them to the club.
+        if (phone)
+        {
+            await Tabs(visitor).GetByRole(AriaRole.Button, new() { Name = "Me" }).ClickAsync();
+        }
+
+        await menu.GetByRole(AriaRole.Link, new() { Name = "Sign in" }).ClickAsync();
+        await visitor.GetByLabel("Email").FillAsync($"menu{phone}@example.test");
+        await visitor.GetByLabel("Name").FillAsync($"Menu{phone}");
+        await visitor.GetByRole(AriaRole.Button, new() { Name = "Sign in" }).ClickAsync();
+        await Assertions.Expect(visitor.GetByText("Welcome, you've joined the club.")).ToBeVisibleAsync();
+    }
+
+    [Fact]
+    public async Task Signing_in_by_an_old_club_link_signs_in_and_joins_nobody()
+    {
+        var page = await (await app.Browser.NewContextAsync()).NewPageAsync();
+        await page.GotoAsync(app.BaseUrl + "/join/an-old-link?signin=1");
+        await page.GetByLabel("Email").FillAsync("old.link@example.test");
+        await page.GetByLabel("Name").FillAsync("Old Link");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Sign in" }).ClickAsync();
+        await page.WaitForURLAsync(new System.Text.RegularExpressions.Regex("^" + System.Text.RegularExpressions.Regex.Escape(app.BaseUrl) + "/?$"));
+        await Assertions.Expect(page.GetByText("Welcome, you've joined the club.")).ToHaveCountAsync(0);
+        Assert.Equal(403, (await page.APIRequest.GetAsync(app.BaseUrl + "/api/collection")).Status);
     }
 
     [Fact]

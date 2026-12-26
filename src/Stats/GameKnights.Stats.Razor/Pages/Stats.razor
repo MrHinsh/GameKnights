@@ -421,6 +421,8 @@
     private string? Status;
     private bool Live;
 
+    private string PeriodName => Period == StatsPeriod.AllTime ? "all time" : $"{Period}";
+
     private string Label => Period == StatsPeriod.AllTime ? "all time" : $"in {Period}";
     private string Range => Period == StatsPeriod.AllTime ? "All time" : Period;
     private string Whose => Tab switch { "club" => "the club's stats", "me" => "your stats", _ => "your collection's stats" };
@@ -455,7 +457,7 @@
         Collection = col.Ok ? col.Value : Collection;
         Period = Club.Period;
         Years = Club.Years;
-        Status = $"Showing {Whose} for {Label}.";
+        Status = $"Showing {Whose} for {PeriodName}.";
     }
 
     private Task ChangeYear(ChangeEventArgs e) => Load(e.Value as string);
@@ -463,7 +465,7 @@
     private void Show(string tab)
     {
         Tab = tab;
-        Status = $"Showing {Whose} for {Label}.";
+        Status = $"Showing {Whose} for {PeriodName}.";
     }
 
     private static int Pct(int value, int max) => max <= 0 ? 0 : (int)Math.Round(100.0 * value / max);

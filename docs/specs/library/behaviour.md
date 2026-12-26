@@ -36,8 +36,12 @@ them, and the shared finder filters by them.
 ## Members' collections
 
 - A member who saves a BGG username on My account has their collection queued to be read: owned games and
-  want-to-play.
-- Collections are read again by the minute worker, each about a day after it was last read.
+  want-to-play. From the moment they save or change it, their own want-to-play read gives the new username as waiting to be
+  read, with no games. If an organiser then undoes their claim of a name, their account keeps the
+  username it has at that moment, or none, and a username saved since is read again. An account with no username keeps a
+  collection that came with another name still merged into it.
+- Collections are read again by the minute worker, each about a day after it was last read. A username changed or removed while
+  it is being read takes nothing from that read.
 - An import of a club data file can add BGG usernames for members who have none; each queues a read.
 - `sync_my_bgg_collection` asks for a read now. There is no button for it on the screens.
 
@@ -52,8 +56,10 @@ them, and the shared finder filters by them.
   `playTime` (`short`, `medium` or `long`: up to 30, 60 or 120 minutes) and `pageSize` (25 or 50; anything else is
   refused); with none the page is 24 games as before. `matching` says how many games match, and a page past the end
   gives the last.
-- It is for club members. Opening it to everyone with the club link, names included, is approved (design request 32,
-  2026-12-25), not built. An AI assistant needs a member's account.
+- It is for club members and everyone holding the club's current link, names included (#113), on the page and the API.
+  Who asks is decided in this order, before anything else is checked or read: a member (signed in, or a remembered name)
+  reads it, whatever link they send; the current link opens it; an old link is `link-invalid` (404); signed in but not
+  joined is `members-only` (403); nobody known is `sign-in-or-name-required` (401). An AI assistant needs a member's account.
 
 ## Want to play
 
@@ -61,8 +67,8 @@ them, and the shared finder filters by them.
 - When a host searches for a game to nominate, each result shows how many members want to play it, which, and how
   many own it.
 - Sheet view's Useful links lists every game members want to play, most wanted first and then by name, a page at a time,
-  with how many want each and who; games nobody owns are included. It is for the same people as Collection (design
-  requests 31 and 32, approved 2026-12-25; not built). Its API operation and MCP tool are not named yet.
+  with how many want each and who; games nobody owns are included. It is for the same people as Collection
+  (#113): `GET /api/want-to-play`, and `get_club_want_to_play` for an assistant.
 
 ## Stats
 

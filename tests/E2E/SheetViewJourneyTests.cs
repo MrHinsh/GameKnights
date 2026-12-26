@@ -54,12 +54,10 @@ public class SheetViewJourneyTests(RunningApp app)
         Assert.NotEmpty(rows);
         Assert.All(rows, r => Assert.Equal(7, r));
 
-        // "Participant" is the screen's word; the help note is there; the Useful links are text only.
+        // "Participant" is the screen's word; the help note is there.
         await Assertions.Expect(page.Locator("[data-card=participant]").First).ToContainTextAsync("Participant 01");
         await Assertions.Expect(page.Locator("p.help[role=note]")).ToContainTextAsync("sign-up sheet");
-        Assert.Equal(["Nominated Games Info", "YouTube Tutorials", "I'd Like to Play", "Club link - Copy Here"], await page.Locator(".sv-links .sv-lk b").AllInnerTextsAsync());
-        Assert.DoesNotContain("http", await page.Locator(".sv-links").InnerTextAsync(), StringComparison.OrdinalIgnoreCase);
-        Assert.Equal(0, await page.Locator(".sv-links a").CountAsync());
+        Assert.Equal(["Club link", "Want to play"], await page.Locator(".sv-links h3").AllInnerTextsAsync());
 
         // The page never scrolls sideways; the sheet does.
         var pageWider = await page.EvaluateAsync<bool>("() => document.documentElement.scrollWidth > document.documentElement.clientWidth");

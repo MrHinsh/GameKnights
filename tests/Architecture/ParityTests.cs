@@ -60,9 +60,10 @@ public class ParityTests
 
         // Library
         new("Library", "Browse the club's Collection, filtered, with each game's owners and want-to-play (board 21 v2)", ["GetCollectionAsync"], "/collection", ["get_collection"]),
+        new("Library", "See every game members want to play, most wanted first, with who wants each (#113)", ["GetClubWantToPlayAsync"], NightPage, ["get_club_want_to_play"]),
         new("Library", "See my own BGG want-to-play list (board 22 v2)", ["GetMyWantToPlayAsync"], "/me", ["get_my_want_to_play"]),
         new("Library", "Ask for my BGG collection to be read again", ["SyncMyBggCollectionAsync"], null, ["sync_my_bgg_collection"],
-            NoScreenBecause: "No approved board has a refresh button: on the screens a member's BGG collection is read when they save their BGG username on My account, and again each night."),
+            NoScreenBecause: "No approved board has a refresh button: on the screens a member's BGG collection is read when they save their BGG username on My account, and again about a day after the last read."),
         new("GameNights", "Open one night", ["GetNightAsync", "GetMyNightAsync"], NightPage, ["get_night"]),
         new("GameNights", "Register for a night", ["RegisterExistingAsync", "RegisterMeAsync"], NightPage, ["register_for_night"]),
         new("GameNights", "Withdraw from a night", ["WithdrawAsync", "WithdrawMeAsync"], NightPage, ["withdraw_from_night"]),

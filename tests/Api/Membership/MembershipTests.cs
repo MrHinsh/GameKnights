@@ -111,6 +111,7 @@ public sealed class MergeAndClaimTests(ApiApp app) : IClassFixture<ApiApp>
     public async Task A_new_member_claims_their_name_and_an_organiser_undoes_it_or_dismisses_it()
     {
         var (sam, samId) = await app.NewAccountAsync("sam@example.test", "Sam Newcomer");
+        await sam.Get($"/join/{app.ClubLink}");
         var step = await sam.Get("/api/me/claim-name?q=Ha").Ok<ClaimStepView>();
         Assert.True(step.Show);
         var harper = Assert.Single(step.Names, n => n.Name == "Harper");
@@ -129,6 +130,7 @@ public sealed class MergeAndClaimTests(ApiApp app) : IClassFixture<ApiApp>
 
         // A second newcomer claims a name and the organiser keeps it, dismissing the notice.
         var (ari, ariId) = await app.NewAccountAsync("ari@example.test", "Ari Newcomer");
+        await ari.Get($"/join/{app.ClubLink}");
         var indy = (await ari.Get("/api/me/claim-name?q=In").Ok<ClaimStepView>()).Names.Single(n => n.Name == "Indy");
         await ari.Post("/api/me/claim-name", new ClaimNameInput(indy.Id)).Ok();
         await app.Member.Delete($"/api/members/{ariId}/claim-notice").Forbidden();

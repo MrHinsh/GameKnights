@@ -322,6 +322,12 @@ else
     private async Task<string?> Save()
     {
         Error = null;
+        // Checked before anything is saved: the club's list and its limit are saved one after the other.
+        if (Edits!.Any(e => e.Name == "NewcomersOffHeavyGames" && e.Weight is not (>= 1 and <= 5)))
+        {
+            return "The weight limit is from 1 (light) to 5 (heavy).";
+        }
+
         await Run(async () =>
         {
             var choices = Edits!.Select(e => new PlacementRuleChoice(e.Name, e.On,

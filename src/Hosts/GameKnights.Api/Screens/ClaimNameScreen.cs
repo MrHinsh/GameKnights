@@ -17,13 +17,19 @@ public sealed class ClaimNameScreen(
     IMembershipQueries membership,
     IClaimName claim,
     IUndoMerge undo,
-    IClaimNotices notices)
+    IClaimNotices notices,
+    ClubAccess access)
 {
-    public async Task<ApiResult<ClaimStepView>> GetStepAsync(CancellationToken ct, string? query = null)
+    public async Task<ApiResult<ClaimStepView>> GetStepAsync(CancellationToken ct, string? query = null, string? link = null)
     {
         if (await AccountAsync(ct) is not { } me)
         {
             return MembersOnly<ClaimStepView>();
+        }
+
+        if (await access.CheckAsync(link, ct) is { } refused)
+        {
+            return ApiResult<ClaimStepView>.Fail(refused);
         }
 
         if (!await claim.NeedsStepAsync(me.Id, ct))
@@ -36,11 +42,16 @@ public sealed class ClaimNameScreen(
         return ApiResult<ClaimStepView>.Success(new ClaimStepView(true, names, string.IsNullOrWhiteSpace(query) ? null : query.Trim()));
     }
 
-    public async Task<ApiResult<ClaimStepView>> ClaimAsync(ClaimNameInput input, CancellationToken ct)
+    public async Task<ApiResult<ClaimStepView>> ClaimAsync(ClaimNameInput input, CancellationToken ct, string? link = null)
     {
         if (await AccountAsync(ct) is not { } me)
         {
             return MembersOnly<ClaimStepView>();
+        }
+
+        if (await access.CheckAsync(link, ct) is { } refused)
+        {
+            return ApiResult<ClaimStepView>.Fail(refused);
         }
 
         if (input.PersonId is null && !input.None)
@@ -49,7 +60,7 @@ public sealed class ClaimNameScreen(
         }
 
         var claimed = await claim.ClaimAsync(me.Id, input.None ? null : new PersonId(input.PersonId!.Value), ct);
-        return claimed.IsSuccess ? await GetStepAsync(ct) : OpenLinkScreen.Fail<ClaimStepView>(claimed.Refusal!);
+        return claimed.IsSuccess ? await GetStepAsync(ct, link: link) : OpenLinkScreen.Fail<ClaimStepView>(claimed.Refusal!);
     }
 
     public async Task<ApiResult<IReadOnlyList<ClaimNoticeView>>> GetNoticesAsync(CancellationToken ct) =>

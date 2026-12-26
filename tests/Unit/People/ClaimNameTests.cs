@@ -160,4 +160,7 @@ internal sealed class MergeRecordList<TModule> : IMergeRecords<TModule>
 
     public Task<MergeRecord?> FindAsync(PersonId from, PersonId to, CancellationToken ct) =>
         Task.FromResult(_all.Where(r => r.From == from.Value && r.To == to.Value && r.UndoneAt == null).OrderByDescending(r => r.At).FirstOrDefault());
+
+    public Task<IReadOnlyList<MergeRecord>> GetMergedIntoAsync(PersonId to, CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<MergeRecord>>([.. _all.Where(r => r.To == to.Value && r.UndoneAt == null).OrderByDescending(r => r.At)]);
 }

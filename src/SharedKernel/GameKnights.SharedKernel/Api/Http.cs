@@ -25,6 +25,8 @@ public static class Http
         "night-full" or "name-taken" or "already-registered" or "voting-closed" or "voting-not-open" or "host-call-closed"
             or "nomination-limit" or "already-nominated" or "organisers-last" or "organisers-minimum" or "system-admins-last" or "not-registered" or "tables-published" or "bgg-unavailable"
             or "registration-closed" or "phase-closed" or "phase-not-pending" or "night-not-open" or "backups-unavailable" => StatusCodes.Status409Conflict,
+        // Nobody known yet: signing in, or giving a name through the club link, puts it right.
+        "sign-in-or-name-required" => StatusCodes.Status401Unauthorized,
         "account-holder" or "not-yours" or "organisers-only" or "not-system-admin" or "members-only" or "open-link-closed" => StatusCodes.Status403Forbidden,
         "link-replaced" or "already-set-up" => StatusCodes.Status410Gone,
         "link-invalid" or "night-not-found" or "person-not-found" or "game-not-found" or "nomination-not-found" or "phase-not-found" or "not-a-member" or "series-not-found" or "no-import" or "backup-not-found" => StatusCodes.Status404NotFound,

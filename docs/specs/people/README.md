@@ -28,12 +28,13 @@ seeing each other's profiles (Feature issues #2 and #29).
   stored as entered. A change is audited without the address.
 - **Names are unique in the club.** A name someone already uses is refused, with a prompt to add an initial or a
   nickname.
-- **Claim my name.** The first time a signed-in member not yet linked to a name-only record opens a night, they
+- **Claim my name.** For a member, or a signed-in person holding the club's current link; anyone else is refused before
+  any name is read. The first time one not yet linked to a name-only record opens a night, they
   are asked "Are you one of these people?" or "None of these, I'm new". Before typing they see up to 5 names
   closest to their sign-in name; typing shows up to 8 matches; never the whole list. A pick is confirmed first and
   merges that record into their account. Organisers get a line on Organise and an email, and can undo it.
 - **Merge and undo.** The account's entries win a clash. Each system keeps a record of what it moved and what lost
-  a clash, so "Undo merge" puts everything back; nothing is deleted for good.
+  a clash, so "Undo merge" puts everything back; nothing is deleted for good. The account's BGG username stays as it is now.
 - **Night presentation.** How Democracy nights are presented to each person (#113): `whole-night` (Sheet view on the
   screens) or `guided` (the Night page), kept for a known person; without one the club's applies.
 - **App feedback.** Anyone the app knows (signed in, or a name-only member through the club-link cookie) can say how the
@@ -50,7 +51,7 @@ seeing each other's profiles (Feature issues #2 and #29).
 | --- | --- | --- |
 | My account | `/me` (in the Web host) | Signed-in members |
 | AI assistant | `/me/ai-assistant` (in the Web host) | Signed-in members; shown locked, "Login required", otherwise |
-| Claim my name | A card over the Night page (a bottom sheet on a phone) | Signed-in members, once |
+| Claim my name | A card over the Night page (a bottom sheet on a phone) | Signed-in people, once |
 
 People has no `.Razor` project of its own; its operations are in screens composed in the API.
 
@@ -61,7 +62,7 @@ People has no `.Razor` project of its own; its operations are in screens compose
 | See who I am signed in as | me read | `who_am_i` |
 | See and change my account | account read and save | `get_my_account`, `set_my_account` |
 | Set, change or clear my notifications email | `PUT /api/me/notifications-email` | `set_notifications_email` |
-| Say which name is me, or that I'm new | `GET /api/me/claim-name?q=`, `POST /api/me/claim-name` | `claim_name` |
+| Say which name is me, or that I'm new | `GET /api/me/claim-name?q=`, `POST /api/me/claim-name` (both take the optional `link`, the club link, for someone who has not joined) | `claim_name` (also takes `link`) |
 | Organiser: see and dismiss name claims | `GET /api/members/claims`, `DELETE /api/members/{id}/claim-notice` | `list_name_claims`, `dismiss_name_claim` |
 | Organiser: undo a member's claim | `POST /api/members/{id}/undo-merge` | `undo_member_merge` |
 | Choose how Democracy nights are presented to me | `PUT /api/me/night-presentation` | `set_my_night_presentation` |

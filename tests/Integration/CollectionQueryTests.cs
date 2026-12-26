@@ -75,6 +75,28 @@ public sealed class CollectionQueryTests : IDisposable
         Assert.Equal(["Hand Management", "Stock Holding", "Tile Placement", "Trading"], all.Mechanisms);
     }
 
+    /// <summary>#113: owned or not, most wanted first and then by name ignoring case, a page at a time, narrowed by name.</summary>
+    [Fact]
+    public async Task Wanted_games_are_ordered_counted_and_paged_in_the_database()
+    {
+        await SeedAsync();
+        await using (var db = NewContext())
+        {
+            var daisy = MemberCollection.Start(Daisy, "daisy", DateTimeOffset.UtcNow);
+            daisy.Merge([new CollectionItem(822, "Carcassonne", false, true), new CollectionItem(42, "Tigris & Euphrates", false, true), new CollectionItem(11, "Bohnanza", true, false)], DateTimeOffset.UtcNow);
+            db.MemberCollections.Add(daisy);
+            await db.SaveChangesAsync(Ct);
+        }
+
+        await using var read = NewContext();
+        var games = new MemberCollectionRepository(read);
+        var first = await games.FindWantedAsync(null, 0, 2, Ct);
+        Assert.Equal((3, 822, 5), (first.Total, first.Page[0], first.Page[1]));
+        Assert.Equal([42], (await games.FindWantedAsync(null, 2, 2, Ct)).Page);
+        Assert.Equal([42], (await games.FindWantedAsync("& EU", 0, 24, Ct)).Page);
+        Assert.Equal(0, (await games.FindWantedAsync("100%", 0, 24, Ct)).Total);
+    }
+
     [Fact]
     public async Task Each_filter_runs_in_the_database()
     {

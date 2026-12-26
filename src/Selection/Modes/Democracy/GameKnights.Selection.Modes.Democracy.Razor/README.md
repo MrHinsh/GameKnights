@@ -28,6 +28,8 @@ popups, the view line ("Sheet view | Night page") and the switch-back question. 
 - The hero is the Night page's `NightHero`, facts only, passed in as `Hero`. "Host games" with no place on the night says
   so and offers "+ Join the reserves" (`HostGamesPopup`); it says the night is full only when it is. A hosting link
   (`/host-call`, `?host=1`) opens it at once (`OpenHosting`).
+- Useful links (`UsefulLinks.razor`) shows the club link with Copy and what members want to play, a page at a time, read from Library
+  through `IClubApi` apart from the night, so a list that can't be read never stops the sheet.
 - "Can't come?" on Nights and the "You have a place" message open the Night page with `?view=guided`, for that visit only.
 - Both choices on the view line that change the view are buttons, not links: following a link, the page leaves before the
   view is saved.

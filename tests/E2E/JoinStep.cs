@@ -121,7 +121,7 @@ internal static partial class JoinStep
 
     /// <summary>Applies the choices: "Show n games" in the sheet, Close in a chip's dialog.</summary>
     public static Task DoneAsync(ILocator dialog) =>
-        dialog.GetByRole(AriaRole.Button, new() { NameRegex = new Regex(@"^(Show \d+ games|Close)$") }).ClickAsync();
+        dialog.GetByRole(AriaRole.Button, new() { NameRegex = new Regex(@"^(Show \d+ games?|Close)$") }).ClickAsync();
 
     [GeneratedRegex("^I'm new: join as")]
     private static partial Regex ImNew();
