@@ -67,6 +67,8 @@ public class NightsAndSeriesBoardTests(RunningApp app)
             // scroll box (retest of 0.0.357: 415px wide at 375).
             await page.GotoAsync(app.BaseUrl + "/organiser/series");
             await Assertions.Expect(page.GetByRole(AriaRole.Row, new() { Name = name })).ToBeVisibleAsync();
+            // The row shows before the page is live, and a press before then is lost.
+            await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
             var scrollWidth = await page.EvaluateAsync<int>("() => document.documentElement.scrollWidth");
             Assert.True(scrollWidth <= width, $"/organiser/series is {scrollWidth}px wide at {width}px.");
 
