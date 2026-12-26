@@ -1,4 +1,5 @@
 using GameKnights.Seating.Contracts;
+using GameKnights.Seating.PlacementRules.KeepApart;
 using GameKnights.Seating.PlacementRules.NewcomersOffHeavyGames;
 using GameKnights.Seating.TableBuilding.Borda;
 using GameKnights.Seating.TableBuilding.Stv;
@@ -27,11 +28,13 @@ public class PreferredComplexityTests
 
     private static VoterBallot Any(PersonId who, PreferredComplexity? heavy, params GameId[] no) => new(who, [], [], No: no, AnyGame: true, PreferredComplexity: heavy);
 
-    private static TableProposal Build(ITableBuildingStrategy strategy, IReadOnlyList<Offered> games, params VoterBallot[] any) => strategy.Propose(new(
+    private static TableProposal Build(ITableBuildingStrategy strategy, IReadOnlyList<Offered> games, params VoterBallot[] any) => Build(strategy, games, null, any);
+
+    private static TableProposal Build(ITableBuildingStrategy strategy, IReadOnlyList<Offered> games, IPlacementRules? rules, VoterBallot[] any) => strategy.Propose(new(
         [.. games.Select(g => new HostOfferDto(Guid.NewGuid(), g.Game, g.Host, g.Min, g.Max, false, g.Weight))],
         [.. any, .. games.SelectMany(g => g.Fans.Select(f => new VoterBallot(f, [g.Game], [])))],
         [.. any.Select(b => b.Voter), .. games.SelectMany(g => g.Fans.Prepend(g.Host))],
-        [], null, new PointsPerRank()));
+        [], null, new PointsPerRank(), Rules: rules));
 
     /// <summary>The weight of the game the person sits at under each strategy, which agree; null when they have no seat.</summary>
     private static decimal? SeatedAt(PersonId who, IReadOnlyList<Offered> games, params VoterBallot[] any)
@@ -99,7 +102,7 @@ public class PreferredComplexityTests
         Assert.Equal(3.5m, SeatedAt(Ann, [shortHeavy, light], Any(Ann, null)));
     }
 
-    /// <summary>The architecture check's cases: more people want the light table than it has seats for.</summary>
+    /// <summary>More people want the light table than it has seats for.</summary>
     [Fact]
     public void Whoever_the_table_they_asked_for_has_no_room_for_fills_the_short_one()
     {
@@ -118,7 +121,65 @@ public class PreferredComplexityTests
             .Tables.Single(t => t.GameId == twoShort.Game).Seats.Intersect([Ann, Ben]).Count()));
     }
 
-    /// <summary>The blind review's case: STV lists people with only OK marks at each of their games, which must not make a short game look full.</summary>
+    /// <summary>A seat someone leaves goes to whoever is further from what they asked for because the table was full.</summary>
+    [Fact]
+    public void A_seat_that_comes_free_goes_to_someone_it_is_nearer_for()
+    {
+        Offered light = new(1.5m, Ranked: 2), medium = new(2.5m, Ranked: 2), three = new(3.2m, Min: 3), spare = new(1.5m, Max: 6);
+
+        // STV takes people in the order of their ids, so in more than one order of them.
+        Assert.All(Enumerable.Range(0, 40).SelectMany(_ => Strategies), s =>
+        {
+            PersonId dan = PersonId.New();
+            VoterBallot[] any =
+            [
+                Any(PersonId.New(), PreferredComplexity.Light, spare.Game), Any(PersonId.New(), PreferredComplexity.Medium, spare.Game), Any(PersonId.New(), PreferredComplexity.Light, spare.Game),
+                Any(dan, PreferredComplexity.Medium), Any(PersonId.New(), PreferredComplexity.Light),
+            ];
+            var tables = Build(s, [light, medium, three, spare], any).Tables;
+            Assert.Equal(any.Length, any.Count(b => tables.Any(t => t.Seats.Contains(b.Voter))));
+            // Medium is 0.2 from the 3.2 and 0.5 from the 1.5: Dan is at the 1.5 only while the nearer two are full.
+            Assert.True(tables.Single(t => t.Seats.Contains(dan)).GameId != spare.Game
+                || tables.Where(t => t.GameId == medium.Game || t.GameId == three.Game).All(t => t.Seats.Count == t.MaxPlayers));
+        });
+    }
+
+    /// <summary>
+    /// A big, crowded night with every hard policy on, where wishes have to give way: built while an organiser waits.
+    /// The limit is far above what it takes, so only a build that has become much slower fails it.
+    /// </summary>
+    [Fact]
+    public void A_big_night_with_the_policies_on_is_built_in_seconds()
+    {
+        var random = new Random(113);
+        var games = Enumerable.Range(0, 15).Select(i => new Offered(1m + (i % 4), Min: 5, Max: 6)).ToList();
+        var any = Enumerable.Range(0, 50).Select(_ => Any(PersonId.New(), random.Next(4) == 0 ? PreferredComplexity.Medium : PreferredComplexity.Light, [.. games.Where(_ => random.Next(3) == 0).Select(g => g.Game)])).ToList();
+        var newcomers = any.Where(_ => random.Next(4) == 0).Select(b => b.Voter).ToHashSet();
+        var pairs = string.Join(",", Enumerable.Range(0, 10).Select(i => $"{{\"id\":\"{Guid.NewGuid()}\",\"personA\":\"{any[2 * i].Voter.Value}\",\"personB\":\"{any[(2 * i) + 1].Voter.Value}\"}}"));
+        IPlacementRule[] rules = [new KeepApart(), new NewcomersOffHeavyGames()];
+        var policies = new Policies(rules, games.ToDictionary(g => g.Game, g => g.Weight), new(newcomers, any.ToDictionary(b => b.Voter),
+            new Dictionary<string, string?> { [rules[1].Name] = "{\"weightLimit\":3.0}" }, new Dictionary<string, string?> { [rules[0].Name] = $"{{\"pairs\":[{pairs}]}}" }));
+
+        Assert.All(Strategies, s =>
+        {
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            var tables = Build(s, games, policies, [.. any]).Tables;
+            TestContext.Current.TestOutputHelper?.WriteLine($"{s.Name}: {watch.ElapsedMilliseconds} ms, {tables.Count} tables, {tables.Sum(t => t.Seats.Count)} seated");
+            Assert.True(watch.Elapsed < TimeSpan.FromSeconds(20), $"{s.Name} took {watch.Elapsed}");
+        });
+    }
+
+    /// <summary>The policies themselves, asked about a seat as a night asks them.</summary>
+    private sealed class Policies(IReadOnlyList<IPlacementRule> rules, IReadOnlyDictionary<GameId, decimal> weights, PlacementSnapshot snapshot) : IPlacementRules
+    {
+        public IReadOnlyList<PlacementResult> Check(PersonId person, GameId game, PersonId host, IReadOnlyList<PersonId> seated) =>
+            [.. rules.Select(r => (Rule: r, Check: r.Check(person, new(game, host, weights[game], false, seated), snapshot))).Where(x => x.Check.Verdict != PlacementVerdict.Allow)
+                .Select(x => new PlacementResult(x.Rule.Name, x.Rule.Kind, x.Check.Verdict, x.Check.Reason, x.Check.NeutralReason))];
+
+        public int Preference(PersonId person, GameId game, PersonId host, IReadOnlyList<PersonId> seated) => 0;
+    }
+
+    /// <summary>STV lists people with only OK marks at each of their games, which must not make a short game look full.</summary>
     [Theory]
     [InlineData(null)]
     [InlineData(PreferredComplexity.Light)]

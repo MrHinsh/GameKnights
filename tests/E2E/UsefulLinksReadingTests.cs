@@ -4,15 +4,11 @@ using GameKnights.Library.Contracts;
 using GameKnights.Selection.Modes.Democracy.Razor;
 using GameKnights.SharedKernel;
 using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.HtmlRendering.Infrastructure;
-using Microsoft.AspNetCore.Components.RenderTree;
-using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Time.Testing;
 using Microsoft.JSInterop;
-
-#pragma warning disable BL0006 // The framework's own renderer is the only one a test can ask to render a live column with no circuit.
 
 namespace GameKnights.Tests.E2E;
 
@@ -34,7 +30,7 @@ public class UsefulLinksReadingTests
         Assert.DoesNotContain("Internal Server Error", column.Text());
         Assert.True(column.Text().IndexOf("Try again", StringComparison.Ordinal) < column.Text().IndexOf(Change, StringComparison.Ordinal));
         Assert.Contains(Change, column.Text());
-        Assert.Equal([1], column.Games());
+        Assert.Equal([1], column.ItemKeys());
         Assert.DoesNotContain(Add, column.Text());
     }
 
@@ -50,6 +46,30 @@ public class UsefulLinksReadingTests
     }
 
     [Fact]
+    public async Task An_answer_given_up_on_is_used_when_it_comes_with_the_list_and_never_over_a_newer_one()
+    {
+        var answers = new[] { new TaskCompletionSource<ApiResult<MyWantToPlayView>>(), new TaskCompletionSource<ApiResult<MyWantToPlayView>>() };
+        var clock = new FakeTimeProvider();
+        await using var column = await OpenAsync(new Queue<Task<ApiResult<MyWantToPlayView>>>(answers.Select(a => a.Task)), [[1]], clock);
+        Assert.Contains("Loading your list…", column.Text());
+        clock.Advance(TimeSpan.FromSeconds(0.3));
+        clock.Advance(TimeSpan.FromSeconds(9.7));
+        clock.Advance(TimeSpan.FromSeconds(20));
+        Assert.Contains(Change, column.Text());
+        await column.ClickAsync("Try again", wait: false);
+
+        // The first answer failing says nothing of the second, which is still on its way.
+        answers[0].SetResult(ApiResult<MyWantToPlayView>.Fail("http-500", "Internal Server Error"));
+        await column.SettleAsync();
+        Assert.Contains("Loading your list…", column.Text());
+
+        answers[1].SetResult(ApiResult<MyWantToPlayView>.Success(new(null, [], null, null, null)));
+        await column.SettleAsync();
+        Assert.Contains(Add, column.Text());
+        Assert.Equal([1], column.ItemKeys());
+    }
+
+    [Fact]
     public async Task Show_more_shows_each_game_once_when_one_moves_to_the_next_page()
     {
         // Between the two reads game 6 dropped a place, so the second page starts with it again.
@@ -58,26 +78,28 @@ public class UsefulLinksReadingTests
 
         await column.ClickAsync("Show more");
 
-        Assert.Equal([1, 2, 3, 4, 5, 6, 7], column.Games());
+        Assert.Equal([1, 2, 3, 4, 5, 6, 7], column.ItemKeys());
         Assert.DoesNotContain("Show more", column.Text());
     }
 
-    private static async Task<Column> OpenAsync(ApiResult<MyWantToPlayView> mine, int[][] pages)
+    private static Task<LiveComponent> OpenAsync(ApiResult<MyWantToPlayView> mine, int[][] pages) => OpenAsync(new([Task.FromResult(mine)]), pages, TimeProvider.System);
+
+    private static async Task<LiveComponent> OpenAsync(Queue<Task<ApiResult<MyWantToPlayView>>> mine, int[][] pages, TimeProvider clock)
     {
         var api = DispatchProxy.Create<IClubApi, Lists>();
         ((Lists)(object)api).Mine = mine;
         ((Lists)(object)api).Pages = pages;
         var services = new ServiceCollection().AddSingleton(api).AddSingleton<NavigationManager>(new Here()).AddSingleton<IJSRuntime>(new NoScript())
-            .AddSingleton<ILoggerFactory>(NullLoggerFactory.Instance).BuildServiceProvider();
-        var column = new Column(services);
-        await column.OpenAsync();
+            .AddSingleton(clock).AddSingleton<ILoggerFactory>(NullLoggerFactory.Instance).BuildServiceProvider();
+        var column = new LiveComponent(services);
+        await column.StartAsync<UsefulLinks>(new() { ["Link"] = "club", ["SignedIn"] = true });
         return column;
     }
 
     /// <summary>What members want to play in the pages given, six to a page, and the member's own list.</summary>
     public class Lists : DispatchProxy
     {
-        public ApiResult<MyWantToPlayView> Mine { get; set; } = null!;
+        public Queue<Task<ApiResult<MyWantToPlayView>>> Mine { get; set; } = null!;
         public int[][] Pages { get; set; } = [];
 
         protected override object? Invoke(MethodInfo? targetMethod, object?[]? args)
@@ -85,7 +107,7 @@ public class UsefulLinksReadingTests
             switch (targetMethod!.Name)
             {
                 case nameof(IClubApi.GetMyWantToPlayAsync):
-                    return Task.FromResult(Mine);
+                    return Mine.Dequeue();
                 case nameof(IClubApi.GetClubWantToPlayAsync):
                     var page = (int)args![Array.FindIndex(targetMethod.GetParameters(), p => p.Name == "page")]!;
                     return Task.FromResult(ApiResult<ClubWantToPlayView>.Success(new(
@@ -105,48 +127,5 @@ public class UsefulLinksReadingTests
     {
         public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args) => throw new NotSupportedException(identifier);
         public ValueTask<TValue> InvokeAsync<TValue>(string identifier, CancellationToken cancellationToken, object?[]? args) => throw new NotSupportedException(identifier);
-    }
-
-    /// <summary>The column rendered with no circuit, whose text a test can read and whose buttons it can press.</summary>
-    private sealed class Column(ServiceProvider services) : StaticHtmlRenderer(services, NullLoggerFactory.Instance), IAsyncDisposable
-    {
-        private int _id;
-
-        public Task OpenAsync() => Dispatcher.InvokeAsync(async () =>
-        {
-            var component = InstantiateComponent(typeof(UsefulLinks));
-            _id = AssignRootComponentId(component);
-            await RenderRootComponentAsync(_id, ParameterView.FromDictionary(new Dictionary<string, object?> { ["Link"] = "club", ["SignedIn"] = true }));
-        });
-
-        private RenderTreeFrame[] Frames()
-        {
-            var frames = GetCurrentRenderTreeFrames(_id);
-            return frames.Array[..frames.Count];
-        }
-
-        public string Text() => string.Concat(Frames().Select(f => f.FrameType switch
-        {
-            RenderTreeFrameType.Text => f.TextContent,
-            RenderTreeFrameType.Markup => f.MarkupContent,
-            _ => "",
-        }));
-
-        public int[] Games() => [.. Frames().Where(f => f.FrameType == RenderTreeFrameType.Element && f.ElementName == "li" && f.ElementKey is int).Select(f => (int)f.ElementKey)];
-
-        public Task ClickAsync(string button) => Dispatcher.InvokeAsync(() =>
-        {
-            var frames = Frames();
-            var element = Enumerable.Range(0, frames.Length).Where(i => frames[i].FrameType == RenderTreeFrameType.Element && frames[i].ElementName == "button")
-                .Select(i => frames[i..(i + frames[i].ElementSubtreeLength)])
-                .Single(f => f.Any(x => (x.FrameType == RenderTreeFrameType.Text && x.TextContent == button) || (x.FrameType == RenderTreeFrameType.Markup && x.MarkupContent == button)));
-            return DispatchEventAsync(element.Single(x => x.FrameType == RenderTreeFrameType.Attribute && x.AttributeName == "onclick").AttributeEventHandlerId, null, new MouseEventArgs());
-        });
-
-        async ValueTask IAsyncDisposable.DisposeAsync()
-        {
-            await DisposeAsync();
-            await services.DisposeAsync();
-        }
     }
 }

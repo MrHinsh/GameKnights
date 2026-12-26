@@ -217,6 +217,13 @@ button[aria-busy="true"]::after { content: ""; flex: none; width: .9em; height: 
               linear-gradient(var(--line), var(--line)) 0 1.8rem / 90% .9rem no-repeat,
               linear-gradient(var(--line), var(--line)) 0 3.4rem / 75% .9rem no-repeat;
   border-radius: var(--radius); animation: skeleton-pulse 1.4s ease-in-out infinite; }
+.load-line { margin: 0; color: var(--ink-muted); }
+.load-line:focus, .loaded-content:focus { outline: none; }
+.load-failed { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.load-failed p { margin: 0; }
+/* The part takes the spacing of the block it is in. */
+.sv-lb .loaded-content { display: flex; flex-direction: column; gap: 8px; }
+.sv-lb .load-line { color: inherit; line-height: 1.45; }
 @keyframes skeleton-pulse { 50% { opacity: .55; } }
 @media (prefers-reduced-motion: reduce) {
   button[aria-busy="true"]::after { animation: none; border-right-color: currentColor; border-style: dotted; }

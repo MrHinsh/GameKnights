@@ -120,11 +120,12 @@ public static class AnyGameSeats
             }
         }
 
-        // Someone who gave way goes nearer after all once the table they filled can do without them.
+        // Someone who said how heavy goes nearer after all once there is room and the table they are at can do without them: they
+        // gave way to fill it, or the nearer one was full and someone has left it.
         for (var moved = true; moved;)
         {
             moved = false;
-            foreach (var person in people.Where(p => givesWay.Contains(p.Voter) && at.ContainsKey(p)))
+            foreach (var person in people.Where(p => p.PreferredComplexity is not null && at.ContainsKey(p)))
             {
                 var table = at[person];
                 if (table.People.Count > table.Offer.MinPlayers && Nearest(person) is { } nearer && Distance(person, nearer).CompareTo(Distance(person, table)) < 0)
@@ -154,7 +155,7 @@ public static class AnyGameSeats
         // Someone who said how heavy moves on to another table with room, so that this person has a seat.
         bool MakeRoom(VoterBallot person, HashSet<OpenTable> asked)
         {
-            foreach (var table in tables)
+            foreach (var table in tables.OrderBy(t => Distance(person, t)))
             {
                 if (table.People.Count < table.Offer.MaxPlayers || !Plays(person, table) || !asked.Add(table))
                 {

@@ -106,13 +106,13 @@ public class UsefulLinksJourneyTests(RunningApp app)
         await RecordAsync();
         var page = await OpenAsync(width, height, "Blair Organiser");
         var column = page.Locator("[data-want-to-play]");
-        var said = column.Locator("[data-unread]");
+        var said = column.Locator(".load-failed");
         // Asked for twice: as the page is drawn on the server, then again once it is live.
         app.Answers.RefuseNext(mine, "Restarting");
         app.Answers.RefuseNext(mine, "Restarting");
         await page.ReloadAsync();
         await Assertions.Expect(page.Locator("[data-sheet-live=true]")).ToBeAttachedAsync();
-        await Assertions.Expect(said).ToHaveTextAsync("Your list didn't load.");
+        await Assertions.Expect(said).ToContainTextAsync("Your list didn't load.");
         await Assertions.Expect(column).Not.ToContainTextAsync("Restarting");
         await Assertions.Expect(column).ToContainTextAsync("To change your list:");
         await Assertions.Expect(column.Locator(".sv-w li")).ToHaveCountAsync(6);
@@ -122,25 +122,33 @@ public class UsefulLinksJourneyTests(RunningApp app)
             await column.ScreenshotAsync(new() { Path = Path.Combine(folder, $"UsefulLinks-didnt-load-{width}.png") });
         }
 
-        // It fails again: it still says so, with focus still on the button.
+        // "Try again" says it is loading, with focus on that line. It fails again: it says so, with focus back on the button.
         var again = column.GetByRole(AriaRole.Button, new() { Name = "Try again" });
+        var loading = column.Locator(".load-line");
         var (askedMine, askedAll) = (app.Answers.Asked(mine), app.Answers.Asked(all));
         app.Answers.RefuseNext(mine, "Restarting");
         await again.ClickAsync();
-        for (var i = 0; i < 50 && app.Answers.Asked(mine) == askedMine; i++)
+        await Assertions.Expect(again).ToBeFocusedAsync();
+        await Assertions.Expect(said).ToBeVisibleAsync();
+
+        // Then it loads: the message goes, focus is on what came, and only their own list was asked for.
+        var held = app.Answers.Next(mine);
+        await again.ClickAsync();
+        await held.WorkedOut;
+        await Assertions.Expect(loading).ToHaveTextAsync("Loading your list…");
+        await Assertions.Expect(loading).ToBeFocusedAsync();
+        await Assertions.Expect(said).ToHaveCountAsync(0);
+        await Assertions.Expect(column).ToContainTextAsync("To change your list:");
+        await Assertions.Expect(column.Locator(".sv-w li")).ToHaveCountAsync(6);
+        if (Environment.GetEnvironmentVariable("AUDIT_SHOTS") is { Length: > 0 } shots)
         {
-            await Task.Delay(100, Ct);
+            await column.ScreenshotAsync(new() { Path = Path.Combine(shots, $"UsefulLinks-loading-{width}.png") });
         }
 
-        await Assertions.Expect(again).ToHaveAttributeAsync("aria-disabled", "false");
-        await Assertions.Expect(said).ToBeVisibleAsync();
-        await Assertions.Expect(again).ToBeFocusedAsync();
-
-        // Then it loads: the message goes, focus is on the heading, and only their own list was asked for.
-        await again.ClickAsync();
-        await Assertions.Expect(said).ToHaveCountAsync(0);
+        held.Deliver();
+        await Assertions.Expect(loading).ToHaveCountAsync(0);
         await Assertions.Expect(again).ToHaveCountAsync(0);
-        await Assertions.Expect(column.GetByRole(AriaRole.Heading, new() { Name = "Want to play" })).ToBeFocusedAsync();
+        await Assertions.Expect(column.Locator(".loaded-content")).ToBeFocusedAsync();
         await Assertions.Expect(column).ToContainTextAsync("Add your BGG username on My account.");
         Assert.Equal((askedMine + 2, askedAll), (app.Answers.Asked(mine), app.Answers.Asked(all)));
     }

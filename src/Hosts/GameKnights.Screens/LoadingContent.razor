@@ -1,0 +1,165 @@
+@implements IDisposable
+@inject TimeProvider Clock
+@* Content that is loading, the same on every page (board Loading.dc.html, 2 and 3): a line that says what is loading over a
+   grey shape, then the content, or that it didn't load with "Try again". It asks for nothing itself: the page does, and says
+   where that stands. Content that arrives after it was given up on is still shown. *@
+<div class="sr-only" role="status">@Said</div>
+@if (State == LoadingState.Loaded)
+{
+    <div class="loaded-content" tabindex="-1" @ref="Loaded">@ChildContent</div>
+}
+else
+{
+    @if (GivenUp)
+    {
+        <div class="load-failed" role="alert">
+            <p>@($"{char.ToUpperInvariant(What[0])}{What[1..]} didn't load.")</p>
+            <button type="button" class="np-btn" @ref="Again" @onclick="AskAgain">Try again</button>
+        </div>
+    }
+    else
+    {
+        // The status line above says it, or focus does after "Try again", so it is never read out twice.
+        <p class="load-line" tabindex="-1" aria-hidden="@(AskedAgain ? null : "true")" @ref="Line">@Words</p>
+        <div class="skeleton" aria-hidden="true"></div>
+    }
+    @if (FailedOnce)
+    {
+        @Unloaded
+    }
+}
+
+@code {
+    /// <summary>How long a wait is before a screen reader is told, before it is "Still loading", and before it is given up on.</summary>
+    private static readonly TimeSpan Worth = TimeSpan.FromSeconds(0.3), Long = TimeSpan.FromSeconds(10), TooLong = TimeSpan.FromSeconds(30);
+
+    /// <summary>What loads, in the page's words, such as "your list".</summary>
+    [Parameter, EditorRequired] public string What { get; set; } = "";
+
+    /// <summary>Where it stands.</summary>
+    [Parameter, EditorRequired] public LoadingState State { get; set; }
+
+    /// <summary>"Try again" was pressed: the page asks again, and sets <see cref="State"/> to loading.</summary>
+    [Parameter, EditorRequired] public EventCallback OnTryAgain { get; set; }
+
+    /// <summary>The content, once it is loaded.</summary>
+    [Parameter, EditorRequired] public RenderFragment ChildContent { get; set; } = null!;
+
+    /// <summary>What shows below the message when it didn't load, and stays while it is asked for again.</summary>
+    [Parameter] public RenderFragment? Unloaded { get; set; }
+
+    private ElementReference Line, Again, Loaded;
+    private ITimer? _timer;
+    private long _from;
+    private TimeSpan _waited;
+    private bool _waiting, _closed;
+    private bool TimedOut, AskedAgain, FailedOnce;
+    private string? Said;
+    private Place? _focus;
+
+    private enum Place { Line, Again, Loaded }
+
+    private bool GivenUp => State == LoadingState.Failed || TimedOut;
+
+    private string Words => $"{(_waited >= Long ? "Still loading" : "Loading")} {What}…";
+
+    protected override void OnParametersSet()
+    {
+        if (State == LoadingState.Loading)
+        {
+            if (!_waiting && !TimedOut)
+            {
+                Wait();
+            }
+
+            return;
+        }
+
+        var waited = _waiting || TimedOut;
+        Stop();
+        TimedOut = false;
+        FailedOnce |= State == LoadingState.Failed;
+        if (!waited)
+        {
+            return;
+        }
+
+        if (State == LoadingState.Failed)
+        {
+            Said = null;
+            _focus = AskedAgain ? Place.Again : null;
+            return;
+        }
+
+        // Nothing is said for a wait too short to have been mentioned.
+        Said = Said is not null || AskedAgain ? "Loaded." : null;
+        _focus = AskedAgain ? Place.Loaded : null;
+        AskedAgain = false;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_focus is { } place)
+        {
+            _focus = null;
+            await (place switch { Place.Line => Line, Place.Again => Again, _ => Loaded }).FocusAsync(preventScroll: true);
+        }
+    }
+
+    private async Task AskAgain()
+    {
+        TimedOut = false;
+        AskedAgain = true;
+        Said = null;
+        _focus = Place.Line;
+        Wait();
+        await OnTryAgain.InvokeAsync();
+    }
+
+    private void Wait()
+    {
+        _waiting = true;
+        _waited = TimeSpan.Zero;
+        _from = Clock.GetTimestamp();
+        _timer ??= Clock.CreateTimer(_ => InvokeAsync(Tick), null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+        _timer.Change(Worth, Timeout.InfiniteTimeSpan);
+    }
+
+    private void Stop()
+    {
+        _waiting = false;
+        _timer?.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+    }
+
+    private void Tick()
+    {
+        if (!_waiting || _closed)
+        {
+            return;
+        }
+
+        // By the clock, not by counting: a page in the background has its timers held back.
+        _waited = Clock.GetElapsedTime(_from);
+        if (_waited >= TooLong)
+        {
+            Stop();
+            TimedOut = FailedOnce = true;
+            Said = null;
+            _focus = AskedAgain ? Place.Again : null;
+        }
+        else
+        {
+            // After "Try again" the line has focus, which has said the first words already.
+            Said = _waited < Long && AskedAgain ? null : Words;
+            _timer!.Change((_waited < Long ? Long : TooLong) - _waited, Timeout.InfiniteTimeSpan);
+        }
+
+        StateHasChanged();
+    }
+
+    public void Dispose()
+    {
+        _closed = true;
+        _timer?.Dispose();
+    }
+}
