@@ -48,7 +48,7 @@ whether people got the game they voted for. That is where GameKnights is differe
 | Attendance trend | Attendees and tables per night; busiest night; average tables | Registration, tables | Partly (sign-ups, not check-ins) | Organiser planning |
 | Cancellation rate | Withdrawals per night | Registration.Withdrawn | Yes | Organiser planning; club total only |
 | Host leaderboard (P) | Most frequent hosts; unique hosts | Table.HostPersonId | Yes | Thanks the hosts; the sheet already publishes it |
-| Teaching count (P) | Tables run as "Willing to teach", by host | Nomination.Teaching | Yes | Thanks the teachers |
+| Teaching count (P) | Tables run as "Willing to teach", by host | Nomination.Teaching | Yes | Thanks the teachers. Dropped 2026-12-25: #137 removes teaching choices |
 | First plays | Games new to the club this year; newest game | Tables, history | Yes | Discovery |
 | Weight trend | Average weight of games run, by month | Game.Weight | Yes | Is the club getting heavier? |
 | Vote-versus-seated | Share seated at their 1st, 2nd, 3rd choice or none | Ballot, tables | Yes | The fairness number; no other tool has it |
@@ -74,7 +74,7 @@ whether people got the game they voted for. That is where GameKnights is differe
 | Wins, win %, nemesis (P) | Who beats me most | Winners per play | No | Fun, and contentious |
 | Scores, personal best | Score per play | Scores | No | Only for those who care |
 
-Privacy notes: anything ranking people (host leaderboard, teaching count) should show a top N and
+Privacy notes: anything ranking people (host leaderboard) should show a top N and
 never a bottom. Cancellations, retention and "missed their pick" stay as club totals, with names for
 organisers only. "Most played with" is the member's own view. Keep-apart pairs must never be
 inferable: no "never seated together" list visible to others. Name-only people have no sign-in, so
@@ -83,7 +83,7 @@ inferable: no "never seated together" list visible to others. Name-only people h
 ## 4. Slice 1 or later
 
 **From data already held (slice 1 entities):** games played, most played, most nominated, most
-wanted, hidden gems, attendance and cancellation (by sign-up), host leaderboard, teaching count,
+wanted, hidden gems, attendance and cancellation (by sign-up), host leaderboard,
 first plays, weight trend, vote-versus-seated, play streak, and all of Me except wins and scores.
 All are reads over Nomination, Ballot, Registration and the Published tables, as the design says
 club night history is.
@@ -108,7 +108,7 @@ club night history is.
    day one, or does it start from the app's first night?
 3. Does the club want winners and scores recorded at all? The sheet keeps none, and it changes the
    feel of the club.
-4. Which stats about named people may every member see (host leaderboard, teaching count), and
+4. Which stats about named people may every member see (host leaderboard), and
    which are for the person or the organisers only?
 5. Must the page match the sheet's SSBG Stats line for line (designers, hours, expansions), or only
    the stats worth keeping?

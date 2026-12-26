@@ -15,14 +15,15 @@ One workspace for the organiser, at `/organiser/build-tables`.
   the one Publish.
 - **Games by points.** Every offered game with its points, under every strategy. Ticking a game runs it: it gets a
   table with its host seated. Unticking removes the table and its people return to Not seated.
-- **Voters.** For any game: everyone who voted for it, with their rank or OK mark and their teach answer, and
+- **Voters.** For any game: everyone who voted for it, with their rank or OK mark and their teach answer (built today; #137 removes it), and
   whether they are seated. People can be seated from this list ("Who wants this"). People on any game come last,
   with the badge "any game" and no points, unless they marked the game "Not for me"; its count is of the 1st, 2nd and 3rd choices alone.
   The focused table's filter keeps them too, by the same rule.
 - **Places and any game** (#113). A vote counts as the place it holds: a 3rd choice alone earns a 3rd's points and shows as a 3rd.
   Someone who will play any game adds no points. Borda and STV seat them after everyone with picks: first to bring a table short of
   players up to its fewest, before it is dropped, then wherever there is room; never at a game they marked "Not for me", and
-  the hard rules hold for them too. By hand proposes nothing for them.
+  the hard rules hold for them too. By hand proposes nothing for them. Someone who said light, medium or heavy is seated by
+  [rules.md](../rules.md), "Any game, how heavy", which comes before filling a short table (approved, not built yet, #113).
 - **Methods.** By hand, Borda and STV. Build tables opens on the night's own method, fixed when the night opened;
   if the night has none, or names one the club no longer offers, it opens on By hand. The club's default method is
   never read for a night that is already open. With no tables yet, a method's draft becomes the tables. With tables,
@@ -33,18 +34,23 @@ One workspace for the organiser, at `/organiser/build-tables`.
   now.
 - **Games to run and points.** The organiser sets how many games run and can change the night's points per rank.
 - **Changes by hand.** Seat, move and unseat people with "Seat X at…", by dragging on a desktop, or with one click
-  from Not seated into the focused table. Add a table, swap a table's game, set a table's teaching and tutorial
+  from Not seated into the focused table. Add a table, swap a table's game, set a table's teaching (built today; #137 removes it) and tutorial
   link, remove a table, or clear all. Undo and Redo.
+- With #137, not built yet: on Build tables, a table whose game has a tutorial link shows it as "Tutorial ↗", opening in a new tab.
 - **Checks.** Problems and suggestions, each with its fix: anyone not seated, a table below its minimum, a broken
-  hard rule, an unmet preference.
+  hard rule, an unmet preference. With #137, not built yet: no suggestion is about teaching.
 - **Not seated.** Everyone registered and not seated, with what they voted for, "Any game" or "No picks". Late sign-ups
   appear here. Someone on any game is shown with the best table, the first with room that they didn't mark "Not for me", and can be
   seated there in one tap; with no such table it says so. With a table focused, one tap seats them there instead. For them, "Other table…" lists the games they marked "Not for me" last; the organiser
   can still seat them there, and their badge then says "Not for me"; at any other table it says "any game". "No picks" is
   only for someone who chose nothing.
+- **Not seated, how heavy** (approved, not built yet, #113). Someone who said light is "Any light game" and their badge says "any light game"; the same for
+  medium and heavy. Their best table shows its weight: "Best: Luthier (heavy, has room)". When no table of that weight has room it
+  says so: "No light table has room. Closest: Rebirth (medium, has room)". "Other table…" lists the tables with room, closest first,
+  each with its weight, or "no complexity".
 - **In the API and `get_build_tables`** each person not seated, each person seated and each person who wants a game has
   `anyGame` and `no` (the ids of the games they marked "Not for me"); a table and an offered game have the `gameId` those
-  name. `anyGame` false with nothing ranked or OK means no picks.
+  name. `anyGame` false with nothing ranked or OK means no picks. How heavy they said is returned too, under a name still to be approved (approved, not built yet, #113).
 - **History.** Every build of the night: the first auto build, each use of a method, clearing and each restore.
   Restoring one makes it the draft and adds an entry; after publishing it waits for a re-publish.
 - **On paper.** Print the night, the registrations CSV and the tables CSV.
@@ -97,12 +103,12 @@ With #139, not built yet (design request 23). Who may take a seat is in [rules.m
 ## Published tables
 
 - On the club link's Night page and at `/n/{link}/nights/{nightId}/tables`, with no account needed.
-- Each table shows its game, host, players by their "Your name", the teaching choice and the tutorial link.
+- Each table shows its game, host, players by their "Your name", the teaching choice (built today; #137 removes it) and the tutorial link.
 - A member's own table is answered by `where_am_i_sitting`.
 
 ## Policies
 
-- The Policies page groups the rules by feature: Keep apart, Newcomers and Teaching. Keep apart always shows;
+- The Policies page groups the rules by feature: Keep apart, Newcomers and Teaching (Teaching, and the Newcomers at teaching tables policy, are built today; #137 removes them). Keep apart always shows;
   Newcomers shows once the club counts newcomer nights or someone is marked new; any policy that is on shows.
 - Organisers turn each policy on or off, order them and change their settings (the heavy-game weight limit, from 1 to 5; anything else is refused `settings-invalid`).
 - A trail at the top, Club → Series → Nights (or This night), shows which level the page is for and links to the others. Series lists a Policies link for each series; Night control has "Night policies".
@@ -133,7 +139,8 @@ screen for them.
 ## Print and CSV
 
 - Print the night shows the published tables and everyone registered with their picks, with a print stylesheet
-  that leaves out the top bar and buttons.
+  that leaves out the top bar and buttons. Someone on any game shows "Any game" in place of picks, or "Any Game (Light)",
+  "Any Game (Medium)" or "Any Game (Heavy)" where they said how heavy (approved, not built yet, #113).
 - The tables CSV has one row per player.
 
 ## Import

@@ -71,7 +71,7 @@ closed. Today tables can be built and published while voting is open, and publis
 | Point | Built | Folder |
 | --- | --- | --- |
 | Table building | By hand (default), Borda, STV | `src/Seating/TableBuilding/` |
-| Placement rules | Keep-apart pairs, Newcomers off heavy games, Newcomers at teaching tables, Players who need a teach at teaching tables | `src/Seating/PlacementRules/` |
+| Placement rules | Keep-apart pairs, Newcomers off heavy games, Newcomers at teaching tables, Players who need a teach at teaching tables (the last two are built today; #137 removes them) | `src/Seating/PlacementRules/` |
 | Table analyses | Demand vs seats, Forecast tables | `src/Seating/Analyses/` |
 
 Each strategy's README gives its steps and settings.

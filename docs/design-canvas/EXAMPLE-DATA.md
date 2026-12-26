@@ -138,7 +138,7 @@ Drawn with the one Help card in every frame of their page.
 - Build tables: "Build the night's tables here. Run an auto build, or tick games in Games by points and seat people yourself: click a name to pick a table, focus a table to seat from Not seated with one click, or drag names on a computer. Checks lists problems with a fix; History keeps every build so you can restore one. Members see nothing until you publish, and nothing blocks publishing."
 - Policies: "Policies say who should or shouldn't sit where when tables are built. A hard policy must not be broken; a soft one is a preference, and an earlier soft policy outweighs a later one. Every series and night starts with the club's; pick Series or This night above to change them there."
 - Audit trail: "Every change through the club link, every change made for someone else and every organiser override, step change and settings change is kept here, with who did it, how and when."
-- Members: "Everyone in the club. Share the club link in the group chat so people can join; reset it only if it leaks, as the old link then stops working. Merge a name-only member into their account when they sign up. A member's name and emails are theirs to change, on their own account. "Make organiser" gives someone with an account the organiser's pages. "New" marks someone new to the club: everyone is new for their first game nights (the number is on Club settings), and "Mark new" or "Not new" overrides that; Build tables and the newcomer policies use it."
+- Members: "Everyone in the club. Share the club link in the group chat so people can join; reset it only if it leaks, as the old link then stops working. Merge a name-only member into their account when they sign up. A member's name and emails are theirs to change, on their own account. "Make organiser" gives someone with an account the organiser's pages. "New" marks someone new to the club: everyone is new for their first game nights (the number is on Club settings), and "Mark new" or "Not new" overrides that; Build tables and the newcomer policy use it."
 - Theme: "The theme sets the club's logo, colours and fonts on every page and email. The layout stays the same."
 - Email: "The club sends email from its own mail account. Send yourself a test before you turn it on."
 - Import: "Import loads the club's past nights, people, games and tables from the club import file, made by the club-import tool. It is the same import the site runs when it is built. Importing only adds what is missing: accounts, roles, the club link, the club's settings and everything already here stay as they are, and importing the same file again adds nothing."
@@ -262,8 +262,10 @@ Planet Unknown, Terraforming Mars, Codenames: Critical Role Adventures.
 Sam with only a 3rd choice so far (Sheet view: Phone 6 and the second desktop): Sankoré: The Pride of Mansa Musa in the
 3rd cell, the 1st and 2nd cells empty, "Also happy to play" Terraforming Mars.
 
-Sam on any game (what-if, Sheet view: Phone 11 and the last desktop): "Any Game (No Preference)" in the 1st cell, every other
-cell empty. In the Choice popup (Phone 2) it comes first, with "Seat me anywhere. This replaces all your picks."
+Sam on any game (what-if, Sheet view): "Any Game (Light)" (Phone 11, any light game) or "Any Game (No Preference)" (the last desktop) in the 1st
+cell, every other cell empty. In the Choice popup (Phone 2) it comes first, with "Seat me at any game. You can then say light,
+medium or heavy. This replaces all your picks and ticks." Once chosen, "How heavy?" offers No preference (on), Light or closest,
+Medium or closest and Heavy or closest.
 
 Sam's "Not for me" marks on 28 Dec: Takenoko and Camel Up (2), so My picks reads "31 of 33" with "Show Not for
 me (2)", and "33 of 33" once shown.
@@ -306,12 +308,11 @@ Oscar · Cosmoctopus Freya, Priya I. · Autobahn Kieran, Bella N. No table seats
 Game, Ben Camel Up, Leo The Cost, Samuel Forbidden Desert.
 Spare seats, 28 Dec once those 13 tables are out as built (NEW): 16 spare seats at 10 tables (every table but 1, 2 and 5, which are full). Going first, 4 people: Olivia, Priya K. and Zach (no seat) and Ben (not hosting, made picks, and none of them is running). Zach chooses first, Table 6: Planet Unknown, which leaves 15 at 10 tables; then the spare seats open to everyone and Sam moves from Table 1 to Table 6, which leaves 15 at 11 tables. Zach, Ben, Olivia and Hannah are drawn signed in. Zach is refused at Table 11, Salamandra, being kept apart from Oscar. What-ifs: with Sam not coming there are 42 people and 16 spare seats at 11 tables; with Sam coming but not seated, the same seats are free; with every table full there are 10 tables (without Tables 2, 3 and 13), which hold 42, so of the 43 people only Olivia has no seat. Priya K. has no notifications on, so the app can't tell them it is their turn. By then picking has closed, and Olivia, Priya K. and Violet have picked, as on Build tables' ballots.
 
-What-if on Build tables: Olivia and Priya K. are on any game, so their picks above don't count (Amun-Re has 12.5 points). Points
-(Borda) seated both last, where there was room: Olivia at Table 3, Amun-Re, and Priya K. at Table 4, Luthier (42 of 43 seated, 1
+What-if on Build tables: Olivia and Priya K. are on any game (Olivia no preference, Priya K. light), so their picks above don't count (Amun-Re has 12.5 points). Points
+(Borda) seated both last, where there was room: Olivia at Table 3, Amun-Re, and Priya K. at Table 7, Rebirth (no light table is running; the closest with room, level with Table 8, Mechs vs. Minions, and first in table order) (42 of 43 seated, 1
 problem). Robin has moved Priya K. back by hand, so 41 of 43 are seated, with 2 problems (Priya K. and Zach); still 19 got their
 1st choice. Priya K. marked Autobahn "Not for me".
-Newcomers: Ben and Violet (their first night; Rory L. came on 14 Dec, so is not one). Keep-apart pair: Zach and Oscar. Teaching: Galactic Cruise and Amun-Re "Host teaches",
-every other game "Watch a video". Build tables lists this night's policies by Policies' names, "Captured when
+Newcomers: Ben and Violet (their first night; Rory L. came on 14 Dec, so is not one). Keep-apart pair: Zach and Oscar. Build tables lists this night's policies by Policies' names, "Captured when
 this night opened", with Target players 3. The publish dialog (Step 3, Building tables) reads "Members see their
 table on the Night page at once. You can still change tables and publish again." Night switcher: "Monday 28
 December" and "Thursday 31 December · one-off". The clear action is "Clear all tables".
@@ -321,7 +322,7 @@ links**. Hosts take the first rows in host order, Host and Participant 01 Hannah
 Isaac, 04 Alex; then Sam (Participant 05), then everyone else. The same on every frame.
 
 AI assistant prompts use 28 Dec games: "Sign me up for Monday and pick Galactic Cruise first, Cascadia
-second." and "I'll bring Takenoko on Monday, and I'm willing to teach.", after the general "What's on at the next
+second." and "I'll bring Takenoko on Monday.", after the general "What's on at the next
 club night, and am I signed up?". The assistant's server address is `[site]/mcp`.
 
 ## Monday 14 December: the earlier night

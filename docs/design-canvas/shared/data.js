@@ -95,7 +95,7 @@ window.GKD = (function () {
     buildTables: "Build the night's tables here. Run an auto build, or tick games in Games by points and seat people yourself: click a name to pick a table, focus a table to seat from Not seated with one click, or drag names on a computer. Checks lists problems with a fix; History keeps every build so you can restore one. Members see nothing until you publish, and nothing blocks publishing.",
     policies: "Policies say who should or shouldn't sit where when tables are built. A hard policy must not be broken; a soft one is a preference, and an earlier soft policy outweighs a later one. Every series and night starts with the club's; pick Series or This night above to change them there.",
     auditTrail: "Every change through the club link, every change made for someone else and every organiser override, step change and settings change is kept here, with who did it, how and when.",
-    members: "Everyone in the club. Share the club link in the group chat so people can join; reset it only if it leaks, as the old link then stops working. Merge a name-only member into their account when they sign up. A member's name and emails are theirs to change, on their own account. \"Make organiser\" gives someone with an account the organiser's pages. \"New\" marks someone new to the club: everyone is new for their first game nights (the number is on Club settings), and \"Mark new\" or \"Not new\" overrides that; Build tables and the newcomer policies use it.",
+    members: "Everyone in the club. Share the club link in the group chat so people can join; reset it only if it leaks, as the old link then stops working. Merge a name-only member into their account when they sign up. A member's name and emails are theirs to change, on their own account. \"Make organiser\" gives someone with an account the organiser's pages. \"New\" marks someone new to the club: everyone is new for their first game nights (the number is on Club settings), and \"Mark new\" or \"Not new\" overrides that; Build tables and the newcomer policy use it.",
     theme: "The theme sets the club's logo, colours and fonts on every page and email. The layout stays the same.",
     email: "The club sends email from its own mail account. Send yourself a test before you turn it on.",
     import: "Import loads the club's past nights, people, games and tables from the club import file, made by the club-import tool. It is the same import the site runs when it is built. Importing only adds what is missing: accounts, roles, the club link, the club's settings and everything already here stay as they are, and importing the same file again adds nothing.",
@@ -246,6 +246,8 @@ window.GKD = (function () {
   const sam28 = { p1: 'Galactic Cruise', p2: 'WunderWaffen', p3: 'Sankoré: The Pride of Mansa Musa', ok: ['Terraforming Mars'], notForMe: ['Takenoko', 'Camel Up'], notForMeCount: 2 };
   /* Someone coming has either picks or any game, never both. These are the club's sheet's own words. */
   const anyGame = 'Any Game (No Preference)';
+  /* Someone on any game may also say how heavy: one of the Complexity filter's bands. Any is no preference. */
+  const anyGameOf = w => w === 'Any' ? anyGame : `Any Game (${w})`;
   /* Sam a moment earlier on 28 Dec: only a 3rd choice so far. The 1st and 2nd places are empty. */
   const sam28Third = Object.assign({}, sam28, { p1: '', p2: '' });
   /* Sam's Host card on 31 Dec: only Game 2 is filled. */
@@ -393,15 +395,13 @@ window.GKD = (function () {
   build.keepApart = [['Zach', 'Oscar']];
   /* What-if on Build tables: Olivia and Priya K. are on any game, so have no ballots. Points (Borda) seats both after everyone with
      picks; the organiser has since moved Priya K. back to Not seated. */
-  build.anyGame = { people: ['Olivia', 'Priya K.'], auto: { Olivia: 'Amun-Re', 'Priya K.': 'Luthier' }, movedBack: ['Priya K.'], notForMe: { 'Priya K.': ['Autobahn'] } };
+  build.anyGame = { people: ['Olivia', 'Priya K.'], weight: { Olivia: 'Any', 'Priya K.': 'Light' }, auto: { Olivia: 'Amun-Re', 'Priya K.': 'Rebirth' }, movedBack: ['Priya K.'], notForMe: { 'Priya K.': ['Autobahn'] } };
   /* Spare seats, once the 28 Dec tables are out as built: 16 at 10 tables. Who goes first: no seat, or they aren't hosting, made picks and none of them is running. Zach chooses first. */
   build.spare = { first: ['Ben', 'Olivia', 'Priya K.', 'Zach'], chosen: ['Zach', 'Planet Unknown'] };
-  build.teach = { 'Galactic Cruise': 'Host teaches', 'Amun-Re': 'Host teaches' }; /* every other game: Watch a video */
-  build.teachChoices = ['Host teaches', 'Someone at the table teaches', 'Watch a video', 'Everyone knows it'];
   build.methods = [['By hand', 'You seat everyone yourself; nothing is placed for you.'], ['Points (Borda)', 'Each pick scores points by rank; people are seated round by round, first choices first.'], ['Runoff (STV)', 'Games with too few picks drop out and the people who picked them move to their next choice, until every table is full.']];
   /* This night's policies: the one set of names on Policies, captured when the night opened. */
-  const policyNames = { keepApart: 'Apply keep-apart pairs', teach: 'Prefer teaching tables for players who need a teach', newcomersTeach: 'Prefer newcomers at teaching tables', newcomersHeavy: 'Keep newcomers off heavy games (weight over 3.0, unless they ranked it)', size: 'Prefer a target table size' };
-  build.policies = { note: 'Captured when this night opened. Change them on Policies.', list: [policyNames.keepApart + ' (hard)', policyNames.teach, policyNames.newcomersTeach, policyNames.newcomersHeavy, policyNames.size + ' · Target players 3'] };
+  const policyNames = { keepApart: 'Apply keep-apart pairs', newcomersHeavy: 'Keep newcomers off heavy games (weight 3.0 or more, unless they ranked it or asked for heavy)', size: 'Prefer a target table size' };
+  build.policies = { note: 'Captured when this night opened. Change them on Policies.', list: [policyNames.keepApart + ' (hard)', policyNames.newcomersHeavy, policyNames.size + ' · Target players 3'] };
   build.policyNames = policyNames;
 
   /* Collection. */
@@ -478,7 +478,7 @@ window.GKD = (function () {
   };
 
   /* AI assistant prompts. */
-  const aiPrompts = ['Sign me up for Monday and pick Galactic Cruise first, Cascadia second.', 'I\'ll bring Takenoko on Monday, and I\'m willing to teach.'];
+  const aiPrompts = ['Sign me up for Monday and pick Galactic Cruise first, Cascadia second.', 'I\'ll bring Takenoko on Monday.'];
   aiPrompts.general = 'What\'s on at the next club night, and am I signed up?';
   aiPrompts.server = '[site]/mcp';
 
@@ -519,7 +519,7 @@ window.GKD = (function () {
 
   whoPicked['Wingspan'] = [['Robin', '1st']]; /* 31 December: Robin's own games stand in as Robin's picks. */
   return { policyNames, whoPicked, club, people, roles, organiseMenu, adminMenu, counts, nameOnly, nameOnlyMatching, nameOnlyExample, help, notifyTypes, notifyHelp, notifyTypesOrganiser, notifyTypesNameOnly, oneOffs2025, join, series, nights, night,
-    games, games31, wants, game, art, weight, picks, picksWithoutSam, coming28, notPicked, sam28, anyGame, sam28Third, sheet31Sam, sheetOrder, hostCount, coming31,
+    games, games31, wants, game, art, weight, picks, picksWithoutSam, coming28, notPicked, sam28, anyGame, anyGameOf, sam28Third, sheet31Sam, sheetOrder, hostCount, coming31,
     tables14, noTable14, sam14, pastNights, build, collection, gameTypes, admins, emails, stats, aiPrompts, audit, members,
     seats14, noTable14Hosts, pastList, pastWho, collectionCards, emailSetup, backups, files, sheet28, hostGames };
 })();
