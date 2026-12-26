@@ -56,8 +56,7 @@ public sealed class HostCallScreen(
         }
 
         // The host call is the night's nominations phase, by the role its mode gives it.
-        var nominating = ModePhase.WithRole(await selection.GetPhaseListAsync(nightId, ct), PhaseRole.Nominating);
-        var hostCall = (await selection.GetPhasesAsync(nightId, ct)).FirstOrDefault(p => p.Kind == nominating);
+        var hostCall = (await selection.GetPhasesAsync(nightId, ct)).FirstOrDefault(p => p.Role == PhaseRole.Nominating);
         var offered = await selection.GetOfferedGamesAsync(nightId, ct);
         var mine = offered.SelectMany(o => o.Hosts.Where(h => h.Host == me).Select(h => (o.GameId, h))).ToList();
         var details = await games.GetManyAsync(mine.Select(m => m.GameId), ct);
@@ -72,7 +71,7 @@ public sealed class HostCallScreen(
         return ApiResult<HostCallView>.Success(new HostCallView(
             nightId.Value,
             night.Date,
-            hostCall is null ? null : new PhaseView(hostCall.Kind, hostCall.OpensAt, hostCall.ClosesAt, hostCall.State.ToString()),
+            hostCall is null ? null : new PhaseView(hostCall.Kind, hostCall.OpensAt, hostCall.ClosesAt, hostCall.State.ToString(), hostCall.Role),
             snapshot.MaxNominationsPerHost,
             // Someone who isn't coming to a full night, or while anyone waits, can't offer a game (#113, FR-008).
             night.Status != GameNightStatusDto.Cancelled && (role == RoleDto.Organiser || (hostCall?.State == PhaseStateDto.Open && await places.NoPlaceForAsync(nightId, me, ct) is null)),

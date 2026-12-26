@@ -12,7 +12,7 @@ public enum PhaseStateDto
 }
 
 /// <summary>A phase, named by the id its selection mode gives it (ISelectionMode.Phases); an empty OpensAt waits for the phase before it, an empty ClosesAt closes when the organiser closes it.</summary>
-public sealed record PhaseDto(string Kind, DateTimeOffset? OpensAt, DateTimeOffset? ClosesAt, PhaseStateDto State, bool Locked);
+public sealed record PhaseDto(string Kind, DateTimeOffset? OpensAt, DateTimeOffset? ClosesAt, PhaseStateDto State, bool Locked, PhaseRole? Role = null);
 
 /// <summary>An expansion a host brings: from BGG (with its id) or free text.</summary>
 public sealed record ExpansionDto(int? BggId, string Name, int? MaxPlayers);

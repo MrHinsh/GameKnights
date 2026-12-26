@@ -75,7 +75,7 @@ else
     <section class="panel" aria-labelledby="sched">
         <h2 id="sched">Phase schedule <ChangedMark When="@Differs(5)" /></h2>
         <p class="note">When each phase opens and closes, counted from the night itself. You can still close, extend or reopen any phase by hand on the night.</p>
-        <PhaseScheduleEditor @bind-Value="Form.PhaseSchedule" />
+        <PhaseScheduleEditor @bind-Value="Form.PhaseSchedule" Phases="PhasesOf(Form.SelectionMode)" />
     </section>
 
     <section class="panel" aria-labelledby="mode">
@@ -205,6 +205,11 @@ else
 
     private IReadOnlyList<OptionChoiceView> Modes = [];
     private IReadOnlyList<OptionChoiceView> Strategies = [];
+    private IReadOnlyList<SelectionStrategyView> SelectionStrategies = [];
+
+    /// <summary>The phases the schedule sets: those of the selection mode chosen on this page.</summary>
+    private IReadOnlyList<ModePhaseView> PhasesOf(string mode) =>
+        SelectionStrategies.FirstOrDefault(s => s.ModePhases is not null && s.Name == mode)?.ModePhases ?? [];
 
     private static readonly DayOfWeek[] Days = [DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday, DayOfWeek.Saturday, DayOfWeek.Sunday];
 
@@ -319,6 +324,11 @@ else
         // Everything is read before any of it shows: a change made between the form showing and Mark would count as what was
         // loaded, so the save bar would never offer to save it.
         var texts = await Api.GetWelcomeAsync();
+        if (await Api.ListStrategiesAsync() is { Ok: true, Value: { } strategies })
+        {
+            SelectionStrategies = strategies;
+        }
+
         Fill(r.Value!);
         if (texts is { Ok: true, Value: { } welcome })
         {

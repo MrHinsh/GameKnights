@@ -136,16 +136,16 @@ else
         get
         {
             var day = View!.Date.ToString("dddd d MMMM", System.Globalization.CultureInfo.GetCultureInfo("en-GB"));
-            return View.Stages.FirstOrDefault(s => s.State == "Open")?.Name switch
+            return View.Stages.FirstOrDefault(s => s.State == "Open")?.Role switch
             {
-                "Voting" => $"Voting is open for {day}. Open the club link to pick your games.",
-                "Host call" => $"Nominations are open for {day}. Open the club link to offer a game.",
+                PhaseRole.Balloting => $"Voting is open for {day}. Open the club link to pick your games.",
+                PhaseRole.Nominating => $"Nominations are open for {day}. Open the club link to offer a game.",
                 _ => $"Game night {day}. Open the club link to say you're coming.",
             };
         }
     }
     /// <summary>The phase pill (Organise.html): "Voting open · until an organiser closes it", or its close time.</summary>
     private string? PhasePill => View!.Stages.FirstOrDefault(s => s.State == "Open") is { } s
-        ? $"{(s.Name == "Host call" ? "Nominations" : s.Name)} open · " + (s.When is { } w && w.StartsWith("closes", StringComparison.Ordinal) ? w : s.Name == "Host call" ? "until an organiser closes them" : "until an organiser closes it")
+        ? $"{(s.Role == PhaseRole.Nominating ? "Nominations" : s.Name)} open · " + (s.When is { } w && w.StartsWith("closes", StringComparison.Ordinal) ? w : s.Role == PhaseRole.Nominating ? "until an organiser closes them" : "until an organiser closes it")
         : null;
 }

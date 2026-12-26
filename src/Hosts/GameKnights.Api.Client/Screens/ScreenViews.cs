@@ -60,11 +60,11 @@ public sealed record OpenLinkView(
     bool RanksInOrder = true)
 {
     /// <summary>Not open yet: its Host call has not started (FR-055d); the page shows it with no actions.</summary>
-    public bool NotOpenYet => !Phases.Any(p => p.Kind == "HostCall" && p.State != "Pending");
+    public bool NotOpenYet => !Phases.Any(p => p.Role == PhaseRole.Nominating && p.State != "Pending");
 
-    public bool HostCallOpen => Phases.Any(p => p.Kind == "HostCall" && p.State == "Open");
+    public bool HostCallOpen => Phases.Any(p => p.Role == PhaseRole.Nominating && p.State == "Open");
 
-    public bool VotingOpen => Phases.Any(p => p.Kind == "Voting" && p.State == "Open");
+    public bool VotingOpen => Phases.Any(p => p.Role == PhaseRole.Balloting && p.State == "Open");
 }
 
 public sealed record SeatingView(
@@ -118,7 +118,7 @@ public sealed record HostCallView(
     IReadOnlyList<MyNominationView> Mine,
     Guid? ReplacedNominationId = null);
 
-public sealed record StageView(string Name, string State, string? When);
+public sealed record StageView(string Name, string State, string? When, PhaseRole? Role = null);
 
 public sealed record DashboardView(
     Guid GameNightId, string ClubName, DateOnly Date, TimeOnly StartTime, string Venue,
@@ -170,20 +170,20 @@ public sealed record AttendeeNightView(
         Phases.LastOrDefault(p => p.State == "Open") ?? Phases.FirstOrDefault(p => p.State == "Pending") ?? (Phases.Count > 0 ? Phases[^1] : null);
 
     /// <summary>Not open yet: its Host call has not started (FR-055d).</summary>
-    public bool NotOpenYet => !Phases.Any(p => p.Kind == "HostCall" && p.State != "Pending");
+    public bool NotOpenYet => !Phases.Any(p => p.Role == PhaseRole.Nominating && p.State != "Pending");
 
-    public bool VotingOpen => Phases.Any(p => p.Kind == "Voting" && p.State == "Open");
-    public bool HostCallOpen => Phases.Any(p => p.Kind == "HostCall" && p.State == "Open");
+    public bool VotingOpen => Phases.Any(p => p.Role == PhaseRole.Balloting && p.State == "Open");
+    public bool HostCallOpen => Phases.Any(p => p.Role == PhaseRole.Nominating && p.State == "Open");
 
     /// <summary>When the Host call opens, while it has not yet.</summary>
-    public DateTimeOffset? OpensAt => Phases.FirstOrDefault(p => p.Kind == "HostCall" && p.State == "Pending")?.OpensAt;
+    public DateTimeOffset? OpensAt => Phases.FirstOrDefault(p => p.Role == PhaseRole.Nominating && p.State == "Pending")?.OpensAt;
 
     /// <summary>
     /// Active (T230, decided 2026-12-10): from when the night's Host call opens until the night has happened
     /// (its date and closing time, in the club's local time, have passed). A cancelled night is not.
     /// </summary>
     public bool IsActive(DateTime localNow) =>
-        !Cancelled && Phases.Any(p => p.Kind == "HostCall" && p.State != "Pending") && Date.ToDateTime(ClosingTime) > localNow;
+        !Cancelled && Phases.Any(p => p.Role == PhaseRole.Nominating && p.State != "Pending") && Date.ToDateTime(ClosingTime) > localNow;
 }
 
 /// <summary>Current night first (T230): the one active night to open directly, or none (show the list).</summary>

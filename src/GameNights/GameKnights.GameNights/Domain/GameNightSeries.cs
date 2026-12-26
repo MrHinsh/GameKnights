@@ -52,7 +52,8 @@ public sealed class GameNightSeries
     public IReadOnlyList<DateOnly> SkippedDates =>
         Skipped.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(d => DateOnly.ParseExact(d, "yyyy-MM-dd")).Order().ToList();
 
-    public static string? Problem(SeriesRequest r) =>
+    /// <summary>What is wrong with the request, or null; <paramref name="phases"/> are the ones its selection mode declares, which its schedule may name.</summary>
+    public static string? Problem(SeriesRequest r, IReadOnlyList<string>? phases = null) =>
         string.IsNullOrWhiteSpace(r.Name) ? "Give the series a name."
         : r.EveryWeeks is < 1 or > 8 ? "A series repeats every 1 to 8 weeks."
         : r.WeekOfMonth is { } n && n is not (>= 1 and <= 4 or -1) ? "A monthly series meets on the first to fourth, or the last, weekday of the month."
@@ -61,9 +62,9 @@ public sealed class GameNightSeries
         : r.LastNight is { } last && last < r.FirstNight ? "The last night can't be before the first."
         : r.Capacity is < 0 ? "A participant limit can't be negative."
         : r.Tables is < 0 ? "A table limit can't be negative."
-        : PhaseScheduleProblem(r);
+        : PhaseScheduleProblem(r, phases);
 
-    private static string? PhaseScheduleProblem(SeriesRequest r) => Domain.PhaseSchedule.Problem(r.PhaseSchedule);
+    private static string? PhaseScheduleProblem(SeriesRequest r, IReadOnlyList<string>? phases) => Domain.PhaseSchedule.Problem(r.PhaseSchedule, phases);
 
     public static GameNightSeries Create(SeriesRequest r)
     {

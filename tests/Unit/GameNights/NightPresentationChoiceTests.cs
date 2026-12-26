@@ -4,8 +4,8 @@ using GameKnights.People.Contracts;
 namespace GameKnights.Tests.Unit.GameNights;
 
 /// <summary>
-/// #113: Sheet view and its view line belong to Democracy nights alone. A night of another selection mode opens on the
-/// Night page whatever the visit, the person or the club asks for.
+/// #113: which presentation a night opens in. A mode's own view of the night and its view line belong to that mode's nights
+/// alone (#115 FR-007): a night of another selection mode is given neither, so it opens on the Night page whatever is asked.
 /// </summary>
 public class NightPresentationChoiceTests
 {
@@ -15,23 +15,30 @@ public class NightPresentationChoiceTests
     [InlineData(null, NightPresentation.WholeNight, NightPresentation.Guided, true)]
     [InlineData(null, null, NightPresentation.WholeNight, true)]
     [InlineData(null, null, NightPresentation.Guided, false)]
-    public void A_Democracy_night_opens_in_the_visit_then_the_remembered_then_its_own_view(string? asked, NightPresentation? remembered, NightPresentation effective, bool sheet) =>
-        Assert.Equal(sheet, NightPresentationChoice.OpensWholeNight("Democracy", asked, remembered, effective));
+    public void A_night_opens_in_the_visit_then_the_remembered_then_its_own_view(string? asked, NightPresentation? remembered, NightPresentation effective, bool sheet) =>
+        Assert.Equal(sheet, NightPresentationChoice.OpensWholeNight(asked, remembered, effective));
 
     [Theory]
-    [InlineData("whole-night")]
-    [InlineData(null)]
-    public void A_night_of_another_mode_never_opens_in_Sheet_view(string? asked)
+    [InlineData(ScreenAreas.NightView)]
+    [InlineData(ScreenAreas.NightViewSwitch)]
+    public void A_modes_own_screen_is_given_only_to_a_night_of_that_mode(string area)
     {
-        Assert.False(NightPresentationChoice.OpensWholeNight("Lottery", asked, NightPresentation.WholeNight, NightPresentation.WholeNight));
-        Assert.False(NightPresentationChoice.OpensWholeNight(null, asked, NightPresentation.WholeNight, NightPresentation.WholeNight));
+        var areas = new ScreenAreas().Add(area, typeof(string), "ItsMode");
+
+        Assert.Equal(typeof(string), areas.For(area, "ItsMode"));
+        Assert.Null(areas.For(area, "Lottery"));
+        Assert.Null(areas.For(area, null));
+        Assert.Null(areas.For(area));
     }
 
     [Fact]
-    public void Only_a_Democracy_night_has_the_view_line()
+    public void A_screen_registered_with_no_mode_is_given_to_every_night_unless_the_mode_brings_its_own()
     {
-        Assert.True(NightPresentationChoice.IsDemocracy("Democracy"));
-        Assert.False(NightPresentationChoice.IsDemocracy("Lottery"));
-        Assert.False(NightPresentationChoice.IsDemocracy(null));
+        var areas = new ScreenAreas().Add(ScreenAreas.JoinName, typeof(string)).Add(ScreenAreas.JoinName, typeof(int), "ItsMode");
+
+        Assert.Equal(typeof(string), areas.For(ScreenAreas.JoinName));
+        Assert.Equal(typeof(string), areas.For(ScreenAreas.JoinName, "Lottery"));
+        Assert.Equal(typeof(string), areas.For(ScreenAreas.JoinName, null));
+        Assert.Equal(typeof(int), areas.For(ScreenAreas.JoinName, "ItsMode"));
     }
 }

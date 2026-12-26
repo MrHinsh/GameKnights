@@ -91,12 +91,29 @@ public class SeriesSettingsTests
         Assert.Equal("series-invalid", created.Refusal!.Code);
     }
 
+    /// <summary>#115: GameNights keeps no list of phases; a schedule may name only the phases of the mode the series runs.</summary>
+    [Fact]
+    public async Task A_schedule_naming_a_phase_the_mode_does_not_have_is_refused_when_made_and_when_edited()
+    {
+        IReadOnlyList<PhaseRuleDto> other = [new("Raffle", null, new WeekTimeDto(DayOfWeek.Sunday, new TimeOnly(23, 59)), null)];
+
+        var made = await _schedule.CreateSeriesAsync(Series(schedule: other), _organiser, Ct);
+        Assert.Equal("series-invalid", made.Refusal!.Code);
+
+        var kept = await _schedule.CreateSeriesAsync(Series(schedule: Schedule), _organiser, Ct);
+        var edited = await _schedule.EditSeriesAsync(kept.Value!.Id, Series(schedule: other), _organiser, Ct);
+        Assert.Equal("series-invalid", edited.Refusal!.Code);
+    }
+
     private sealed class Offered : IOfferedNightStrategies
     {
         private static readonly string[] Modes = ["Democracy"];
         private static readonly string[] Strategies = ["ByHand", "Borda", "Stv"];
 
         public string? SelectionMode(string name) => Modes.FirstOrDefault(m => string.Equals(m, name, StringComparison.OrdinalIgnoreCase));
+
+        public Task<IReadOnlyList<string>?> PhasesOfAsync(string? selectionMode, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyList<string>?>(string.IsNullOrEmpty(selectionMode) || SelectionMode(selectionMode) is not null ? ["HostCall", "Voting"] : null);
 
         public string? TableBuilding(string name) => Strategies.FirstOrDefault(s => string.Equals(s, name, StringComparison.OrdinalIgnoreCase));
     }

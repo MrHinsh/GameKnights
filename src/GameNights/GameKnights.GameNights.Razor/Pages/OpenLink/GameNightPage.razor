@@ -29,7 +29,7 @@
         <p class="skeleton" role="status">Loading…</p>
     }
 }
-else if (ShowSheet && Areas.For(ScreenAreas.NightView) is { } nightView)
+else if (ShowSheet && Areas.For(ScreenAreas.NightView, View.Mode) is { } nightView)
 {
     @* #113: a Democracy night opens in Sheet view, the mode's own layout of this same night (no route of its own).
        This page only chooses the view; the sheet has its own hero and help. *@
@@ -44,7 +44,7 @@ else
     var actions = !View.NotOpenYet && !View.Cancelled;
     var me = MeAsParticipant;
     var full = View.Capacity is { } capacity && View.Registered >= capacity;
-    @if (IsDemocracy && Areas.For(ScreenAreas.NightViewSwitch) is { } viewLine)
+    @if (Areas.For(ScreenAreas.NightViewSwitch, View.Mode) is { } viewLine)
     {
         <DynamicComponent Type="viewLine" Parameters="ViewLineParameters" />
     }
@@ -397,12 +397,9 @@ else
     /// </summary>
     [SupplyParameterFromQuery(Name = "view")] public string? ViewQuery { get; set; }
 
-    /// <summary>Sheet view and its view line are a Democracy night's alone: another mode's night is only this page.</summary>
-    private bool IsDemocracy => NightPresentationChoice.IsDemocracy(View?.Mode);
-
-    /// <summary>Sheet view shows in place of this page's own content when the night opens in it and a mode brings it.</summary>
-    private bool ShowSheet => View is not null && Areas.For(ScreenAreas.NightView) is not null
-        && NightPresentationChoice.OpensWholeNight(View.Mode, ViewQuery, RememberedPresentation, View.NightPresentation);
+    /// <summary>The mode's own view shows in place of this page's content when the night opens in it and its mode brings one.</summary>
+    private bool ShowSheet => View is not null && Areas.For(ScreenAreas.NightView, View.Mode) is not null
+        && NightPresentationChoice.OpensWholeNight(ViewQuery, RememberedPresentation, View.NightPresentation);
 
     /// <summary>
     /// A name-only member's own view, read by the browser's own call once the page is live (the club-link cookie goes
@@ -498,7 +495,7 @@ else
     /// <summary>Offering has not opened, and this person can't offer before it does: one line says so, with no game finder (HostGames.html). A game an organiser offered for them already shows under it, read only.</summary>
     private bool OfferingNotOpenYet => HostCall is { CanNominate: false, HostCall.State: "Pending" };
 
-    private string OpensText => View!.Phases.FirstOrDefault(p => p.Kind == "HostCall")?.OpensAt is { } opens
+    private string OpensText => View!.Phases.FirstOrDefault(p => p.Role == PhaseRole.Nominating)?.OpensAt is { } opens
         ? opens.ToLocalTime().ToString("dddd d MMMM 'at' HH:mm")
         : "soon";
 
@@ -523,7 +520,7 @@ else
             : "Voting has closed. You can still sign up; you'll come with no picks and be fitted in at a table.";
     }
 
-    private bool VotingClosed => View!.Phases.Any(p => p.Kind == "Voting" && p.State == "Closed");
+    private bool VotingClosed => View!.Phases.Any(p => p.Role == PhaseRole.Balloting && p.State == "Closed");
 
     /// <summary>Voting has closed and the host call is not open again, so a place that frees up is an organiser's to give.</summary>
     private bool NoPhaseGivesPlaces => VotingClosed && View!.Phases.All(p => p.State != "Open");

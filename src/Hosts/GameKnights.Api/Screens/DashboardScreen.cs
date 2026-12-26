@@ -49,17 +49,15 @@ public sealed class DashboardScreen(
         var offered = await selection.GetOfferedGamesAsync(night.Id, ct);
         var ballots = await selection.GetBallotsAsync(night.Id, ct);
         var published = await seating.GetPublishedAsync(night.Id, ct) is not null;
-        // The phases each line is about, by the role the night's mode gives each, never by a phase id.
-        var list = await selection.GetPhaseListAsync(night.Id, ct);
-        var roles = (Nominating: ModePhase.WithRole(list, PhaseRole.Nominating), Balloting: ModePhase.WithRole(list, PhaseRole.Balloting));
 
         var stages = phases.Select(p => new StageView(
-            p.Kind == roles.Nominating ? "Host call" : "Voting",
+            p.Role.Words(),
             p.State.ToString(),
             p.State == PhaseStateDto.Open ? (p.ClosesAt is null ? "until you close it" : $"closes {Local(p.ClosesAt)}")
-                : p.State == PhaseStateDto.Pending ? (p.OpensAt is null ? "when the step before closes" : $"opens {Local(p.OpensAt)}") : null)).ToList();
+                : p.State == PhaseStateDto.Pending ? (p.OpensAt is null ? "when the step before closes" : $"opens {Local(p.OpensAt)}") : null,
+            p.Role)).ToList();
 
-        var reminder = await ReminderAsync(night, phases, roles, Local, ct);
+        var reminder = await ReminderAsync(night, phases, Local, ct);
         return ApiResult<DashboardView>.Success(new DashboardView(
             night.Id.Value, settings.Name, night.Date, night.StartTime, night.Venue,
             stages, published, night.Registered, night.Capacity, offered.Count,
@@ -76,17 +74,17 @@ public sealed class DashboardScreen(
             : ApiResult<string>.Fail(view.Code ?? "not-current", view.Message ?? "Reminders are for the current game night.");
     }
 
-    private async Task<string> ReminderAsync(GameNightDto night, IReadOnlyList<PhaseDto> phases, (string? Nominating, string? Balloting) roles, Func<DateTimeOffset?, string> local, CancellationToken ct)
+    private async Task<string> ReminderAsync(GameNightDto night, IReadOnlyList<PhaseDto> phases, Func<DateTimeOffset?, string> local, CancellationToken ct)
     {
         var day = night.Date.ToString("ddd d MMM", En);
         var open = phases.FirstOrDefault(p => p.State == PhaseStateDto.Open);
         var next = open switch
         {
-            { } v when v.Kind == roles.Balloting => v.ClosesAt is null ? "Add your name and picks; voting is open now." : $"Add your name and picks; voting closes {local(v.ClosesAt)}.",
-            { } h when h.Kind == roles.Nominating => h.ClosesAt is null ? "Hosting? Nominate your games now." : $"Hosting? Nominate your games by {local(h.ClosesAt)}.",
+            { Role: PhaseRole.Balloting } v => v.ClosesAt is null ? "Add your name and picks; voting is open now." : $"Add your name and picks; voting closes {local(v.ClosesAt)}.",
+            { Role: PhaseRole.Nominating } h => h.ClosesAt is null ? "Hosting? Nominate your games now." : $"Hosting? Nominate your games by {local(h.ClosesAt)}.",
             _ => "Add your name if you're coming.",
         };
-        var link = open is not null && open.Kind == roles.Nominating ? links.HostCall() : await links.ClubLinkAsync(night.Id, ct);
+        var link = open?.Role == PhaseRole.Nominating ? links.HostCall() : await links.ClubLinkAsync(night.Id, ct);
         return $"Game night {day}, {night.StartTime.ToString("HH:mm", En)} at {night.Venue}. {next} {link}";
     }
 }

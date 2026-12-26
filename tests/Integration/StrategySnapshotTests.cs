@@ -210,6 +210,49 @@ public class StrategySnapshotTests(StrategySnapshotTests.App app) : IClassFixtur
         }
     }
 
+    /// <summary>
+    /// #115 FR-008: GameNights says whether a night has opened. The opening event reaches Selection later, so a night read
+    /// before then has no phases stored, and still fixes and keeps the mode it opened with.
+    /// </summary>
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task An_opened_night_keeps_its_mode_even_when_it_is_read_before_Selection_hears_it_opened()
+    {
+        using var organiser = await app.SignedInAsync("Alex Organiser");
+        var opened = await SetDefaultsAsync(organiser, "Democracy", "Borda", OpenedPoints);
+        var night = await OpenOneOffNightAsync(organiser, 85);
+
+        using (var scope = app.Services.CreateScope())
+        {
+            var sp = scope.ServiceProvider;
+            Assert.Empty(await sp.GetRequiredService<ISelectionRepository>().GetPhasesAsync(night, Ct));
+            Assert.Equal("Democracy", (await sp.GetRequiredService<ISelectionQueries>().GetNightSelectionModeAsync(night, Ct))!.Name);
+        }
+
+        await SetDefaultsAsync(organiser, "KitMode", "Borda", OpenedPoints, opened);
+        await app.DeliverAsync();
+
+        using (var scope = app.Services.CreateScope())
+        {
+            Assert.Equal("Democracy", (await scope.ServiceProvider.GetRequiredService<ISelectionQueries>().GetNightSelectionModeAsync(night, Ct))!.Name);
+        }
+    }
+
+    /// <summary>A night GameNights does not know has not opened: its mode is the club's now, and nothing is stored for it.</summary>
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task A_night_that_has_not_opened_previews_the_clubs_mode_and_stores_nothing()
+    {
+        using var organiser = await app.SignedInAsync("Alex Organiser");
+        await SetDefaultsAsync(organiser, "Democracy", "Borda", OpenedPoints);
+        var night = GameNightId.New();
+
+        using var scope = app.Services.CreateScope();
+        var sp = scope.ServiceProvider;
+        Assert.Equal("Democracy", (await sp.GetRequiredService<ISelectionQueries>().GetNightSelectionModeAsync(night, Ct))!.Name);
+        Assert.Null(await sp.GetRequiredService<ISelectionRepository>().GetNightSettingsAsync(night, Ct));
+    }
+
     /// <summary>Whether Selection's snapshot and Seating's fixed strategy and points are all stored for the night.</summary>
     private async Task<bool> HeldAsync(GameNightId night)
     {

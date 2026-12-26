@@ -14,8 +14,9 @@ public enum SelectionStage
 
 /// <summary>
 /// What a phase is for, whatever its mode calls it: shared screens and seeds find the phase they need by its role, never
-/// by a phase id, which only its mode names.
+/// by a phase id, which only its mode names. Written as its name in JSON.
 /// </summary>
+[JsonConverter(typeof(JsonStringEnumConverter<PhaseRole>))]
 public enum PhaseRole
 {
     /// <summary>The nominations: hosts offer the games they will bring.</summary>
@@ -23,6 +24,12 @@ public enum PhaseRole
 
     /// <summary>The ballot: people coming choose from the games offered.</summary>
     Balloting,
+}
+
+/// <summary>What a person sees a phase called, by its role; a phase with no role in the night's mode reads as the ballot.</summary>
+public static class PhaseRoleWords
+{
+    public static string Words(this PhaseRole? role) => role == PhaseRole.Nominating ? "Host call" : "Voting";
 }
 
 /// <summary>

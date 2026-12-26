@@ -135,6 +135,13 @@ public sealed class PlacementRulesTests(ApiApp app) : IClassFixture<ApiApp>
         var list = await app.Organiser.Get("/api/selection/strategies").Ok();
         Assert.Contains(list.EnumerateArray(), s => s.GetProperty("name").GetString() == "Democracy" && s.GetProperty("built").GetBoolean());
 
+        // A mode gives its phases, in order, each with its role (#115); no other strategy has any.
+        var mode = list.EnumerateArray().Single(s => s.GetProperty("name").GetString() == "Democracy");
+        Assert.Equal([("HostCall", "Nominating"), ("Voting", "Balloting")],
+            mode.GetProperty("modePhases").EnumerateArray().Select(p => (p.GetProperty("kind").GetString(), p.GetProperty("role").GetString())));
+        Assert.All(list.EnumerateArray().Where(s => s.GetProperty("stage").GetString() != "Mode"),
+            s => Assert.True(!s.TryGetProperty("modePhases", out var none) || none.ValueKind == System.Text.Json.JsonValueKind.Null));
+
         // Democracy's host selection is shown as "Open host call", and nothing offers to host or volunteers (T199, T219, NM-12).
         Assert.Contains(list.EnumerateArray(), s => s.GetProperty("name").GetString() == "Volunteer" && s.GetProperty("displayName").GetString() == "Open host call");
         Assert.All(list.EnumerateArray(), s =>

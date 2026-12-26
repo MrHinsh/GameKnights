@@ -69,7 +69,7 @@ public sealed class OpenLinkScreen(
             var registrations = await nights.GetRegistrationsAsync(n.Id, ct);
             list.Add(new AttendeeNightView(
                 n.Id.Value, n.Date, n.StartTime, n.ClosingTime, n.Venue, n.Capacity, n.Registered,
-                phases.Select(p => new PhaseView(p.Kind.ToString(), p.OpensAt, p.ClosesAt, p.State.ToString())).ToList(),
+                phases.Select(p => new PhaseView(p.Kind.ToString(), p.OpensAt, p.ClosesAt, p.State.ToString(), p.Role)).ToList(),
                 registrations.Select(r => r.PersonId.Value).ToList(),
                 await seatingScreen.PublishedTablesAsync(n.Id, ct) is not null,
                 n.Name,
@@ -185,7 +185,7 @@ public sealed class OpenLinkScreen(
             details.Venue,
             details.Capacity,
             details.Registered,
-            phases.Select(p => new PhaseView(p.Kind.ToString(), p.OpensAt, p.ClosesAt, p.State.ToString())).ToList(),
+            phases.Select(p => new PhaseView(p.Kind.ToString(), p.OpensAt, p.ClosesAt, p.State.ToString(), p.Role)).ToList(),
             offeredViews,
             registrations.Where(r => names.ContainsKey(r.PersonId)).Select(r => linkView(names[r.PersonId])).ToList(),
             // The ranks the night opened with (FR-040; T101), not the club's current setting.

@@ -54,8 +54,9 @@ public interface ISelectionRepository
 
 internal static class SelectionMap
 {
-    public static PhaseDto ToDto(this Phase p, DateTimeOffset now) =>
-        new(p.Kind, p.OpensAt, p.ClosesAt, (PhaseStateDto)(int)p.StateAt(now), p.Locked);
+    /// <summary>The phase, with the role the night's mode gives it; none for a phase the mode doesn't name.</summary>
+    public static PhaseDto ToDto(this Phase p, DateTimeOffset now, IReadOnlyList<ModePhase> list) =>
+        new(p.Kind, p.OpensAt, p.ClosesAt, (PhaseStateDto)(int)p.StateAt(now), p.Locked, list.FirstOrDefault(m => m.Id == p.Kind)?.Role);
 
     public static BallotDto ToDto(this Ballot b) => new(b.PersonId, b.Ranks, b.Ok, b.No, b.Channel, b.IsProxy, b.UpdatedAt, b.Teach, b.IsDefault, b.Places, b.AnyGame);
 
@@ -853,7 +854,7 @@ public sealed class ControlPhases(ISelectionRepository repo, SelectionContext co
         }
 
         await repo.SaveAsync(ct);
-        return Result<PhaseDto>.Ok(phase.ToDto(context.Now));
+        return Result<PhaseDto>.Ok(phase.ToDto(context.Now, list));
     }
 }
 /// <summary>
@@ -963,12 +964,19 @@ public sealed class SelectionQueries(
 
     public async Task<string> GetClubSelectionModeAsync(CancellationToken ct) => phaseList.ModeForNight.ModeFor(await NightSettingsSnapshot.ClubModeAsync(repo, ct)).Name;
 
-    /// <summary>An opened night (one with phases) runs the mode its snapshot keeps; a night not yet opened previews the club's.</summary>
+    /// <summary>
+    /// An opened night runs the mode its snapshot keeps; a night not yet opened previews the club's. Whether it has opened is
+    /// GameNights' fact, which holds a night from the moment it opens: the opening event reaches Selection later, so the
+    /// phases stored here can lag.
+    /// </summary>
     public async Task<ISelectionMode?> GetNightSelectionModeAsync(GameNightId night, CancellationToken ct) =>
-        await phaseList.ModeForNight.ModeForNightAsync(night, (await repo.GetPhasesAsync(night, ct)).Count > 0, ct);
+        await phaseList.ModeForNight.ModeForNightAsync(night, await nights.GetAsync(night, ct) is not null, ct);
 
-    public async Task<IReadOnlyList<PhaseDto>> GetPhasesAsync(GameNightId night, CancellationToken ct) =>
-        NightPhaseList.InOrder(await repo.GetPhasesAsync(night, ct), await phaseList.ForNightAsync(night, ct)).Select(p => p.ToDto(clock.GetUtcNow())).ToList();
+    public async Task<IReadOnlyList<PhaseDto>> GetPhasesAsync(GameNightId night, CancellationToken ct)
+    {
+        var list = await phaseList.ForNightAsync(night, ct);
+        return NightPhaseList.InOrder(await repo.GetPhasesAsync(night, ct), list).Select(p => p.ToDto(clock.GetUtcNow(), list)).ToList();
+    }
 
     public Task<IReadOnlyList<ModePhase>> GetPhaseListAsync(GameNightId night, CancellationToken ct) => phaseList.ForNightAsync(night, ct);
 

@@ -10,7 +10,7 @@ namespace GameKnights.GameNights.Mcp;
 /// <summary>
 /// The organiser's scheduling for an AI assistant (FR-008 to FR-010): series, skipped dates, one-off
 /// nights, moving and cancelling, and each phase of a night. The API refuses these for anyone who is not
-/// an organiser. Phases are HostCall, Voting or Registration; times carry their UTC offset.
+/// an organiser. A phase is named by the kind get_night_control gives it; times carry their UTC offset.
 /// </summary>
 [McpServerToolType]
 public sealed class SchedulingTools
@@ -30,7 +30,7 @@ public sealed class SchedulingTools
 
     [McpServerTool(Name = "create_series")]
     [Description("Organisers: set up nights that repeat every N weeks on a weekday, or monthly on a weekday (weekOfMonth 1 to 4, or -1 for the last, e.g. the 2nd Monday of each month). Its next night opens at once. Empty venue, attendee limit or phase schedule use the club's defaults; a phase with no close time closes when the organiser closes it. A phase with a close time may have up to 3 \"closes soon\" reminders (remindMinutesBefore, minutes before the close, sent by email); none unless set.")]
-    public static async Task<GameNightSeriesDto> CreateSeries(IClubApi api, [Description("The series: name, weekday, every how many weeks (1 to 8; 1 when monthly), start and end time, venue, attendee limit, first night (on that weekday), last night, phase schedule (each phase's opens, closes and up to 3 remindMinutesBefore before a scheduled close), weekOfMonth (empty for weekly; 1 to 4 or -1 for monthly, and the first night must be that weekday of its month), selectionMode and tableBuilding (names from the lists get_club_defaults gives), tables (the table limit; 0 or empty: the club's). Empty settings use the club's.")] SeriesRequest series, CancellationToken ct) =>
+    public static async Task<GameNightSeriesDto> CreateSeries(IClubApi api, [Description("The series: name, weekday, every how many weeks (1 to 8; 1 when monthly), start and end time, venue, attendee limit, first night (on that weekday), last night, phase schedule (each phase, by its kind in the mode's modePhases from list_strategies: its opens, closes and up to 3 remindMinutesBefore before a scheduled close), weekOfMonth (empty for weekly; 1 to 4 or -1 for monthly, and the first night must be that weekday of its month), selectionMode and tableBuilding (names from the lists get_club_defaults gives), tables (the table limit; 0 or empty: the club's). Empty settings use the club's.")] SeriesRequest series, CancellationToken ct) =>
         Answer.From(await api.CreateSeriesAsync(series, ct));
 
     [McpServerTool(Name = "edit_series", Idempotent = true)]
@@ -75,29 +75,29 @@ public sealed class SchedulingTools
         confirm ? Answer.From(await api.CancelNightAsync(nightId, ct)) : throw new McpException("Not cancelled: ask the person to confirm, then call again with confirm=true.");
 
     [McpServerTool(Name = "get_night_control", ReadOnly = true, Idempotent = true)]
-    [Description("Organisers: the upcoming nights (skipped dates too) and, for one night (the next when empty), each phase: open, closed or not open yet, when, and its counts.")]
+    [Description("Organisers: the upcoming nights (skipped dates too) and, for one night (the next when empty), each phase, with its kind and its role (Nominating or Balloting): open, closed or not open yet, when, and its counts.")]
     public static async Task<NightControlView> GetNightControl(IClubApi api, [Description("A night id, or empty for the next night.")] Guid? nightId, CancellationToken ct) =>
         Answer.From(await api.GetNightControlAsync(nightId, ct));
 
     [McpServerTool(Name = "close_phase")]
-    [Description("Organisers: close a phase of a night now (HostCall, Voting or Registration). Closing the host call opens voting.")]
-    public static async Task<NightControlView> ClosePhase(IClubApi api, Guid nightId, [Description("HostCall, Voting or Registration.")] string phase, CancellationToken ct) =>
+    [Description("Organisers: close a phase of a night now. Closing a phase opens the one after it.")]
+    public static async Task<NightControlView> ClosePhase(IClubApi api, Guid nightId, [Description("The phase's kind, from the night's phases in get_night_control.")] string phase, CancellationToken ct) =>
         Answer.From(await api.ClosePhaseAsync(nightId, phase, ct));
 
     [McpServerTool(Name = "open_phase")]
     [Description("Organisers: open a phase that has not opened yet, now.")]
-    public static async Task<NightControlView> OpenPhase(IClubApi api, Guid nightId, [Description("HostCall, Voting or Registration.")] string phase, CancellationToken ct) =>
+    public static async Task<NightControlView> OpenPhase(IClubApi api, Guid nightId, [Description("The phase's kind, from the night's phases in get_night_control.")] string phase, CancellationToken ct) =>
         Answer.From(await api.OpenPhaseAsync(nightId, phase, ct));
 
     [McpServerTool(Name = "reopen_phase")]
     [Description("Organisers: reopen a closed phase, until a time or (empty) until the organiser closes it again. Not after tables are published.")]
-    public static async Task<NightControlView> ReopenPhase(IClubApi api, Guid nightId, [Description("HostCall, Voting or Registration.")] string phase,
+    public static async Task<NightControlView> ReopenPhase(IClubApi api, Guid nightId, [Description("The phase's kind, from the night's phases in get_night_control.")] string phase,
         [Description("When it closes again, with its offset; empty to close it by hand.")] DateTimeOffset? until, CancellationToken ct) =>
         Answer.From(await api.ReopenPhaseAsync(nightId, phase, until, ct));
 
     [McpServerTool(Name = "extend_phase")]
     [Description("Organisers: give an open phase a new closing time, or (empty) keep it open until the organiser closes it.")]
-    public static async Task<NightControlView> ExtendPhase(IClubApi api, Guid nightId, [Description("HostCall, Voting or Registration.")] string phase,
+    public static async Task<NightControlView> ExtendPhase(IClubApi api, Guid nightId, [Description("The phase's kind, from the night's phases in get_night_control.")] string phase,
         [Description("The new close, with its offset; empty to close it by hand.")] DateTimeOffset? until, CancellationToken ct) =>
         Answer.From(await api.ExtendPhaseAsync(nightId, phase, until, ct));
 }

@@ -362,7 +362,7 @@
         if (PicksHref is not null && await Api.GetMyNightAsync(night.GameNightId) is { Ok: true, Value: { } full })
         {
             var mine = full.Participants.FirstOrDefault(p => p.Id == full.SignedInAs);
-            var closes = Close(night, "Voting");
+            var closes = Close(night, PhaseRole.Balloting);
             // Someone on any game has chosen (#113), so never "0 of 3 picked": the board's other line for this tile.
             PicksStatus = mine?.AnyGame == true ? "Change until picking closes"
                 : $"{mine?.Picks.Count ?? 0} of {full.MaxRanks} picked" + (closes is null ? "" : $" · change until {closes}");
@@ -388,7 +388,7 @@
             BuildStatus = d.TablesPublished ? "Tables published" : Next?.VotingOpen == true ?"Voting still open: drafts only" : null;
         }
 
-        if (Next is { } n && Close(n, "Voting") is { } closes && n.VotingOpen && !n.TablesPublished)
+        if (Next is { } n && Close(n, PhaseRole.Balloting) is { } closes && n.VotingOpen && !n.TablesPublished)
         {
             VotingCloses = $"Voting closes {closes}";
         }
@@ -401,8 +401,8 @@
         }
     }
 
-    private static string? Close(AttendeeNightView n, string kind) =>
-        n.Phases.FirstOrDefault(p => p.Kind == kind && p.State == "Open")?.ClosesAt is { } c ? c.ToLocalTime().ToString("ddd HH:mm", En) : null;
+    private static string? Close(AttendeeNightView n, PhaseRole role) =>
+        n.Phases.FirstOrDefault(p => p.Role == role && p.State == "Open")?.ClosesAt is { } c ? c.ToLocalTime().ToString("ddd HH:mm", En) : null;
 
     private static string Places(AttendeeNightView n) =>
         n.Capacity is { } cap ? $"{n.Registered} of {cap} places taken" : $"{n.Registered} coming";
@@ -417,14 +417,14 @@
 
         if (n.VotingOpen)
         {
-            return n.Phases.First(p => p.Kind == "Voting" && p.State == "Open").ClosesAt is { } c
+            return n.Phases.First(p => p.Role == PhaseRole.Balloting && p.State == "Open").ClosesAt is { } c
                 ? $"sign-up & voting open until {c.ToLocalTime().ToString("dddd HH:mm", En)}"
                 : "sign-up & voting open until an organiser closes it";
         }
 
         if (n.HostCallOpen)
         {
-            return n.Phases.First(p => p.Kind == "HostCall" && p.State == "Open").ClosesAt is { } c
+            return n.Phases.First(p => p.Role == PhaseRole.Nominating && p.State == "Open").ClosesAt is { } c
                 ? $"hosts can offer games until {c.ToLocalTime().ToString("dddd HH:mm", En)}"
                 : "hosts can offer games until an organiser closes it";
         }

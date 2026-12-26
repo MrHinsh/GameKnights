@@ -5,14 +5,12 @@ namespace GameKnights.GameNights.Domain;
 /// <summary>
 /// When each phase opens and closes, counted from the night (FR-009). A phase with no close here closes
 /// when the organiser closes it, the default; nothing is scheduled unless the club, a series or a night
-/// says so. Stored as text: "HostCall=Tue 09:00/Tue 23:59;Voting=/Wed 23:59", each side optional (empty
-/// opens: when the phase before closes, or at once for the first). A night has two phases; voting is how
+/// says so. Stored as text: "{phase}=Tue 09:00/Tue 23:59;{next phase}=/Wed 23:59", a phase by the id its selection mode gives it, each side optional (empty
+/// opens: when the phase before closes, or at once for the first). GameNights keeps no list of phases: the night's selection mode declares them (#115). Voting is how
 /// people sign up, so an old "Registration=" rule is read and dropped.
 /// </summary>
 public sealed record PhaseSchedule(IReadOnlyList<PhaseRuleDto> Rules)
 {
-    public static readonly string[] Phases = ["HostCall", "Voting"];
-
     public static PhaseSchedule Manual { get; } = new([]);
 
     public bool IsManual => Rules.All(r => r.Closes is null && r.Opens is null);
@@ -21,12 +19,12 @@ public sealed record PhaseSchedule(IReadOnlyList<PhaseRuleDto> Rules)
 
     public static PhaseSchedule Parse(string? text) => new(PhaseRules.Parse(text));
 
-    /// <summary>Checks a schedule from a request; null when it is fine.</summary>
-    public static string? Problem(IReadOnlyList<PhaseRuleDto>? rules)
+    /// <summary>Checks a schedule from a request against the phases of the mode it is for (null when they are not known); null when it is fine.</summary>
+    public static string? Problem(IReadOnlyList<PhaseRuleDto>? rules, IReadOnlyList<string>? phases)
     {
         foreach (var r in rules ?? [])
         {
-            if (!Phases.Contains(r.Phase))
+            if (phases is not null && !phases.Contains(r.Phase))
             {
                 return $"There's no phase called \"{r.Phase}\".";
             }

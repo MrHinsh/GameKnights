@@ -126,7 +126,7 @@
         </div>
         @if (!Form.UseClubSchedule)
         {
-            <PhaseScheduleEditor @bind-Value="Form.Schedule" />
+            <PhaseScheduleEditor @bind-Value="Form.Schedule" Phases="PhasesOf(Form.SelectionMode)" />
         }
         else
         {
@@ -301,14 +301,31 @@
     /// <summary>The club's phase schedule in words, for the "Use the club defaults" box.</summary>
     private string? ClubSchedule;
 
+    private IReadOnlyList<SelectionStrategyView> Strategies = [];
+    private string? ClubMode;
+
+    /// <summary>The phases a schedule may set: those of the series' own selection mode, else the club's.</summary>
+    private IReadOnlyList<ModePhaseView> PhasesOf(string? mode)
+    {
+        var name = string.IsNullOrEmpty(mode) ? ClubMode : mode;
+        return Strategies.FirstOrDefault(s => s.ModePhases is not null && s.Name == name)?.ModePhases ?? [];
+    }
+
     protected override async Task OnInitializedAsync()
     {
         await Load();
+        if (await Api.ListStrategiesAsync() is { Ok: true, Value: { } strategies })
+        {
+            Strategies = strategies;
+        }
+
         var defaults = await Api.GetClubDefaultsAsync();
         if (defaults.Ok)
         {
+            ClubMode = defaults.Value!.SelectionMode;
+            var phases = PhasesOf(null);
             ClubSchedule = string.Join(", ", PhaseRules.Parse(defaults.Value!.PhaseSchedule).Where(r => r.Opens is not null)
-                .Select(r => $"{r.Opens!.Day} {(r.Phase == "HostCall" ? "host call" : "vote")}"));
+                .Select(r => $"{r.Opens!.Day} {(phases.Any(p => p.Kind == r.Phase && p.Role == PhaseRole.Nominating) ? "host call" : "vote")}"));
         }
     }
 

@@ -44,8 +44,7 @@ public sealed class NightControlScreen(
             var phases = await selection.GetPhasesAsync(n.Id, ct);
             var open = phases.FirstOrDefault(p => p.State == PhaseStateDto.Open);
             var closed = phases.Where(p => p.State == PhaseStateDto.Closed).OrderBy(p => p.Kind).LastOrDefault();
-            var nominating = ModePhase.WithRole(await selection.GetPhaseListAsync(n.Id, ct), PhaseRole.Nominating);
-            var status = open is not null ? $"{PhaseName(open.Kind, nominating)} open" : closed is not null ? $"{PhaseName(closed.Kind, nominating)} closed" : "Not open yet";
+            var status = open is not null ? $"{open.Role.Words()} open" : closed is not null ? $"{closed.Role.Words()} closed" : "Not open yet";
             list.Add(new NightListItemView(n.Id.Value, n.Date, n.SeriesId is null ? $"{n.Name ?? "Game night"} · One-off" : $"{n.Name} · {status}", status));
         }
 
@@ -115,22 +114,16 @@ public sealed class NightControlScreen(
             _ => closes is { } c2 ? $"Closed {Local(c2)}" : "Closed",
         };
 
-        // The nominations phase, by the role the night's mode gives it, never by a phase id.
-        var nominating = ModePhase.WithRole(await selection.GetPhaseListAsync(night.Id, ct), PhaseRole.Nominating);
-
         var list = selectionPhases.Select(p => new PhaseControlView(
-            p.Kind, PhaseName(p.Kind, nominating), p.State.ToString(), p.OpensAt, p.ClosesAt, When(p.State, p.OpensAt, p.ClosesAt),
-            p.Kind == nominating
+            p.Kind, p.Role.Words(), p.State.ToString(), p.OpensAt, p.ClosesAt, When(p.State, p.OpensAt, p.ClosesAt),
+            p.Role == PhaseRole.Nominating
                 ? $"{hosts} {(hosts == 1 ? "host" : "hosts")} offered {offered.Count} {(offered.Count == 1 ? "game" : "games")}"
                 : $"{ballots.Count(b => b.HasChosen)} of {night.Registered} have picked",
-            p.Locked)).ToList();
+            p.Locked, p.Role)).ToList();
 
         return new NightDetailView(night.Id.Value, night.Name, night.Date, night.StartTime, night.ClosingTime, night.Venue, night.Capacity,
             night.Registered, night.SeriesId is null, published, list);
     }
-
-    /// <summary>The words a person sees for a phase: the night's nominations phase is the host call, the other the vote.</summary>
-    private static string PhaseName(string kind, string? nominating) => kind == nominating ? "Host call" : "Voting";
 
     private async Task<PersonId?> OrganiserAsync(CancellationToken ct) =>
         await current.GetPersonIdAsync() is { } me && await membership.GetRoleAsync(me, ct) == RoleDto.Organiser ? me : null;

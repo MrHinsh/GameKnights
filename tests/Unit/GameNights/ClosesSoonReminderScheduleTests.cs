@@ -48,7 +48,7 @@ public sealed class ClosesSoonReminderScheduleTests
     [InlineData(new[] { 20000 }, "a week")]
     public void A_schedule_with_bad_reminders_is_refused(int[] minutes, string says)
     {
-        var problem = PhaseSchedule.Problem([new PhaseRuleDto("Voting", null, Wednesday, minutes)]);
+        var problem = PhaseSchedule.Problem([new PhaseRuleDto("Voting", null, Wednesday, minutes)], ["HostCall", "Voting"]);
 
         Assert.Contains(says, problem, StringComparison.Ordinal);
     }
@@ -56,7 +56,7 @@ public sealed class ClosesSoonReminderScheduleTests
     [Fact]
     public void Reminders_need_a_scheduled_close()
     {
-        Assert.Contains("closes by hand", PhaseSchedule.Problem([new PhaseRuleDto("Voting", null, null, [60])]), StringComparison.Ordinal);
-        Assert.Null(PhaseSchedule.Problem([new PhaseRuleDto("Voting", null, Wednesday, [1440, 180, 30])]));
+        Assert.Contains("closes by hand", PhaseSchedule.Problem([new PhaseRuleDto("Voting", null, null, [60])], ["HostCall", "Voting"]), StringComparison.Ordinal);
+        Assert.Null(PhaseSchedule.Problem([new PhaseRuleDto("Voting", null, Wednesday, [1440, 180, 30])], ["HostCall", "Voting"]));
     }
 }

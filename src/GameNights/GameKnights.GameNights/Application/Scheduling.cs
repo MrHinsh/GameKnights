@@ -40,7 +40,7 @@ public sealed class ScheduleNights(
             return refused;
         }
 
-        if (GameNightSeries.Problem(request) is { } problem)
+        if (GameNightSeries.Problem(request, await PhasesOfAsync(request, ct)) is { } problem)
         {
             return Refuse.Invalid("series-invalid", problem);
         }
@@ -61,10 +61,16 @@ public sealed class ScheduleNights(
         return Result<GameNightSeriesDto>.Ok(await ToDtoAsync(series, await TodayAsync(ct), ct));
     }
 
-    public Task<Result<GameNightSeriesDto>> EditSeriesAsync(Guid seriesId, SeriesRequest request, PersonId organiser, CancellationToken ct) =>
-        ChangeSeriesAsync(seriesId, organiser, "Edited", s =>
+    /// <summary>The phases the series' schedule may name: its own mode's, else the club's; null when no host answers.</summary>
+    private async Task<IReadOnlyList<string>?> PhasesOfAsync(SeriesRequest request, CancellationToken ct) =>
+        offered is null ? null : await offered.PhasesOfAsync(request.SelectionMode, ct);
+
+    public async Task<Result<GameNightSeriesDto>> EditSeriesAsync(Guid seriesId, SeriesRequest request, PersonId organiser, CancellationToken ct)
+    {
+        var phases = await PhasesOfAsync(request, ct);
+        return await ChangeSeriesAsync(seriesId, organiser, "Edited", s =>
         {
-            if (GameNightSeries.Problem(request) is { } problem)
+            if (GameNightSeries.Problem(request, phases) is { } problem)
             {
                 return Refuse.Invalid("series-invalid", problem);
             }
@@ -79,6 +85,7 @@ public sealed class ScheduleNights(
             s.UseStrategies(chosen.Mode, chosen.TableBuilding);
             return null;
         }, ct);
+    }
 
     // One turn: whether anyone has joined a night is read as it is when the night is cancelled.
     public Task<Result<GameNightSeriesDto>> EndSeriesAsync(Guid seriesId, PersonId organiser, CancellationToken ct) =>
