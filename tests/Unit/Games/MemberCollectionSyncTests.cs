@@ -96,6 +96,8 @@ public class MemberCollectionSyncTests
     {
         public Dictionary<string, IReadOnlyList<CollectionItem>> Users { get; } = new(StringComparer.OrdinalIgnoreCase);
         public bool Queued { get; set; }
+        /// <summary>How reading each username goes wrong, for those that do.</summary>
+        public Dictionary<string, Func<Exception>> Breaks { get; } = new(StringComparer.OrdinalIgnoreCase);
         /// <summary>What happens in the club while BGG is being read, once.</summary>
         public Func<Task>? Meanwhile { get; set; }
         public async Task<IReadOnlyList<CollectionItem>?> ReadAsync(string bggUsername, CancellationToken ct)
@@ -104,6 +106,11 @@ public class MemberCollectionSyncTests
             {
                 Meanwhile = null;
                 await meanwhile();
+            }
+
+            if (Breaks.TryGetValue(bggUsername, out var broken))
+            {
+                throw broken();
             }
 
             return Queued ? throw new HttpRequestException("BGG kept the request queued.") : Users.GetValueOrDefault(bggUsername);
@@ -518,6 +525,86 @@ public class MemberCollectionSyncTests
         await w.Sync.RunDueAsync(5, Ct);
 
         Assert.Null(await w.Sync.GetStatusAsync(Daisy, Ct));
+    }
+
+    [Theory]
+    [InlineData("found")]
+    [InlineData("unknown")]
+    [InlineData("failed")]
+    public async Task A_read_asked_for_while_the_collection_is_being_read_is_done_again_at_once(string answer)
+    {
+        var w = new World();
+        if (answer != "unknown")
+        {
+            w.Bgg.Users["daisy"] = [Want(Acquire)];
+        }
+
+        await w.Sync.UsernameChangedAsync(Daisy, "daisy", Ct);
+        w.Bgg.Meanwhile = async () =>
+        {
+            w.Bgg.Queued = answer == "failed";
+            w.Clock.Now += TimeSpan.FromSeconds(5);
+            await w.Sync.RequestAsync(Daisy, Ct);
+        };
+
+        await w.Sync.RunDueAsync(5, Ct);
+
+        var status = (await w.Sync.GetStatusAsync(Daisy, Ct))!;
+        Assert.Equal(("Queued", null), (status.State, status.Problem));
+        Assert.Equal(answer == "found" ? ["Acquire"] : [], await w.Club.WantToPlayOfAsync(Daisy, Ct));
+
+        w.Bgg.Queued = false;
+        w.Bgg.Users["daisy"] = [Want(Acquire), Want(Catan)];
+        Assert.Equal(1, await w.Sync.RunDueAsync(5, Ct));
+        Assert.Equal(["Acquire", "Catan"], await w.Club.WantToPlayOfAsync(Daisy, Ct));
+        Assert.Equal(0, await w.Sync.RunDueAsync(5, Ct));
+    }
+
+    public static TheoryData<string> Breakages => ["no answer in time", "not XML", "cut off"];
+
+    private static Exception Broken(string how) => how switch
+    {
+        "no answer in time" => new TaskCanceledException("The request timed out.", new TimeoutException()),
+        "not XML" => new System.Xml.XmlException("Data at the root level is invalid."),
+        _ => new IOException("The response ended early."),
+    };
+
+    [Theory]
+    [MemberData(nameof(Breakages))]
+    public async Task A_collection_that_cant_be_read_is_tried_again_and_does_not_hold_up_the_next(string how)
+    {
+        var w = new World();
+        w.Bgg.Breaks["bella"] = () => Broken(how);
+        w.Bgg.Users["daisy"] = [Want(Acquire)];
+        await w.Sync.UsernameChangedAsync(Bella, "bella", Ct);
+        w.Clock.Now += TimeSpan.FromSeconds(1);
+        await w.Sync.UsernameChangedAsync(Daisy, "daisy", Ct);
+
+        Assert.Equal(2, await w.Sync.RunDueAsync(5, Ct));
+
+        var bella = (await w.Sync.GetStatusAsync(Bella, Ct))!;
+        Assert.Equal("Queued", bella.State);
+        Assert.NotNull(bella.Problem);
+        Assert.Equal(w.Clock.Now + MemberCollection.FirstRetry, w.Collections.All.Single(c => c.PersonId == Bella).DueAt);
+        Assert.Equal(["Acquire"], await w.Club.WantToPlayOfAsync(Daisy, Ct));
+    }
+
+    [Fact]
+    public async Task Stopping_the_app_while_a_collection_is_read_records_no_failure()
+    {
+        var w = new World();
+        using var stopping = new CancellationTokenSource();
+        w.Bgg.Breaks["bella"] = () =>
+        {
+            stopping.Cancel();
+            return new TaskCanceledException();
+        };
+        await w.Sync.UsernameChangedAsync(Bella, "bella", Ct);
+
+        await Assert.ThrowsAsync<TaskCanceledException>(() => w.Sync.RunDueAsync(5, stopping.Token));
+
+        var mine = Assert.Single(w.Collections.All);
+        Assert.Equal((0, null), (mine.Attempts, mine.Problem));
     }
 
     [Fact]

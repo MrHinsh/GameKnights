@@ -153,19 +153,20 @@ public sealed class SyncMemberCollections(
         var ran = 0;
         foreach (var due in await collections.GetDueAsync(clock.GetUtcNow(), batch, ct))
         {
-            var (person, username) = (due.PersonId, due.BggUsername);
+            var (person, username, dueAt) = (due.PersonId, due.BggUsername, due.DueAt);
             Action<MemberCollection> record;
             try
             {
                 var items = await bgg.ReadAsync(username, ct);
                 record = items is null ? c => c.UnknownUser(clock.GetUtcNow()) : c => c.Merge(items, clock.GetUtcNow());
             }
-            catch (HttpRequestException)
+            catch (Exception) when (!ct.IsCancellationRequested)
             {
+                // However the read went wrong (no answer in time, an answer that is not a collection), the ones behind it still go.
                 record = c => c.Fail("BoardGameGeek didn't answer, or kept the request queued. Trying again shortly.", clock.GetUtcNow());
             }
 
-            await collections.InTurnAsync(() => RecordReadAsync(person, username, record, ct), ct);
+            await collections.InTurnAsync(() => RecordReadAsync(person, username, dueAt, record, ct), ct);
             ran++;
         }
 
@@ -175,16 +176,23 @@ public sealed class SyncMemberCollections(
 
     /// <summary>
     /// BGG is asked outside any turn, so a member may change or remove their username meanwhile: its answer is for the username
-    /// that was read, and is dropped when that is no longer theirs.
+    /// that was read, and is dropped when that is no longer theirs. A read asked for meanwhile is still to do: BGG may have
+    /// answered before what the member changed.
     /// </summary>
-    private async Task<bool> RecordReadAsync(PersonId person, string username, Action<MemberCollection> record, CancellationToken ct)
+    private async Task<bool> RecordReadAsync(PersonId person, string username, DateTimeOffset dueAt, Action<MemberCollection> record, CancellationToken ct)
     {
         if (await collections.GetAsync(person, ct) is not { } mine || !string.Equals(mine.BggUsername, username, StringComparison.OrdinalIgnoreCase))
         {
             return false;
         }
 
+        var askedSince = mine.DueAt != dueAt;
         record(mine);
+        if (askedSince)
+        {
+            mine.Queue(clock.GetUtcNow());
+        }
+
         await collections.SaveAsync(ct);
         return true;
     }
@@ -203,7 +211,7 @@ public sealed class SyncMemberCollections(
         {
             fetched = await reference.GetManyAsync(missing, ct);
         }
-        catch (HttpRequestException)
+        catch (Exception) when (!ct.IsCancellationRequested)
         {
             return; // Listed with "details on the way"; the next run tries again.
         }
