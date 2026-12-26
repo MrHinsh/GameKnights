@@ -110,7 +110,8 @@ public sealed class MemberCollectionStorageTests : IDisposable
     }
 
     private static SyncMemberCollections Sync(GamesDbContext db, IMemberCollectionImport bgg) =>
-        new(new MemberCollectionRepository(db), new GameRepository(db), bgg, new NoDetails(), new SqlLease(db, TimeProvider.System), new NoAccounts(), TimeProvider.System);
+        new(new MemberCollectionRepository(db), new GameRepository(db), bgg, new NoDetails(), new SqlLease(db, TimeProvider.System), new NoAccounts(), TimeProvider.System,
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<SyncMemberCollections>.Instance);
 
     /// <summary>BGG, which answers that the member owns Acquire once <paramref name="meanwhile"/> has happened.</summary>
     private sealed class WhileReading(Func<Task> meanwhile) : IMemberCollectionImport

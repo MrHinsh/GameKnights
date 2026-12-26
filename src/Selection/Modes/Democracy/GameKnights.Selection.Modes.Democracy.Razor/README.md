@@ -20,7 +20,8 @@ popups, the view line ("Sheet view | Night page") and the switch-back question. 
 - Each of a host's games is in the cell of its `Number`. `HostGamesPopup` with a `Number` is that cell: its game with Clear, then
   the finder (`NominateGames` with `FinderOnly`), which replaces it there; past the most a host may bring it has only Clear. With none it is "Host games", the finder alone. It
   reads again while it is open when what the host may do, or their games, change: someone on the waiting list given a place goes on and nominates a game.
-- "Any Game (No Preference)" (`ScreenWords.AnyGame`) is first in every Choice popup and shows as the 1st Choice.
+- "Any Game (No Preference)" (`ScreenWords.AnyGame`) is first in every Choice popup and shows as the 1st Choice. Chosen from any cell, the popup becomes
+  "Your 1st choice" and asks "How heavy?" (FR-027): No preference, or light, medium or heavy or the closest, each saved at once. The cell then says "Any Game (Light)" (`ScreenWords.AnyGameOf`).
 - `LeavePopup` (in `GameKnights.Screens`, as the Night page uses it too) is "Can't come?", opened from your own name on your Participant card or the Reserves List, and by "Can't come?" and "Leave the Reserves List" there; a host is told to
   withdraw their games first.
 - Three Choice cells whatever the night ranks (`ChoicePopup.Cells`): a game ranked 4th or lower on My picks can be chosen

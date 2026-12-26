@@ -405,9 +405,13 @@ public class SheetOwnCardsTests(RunningApp app)
         // First in the list, in every Choice cell, with the words the board gives it.
         var first = popup.Locator(".np-cols .np-game").First;
         await Assertions.Expect(first.Locator("strong")).ToHaveTextAsync(AnyGame);
-        await Assertions.Expect(first).ToContainTextAsync("Seat me anywhere. This replaces all your picks.");
+        await Assertions.Expect(first).ToContainTextAsync("Seat me at any game. You can then say light, medium or heavy. This replaces all your picks and ticks.");
         await first.GetByRole(AriaRole.Button, new() { Name = "Choose " + AnyGame }).ClickAsync();
-        await Assertions.Expect(first.GetByRole(AriaRole.Button, new() { Name = "Your 1st" })).ToBeDisabledAsync();
+        // It is the 1st Choice from whichever cell it was chosen, and the popup says so; no longer in the list to choose.
+        await Assertions.Expect(popup).ToHaveCountAsync(0);
+        popup = Dialog(page, "Your 1st choice");
+        await Assertions.Expect(popup.GetByRole(AriaRole.Button, new() { Name = "1st ✓" })).ToBeVisibleAsync();
+        await Assertions.Expect(popup.GetByRole(AriaRole.Button, new() { Name = "Choose " + AnyGame })).ToHaveCountAsync(0);
         await CloseAsync(popup);
 
         // It shows as the 1st Choice, with every other cell empty, on everyone's sheet.
@@ -457,6 +461,82 @@ public class SheetOwnCardsTests(RunningApp app)
         await DispatchAsync();
         await page.GetByRole(AriaRole.Button, new() { Name = "+ Attending this week" }).ClickAsync();
         await ShowsAsync(card, Choose, Choose, Choose);
+    }
+
+    /// <summary>
+    /// FR-027 (SheetView.dc.html, Phone 11): once any game is chosen the popup asks how heavy, with focus there; each answer saves
+    /// at once, shows in the cell on every sheet, the Night page and My picks, and goes when any game is taken back.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Sizes))]
+    public async Task Any_game_asks_how_heavy_and_shows_the_answer_everywhere(int width, int height)
+    {
+        var night = await NightAsync();
+        foreach (var g in night.Games.Take(3))
+        {
+            await OfferAsync(night, night.Organiser, g.Id);
+        }
+
+        await VotingAsync(night);
+        var (me, name) = await NameAsync();
+        await RegisterAsync(night, me);
+        var page = await OpenAsync(night, width, height, me);
+        var card = page.Locator("[data-mine=true]");
+        await Cell(card, "3rd Choice").ClickAsync();
+        await Assertions.Expect(page.GetByText("How heavy?")).ToHaveCountAsync(0);
+        await Dialog(page, "Your 3rd choice").GetByRole(AriaRole.Button, new() { Name = "Choose " + AnyGame }).ClickAsync();
+
+        var popup = Dialog(page, "Your 1st choice");
+        var how = popup.GetByRole(AriaRole.Group, new() { Name = "How heavy?" });
+        ILocator Answer(string words) => how.GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^" + words) });
+        await Assertions.Expect(popup).ToContainTextAsync("You are seated after the people with picks.");
+        await Assertions.Expect(how.GetByRole(AriaRole.Button)).ToHaveTextAsync(["No preference ✓", "Light or closest", "Medium or closest", "Heavy or closest"]);
+        await Assertions.Expect(Answer("No preference")).ToBeFocusedAsync();
+
+        // By keyboard, then by tap; each is saved with the popup still open.
+        await page.Keyboard.PressAsync("Tab");
+        await page.Keyboard.PressAsync("Enter");
+        await Assertions.Expect(how.Locator("[aria-pressed=true]")).ToHaveTextAsync(["Light or closest ✓"]);
+        await Assertions.Expect(card.Locator(".sv-r").Nth(1).Locator("span").Last).ToHaveTextAsync("Any Game (Light)");
+        await BoardShots.BesideAsync(page, "selection/modes/democracy/SheetView.dc.html", b => b.Locator(".gk-frame").Filter(new() { HasText = "How heavy?" }).First, "SheetView-how-heavy");
+        foreach (var heavy in new[] { PreferredComplexity.Medium, PreferredComplexity.Heavy })
+        {
+            await Answer($"{heavy} or closest").ClickAsync();
+            await Assertions.Expect(how.Locator("[aria-pressed=true]")).ToHaveTextAsync([$"{heavy} or closest ✓"]);
+            await Assertions.Expect(card.Locator(".sv-r").Nth(1).Locator("span").Last).ToHaveTextAsync($"Any Game ({heavy})");
+            Assert.Equal(heavy, (await BallotAsync(night, me))!.PreferredComplexity);
+        }
+
+        await MyPagesTests.NoSideScrollAsync(page);
+        await CloseAsync(popup);
+
+        // Everyone's sheet, the Night page and My picks.
+        await GoAsync(page, night);
+        await ShowsAsync(card, "Any Game (Heavy)", Choose, Choose);
+        var other = await OpenAsync(night, width, height, null);
+        await ShowsAsync(ParticipantCard(other, name), "Any Game (Heavy)", "", "");
+        await GoAsync(other, night, "guided");
+        await Assertions.Expect(width < 768 ? other.Locator(".np-person").Filter(new() { HasText = name }) : other.Locator(".np-table tr").Filter(new() { HasText = name })).ToContainTextAsync("Any Game (Heavy)");
+        await PicksAsync(page, night, me);
+        var list = page.GetByRole(AriaRole.List, new() { Name = "Your ranked picks" }).GetByRole(AriaRole.Listitem);
+        await Assertions.Expect(list).ToHaveTextAsync(["Any Game (Heavy)"]);
+        // A "Not for me" mark keeps it.
+        await page.GetByRole(AriaRole.Button, new() { Name = $"Not for me: {night.Games[2].Name}", Exact = true }).ClickAsync();
+        await HoldsAsync(night, me, "", no: "3");
+        Assert.Equal(PreferredComplexity.Heavy, (await BallotAsync(night, me))!.PreferredComplexity);
+
+        // No preference again, and nothing kept once any game is taken back and chosen again.
+        await GoAsync(page, night);
+        await Cell(card, "1st Choice").ClickAsync();
+        await Answer("No preference").ClickAsync();
+        await Assertions.Expect(card.Locator(".sv-r").Nth(1).Locator("span").Last).ToHaveTextAsync(AnyGame);
+        await Answer("Light").ClickAsync();
+        await Assertions.Expect(how.Locator("[aria-pressed=true]")).ToHaveTextAsync(["Light or closest ✓"]);
+        await popup.GetByRole(AriaRole.Button, new() { Name = "Clear", Exact = true }).ClickAsync();
+        await Assertions.Expect(popup).ToContainTextAsync("Nothing chosen yet.");
+        await popup.GetByRole(AriaRole.Button, new() { Name = "Choose " + AnyGame }).ClickAsync();
+        await Assertions.Expect(how.Locator("[aria-pressed=true]")).ToHaveTextAsync(["No preference ✓"]);
+        Assert.Null((await BallotAsync(night, me))!.PreferredComplexity);
     }
 
     [Theory]
@@ -1246,6 +1326,83 @@ public class SheetOwnCardsTests(RunningApp app)
         await wants.GetByRole(AriaRole.Button, new() { Name = "Cancel" }).ClickAsync();
         await MyPagesTests.NoSideScrollAsync(page);
         Assert.NotEqual(b.Name, c.Name);
+    }
+
+    /// <summary>
+    /// FR-027 (BuildTables.dc.html): Build tables says how heavy someone on any game asked for, offers them a table of that weight
+    /// or says none has room and names the closest, and lists the tables closest first.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Sizes))]
+    public async Task Build_tables_offers_someone_on_any_game_the_weight_they_asked_for_or_the_closest(int width, int height)
+    {
+        var night = await NightAsync();
+        // Azul is light (1.76), CATAN medium (2.29) and Codenames lighter still (1.27).
+        List<string> names = ["Azul", "CATAN", "Codenames"];
+        var games = names.Select(n => night.Games.Single(g => g.Name == n)).ToList();
+        var offers = new List<Guid>();
+        foreach (var g in games)
+        {
+            offers.Add((await OfferAsync(night, (await NameAsync()).Id, g.Id)).NominationId);
+        }
+
+        await VotingAsync(night);
+        var people = new List<(PersonId Id, string Name)>();
+        foreach (var heavy in new[] { PreferredComplexity.Light, PreferredComplexity.Medium, PreferredComplexity.Heavy })
+        {
+            var person = await NameAsync();
+            people.Add(person);
+            await RegisterAsync(night, person.Id);
+            Assert.True(await UseAsync(async sp => (await sp.GetRequiredService<IRankOfferedGames>().CastAsync(night.Id, person.Id, [], [], [], person.Id, Channel.OpenLink, Ct, null, true, heavy)).IsSuccess));
+        }
+
+        await UseAsync(async sp =>
+        {
+            Assert.True((await sp.GetRequiredService<IControlPhases>().CloseAsync(night.Id, "Voting", night.Organiser, Ct)).IsSuccess);
+            Assert.True((await sp.GetRequiredService<GameKnights.Seating.Contracts.IArrangeSeating>().SetGamesThatRunAsync(night.Id, offers, night.Organiser, Ct)).IsSuccess);
+            return true;
+        });
+
+        var page = await (await app.Browser.NewContextAsync(new() { ViewportSize = new() { Width = width, Height = height } })).NewPageAsync();
+        await page.GotoAsync(app.BaseUrl + "/me");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Alex Organiser" }).ClickAsync();
+        await Assertions.Expect(page.Locator("#main")).ToBeAttachedAsync();
+        await page.GotoAsync($"{app.BaseUrl}/organiser/build-tables?night={night.Id.Value}");
+        await Assertions.Expect(page.Locator("[data-live=true]").First).ToBeAttachedAsync();
+        if (width < 768)
+        {
+            await page.GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^Not seated \\(") }).ClickAsync();
+        }
+
+        ILocator Of(int i) => BuildTablesPage.NotSeated(page).GetByRole(AriaRole.Listitem).Filter(new() { HasText = people[i].Name });
+        await Assertions.Expect(Of(0)).ToContainTextAsync("Any light game. Best: Azul (light, has room)");
+        await Assertions.Expect(Of(0)).ToHaveAttributeAsync("title", "Any Game (Light)");
+        await Assertions.Expect(Of(1)).ToContainTextAsync("Any medium game. Best: CATAN (medium, has room)");
+        await Assertions.Expect(Of(2)).ToContainTextAsync("Any heavy game. No heavy table has room. Closest: CATAN (medium, has room)");
+        await BoardShots.BesideAsync(page, "seating/core/BuildTables.dc.html", b => b.Locator(".gk-frame.bt-any").Nth(width < 768 ? 0 : 1), "BuildTables-how-heavy");
+        await MyPagesTests.NoSideScrollAsync(page);
+
+        await Of(2).GetByRole(AriaRole.Button, new() { Name = "Other table…" }).ClickAsync();
+        var seatAt = Dialog(page, $"Seat {people[2].Name} at…");
+        await Assertions.Expect(seatAt.Locator("[data-group]")).ToHaveTextAsync(["Any heavy game: tables with room, closest first"]);
+        var rows = seatAt.GetByRole(AriaRole.Button).Filter(new() { HasTextRegex = new Regex("^\\s*\\d+\\. ") });
+        await Assertions.Expect(rows).ToContainTextAsync(["CATAN", "Azul", "Codenames"]);
+        await Assertions.Expect(rows).ToContainTextAsync(["Has room · medium · 1/", "Has room · light · 1/", "Has room · light · 1/"]);
+        await seatAt.GetByRole(AriaRole.Button, new() { Name = "Cancel" }).ClickAsync();
+
+        await Of(2).GetByRole(AriaRole.Button, new() { Name = "Seat at CATAN", Exact = true }).ClickAsync();
+        var seat = BuildTablesPage.Players(BuildTablesPage.Card(page, "CATAN")).GetByRole(AriaRole.Listitem).Filter(new() { HasText = people[2].Name });
+        await Assertions.Expect(seat.Locator(".bw-b")).ToHaveTextAsync("any heavy game");
+        await Assertions.Expect(seat).ToHaveAttributeAsync("title", new Regex("on any heavy game, no pick"));
+
+        var azul = BuildTablesPage.Card(page, "Azul");
+        await azul.EvaluateAsync("e => { if (!e.classList.contains('focus')) e.click(); }");
+        await azul.GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^Who wants ") }).ClickAsync();
+        var wants = page.GetByRole(AriaRole.Dialog, new() { NameRegex = new Regex("^Who wants ") });
+        foreach (var ((_, name), badge) in people.Zip(["any light game", "any medium game", "any heavy game"]))
+        {
+            await Assertions.Expect(wants.GetByRole(AriaRole.Button).Filter(new() { HasText = name }).Locator(".bw-b")).ToHaveTextAsync(badge);
+        }
     }
 
     /// <summary>

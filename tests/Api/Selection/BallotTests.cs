@@ -150,7 +150,7 @@ public sealed class BallotTests(ApiApp app) : IClassFixture<ApiApp>
 
         // The assistant: refused with both, and a game picked later replaces it without the earlier picks coming back.
         var tools = ToolApi.For(ellis);
-        var both = await Assert.ThrowsAnyAsync<Exception>(() => GameKnights.Selection.Mcp.GameChoiceTools.SetMyPicks(tools, app.Night.Value, [azul], null, null, true, ct));
+        var both = await Assert.ThrowsAnyAsync<Exception>(() => GameKnights.Selection.Mcp.GameChoiceTools.SetMyPicks(tools, app.Night.Value, [azul], null, null, true, ct: ct));
         Assert.Contains("any-game-with-picks", both.Message, StringComparison.Ordinal);
         Assert.True((await GameKnights.Selection.Mcp.GameChoiceTools.GetMyPicks(tools, app.Night.Value, ct)).AnyGame);
         // Teach answers need a pick, so they change nothing.
@@ -158,13 +158,76 @@ public sealed class BallotTests(ApiApp app) : IClassFixture<ApiApp>
         var picked = await GameKnights.Selection.Mcp.GameChoiceTools.SetMyPicks(tools, app.Night.Value, [Guid.Empty, splendor], null, null, ct: ct);
         Assert.False(picked.AnyGame);
         Assert.Equal([Guid.Empty, splendor], picked.Ballot.Places);
-        Assert.True((await GameKnights.Selection.Mcp.GameChoiceTools.SetMyPicks(tools, app.Night.Value, [], null, null, true, ct)).AnyGame);
+        Assert.True((await GameKnights.Selection.Mcp.GameChoiceTools.SetMyPicks(tools, app.Night.Value, [], null, null, true, ct: ct)).AnyGame);
 
         // Withdrawing from the night clears it, and coming back doesn't bring it back.
         await ellis.Delete($"/api/me/nights/{app.Night.Value}/registration").Ok();
         await ellis.Put($"/api/me/nights/{app.Night.Value}/registration", new { }).Ok();
         Assert.False((await ellis.Get(mine).Ok<BallotView>()).AnyGame);
         await ellis.Put(mine, new BallotInput([azul], [], [])).Ok();
+    }
+
+    /// <summary>
+    /// FR-027 (#113): how heavy someone on any game would like it, through every way a ballot is set and everywhere any game is
+    /// read; refused without any game, or as any other word.
+    /// </summary>
+    [Fact]
+    [Covers("PUT", "/api/n/{link}/nights/{nightId:guid}/ballots/{personId:guid}")]
+    [Covers("PUT", "/api/me/nights/{id:guid}/ballot")]
+    [Covers("PUT", "/api/game-nights/{id:guid}/ballots/{personId:guid}")]
+    public async Task How_heavy_is_said_with_any_game_and_read_wherever_any_game_is()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var azul = await app.GameAsync("Azul");
+        var gus = app.NameOnly["Gus"].Value;
+        var ways = new[]
+        {
+            (Who: gus, By: await app.AttendeeAsAsync(app.NameOnly["Gus"]), Url: $"{Link}/ballots/{gus}"),
+            (Who: app.Dana.Value, By: app.Member, Url: $"/api/me/nights/{app.Night.Value}/ballot"),
+            (Who: app.Dana.Value, By: app.Organiser, Url: $"/api/game-nights/{app.Night.Value}/ballots/{app.Dana.Value}"),
+        };
+        var asked = ToolApi.For(app.Organiser);
+        foreach (var (who, by, url) in ways)
+        {
+            async Task<string?> Everywhere(bool anyGame)
+            {
+                var card = (await asked.GetDemocracyNightAsync(app.Night.Value, ct: ct)).Value!.Participants.Single(p => p.Id == who);
+                var person = (await asked.GetMyNightAsync(app.Night.Value, ct)).Value!.Participants.Single(p => p.Id == who);
+                Assert.Equal((anyGame, anyGame), (card.AnyGame, person.AnyGame));
+                Assert.Equal(card.PreferredComplexity, person.PreferredComplexity);
+                return card.PreferredComplexity;
+            }
+
+            foreach (var heavy in new[] { "Light", "Medium", "Heavy" })
+            {
+                Assert.Equal(heavy, (await by.Put(url, new { anyGame = true, preferredComplexity = heavy }).Ok<BallotView>()).PreferredComplexity);
+                Assert.Equal(heavy, await Everywhere(true));
+            }
+
+            await by.Put(url, new { anyGame = true, preferredComplexity = "Very heavy" }).Refused(HttpStatusCode.BadRequest, "complexity-unknown");
+            await by.Put(url, new { preferredComplexity = "Light" }).Refused(HttpStatusCode.BadRequest, "complexity-without-any-game");
+            await by.Put(url, new { ranks = new[] { azul }, preferredComplexity = "Light" }).Refused(HttpStatusCode.BadRequest, "complexity-without-any-game");
+            Assert.Equal("Heavy", await Everywhere(true));
+
+            // Nothing picked and any game not mentioned: both stay. Any game said again without it: no preference.
+            Assert.Equal("Heavy", (await by.Put(url, new { }).Ok<BallotView>()).PreferredComplexity);
+            Assert.Null((await by.Put(url, new { anyGame = true }).Ok<BallotView>()).PreferredComplexity);
+            Assert.Null(await Everywhere(true));
+
+            await by.Put(url, new { anyGame = true, preferredComplexity = "Light" }).Ok();
+            Assert.Null((await by.Put(url, new { ranks = new[] { azul } }).Ok<BallotView>()).PreferredComplexity);
+            Assert.Null(await Everywhere(false));
+        }
+
+        // The assistant, and the audit trail.
+        var tools = ToolApi.For(app.Member);
+        Assert.Equal("Medium", (await GameKnights.Selection.Mcp.GameChoiceTools.SetMyPicks(tools, app.Night.Value, [], null, null, true, "Medium", ct)).PreferredComplexity);
+        Assert.Equal("Medium", (await GameKnights.Selection.Mcp.GameChoiceTools.GetMyPicks(tools, app.Night.Value, ct)).PreferredComplexity);
+        var audited = (await app.Organiser.Get($"/api/audit?person={app.Dana.Value}&kind=VotesChanged").Ok()).GetProperty("entries")[0].GetProperty("after").GetString()!;
+        Assert.Contains("\"preferredComplexity\":\"Medium\"", audited, StringComparison.Ordinal);
+        var refused = await Assert.ThrowsAnyAsync<Exception>(() => GameKnights.Selection.Mcp.GameChoiceTools.SetMyPicks(tools, app.Night.Value, [azul], null, null, null, "Light", ct));
+        Assert.Contains("complexity-without-any-game", refused.Message, StringComparison.Ordinal);
+        await app.Member.Put($"/api/me/nights/{app.Night.Value}/ballot", new BallotInput([azul], [], [])).Ok();
     }
 
     /// <summary>"Have picked" counts someone on any game, on the dashboard and on Night control.</summary>

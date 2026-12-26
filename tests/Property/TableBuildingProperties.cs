@@ -2,6 +2,7 @@ using GameKnights.Seating.Contracts;
 using GameKnights.Seating.TableBuilding.Borda;
 using GameKnights.Seating.TableBuilding.ByHand;
 using GameKnights.Seating.TableBuilding.Stv;
+using GameKnights.Selection.Contracts;
 using GameKnights.SharedKernel;
 using FsCheck.Xunit;
 
@@ -45,10 +46,11 @@ public class TableBuildingProperties
         {
             var no = Games.Where(g => !b.Supports(g) && random.Next(3) == 0).ToArray();
             return random.Next(3) == 0
-                ? new VoterBallot(b.Voter, [], [], No: no, AnyGame: true)
+                ? new VoterBallot(b.Voter, [], [], No: no, AnyGame: true, PreferredComplexity: random.Next(4) is var c and < 3 ? (PreferredComplexity)c : null)
                 : b with { Ranks = b.Ranks.Count is 1 or 2 && random.Next(2) == 0 ? [new GameId(Guid.Empty), .. b.Ranks] : b.Ranks, No = no };
         }).ToList();
-        return night with { Ballots = ballots, Offers = night.Offers.Select(o => o with { MinPlayers = random.Next(2, o.MaxPlayers + 1) }).ToList() };
+        var weights = Games.ToDictionary(g => g, _ => random.Next(8) == 0 ? 0m : random.Next(100, 451) / 100m);
+        return night with { Ballots = ballots, Offers = night.Offers.Select(o => o with { MinPlayers = random.Next(2, o.MaxPlayers + 1), Weight = weights[o.GameId] }).ToList() };
     }
 
     /// <summary>#113, FR-021: nobody on any game is seated at a game they marked Not for me, nobody sits twice and no table is over its most.</summary>
@@ -63,6 +65,22 @@ public class TableBuildingProperties
             return seats.Count == seats.Distinct().Count()
                 && p.Tables.All(t => t.Seats.Count <= t.MaxPlayers && t.Seats.Where(x => x != t.Host).All(x => ballots[x].AnyGame ? !ballots[x].No!.Contains(t.GameId) : ballots[x].Supports(t.GameId)));
         });
+    }
+
+    /// <summary>#113, FR-027: nobody who said how heavy sits further from it than a table with room, nor is left without a seat while one has room.</summary>
+    [Property]
+    public bool Nobody_who_said_how_heavy_sits_further_from_it_than_a_table_with_room(int seed)
+    {
+        var night = NightWithGapsAndAnyGame(seed);
+        var weights = night.Offers.GroupBy(o => o.GameId).ToDictionary(g => g.Key, g => g.First().Weight);
+        return new ITableBuildingStrategy[] { new Borda(), new Stv() }.Select(s => s.Propose(night)).All(p =>
+            night.Ballots.Where(b => b.AnyGame).All(b =>
+            {
+                var room = p.Tables.Where(t => t.Seats.Count < t.MaxPlayers && !b.No!.Contains(t.GameId)).ToList();
+                return p.Tables.FirstOrDefault(t => t.Seats.Contains(b.Voter)) is { } seat
+                    ? room.All(t => ComplexityDistance.Between(b.PreferredComplexity, weights[t.GameId]).CompareTo(ComplexityDistance.Between(b.PreferredComplexity, weights[seat.GameId])) >= 0)
+                    : room.Count == 0;
+            }));
     }
 
     /// <summary>#113, FR-021: someone with picks is never left out for someone on any game: a table one of them wanted has room only when no such person waits.</summary>

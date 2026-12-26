@@ -105,7 +105,7 @@ contrast, checked by a test. Each theme has an accent colour for text on the dar
 `/admin/export`: says what the file holds and downloads one JSON file in the import file's shape, with a format
 version and the time it was made, named `<club>-YYYY-MM-DD-HHmmssZ.json`. It includes the app feedback people
 gave and the club's two settings for how Democracy nights open (an import changes neither), and carries each nomination's number,
-each choice in its own place and any game (#113; format 3), with how heavy where they said so (approved, not built yet, #113). Each download is audited.
+each choice in its own place and any game (#113), with how heavy where they said so (format 4; a file in an older format has none). Each download is audited.
 The file does not carry a night's waiting list, so a club moved by export and import loses who was waiting; a backup keeps it (#113).
 
 ## Backups

@@ -3,21 +3,22 @@ using GameKnights.People.Contracts;
 namespace GameKnights.Seating.Contracts;
 
 /// <summary>
-/// A draft table. <see cref="Notes"/> says, for each seat in order, why the person is there (Host, 1st, 2nd, 3rd, OK, any game,
-/// Not for me or nothing). <see cref="GameId"/> is the game a person's <c>No</c> names.
+/// A draft table. <see cref="Notes"/> says, for each seat in order, why the person is there (Host, 1st, 2nd, 3rd, OK, any game
+/// or any light, medium or heavy game, Not for me or nothing). <see cref="GameId"/> is the game a person's <c>No</c> names;
+/// <c>Weight</c> the game's BoardGameGeek weight, 0 for none known.
 /// </summary>
 public sealed record SeatingTableView(
     int TableNo, Guid GameId, string GameName, PersonView Host, int MinPlayers, int MaxPlayers, IReadOnlyList<SeatedView> Seats,
     decimal Points = 0, IReadOnlyList<string>? Notes = null, string? Teaching = null, string? TutorialLink = null,
     IReadOnlyList<SeatRuleView>? Rules = null, Guid? OfferId = null, bool? TableTeach = null,
-    IReadOnlyList<WantView>? Wants = null)
+    IReadOnlyList<WantView>? Wants = null, decimal Weight = 0)
 {
     public bool Full => Seats.Count >= MaxPlayers;
     public bool BelowMinimum => Seats.Count < MinPlayers;
 }
 
-/// <summary>Someone seated at a draft table; <c>AnyGame</c>: they will play any game, in place of picks (#113, FR-021); <c>No</c>: the ids of the games they marked "Not for me".</summary>
-public sealed record SeatedView(Guid Id, string Name, bool HasAccount, bool AnyGame, IReadOnlyList<Guid> No) : PersonView(Id, Name, HasAccount);
+/// <summary>Someone seated at a draft table; <c>AnyGame</c>: they will play any game, in place of picks (#113, FR-021); <c>No</c>: the ids of the games they marked "Not for me"; <c>PreferredComplexity</c>: how heavy ("Light", "Medium" or "Heavy") someone on any game would like it, null for no preference (FR-027).</summary>
+public sealed record SeatedView(Guid Id, string Name, bool HasAccount, bool AnyGame, IReadOnlyList<Guid> No, string? PreferredComplexity = null) : PersonView(Id, Name, HasAccount);
 
 /// <summary>A table as members see it: game and people by "Your name", with how the game is learned and its tutorial link (FR-012a, FR-012b).</summary>
 public sealed record PublicTableView(int TableNo, string GameName, string HostName, IReadOnlyList<string> Names, string? Teaching = null, string? TutorialLink = null);
@@ -52,9 +53,11 @@ public sealed record OfferPointsView(
 /// <summary>
 /// Someone not seated yet, with what they voted for ("1st Brass · 2nd Ark Nova", "Any game", or "No picks").
 /// <c>AnyGame</c>: they will play any game, in place of picks (#113, FR-021), so false with nothing ranked or OK means no
-/// picks; <c>No</c>: the ids of the games they marked "Not for me".
+/// picks; <c>No</c>: the ids of the games they marked "Not for me"; <c>PreferredComplexity</c>: how heavy someone on any game
+/// would like it, null for no preference (FR-027).
 /// </summary>
-public sealed record UnseatedView(PersonView Person, string Picks, IReadOnlyList<PickView>? Ranked = null, bool AnyGame = false, IReadOnlyList<Guid>? No = null);
+public sealed record UnseatedView(PersonView Person, string Picks, IReadOnlyList<PickView>? Ranked = null, bool AnyGame = false, IReadOnlyList<Guid>? No = null,
+    string? PreferredComplexity = null);
 
 /// <summary>One of a person's picks, for an offered game: Place 0 to 2 is their 1st to 3rd choice, 3 is OK.</summary>
 public sealed record PickView(Guid OfferId, string GameName, int Place);
@@ -124,6 +127,7 @@ public sealed record NightOptionView(Guid Id, DateOnly Date);
 /// <summary>
 /// Someone who could play a table's game (Who wants this, T280): Place 0 to 2 is 1st to 3rd, 3 is OK; TableNo is where they sit
 /// now, null when not seated. Last come the people on any game (<c>AnyGame</c>, #113, FR-021), with no Place, but for those who
-/// marked this game "Not for me"; <c>No</c>: the ids of the games they marked so.
+/// marked this game "Not for me"; <c>No</c>: the ids of the games they marked so; <c>PreferredComplexity</c>: how heavy someone on
+/// any game would like it, null for no preference (FR-027).
 /// </summary>
-public sealed record WantView(PersonView Person, int? Place, int? TableNo, bool AnyGame = false, IReadOnlyList<Guid>? No = null);
+public sealed record WantView(PersonView Person, int? Place, int? TableNo, bool AnyGame = false, IReadOnlyList<Guid>? No = null, string? PreferredComplexity = null);

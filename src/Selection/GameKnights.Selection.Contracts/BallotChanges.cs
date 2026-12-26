@@ -10,7 +10,7 @@ public static class BallotChanges
     /// <summary>The ballot as it is, to change and save: each choice in its own place, a game no longer offered left out.</summary>
     public static BallotInput From(BallotView ballot, IReadOnlySet<Guid> offered) => new(
         RankPlaces.Trim((ballot.Places ?? ballot.Ranks).Select(g => offered.Contains(g) ? g : Guid.Empty).ToList()),
-        ballot.Ok.Where(offered.Contains).ToList(), ballot.No.Where(offered.Contains).ToList(), ballot.Teach, ballot.AnyGame);
+        ballot.Ok.Where(offered.Contains).ToList(), ballot.No.Where(offered.Contains).ToList(), ballot.Teach, ballot.AnyGame, ballot.PreferredComplexity);
 
     /// <summary>A game for one place (0 = 1st): it leaves its marks and any other place, and replaces any game there.</summary>
     public static BallotInput Choose(this BallotInput ballot, Guid game, int place) => ballot with
@@ -19,6 +19,7 @@ public static class BallotChanges
         Ok = Without(ballot.Ok, game),
         No = Without(ballot.No, game),
         AnyGame = false,
+        PreferredComplexity = null,
     };
 
     /// <summary>A game as the next place, or in the first empty one when the last is taken; nothing when it has a place or all are taken.</summary>
@@ -57,7 +58,7 @@ public static class BallotChanges
 
     /// <summary>Marks a game OK, which takes it off its place and replaces any game; or takes the mark away.</summary>
     public static BallotInput MarkOk(this BallotInput ballot, Guid game, bool on, bool closeUp = false) => on
-        ? ballot.TakeOut(game, closeUp) with { Ok = [.. Without(ballot.Ok, game), game], No = Without(ballot.No, game), AnyGame = false }
+        ? ballot.TakeOut(game, closeUp) with { Ok = [.. Without(ballot.Ok, game), game], No = Without(ballot.No, game), AnyGame = false, PreferredComplexity = null }
         : ballot with { Ok = Without(ballot.Ok, game) };
 
     /// <summary>Marks a game Not for me, which takes it off its place and stays beside any game; or takes the mark away.</summary>
@@ -65,11 +66,15 @@ public static class BallotChanges
         ? ballot.TakeOut(game, closeUp) with { Ok = Without(ballot.Ok, game), No = [.. Without(ballot.No, game), game] }
         : ballot with { No = Without(ballot.No, game) };
 
-    /// <summary>Any game in place of every pick, OK and answer (FR-021); the Not for me marks stay.</summary>
+    /// <summary>Any game in place of every pick, OK and answer (FR-021); the Not for me marks stay, and how heavy when they are on any game already.</summary>
     public static BallotInput ChooseAnyGame(this BallotInput ballot) => ballot with { Ranks = [], Ok = [], Teach = null, AnyGame = true };
 
-    /// <summary>Any game no longer.</summary>
-    public static BallotInput ClearAnyGame(this BallotInput ballot) => ballot with { AnyGame = false };
+    /// <summary>How heavy, for someone on any game (FR-027); null for no preference. Nothing when they are on any game no longer.</summary>
+    public static BallotInput Prefer(this BallotInput ballot, string? complexity) =>
+        ballot.AnyGame == true ? ballot with { PreferredComplexity = complexity } : ballot;
+
+    /// <summary>Any game no longer, nor how heavy.</summary>
+    public static BallotInput ClearAnyGame(this BallotInput ballot) => ballot with { AnyGame = false, PreferredComplexity = null };
 
     /// <summary>The voter's answer about a game they listed (FR-016d); null takes it back.</summary>
     public static BallotInput Answer(this BallotInput ballot, Guid game, string? answer)

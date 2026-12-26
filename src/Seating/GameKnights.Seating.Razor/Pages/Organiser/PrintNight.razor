@@ -75,7 +75,7 @@ else
                         {
                             <tr>
                                 <th scope="row">@r.Name</th>
-                                <td>@(r.AnyGame ? "Any game" : r.Ranked.Count == 0 && r.Ok.Count == 0 ? "Didn't vote" : string.Join(", ", r.Ranked.Select((g, i) => (g, i)).Where(x => x.g.Length > 0).Select(x => $"{x.i + 1}. {x.g}")))</td>
+                                <td>@(r.AnyGame ? (r.PreferredComplexity is null ? "Any game" : ScreenWords.AnyGameOf(r.PreferredComplexity)) : r.Ranked.Count == 0 && r.Ok.Count == 0 ? "Didn't vote" : string.Join(", ", r.Ranked.Select((g, i) => (g, i)).Where(x => x.g.Length > 0).Select(x => $"{x.i + 1}. {x.g}")))</td>
                                 <td>@string.Join(", ", r.Ok)</td>
                                 <td>@string.Join(", ", r.No)</td>
                             </tr>

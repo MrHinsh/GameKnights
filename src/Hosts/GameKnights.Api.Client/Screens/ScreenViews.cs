@@ -23,11 +23,13 @@ public sealed record NightNomination(Guid NominationId, string HostName, int Num
 /// <summary>
 /// One person coming, with their picks in order (FR-018, FR-032). <c>PicksAreDefault</c>: a host's picks
 /// are still their own nominations, not yet changed (FR-016a); <c>Hosting</c>: they offered a game. <c>Places</c> holds each
-/// pick in its own place, an all-zeros id where one is empty; <c>AnyGame</c>: they will play any game, in place of picks (FR-021).
+/// pick in its own place, an all-zeros id where one is empty; <c>AnyGame</c>: they will play any game, in place of picks (FR-021), and
+/// <c>PreferredComplexity</c> how heavy ("Light", "Medium" or "Heavy"), null for no preference (FR-027).
 /// </summary>
 public sealed record ParticipantView(
     Guid Id, string Name, bool HasAccount, IReadOnlyList<Guid> Picks, IReadOnlyList<Guid> Ok,
-    bool PicksAreDefault = false, bool Hosting = false, IReadOnlyList<Guid>? No = null, IReadOnlyList<Guid>? Places = null, bool AnyGame = false);
+    bool PicksAreDefault = false, bool Hosting = false, IReadOnlyList<Guid>? No = null, IReadOnlyList<Guid>? Places = null, bool AnyGame = false,
+    string? PreferredComplexity = null);
 
 public sealed record OpenLinkView(
     Guid GameNightId,

@@ -90,7 +90,7 @@ Open **Build tables** once picking has closed. (It opens earlier too, but picks 
 - **Who wants this** for any game: who picked it, at what rank, whether they need a teach (in the app today; being removed with #137), and whether they are seated. People on any
   game come last: they can fill a seat and add no points. Anyone who marked the game **Not for me** is left out.
 - **Not seated**: everyone signed up without a seat, with what they picked, **Any game** or **No picks**. Late sign-ups appear
-  here. For someone on any game it names the best table with room, and one tap seats them there (coming: if they said light, medium or heavy, the best table of that weight, or the closest, and it says when it isn't a match); with a table focused, one tap seats them at that table. A game someone marked **Not for me** is last in their list of tables; you can still seat them there.
+  here. For someone on any game it names the best table with room, and one tap seats them there (if they said light, medium or heavy, the best table of that weight, or the closest, and it says when it isn't a match); with a table focused, one tap seats them at that table. A game someone marked **Not for me** is last in their list of tables; you can still seat them there.
 
 **Ways to build**
 
@@ -137,7 +137,7 @@ table or game changed, or who lost their seat are told.
 | Policy | What it does |
 | --- | --- |
 | Keep-apart pairs | Two people you list are never seated together by the app. Only organisers see the pairs |
-| Newcomers off heavy games | A newcomer is not seated at a heavy game (BGG weight 3.0 or more by default) unless they picked it (coming: or chose any game and said heavy) |
+| Newcomers off heavy games | A newcomer is not seated at a heavy game (BGG weight 3.0 or more by default) unless they picked it, or chose any game and said heavy |
 | Newcomers at teaching tables (in the app today; being removed with #137) | Prefers seating a newcomer where the host is willing to teach |
 | Players who need a teach at teaching tables (in the app today; being removed with #137) | Prefers seating someone who said "Needs a teach" where the host is willing to teach |
 

@@ -6,6 +6,9 @@ public static class ScreenWords
     /// <summary>What someone who will play any game shows in place of picks (#113; the club's sheet's own words).</summary>
     public const string AnyGame = "Any Game (No Preference)";
 
+    /// <summary>The same, once they have said how heavy ("Light", "Medium" or "Heavy"; #113, FR-027): "Any Game (Light)".</summary>
+    public static string AnyGameOf(string? preferredComplexity) => preferredComplexity is null ? AnyGame : $"Any Game ({preferredComplexity})";
+
     /// <summary>Host games, before hosts can offer.</summary>
     public const string OfferingNotOpen = "Offering isn't open yet, so no game can be added.";
 

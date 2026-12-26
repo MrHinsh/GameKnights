@@ -50,11 +50,14 @@ export function open(box, sheet, after) {
   if (!inside) box.focus();
 }
 
-/** What was chosen shows at the sheet's top: the sheet goes there, and focus with it. */
-export function top(box) {
+/** What was chosen shows at the sheet's top: the sheet goes there, and focus with it, on to `at` when there is one. */
+export function top(box, at) {
   if (!box?.isConnected) return;
   const state = open_.get(box);
-  if (state) state.waiting = null;
+  const next = at ? box.querySelector(at) : null;
+  // While the choice is being saved it can't take focus yet: it gets it when it can.
+  if (state) state.waiting = next;
   box.scrollTop = 0;
+  if (next && !next.disabled) { next.focus(); return; }
   box.focus({ preventScroll: true });
 }

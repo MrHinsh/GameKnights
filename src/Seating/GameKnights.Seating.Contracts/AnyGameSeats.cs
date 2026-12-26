@@ -12,8 +12,9 @@ public sealed record OpenTable(HostOfferDto Offer, List<PersonId> People)
 /// <summary>
 /// Seating people who will play any game (#113, FR-021), shared by every strategy that proposes tables: after everyone with
 /// picks, first to bring short tables up to their fewest players, then wherever there is room. Never at a game they marked
-/// "Not for me", and never where a hard placement rule blocks them. Fixed rules: the same people, in the same order, get the
-/// same seats.
+/// "Not for me", and never where a hard placement rule blocks them. Someone who said how heavy (FR-027) goes to a table of that
+/// weight with room, else the nearest to it: they bring a short table up only when it is one of those. Fixed rules: the same
+/// people, in the same order, get the same seats.
 /// </summary>
 public static class AnyGameSeats
 {
@@ -23,20 +24,21 @@ public static class AnyGameSeats
 
     /// <summary>
     /// Which of these tables these people could bring up to the number each is short of, all at once, each person sitting at
-    /// one: the first tables given come first.
+    /// one: the first tables given come first. The tables short of nobody are given too, as someone who said how heavy may be
+    /// nearer to one of those; they are not in the answer.
     /// </summary>
     public static IReadOnlySet<HostOfferDto> Fillable(IReadOnlyList<(OpenTable Table, int Short)> tables, IReadOnlyList<VoterBallot> people, IPlacementRules rules) =>
         Share(tables, people, rules).Filled.Select(t => t.Offer).ToHashSet();
 
     /// <summary>
     /// Seats these people: the short tables that can reach their fewest players first, in the order given, then each
-    /// person left at the table the soft rules prefer for them, else the one with the fewest people. Returns why anyone left
-    /// was kept from a table with room, for the organiser.
+    /// person left at the nearest to how heavy they said, then the one the soft rules prefer for them, then the one with the
+    /// fewest people. Returns why anyone left was kept from a table with room, for the organiser.
     /// </summary>
     public static IReadOnlyList<string> Seat(IReadOnlyList<OpenTable> tables, IReadOnlyList<VoterBallot> people, IPlacementRules rules)
     {
         var waiting = people.ToList();
-        var shared = Share(tables.Where(t => t.Short > 0).Select(t => (t, t.Short)).ToList(), people, rules);
+        var shared = Share(tables.Select(t => (t, t.Short)).ToList(), people, rules);
         foreach (var (table, person) in shared.Seats)
         {
             // Asked again with who sits there now: two of these people may be the ones to keep apart.
@@ -53,7 +55,8 @@ public static class AnyGameSeats
             var room = tables.Where(t => t.People.Count < t.Offer.MaxPlayers && Plays(person, t)).ToList();
             var seat = room
                 .Where(t => !rules.Blocks(person.Voter, t.Offer.GameId, t.Offer.Host, t.People))
-                .OrderByDescending(t => rules.Preference(person.Voter, t.Offer.GameId, t.Offer.Host, t.People))
+                .OrderBy(t => Distance(person, t))
+                .ThenByDescending(t => rules.Preference(person.Voter, t.Offer.GameId, t.Offer.Host, t.People))
                 .ThenBy(t => t.People.Count)
                 .FirstOrDefault();
             if (seat is not null)
@@ -70,6 +73,8 @@ public static class AnyGameSeats
         return [.. notes.Distinct()];
     }
 
+    private static (bool, bool, decimal, decimal) Distance(VoterBallot person, OpenTable table) => ComplexityDistance.Between(person.PreferredComplexity, table.Offer.Weight);
+
     private static bool Plays(VoterBallot person, OpenTable table) => person.No?.Contains(table.Offer.GameId) != true;
 
     /// <summary>
@@ -79,10 +84,16 @@ public static class AnyGameSeats
     private static (List<(OpenTable Table, VoterBallot Person)> Seats, List<OpenTable> Filled) Share(
         IReadOnlyList<(OpenTable Table, int Short)> tables, IReadOnlyList<VoterBallot> people, IPlacementRules rules)
     {
+        bool Open(VoterBallot p, OpenTable t) =>
+            t.People.Count < t.Offer.MaxPlayers && Plays(p, t) && !rules.Blocks(p.Voter, t.Offer.GameId, t.Offer.Host, t.People);
+
+        // How near each person can get to how heavy they said: they fill a short table only when it is as near as that.
+        var nearest = people.Select(p => tables.Where(t => Open(p, t.Table)).Select(t => Distance(p, t.Table)).DefaultIfEmpty().Min()).ToList();
+
         // Each table's own candidates, those a soft rule prefers there first.
         var candidates = tables.Select(t => people
             .Select((p, i) => (p, i))
-            .Where(x => Plays(x.p, t.Table) && !rules.Blocks(x.p.Voter, t.Table.Offer.GameId, t.Table.Offer.Host, t.Table.People))
+            .Where(x => t.Short > 0 && Open(x.p, t.Table) && Distance(x.p, t.Table) == nearest[x.i])
             .OrderByDescending(x => rules.Preference(x.p.Voter, t.Table.Offer.GameId, t.Table.Offer.Host, t.Table.People))
             .Select(x => x.i)
             .ToList()).ToList();
@@ -90,6 +101,11 @@ public static class AnyGameSeats
         var filled = new List<OpenTable>();
         for (var t = 0; t < tables.Count; t++)
         {
+            if (tables[t].Short == 0)
+            {
+                continue;
+            }
+
             var before = at.ToArray();
             var found = 0;
             while (found < tables[t].Short && Give(t, []))

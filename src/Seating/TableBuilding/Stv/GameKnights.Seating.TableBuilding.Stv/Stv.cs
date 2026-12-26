@@ -180,7 +180,7 @@ public sealed class Stv : ITableBuildingStrategy
             {
                 var filled = AnyGameSeats.Fillable(
                     open.Select(o => (Table: new OpenTable(o, [o.Host, .. count.People(o)]), Short: count.Short(o, o.MinPlayers - 1)))
-                        .Where(t => t.Short > 0).OrderByDescending(t => count.Weight(t.Table.Offer)).ThenBy(t => t.Table.Offer.OfferId).ToList(),
+                        .OrderByDescending(t => count.Weight(t.Table.Offer)).ThenBy(t => t.Table.Offer.OfferId).ToList(),
                     anyGame.Where(b => !hosting.Contains(b.Voter)).ToList(), input.PlacementRules);
                 if (open.All(o => filled.Contains(o) || count.Reaches(o, o.MinPlayers - 1)))
                 {

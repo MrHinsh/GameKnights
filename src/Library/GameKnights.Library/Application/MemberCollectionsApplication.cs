@@ -3,6 +3,7 @@ using GameKnights.Library.Domain;
 using GameKnights.People.Contracts;
 using GameKnights.SharedKernel;
 using GameKnights.SharedKernel.Events;
+using Microsoft.Extensions.Logging;
 
 namespace GameKnights.Library.Application;
 
@@ -77,7 +78,8 @@ public sealed class SyncMemberCollections(
     IGameReference reference,
     ILease lease,
     IMyAccount accounts,
-    TimeProvider clock) : ISyncMemberCollections
+    TimeProvider clock,
+    ILogger<SyncMemberCollections> log) : ISyncMemberCollections
 {
     /// <summary>The BGG lease every BGG caller shares (RefreshGames holds the same one).</summary>
     public const string LeaseName = "bgg-refresh";
@@ -160,8 +162,9 @@ public sealed class SyncMemberCollections(
                 var items = await bgg.ReadAsync(username, ct);
                 record = items is null ? c => c.UnknownUser(clock.GetUtcNow()) : c => c.Merge(items, clock.GetUtcNow());
             }
-            catch (Exception) when (!ct.IsCancellationRequested)
+            catch (Exception e) when (!ct.IsCancellationRequested)
             {
+                log.LogWarning(e, "The BoardGameGeek collection of {Person} could not be read.", person.Value);
                 // However the read went wrong (no answer in time, an answer that is not a collection), the ones behind it still go.
                 record = c => c.Fail("BoardGameGeek didn't answer, or kept the request queued. Trying again shortly.", clock.GetUtcNow());
             }
@@ -211,8 +214,9 @@ public sealed class SyncMemberCollections(
         {
             fetched = await reference.GetManyAsync(missing, ct);
         }
-        catch (Exception) when (!ct.IsCancellationRequested)
+        catch (Exception e) when (!ct.IsCancellationRequested)
         {
+            log.LogWarning(e, "The details of {Count} games could not be read from BoardGameGeek.", missing.Count);
             return; // Listed with "details on the way"; the next run tries again.
         }
 

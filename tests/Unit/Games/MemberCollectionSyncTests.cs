@@ -4,6 +4,7 @@ using GameKnights.Library.Domain;
 using GameKnights.People.Contracts;
 using GameKnights.SharedKernel;
 using GameKnights.Tests.Fakes;
+using Microsoft.Extensions.Logging;
 
 namespace GameKnights.Tests.Unit.Games;
 
@@ -136,6 +137,16 @@ public class MemberCollectionSyncTests
         public Task<IReadOnlyList<MergedName>> GetMergedNamesAsync(CancellationToken ct) => Task.FromResult<IReadOnlyList<MergedName>>([]);
     }
 
+    /// <summary>What was logged: the failure and the words.</summary>
+    private sealed class RecordingLog : ILogger<SyncMemberCollections>
+    {
+        public List<(Exception? Failure, string Text)> Entries { get; } = [];
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+        public bool IsEnabled(LogLevel logLevel) => true;
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
+            Entries.Add((exception, formatter(state, exception)));
+    }
+
     private sealed class World
     {
         public Clock Clock { get; } = new();
@@ -144,6 +155,7 @@ public class MemberCollectionSyncTests
         public FakeBggCollections Bgg { get; } = new();
         public FakeGameReference Reference { get; } = new();
         public Accounts Accounts { get; } = new();
+        public RecordingLog Log { get; } = new();
         public SyncMemberCollections Sync { get; }
         public ClubCollection Club { get; }
 
@@ -155,7 +167,7 @@ public class MemberCollectionSyncTests
                 Reference.Games[id] = new GameReferenceData(id, name, null, 2, 5, 4, 60, 2.3m, 7.2m);
             }
 
-            Sync = new SyncMemberCollections(Collections, Games, Bgg, Reference, new AlwaysLease(), Accounts, Clock);
+            Sync = new SyncMemberCollections(Collections, Games, Bgg, Reference, new AlwaysLease(), Accounts, Clock, Log);
             Club = new ClubCollection(Collections, Games, new Names());
         }
     }
@@ -587,6 +599,32 @@ public class MemberCollectionSyncTests
         Assert.NotNull(bella.Problem);
         Assert.Equal(w.Clock.Now + MemberCollection.FirstRetry, w.Collections.All.Single(c => c.PersonId == Bella).DueAt);
         Assert.Equal(["Acquire"], await w.Club.WantToPlayOfAsync(Daisy, Ct));
+        // Why is in the log, for whoever runs the site, by the person's id and never their name.
+        var (failure, text) = Assert.Single(w.Log.Entries);
+        Assert.Equal(Broken(how).GetType(), failure!.GetType());
+        Assert.Contains(Bella.Value.ToString(), text, StringComparison.Ordinal);
+        Assert.DoesNotContain("bella", text, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Theory]
+    [MemberData(nameof(Breakages))]
+    public async Task Game_details_that_cant_be_read_leave_the_collection_read_and_are_fetched_next_time(string how)
+    {
+        var w = new World();
+        w.Reference.Breaks = () => Broken(how);
+        w.Bgg.Users["daisy"] = [Want(Acquire)];
+        await w.Sync.UsernameChangedAsync(Daisy, "daisy", Ct);
+
+        Assert.Equal(1, await w.Sync.RunDueAsync(5, Ct));
+
+        Assert.Equal("Synced", (await w.Sync.GetStatusAsync(Daisy, Ct))!.State);
+        Assert.Equal(["Acquire"], await w.Club.WantToPlayOfAsync(Daisy, Ct));
+        Assert.Empty(w.Games.All);
+        Assert.Equal(Broken(how).GetType(), Assert.Single(w.Log.Entries).Failure!.GetType());
+
+        w.Reference.Breaks = null;
+        await w.Sync.RunDueAsync(5, Ct);
+        Assert.Equal("Acquire", Assert.Single(w.Games.All).Name);
     }
 
     [Fact]

@@ -79,7 +79,8 @@ public sealed class ExportsScreen(
                     b is null ? [] : Games(b.Places ?? b.Ranks),
                     b is null ? [] : Games(b.Ok),
                     b is null ? [] : Games(b.No),
-                    b?.AnyGame ?? false);
+                    b?.AnyGame ?? false,
+                    b?.PreferredComplexity?.ToString());
             })
             .OrderBy(r => r.Name, StringComparer.CurrentCulture)
             .ToList();
@@ -93,7 +94,7 @@ public sealed class ExportsScreen(
             night.Id.Value, settings.Name, night.Name, night.Date, night.StartTime, night.ClosingTime, night.Venue, rows, tables is not null, sheetTables));
     }
 
-    /// <summary>Registrations with votes: one row per person, each pick in its own place's column up to the club's ranks, then OK, not for me and any game.</summary>
+    /// <summary>Registrations with votes: one row per person, each pick in its own place's column up to the club's ranks, then OK, not for me and any game ("Yes", or how heavy where they said).</summary>
     public async Task<ApiResult<CsvFile>> RegistrationsCsvAsync(Guid nightId, CancellationToken ct)
     {
         var sheet = await GetAsync(nightId, ct);
@@ -109,7 +110,7 @@ public sealed class ExportsScreen(
             .Concat(["OK", "Not for me", "Any game"]);
         var rows = s.Registrations.Select(r => new[] { r.Name, r.RegisteredAt, r.Channel }
             .Concat(Enumerable.Range(0, ranks).Select(i => i < r.Ranked.Count ? r.Ranked[i] : ""))
-            .Concat([string.Join("; ", r.Ok), string.Join("; ", r.No), r.AnyGame ? "Yes" : ""]));
+            .Concat([string.Join("; ", r.Ok), string.Join("; ", r.No), r.AnyGame ? r.PreferredComplexity is { } heavy ? $"Any Game ({heavy})" : "Yes" : ""]));
         return ApiResult<CsvFile>.Success(new CsvFile($"registrations-{s.Date:yyyy-MM-dd}.csv", Csv.Write(rows.Prepend(header))));
     }
 

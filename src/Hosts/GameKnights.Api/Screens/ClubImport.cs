@@ -68,9 +68,9 @@ public sealed class ClubImport(
     /// <summary>
     /// The newest file format this app writes and reads (T257). A file without one is format 1, from before formats
     /// were written, and is read as before; a newer file than this is refused rather than half read. Format 3 (#113) has a
-    /// game's number, each choice in its own place and any game.
+    /// game's number, each choice in its own place and any game. Format 4 (#113, FR-027) says how heavy with any game.
     /// </summary>
-    public const int CurrentFormatVersion = 3;
+    public const int CurrentFormatVersion = 4;
 
     // The file's shape (contracts/club-import.md); unknown properties are ignored. FormatVersion and ExportedAt (UTC)
     // are written by the export (T257).
@@ -161,9 +161,10 @@ public sealed class ClubImport(
 
     /// <summary>
     /// A ballot by BGG id: Top holds each choice in its own place, null where a place is empty (#113, FR-018); AnyGame is true
-    /// for any game in place of picks, and a ballot with both is reported and left out (FR-021).
+    /// for any game in place of picks, and a ballot with both is reported and left out (FR-021). PreferredComplexity is how heavy
+    /// ("Light", "Medium" or "Heavy"), with any game only: anything else is reported and that value alone left out (FR-027).
     /// </summary>
-    public sealed record BallotData(string Voter, int?[]? Top, int[]? Happy, bool? AnyGame = null)
+    public sealed record BallotData(string Voter, int?[]? Top, int[]? Happy, bool? AnyGame = null, string? PreferredComplexity = null)
     {
         internal bool HasPicks => (Top ?? []).Any(g => g is not null) || Happy is { Length: > 0 };
 
@@ -674,7 +675,7 @@ public sealed class ClubImport(
                     continue;
                 }
 
-                ballots.Add(new PastBallot(voter, Places(b.Top, games, _ => true), Ids(b.Happy), b.AnyGame == true));
+                ballots.Add(new PastBallot(voter, Places(b.Top, games, _ => true), Ids(b.Happy), b.AnyGame == true, HowHeavy(b, night.Date, warnings)));
             }
 
             var kept = (await pastNights.GetOnDateAsync(night.Date, ct)).FirstOrDefault(n => n.Status != GameNightStatusDto.Cancelled);
@@ -731,6 +732,19 @@ public sealed class ClubImport(
 
     private static string BothWarning(string voter, DateOnly date) =>
         $"{voter}'s ballot for {date:yyyy-MM-dd} holds both any game and picks, so it was left out: someone has one or the other.";
+
+    /// <summary>How heavy a ballot on any game says (FR-027); none, with a warning, for a value it can't hold.</summary>
+    private static PreferredComplexity? HowHeavy(BallotData ballot, DateOnly date, List<string> warnings)
+    {
+        var (heavy, unknown) = PreferredComplexities.Read(ballot.PreferredComplexity);
+        if (unknown is null && (heavy is null || ballot.AnyGame == true))
+        {
+            return heavy;
+        }
+
+        warnings.Add($"{ballot.Voter}'s ballot for {date:yyyy-MM-dd} says how heavy ({ballot.PreferredComplexity}), but {(unknown is null ? "not any game" : "that is not Light, Medium or Heavy")}, so that was left out; the rest of the ballot was kept.");
+        return null;
+    }
 
     private async Task<(Guid?, DateOnly?)> ImportCurrentAsync(
         CurrentData week, ClubData club, ClubSettingsDto settings, DateOnly today, PersonId organiser, bool dry,
@@ -934,9 +948,10 @@ public sealed class ClubImport(
                 continue;
             }
 
+            var heavy = HowHeavy(ballot, date, warnings);
             if (!dry)
             {
-                var cast = await rank.CastAsync(nightId!.Value, id, top, happy, [], organiser, Channel.Import, ct, anyGame: anyGame);
+                var cast = await rank.CastAsync(nightId!.Value, id, top, happy, [], organiser, Channel.Import, ct, anyGame: anyGame, preferredComplexity: heavy);
                 if (!cast.IsSuccess)
                 {
                     warnings.Add($"{ballot.Voter}'s ballot was left out: {cast.Refusal!.Message}");

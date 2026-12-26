@@ -276,7 +276,7 @@ else
     private static string Help(PlacementRuleView r) => r.Name switch
     {
         "KeepApart" => "Two people you've listed as a pair are never seated at the same table. Only organisers see the pairs; a reason shown to anyone else never names them.",
-        "NewcomersOffHeavyGames" => "A newcomer isn't seated at a game of this weight or more, unless they ranked it.",
+        "NewcomersOffHeavyGames" => "A newcomer isn't seated at a game of this weight or more, unless they ranked it or asked for heavy.",
         "NewcomersAtTeachingTables" => "Prefers seating a newcomer at a table whose host chose \"Willing to teach\". Not for a newcomer who said \"Knows the game\".",
         "NeedsATeachAtTeachingTables" => "Prefers seating someone who said \"Needs a teach\" at a table of that game whose host chose \"Willing to teach\". Where this and Newcomers at teaching tables prefer the same seat, it counts once.",
         _ => r.HowItWorks,

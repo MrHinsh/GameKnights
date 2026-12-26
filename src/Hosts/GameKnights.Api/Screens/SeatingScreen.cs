@@ -196,12 +196,20 @@ public sealed class SeatingScreen(
         string GameName(GameId g) => gameNames.GetValueOrDefault(g, "?");
         string[] places = ["1st", "2nd", "3rd"];
 
+        static string AnyOf(VoterBallot b) => b.PreferredComplexity switch
+        {
+            PreferredComplexity.Light => "light game",
+            PreferredComplexity.Medium => "medium game",
+            PreferredComplexity.Heavy => "heavy game",
+            _ => "game",
+        };
+
         string Picks(PersonId p)
         {
-            // Any game in place of picks (#113, FR-021); "No picks" is only for someone who chose nothing.
+            // Any game in place of picks (#113, FR-021), and how heavy where they said (FR-027); "No picks" is only for someone who chose nothing.
             if (ballots.TryGetValue(p, out var b) && b.AnyGame)
             {
-                return "Any game";
+                return $"Any {AnyOf(b)}";
             }
 
             if (b is null || (!b.Choices.Any() && b.Ok.Count == 0))
@@ -229,16 +237,17 @@ public sealed class SeatingScreen(
             // Someone on any game says so, unless the organiser seated them at a game they marked "Not for me" (FR-021).
             return b.PlaceOf(t.GameId) is { } i && i < 3 ? places[i]
                 : b.Ok.Contains(t.GameId) ? "OK"
-                : b.AnyGame ? (NotForMe(p).Contains(t.GameId.Value) ? "Not for me" : "any game")
+                : b.AnyGame ? (NotForMe(p).Contains(t.GameId.Value) ? "Not for me" : $"any {AnyOf(b)}")
                 : "";
         }
 
         bool OnAnyGame(PersonId p) => ballots.TryGetValue(p, out var b) && b.AnyGame;
+        string? HowHeavy(PersonId p) => ballots.TryGetValue(p, out var b) ? b.PreferredComplexity?.ToString() : null;
         IReadOnlyList<Guid> NotForMe(PersonId p) => ballots.TryGetValue(p, out var b) ? [.. (b.No ?? []).Select(g => g.Value)] : [];
         SeatedView Seated(PersonId p)
         {
             var x = Person(p);
-            return new SeatedView(x.Id, x.Name, x.HasAccount, OnAnyGame(p), NotForMe(p));
+            return new SeatedView(x.Id, x.Name, x.HasAccount, OnAnyGame(p), NotForMe(p), HowHeavy(p));
         }
 
         // Placement rules on each seat (FR-045): a hard rule's block is a warning, a soft rule's prefer a hint; newcomers flagged (FR-022b).
@@ -263,7 +272,7 @@ public sealed class SeatingScreen(
                 .Select(x => new WantView(Person(x.Voter), x.Place, TableNoOf(x.Voter), No: NotForMe(x.Voter))),
             .. voters.Ballots
                 .Where(b => b.AnyGame && !NotForMe(b.Voter).Contains(t.GameId.Value))
-                .Select(b => new WantView(Person(b.Voter), null, TableNoOf(b.Voter), AnyGame: true, No: NotForMe(b.Voter))),
+                .Select(b => new WantView(Person(b.Voter), null, TableNoOf(b.Voter), AnyGame: true, No: NotForMe(b.Voter), HowHeavy(b.Voter))),
         ];
         bool? TableTeachOf(TableDto t) => offered.FirstOrDefault(o => o.GameId == t.GameId)?.Hosts.FirstOrDefault(h => h.Host == t.Host)?.TableTeach;
 
@@ -289,7 +298,7 @@ public sealed class SeatingScreen(
             voters.DefaultStrategy,
             voters.Offers.Select(o => new OfferPointsView(
                 o.OfferId, o.GameId.Value, tableName(o.GameId, o.Host), Person(o.Host), o.Points, o.Runs, Firsts(o.First), Firsts(o.Second), Firsts(o.Third), Firsts(o.Ok))).ToList(),
-            s.Unseated.Select(p => new UnseatedView(Person(p), Picks(p), Ranked(p), OnAnyGame(p), NotForMe(p))).ToList(),
+            s.Unseated.Select(p => new UnseatedView(Person(p), Picks(p), Ranked(p), OnAnyGame(p), NotForMe(p), HowHeavy(p))).ToList(),
             (s.Warnings ?? []).Select(Words).ToList(),
             (s.Proposals ?? []).Reverse().Select(p => new ProposalView(
                 p.Id,
@@ -312,7 +321,8 @@ public sealed class SeatingScreen(
             s.Draft.Select(t => new SeatingTableView(
                 t.TableNo, t.GameId.Value, tableName(t.GameId, t.Host), Person(t.Host), t.MinPlayers, t.MaxPlayers, t.Seats.Select(Seated).ToList(),
                 PointsOf(t.GameId), t.Seats.Select(p => Note(t, p)).ToList(), learn(t.GameId, t.Host).Teaching, learn(t.GameId, t.Host).TutorialLink,
-                SeatRules(t.TableNo), OfferOf(t), TableTeachOf(t), WantsOf(t))).ToList(),
+                SeatRules(t.TableNo), OfferOf(t), TableTeachOf(t), WantsOf(t),
+                voters.Offers.FirstOrDefault(o => o.GameId == t.GameId)?.Weight ?? 0)).ToList(),
             s.Unseated.Select(Person).ToList(),
             s.TablesBelowMinimum,
             Public(s.Draft, tableName, learn, First),

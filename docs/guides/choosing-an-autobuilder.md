@@ -32,7 +32,7 @@ people put 1st.
 
 Someone can say they will play any game in place of picks. They add no points and no votes. Both autobuilders seat them after
 everyone with picks: first to bring a game that is short of players up to its fewest, so it can run, then wherever there is a
-seat. They are never put at a game they marked Not for me. Coming: they can also say light, medium or heavy, and then the seat they
+seat. They are never put at a game they marked Not for me. They can also say light, medium or heavy, and then the seat they
 get is at a game of that weight with room, or the closest, even when another game is short of players.
 
 ## How Runoff (STV) works

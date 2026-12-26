@@ -1,4 +1,5 @@
 using GameKnights.GameNights.Contracts;
+using GameKnights.Library.Contracts;
 using GameKnights.Membership.Contracts;
 using GameKnights.Seating.Contracts;
 using GameKnights.Seating.Domain;
@@ -51,7 +52,8 @@ public sealed class ArrangeSeating(
     IManagePlacementRules? placement = null,
     ILockPhases? phaseLock = null,
     IProposalRuleData? ruleData = null,
-    IPlacementSettingsRepository? settings = null)
+    IPlacementSettingsRepository? settings = null,
+    IGameQueries? games = null)
     : IArrangeSeating
 {
     public async Task<Result<SeatingDto>> GetDraftAsync(GameNightId night, PersonId organiser, CancellationToken ct)
@@ -168,7 +170,8 @@ public sealed class ArrangeSeating(
                     input.Points.For(o.GameId, input.Ballots),
                     draft.Any(t => t.GameId == o.GameId && t.Host == o.Host),
                     VotersAt(input.Ballots, o.GameId, 0), VotersAt(input.Ballots, o.GameId, 1), VotersAt(input.Ballots, o.GameId, 2),
-                    input.Ballots.Where(b => b.Ok.Contains(o.GameId)).Select(b => b.Voter).ToList()))
+                    input.Ballots.Where(b => b.Ok.Contains(o.GameId)).Select(b => b.Voter).ToList(),
+                    o.Weight))
                 .OrderByDescending(o => o.Points)
                 .ThenBy(o => o.GameId.Value)
                 .ToList(),
@@ -521,11 +524,15 @@ public sealed class ArrangeSeating(
     private async Task<(TableBuildingInput Input, PointsPerRank ClubPoints)> ReadInputAsync(SeatingPlan plan, CancellationToken ct)
     {
         var night = plan.GameNightId;
-        var offers = (await selection.GetOfferedGamesAsync(night, ct))
-            .SelectMany(g => g.Hosts.Select(h => new HostOfferDto(h.NominationId, g.GameId, h.Host, h.MinPlayers, h.MaxPlayers, h.Preferred)))
+        var offered = await selection.GetOfferedGamesAsync(night, ct);
+        // How heavy each game is, for the people on any game who said how heavy they would like (#113, FR-027).
+        var details = games is null ? null : await games.GetManyAsync(offered.Select(g => g.GameId), ct);
+        var offers = offered
+            .SelectMany(g => g.Hosts.Select(h => new HostOfferDto(
+                h.NominationId, g.GameId, h.Host, h.MinPlayers, h.MaxPlayers, h.Preferred, details?.GetValueOrDefault(g.GameId)?.Weight ?? 0)))
             .ToList();
         var ballots = (await selection.GetBallotsAsync(night, ct))
-            .Select(b => new VoterBallot(b.PersonId, b.Places ?? b.Ranks, b.Ok, b.Teach?.ToDictionary(kv => kv.Key, kv => kv.Value == TeachAnswer.NeedsTeach), b.No, b.AnyGame))
+            .Select(b => new VoterBallot(b.PersonId, b.Places ?? b.Ranks, b.Ok, b.Teach?.ToDictionary(kv => kv.Key, kv => kv.Value == TeachAnswer.NeedsTeach), b.No, b.AnyGame, b.PreferredComplexity))
             .ToList();
         // The ranks the night opened with (Selection's snapshot) and the points (Seating's, #117), not the club's current settings.
         var snapshot = await selection.GetNightSettingsAsync(night, ct);

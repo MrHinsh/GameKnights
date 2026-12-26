@@ -35,7 +35,7 @@ public sealed class NightTools
     }
 
     [McpServerTool(Name = "get_night", ReadOnly = true, Idempotent = true)]
-    [Description("One game night in full: the games offered with their hosts (and BGG mechanisms and description; nominations says which of each host's games it is, by its number), who is coming with their picks (each by their \"Your name\"; you first, hosts marked Hosting, a host's untouched picks marked PicksAreDefault; places holds each pick in its own place, an all-zeros id where one is empty; anyGame when they will play any game in place of picks), the most games you may rank, the tables once published, and on a full night or while anyone is on it the waiting list in order (waitingList), whether you are on it (callerIsWaiting) and whether you can join it (callerMayWait).")]
+    [Description("One game night in full: the games offered with their hosts (and BGG mechanisms and description; nominations says which of each host's games it is, by its number), who is coming with their picks (each by their \"Your name\"; you first, hosts marked Hosting, a host's untouched picks marked PicksAreDefault; places holds each pick in its own place, an all-zeros id where one is empty; anyGame when they will play any game in place of picks, preferredComplexity how heavy they would like it: Light, Medium or Heavy, null for no preference), the most games you may rank, the tables once published, and on a full night or while anyone is on it the waiting list in order (waitingList), whether you are on it (callerIsWaiting) and whether you can join it (callerMayWait).")]
     public static async Task<OpenLinkView> GetNight(
         IClubApi api,
         [Description("The night's gameNightId from list_upcoming_nights.")] Guid gameNightId,

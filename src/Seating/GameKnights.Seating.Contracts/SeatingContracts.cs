@@ -173,7 +173,8 @@ public sealed record StrategyDto(string Name, string DisplayName, string HowItWo
 /// <summary>One host's offer with its game's points and voters by place (1st, 2nd, 3rd, OK).</summary>
 public sealed record OfferPointsDto(
     Guid OfferId, GameId GameId, PersonId Host, int MinPlayers, int MaxPlayers, bool Preferred, decimal Points, bool Runs,
-    IReadOnlyList<PersonId> First, IReadOnlyList<PersonId> Second, IReadOnlyList<PersonId> Third, IReadOnlyList<PersonId> Ok);
+    IReadOnlyList<PersonId> First, IReadOnlyList<PersonId> Second, IReadOnlyList<PersonId> Third, IReadOnlyList<PersonId> Ok,
+    decimal Weight = 0);
 
 /// <summary>Points and voters by game, the strategies offered and the night's table limit (null when none is set).</summary>
 public sealed record VotersByGameDto(

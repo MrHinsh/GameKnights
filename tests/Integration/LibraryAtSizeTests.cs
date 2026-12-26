@@ -132,7 +132,7 @@ public sealed class LibraryAtSizeTests : IDisposable
     }
 
     private static SyncMemberCollections Sync(GamesDbContext db, IMemberCollectionImport import, IGameReference reference, TimeProvider clock) =>
-        new(new MemberCollectionRepository(db), new GameRepository(db), import, reference, new AlwaysLease(), new NoAccounts(), clock);
+        new(new MemberCollectionRepository(db), new GameRepository(db), import, reference, new AlwaysLease(), new NoAccounts(), clock, Microsoft.Extensions.Logging.Abstractions.NullLogger<SyncMemberCollections>.Instance);
 
     [Fact]
     [Trait("Category", "Integration")]

@@ -46,7 +46,7 @@ lists each point and what is built.
    - Optimiser *(later)*: finds the best overall fit.
 6. **Policies** (placement rules in the code): where a person may or should sit, on top of whichever table building strategy runs. Each policy is hard (must not be broken) or soft (a preference). The organiser chooses which apply and their order, and can override any of them on any seat. They are set on one page grouped by feature, at club, series and night level: a series or night inherits the club's until changed, and freezes when a night opens. Tools: `get_policies` and `set_policies` (scope club, series or night), and `set_table_teach` for a host's table (built today; #137 removes it).
    - Keep-apart pairs (hard): two people the organiser has listed are not seated at the same table.
-   - Newcomers off heavy games (hard): a newcomer isn't seated at a game at or above the weight limit unless they ranked it (approved, not built yet, #113: or are on any game and said heavy).
+   - Newcomers off heavy games (hard): a newcomer isn't seated at a game at or above the weight limit unless they ranked it, or are on any game and said heavy (#113).
    - Newcomers at teaching tables (soft; built today; #137 removes it): prefers tables whose host is "Willing to teach".
    - Players who need a teach at teaching tables (soft; built today; #137 removes it): prefers seating a player who said "Needs a teach" for a game where its host is "Willing to teach".
    - Fairness (soft): people who missed their top choices recently get priority.
