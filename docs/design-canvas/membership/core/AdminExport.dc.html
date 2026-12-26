@@ -14,9 +14,9 @@
 <script>
 {
 const D = GK.D, X = D.counts.export;
-const card = phone => `${phone ? '' : `<p class="gk-muted">Export gives you the whole club's data as one JSON file, in the same shape as the club import file. A night's sign-ups and tables as CSV or on paper are in ${GK.a('Night control')}.</p>`}
+const card = phone => `${phone ? '' : `<p class="gk-muted">Export gives you the whole club's data as one JSON file, in the same shape as the club import file. A night's registrations and tables as CSV or on paper are in ${GK.a('Night control')}.</p>`}
 <section class="gk-card"><h2 class="gk-h2">Export the club's data</h2>
-<div class="gk-line"><span class="gk-pill">${X.people} people</span><span class="gk-pill">${X.accounts} with an account</span><span class="gk-pill">${X.nameOnly} name-only</span><span class="gk-pill">${X.nights} nights</span><span class="gk-pill">${X.series} series</span><span class="gk-pill">${X.gamesOffered} games offered</span></div>
+<div class="gk-line"><span class="gk-pill">${X.people} people</span><span class="gk-pill">${X.accounts} with an account</span>${GK.newTag()}<span class="gk-pill">${X.nameOnly} name-only</span>${GK.newTag()}<span class="gk-pill">${X.nights} nights</span><span class="gk-pill">${X.series} series</span><span class="gk-pill">${X.gamesOffered} games offered</span>${GK.newTag()}</div>
 <p class="gk-muted gk-small" style="margin:0">The file holds people's names and, for those with an account, their email. Keep it safe and delete it when you're done with it.</p>
 <div><button type="button" class="gk-btn gk-primary">Download export</button></div>
 <p class="gk-muted gk-small" style="margin:0">Saved as ${D.files.exportFile}. The export is recorded in the audit trail.</p></section>`;
@@ -25,8 +25,8 @@ GK.board({ help: 'export',
   title: 'Export',
   rows: [
     { frames: [
-      { label: 'Phone · system admin Martin · Export', html: GK.phone({ who: 'martin', tab: 'Me', body: `${GK.adminSelect('Export')}<h1 class="gk-h1">Export</h1>${card(1)}` }) },
-      { label: 'Desktop · system admin Martin · Export', html: GK.desktop({ who: 'martin', current: 'Admin', side: 'admin', sideCurrent: 'Export', body: `<h1 class="gk-h1">Export</h1>${card()}` }) }
+      { label: 'Phone · system admin Martin · Export', html: GK.phone({ who: 'martin', tab: 'Me', body: `${GK.adminSelect('Export')}${GK.backToParent('Export')}<h1 class="gk-h1">Export</h1>${card(1)}` }) },
+      { label: 'Desktop · system admin Martin · Export', html: GK.desktop({ who: 'martin', current: 'Admin', side: 'admin', sideCurrent: 'Export', body: `${GK.backToParent('Export')}<h1 class="gk-h1">Export</h1>${card()}` }) }
     ] }
   ]
 });

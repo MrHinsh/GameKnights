@@ -22,14 +22,15 @@ each handler marked `IMessagesPeople` is recorded as having handled them, so nob
 ### Navigation and layout
 
 - **Header:** Nights (the club's Nights page; for a signed-in member the app resolves the club's current link),
-  Organise for organisers, Admin for system admins, and the person's "Your name" as a Me menu with Sign out (it reads "Me" until the name loads, never the sign-in service's name).
+  with Past nights under it, Collection and Stats for club members, Organise for organisers, Admin for system admins, and the person's "Your name" as a Me menu with Sign out (it reads "Me" until the name loads, never the sign-in service's name).
 - **A club visitor** (the club link, no account) also gets Collection, in the header and in the Me menu, and their Sign in
   joins the club by its link (#113).
+- With #137, not built yet: once a club visitor has given a name on this device, the header shows their name as the Me menu in place of Sign in, and it holds Notifications, Collection, "Forget me on this device" and Sign in.
 - **Side menus:** Organise has Organise, Night control, Series, Build tables, Members, Policies
   (`/organiser/policies`), Club settings and Audit trail, as `docs/design-canvas/pages.md` names them. Admin has
-  Theme, Email, Import, Export, Backups and System admins. The current page is marked, and a line above the page
-  names the area and the menu item it is under ("Organise › Members"); Organise itself has none, only "← Back to
-  Home". New night is under Night control.
+  Theme, Email, Import, Export, Backups and System admins. The current page is marked. Today a line above the page
+  names the area and the menu item it is under ("Organise › Members"); with #137, not built yet, that line goes and "← Back to
+  Organise" (on Organise, "← Back to Home") is the way back above the heading. New night goes back to the page that opened it, Night control or Series. New night is under Night control.
 - **Phone:** up to three bottom tabs, Nights, Organise and Me, with Admin under Me; the Me tab is lit on My account
   and its pages, Past nights, Collection and Stats. On the Admin pages the side menu becomes one select labelled
   "Admin" that opens the chosen page.
@@ -95,9 +96,7 @@ and only then lets the workers go.
 | AI assistant | `/me/ai-assistant` | Signed-in members |
 | Notice, Not found, Error | `/notice/{code}`, `/not-found`, `/error` | Everyone |
 
-**Organise** is one layout on phone and desktop: names claimed (until dismissed), then the next night's card first,
-with its phase, "{n} coming · {x} of {n} have picked · {g} games offered", Build tables and Night control, and the
-WhatsApp reminder's summary with "Copy reminder for WhatsApp".
+**Organise** is one layout on phone and desktop; what it shows is in [GameNights](../game-nights/behaviour.md#organise).
 
 ## Fields that listen as you type
 

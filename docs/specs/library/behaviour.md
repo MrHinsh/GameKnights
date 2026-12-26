@@ -29,8 +29,8 @@ them, and the shared finder filters by them.
 - The card shows the game's summary; its mechanics and description show on hover, focus or tap.
 - Where a card lists who picked it, each person shows by their "Your name", exactly as stored.
 - The finder searches, filters (game type among others) and sorts. It is used on the Night page, My picks,
-  Collection and Host games. On the Night page and My picks the offered games also filter by players, playing time,
-  teaching (built today; #137 removes it) and "hide what I've picked" (`OfferedGameFilters`, one logic for the desktop chips and the phone filter
+  Collection and Host games. On the Night page and My picks the offered games also filter by players, playing time
+  and teaching (built today; #137 removes it), and on My picks by "hide what I've picked" (`OfferedGameFilters`, one logic for the desktop chips and the phone filter
   sheet).
 
 ## Members' collections
@@ -63,7 +63,7 @@ them, and the shared finder filters by them.
 
 ## Want to play
 
-- "My want to play" on My account shows the member's own BGG want-to-play list.
+- "My want to play" on My account shows up to 5 games from the member's own BGG want-to-play list, then "and n more.", and says the list is changed on BGG.
 - When a host searches for a game to nominate, each result shows how many members want to play it, which, and how
   many own it.
 - Sheet view's Useful links lists every game members want to play, most wanted first and then by name, a page at a time,

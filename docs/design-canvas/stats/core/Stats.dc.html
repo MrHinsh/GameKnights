@@ -14,27 +14,19 @@
 <main id="board"></main>
 <script>
 {
-const desk = (tab, who) => GK.desktop({ who, body: StatsPage.holder(tab, who) });
+const desk = (tab, who) => GK.desktop({ who, current: 'Stats', body: StatsPage.holder(tab, who) });
 const phone = (tab, who, narrow) => GK.phone({ who, tab: 'Me', meCurrent: 'Stats', tall: true, body: narrow ? `<div class="st-narrow">${StatsPage.holder(tab, who, 1)}</div>` : StatsPage.holder(tab, who, 1) });
 const pair = (lab, tab, who) => ({ label: lab, frames: [{ label: 'Phone', html: phone(tab, who) }, { label: 'Desktop', html: desk(tab, who) }] });
 GK.board({ help: 'stats',
   page: 'Stats',
   title: 'Stats',
+  intro: 'On a phone each card folds and the first is open. ' + GK.newTag() + ' On desktop they do not fold. Pointing at or tapping an attendance bar gives its night and count. A card with nothing for the year says so in a sentence.',
   rows: [
     pair('Organiser Robin · Club tab', 'club', 'robin'),
     pair('Organiser Robin · My stats tab', 'me', 'robin'),
     pair('Organiser Robin · My collection tab', 'col', 'robin'),
     pair('Member Sam · My collection tab · no BGG collection linked', 'col', 'sam'),
-    { label: 'Phone at 360px and narrower · Weight trend months as single letters', frames: [{ label: 'Phone · 360', html: phone('club', 'robin', 1).replace('data-theme="board"', 'data-theme="board" style="width:360px"') }] },
-    `<aside class="gk-card gk-notes" style="max-width:760px"><strong>Not possible yet.</strong> These stats need data the app does not keep:
-<ul class="gk-small" style="margin:6px 0 0;padding-left:18px">
-<li>Wins, win % and who beats you most: a winner recorded for each play.</li>
-<li>Scores and personal bests: a score per player per play.</li>
-<li>Top designers and most played publication year: designers and year on each game (BGG has them).</li>
-<li>Hours played and longest game: how long each table actually played.</li>
-<li>True attendance and newcomers coming back: check-in on the night.</li>
-<li>Expansions played: expansions recorded as games, not free text.</li>
-</ul></aside>`
+    { label: 'Phone at 360px and narrower · Weight trend months as single letters', frames: [{ label: 'Phone · 360', html: phone('club', 'robin', 1).replace('data-theme="board"', 'data-theme="board" style="width:360px"') }] }
   ]
 });
 StatsPage.wire();

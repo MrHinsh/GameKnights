@@ -39,7 +39,8 @@ Words are used as in the [lexicon](lexicon.md).
   place goes between a nomination and the sign-up it leads to, the nomination is taken back
   (`HostRegistrationRefused`). (`INightPlaces`, `INominate.MayNominateAsync`; #113.)
 - **A host can't withdraw themself.** A person with a game nominated on a night who withdraws themself is refused
-  (409 `hosting`), an organiser included; an organiser can always withdraw someone else who is hosting. Someone on the
+  (409 `hosting`), an organiser included; an organiser can always withdraw someone else who is hosting. They withdraw their games first, or ask an
+  organiser; with #137, not built yet: once offering closes, the screens say only to ask an organiser. Someone on the
   waiting list who withdraws leaves it, and the order of the rest is kept. (`WithdrawFromNightScreen`; #113.)
 - **Withdrawing removes a person's choices for that night**, by any route: ranks, OK marks, "Not for me" marks, teach
   answers (built today; #137 removes them) and any game. A withdrawn host's games stay offered until they are withdrawn, but don't stand in as choices or
@@ -204,6 +205,7 @@ Rules about where a person may or should sit, applied on top of whichever strate
 | Keep-apart pairs | Hard | Two people organisers have paired are not seated at the same table; blocked when the other person sits at or hosts the table |
 | Newcomers off heavy games | Hard | A newcomer is not seated at a game at or above the weight limit (BGG weight, default 3.0) unless they ranked it, or are on any game and said heavy. A game with no weight is not blocked |
 | Newcomers at teaching tables (#137 removes it) | Soft | Prefers a newcomer at a table whose host is willing to teach, unless the newcomer answered for that game |
+| Prefer tables of at least N (with #137, not built yet) | Soft | Optional, off unless the club turns it on. Prefers tables of at least N players, N set by the club, the host counted once |
 | Players who need a teach at teaching tables (#137 removes it) | Soft | Prefers someone who said "Needs a teach" for a game at a table of that game whose host is willing to teach |
 
 - **Hard and soft.** A hard rule keeps a strategy from a seat: Borda tries the person's next choice; under STV the
@@ -248,6 +250,7 @@ Not a rule's data: Membership keeps the marks and Seating works out the flag.
 
 - **Your name.** People show everywhere by their "Your name", exactly as they typed it. It is unique in the club. Use a
   first name or nickname if you'd rather not show your surname.
+- **Who has an account.** A padlock after a name shows everyone with the club link that the person has an account.
 - **Picks are open.** Everyone with the club link sees who picked what.
 - **Teach answers are private** (#137 removes them). Only the voter and organisers see them. A host sees how many voters need a teach
   for their games, with no names.

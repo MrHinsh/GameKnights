@@ -32,7 +32,8 @@ What the system does today; anything marked "With #137, not built yet" or "With 
 
 - **Email** goes only to the member's notifications email, held by People. A member with none gets no emails.
 - **Browser notifications** use Web Push. "Turn on notifications" on the Notifications page subscribes that
-  browser. A subscription needs an account.
+  browser. Today a subscription needs an account. With #137, not built yet: a name-only participant can turn on browser
+  notifications too, for each message, in each browser, after choosing their name through the club link. They get no email.
 - On `/me/notifications` a member chooses, for each message, email, a browser notification or both. Email is on
   for every message by default; browser notifications are off until chosen. The three "closes soon" reminders are
   their own rows.
@@ -46,7 +47,7 @@ What the system does today; anything marked "With #137, not built yet" or "With 
 - Only the member changes their own choices; the page says "Only you can change these".
 - A member with no confirmed notifications email sees "No confirmed notification email" and a link to set or confirm it in My account.
 
-## Email setup
+## Email
 
 - A system admin enters the club's own mail account on `/admin/email`: server, port, from address, user name and
   password, then switches email on and sends themself a test.
@@ -67,4 +68,4 @@ After a restore, events that were waiting in the backup are not turned into mess
 tells people is marked `IMessagesPeople`, and the restore records each as having handled them (#120). Other systems'
 handlers of those events still run.
 
-Email setup (/admin/email) and Notifications (/me/notifications) save through the shared save bar: it lists what changed, and Cancel puts the saved values back.
+Email (/admin/email) and Notifications (/me/notifications) save through the shared save bar: it lists what changed, and Cancel puts the saved values back.

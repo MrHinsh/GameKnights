@@ -179,7 +179,7 @@ working strategies at each point; the table shows what is built.
 | Game offering | Selection | Host picks | `src/Selection/GameOffering/` |
 | Participant choice | Selection | Ranked choice | `src/Selection/ParticipantChoice/` |
 | Table building | Seating | By hand (default), Borda, STV | `src/Seating/TableBuilding/` |
-| Placement rules | Seating | Keep-apart pairs, Newcomers off heavy games, Newcomers at teaching tables, Players who need a teach at teaching tables (the last two are built today; #137 removes them) | `src/Seating/PlacementRules/` |
+| Placement rules | Seating | Keep-apart pairs, Newcomers off heavy games, Newcomers at teaching tables, Players who need a teach at teaching tables (the last two are built today; #137 removes them); with #137, not built yet, Prefer tables of at least N | `src/Seating/PlacementRules/` |
 | Table analyses | Seating | Demand vs seats, Forecast tables (API and MCP only; no screen) | `src/Seating/Analyses/` |
 | Game reference | Library | BGG XML API; Recorded (a stand-in for development and tests) | `src/Library/Reference/` |
 | Collection import | Library | BGG collection (in the BGG reference strategy); a recorded stand-in | `src/Library/Reference/` |

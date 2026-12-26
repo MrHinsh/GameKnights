@@ -20,7 +20,7 @@ or deletion (Feature issues #3 and #29).
 
 | Page | Route | Who |
 | --- | --- | --- |
-| Welcome (Home) | `/` (in the Web host) | Everyone |
+| Home | `/` (in the Web host) | Everyone |
 | Members | `/organiser/members` | Organisers |
 | Club settings | `/organiser/club` (in the Web host) | Organisers |
 | Audit trail | `/organiser/audit` | Organisers |

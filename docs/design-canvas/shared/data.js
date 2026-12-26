@@ -32,7 +32,7 @@ window.GKD = (function () {
 
   /* People and roles. Robin is an organiser and a system admin; Martin is a system admin and an organiser. */
   const people = {
-    sam: { name: 'Sam', full: 'Sam Pike', role: 'member', account: true, signIn: 'Google · sam@example.org', notifyEmail: 'sam.games@example.net', notifyConfirmed: true, emailOn: true, bgg: null /* BGG username not set, everywhere */ },
+    sam: { name: 'Sam', full: 'Sam Pike', role: 'member', account: true, signIn: 'Google · sam@example.org', notifyEmail: 'sam.games@example.net', emailOn: true, bgg: null /* BGG username not set, everywhere */ },
     robin: { name: 'Robin', role: 'organiser', organiser: true, admin: true, account: true, bgg: '[Robin\'s BGG username]' },
     martin: { name: 'Martin', role: 'admin', organiser: true, admin: true, account: true },
     ellis: { name: 'Ellis', role: 'member', account: true },
@@ -43,9 +43,9 @@ window.GKD = (function () {
   };
   /* Who sees what (Navigation): the role decides the header, tabs and Me menu. */
   const roles = {
-    member: { header: ['Nights', 'Past nights'], tabs: ['Nights', 'Me'], me: ['My account', 'Past nights', 'Collection', 'Stats', 'Sign out'] },
-    organiser: { header: ['Nights', 'Past nights', 'Organise'], tabs: ['Nights', 'Organise', 'Me'], me: ['My account', 'Past nights', 'Collection', 'Stats', 'Sign out'] },
-    admin: { header: ['Nights', 'Past nights', 'Organise', 'Admin'], tabs: ['Nights', 'Organise', 'Me'], me: ['My account', 'Past nights', 'Collection', 'Stats', 'Admin', 'Sign out'] },
+    member: { header: ['Nights', 'Past nights', 'Collection', 'Stats'], tabs: ['Nights', 'Me'], me: ['My account', 'Past nights', 'Collection', 'Stats', 'Sign out'] },
+    organiser: { header: ['Nights', 'Past nights', 'Collection', 'Stats', 'Organise'], tabs: ['Nights', 'Organise', 'Me'], me: ['My account', 'Past nights', 'Collection', 'Stats', 'Sign out'] },
+    admin: { header: ['Nights', 'Past nights', 'Collection', 'Stats', 'Organise', 'Admin'], tabs: ['Nights', 'Organise', 'Me'], me: ['My account', 'Past nights', 'Collection', 'Stats', 'Admin', 'Sign out'] },
     /* A club visitor has the club link and no account: they see Collection; Past nights and Stats are members only and never shown.
        With no name yet the Me menu is Collection and Sign in; with a name given it is the name, Notifications
        (the name-only page), Collection, "Forget me on this device" and Sign in. */
@@ -92,17 +92,17 @@ window.GKD = (function () {
     pastNights: "Members and organisers see this page; visitors do not. A cancelled night stays in the list, marked cancelled. Search by a game, a host or a player.",
     myAccount: "Change the name the club sees and, if you like, add your BoardGameGeek and Board Game Arena usernames. Your sign-in is shown as it is and not changed here; choose where the club's emails go, or leave it empty for none. Sign out is in the Me menu.",
     notifications: "Tick Email, Browser or both for each notification and press Save. Browser notifications come only to the phones and computers where you pressed Enable notifications. The reminder times are the club's. You can change this at any time.",
-    buildTables: "Build the night's tables here. Run an auto build, or tick games in Games by points and seat people yourself: click a name to pick a table, focus a table to seat from Not seated with one click, or drag names on a computer. Checks lists problems with a fix; History keeps every build so you can restore one. Members see nothing until you publish, and nothing blocks publishing.",
+    buildTables: "Build the night's tables here. Use How to build, or tick games in Games by points and seat people yourself: click a name to pick a table, focus a table to seat from Not seated with one click, or drag names on a computer. Checks lists problems with a fix; History keeps every build so you can restore one. Members see nothing until you publish, and nothing blocks publishing.",
     policies: "Policies say who should or shouldn't sit where when tables are built. A hard policy must not be broken; a soft one is a preference, and an earlier soft policy outweighs a later one. Every series and night starts with the club's; pick Series or This night above to change them there.",
     auditTrail: "Every change through the club link, every change made for someone else and every organiser override, step change and settings change is kept here, with who did it, how and when.",
     members: "Everyone in the club. Share the club link in the group chat so people can join; reset it only if it leaks, as the old link then stops working. Merge a name-only member into their account when they sign up. A member's name and emails are theirs to change, on their own account. \"Make organiser\" gives someone with an account the organiser's pages. \"New\" marks someone new to the club: everyone is new for their first game nights (the number is on Club settings), and \"Mark new\" or \"Not new\" overrides that; Build tables and the newcomer policy use it.",
     theme: "The theme sets the club's logo, colours and fonts on every page and email. The layout stays the same.",
-    email: "The club sends email from its own mail account. Send yourself a test before you turn it on.",
+    email: "The club sends email from its own mail account. Turn it on, then send yourself a test.",
     import: "Import loads the club's past nights, people, games and tables from the club import file, made by the club-import tool. It is the same import the site runs when it is built. Importing only adds what is missing: accounts, roles, the club link, the club's settings and everything already here stay as they are, and importing the same file again adds nothing.",
-    export: "Export gives you the whole club's data as one JSON file, in the same shape as the club import file. A night's sign-ups and tables as CSV or on paper are on that night's pages in Organise.",
+    export: "Export gives you the whole club's data as one JSON file, in the same shape as the club import file. A night's registrations and tables as CSV or on paper are on that night's pages in Organise.",
     backups: "Backups are copies of all the club's data, kept in the club's storage. They are taken on the schedule below, and you can take one now.",
     systemAdmins: "System admins can use these Admin pages. Pick them from the club's members who have an account. There is always at least one.",
-    stats: "Members see this page. Club shows what the club has played, offered and picked; Me shows your own nights, and only you see it; My collection shows the games you own on BGG, and only you see it. Pick a year or All time. The stats are worked out again shortly after tables are published, a night is imported or cancelled, or people are merged. A table's players are its host and the people seated, the host counted once."
+    stats: "Members see this page. Club shows what the club has played, offered and picked; My stats shows your own nights, and only you see it; My collection shows the games you own on BGG, and only you see it. Pick a year or All time. The stats are worked out again shortly after tables are published, a night is imported or cancelled, or people are merged, and \"Updated\" says when. A table's players are its host and the people seated, the host counted once."
   };
   /* Notifications: one row for each message the club sends, in this order, each with Email and Browser, so any
      email can be turned off. Organisers have two more; a name-only participant has no role to change. */
@@ -312,8 +312,8 @@ window.GKD = (function () {
   const collectionCards = [
     ['Cascadia', '1–4', '30–45 min', 1.9, ['Family'], ['Tile Placement', 'Pattern Building', 'Open Drafting'], ['Daisy', 'Robin'], ['Hannah', 'Alex', 'Isaac']],
     ['Carcassonne', '2–5', '30–45 min', 2.3, ['Family'], ['Tile Placement', 'Area Majority / Influence'], ['Jasmine'], ['Lily']],
-    ['Isle of Skye', '2–5', '30–50 min', 2.2, ['Family', 'Strategy'], ['Tile Placement', 'Auction/Bidding'], ['Sam'], ['Freya', 'Kieran']],
-    ['Castles of Burgundy', '2–4', '30–90 min', 3.0, ['Strategy'], ['Tile Placement', 'Dice Rolling'], ['Martin', 'Mason', 'Callum'], ['Ethan', 'George', 'Bella B.', 'Chloe']],
+    ['Isle of Skye', '2–5', '30–50 min', 2.2, ['Family', 'Strategy'], ['Tile Placement', 'Auction/Bidding'], ['Daisy'], ['Freya', 'Kieran']],
+    ['Castles of Burgundy', '2–4', '30–90 min', 3.0, ['Strategy'], ['Tile Placement', 'Dice Rolling'], ['Mason', 'Callum'], ['Ethan', 'George', 'Bella B.', 'Chloe']],
     ['[Club-made game]', '3–6', '40 min', null, ['Family'], [], [], null, 'Daisy'],
     ['Kingdomino', '2–4', '15 min', 1.2, ['Family'], ['Tile Placement', 'Open Drafting'], ['Amber'], []]
   ];
@@ -404,15 +404,15 @@ window.GKD = (function () {
   build.spare = { first: ['Ben', 'Olivia', 'Priya K.', 'Zach'], chosen: ['Zach', 'Planet Unknown'] };
   build.methods = [['By hand', 'You seat everyone yourself; nothing is placed for you.'], ['Points (Borda)', 'Each pick scores points by rank; people are seated round by round, first choices first.'], ['Runoff (STV)', 'Games with too few picks drop out and the people who picked them move to their next choice, until every table is full.']];
   /* This night's policies: the one set of names on Policies, captured when the night opened. */
-  const policyNames = { keepApart: 'Apply keep-apart pairs', newcomersHeavy: 'Keep newcomers off heavy games (weight 3.0 or more, unless they ranked it or asked for heavy)', size: 'Prefer a target table size' };
-  build.policies = { note: 'Captured when this night opened. Change them on Policies.', list: [policyNames.keepApart + ' (hard)', policyNames.newcomersHeavy, policyNames.size + ' · Target players 3'] };
+  const policyNames = { keepApart: 'Apply keep-apart pairs', newcomersHeavy: 'Keep newcomers off heavy games (weight 3.0 or more, unless they ranked it or asked for heavy)', size: 'Prefer tables of at least' };
+  build.policies = { note: 'Captured when this night opened. Change them on Policies.', list: [policyNames.keepApart + ' (hard)', policyNames.newcomersHeavy, policyNames.size + ' 3'] };
   build.policyNames = policyNames;
 
   /* Collection. */
   const collection = {
     total: '2,730 games', filtered: '31 of 2,730 games',
     others: [['Carcassonne', '2–5', '30–45 min', 2.3, 'Family'], ['Isle of Skye', '2–5', '30–50 min', 2.2, 'Family, Strategy'], ['Castles of Burgundy', '2–4', '30–90 min', 3.0, 'Strategy'], ['Kingdomino', '2–4', '15 min', 1.2, 'Family'], ['[Club-made game]', '3–6', '40 min', null, 'Family']],
-    owners: ['Daisy', 'Sam', 'Robin', 'Martin']
+    owners: ['Daisy', 'Jasmine', 'Mason', 'Robin']
   };
   const gameTypes = ['Strategy', 'Family', 'Party', 'Thematic', 'Abstract', 'Wargames', 'Customizable', 'Children\'s'];
 
@@ -422,7 +422,7 @@ window.GKD = (function () {
   emails.martin = 'martin@example.org';
   emails.robin = 'robin@example.org';
   emails.sendFrom = 'nights@southsideboardgames.example';
-  /* Email setup (Email page): on, since Sam's notification email is confirmed. */
+  /* Email setup (Email page): on. */
   const emailSetup = { server: 'smtp.example-mail.com', port: '587', sendFrom: 'nights@southsideboardgames.example', on: true };
   /* Backups (Backups page), newest first: [taken, how, size]. */
   const backups = {
@@ -435,6 +435,7 @@ window.GKD = (function () {
 
   /* Stats: the Democracy view, last 4 weeks (organisers only). */
   const stats = {
+    updated: '24 December 2026, 20:00',
     noBgg: 'No BGG collection linked · Link your BGG username in My account to see this.',
     /* Stats figures (EXAMPLE-DATA, Stats): club by year, Robin's own (2026), Robin's collection (2026).
        Nights, plays, tables a night, attendance and busiest come from the Past nights list (pastList). */
@@ -456,14 +457,15 @@ window.GKD = (function () {
       /* 2025: the two one-off nights from the sheet, 6 tables each. The games that ran: 8 Dec Terraforming Mars,
          Takenoko, Camel Up, Forbidden Desert, Flamme Rouge, Amun-Re; 15 Dec Lords of Waterdeep, Codenames: Critical
          Role Adventures, Santa's Workshop (Second Edition), Glass Road, Takenoko, Flamme Rouge. Cards with no 2025
-         figures show "—". */
+         figures show their sentence in none. Takenoko and Flamme Rouge ran on both nights, so each has a streak of 2. */
       '2025': { nights: 2, plays: 12, unique: 10, avg: '6.0',
         ran: { 'Mon 8 December 2025': ['Terraforming Mars', 'Takenoko', 'Camel Up', 'Forbidden Desert', 'Flamme Rouge', 'Amun-Re'], 'Mon 15 December 2025': ['Lords of Waterdeep', 'Codenames: Critical Role Adventures', 'Santa\'s Workshop (Second Edition)', 'Glass Road', 'Takenoko', 'Flamme Rouge'] },
         most: [['Takenoko', 2], ['Flamme Rouge', 2], ['Terraforming Mars', 1], ['Lords of Waterdeep', 1], ['Codenames: Critical Role Adventures', 1], ['Camel Up', 1], ['Forbidden Desert', 1], ['Amun-Re', 1], ['Santa\'s Workshop (Second Edition)', 1], ['Glass Road', 1]],
         wanted: [['Terraforming Mars', 9], ['Takenoko', 7], ['Lords of Waterdeep', 6], ['Codenames: Critical Role Adventures', 4]],
         pick: [50, 25, 0, 25], att: [['8 Dec 2025', 25], ['15 Dec 2025', 27]], busiest: '27 people (Mon 15 Dec 2025)', weight: [['Dec', 2.3]], newCount: 10,
         newGames: ['Lords of Waterdeep', 'Codenames: Critical Role Adventures', 'Santa\'s Workshop (Second Edition)', 'Glass Road', 'Terraforming Mars', 'Takenoko', 'Camel Up', 'Forbidden Desert', 'Flamme Rouge', 'Amun-Re'],
-        nominated: null, neverRun: null, gems: null, hosts: null, streaks: null }
+        nominated: null, neverRun: null, gems: null, hosts: null, streaks: [['Takenoko', 2, 'Dec 2025'], ['Flamme Rouge', 2, 'Dec 2025']],
+        none: { nominated: 'No games offered in 2025.', gems: 'None yet.', hosts: 'No hosts recorded in 2025.' } }
     },
     me: { who: 'Robin', nights: 22, longest: 12, current: 3, plays: 22, unique: 15, h: 3, fives: 1, tens: 0,
       top: [['Cascadia', 5], ['Planet Unknown', 3], ['Lords of Waterdeep', 3], ['Amun-Re', 2], ['Takenoko', 2]],
@@ -471,7 +473,9 @@ window.GKD = (function () {
       with: [['Daisy', 9], ['Hannah', 7], ['Isla', 6], ['Amber', 5], ['Chloe', 4]],
       newCount: 11, newGames: ['Galactic Cruise', 'Molly House', 'Rebirth', 'Fromage', 'Glass Road', 'Looot'],
       wish: [['Sankoré: The Pride of Mansa Musa', 6], ['Terraforming Mars', 4], ['Space Cadets', 3], ['Luthier', 2], ['The Cost', 1]],
-      weight: { you: 2.7, club: 2.6, pct: 58, ends: 'Heaviest: Galactic Cruise 3.9 · lightest: Codenames: Critical Role Adventures 1.3.' } },
+      weight: { you: 2.7, club: 2.6, pct: 58, ends: 'Heaviest: Galactic Cruise 3.9 · lightest: Codenames: Critical Role Adventures 1.3.',
+        /* By month, 2026. */
+        months: [['Jun', 2.5], ['Jul', 2.6], ['Aug', 2.6], ['Sep', 2.7], ['Oct', 2.7], ['Nov', 2.9], ['Dec', 2.9]] } },
     myCollection: {
       /* 2026 tables, the same as the club's Most played; Cascadia on 14 Dec was hosted by Daisy. */
       played: [['Cascadia', 14, 'Mon 14 Dec 2026', false], ['Planet Unknown', 10, 'Mon 14 Dec 2026', false], ['Takenoko', 7, 'Mon 30 Nov 2026', false]],

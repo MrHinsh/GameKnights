@@ -112,7 +112,7 @@ These are the system's terms, set by the API and system spec. What a screen show
 | Term | Meaning | Not |
 | --- | --- | --- |
 | Save bar | The one place a form saves from: hidden until something changes, then "n unsaved changes" with Cancel and Save, sticky at the bottom of the form; leaving with unsaved changes asks "Leave without saving?". One per page | Save button, footer |
-| Compact list | A long list as search, filter chips, a count ("Showing 25 of 212"), one summary row per item and paging, 25 a page (50 on request); search and filters run over every row on the server | Table, grid |
+| Compact list | A long list as search, filter chips, a count ("Showing 25 of 212"), one summary row per item and "Show more", 25 at a time on a phone and 50 on a desktop; search and filters run over every row on the server | Table, grid |
 | Sheet | A panel that rises from the bottom on a phone (centred on a desktop) for filters, a row's actions, a person or a table's menu. Close or Escape dismisses it | Bottom sheet, modal, popup |
 | Filter sheet | The sheet a phone's Filters button opens on a game list, with every filter the desktop chips have | Filter modal |
 | Admin selector | On a phone the Admin side menu as one select labelled "Admin" of the same pages; choosing one opens it | Admin dropdown, Admin page selector |

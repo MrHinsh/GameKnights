@@ -13,33 +13,38 @@
 <main id="board"></main>
 <script>
 {
-const D = GK.D, s = D.series[0];
+const D = GK.D, s = D.series[0], next = D.night('2026-12-28');
+/* What the two ended series were: this board's own facts, from the board approved 2026-12-10. */
+const WAS = { 'Big game Saturday': ['First Saturday of each month, 12:00–18:00', D.club.venueFull], 'Summer garden games': ['Every other Sunday, 14:00–18:00', 'Queen\'s Park, Glasgow'] };
 const f = (label, inner, w) => `<label class="gk-field" style="flex:1 1 ${w || 200}px">${label} ${GK.changed()}${inner}</label>`;
 const inp = v => `<input class="gk-input" value="${v}">`;
 const list = `<section class="gk-card"><h2 class="gk-h2">Your series</h2><table class="gk-table"><thead><tr><th>Series</th><th>Repeats</th><th>Venue</th><th>Next night</th><th></th></tr></thead><tbody>
 <tr style="background:var(--surface-2)"><th scope="row">${s.name}</th><td>${s.when}</td><td>${s.venue}</td><td>Monday 28 December 2026</td><td><strong>Editing</strong></td></tr>
-${D.series.slice(1).map(x => `<tr><th scope="row">${x.name}</th><td class="gk-muted">${x.state}</td><td class="gk-muted">—</td><td class="gk-muted">None</td><td><button type="button" class="gk-link">Edit</button></td></tr>`).join('')}</tbody></table></section>`;
+${D.series.slice(1).map(x => `<tr><th scope="row">${x.name}</th><td>${WAS[x.name][0]} (ended)</td><td>${WAS[x.name][1]}</td><td class="gk-muted">None</td><td><button type="button" class="gk-link">Edit</button></td></tr>`).join('')}</tbody></table></section>`;
 const form = phone => `<section class="gk-card" style="box-shadow:inset 0 0 0 2px var(--accent)"><h2 class="gk-h2">Edit: ${s.name}</h2>
 <div class="gk-line" style="align-items:flex-end">${f('Name', inp(s.name))}${f('Venue', inp(s.venue), 280)}</div>
 <div class="gk-line" style="align-items:flex-end">${f('Repeats', '<select class="gk-select"><option>Every week</option><option>Every other week</option><option>Monthly, on a weekday</option></select>')}${f('On', '<select class="gk-select"><option>Monday</option></select>')}${f('Starts', inp('18:30'), 120)}${f('Ends', inp('22:30'), 120)}</div>
-<div class="gk-line" style="align-items:flex-end">${f('First night', inp(s.from))}${f('Last night', '<input class="gk-input" value="" placeholder="No end date">')}</div>
+<div class="gk-line" style="align-items:flex-start">${f('First night', inp(s.from))}${f('Last night', '<input class="gk-input" value=""><span class="gk-muted gk-small" style="font-weight:400">Empty for no end date.</span>')}</div>
 <p class="gk-small" style="margin:0;background:var(--surface-2);border-radius:10px;padding:12px 16px">In plain words: <strong>every Monday from ${s.fromPlain}, 18:30 to 22:30, with no end date</strong>, except the dates skipped below.</p>
 <h3 class="gk-h2">Steps and policies</h3><p class="gk-muted gk-small" style="margin:0">Each night runs the four steps on the club's schedule (Club settings). ${GK.newTag()} Table building and policies start from the club's settings.</p><div>${GK.a('Policies', 'Policies for this series', ' class="gk-btn gk-ghost"')}</div>
 <h3 class="gk-h2">Skipped dates</h3><p class="gk-muted gk-small" style="margin:0">No night on these dates. Participants see "No game night this week".</p>
-<div class="gk-chips"><span class="gk-chip">Monday 21 December 2026 (Christmas week) <button type="button" class="gk-link" style="color:var(--no)">Remove</button></span><span class="gk-chip">Monday 4 January 2027 (bank holiday) <button type="button" class="gk-link" style="color:var(--no)">Remove</button></span></div>
-<div class="gk-line" style="align-items:flex-end"><label class="gk-field" style="flex:0 1 280px">Skip a date<input class="gk-input" placeholder="Choose a Monday"></label><button type="button" class="gk-btn gk-on">Add</button></div>
-<div class="gk-line"><button type="button" class="gk-link" style="color:var(--no);margin-left:auto">End this series</button></div></section>`;
-const head = `${GK.backToParent('Series')}<div class="gk-line" style="justify-content:space-between;align-items:flex-end"><div>${GK.parentEyebrow('Series')}<h1 class="gk-h1">Series</h1></div><div class="gk-line"><button type="button" class="gk-btn gk-primary">New series</button><a class="gk-btn" href="${GK.href('New night')}">New night</a></div></div>
+<div class="gk-chips"><span class="gk-chip" style="white-space:normal">Monday 21 December 2026 (Christmas week) <button type="button" class="gk-link" aria-label="Restore Monday 21 December 2026">Restore</button></span><span class="gk-chip" style="white-space:normal">Monday 4 January 2027 (bank holiday) <button type="button" class="gk-link" aria-label="Restore Monday 4 January 2027">Restore</button></span></div>
+<div class="gk-line" style="align-items:flex-end"><label class="gk-field" style="flex:0 1 280px">Skip a date<input class="gk-input" placeholder="Choose a Monday"></label><label class="gk-field" style="flex:0 1 280px">Reason<input class="gk-input" placeholder="Optional, e.g. Christmas week"></label><button type="button" class="gk-btn gk-on">Add</button></div>
+<div class="gk-stack"><button type="button" class="gk-btn gk-danger" style="align-self:flex-start" data-gk-expand aria-expanded="true">End this series</button><div><div class="gk-card" role="group" aria-label="End this series"><p style="margin:0"><strong>Cancelled, as nobody has signed up:</strong> Monday 11 January 2027 and Monday 18 January 2027. ${GK.newTag()}</p><p style="margin:0"><strong>Kept:</strong> ${next.day} ${next.date}, ${next.coming} coming. ${GK.newTag()}</p><div class="gk-line"><button type="button" class="gk-btn gk-danger">Yes, end this series</button><button type="button" class="gk-btn gk-ghost" data-shut>Keep it</button></div></div></div></div></section>`;
+const head = `${GK.backToParent('Series')}<div class="gk-line" style="justify-content:space-between;align-items:flex-end"><div><h1 class="gk-h1">Series</h1></div><div class="gk-line"><button type="button" class="gk-btn gk-primary">New series</button><a class="gk-btn" href="${GK.href('New night')}">New night</a></div></div>
 ${GK.helpCard('Series', 'A series sets up nights that repeat. Each night takes the club defaults unless you change them here. Skip a date and that night is never created.')}`;
-const pList = `<section class="gk-card"><h2 class="gk-h2">Your series</h2><ul class="gk-stack" style="list-style:none;margin:0;padding:0;gap:8px"><li><strong>${s.name}</strong> · <span class="gk-small">${s.when} · next Monday 28 December 2026</span> ${GK.statusPill('Editing')}</li>${D.series.slice(1).map(x => `<li><strong>${x.name}</strong> · ${GK.statusPill(x.state, 'muted')}</li>`).join('')}</ul></section>`;
+const pList = `<section class="gk-card"><h2 class="gk-h2">Your series</h2><ul class="gk-stack" style="list-style:none;margin:0;padding:0;gap:8px"><li><strong>${s.name}</strong> · <span class="gk-small">${s.when} · next Monday 28 December 2026</span> ${GK.statusPill('Editing')}</li>${D.series.slice(1).map(x => `<li><strong>${x.name}</strong> · <span class="gk-small">${WAS[x.name][0]} (ended) · ${WAS[x.name][1]}</span> <button type="button" class="gk-link" aria-label="Edit ${x.name}">Edit</button></li>`).join('')}</ul></section>`;
 GK.board({
   page: 'Series',
   title: 'Series',
-  intro: 'New series opens this same form, titled New series, with the same save bar.',
+  intro: 'New series opens this same form, titled New series, with the same save bar. "End this series" opens the question under it, drawn open here: nights nobody has signed up for or is waiting for are cancelled, and the others are kept for an organiser to handle.',
   rows: [
-    { frames: [{ label: 'Phone · organiser Robin · editing Monday meetup', html: GK.phone({ who: 'robin', tab: 'Organise', organiseCurrent: 'Series', saveBar: true, tall: true, body: head + pList + form(1) }) }] },
-    { frames: [{ label: 'Desktop · organiser Robin · editing Monday meetup', html: GK.desktop({ who: 'robin', current: 'Organise', side: 'organise', sideCurrent: 'Series', saveBar: true, body: head + list + form() }) }] }
+    { frames: [{ label: 'Phone · organiser Robin · editing Monday meetup', html: GK.phone({ who: 'robin', tab: 'Organise', organiseCurrent: 'Series', saveBar: true, tall: true, body: head + pList + form(1) }) }, { label: 'Desktop · organiser Robin · editing Monday meetup', html: GK.desktop({ who: 'robin', current: 'Organise', side: 'organise', sideCurrent: 'Series', saveBar: true, body: head + list + form() }) }] }
   ]
+});
+document.getElementById('board').addEventListener('click', e => {
+  const s = e.target.closest('[data-shut]'); if (!s) return;
+  const p = s.closest('.gk-card').parentElement; p.hidden = true; p.previousElementSibling.setAttribute('aria-expanded', 'false');
 });
 }
 </script>

@@ -30,6 +30,7 @@ Not here: a published yearly summary, and a true record of who played built from
 - **Me tab:** my games, did I get my pick, my nominations, hosted, played with most, new to me, my wish list and
   your weight (the average BGG weight of the tables the member played against the club's; games with no weight
   are left out).
+- With #137, not built yet: the Me tab is called "My stats", most nominated "Most offered", and my nominations "My offered games".
 - **My collection tab:** from the member's BGG collection in Library. A member with no BGG username sees an empty
   state. It is recomputed when collections are read again.
 - **Tabs and tips.** Every tab names a panel on the page; the panels not shown are hidden. On a phone the tabs come straight after the title, then the year. The attendance tips for the first and last bars open inwards, inside the chart. On a screen 360px wide or narrower the Weight trend months show as single letters (J F M A M J J A S O N D) instead of Jan to Dec.

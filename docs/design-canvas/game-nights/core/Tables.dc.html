@@ -17,16 +17,19 @@ const D = GK.D, n = D.night('2026-12-14');
 const tables = D.tables14.map((t, i) => ({ n: i + 1, game: t[0], host: t[1], seated: t[2], people: D.seats14[i].slice(1), mine: D.seats14[i].includes('Sam') }));
 const mine = tables.find(t => t.mine);
 /* Each table card opens its game's detail: players, time, complexity and mechanism. */
-const detail = t => { const g = D.game(t.game); return `<details class="gk-small"><summary>About ${t.game}</summary>${g.players} players · ${g.time} · Complexity ${g.complexity.toFixed(1)} · ${g.type} · ${g.mechanism}</details>`; };
-const card = t => GK.tableCard(t).replace('</article>', detail(t) + '</article>');
-/* A past night is opened from Past nights or Past night ("See the tables"), so its back link returns to Past night. */
+const detail = t => { const g = D.game(t.game); return `<details class="gk-small"><summary>About ${t.game}${t.tagAbout ? GK.newTag() : ''}</summary>${g.players} players · ${g.time} · Complexity ${g.complexity.toFixed(1)} · ${g.type} · ${g.mechanism}</details>`; };
+/* The host's tutorial link ends the "Hosted by" line, as on a game card. */
+const card = t => GK.tableCard(t).replace(' players</span>', ' players' + GK.tutorialLink(D.game(t.game)) + '</span>').replace(' · Your table</span>', ' · Your table' + GK.newTag() + '</span>').replace('</article>', detail(t) + '</article>');
+const cards = ts => ts.map((t, i) => card(Object.assign({ tagAbout: !i }, t))).join('');
+/* Once tables are out: the dark banner, then the page's help. */
+const banner = n => `<section style="background:var(--bar);color:var(--bar-ink);border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:6px"><p class="gk-eyebrow" style="color:var(--bar-accent)">Tables are out</p><h1 class="gk-h1">${n.day} ${n.date}</h1><p style="margin:0">${D.club.venueLine.replace('–22:30', '')}</p></section>${GK.helpCard('Tables', D.help.tables)}`;
+/* A past night is opened from Past nights or Past night ("See the tables page ›"), so its back link returns to Past night. */
 const body = desk => `${GK.backToParent('Tables', 'Past night')}
-<h1 class="gk-h1">${n.day} ${n.date}</h1>
-<p class="gk-muted" style="margin:0">${D.club.venueLine}</p>
-<p class="gk-muted" style="margin:0">Tables are out · ${n.tables} tables · ${n.people} people</p>
+${banner(n)}
+
 <div class="gk-card" style="background:var(--accent);color:var(--accent-ink)"><span class="gk-small" style="font-weight:600">You're at</span><strong class="gk-h2">Table ${mine.n}: ${mine.game}</strong><span class="gk-small">Hosted by ${mine.host}</span></div>
-<div class="${desk ? 'gk-grid3' : 'gk-stack'}">${tables.map(card).join('')}</div>
-<p class="gk-muted gk-small" style="margin:0">${n.games} games offered: the ${n.tables} that got a table, and ${D.noTable14.length} with no table (${D.noTable14.join(', ')}).</p>`;
+<div class="${desk ? 'gk-grid3' : 'gk-stack'}">${cards(tables)}</div>
+<p class="gk-muted gk-small" style="margin:0">${n.games} games offered: the ${n.tables} that got a table, and ${D.noTable14.length} with no table (${D.noTable14.join(', ')}). ${GK.newTag()}</p>`;
 /* The next night once picking has closed: table building is open, so the tables are not out yet. */
 const n28 = D.night('2026-12-28');
 const body28 = `${GK.backToParent('Tables', 'Night page')}
@@ -43,12 +46,11 @@ const spareTables = o => Object.keys(B.seating).map((g, i) => { let s = B.seatin
 const spareBody = (o, desk) => { const ts = spareTables(o), at = ts.find(t => t.mine), open = ts.filter(t => t.free), free = open.reduce((a, t) => a + t.free, 0);
   const list = ts.filter(t => t.mine).concat(open.filter(t => !t.mine), ts.filter(t => !t.free && !t.mine));
   return `${GK.backToParent('Tables', 'Night page')}
-<h1 class="gk-h1">${n28.day} ${n28.date}</h1>
-<p class="gk-muted" style="margin:0">${D.club.venueLine}</p>
-<p class="gk-muted" style="margin:0">Tables are out · ${ts.length} tables · ${o.out ? 42 : 43} people</p>
-${at ? `<div class="gk-card" style="background:var(--accent);color:var(--accent-ink)"><span class="gk-small" style="font-weight:600">You're at</span><strong class="gk-h2">Table ${at.n}: ${at.game}</strong><span class="gk-small">${o.host ? 'You\'re hosting' : 'Hosted by ' + at.host}</span></div>` : ''}
+${banner(n28)}
+
+${at ? `<div class="gk-card" style="background:var(--accent);color:var(--accent-ink)"><span class="gk-small" style="font-weight:600">You're at</span><strong class="gk-h2">Table ${at.n}: ${at.game}</strong><span class="gk-small">${o.host ? 'You\'re hosting' + GK.newTag() : 'Hosted by ' + at.host}</span></div>` : ''}
 <div class="gk-card"><strong class="gk-h2">${o.first ? (at ? 'You can move first' : 'You choose a spare seat first') : 'The spare seats are open'} ${GK.newTag()}</strong><span class="gk-small">${free} spare seats at ${open.length} tables. ${o.host ? 'You\'re hosting, so you stay at your table.' : o.first ? (at ? 'None of your picks is running, so you can move before they open to everyone. Or stay where you are.' : 'Choose one before they open to everyone.') : o.out ? 'Say you\'re coming to take one.' : 'First come, first served.'}</span>${o.out ? '<div><button type="button" class="gk-btn gk-primary">I\'m coming</button></div>' : ''}</div>
-<div class="${desk ? 'gk-grid3' : 'gk-stack'}">${list.map(t => card(t)).join('')}</div>`; };
+<div class="${desk ? 'gk-grid3' : 'gk-stack'}">${cards(list)}</div>`; };
 const sitSam = GK.sitSheet({ n: 6, game: 'Planet Unknown', host: 'Alex', with: 'Violet and Zach', from: 'Table 1: Galactic Cruise' });
 const sitZach = GK.sitSheet({ n: 6, game: 'Planet Unknown', host: 'Alex', with: 'Violet' });
 const taken = GK.toast('You can\'t sit at Table 11. Choose another table.', { k: 'taken' }) + GK.toast('You\'re at Table 6: Planet Unknown.', { k: 'moved' });
@@ -65,8 +67,12 @@ const spareNotes = `<section class="gk-card" style="max-width:1500px"><p class="
 GK.board({ help: 'tables',
   page: 'Tables',
   title: 'Tables',
-  intro: 'For the next night, the Night page\'s buttons open this page once tables are out, and its back link returns to the Night page. For a past night, opened from Past nights or Past night ("See the tables"), the back link returns to Past night. Each table opens its game\'s detail.',
+  intro: 'For the next night, the Night page\'s buttons open this page once tables are out, and its back link returns to the Night page. For a past night, opened from Past nights or Past night ("See the tables page ›"), the back link returns to Past night. Each table opens its game\'s detail, and has its host\'s tutorial link if there is one.',
   rows: [
+    `<section class="gk-card" style="max-width:1500px"><p class="gk-eyebrow-b">How the page behaves</p><ul class="gk-stack" style="margin:0;padding-left:20px;gap:6px">
+      <li>The tables show as soon as they're published, with the page open ${GK.newTag()}.</li>
+      <li>With no name in this browser, or not coming, there is no "You're at" and no table is marked as yours.</li>
+      <li>Coming, with no table ${GK.newTag()}: in place of "You're at", "You don't have a table yet. An organiser is sorting it out; you'll get a message when you do.", until you can choose a spare seat.</li></ul></section>`,
     { label: 'Monday 14 December 2026 · tables out', frames: [
       { label: 'Phone · member Sam', html: GK.phone({ who: 'sam', tab: 'Nights', body: body(false) }) },
       { label: 'Desktop · member Sam', html: GK.desktop({ who: 'sam', current: 'Nights', body: body(true) }) }

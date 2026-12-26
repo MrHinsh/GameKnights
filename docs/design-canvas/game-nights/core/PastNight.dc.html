@@ -17,7 +17,13 @@ const D = GK.D, n = D.night('2026-12-14');
 const tables = D.tables14.map((t, i) => ({ n: i + 1, game: t[0], host: t[1], seated: t[2], people: D.seats14[i].slice(1), mine: D.seats14[i].includes('Sam') }));
 const games = D.tables14.map(t => [t[0], t[1], 1]).concat(D.noTable14.map(g => [g, D.noTable14Hosts[g], 0])).sort((a, b) => a[0].localeCompare(b[0]));
 const people = D.seats14.flat().sort();
+/* "Your table" is not on the site yet. */
+const tableCard = t => GK.tableCard(t).replace(' · Your table</span>', ' · Your table' + GK.newTag() + '</span>');
+const seeTables = `${GK.a('Tables', 'See the tables page ›', ' style="margin-left:auto"')}${GK.newTag()}`;
+const hint = t => `<p class="gk-muted gk-small" style="margin:0">${t}</p>`;
+const H = { tables: 'As published that night: the game, its host and who was seated.', games: 'Every game a host brought, and whether it got a table.', who: 'Each person by their "Your name".' };
 const head = `${GK.backToParent('Past night')}
+<p class="gk-eyebrow">Past night</p>
 <h1 class="gk-h1">${n.day} ${n.date}</h1>
 <p class="gk-muted" style="margin:0">${D.club.venueLine}</p>
 <div class="gk-line"><span class="gk-pill">${n.tables} tables</span><span class="gk-pill">${people.length} people seated</span><span class="gk-pill">${games.length} games offered</span></div>`;
@@ -25,23 +31,26 @@ const gameCard = pad => g => `<div class="gk-card" style="gap:4px${pad}${g[2] ? 
 const who = `<div class="gk-chips">${people.map(p => `<span class="gk-pill">${p}</span>`).join('')}</div>`;
 /* Desktop */
 const body = `${head}
-<section class="gk-card"><div class="gk-line"><h2 class="gk-h2">Tables</h2>${GK.a('Tables', 'See the tables page ›', ' style="margin-left:auto"')}</div><p class="gk-muted gk-small" style="margin:0">As published that night: the game, its host and who was seated.</p><div class="gk-grid3">${tables.map(GK.tableCard).join('')}</div></section>
-<section class="gk-card"><h2 class="gk-h2">Games offered</h2><p class="gk-muted gk-small" style="margin:0">Every game a host brought, and whether it got a table.</p><div class="gk-grid3">${games.map(gameCard('')).join('')}</div></section>
-<section class="gk-card"><h2 class="gk-h2">Who came (${people.length})</h2>${who}</section>
-<div class="gk-line"><a class="gk-btn" href="${GK.href('Past nights')}">‹ Previous: Monday 7 December 2026</a><span class="gk-muted gk-small" style="margin-left:auto">The latest past night: there is no next one yet.</span></div>`;
+<section class="gk-card"><div class="gk-line"><h2 class="gk-h2">Tables</h2>${seeTables}</div>${hint(H.tables)}<div class="gk-grid3">${tables.map(tableCard).join('')}</div></section>
+<section class="gk-card"><h2 class="gk-h2">Games offered</h2>${hint(H.games)}<div class="gk-grid3">${games.map(gameCard('')).join('')}</div></section>
+<section class="gk-card"><h2 class="gk-h2">Who came (${people.length})</h2>${who}${hint(H.who)}</section>
+${GK.previous('Past nights', 'Monday 7 December 2026')}`;
 /* Phone */
 const pBody = `${head}
-<div class="gk-line"><h2 class="gk-h2">Tables</h2>${GK.a('Tables', 'See the tables page ›', ' style="margin-left:auto"')}</div>
-<div class="gk-stack">${tables.map(GK.tableCard).join('')}</div>
+<div class="gk-line"><h2 class="gk-h2">Tables</h2>${seeTables}</div>
+${hint(H.tables)}
+<div class="gk-stack">${tables.map(tableCard).join('')}</div>
 <h2 class="gk-h2">Games offered</h2>
+${hint(H.games)}
 <div class="gk-grid2" style="gap:10px">${games.map(gameCard(';padding:10px')).join('')}</div>
 <h2 class="gk-h2">Who came (${people.length})</h2>
 ${who}
-<a class="gk-btn" style="align-self:flex-start" href="${GK.href('Past nights')}">‹ 7 Dec 2026</a>`;
+${hint(H.who)}
+${GK.previous('Past nights', '7 Dec 2026')}`;
 GK.board({ help: 'pastNight',
   page: 'Past night',
   title: 'Past night',
-  intro: 'Read-only, for club members. On a phone, Past nights is in the Me menu.',
+  intro: 'Read-only, for club members. On a phone, Past nights is in the Me menu. A night with a later one also has "Next: Monday 14 December 2026 ›" at the right of the Previous link.',
   rows: [{ frames: [
     { label: 'Phone · member Sam · /past-nights/2026-12-14', html: GK.phone({ who: 'sam', tab: 'Me', tall: true, body: pBody }) },
     { label: 'Desktop · member Sam · /past-nights/2026-12-14', html: GK.desktop({ who: 'sam', current: 'Past nights', body }) }
