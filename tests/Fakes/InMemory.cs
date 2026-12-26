@@ -79,11 +79,26 @@ public sealed class InMemoryGameNights : IGameNightRepository
     /// <summary>Nothing delivers events here, so none is on its way.</summary>
     public Task<IReadOnlyList<RegistrationChanged>> GetUndeliveredRegistrationChangesAsync(CancellationToken ct) => Task.FromResult<IReadOnlyList<RegistrationChanged>>([]);
 
-    public Task<GameNight?> GetAsync(GameNightId id, CancellationToken ct) => Task.FromResult(All.FirstOrDefault(n => n.Id == id));
+    /// <summary>How many times one night was read by its id.</summary>
+    public int NightReads { get; private set; }
+    public Task<GameNight?> GetAsync(GameNightId id, CancellationToken ct)
+    {
+        NightReads++;
+        return Task.FromResult(All.FirstOrDefault(n => n.Id == id));
+    }
     public Task<GameNight?> GetCurrentAsync(DateOnly today, CancellationToken ct) =>
         Task.FromResult(All.Where(n => n.Date >= today).OrderBy(n => n.Date).FirstOrDefault());
     public Task<IReadOnlyList<GameNight>> GetOpenAsync(CancellationToken ct) =>
         Task.FromResult<IReadOnlyList<GameNight>>(All.Where(n => n.Status == GameNightStatus.Open).ToList());
+    /// <summary>How many times the nights a default change must fix were read.</summary>
+    public int OpenOrRestorableReads { get; private set; }
+    public Task<IReadOnlyList<(GameNightId Id, string? SelectionMode, string? TableBuilding)>> GetOpenOrRestorableAsync(DateOnly today, CancellationToken ct)
+    {
+        OpenOrRestorableReads++;
+        return Task.FromResult<IReadOnlyList<(GameNightId Id, string? SelectionMode, string? TableBuilding)>>(
+            All.Where(n => n.Status == GameNightStatus.Open || (n.Status == GameNightStatus.Cancelled && n.Date >= today))
+                .OrderBy(n => n.Date).ThenBy(n => n.StartTime).Select(n => (n.Id, n.SelectionMode, n.TableBuilding)).ToList());
+    }
     public Task<IReadOnlyList<GameNight>> GetWithPersonAsync(PersonId person, CancellationToken ct) =>
         Task.FromResult<IReadOnlyList<GameNight>>(All.Where(n => n.Registrations.Any(r => r.PersonId == person) || n.WaitingList.Any(r => r.PersonId == person)).ToList());
     public Task<IReadOnlyList<GameNight>> GetBeforeAsync(DateOnly day, CancellationToken ct) =>

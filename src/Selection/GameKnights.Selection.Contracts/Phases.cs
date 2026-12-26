@@ -19,14 +19,14 @@ public enum SelectionStage
 [JsonConverter(typeof(JsonStringEnumConverter<PhasePurpose>))]
 public enum PhasePurpose
 {
-    /// <summary>The nominations: hosts offer the games they will bring.</summary>
+    /// <summary>The host call: hosts nominate the games they will bring.</summary>
     HostCall,
 
-    /// <summary>The ballot: people coming choose from the games offered.</summary>
+    /// <summary>Voting: participants fill in their ballots from the games offered.</summary>
     Voting,
 }
 
-/// <summary>What a person sees a phase called, by its purpose; a phase with no purpose in the night's mode reads as the ballot.</summary>
+/// <summary>What a person sees a phase called, by its purpose; a phase with no purpose in the night's mode reads as voting.</summary>
 public static class PhasePurposeWords
 {
     public static string Words(this PhasePurpose? purpose) => purpose == PhasePurpose.HostCall ? "Host call" : "Voting";

@@ -32,11 +32,12 @@ public class StrategySnapshotTests
     [
         // Selection: the snapshot itself, and what has no night.
         ("src/Selection/GameKnights.Selection/Application/SelectionApplication.cs", "Task<ClubSelectionDefaults?> GetClubDefaultsAsync(CancellationToken ct);", "The repository port that stores the club's default mode."),
-        ("src/Selection/GameKnights.Selection/Application/SelectionApplication.cs", "var club = await ClubNowAsync(ct);", "NowAsync: what a snapshot taken now would hold. Used once to take the night's snapshot (at opening, or on first read for a night opened before snapshots were kept, #117 FR-003, FR-006), and by ForNightAsync and PeekAsync to preview a night not opened yet, which stores nothing."),
+        ("src/Selection/GameKnights.Selection/Application/SelectionApplication.cs", "InMode(await ClubNowAsync(ct), night?.SelectionMode);", "NowAsync: what a snapshot taken now would hold. Used once to take the night's snapshot (at opening, or on first read for a night opened before snapshots were kept, #117 FR-003, FR-006), and by ForNightAsync and PeekAsync to preview a night not opened yet, which stores nothing."),
         ("src/Selection/GameKnights.Selection/Application/SelectionApplication.cs", "public async Task<SelectionClubSettings> ClubNowAsync(CancellationToken ct) =>", "Defines the club's current settings, used only to take a snapshot or preview a night without one."),
         ("src/Selection/GameKnights.Selection/Application/SelectionApplication.cs", "Resolved(SelectionOptions.ToSelection(await membership.GetClubSettingsAsync(ct), await ClubModeAsync(repo, ct)));", "The body of ClubNowAsync."),
         ("src/Selection/GameKnights.Selection/Application/SelectionApplication.cs", "public static async Task<string> ClubModeAsync(ISelectionRepository repo, CancellationToken ct) =>", "Defines the club's default mode (#117)."),
         ("src/Selection/GameKnights.Selection/Application/SelectionApplication.cs", "(await repo.GetClubDefaultsAsync(ct))?.Mode ?? ClubSelectionDefaults.Unset.Mode;", "The body of ClubModeAsync: the stored default mode, or no mode named when the club has set none."),
+        ("src/Selection/GameKnights.Selection/Application/SelectionApplication.cs", "var current = await snapshots.ClubNowAsync(ct);", "Setting the club's default mode: the settings still in force, which fix every open night before the mode changes (#115 FR-003)."),
         ("src/Selection/GameKnights.Selection/Application/SelectionApplication.cs", "if (await repo.GetClubDefaultsAsync(ct) is { } stored)", "Setting the club's default mode, not choosing one for a night."),
         ("src/Selection/GameKnights.Selection/Application/SelectionApplication.cs", "if (await repo.GetClubDefaultsAsync(ct) is not null)", "The copy-first upgrade step (#117 FR-002)."),
         ("src/Selection/GameKnights.Selection/Application/SelectionApplication.cs", "repo.AddClubDefaults(ClubSelectionDefaults.Start((await membership.GetClubSettingsAsync(ct)).SelectionMode));", "The copy-first upgrade step (#117 FR-002)."),
@@ -425,8 +426,8 @@ public class StrategySnapshotTests
             .ToList();
 
     /// <summary>
-    /// Every line outside a mode that may hold a phase id's text, and why. Two keep the ids (FR-003); the third is the word
-    /// a person reads, which happens to be the same.
+    /// Every line outside a mode that may hold a phase id's text, and why. Reading old events keeps the ids (FR-003); the
+    /// other is the word a person reads, which happens to be the same.
     /// </summary>
     private static readonly (string File, string Code, string Reason)[] AllowedPhaseIds =
     [

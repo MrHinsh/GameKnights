@@ -30,7 +30,8 @@ public sealed class GameChoiceTools
     /// </summary>
     public sealed record MyPicks(Guid GameNightId, IReadOnlyList<string> Ranked, IReadOnlyList<string> Ok, IReadOnlyList<string> No, bool IsDefault, BallotView Ballot,
         string? Mode = null, int Places = 0, int PlacesEmpty = 0, IReadOnlyList<string>? RememberedOk = null, IReadOnlyList<string>? RememberedNo = null,
-        IReadOnlyList<string?>? RankedByPlace = null, bool AnyGame = false, bool PicksAreRanked = true);
+        IReadOnlyList<string?>? RankedByPlace = null, bool AnyGame = false,
+        [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] bool? PicksAreRanked = null);
 
     [McpServerTool(Name = "list_offered_games", ReadOnly = true, Idempotent = true)]
     [Description("The games offered on a game night (nominated by the people hosting them): BoardGameGeek details, game types (gameTypes, empty means Unclassified), hosts, how many have ranked each, and whether it fits the night. Pass a gameId to set_my_picks.")]
@@ -221,7 +222,7 @@ public sealed class GameChoiceTools
             view?.Mode, places, Math.Max(0, places - ballot.Ranks.Count),
             (ballot.RememberedOk ?? []).Select(Name).ToList(), (ballot.RememberedNo ?? []).Select(Name).ToList(),
             (ballot.Places ?? ballot.Ranks).Select(g => g == Guid.Empty ? null : Name(g)).ToList(), ballot.AnyGame,
-            // The night's mode says whether the picks rank in order or are exact places.
-            view?.PicksAreRanked ?? true);
+            // The night's mode says whether the picks rank in order or are exact places; left out when the night can't be read.
+            view?.PicksAreRanked);
     }
 }

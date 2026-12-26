@@ -47,9 +47,10 @@ public interface IGameNightQueries
     Task<IReadOnlyList<GameNightDto>> GetOpenAsync(CancellationToken ct);
     /// <summary>
     /// Every open night, and every cancelled night dated today or later (club time), one-off or series,
-    /// soonest first (#117): the nights Seating fixes before the club's defaults change.
+    /// soonest first (#117), with the selection mode and table building it was given: the nights Selection and Seating
+    /// fix before the club's defaults change.
     /// </summary>
-    Task<IReadOnlyList<GameNightDto>> GetOpenOrRestorableAsync(CancellationToken ct) => GetOpenAsync(ct);
+    Task<IReadOnlyList<(GameNightId Id, string? SelectionMode, string? TableBuilding)>> GetOpenOrRestorableAsync(CancellationToken ct);
     /// <summary>Every game night dated before today (club time), newest first, of any status (Past nights, M111).</summary>
     Task<IReadOnlyList<GameNightDto>> GetPastAsync(CancellationToken ct);
     Task<IReadOnlyList<RegistrationDto>> GetRegistrationsAsync(GameNightId id, CancellationToken ct);

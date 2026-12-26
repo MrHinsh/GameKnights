@@ -306,6 +306,8 @@ public class StrategyKitTests(StrategyKitTests.App app) : IClassFixture<Strategy
     {
         public HttpClient Client { get; set; } = null!;
         public PersonId Person { get; set; }
+        /// <summary>The night page refuses, so the tool has only the ballot.</summary>
+        public bool NightRefused { get; set; }
 
         protected override object? Invoke(MethodInfo? targetMethod, object?[]? args)
         {
@@ -313,13 +315,28 @@ public class StrategyKitTests(StrategyKitTests.App app) : IClassFixture<Strategy
             return targetMethod!.Name switch
             {
                 "GetMyBallotAsync" => Task.FromResult(new ApiResult<BallotView>(new BallotView(Person.Value, [], [], [], null))),
-                "GetMyNightAsync" => NightAsync(night),
+                "GetMyNightAsync" => NightRefused ? Task.FromResult(ApiResult<OpenLinkView>.Fail("not-found", "No such night.")) : NightAsync(night),
                 _ => throw new NotSupportedException(targetMethod.Name),
             };
         }
 
         private async Task<ApiResult<OpenLinkView>> NightAsync(Guid night) =>
             new((await Client.GetFromJsonAsync<OpenLinkView>($"/api/me/nights/{night}"))!);
+    }
+
+    /// <summary>Whether picks rank in order is the night's mode's to say: with no night read, get_my_picks leaves it out and guesses nothing.</summary>
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task Get_my_picks_leaves_out_whether_picks_rank_in_order_when_the_night_cannot_be_read()
+    {
+        var api = System.Reflection.DispatchProxy.Create<GameKnights.Api.Client.IClubApi, PicksApi>();
+        ((PicksApi)(object)api).NightRefused = true;
+
+        var picks = await GameKnights.Selection.Mcp.GameChoiceTools.GetMyPicks(api, Guid.NewGuid(), Ct);
+
+        var json = System.Text.Json.JsonSerializer.SerializeToElement(picks, System.Text.Json.JsonSerializerOptions.Web);
+        Assert.True(json.TryGetProperty("isDefault", out _));
+        Assert.False(json.TryGetProperty("picksAreRanked", out _));
     }
 
     [Fact]

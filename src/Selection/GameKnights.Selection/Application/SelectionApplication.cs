@@ -165,9 +165,11 @@ public sealed class NightSettingsSnapshot(ISelectionRepository repo, IMembership
             return taken;
         }
 
-        var snapshot = NightSettings.Take(night, await NowAsync(night, ct), clock.GetUtcNow());
-        return await repo.AddNightSettingsOnceAsync(snapshot, ct);
+        return await KeepAsync(night, await NowAsync(await nights.GetAsync(night, ct), ct), ct);
     }
+
+    private Task<NightSettings> KeepAsync(GameNightId night, SelectionClubSettings settings, CancellationToken ct) =>
+        repo.AddNightSettingsOnceAsync(NightSettings.Take(night, settings, clock.GetUtcNow()), ct);
 
     /// <summary>
     /// The night's settings, to read. An opened night takes and keeps its snapshot, the first time it is read if it has none;
@@ -181,7 +183,9 @@ public sealed class NightSettingsSnapshot(ISelectionRepository repo, IMembership
             return taken.ToSettings();
         }
 
-        return await nights.GetAsync(night, ct) is null ? await NowAsync(night, ct) : await GetAsync(night, ct);
+        var opened = await nights.GetAsync(night, ct);
+        var now = await NowAsync(opened, ct);
+        return opened is null ? now : (await KeepAsync(night, now, ct)).ToSettings();
     }
 
     /// <summary>
@@ -190,26 +194,29 @@ public sealed class NightSettingsSnapshot(ISelectionRepository repo, IMembership
     /// <see cref="FixOpenNightsAsync"/> runs before one is set.
     /// </summary>
     public async Task<SelectionClubSettings> PeekAsync(GameNightId night, CancellationToken ct) =>
-        (await repo.GetNightSettingsAsync(night, ct))?.ToSettings() ?? await NowAsync(night, ct);
+        (await repo.GetNightSettingsAsync(night, ct))?.ToSettings() ?? await NowAsync(await nights.GetAsync(night, ct), ct);
 
     /// <summary>
-    /// Every open or restorable night without a snapshot takes one now, before the club's defaults change, so a night whose
-    /// opening Selection has not heard of yet keeps the defaults it opened with.
+    /// Every open or restorable night without a snapshot takes one from <paramref name="club"/>, the settings still in force,
+    /// before the club's default mode changes, so a night whose opening Selection has not heard of yet keeps the mode it
+    /// opened with.
     /// </summary>
-    public async Task FixOpenNightsAsync(CancellationToken ct)
+    public async Task FixOpenNightsAsync(SelectionClubSettings club, CancellationToken ct)
     {
         foreach (var night in await nights.GetOpenOrRestorableAsync(ct))
         {
-            await GetOrTakeAsync(night.Id, ct);
+            if (await repo.GetNightSettingsAsync(night.Id, ct) is null)
+            {
+                await KeepAsync(night.Id, InMode(club, night.SelectionMode), ct);
+            }
         }
     }
 
     /// <summary>The club's current settings, with the night's own selection mode where it was given one.</summary>
-    private async Task<SelectionClubSettings> NowAsync(GameNightId night, CancellationToken ct)
-    {
-        var club = await ClubNowAsync(ct);
-        return (await nights.GetAsync(night, ct))?.SelectionMode is { } own ? club with { Mode = own } : club;
-    }
+    private async Task<SelectionClubSettings> NowAsync(GameNightDto? night, CancellationToken ct) =>
+        InMode(await ClubNowAsync(ct), night?.SelectionMode);
+
+    private static SelectionClubSettings InMode(SelectionClubSettings club, string? own) => own is null ? club : club with { Mode = own };
 
     /// <summary>The club's current settings as Selection reads them, naming the mode the resolver picks for the club.</summary>
     public async Task<SelectionClubSettings> ClubNowAsync(CancellationToken ct) =>
@@ -238,7 +245,13 @@ internal sealed class SetClubSelectionDefaults(ISelectionRepository repo, IMembe
             return Refuse.Invalid("option-invalid", "Choose one of the options offered.");
         }
 
-        await snapshots.FixOpenNightsAsync(ct);
+        // Only a change of mode can move a night, so a save that keeps the mode the club runs reads no nights.
+        var current = await snapshots.ClubNowAsync(ct);
+        if (!mode.Equals(current.Mode, StringComparison.OrdinalIgnoreCase))
+        {
+            await snapshots.FixOpenNightsAsync(current, ct);
+        }
+
         if (await repo.GetClubDefaultsAsync(ct) is { } stored)
         {
             stored.Set(mode);

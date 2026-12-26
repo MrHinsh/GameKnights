@@ -106,6 +106,12 @@ public sealed class GameNightRepository(GameNightsDbContext db) : IGameNightRepo
     public async Task<IReadOnlyList<GameNight>> GetOpenAsync(CancellationToken ct) =>
         await db.GameNights.Where(n => n.Status == GameNightStatus.Open).ToListAsync(ct);
 
+    public async Task<IReadOnlyList<(GameNightId Id, string? SelectionMode, string? TableBuilding)>> GetOpenOrRestorableAsync(DateOnly today, CancellationToken ct) =>
+        (await db.GameNights.Where(n => n.Status == GameNightStatus.Open || (n.Status == GameNightStatus.Cancelled && n.Date >= today))
+            .OrderBy(n => n.Date).ThenBy(n => n.StartTime)
+            .Select(n => new { n.Id, n.SelectionMode, n.TableBuilding }).ToListAsync(ct))
+            .Select(n => (n.Id, n.SelectionMode, n.TableBuilding)).ToList();
+
     public async Task<IReadOnlyList<GameNight>> GetBeforeAsync(DateOnly day, CancellationToken ct) =>
         await db.GameNights.Where(n => n.Date < day).ToListAsync(ct);
 

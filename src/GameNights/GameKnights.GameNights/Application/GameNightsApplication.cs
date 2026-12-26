@@ -14,6 +14,11 @@ public interface IGameNightRepository
     Task<GameNight?> GetAsync(GameNightId id, CancellationToken ct);
     Task<GameNight?> GetCurrentAsync(DateOnly today, CancellationToken ct);
     Task<IReadOnlyList<GameNight>> GetOpenAsync(CancellationToken ct);
+    /// <summary>
+    /// Every open night, and every cancelled night dated today or later, one-off or series, soonest first: its id and the
+    /// selection mode and table building it was given, read without the rest of the night.
+    /// </summary>
+    Task<IReadOnlyList<(GameNightId Id, string? SelectionMode, string? TableBuilding)>> GetOpenOrRestorableAsync(DateOnly today, CancellationToken ct);
     /// <summary>Every night dated before the day, of any status.</summary>
     Task<IReadOnlyList<GameNight>> GetBeforeAsync(DateOnly day, CancellationToken ct);
     /// <summary>The nights among these ids, of any status, in one read.</summary>
@@ -315,14 +320,8 @@ public sealed class GameNightQueries(IGameNightRepository nights, IMembershipQue
     public async Task<IReadOnlyList<GameNightDto>> GetOpenAsync(CancellationToken ct) =>
         (await nights.GetOpenAsync(ct)).OrderBy(n => n.Date).ThenBy(n => n.StartTime).Select(n => n.ToDto(clock.GetUtcNow())).ToList();
 
-    public async Task<IReadOnlyList<GameNightDto>> GetOpenOrRestorableAsync(CancellationToken ct)
-    {
-        var today = await TodayAsync(ct);
-        var open = await nights.GetOpenAsync(ct);
-        // Every cancelled night not yet past, one-off or series (the repository's every-night read, before no day).
-        var cancelled = (await nights.GetBeforeAsync(DateOnly.MaxValue, ct)).Where(n => n.Status == GameNightStatus.Cancelled && n.Date >= today);
-        return open.Concat(cancelled).OrderBy(n => n.Date).ThenBy(n => n.StartTime).Select(n => n.ToDto(clock.GetUtcNow())).ToList();
-    }
+    public async Task<IReadOnlyList<(GameNightId Id, string? SelectionMode, string? TableBuilding)>> GetOpenOrRestorableAsync(CancellationToken ct) =>
+        await nights.GetOpenOrRestorableAsync(await TodayAsync(ct), ct);
 
     public async Task<IReadOnlyList<GameNightDto>> GetUpcomingAsync(CancellationToken ct)
     {
