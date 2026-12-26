@@ -38,7 +38,7 @@ The folders follow the code's own layout (`src/<Capability>/<Slot>/<Name>/`, see
 
 | Path | Means |
 |---|---|
-| `shared/` | Core: parts on every page (navigation, footer, save bar, lists, filters) |
+| `shared/` | Core: parts on every page (navigation, footer, save bar, lists, filters, loading) |
 | `<capability>/core/` | Core: a screen of that capability, used whatever strategies a club chooses |
 | `<capability>/<slot>/<name>/` | Extension: everything that strategy brings, together in one folder |
 
@@ -67,10 +67,11 @@ by side. Build tables and Stats each keep their page drawing in one script (`sea
 |---|---|---|
 | Navigation: header, side menus, phone tabs | `Navigation.dc.html` | Approved by Martin 2026-12-16; the Past nights header link is NEW, tagged on every board; Collection in a club visitor's header and Me menu (design request 32) approved 2026-12-25, NEW |
 | Footer, with "Feedback and issues on GitHub" | `Footer.dc.html` | Approved by Martin 2026-12-16 (#75) |
-| One save bar for every form | `SaveBar.dc.html` | Approved by Martin 2026-12-16: "Approve as drawn"; the pattern only, with the pages that use it (Policies, Club settings, My account, Notifications, Theme, Email, Backups, Series); NEW |
-| One compact list for every long list | `CompactList.dc.html` | Approved by Martin 2026-12-16: "Approve as drawn"; the pattern only, with the pages that use it (Members, Audit trail, Past nights, Night control, Import, Backups); NEW |
+| One save bar for every form | `SaveBar.dc.html` | Approved by Martin 2026-12-16: "Approve as drawn"; the pattern only, with the pages that use it (Policies, Club settings, My account, Notifications, Theme, Email, Backups, Series); how it looks while it saves (design request 37) approved 2026-12-26; NEW |
+| One compact list for every long list | `CompactList.dc.html` | Approved by Martin 2026-12-16: "Approve as drawn"; the pattern only, with the pages that use it (Members, Audit trail, Past nights, Night control, Import, Backups); how it loads (design request 37) approved 2026-12-26; NEW |
 | Organiser and admin on a phone | `OrganiserPhone.dc.html` | Approved by Martin 2026-12-16; the pattern only (the phone Organise menu and Admin menu), with the pages that use it; NEW |
-| Game list filters on a phone | `FilterSheet.dc.html` | Approved by Martin 2026-12-16: "Approve as drawn"; redrawn for the Night page and My picks, approved 2026-12-17; the pattern only, with the pages that use it (Night page, My picks, Host games, Collection), each drawing its filters in its own frames; no Teaching filter on My picks (design request 33) approved 2026-12-25; NEW |
+| Loading, the same on every page | `Loading.dc.html` | Approved by Martin 2026-12-26 (design request 37); the pattern only, with the pages that use it; NEW |
+| Game list filters on a phone | `FilterSheet.dc.html` | Approved by Martin 2026-12-16: "Approve as drawn"; redrawn for the Night page and My picks, approved 2026-12-17; the pattern only, with the pages that use it (Night page, My picks, Host games, Collection), each drawing its filters in its own frames; no Teaching filter on My picks (design request 33) approved 2026-12-25; the count on Host games (design request 36) approved 2026-12-26; NEW |
 
 ### Core · Game nights — `game-nights/core/`
 
@@ -94,7 +95,7 @@ by side. Build tables and Stats each keep their page drawing in one script (`sea
 
 | Board | File | Approval |
 |---|---|---|
-| Host games: a page part of the Night page | `HostGames.html` | Approved by Martin 2026-12-17; the lines shown when you can't offer a game (design request 21) approved 2026-12-22, and the line about places kept for reserves removed 2026-12-23 |
+| Host games: a page part of the Night page | `HostGames.html` | Approved by Martin 2026-12-17; the lines shown when you can't offer a game (design request 21) approved 2026-12-22, and the line about places kept for reserves removed 2026-12-23; the club's games first in Find a game, then BoardGameGeek's (design request 36), approved 2026-12-26, NEW (that part only) |
 
 ### Extension · Selection › Participant choice › Ranked choice — `selection/participant-choice/ranked-choice/`
 
@@ -106,7 +107,7 @@ by side. Build tables and Stats each keep their page drawing in one script (`sea
 
 | Board | File | Approval |
 |---|---|---|
-| Sheet view: the Night page on a Democracy night, laid out as the sign-up sheet | `SheetView.dc.html` | Approved by Martin 2026-12-17: "Approve as drawn"; placed and renamed 2026-12-17; redrawn as a view only, with the shared popups and its own help note, approved 2026-12-18; design requests 2–6 for #113 integrated 2026-12-19; each choice stays in the cell it was put in (design request 13), Game 1, 2 and 3 on a Host card keep theirs, and a host's own games stand in as their choices (design requests 15 and 16) approved 2026-12-22; the tutorial link on the game cards, any game, and withdrawing from your own name (design requests 14, 17 and 18) approved 2026-12-22; over the Night page's phone height on a 390 px phone, at about 5 screens, approved by Martin 2026-12-22 (design request 20), because it copies the club's paper sheet; taking a spare seat in the Tables column (design request 23) approved 2026-12-23; the Useful links column, with the club link and what members want to play, seen by everyone with the club link (design requests 31 and 32) approved 2026-12-25; what a Choice or "Also happy to play" popup says when picking isn't open, or there is no other game to tick (design request 34) approved 2026-12-25; "How heavy?" on any game, light, medium or heavy or the closest (design request 35), approved 2026-12-25; NEW (the four steps, the spare seats, Useful links, these popup messages and "How heavy?" only) |
+| Sheet view: the Night page on a Democracy night, laid out as the sign-up sheet | `SheetView.dc.html` | Approved by Martin 2026-12-17: "Approve as drawn"; placed and renamed 2026-12-17; redrawn as a view only, with the shared popups and its own help note, approved 2026-12-18; design requests 2–6 for #113 integrated 2026-12-19; each choice stays in the cell it was put in (design request 13), Game 1, 2 and 3 on a Host card keep theirs, and a host's own games stand in as their choices (design requests 15 and 16) approved 2026-12-22; the tutorial link on the game cards, any game, and withdrawing from your own name (design requests 14, 17 and 18) approved 2026-12-22; over the Night page's phone height on a 390 px phone, at about 5 screens, approved by Martin 2026-12-22 (design request 20), because it copies the club's paper sheet; taking a spare seat in the Tables column (design request 23) approved 2026-12-23; the Useful links column, with the club link and what members want to play, seen by everyone with the club link (design requests 31 and 32) approved 2026-12-25; what a Choice or "Also happy to play" popup says when picking isn't open, or there is no other game to tick (design request 34) approved 2026-12-25; "How heavy?" on any game, light, medium or heavy or the closest (design request 35), approved 2026-12-25; the club's games first in the finder (design request 36), and what Want to play says when your own list doesn't load, approved 2026-12-26; NEW (the four steps, the spare seats, Useful links, these popup messages, "How heavy?" and the finder's line only) |
 
 ### Core · Seating — `seating/core/`
 

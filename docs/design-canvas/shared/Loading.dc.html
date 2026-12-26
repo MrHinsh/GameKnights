@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Loading, the same on every page – South Side Board Games</title>
+<link rel="stylesheet" href="../../../src/Hosts/GameKnights.Web/wwwroot/app.css">
+<link rel="stylesheet" href="shell.css">
+<script src="data.js"></script>
+<script src="shell.js"></script>
+<style>.nav-progress.on::before{animation-delay:-.6s;animation-play-state:paused}</style><!-- drawn part-way across -->
+</head>
+<body>
+<main id="board"></main>
+<script>
+{
+/* The bar, the grey shapes and the button's spinner are the live site's own (app.css: nav-progress, skeleton, aria-busy). */
+const bar = '<div class="nav-progress on" style="flex:none" aria-hidden="true"></div>';
+/* Both messages are the shared toast. The first goes by itself, so it has no Close. */
+const opening = GK.toast('Opening the page…', { open: true }).replace(/<button.*?<\/button>/, '');
+const grey = n => Array.from({ length: n }, () => '<div class="gk-card" aria-hidden="true"><div class="skeleton"></div></div>').join('');
+const card = t => `<section class="gk-card"><h2 class="gk-h2">${t}</h2><span>Some text on the page.</span></section>`;
+const intro = '<p class="gk-muted" style="margin:0">What the page is for, in one line.</p>';
+const tools = phone => (phone ? '' : '<div class="gk-line" style="flex-wrap:nowrap">') + `<input class="gk-input" style="${phone ? 'flex:none' : 'flex:1;min-width:0;max-width:none'}" type="search" placeholder="Search" aria-label="Search"><div class="gk-chips" style="flex:none;flex-wrap:nowrap">` + ['All', 'Kind A', 'Kind B'].map((c, i) => `<button type="button" class="gk-chip" aria-pressed="${i === 0}">${c}</button>`).join('') + '</div>' + (phone ? '' : '</div>');
+const again = '<button type="button" class="gk-btn">Try again</button>';
+const from = '<h1 class="gk-h1">The page you are on</h1>' + intro + card('A section') + card('Another section');
+const loading = (n, phone) => `<h1 class="gk-h1">A long list</h1>${GK.helpCard('A long list', 'What the page\'s Help says.')}${intro}${tools(phone)}<p class="gk-cl-count" role="status" style="margin:0">Loading the list…</p>${grey(n)}`;
+const failed = `<h1 class="gk-h1">A long list</h1>${intro}<div class="gk-card" role="alert"><strong>The list didn't load.</strong><div class="gk-line">${again}</div></div>`;
+const working = `<h1 class="gk-h1">A page with a button</h1>${intro}<section class="gk-card"><h2 class="gk-h2">A section</h2><span>Some text on the page.</span><div class="gk-line"><button type="button" class="gk-btn gk-primary" aria-busy="true" disabled>Import</button><button type="button" class="gk-btn" disabled>Cancel</button></div></section>`;
+const notOpened = GK.toast('That page didn\'t open. <button type="button" class="gk-link">Try again</button> ', { open: true }).replace('role="status"', 'role="alert"');
+const states = phone => [
+  ['1 · Opening another page', { body: from + (phone ? card('A third section') + card('A fourth section') + card('A fifth section') + card('A sixth section') : ''), before: bar, overlay: opening }],
+  ['2 · The page is up, its content is loading', { body: loading(phone ? 4 : 3, phone) }],
+  ['3 · The content didn\'t load', { body: failed }],
+  ['4 · A button is working', { body: working }],
+  ['5 · The other page didn\'t open', { body: from + (phone ? card('A third section') + card('A fourth section') + card('A fifth section') + card('A sixth section') : ''), overlay: notOpened }]
+];
+GK.board({
+  eyebrow: 'Shared part · loading',
+  isNew: true,
+  title: 'Loading, the same on every page',
+  intro: 'The page answers every tap at once, never looks empty while it is still loading, and says so when something didn\'t load.',
+  rows: [
+    { label: 'Pattern · phone', frames: states(true).map(([l, o]) => ({ label: l, html: GK.phone({ who: 'sam', tab: 'Me', ...o }) })) },
+    `<section class="gk-row"><aside class="gk-notes"><h3>What you see</h3><ul>
+      <li><b>1 · Opening another page.</b> The page you are on stays, and a thin bar moves under the header within a tenth of a second of the tap. If you have scrolled down, it is at the top of the screen. After 1 second "Opening the page…" shows as the site's usual message near the bottom of the screen, above the tabs and above a save bar or tray if one is showing, and after 10 "Still opening the page…". Both go when the new page is up.</li>
+      <li><b>2 · Content still loading.</b> The new page's header, menus, heading and Help come first. Grey shapes stand where the content will be, with one line above them that says what is loading. No table headings, count or "Nothing here yet" show until the content is in.</li>
+      <li><b>The header, menus and tabs</b> stay as they are when you go from page to page; only the mark for the page you are on moves, when the new page is up. When they aren't known yet, as on a first visit, the header and tab bar are there at full size, with grey shapes for the club's name, the menus and the tabs, so nothing moves when they arrive.</li>
+      <li><b>Search and filters</b> work as soon as the page takes typing. What you type or choose is kept, and used when the list arrives.</li>
+      <li><b>A heading that comes from the content</b>, such as a night's date, is a grey shape too until it is known. No other words stand in for it. A page that sends you straight on to another shows nothing of its own; the bar stays until you get there.</li>
+      <li><b>After 10 seconds</b> the line reads "Still loading the list…".</li>
+      </ul></aside><aside class="gk-notes"><h3>What you see, continued</h3><ul>
+      <li><b>3 · Didn't load.</b> After 30 seconds, or at once if it fails, a card replaces the grey shapes: "The list didn't load." and "Try again". The rest of the page still works. If the page tries again by itself first, the card waits for that, still within the 30 seconds, so it shows once. This is what most failures look like.</li>
+      <li><b>4 · A button working.</b> The button you pressed keeps its words and gets a small spinner within a tenth of a second. It and the buttons beside it can't be pressed until it is done. After 10 seconds "Still working…" shows beside it, and stays until there is a result. It never offers to do it again while the first try may still finish.</li>
+      <li><b>If a button fails</b>, a line beside it says "That didn't save. Try again.", or "That didn't work. Try again." when it wasn't saving. Nothing you typed is lost. A page with a clearer reason gives that instead.</li>
+      <li><b>5 · Didn't open.</b> Only when nothing of the new page arrives, after 30 seconds or at once if it fails: the bar goes and you stay where you were, with "That page didn't open." and "Try again" in the same place, until you close it, try again or open something else. A new message replaces one already showing. Every message like this has a thin light edge, so it shows over the footer. The address goes back too, and a page that arrives later is ignored. Back then needs one extra press. On a first visit, a reload or signing in there is no page to stay on, so the browser shows its own progress and message.</li>
+      <li><b>Lost connection:</b> the site's "Reconnecting…" banner says so, and the messages here wait until it is back.</li>
+      <li><b>Less motion:</b> for anyone whose device asks for it, the bar, shapes and spinner stay still.</li></ul></aside>
+    <aside class="gk-notes"><h3>What a screen reader says</h3><ul>
+      <li><b>1</b> "Opening the page…", then "Still opening the page…" after 10 seconds. When the page is up, its heading. If the heading comes later, it is said when it arrives, unless you have moved on in the page. What you are on may be said a second time when the page finishes starting.</li>
+      <li><b>2</b> "Loading the list…", then "Still loading the list…" after 10 seconds. When everything is in, a list says its count, "Showing 50 of 212"; anything else says "Loaded.", once for the whole page.</li>
+      <li><b>3</b> "The list didn't load." at once.</li>
+      <li><b>4</b> "Working…", then "Still working…" after 10 seconds, then the result the page shows.</li>
+      <li><b>5</b> "That page didn't open." at once.</li>
+      <li>Nothing is said for a wait shorter than 0.3 seconds. The bar, shapes and spinner themselves are never read out. Each of these messages is said once.</li>
+      <li><b>Your place is kept.</b> You stay on the button while it works. After "Try again" you are on the loading line, then on the content. Only a new page moves you, to its heading.</li></ul></aside>
+    <aside class="gk-notes"><h3>Pages that use it</h3><p>Every page, and the sheets that fetch their content when they open. "The list" is replaced by what that page loads:</p><ul>
+      <li>${[['Home', 'your nights'], ['Nights', 'the nights'], ['Night page', 'the night'], ['Sheet view', 'the night, and "your list" for your own want-to-play list'], ['My picks', 'the games'], ['Tables', 'the tables'], ['Past nights', 'past nights'], ['Past night', 'the night'], ['Collection', 'the games'], ['Stats', 'the stats'], ['Members', 'the members'], ['Audit trail', 'the audit trail'], ['Night control', 'the nights'], ['Series', 'the series'], ['Build tables', 'the tables'], ['Host games', 'your games'], ['Import', 'the past nights'], ['Backups', 'the backups'], ['System admins', 'the system admins']].map(([p, t]) => `${GK.a(p)}: ${t}`).join('; ')}</li>
+      <li>${GK.a('My account')}, ${GK.a('Notifications')}: your settings; ${['Club settings', 'Policies', 'Theme', 'Email'].map(p => GK.a(p)).join(', ')}: the settings</li>
+      <li>Every other page: "the page". A sheet uses its own title. The finder on ${GK.a('Host games')} has its own words.</li></ul>
+      <p>A page with several parts shows one line, above the first part still loading. A list already on screen keeps its rows while it searches, filters or shows more; ${GK.a('Compact list')} says how.</p></aside></section>`,
+    ...[[0, 1], [2, 3], [4]].map((g, i) => ({ label: i ? '' : 'Pattern · desktop', frames: g.map(n => states(false)[n]).map(([l, o]) => ({ label: l, html: GK.desktop({ who: 'sam', current: 'Past nights', ...o }) })) }))
+  ]
+});
+}
+</script>
+</body>
+</html>

@@ -275,8 +275,10 @@ Pick counts of the other games My picks draws (1st, 2nd, 3rd · who): WunderWaff
 
 Host games (Hannah, hosting 3 of 3 on 28 Dec): Galactic Cruise is her preferred game, players 1 to 4, with a
 tutorial video from last time; Sankoré players 2 to 4, no video yet; Space Cadets players 3 to 6, video from last
-time. Find a game's example search "Cascadia" finds "Cascadia (2021)", BGG 7.9, Want to play 3, owned by 2
-members; the phone count reads "1 of 2,730 games".
+time. Find a game's example search "Cascadia" shows the club's own "Cascadia (2021)" at once (BGG 7.9, Want to play 3, owned by 2
+members), and the line above it reads "1 of 1 game found. Asking BoardGameGeek for more…". BoardGameGeek then adds "Cascadia: Rolling Hills (2024)" (BGG 7.1) and
+"Cascadia: Rolling Rivers (2024)" (BGG 7.2), each 1–4 players and 15–30 min, Family, wanted and owned by nobody; the line then reads
+"3 of 3 games found.".
 
 Tutorial links: every offered game on 28 and 31 December has one except Sankoré, whose host has added none; its card shows
 no "Tutorial ↗".

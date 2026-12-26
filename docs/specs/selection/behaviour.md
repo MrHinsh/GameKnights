@@ -101,6 +101,9 @@ same sign-ups, picks and nominations.
   button reads "Hosting · n ✓"; Close folds it.
 - A game is found by name or by pasting a BGG link. Each result shows the game card and how many members want to
   play it, which, and how many own it. Results can be filtered by game type.
+- **While BGG is asked** (approved 2026-12-26, #149, not built yet), one line above the results says how many games were found
+  and how BGG is getting on. The club's own games can be offered and filtered meanwhile. The board for Host games has the
+  words; Sheet view's finder is the same.
 - "Not on BGG? Add it yourself" takes a name, players and playing time, with weight, link, picture and game types
   optional. The game is kept in the club's games; its host can change it later.
 - For each nomination the host can mark it preferred, set the player range, add or remove expansions (up to 10),
