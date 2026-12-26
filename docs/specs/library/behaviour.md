@@ -51,7 +51,8 @@ them, and the shared finder filters by them.
 - Filters: search, game type, complexity, owner and mechanism. Within a filter a game matches any value chosen;
   across filters it must match every one.
 - The search box keeps every letter while results are still coming, however slow the connection.
-- The filters run in memory after one query.
+- The filters run in memory after one query. With #45, not built yet: the filters, the counts, the order and the paging run
+  in the database, and the mechanism choices are given only when asked for (`includeMechanisms`).
 - `get_collection` and `GET /api/collection` also take `search` (as name), `players` (at least that many),
   `playTime` (`short`, `medium` or `long`: up to 30, 60 or 120 minutes) and `pageSize` (25 or 50; anything else is
   refused); with none the page is 24 games as before. `matching` says how many games match, and a page past the end

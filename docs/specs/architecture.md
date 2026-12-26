@@ -96,7 +96,7 @@ All under `src/Hosts/` ([hosts](hosts/README.md)):
   its page route and its tool. Where a front end cannot serve a moment, the entry gives the reason (for example,
   name-only members have no account, so no MCP).
 - **Composed screens.** A screen or journey that spans capabilities (Night control, Organise, Club settings,
-  the club import and export, the whole Democracy night, night presentation, app feedback, the waiting list and withdrawing from a night) is composed in
+  the club import and export, the whole Democracy night, night presentation, app feedback, the waiting list, withdrawing from a night, and, with #45, not built yet, Home and the page frame) is composed in
   `GameKnights.Api/Screens/` from each capability's Contracts. No
   capability writes another's tables.
 - **Who is calling.** Screens carry the signed-in member in a short-lived cookie, or the club link's attendee
@@ -113,7 +113,43 @@ All under `src/Hosts/` ([hosts](hosts/README.md)):
 4. The endpoint calls the capability's use cases and queries. Each use case commits to its own module's database
    context, with its outbox.
 5. Domain events go from the outbox to other capabilities. Live counts reach open pages through the live-updates
-   port.
+   port. With #45, not built yet: the port sends a message to everyone watching (`PublishAsync`: listeners outside the
+   app and open pages) or to pages inside the app alone (`PublishToPagesAsync`). Listeners outside the app get ranked
+   counts only, because anyone can listen.
+
+### How pages load
+
+Approved 2026-12-26, #45, not built yet.
+
+- A page, API call or MCP tool makes DB calls only for facts it uses. A query gives one kind of fact; a caller that
+  needs another asks for it. The club's settings are one small answer (the club defaults), read whole wherever any of
+  them is needed.
+- A list is read with one query for each kind of data, however long the list is. The query for one item uses the query
+  for many. The club import, which an organiser runs rarely, reads each game and night in turn.
+- A list that grows with the club's history or its games (Collection, want to play, past nights, the audit trail) is
+  filtered, counted, ordered and paged in the database. A search that matches names from several modules is matched in
+  the API, over a list already narrowed in the database, and so are the audit trail's exact times. A Past nights search
+  with no year chosen has nothing to narrow by, so it reads every past night's tables, with one query for each kind of data.
+- Upcoming nights, series and one night's offered games are short lists, filtered, ordered and paged in the API once read.
+- The frame around every page makes one API call (`GET /api/me/club`), and so does Home's own content (`GET /api/home`).
+  For a visitor whose browser remembers a club link, Home first asks whether the link is current.
+- The sign-in check makes two DB calls, or three when a sign-in finds nobody and the person is found by their id, and
+  does not run for the site's static files.
+- A saved pick is sent to open pages inside the app (`BallotSaved`), which show it without reading the night again. A
+  page reads again after a pick only for a person it doesn't have, or, on the Night page, for the host's points while
+  Host games is showing. Any other change (`NightOutOfDate`) makes an open page read its night again.
+- Sheet view reads its night when it opens, when the night or the viewer changes, and on `NightOutOfDate`.
+- The Night page asks the browser for its width, the filters and the remembered presentation in one round trip.
+- A live page loads its data for the first draw and again when it goes live. The Tables page keeps the night from its
+  first draw.
+- No page's data is cached from one visit to the next. Stats' stored sheets and the remembered BGG searches are the only
+  answers kept.
+- Every page can be read within 1 second on the live site, on a phone and a desktop, and used within 1 second on a
+  desktop. A phone's first visit is measured and reported, with no limit promised. Each page has a highest number of
+  DB calls that a test keeps it to.
+- `DatabaseCommandsDoNotGrowTests`: no API read makes more DB calls because the club holds more.
+- `PeopleLookingDoNotAddCommandsTests`: saving a pick makes the same number of DB calls however many people have the night
+  open, unless a Night page has Host games showing or a page doesn't have the person who picked.
 
 ## Data
 

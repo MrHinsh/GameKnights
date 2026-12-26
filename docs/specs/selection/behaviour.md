@@ -178,7 +178,7 @@ same sign-ups, picks and nominations.
   when a phase opens, not when it closes.
 - A night's phases are the ones its selection mode declares, set up in that order when the night opens (Democracy:
   the host call, then voting). A night given its own mode runs that one; any other runs the club's, as it was when the
-  night opened. A night whose mode is no longer offered gets the default mode's phases.
+  night opened. A night whose mode isn't offered gets the default mode's phases.
 - Each stage strategy declares the messages for the phase it runs: open host call declares "nominations open",
   ranked choice "voting open" and the three "voting closes soon" reminders. When a phase opens or a reminder falls
   due, Notifications sends what the night's strategies declare. A reopened phase is not announced again. Two
@@ -187,6 +187,28 @@ same sign-ups, picks and nominations.
   games offered, who is coming, the waiting list, a phase, a night cancelled, put back, moved or changed (its venue, end or limits) and the published tables show without a reload on
   Sheet view (the popup open on it included), the Night page, My picks and Nights. An open page also reads again when a phase's scheduled
   time comes, so it changes at that moment, not when the minute worker next runs.
+- With #45, not built yet, in place of the entry above, Selection sends three live topics (`SelectionLiveTopics`):
+  `RankedCounts`, `BallotSaved` and `NightOutOfDate`:
+  - A saved pick shows on every open page without a reload (`BallotSaved`): the Night page, Sheet view (the popup open on
+    it included) and My picks put it into the night they have, and Night control takes how many have picked (`picked`). It
+    carries who, their places, their OK and Not for me marks, any game and how heavy, when it was saved, the ranked counts
+    and how many have picked; never teach answers. It goes to pages inside the app only. Each person on the first three
+    has `ballotUpdatedAt`, empty for a host's default ballot, so a page ignores a message older than the ballot it holds.
+    The Night page reads that host's points again only while Host games is showing; Sheet view, its popup included, reads
+    nothing.
+  - A message that arrives while a page is loading is applied after the load. One about a person the page doesn't have
+    makes it read the night.
+  - Ranked counts go to `/hubs/votes` after a ballot changes, a game is offered or withdrawn, or who is coming changes,
+    and after nothing else.
+  - Any other change makes those pages and Nights read the night again (`NightOutOfDate`): a withdrawal that removes a
+    ballot, the games offered, who is coming, the waiting list, a phase, a night cancelled, put back, moved or changed (its
+    venue, end or limits) and the published tables. An open page also reads again when a phase's scheduled time comes.
+  - Sheet view reads its night only when it opens, when the night or the viewer changes, and on `NightOutOfDate`.
+  - Selection sends all three through its own port, `INightLiveUpdates`, over the live-updates port. A page watches a
+    night with `IClubApi.WatchNight`.
+  - The offered games (`GetOfferedGamesAsync`) and how many people ranked each (`GetRankedCountsAsync`) are separate
+    queries. `GetHostsAsync` gives nights' hosts, `GetPeopleWhoHaveChosenAsync` who has picks or any game, and
+    `GetBallotAsync` one person's ballot.
 
 ## Settings
 

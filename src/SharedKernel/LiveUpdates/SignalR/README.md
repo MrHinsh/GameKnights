@@ -16,6 +16,8 @@ Hosts and organisers want to see votes come in without reloading the page. Signa
 2. The app publishes the new counts under the night's topic. It does the same when anything else those pages show changes, such as who is coming, a phase or the published tables.
 3. SignalR sends them to browsers watching that topic (`/hubs/votes`), and to pages drawn on the server.
 
+With #45, not built yet: `/hubs/votes` gets ranked counts only. A saved ballot (`BallotSaved`) and a night that has changed in another way (`NightOutOfDate`) go to pages inside the app alone (`PublishToPagesAsync`), because anyone can listen to the hub.
+
 ---
 
 ## Settings

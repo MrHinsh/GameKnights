@@ -22,7 +22,7 @@ each handler marked `IMessagesPeople` is recorded as having handled them, so nob
 ### Navigation and layout
 
 - **Header:** Nights (the club's Nights page; for a signed-in member the app resolves the club's current link),
-  with Past nights under it, Collection and Stats for club members, Organise for organisers, Admin for system admins, and the person's "Your name" as a Me menu with Sign out (it reads "Me" until the name loads, never the sign-in service's name).
+  with Past nights under it, Collection and Stats for club members, Organise for organisers, Admin for system admins, and the person's "Your name" as a Me menu with Sign out (it reads "Me" until the name loads, never the sign-in service's name; with #45, not built yet, only when the name can't be read).
 - **A club visitor** (the club link, no account) also gets Collection, in the header and in the Me menu, and their Sign in
   joins the club by its link (#113).
 - With #137, not built yet: once a club visitor has given a name on this device, the header shows their name as the Me menu in place of Sign in, and it holds Notifications, Collection, "Forget me on this device" and Sign in.
@@ -117,6 +117,30 @@ with GameNights' last-came dates), the audit trail, past nights, your nights and
 For #113 these are `DemocracyNightScreen`, `WaitingListScreen`, `WithdrawFromNightScreen` and `AppFeedbackScreen`; `NightViewer` finds
 who is asking, by account or by the name the browser remembers.
 The minute worker deletes app feedback 365 days after it was given.
+
+With #45, not built yet, two more, each with one sign-in check:
+
+- **The page frame**, the header, menus and theme around every page: `GET /api/me/club` (`IClubApi.GetMyClubAsync`, a
+  `MyClubView`) gives the club as the caller sees it: `clubName` and `theme` for anyone, and for a signed-in member also
+  `clubLink` and `name`, their Your name. `App` asks for it once and hands it to the layout and to Home, which are drawn
+  in the same request.
+- **Home's own content**: `GET /api/home` (`IClubApi.GetHomeAsync`, a `HomeView`) gives exactly what Home shows:
+
+| Who | What they get |
+| --- | --- |
+| A visitor who is not signed in | The welcome text with its facts |
+| A member | How many nights are open now; the current night, whether or not they are coming, with their picks, games offered and table; the last night's date and number of tables (`IGameNightQueries.GetLastNightAsync`, `ISeatingQueries.CountPublishedTablesAsync`); their BGG username |
+| An organiser | How many have picked, whether tables are published, and how many members there are and how many are new |
+| A system admin | Whether email is on, how many system admins there are and the backup schedule |
+
+An organiser or system admin who is a member gets the member row as well. The API leaves out what the caller's role
+doesn't allow. The welcome text is read only for someone not signed in; a visitor who is signed in but has not joined
+gets the page's own text and no club data. How many are new is counted by the rule the Members page uses
+(`IManagePlacementRules.GetNewcomersAsync`). A Home page is 2 API calls in all. For a visitor who is not signed in and
+whose browser remembers a club link, Home first asks whether that link is current (`GetMyNameAsync`): if it is, they go
+straight to the club and Home's own content is not asked for; if it is not, Home makes 3 calls. The parity list exempts
+both operations from a tool: the assistant has each of these facts from its own tool, and the theme is only how the
+web pages look.
 
 Lists share one paging contract (FR-101-6), on the audit trail, past nights, series, the nights list and the
 Collection and their MCP tools: optional `search`, `filter`, `page` (from 1) and `pageSize` (25 or 50; anything

@@ -63,6 +63,21 @@ The checked list is `tests/Architecture/ParityTests.cs`. Seating's operations ar
 | Mark someone new or not new | `mark_newcomer` |
 | Export the tables as CSV | `export_tables_csv` |
 
+With #45, not built yet: the Build tables tools find the night with `GET /api/game-nights/current`; a table's `hostId` is
+optional on `PUT /api/game-nights/{id}/seating/draft/tables/{tableNo}`, and left out the host stays.
+
+Other modules and the API read Seating through `ISeatingQueries`. With #45, not built yet, it gives the published tables of
+one night or many (`GetPublishedAsync`), the table one person is at (`GetTableOfAsync`), which nights have published tables
+(`GetNightsWithPublishedTablesAsync`), how many a night has (`CountPublishedTablesAsync`) and the points an organiser set
+for the night, if any (`GetNightPointsAsync`; the points it opened with are `GetNightOpeningPointsAsync`). None of these
+reads a draft or a proposal. The Tables page reads `GET /api/n/{link}/nights/{id}/tables` (`GetNightTablesAsync`, a
+`NightTablesView`): the night's date, start time and venue, its published tables and the viewer's own table. An id sent as
+`you` counts only when it is the signed-in person, or the name-only member this browser's cookie remembers; anyone else
+gets the page without a table of their own. The policies answer names its series (`seriesName`) or its night
+(`nightDate`). Who is new comes from `IManagePlacementRules.GetNewcomersAsync`, which Members and Home use, and the teach
+default from `IManagePlacementRules.TableTeachByDefaultAsync`, which Host games uses. Only the API's own Build tables
+screen reads the draft (`IArrangeSeating`).
+
 With #137, not built yet: every building and publishing operation and tool is refused with "voting-open" until the night's voting has
 closed. Today tables can be built and published while voting is open, and publishing closes it. The print view has no tool: an assistant gets the same lists as CSV.
 
@@ -71,7 +86,7 @@ closed. Today tables can be built and published while voting is open, and publis
 | Point | Built | Folder |
 | --- | --- | --- |
 | Table building | By hand (default), Borda, STV | `src/Seating/TableBuilding/` |
-| Placement rules | Keep-apart pairs, Newcomers off heavy games, Newcomers at teaching tables, Players who need a teach at teaching tables (the last two are built today; #137 removes them); with #137, not built yet, Prefer tables of at least N | `src/Seating/PlacementRules/` |
+| Placement rules | Keep-apart pairs, Newcomers off heavy games, Newcomers at teaching tables, Players who need a teach at teaching tables (the last two are built today; #137 removes them); with #137, not built yet, Prefer tables of at least N. With #45, not built yet, each rule says whether it needs games' weights or who is new (`IPlacementRule.Needs`), and Seating reads only that | `src/Seating/PlacementRules/` |
 | Table analyses | Demand vs seats, Forecast tables | `src/Seating/Analyses/` |
 
 Each strategy's README gives its steps and settings.

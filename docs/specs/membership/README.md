@@ -51,6 +51,11 @@ or deletion (Feature issues #3 and #29).
 | Set the backup schedule | `GET`, `PUT /api/admin/backups/schedule` | `get_backup_schedule`, `set_backup_schedule` |
 | See, add and remove system admins | `GET /api/admin/system-admins`, `PUT`, `DELETE …/{personId}` | `list_system_admins`, `add_system_admin`, `remove_system_admin` |
 
+With #45, not built yet: `GetRolesAsync` gives each person's role and whether they are a system admin, for one person or
+many, from the one membership row; the sign-in check reads both with it. `CountSystemAdminsAsync` counts the system
+admins. The welcome answer gives the current night's date (`currentNightDate`, from the port `IClubCurrentNight`). An
+import's answer gives the file's night as `fileNightId` and `fileNightDate`.
+
 Tools that change things for someone else need `confirm`. System admin operations refuse anyone else with 403
 (`not-system-admin`).
 

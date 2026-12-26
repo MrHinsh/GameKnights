@@ -14,7 +14,7 @@ These are the system's terms, set by the API and system spec. What a screen show
 | Deployment | One running copy of the app, serving one club | Instance, platform |
 | Member | A person in the club, with an account or name-only | Attendee, user |
 | Name-only member | A member without an account, known by name, who takes part through the club link | Anonymous user |
-| Visitor | Someone on Home who is not a member | Guest |
+| Visitor | Someone on Home who is not a member: not signed in, or signed in and not joined | Guest |
 | Role | Member or organiser. Participant and host are facts about one game night, not roles | |
 | Organiser | A member who runs the club. Needs an account | Operator, admin |
 | System admin | A person who looks after the deployment: theme, email, import, export, backups, app feedback. A flag on a membership; may also be an organiser | Organiser |
@@ -30,6 +30,9 @@ These are the system's terms, set by the API and system spec. What a screen show
 | --- | --- | --- |
 | Club link | The club's one shared link (`/n/{link}`), the same until an organiser resets it. Anyone with it sees every upcoming night, signs up, hosts, picks games and sees the tables with no account | Open link, invite link |
 | Game night | One dated occurrence, from a series or one-off | Event (a domain event in the code) |
+| Current night | The next night that is not closed or cancelled, by date and then start time (`GetCurrentAsync`) | |
+| Active night | A night whose host call has opened and which has not yet happened or been cancelled | |
+| The file's night | The one night whose nominations, registrations and ballots a club file carries. An export takes the soonest upcoming night that has any, or else the current night; an import takes the night on the date the file gives, or else on the next of the file's own meeting day | |
 | Game night series | A repeating pattern that game nights come from, with its own day, times and venue | Schedule |
 | Registration | A member's place on a game night's list | RSVP, booking |
 | Sign-up | Adding your name to a game night. There is no registration phase | Registration window |
@@ -101,7 +104,8 @@ These are the system's terms, set by the API and system spec. What a screen show
 | --- | --- | --- |
 | Audit trail | Who did what, when and how, kept by Membership | Audit log |
 | Origin | Where a change came from: signed in, the club link, for someone else, or the app | |
-| Home | The public home page, with the club's own text and links | |
+| Home | The first page: the club's own text and links for a visitor who is not signed in; how to join for one who is; for a member, tiles for the current night, their picks, table and account, and for organisers and system admins, theirs | |
+| Page frame | The header, menus and theme around every page | |
 | Theme | The club's colours, fonts and logo, chosen from the themes the app ships | Skin |
 | Backup | A copy of the club's database, taken on a schedule or by a system admin | |
 | Export | One JSON file of the club's data, in the import file's shape | Backup |

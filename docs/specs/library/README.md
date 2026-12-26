@@ -33,6 +33,14 @@ suggestions, For sale, ratings and notes (Feature issues #18 to #21).
 | Find a game | `GET /api/games/search`, `GET /api/n/{link}/games/search` | `search_games` (in Selection's tools) |
 | Change a game not on BGG | game edit | `edit_game` (in Selection's tools) |
 
+With #45, not built yet:
+
+- `GET /api/collection` and `get_collection` give the mechanism choices only when asked (`includeMechanisms`).
+- `GET /api/collection/count` (`GetCollectionCountAsync`, a `CollectionCountView`) says how many games these filters would
+  show (`matching`), for the same people as the Collection. The filter sheet's button uses it.
+- `IGameQueries` gives games' names by id (`GetNamesAsync`) and how many games there are (`CountGamesAsync`).
+- The `Game` table has an index on BGG id and name (`IX_games_Game_BggId_Name`), which gives want to play its names.
+
 ## Extension points
 
 | Point | Built | Folder |

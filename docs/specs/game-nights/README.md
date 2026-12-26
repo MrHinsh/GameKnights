@@ -68,6 +68,28 @@ Operations are under `/api`; the checked list is `tests/Architecture/ParityTests
 
 `end_series`, `cancel_night` and `sign_up_for_member` need `confirm`.
 
+### What the queries give
+
+With #45, not built yet:
+
+- A night read through `IGameNightQueries` comes without its people or how many there are. `CountRegistrationsAsync` gives
+  how many are coming, `GetRegistrationsAsync` who, and `GetWaitingListAsync` who is waiting, each for one night or many.
+  The answers to creating, moving, changing, cancelling and putting back a night, and their tools' answers, don't give how
+  many are coming.
+- A member reads the current night's id and date with `GET /api/game-nights/current` (`GetCurrentNightAsync`, a
+  `CurrentNightView`: `gameNightId`, `date`); the Build tables tools and `/host-call` use it.
+- `GET /api/me/nights/next` (`GetMyNextNightAsync`, a `MyNextNightView`: `gameNightId`, `date`) gives the next night the
+  caller is registered for, else the current night, from `GetNextNightOfAsync`; `where_am_i_sitting` uses it.
+- `GetWithdrawalsOnTheirWayAsync` gives, for one night or many, who has withdrawn when Selection has not yet heard; only
+  Selection reads it, to leave their ballots out.
+- A night's answer gives its waiting list and its published tables only when asked (`includeWaitingList`,
+  `includeTables`); `get_night` always asks. Each CSV export reads only what it writes.
+- `GetSeriesNameAsync` gives one series' name, `GetUpcomingNightAsync` one night if it is upcoming, `IsRegisteredAsync`
+  whether one person is coming, `GetPastNightAsync` one past night by its date, with the dates either side,
+  `GetLastNightAsync` the last night held, and `CountNightsAsync` and `CountSeriesAsync` how many nights and series there are.
+- `FindPastAsync` gives a page of past nights by year and cancelled only, and every year that has past nights, so Past
+  nights asks once each time it is drawn.
+
 ## Extension points
 
 - Signed links (`src/GameNights/Links/`): Data Protection.

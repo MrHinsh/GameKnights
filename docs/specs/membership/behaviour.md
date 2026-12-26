@@ -48,8 +48,9 @@ The club's defaults for new nights, on `/organiser/club`. Nights already open ke
 
 ## Home
 
-- The public page at `/`. It shows the club's own text and links, and for a visitor only "Next night: <date>",
-  with no link and no other nights.
+- The public page at `/`. A visitor who is not signed in sees the club's own text and links, and only "Next night: <date>",
+  with no link and no other nights. A member sees tiles for the current night, their picks, table and account;
+  organisers and system admins see theirs too (with #45, not built yet, all in one call: `GET /api/home`).
 - Organisers write the text in markdown. The text before the first `## ` heading is the opening line; each `## `
   heading is a card. The first card is how to join, with the first link as its button; a card headed "About" also
   shows the usual night, times and venue. "Find us" lists the links.
@@ -93,7 +94,7 @@ contrast, checked by a test. Each theme has an accent colour for text on the dar
   and counts), then Import or Cancel. With #137, not built yet: after importing, the page shows only the result, in place of the steps.
 - A dry run comes first. The import only adds: name-only members for names nobody has, BGG usernames for members
   who have none, games, the file's series and one-off nights, past nights as closed nights with their tables,
-  nominations and ballots, and this week's night with name-only people's nominations, registrations and ballots.
+  nominations and ballots, and the file's night with name-only people's nominations, registrations and ballots.
 - Accounts, roles, the club link and the club's settings stay as they are.
 - A game takes its number in the file when that is free, else the lowest free one: an import never replaces a game. A ballot
   holding both any game and picks is reported among the warnings, on a dry run too, and left out (#113).

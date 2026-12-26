@@ -139,11 +139,11 @@ Its Participant limit starts as the club's; emptied, the night has no limit (0 i
 
 ## Organise
 
-- Organise shows any names claimed, until dismissed, then the next night's card: its phase, how many are coming and have picked, the
+- Organise shows any names claimed, until dismissed, then the current night's card: its phase, how many are coming and have picked, the
   games offered, Build tables and Night control, and the WhatsApp reminder to copy. Phases are closed in Night control.
 - With #137, not built yet: during a phase, Organise offers to close it now. It asks first; for voting the "Close picking now?" sheet shows
   how many have picked and who hasn't, from the organiser dashboard (`get_organiser_dashboard`). Closing a phase
-  early opens the next at once. Names claimed come below the next night's card, not above it, and say the merge has happened.
+  early opens the next at once. Names claimed come below the current night's card, not above it, and say the merge has happened.
 - `/organiser/nights?night=<id>` opens Night control on that night; Organise's Night control button uses it.
 
 ## Phase schedule

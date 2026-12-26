@@ -53,6 +53,13 @@ The checked list is `tests/Architecture/ParityTests.cs`.
 | Organiser: see every strategy by stage | `list_strategies` (no screen) |
 | See the whole of a Democracy night at once | `get_democracy_night` |
 
+With #45, not built yet, two operations for the member's own nights, as the ballot is:
+
+| Need | API | Used by |
+| --- | --- | --- |
+| A night's offered games, filtered and searched, with their hosts and ranked counts, how many games are offered before filtering, the night's date, whether voting is open, and the ranks and marks | `GET /api/me/nights/{id}/offered-games` (`GetOfferedGamesAsync`, an `OfferedGamesView`; the filters above and `search`) | `list_offered_games` |
+| What can be picked: how many places (`maxRanks`), the `mode`, whether My picks fills places in order (`picksFillInOrder`), and the offered games' names | `GET /api/me/nights/{id}/offered-games/to-pick` (`GetOfferedGamesToPickAsync`, an `OfferedGamesToPickView`) | `get_my_picks`, `set_my_picks`, which both give `picksFillInOrder` |
+
 Nominating as a name-only member works through the club link and has no tool, as name-only members have no
 account. The phase operations (close now, extend, open and reopen, all from Night control) are listed in
 [game-nights](../game-nights/README.md). With #137, not built yet: close now from Organise, and change a night's times from Night control.

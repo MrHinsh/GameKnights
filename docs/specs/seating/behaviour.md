@@ -10,7 +10,7 @@ One workspace for the organiser, at `/organiser/build-tables`.
 - It opens for a night at any time. While voting is open the picks can still change.
 - With #137, not built yet: it opens for a night only once voting has closed. Before that it says when picking closes, and every building
   or publishing operation is refused ("voting-open").
-- It opens on the soonest night not yet past. The date in the header switches between the open nights.
+- It opens on the current night. The date in the header switches between the open nights.
 - The header counts people seated, tables against the limit and first choices, says draft or published, and has
   the one Publish.
 - **Games by points.** Every offered game with its points, under every strategy. Ticking a game runs it: it gets a
@@ -25,7 +25,7 @@ One workspace for the organiser, at `/organiser/build-tables`.
   the hard rules hold for them too. By hand proposes nothing for them. Someone who said light, medium or heavy is seated by
   [rules.md](../rules.md), "Any game, how heavy", which comes before filling a short table (approved, not built yet, #113).
 - **Methods.** By hand, Borda and STV. Build tables opens on the night's own method, fixed when the night opened;
-  if the night has none, or names one the club no longer offers, it opens on By hand. The club's default method is
+  if the night has none, or names one the club doesn't offer, it opens on By hand. The club's default method is
   never read for a night that is already open. With no tables yet, a method's draft becomes the tables. With tables,
   a method shows a preview on the cards to use or undo; kept drafts can be compared.
 - **What a kept draft remembers.** Each kept draft stores the keep-apart pairs and the newcomers (as worked out then)
