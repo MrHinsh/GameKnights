@@ -63,7 +63,7 @@
                 return "Not open yet";
             }
 
-            var (name, them) = p.Role == PhaseRole.Nominating ? ("Nominations", "them") : ("Voting", "it");
+            var (name, them) = p.Role == PhaseRole.Nominating ? ("Nominations", "them") : (p.Role.Words(), "it");
             return p.State switch
             {
                 "Open" => $"{name} open · " + (p.ClosesAt is { } c ? $"closes {c.ToLocalTime():ddd d MMM HH:mm}" : $"until an organiser closes {them}"),

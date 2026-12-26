@@ -132,9 +132,13 @@ The composed screens and the seeds never name a phase: they find the phase they 
 (`PhaseRole.Nominating` or `PhaseRole.Balloting`) in the night's phase list from Selection
 (`ISelectionQueries.GetPhaseListAsync`, then `ModePhase.WithRole`), as the night's mode declares it (#115 FR-003).
 Only a mode names its phases; Selection's Contracts hold no list of phase names. Night control checks a phase name
-against the night's phase list from Selection (#114). The API client's screen views still compare the ids as
-strings, as the client may reference only Contracts and the SharedKernel and the API's phase view carries no role; the
-architecture test lists each such line with its reason and fails on any other.
+against the night's phase list from Selection (#114). Each phase the API and MCP give out carries its role, so the
+screens and the API client find a phase by role too, and `list_strategies` gives each mode's phases with theirs.
+
+A selection mode's own screens on shared pages (Democracy's Sheet view and view line) are registered with their mode in
+`GameKnights.Web`'s `ScreenAssemblies.cs`. A shared page asks `ScreenAreas` for the area with the night's mode and gets
+the screen only on a night of that mode; it never compares a mode's name (#115 FR-007). `DemocracyNightScreen` is
+Democracy's own screen, so it alone in the host names Democracy, to refuse a night of another mode.
 
 ## Related
 

@@ -4,7 +4,8 @@ The Democracy mode's own screens (#113): Sheet view, the Night page laid out as 
 popups, the view line ("Sheet view | Night page") and the switch-back question. Board:
 `docs/design-canvas/selection/modes/democracy/SheetView.dc.html`.
 
-- `SheetView.razor`: the sheet, shown inside the Night page through the `ScreenAreas.NightView` area.
+- `SheetView.razor`: the sheet, shown inside the Night page through the `ScreenAreas.NightView` area. It and the
+  view line are registered with the Democracy mode, so only a Democracy night shows them (#115).
 - `ViewLine.razor`: "Democracy night · view  Sheet view | Night page" on Sheet view, the Night page and My picks (the
   `ScreenAreas.NightViewSwitch` area), hidden when the club turns the view switch off. Choosing keeps the view for a
   known person; a visitor's choice lasts for the visit.
