@@ -196,7 +196,6 @@ public sealed class SeatingScreen(
         string GameName(GameId g) => gameNames.GetValueOrDefault(g, "?");
         string[] places = ["1st", "2nd", "3rd"];
 
-
         string Picks(PersonId p)
         {
             // Any game in place of picks (#113, FR-021), and how heavy where they said (FR-027); "No picks" is only for someone who chose nothing.

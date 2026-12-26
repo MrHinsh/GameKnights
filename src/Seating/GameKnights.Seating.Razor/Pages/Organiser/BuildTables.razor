@@ -662,7 +662,6 @@ else
     /// <summary>A seat's badge in words, for its tooltip.</summary>
     private static string RankTitle(string rank) => rank switch { _ when OnAny(rank) => $"on {rank}, no pick", "Not for me" => "marked Not for me", _ => rank };
 
-
     private static bool OnAny(string rank) => rank.StartsWith("any ", StringComparison.Ordinal);
 
     /// <summary>How heavy a table's game is, in a word.</summary>
