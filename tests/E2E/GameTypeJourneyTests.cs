@@ -91,7 +91,7 @@ public class GameTypeJourneyTests(RunningApp app)
 
         // By name puts the offered games in name order.
         var headings = page.Locator("li.np-game strong");
-        await orders.GetByRole(AriaRole.Radio, new() { Name = "By name" }).CheckAsync();
+        await orders.GetByRole(AriaRole.Radio, new() { Name = "By name" }).ClickAsync(); // not CheckAsync: choosing closes the sheet, so there is no radio left to read
         await Assertions.Expect(orders).ToHaveCountAsync(0);
         await Assertions.Expect(sort).ToHaveTextAsync("By name ▾");
         await Assertions.Expect(headings.Nth(1)).ToBeVisibleAsync();

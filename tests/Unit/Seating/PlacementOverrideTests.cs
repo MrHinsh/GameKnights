@@ -362,6 +362,38 @@ public class PlacementOverrideTests
         Assert.Equal(1, library.Reads);
     }
 
+    [Fact]
+    public async Task The_forecast_is_built_with_how_heavy_the_games_are()
+    {
+        // The analyses run the night's own strategy for their forecast: without the weights, every game would count as having none (#113).
+        (await _nights.GetAsync(_night, Ct))!.FillTableBuilding("Weighed");
+        var library = new Games();
+        library.Weights[_ark] = 3.8m;
+        library.Weights[_azul] = 1.8m;
+        var weighed = new Weighed();
+        var seating = new ArrangeSeating(_plans, _membership, new GameNightQueries(_nights, _membership, _clock), _selection,
+            new SeatingOptions(new OptionRegistry<ITableBuildingStrategy>([new ByHand(), weighed])), _clock, games: library);
+
+        Assert.True((await seating.GetAnalysesAsync(_night, _organiser, Ct)).IsSuccess);
+
+        Assert.Equal([(_ark, 3.8m), (_azul, 1.8m)], weighed.Offers.Select(o => (o.GameId, o.Weight)));
+    }
+
+    /// <summary>Builds no tables, and keeps the offers it was given.</summary>
+    private sealed class Weighed : ITableBuildingStrategy
+    {
+        public string Name => "Weighed";
+        public OptionDescription Description { get; } = new("Weighed", "Test only.", []);
+        public Type SettingsType => typeof(object);
+        public IReadOnlyList<HostOfferDto> Offers { get; private set; } = [];
+
+        public TableProposal Propose(TableBuildingInput input)
+        {
+            Offers = input.Offers;
+            return new([]);
+        }
+    }
+
     /// <summary>Counts the rules that block Ann next to Ben at a table: shows which rule data an analysis was given.</summary>
     private sealed class RuleProbe(PersonId ann, PersonId ben, GameId game, PersonId host) : ITableAnalysis
     {
@@ -400,11 +432,13 @@ public class PlacementOverrideTests
     {
         public Task<GameDto?> GetAsync(GameId id, CancellationToken ct) => Task.FromResult<GameDto?>(null);
         public int Reads { get; private set; }
+        public Dictionary<GameId, decimal> Weights { get; } = [];
 
         public Task<IReadOnlyDictionary<GameId, GameDto>> GetManyAsync(IEnumerable<GameId> ids, CancellationToken ct)
         {
             Reads++;
-            return Task.FromResult<IReadOnlyDictionary<GameId, GameDto>>(new Dictionary<GameId, GameDto>());
+            return Task.FromResult<IReadOnlyDictionary<GameId, GameDto>>(
+                Weights.ToDictionary(w => w.Key, w => new GameDto(w.Key, null, "Game", null, 2, 4, null, 60, w.Value, 7)));
         }
 
         public bool FitsTheNight(GameDto game, int teachAllowanceMinutes, bool willingToTeach, TimeOnly start, TimeOnly closing) => true;
