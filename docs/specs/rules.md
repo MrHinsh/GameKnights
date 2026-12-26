@@ -125,7 +125,7 @@ phases. A phase operation takes only a name in the night's list, in any case, or
   as having chosen. Borda and STV seat these people after everyone with picks, wherever there is room, but
   never at a game they marked "Not for me". They can fill a table that is short of players. Sending both is refused
   (`any-game-with-picks`). (#113.)
-- **Any game, how heavy** (approved, not built yet, #113). Someone on any game may also say light, medium or heavy; if they don't, they have no
+- **Any game, how heavy.** Someone on any game may also say light, medium or heavy; if they don't, they have no
   preference. Light is a BGG weight under 2, medium from 2 to under 3, heavy 3 or more. When they are given a seat it is at a table of
   that weight with room. If none has room, it is at the closest by weight; of two equally close, the lighter. Closeness is measured from the edge
   of the weight they asked for, with weights rounded to one decimal as screens show them. A game with no weight comes last. Where
@@ -202,7 +202,7 @@ Rules about where a person may or should sit, applied on top of whichever strate
 | Rule | Kind | What it does |
 | --- | --- | --- |
 | Keep-apart pairs | Hard | Two people organisers have paired are not seated at the same table; blocked when the other person sits at or hosts the table |
-| Newcomers off heavy games | Hard | A newcomer is not seated at a game at or above the weight limit (BGG weight, default 3.0) unless they ranked it, or are on any game and said heavy (the last approved, not built yet, #113). A game with no weight is not blocked |
+| Newcomers off heavy games | Hard | A newcomer is not seated at a game at or above the weight limit (BGG weight, default 3.0) unless they ranked it, or are on any game and said heavy. A game with no weight is not blocked |
 | Newcomers at teaching tables (#137 removes it) | Soft | Prefers a newcomer at a table whose host is willing to teach, unless the newcomer answered for that game |
 | Players who need a teach at teaching tables (#137 removes it) | Soft | Prefers someone who said "Needs a teach" for a game at a table of that game whose host is willing to teach |
 
