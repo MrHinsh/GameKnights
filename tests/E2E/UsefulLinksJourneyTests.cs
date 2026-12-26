@@ -97,6 +97,54 @@ public class UsefulLinksJourneyTests(RunningApp app)
         Assert.False(await page.EvaluateAsync<bool>("document.documentElement.scrollWidth > document.documentElement.clientWidth"));
     }
 
+    /// <summary>The app could not load the member's own list: it says so above how to change it, and "Try again" asks for that list alone.</summary>
+    [Theory]
+    [MemberData(nameof(Sizes))]
+    public async Task A_list_that_didnt_load_is_asked_for_again_and_nothing_else_is(int width, int height)
+    {
+        const string mine = "/api/me/want-to-play", all = "/api/want-to-play";
+        await RecordAsync();
+        var page = await OpenAsync(width, height, "Blair Organiser");
+        var column = page.Locator("[data-want-to-play]");
+        var said = column.Locator("[data-unread]");
+        // Asked for twice: as the page is drawn on the server, then again once it is live.
+        app.Answers.RefuseNext(mine, "Restarting");
+        app.Answers.RefuseNext(mine, "Restarting");
+        await page.ReloadAsync();
+        await Assertions.Expect(page.Locator("[data-sheet-live=true]")).ToBeAttachedAsync();
+        await Assertions.Expect(said).ToHaveTextAsync("Your list didn't load.");
+        await Assertions.Expect(column).Not.ToContainTextAsync("Restarting");
+        await Assertions.Expect(column).ToContainTextAsync("To change your list:");
+        await Assertions.Expect(column.Locator(".sv-w li")).ToHaveCountAsync(6);
+        Assert.False(await page.EvaluateAsync<bool>("document.documentElement.scrollWidth > document.documentElement.clientWidth"));
+        if (Environment.GetEnvironmentVariable("AUDIT_SHOTS") is { Length: > 0 } folder)
+        {
+            await column.ScreenshotAsync(new() { Path = Path.Combine(folder, $"UsefulLinks-didnt-load-{width}.png") });
+        }
+
+        // It fails again: it still says so, with focus still on the button.
+        var again = column.GetByRole(AriaRole.Button, new() { Name = "Try again" });
+        var (askedMine, askedAll) = (app.Answers.Asked(mine), app.Answers.Asked(all));
+        app.Answers.RefuseNext(mine, "Restarting");
+        await again.ClickAsync();
+        await Assertions.Expect(again).ToHaveAttributeAsync("aria-disabled", "false");
+        await Assertions.Expect(said).ToBeVisibleAsync();
+        await Assertions.Expect(again).ToBeFocusedAsync();
+
+        // Then it loads: the message goes, focus is on the heading, and only their own list was asked for.
+        for (var i = 0; i < 50 && app.Answers.Asked(mine) == askedMine; i++)
+        {
+            await Task.Delay(100, Ct);
+        }
+
+        await again.ClickAsync();
+        await Assertions.Expect(said).ToHaveCountAsync(0);
+        await Assertions.Expect(again).ToHaveCountAsync(0);
+        await Assertions.Expect(column.GetByRole(AriaRole.Heading, new() { Name = "Want to play" })).ToBeFocusedAsync();
+        await Assertions.Expect(column).ToContainTextAsync("Add your BGG username on My account.");
+        Assert.Equal((askedMine + 2, askedAll), (app.Answers.Asked(mine), app.Answers.Asked(all)));
+    }
+
     [Theory]
     [MemberData(nameof(Sizes))]
     public async Task A_member_with_no_BGG_username_adds_it_on_My_account_and_one_with_it_changes_their_list_on_BGG(int width, int height)

@@ -26,12 +26,15 @@ public class UsefulLinksReadingTests
     private const string Change = "To change your list:";
 
     [Fact]
-    public async Task A_member_whose_own_list_cant_be_fetched_is_told_why_and_not_asked_for_a_username()
+    public async Task A_member_whose_own_list_doesnt_load_is_told_so_and_not_asked_for_a_username()
     {
         await using var column = await OpenAsync(ApiResult<MyWantToPlayView>.Fail("http-500", "Internal Server Error"), [[1]]);
 
-        Assert.Contains("Internal Server Error", column.Text());
+        Assert.Contains("Your list didn't load.", column.Text());
+        Assert.DoesNotContain("Internal Server Error", column.Text());
+        Assert.True(column.Text().IndexOf("Try again", StringComparison.Ordinal) < column.Text().IndexOf(Change, StringComparison.Ordinal));
         Assert.Contains(Change, column.Text());
+        Assert.Equal([1], column.Games());
         Assert.DoesNotContain(Add, column.Text());
     }
 
@@ -42,6 +45,7 @@ public class UsefulLinksReadingTests
         await using var column = await OpenAsync(ApiResult<MyWantToPlayView>.Success(new("fake-user", [], "Failed", null, why)), [[1]]);
 
         Assert.Contains(why, column.Text());
+        Assert.DoesNotContain("Try again", column.Text());
         Assert.Contains(Change, column.Text());
     }
 

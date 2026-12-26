@@ -12,13 +12,18 @@
     <p class="sv-ln">Share it with friends and family.</p>
 </div>
 <div class="sv-lb" data-want-to-play>
-    <h3>Want to play</h3>
+    <h3 tabindex="-1" @ref="Heading">Want to play</h3>
     @if (Total == 0)
     {
         <p class="sv-ln">Nobody has a want-to-play list yet.</p>
     }
     @if (Ready)
     {
+        @if (MineUnread)
+        {
+            <p class="sv-ln" role="alert" data-unread>Your list didn't load.</p>
+            <button type="button" class="np-btn" aria-disabled="@(Asking ? "true" : "false")" @onclick="AskAgain">Try again</button>
+        }
         @if (Reading is { } reading)
         {
             <p class="sv-ln" data-reading>@reading</p>
@@ -81,8 +86,12 @@
     private bool Busy;
     private MyWantToPlayView? Mine;
     /// <summary>Their own list could not be fetched, so whether they gave a BGG username is not known: they are not told to add one.</summary>
-    private bool MineUnread => WhyMineUnread is not null;
-    private string? WhyMineUnread;
+    private bool MineUnread;
+    /// <summary>Their own list is being asked for again.</summary>
+    private bool Asking;
+    /// <summary>"Try again" worked and has gone: the next render puts focus on the heading it was under.</summary>
+    private bool FocusHeading;
+    private ElementReference Heading;
     private string? Problem;
     private string? Said;
 
@@ -93,8 +102,8 @@
     /// <summary>Their own want-to-play list there, or BoardGameGeek's home page when they have none.</summary>
     private RenderFragment BoardGameGeek => @<a href="@(Mine?.BggListUrl ?? "https://boardgamegeek.com")" target="_blank" rel="noopener noreferrer">BoardGameGeek ↗</a>;
 
-    /// <summary>Their own list is still being read for the first time, or could not be read or fetched and why.</summary>
-    private string? Reading => Mine is not { BggUsername: not null } mine ? WhyMineUnread
+    /// <summary>Their own list is still being read for the first time, or BoardGameGeek could not give it and why.</summary>
+    private string? Reading => Mine is not { BggUsername: not null } mine ? null
         : mine.Problem ?? (mine is { LastSyncedAt: null, SyncState: "Queued" } ? "Reading your BGG collection: it shows here in a few minutes." : null);
 
     protected override async Task OnInitializedAsync()
@@ -103,12 +112,39 @@
         await LoadNextAsync();
         if (mine is not null)
         {
-            var own = await mine;
-            Mine = own.Value;
-            WhyMineUnread = own.Ok ? null : own.Message;
+            Keep(await mine);
         }
 
         Ready = true;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (FocusHeading)
+        {
+            FocusHeading = false;
+            await Heading.FocusAsync(preventScroll: true);
+        }
+    }
+
+    private void Keep(ApiResult<MyWantToPlayView> own)
+    {
+        Mine = own.Value;
+        MineUnread = !own.Ok;
+    }
+
+    /// <summary>"Try again": their own list alone, never the rest of the column.</summary>
+    private async Task AskAgain()
+    {
+        if (Asking)
+        {
+            return;
+        }
+
+        Asking = true;
+        Keep(await Api.GetMyWantToPlayAsync());
+        Asking = false;
+        FocusHeading = !MineUnread;
     }
 
     private async Task ShowMore()
