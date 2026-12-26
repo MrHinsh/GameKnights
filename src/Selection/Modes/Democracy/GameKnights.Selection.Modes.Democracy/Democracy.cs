@@ -25,7 +25,7 @@ public sealed class Democracy : ISelectionMode
     public OptionDescription Description { get; } = new(
         "Democracy",
         "Hosts nominate the games they'll bring in an open host call, everyone coming ranks the games they want to play, and the votes decide which games run.",
-        ["Host call", "Voting"]);
+        []); // its phases are declared once, in Phases
 
     public Type SettingsType => typeof(DemocracySettings);
 

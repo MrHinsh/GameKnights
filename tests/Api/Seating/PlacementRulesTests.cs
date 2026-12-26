@@ -139,6 +139,7 @@ public sealed class PlacementRulesTests(ApiApp app) : IClassFixture<ApiApp>
         var mode = list.EnumerateArray().Single(s => s.GetProperty("name").GetString() == "Democracy");
         Assert.Equal([("HostCall", "HostCall"), ("Voting", "Voting")],
             mode.GetProperty("modePhases").EnumerateArray().Select(p => (p.GetProperty("kind").GetString(), p.GetProperty("purpose").GetString())));
+        Assert.Equal(["Host call", "Voting"], mode.GetProperty("phases").EnumerateArray().Select(p => p.GetString()));
         Assert.All(list.EnumerateArray().Where(s => s.GetProperty("stage").GetString() != "Mode"),
             s => Assert.True(!s.TryGetProperty("modePhases", out var none) || none.ValueKind == System.Text.Json.JsonValueKind.Null));
 

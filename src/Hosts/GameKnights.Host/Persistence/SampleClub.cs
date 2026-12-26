@@ -135,7 +135,7 @@ public static class SampleClub
         // (#117), is set for it only: the club's schedule as it was before is put back afterwards, not blanked.
         var phaseSchedule = sp.GetRequiredService<ISetClubPhaseSchedule>();
         var before = await sp.GetRequiredService<IGameNightQueries>().GetClubPhaseScheduleAsync(ct);
-        await phaseSchedule.SetAsync("HostCall=Mon 21:00/", a, ct);
+        await phaseSchedule.SetAsync($"{Phase(PhasePurpose.HostCall)}=Mon 21:00/", a, ct);
         await sp.GetRequiredService<IScheduleGameNight>().ScheduleAsync(
             new ScheduleGameNight(date.AddDays(14), new TimeOnly(19, 0), new TimeOnly(23, 0), "The Community Hall, 1 High Street", 6, null), a, ct);
         await phaseSchedule.SetAsync(before, a, ct);

@@ -431,7 +431,6 @@ public class StrategySnapshotTests
     private static readonly (string File, string Code, string Reason)[] AllowedPhaseIds =
     [
         ("src/Selection/GameKnights.Selection.Contracts/Phases.cs", "private static readonly string[] Before = [\"HostCall\", \"Voting\"];", "PhaseIdJsonConverter: reads events stored before a mode named its phases, when 0 and 1 meant these two."),
-        ("src/Hosts/GameKnights.Host/Persistence/SampleClub.cs", "await phaseSchedule.SetAsync(\"HostCall=Mon 21:00/\", a, ct);", "The sample club's seed schedule text, for the mode the sample club runs."),
         ("src/Selection/GameKnights.Selection.Contracts/Phases.cs", "public static string Words(this PhasePurpose? purpose) => purpose == PhasePurpose.HostCall ? \"Host call\" : \"Voting\";", "PhasePurposeWords: the word a person reads for the ballot, chosen by purpose; not a phase id."),
     ];
 
