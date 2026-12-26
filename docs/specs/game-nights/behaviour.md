@@ -143,6 +143,8 @@ Its Participant limit starts as the club's; emptied, the night has no limit (0 i
 - Says when each phase opens and closes: a weekday and time each, the last one before the night starts. Each is optional and
   starts empty: a phase with no open starts when the night opens (host call) or when the one before it closes (voting), and
   one with no close stays open until an organiser closes it. The club's is set in Club settings; a series may have its own.
+- GameNights keeps no list of phases: a series' schedule may name only the phases its selection mode declares, or the
+  club's mode's when the series has none of its own (#115).
 - A phase with a time opens or closes on it. With #137, not built yet: the worker records each change in the audit trail as "The schedule",
   "Automatic".
 - With #137, not built yet: it says when each phase opens and closes, and the tables out by time, counted back from the night. The club's is

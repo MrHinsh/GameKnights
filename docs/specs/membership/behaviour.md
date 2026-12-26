@@ -29,7 +29,7 @@ The club's defaults for new nights, on `/organiser/club`. Nights already open ke
   new series or one-off night).
 - An optional table limit and an optional attendee limit; none by default.
 - The phase schedule: when each phase opens and closes, a weekday and time each, all optional; none by default, so each phase
-  stays open until an organiser closes it.
+  stays open until an organiser closes it. Its phases are the selection mode's own, which `list_strategies` gives as `modePhases` (#115).
 - With #137, not built yet: the phase schedule is required: when each phase opens and closes and the tables out by time (default: host call
   opens 13 days before at 09:00; voting opens 5 days before at 20:00; voting closes the day before at 20:00; tables
   out by 17:00 on the day).
