@@ -45,14 +45,18 @@ public sealed class Stv : ITableBuildingStrategy
     /// <summary>A night that starts as STV hides the no mark (FR-016b).</summary>
     public bool UsesNoMarks => false;
 
-    public TableProposal Propose(TableBuildingInput input)
+    /// <summary>In a fixed order of people, so whose wish for how heavy is kept doesn't depend on the order they came in.</summary>
+    public TableProposal Propose(TableBuildingInput input) =>
+        AnyGameSeats.KeepingSeats(input with { Participants = [.. input.Participants.OrderBy(p => p.Value)] }, Propose);
+
+    private static TableProposal Propose(TableBuildingInput input, IReadOnlySet<PersonId> givesWay)
     {
         // A table counted on people on any game that a placement rule then kept apart: it can't run, so the count is run
         // again without it. With nobody on any game nothing is ever left out here.
         var without = new HashSet<Guid>();
         while (true)
         {
-            var (proposal, unfilled) = RunCount(input with { Offers = input.Offers.Where(o => !without.Contains(o.OfferId)).ToList() });
+            var (proposal, unfilled) = RunCount(input with { Offers = input.Offers.Where(o => !without.Contains(o.OfferId)).ToList() }, givesWay);
             if (unfilled is null)
             {
                 return proposal;
@@ -62,7 +66,7 @@ public sealed class Stv : ITableBuildingStrategy
         }
     }
 
-    private static (TableProposal Proposal, HostOfferDto? Unfilled) RunCount(TableBuildingInput input)
+    private static (TableProposal Proposal, HostOfferDto? Unfilled) RunCount(TableBuildingInput input, IReadOnlySet<PersonId> givesWay)
     {
         var rng = new Random(input.Seed);
         var notes = new List<string>();
@@ -180,8 +184,8 @@ public sealed class Stv : ITableBuildingStrategy
             {
                 var filled = AnyGameSeats.Fillable(
                     open.Select(o => (Table: new OpenTable(o, [o.Host, .. count.People(o)]), Short: count.Short(o, o.MinPlayers - 1)))
-                        .Where(t => t.Short > 0).OrderByDescending(t => count.Weight(t.Table.Offer)).ThenBy(t => t.Table.Offer.OfferId).ToList(),
-                    anyGame.Where(b => !hosting.Contains(b.Voter)).ToList(), input.PlacementRules);
+                        .OrderByDescending(t => count.Weight(t.Table.Offer)).ThenBy(t => t.Table.Offer.OfferId).ToList(),
+                    anyGame.Where(b => !hosting.Contains(b.Voter)).ToList(), input.PlacementRules, givesWay);
                 if (open.All(o => filled.Contains(o) || count.Reaches(o, o.MinPlayers - 1)))
                 {
                     filling = true;
@@ -227,7 +231,7 @@ public sealed class Stv : ITableBuildingStrategy
         // Everyone with picks is seated where they can be; people on any game fill what is short, then what has room (FR-021).
         var seats = final.Select(t => new OpenTable(t.Offer, [t.Offer.Host, .. t.People])).ToList();
         var runningHosts = seats.Select(t => t.Offer.Host).ToHashSet();
-        var kept = AnyGameSeats.Seat(seats, anyGame.Where(b => !runningHosts.Contains(b.Voter)).ToList(), input.PlacementRules);
+        var kept = AnyGameSeats.Seat(seats, anyGame.Where(b => !runningHosts.Contains(b.Voter)).ToList(), input.PlacementRules, givesWay);
         if (filling && seats.LastOrDefault(t => t.Short > 0) is { } unfilled)
         {
             return (new TableProposal([]), unfilled.Offer);

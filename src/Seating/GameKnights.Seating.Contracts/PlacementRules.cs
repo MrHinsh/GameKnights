@@ -1,4 +1,5 @@
 using System.Text.Json;
+using GameKnights.Selection.Contracts;
 using GameKnights.SharedKernel;
 using GameKnights.SharedKernel.Events;
 using GameKnights.SharedKernel.Options;
@@ -66,6 +67,10 @@ public sealed record PlacementSnapshot(
         Ballots.TryGetValue(person, out var b) && b.Teach is { } t && t.TryGetValue(game, out var needs) ? needs : null;
 
     public bool Ranked(PersonId person, GameId game) => Ballots.TryGetValue(person, out var b) && b.PlaceOf(game) is not null;
+
+    /// <summary>Whether the person is on any game and said heavy (#113, FR-027).</summary>
+    public bool AskedForHeavy(PersonId person) =>
+        Ballots.TryGetValue(person, out var b) && b is { AnyGame: true, PreferredComplexity: PreferredComplexity.Heavy };
 }
 
 /// <summary>

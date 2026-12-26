@@ -55,4 +55,4 @@ series or night chooses for that slot.
 | Channels | Notifications, Email | Notifications › Channels (Email, Web push) | — |
 | Sign in | Home, My account | People › Sign in | — |
 
-Shared parts used on many pages, with no slot: navigation, footer, save bar, compact list, filter sheet.
+Shared parts used on many pages, with no slot: navigation, footer, save bar, compact list, filter sheet, loading.

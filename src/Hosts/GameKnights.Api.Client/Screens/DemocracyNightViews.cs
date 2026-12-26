@@ -58,10 +58,12 @@ public sealed record DemocracyNightFacts(
 
 /// <summary>
 /// Someone coming: their name, the games they ranked by place (1st to 3rd, null where a place is empty) and the other games they
-/// marked OK; or <c>AnyGame</c>, when they will play any game in place of picks (FR-021).
+/// marked OK; or <c>AnyGame</c>, when they will play any game in place of picks (FR-021), with
+/// <c>PreferredComplexity</c> for how heavy ("Light", "Medium" or "Heavy"), null for no preference (FR-027).
 /// </summary>
 public sealed record DemocracyNightParticipant(
-    Guid Id, string Name, bool IsCaller, IReadOnlyList<GameView?> Ranks, IReadOnlyList<GameView> OkGames, bool Hosting = false, bool AnyGame = false);
+    Guid Id, string Name, bool IsCaller, IReadOnlyList<GameView?> Ranks, IReadOnlyList<GameView> OkGames, bool Hosting = false, bool AnyGame = false,
+    string? PreferredComplexity = null);
 
 /// <summary>A host and the games they nominated, by number.</summary>
 public sealed record DemocracyNightHost(Guid PersonId, string Name, bool IsCaller, IReadOnlyList<DemocracyNightNomination> Nominations);

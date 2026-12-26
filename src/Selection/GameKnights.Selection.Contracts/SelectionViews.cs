@@ -11,8 +11,11 @@ public sealed record PickerView(string Name, int Position);
 /// ticked OK are dropped (FR-016d). <c>Ranks</c> may hold an empty place (<see cref="Guid.Empty"/>), so a later choice stays in
 /// its own. <c>AnyGame</c> (#113, FR-021): true for any game in place of picks, refused <c>any-game-with-picks</c> with a filled
 /// rank or an OK mark; false clears it; left out, a rank or an OK mark replaces it.
+/// <c>PreferredComplexity</c> (FR-027): "Light", "Medium" or "Heavy", only with <c>AnyGame</c> true; left out with it, no preference.
+/// Refused <c>complexity-without-any-game</c> without it, and <c>complexity-unknown</c> for any other text.
 /// </summary>
-public sealed record BallotInput(IReadOnlyList<Guid> Ranks, IReadOnlyList<Guid> Ok, IReadOnlyList<Guid> No, IReadOnlyDictionary<Guid, string>? Teach = null, bool? AnyGame = null);
+public sealed record BallotInput(IReadOnlyList<Guid> Ranks, IReadOnlyList<Guid> Ok, IReadOnlyList<Guid> No, IReadOnlyDictionary<Guid, string>? Teach = null, bool? AnyGame = null,
+    string? PreferredComplexity = null);
 
 /// <summary>
 /// A ballot as its voter and organisers see it, with the voter's teach answers (FR-016d). <c>IsDefault</c>:
@@ -21,9 +24,10 @@ public sealed record BallotInput(IReadOnlyList<Guid> Ranks, IReadOnlyList<Guid> 
 /// <remarks><c>RememberedOk</c> and <c>RememberedNo</c> (FR-101-12): the voter's last OK or Not for me on games this night offers
 /// with no mark on it, returned to the voter alone; they are not on the ballot until the voter saves. No remembered OK comes
 /// with <c>AnyGame</c>. <c>Ranks</c> leaves empty places out; <c>Places</c> holds each choice in its own place, one a host has
-/// withdrawn left empty.</remarks>
+/// withdrawn left empty. <c>PreferredComplexity</c>: how heavy someone on any game would like it, null for no preference.</remarks>
 public sealed record BallotView(Guid PersonId, IReadOnlyList<Guid> Ranks, IReadOnlyList<Guid> Ok, IReadOnlyList<Guid> No, DateTimeOffset? UpdatedAt, IReadOnlyDictionary<Guid, string>? Teach = null, bool IsDefault = false,
-    IReadOnlyList<Guid>? RememberedOk = null, IReadOnlyList<Guid>? RememberedNo = null, IReadOnlyList<Guid>? Places = null, bool AnyGame = false);
+    IReadOnlyList<Guid>? RememberedOk = null, IReadOnlyList<Guid>? RememberedNo = null, IReadOnlyList<Guid>? Places = null, bool AnyGame = false,
+    string? PreferredComplexity = null);
 
 /// <summary>Reading a ballot's teach answers from text.</summary>
 public static class TeachAnswers

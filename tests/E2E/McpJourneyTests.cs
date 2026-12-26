@@ -244,7 +244,7 @@ public class McpJourneyTests(RunningApp app)
         Assert.Equal(ellisBefore, (await CallAsync(ellis, "get_my_picks", new() { ["gameNightId"] = first })).GetProperty("ballot").GetRawText());
     }
 
-    private static readonly string[] SetMyPicksParameters = ["anyGame", "gameNightId", "no", "ok", "ranked"];
+    private static readonly string[] SetMyPicksParameters = ["anyGame", "gameNightId", "no", "ok", "preferredComplexity", "ranked"];
     private static readonly string[] Cooperative = ["Cooperative Game"];
 
     [Fact]

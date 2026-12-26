@@ -86,6 +86,7 @@ public sealed class SelectionDbContext(DbContextOptions<SelectionDbContext> opti
             e.HasKey(b => b.Id);
             e.HasIndex(b => new { b.GameNightId, b.PersonId }).IsUnique();
             e.Property(b => b.Channel).HasConversion<string>().HasMaxLength(16);
+            e.Property(b => b.PreferredComplexity).HasConversion<string>().HasMaxLength(16);
             e.Ignore(b => b.IsDefault);
             e.Ignore(b => b.Teach);
             e.Property<Dictionary<GameId, TeachAnswer>>("_teach")

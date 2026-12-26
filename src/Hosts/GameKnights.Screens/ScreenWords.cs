@@ -3,9 +3,6 @@ namespace GameKnights.Screens;
 /// <summary>Words more than one page shows, as the boards write them. They are the screens' own: the system has its own names.</summary>
 public static class ScreenWords
 {
-    /// <summary>What someone who will play any game shows in place of picks (#113; the club's sheet's own words).</summary>
-    public const string AnyGame = "Any Game (No Preference)";
-
     /// <summary>Host games, before hosts can offer.</summary>
     public const string OfferingNotOpen = "Offering isn't open yet, so no game can be added.";
 

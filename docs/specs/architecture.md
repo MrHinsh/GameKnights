@@ -32,7 +32,7 @@ Screens (Blazor)   MCP server (/mcp)
 | Membership | Club details, settings and theme, club defaults for new nights (venue, times, limits; the mode, schedule, strategy, points and newcomer nights are their owners', #117), welcome content, members and roles, system admins, newcomer marks, the club link, the club night presentation and presentation choice, the audit trail, backups, import and export screens | [membership](membership/README.md) |
 | Library | Games (a cache of BGG data, plus games not on BGG), game search, members' BGG collections and want-to-play lists, the Collection page | [library](library/README.md) |
 | GameNights | Game nights, series, registrations, waiting lists, the club's phase schedule, past nights | [game-nights](game-nights/README.md) |
-| Selection | The club's default selection mode, phases, nominations, ballots and teach answers. It scores nothing | [selection](selection/README.md) |
+| Selection | The club's default selection mode, phases, nominations, ballots and teach answers (teach answers are built today; #137 removes them). It scores nothing | [selection](selection/README.md) |
 | Seating | Tables, seats, the draft and the published tables, the build history, table building strategies, the club's default strategy, points per rank and newcomer nights, placement rules and their data, table analyses | [seating](seating/README.md) |
 | Notifications | Messages, each member's channel choices, browser subscriptions, the club's email setup | [notifications](notifications/README.md) |
 | Stats | The club's and each member's stats, stored and recomputed in the background | [stats](stats/README.md) |
@@ -177,7 +177,7 @@ working strategies at each point; the table shows what is built.
 | Game offering | Selection | Host picks | `src/Selection/GameOffering/` |
 | Participant choice | Selection | Ranked choice | `src/Selection/ParticipantChoice/` |
 | Table building | Seating | By hand (default), Borda, STV | `src/Seating/TableBuilding/` |
-| Placement rules | Seating | Keep-apart pairs, Newcomers off heavy games, Newcomers at teaching tables, Players who need a teach at teaching tables | `src/Seating/PlacementRules/` |
+| Placement rules | Seating | Keep-apart pairs, Newcomers off heavy games, Newcomers at teaching tables, Players who need a teach at teaching tables (the last two are built today; #137 removes them) | `src/Seating/PlacementRules/` |
 | Table analyses | Seating | Demand vs seats, Forecast tables (API and MCP only; no screen) | `src/Seating/Analyses/` |
 | Game reference | Library | BGG XML API; Recorded (a stand-in for development and tests) | `src/Library/Reference/` |
 | Collection import | Library | BGG collection (in the BGG reference strategy); a recorded stand-in | `src/Library/Reference/` |

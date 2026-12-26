@@ -103,7 +103,7 @@
             @if (AnyGame)
             {
                 @* Any game in place of picks (#113, FR-021), chosen on Sheet view: picking a game, or marking one OK, replaces it. *@
-                <li class="mp-rank"><span class="mp-rank-name">@ScreenWords.AnyGame</span></li>
+                <li class="mp-rank"><span class="mp-rank-name">@AnyGameWords.InPlaceOfPicks(Ballot.PreferredComplexity)</span></li>
             }
             @for (var i = 0; i < Ranks.Count; i++)
             {
@@ -251,7 +251,7 @@
         {
             _editing = Who;
             // Each pick in the place it holds, on every kind of night: a 3rd choice made on Sheet view is saved back as the 3rd.
-            Ballot = Allowed(new(RankPlaces.Trim((Who.Places ?? Who.Picks).ToList()), Who.Ok.ToList(), (Who.No ?? []).ToList(), null, Who.AnyGame));
+            Ballot = Allowed(new(RankPlaces.Trim((Who.Places ?? Who.Picks).ToList()), Who.Ok.ToList(), (Who.No ?? []).ToList(), null, Who.AnyGame, Who.PreferredComplexity));
             Last = [];
             _saved = (Ballot, Last);
             _taps.Clear();

@@ -6,7 +6,7 @@ Design: "Host games" is [Host games](../../../../docs/design-canvas/selection/ga
 
 ## Why it exists
 
-Hosts know which of their games they can bring and run. Players learn a game from a video unless its host offers to teach it. In the sheet, each host listed up to three. HostPicks keeps that limit, and lets hosts say how many can play and which expansions they will add.
+Hosts know which of their games they can bring and run. Players learn a game from its tutorial link; whether a host also teaches it is up to them. (Today a host can also say how it is learned; #137 removes that.) In the sheet, each host listed up to three. HostPicks keeps that limit, and lets hosts say how many can play and which expansions they will add.
 
 On Sheet view (#113) the same finder opens alone (`FinderOnly`), for "Host games" and for each of Game 1 to 3 (`Number`), where another game replaces the one there.
 

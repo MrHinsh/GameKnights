@@ -93,7 +93,8 @@ contrast, checked by a test. Each theme has an accent colour for text on the dar
   nominations and ballots, and this week's night with name-only people's nominations, registrations and ballots.
 - Accounts, roles, the club link and the club's settings stay as they are.
 - A game takes its number in the file when that is free, else the lowest free one: an import never replaces a game. A ballot
-  holding both any game and picks is reported among the warnings, on a dry run too, and left out (#113).
+  holding both any game and picks is reported among the warnings, on a dry run too, and left out (#113). How heavy (`preferredComplexity`) that isn't Light, Medium or
+  Heavy, or on a ballot that isn't any game, is reported the same way and dropped; the rest of the ballot is kept.
 - App feedback in the file is not read (#113).
 - The file may be up to 20 MB. The same file twice adds nothing.
 - Every addition is audited on the Import channel by the person who ran it. The import runs apart from the
@@ -105,7 +106,7 @@ contrast, checked by a test. Each theme has an accent colour for text on the dar
 `/admin/export`: says what the file holds and downloads one JSON file in the import file's shape, with a format
 version and the time it was made, named `<club>-YYYY-MM-DD-HHmmssZ.json`. It includes the app feedback people
 gave and the club's two settings for how Democracy nights open (an import changes neither), and carries each nomination's number,
-each choice in its own place and any game (#113; format 3). Each download is audited.
+each choice in its own place and any game (#113), with how heavy where they said so (format 4; a file in an older format has none). Each download is audited.
 The file does not carry a night's waiting list, so a club moved by export and import loses who was waiting; a backup keeps it (#113).
 
 ## Backups

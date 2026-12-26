@@ -20,7 +20,8 @@ popups, the view line ("Sheet view | Night page") and the switch-back question. 
 - Each of a host's games is in the cell of its `Number`. `HostGamesPopup` with a `Number` is that cell: its game with Clear, then
   the finder (`NominateGames` with `FinderOnly`), which replaces it there; past the most a host may bring it has only Clear. With none it is "Host games", the finder alone. It
   reads again while it is open when what the host may do, or their games, change: someone on the waiting list given a place goes on and nominates a game.
-- "Any Game (No Preference)" (`ScreenWords.AnyGame`) is first in every Choice popup and shows as the 1st Choice.
+- "Any Game (No Preference)" (`AnyGameWords.NoPreference`) is first in every Choice popup and shows as the 1st Choice. Chosen from any cell, the popup becomes
+  "Your 1st choice" and asks "How heavy?" (FR-027): No preference, or light, medium or heavy or the closest, each saved at once. The cell then says "Any Game (Light)" (`AnyGameWords.InPlaceOfPicks`).
 - `LeavePopup` (in `GameKnights.Screens`, as the Night page uses it too) is "Can't come?", opened from your own name on your Participant card or the Reserves List, and by "Can't come?" and "Leave the Reserves List" there; a host is told to
   withdraw their games first.
 - Three Choice cells whatever the night ranks (`ChoicePopup.Cells`): a game ranked 4th or lower on My picks can be chosen
@@ -29,7 +30,8 @@ popups, the view line ("Sheet view | Night page") and the switch-back question. 
   so and offers "+ Join the reserves" (`HostGamesPopup`); it says the night is full only when it is. A hosting link
   (`/host-call`, `?host=1`) opens it at once (`OpenHosting`).
 - Useful links (`UsefulLinks.razor`) shows the club link with Copy and what members want to play, a page at a time, read from Library
-  through `IClubApi` apart from the night, so a list that can't be read never stops the sheet.
+  through `IClubApi` apart from the night, so a list that can't be read never stops the sheet. When a member's own list doesn't load it says "Your list didn't load."
+  with "Try again", which asks for that list alone, and "Loading your list…" while it is asked for (`LoadingContent`).
 - "Can't come?" on Nights and the "You have a place" message open the Night page with `?view=guided`, for that visit only.
 - Both choices on the view line that change the view are buttons, not links: following a link, the page leaves before the
   view is saved.

@@ -558,7 +558,7 @@ else
         @if (p.AnyGame)
         {
             @* In place of picks (FR-021): they have chosen, so never "No picks yet"; it is no rank, so no rank pill. *@
-            <span class="np-small">@ScreenWords.AnyGame</span>
+            <span class="np-small">@AnyGameWords.InPlaceOfPicks(p.PreferredComplexity)</span>
         }
         else if (p.Picks.Count == 0)
         {

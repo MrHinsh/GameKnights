@@ -11,9 +11,10 @@ public sealed record PastNomination(PersonId Host, GameId GameId, int MinPlayers
 
 /// <summary>
 /// A ballot cast on a past night: its ranked games, each in its own place (an empty id where a place is empty), the games marked
-/// OK ("would play"), and whether they said any game instead.
+/// OK ("would play"), and whether they said any game instead, and how heavy.
 /// </summary>
-public sealed record PastBallot(PersonId Voter, IReadOnlyList<GameId> Top, IReadOnlyList<GameId> Happy, bool AnyGame = false);
+public sealed record PastBallot(PersonId Voter, IReadOnlyList<GameId> Top, IReadOnlyList<GameId> Happy, bool AnyGame = false,
+    PreferredComplexity? PreferredComplexity = null);
 
 /// <summary>What recording a past night's nominations and ballots added and found already there.</summary>
 public sealed record PastSelectionOutcome(int NominationsAdded, int NominationsSkipped, int BallotsAdded, int BallotsSkipped);

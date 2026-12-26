@@ -27,7 +27,7 @@ public sealed class ClubImportTests(ApiApp app) : IClassFixture<ApiApp>
         }
 
         var exported = JsonNode.Parse(json)!.AsObject();
-        Assert.Equal(3, (int)exported["formatVersion"]!);
+        Assert.Equal(4, (int)exported["formatVersion"]!);
         Assert.True(DateTimeOffset.TryParse((string)exported["exportedAt"]!, out var at) && at.Offset == TimeSpan.Zero);
 
         // Another club (its own sample club) takes the export: a dry run first, then the import.
@@ -165,13 +165,16 @@ public sealed class ClubImportTests(ApiApp app) : IClassFixture<ApiApp>
                 new { voter = "Rt Third", top = new int?[] { null, null, 990001 }, happy = new[] { 990002 } },
                 new { voter = "Rt Gap", top = new int?[] { null, 990003 } },
                 new { voter = "Rt Any", anyGame = true },
+                new { voter = "Rt Light", anyGame = true, preferredComplexity = "Light" },
+                new { voter = "Rt Odd", anyGame = true, preferredComplexity = "Chunky" },
+                new { voter = "Rt Alone", top = new int?[] { 990001 }, preferredComplexity = "Heavy" },
                 new { voter = "Rt Both", top = new int?[] { 990001 }, anyGame = true },
                 new { voter = "Rt Both Ok", happy = new[] { 990001 }, anyGame = true },
             },
         };
         var file = JsonSerializer.Deserialize<JsonElement>(JsonSerializer.Serialize(new
         {
-            formatVersion = 3,
+            formatVersion = 4,
             club = new { name = "Club", venue = "Hall", start = "19:00:00", close = "22:00:00", timeZone = "Europe/London", tables = 4 },
             games = new[] { Game(990001), Game(990002), Game(990003) },
             history = new[] { Night(past) },
@@ -193,7 +196,10 @@ public sealed class ClubImportTests(ApiApp app) : IClassFixture<ApiApp>
         {
             Assert.Equal(4, summary.Warnings.Count(w => w.Contains("both any game and picks", StringComparison.Ordinal)));
             Assert.Contains(summary.Warnings, w => w.Contains("Rt Both Ok", StringComparison.Ordinal));
-            Assert.Equal((3, 3), (Added(summary, "Past ballots"), Added(summary, "Ballots")));
+            // How heavy, as another word or without any game: that alone is left out, and said so.
+            Assert.Equal(2, summary.Warnings.Count(w => w.Contains("Rt Odd", StringComparison.Ordinal) && w.Contains("not Light, Medium or Heavy", StringComparison.Ordinal)));
+            Assert.Equal(2, summary.Warnings.Count(w => w.Contains("Rt Alone", StringComparison.Ordinal) && w.Contains("not any game", StringComparison.Ordinal)));
+            Assert.Equal((6, 6), (Added(summary, "Past ballots"), Added(summary, "Ballots")));
         }
 
         async Task<string> ExportedAsync(ApiApp from)
@@ -212,6 +218,10 @@ public sealed class ClubImportTests(ApiApp app) : IClassFixture<ApiApp>
             Assert.Equal([null, 990003], Ballot("Rt Gap")["top"]!.AsArray().Select(g => (int?)g).ToArray());
             Assert.True((bool)Ballot("Rt Any")["anyGame"]!);
             Assert.Null(Ballot("Rt Third")["anyGame"]);
+            Assert.Equal("Light", (string?)Ballot("Rt Light")["preferredComplexity"]);
+            Assert.All(new[] { "Rt Any", "Rt Odd", "Rt Alone" }, v => Assert.Null(Ballot(v)["preferredComplexity"]));
+            Assert.True((bool)Ballot("Rt Odd")["anyGame"]!);
+            Assert.Equal([990001], Ballot("Rt Alone")["top"]!.AsArray().Select(g => (int?)g).ToArray());
             Assert.DoesNotContain(night["ballots"]!.AsArray(), b => ((string)b!["voter"]!).StartsWith("Rt Both", StringComparison.Ordinal));
         }
 
@@ -269,6 +279,7 @@ public sealed class ClubImportTests(ApiApp app) : IClassFixture<ApiApp>
             Assert.Equal([980002, 980001], ballot["top"]!.AsArray().Select(g => (int?)g).ToArray());
             Assert.Equal([980003], ballot["happy"]!.AsArray().Select(g => (int)g!).ToArray());
             Assert.Null(ballot["anyGame"]);
+            Assert.Null(ballot["preferredComplexity"]);
         }
     }
 }

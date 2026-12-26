@@ -68,7 +68,8 @@ window.GK = (function () {
     'Save bar': 'shared/SaveBar.dc.html',
     'Compact list': 'shared/CompactList.dc.html',
     'Organiser and admin on a phone': 'shared/OrganiserPhone.dc.html',
-    'Filter sheet': 'shared/FilterSheet.dc.html'
+    'Filter sheet': 'shared/FilterSheet.dc.html',
+    'Loading': 'shared/Loading.dc.html'
   };
   /* Route and parent of every page, from pages.md. */
   const INFO = {
@@ -317,7 +318,8 @@ window.GK = (function () {
   const tableCard = o => `<article class="gk-tablecard${o.mine ? ' gk-mine' : ''}"><span class="gk-tn">Table ${o.n}${o.mine ? ' · Your table' : ''}</span><strong>${o.game}</strong>${o.mark ? `<span><span class="gk-tag">${o.mark}</span></span>` : ''}<span class="gk-muted gk-small">Hosted by ${o.host} · ${o.seated} players</span>${o.people ? `<span class="gk-small">${o.people.join(', ')}</span>` : ''}${o.free != null ? `<div class="gk-line"><span class="gk-pill ${o.free ? 'gk-ok' : ''}">${o.free ? o.free + ' spare seat' + (o.free > 1 ? 's' : '') : 'Full'}</span>${o.act || ''}</div>` : ''}</article>`;
 
   /* Game card. An offered game whose host gave a tutorial link ends its details line with "Tutorial", which opens it in a new tab. */
-  const gameCard = (g, act) => `<li class="gk-game"><span class="gk-art" style="background:${g.art || 'var(--surface-2)'}"></span><strong>${g.name}</strong><span class="gk-meta">${g.meta}${g.tutorial ? ` · <a class="gk-link" style="white-space:nowrap" href="#tutorial" target="_blank" rel="noopener" aria-label="Tutorial for ${esc(String(g.name).replace(/<[^>]+>/g, ''))} (opens in a new tab)">Tutorial ↗</a>` : ''}</span>${act ? `<div class="gk-act">${act}</div>` : ''}</li>`;
+  const tutorialLink = g => g.tutorial ? ` · <a class="gk-link" style="white-space:nowrap" href="#tutorial" target="_blank" rel="noopener" aria-label="Tutorial for ${esc(String(g.name).replace(/<[^>]+>/g, ''))} (opens in a new tab)">Tutorial ↗</a>` : '';
+  const gameCard = (g, act) => `<li class="gk-game"><span class="gk-art" style="background:${g.art || 'var(--surface-2)'}"></span><strong>${g.name}</strong><span class="gk-meta">${g.meta}${tutorialLink(g)}</span>${act ? `<div class="gk-act">${act}</div>` : ''}</li>`;
 
   /* The one pick card (My picks, and Sheet view's picks popup): the game card with Sam's marks and "who (n)". dem: Democracy (Pick) or Ranked choice (1st/2nd/3rd). */
   const PRK = { p1: '1st', p2: '2nd', p3: '3rd' };
@@ -331,14 +333,16 @@ window.GK = (function () {
   /* The details line adds the game type and, for a game marked last time, "Not for me from last time"; the name shows the BGG mechanism and description on hover, focus or tap. */
   const pickCard = (n, dem) => { const g = D.game(n), s = markOf(n); const last = s === 'no' ? ' · <b>Not for me from last time</b>' : s === 'ok' ? ' · OK from last time' : ''; return gameCard({ ...g, name: `<span tabindex="0" title="BGG: ${g.mechanism}. ${g.type} game." style="text-decoration:underline dotted">${g.name}</span>`, meta: g.meta + ' · ' + g.type + last }, pickMarks(s, dem) + pickWho(n)).replace('<li class="gk-game"', `<li class="gk-game"${s === 'no' ? ' style="opacity:.7"' : ''}`); };
 
-  /* The one game finder (Host games, and Sheet view's Host card popup): search BGG, filters, a result to offer. */
-  function findGame(phone, free) { /* free: this host still has room, so Offer works and there is no "3 of 3" line */
-    const Q = D.hostGames.search, cas = D.game('Cascadia');
-    const result = `<ul class="gk-games"><li class="gk-card"><b>${Q.result}</b><span class="gk-muted gk-small">${cas.players} players · ${cas.time} · Complexity ${cas.complexity.toFixed(1)} · BGG ${Q.bgg}</span><div class="gk-chips" aria-label="Game type"><span class="gk-pill">${cas.type}</span></div><span>Want to play: ${Q.want} · Owned by: ${Q.owners} members</span><button type="button" class="gk-btn"${free ? '' : ' disabled'}>Offer</button></li></ul>`;
+  /* The one game finder (Host games, and Sheet view's Host card popup): search, filters, the club's games at once, then BoardGameGeek's at the end. */
+  function findGame(phone, free, asking) { /* free: this host still has room, so Offer works and there is no "3 of 3" line. asking: BoardGameGeek hasn't answered yet */
+    const Q = D.hostGames.search, found = asking ? Q.club : Q.club.concat(Q.bgg);
+    const result = `<ul class="gk-games">${found.map(g => `<li class="gk-card"><b>${g.name}</b><span class="gk-muted gk-small">${g.meta}</span><div class="gk-chips" aria-label="Game type"><span class="gk-pill">${g.type}</span></div><span>Want to play: ${g.want} · Owned by: ${g.owners} members</span><button type="button" class="gk-btn" aria-label="Offer ${esc(g.name)}"${free ? '' : ' disabled'}>Offer</button></li>`).join('')}</ul>`;
+    /* The one line above the results: how many, and BoardGameGeek's part. It keeps room for two lines, so the games under it don't move when it changes. */
+    const line = `<p class="gk-small" style="margin:0;min-height:44px">${asking ? `<b>${Q.countAsking}</b> ${Q.asking}` : `<b>${Q.count}</b>`} ${newTag()}</p>`;
     const full = free ? '' : '<span class="gk-small" style="color:var(--warn);font-weight:600">You host 3 of 3, the most a host can bring; withdraw one to offer another.</span>';
-    const tail = `<button type="button" class="gk-link" style="align-self:flex-start">Not on BGG? Add it yourself</button><label class="gk-check"><input type="checkbox"> Make the next game my preferred one</label>${full}${result}<span class="gk-muted gk-small">Expansions are not listed as games to host; add them to an offered game.</span>`;
+    const tail = `<button type="button" class="gk-link" style="align-self:flex-start">Not on BGG? Add it yourself</button><label class="gk-check"><input type="checkbox"> Make the next game my preferred one</label>${full}${line}${result}<span class="gk-muted gk-small">Expansions are not listed as games to host; add them to an offered game.</span>`;
     return phone
-      ? `<div class="gk-card"><h3 class="gk-h2">Find a game</h3><div class="gk-line" style="flex-wrap:nowrap"><span class="gk-input">${Q.q}</span><button type="button" class="gk-btn gk-on" data-gk-open="fs">Filters</button></div><span class="gk-muted gk-small">${Q.count}</span>${tail}</div>`
+      ? `<div class="gk-card"><h3 class="gk-h2">Find a game</h3><div class="gk-line" style="flex-wrap:nowrap"><span class="gk-input">${Q.q}</span><button type="button" class="gk-btn gk-on" data-gk-open="fs">Filters</button></div>${tail}</div>`
       : `<div class="gk-card"><h3 class="gk-h2">Find a game</h3><div class="gk-line" style="flex-wrap:nowrap"><span class="gk-input">${Q.q}</span><button type="button" class="gk-btn gk-primary">Search</button></div><div class="gk-chips">${['Game type', 'Players', 'Playing time', 'Complexity', 'Owner', 'Mechanisms'].map(c => `<button type="button" class="gk-chip">${c} ▾</button>`).join('')}</div>${tail}</div>`;
   }
 
@@ -420,7 +424,7 @@ window.GK = (function () {
 
   return { D, ROOT, PAGES, href, a, esc, roleOf, newTag, header, top, tabs, meMenu, organiseMenu, adminSelect, side, footer,
     saveBar, changed, sheet, phone, desktop, phasePill, fullPill, comingPill, rememberedLine, signInLine, rankPills, hero, stepLine, STEPS, viewLine, joinBody, joinSheet,
-    chipGroup, filterSheet, gameFilterGroups, activeChips, sortSheet, compactList, back, tableCard, gameCard, board,
+    chipGroup, filterSheet, gameFilterGroups, activeChips, sortSheet, compactList, back, tableCard, gameCard, tutorialLink, board,
     pageInfo, boardHead, parentEyebrow, backToParent, statusPill, signedOutTop, toast, helpCard, feedbackSheet, pickCard, pickMarks, findGame,
     whoPickedBody, whoPicked, notifTypes, previous, reservesButton, leaveSheet, sitSheet, complexityFilter, parentTab };
 })();

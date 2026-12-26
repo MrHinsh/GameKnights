@@ -58,11 +58,12 @@ These are the system's terms, set by the API and system spec. What a screen show
 | Nomination | One game a host brings to a night, with its number (from 1). To nominate is to bring a game. Screens say offer | |
 | Preferred nomination | The one of a host's nominations they would rather run | |
 | Ballot | A participant's choices for one night: ranked games and OK marks, or any game; plus "Not for me" marks. Voting only collects ballots | Vote score |
-| Any game | A participant's choice to play any game, in place of ranked games and OK marks (`anyGame`). Screens say "Any Game (No Preference)" | |
+| Any game | A participant's choice to play any game, in place of ranked games and OK marks (`anyGame`). Screens say "Any Game (No Preference)". They can also say how heavy: light, medium or heavy, shown as "Any Game (Light)" | |
+| Preferred complexity | How heavy a game a participant on any game would like: light, medium or heavy (`preferredComplexity`). A wish, not a limit | |
 | Picks | What a participant sees their ballot called | |
-| Teaching choice | How players learn a nominated game, set by its host: "Watch a video" (default), "Willing to teach" or "Must watch a video". A suggestion, never enforced | |
-| Table teach | A host's switch for their own table that the teaching policies follow | |
-| Teach answer | A voter's own answer for a game on their ballot: "Needs a teach", "Knows the game", or unanswered | |
+| Teaching choice | Built today; #137 removes it. How players learn a nominated game, set by its host: "Watch a video" (default), "Willing to teach" or "Must watch a video". A suggestion, never enforced | |
+| Table teach | Built today; #137 removes it. A host's switch for their own table that the teaching policies follow | |
+| Teach answer | Built today; #137 removes it. A voter's own answer for a game on their ballot: "Needs a teach", "Knows the game", or unanswered | |
 
 ## Seating
 

@@ -66,11 +66,13 @@ public enum TeachAnswer
 /// A ballot. <c>Teach</c> holds the voter's teach answers, only for games ranked or ticked OK (FR-016d);
 /// <c>IsDefault</c> marks a host's default of their own nominations, not yet changed (FR-016a). <c>Ranks</c> leaves empty
 /// places out; <c>Places</c> holds each choice in its own place, which is the place it counts as (FR-018).
-/// <c>AnyGame</c>: the voter will play any game, in place of picks (FR-021).
+/// <c>AnyGame</c>: the voter will play any game, in place of picks (FR-021), and
+/// <c>PreferredComplexity</c> how heavy they would like it, null for no preference (FR-027).
 /// </summary>
 public sealed record BallotDto(
     PersonId PersonId, IReadOnlyList<GameId> Ranks, IReadOnlyList<GameId> Ok, IReadOnlyList<GameId> No, Channel Channel, bool IsProxy, DateTimeOffset UpdatedAt,
-    IReadOnlyDictionary<GameId, TeachAnswer>? Teach = null, bool IsDefault = false, IReadOnlyList<GameId>? Places = null, bool AnyGame = false)
+    IReadOnlyDictionary<GameId, TeachAnswer>? Teach = null, bool IsDefault = false, IReadOnlyList<GameId>? Places = null, bool AnyGame = false,
+    PreferredComplexity? PreferredComplexity = null)
 {
     /// <summary>Whether the voter has chosen: picks, or any game. What "have picked" counts.</summary>
     public bool HasChosen => Ranks.Count > 0 || AnyGame;
@@ -119,7 +121,8 @@ public interface IRankOfferedGames
 {
     Task<Result<BallotDto>> CastAsync(
         GameNightId nightId, PersonId person, IReadOnlyList<GameId> ranks, IReadOnlyList<GameId> ok, IReadOnlyList<GameId> no,
-        PersonId? actor, Channel channel, CancellationToken ct, IReadOnlyDictionary<GameId, TeachAnswer>? teach = null, bool? anyGame = null);
+        PersonId? actor, Channel channel, CancellationToken ct, IReadOnlyDictionary<GameId, TeachAnswer>? teach = null, bool? anyGame = null,
+        PreferredComplexity? preferredComplexity = null);
 
     /// <summary>
     /// Why this person can't change their ballot for the night at all now (voting not open or closed, or they aren't coming);

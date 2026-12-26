@@ -373,7 +373,7 @@ else
                     var first = u.Picks.Split(" · ")[0] + marked;
                     var offered = u.AnyGame && focused is null;
                     var here = u.AnyGame && focused is not null;
-                    <li class="bw-chip @(offered ? "offer" : here ? "seat-here" : "")" @key="u.Person.Id" draggable="true" @ondragstart="() => Dragging = u.Person.Id" title="@(u.AnyGame ? ScreenWords.AnyGame : u.Picks)">
+                    <li class="bw-chip @(offered ? "offer" : here ? "seat-here" : "")" @key="u.Person.Id" draggable="true" @ondragstart="() => Dragging = u.Person.Id" title="@(u.AnyGame ? AnyGameWords.InPlaceOfPicks(u.PreferredComplexity) : u.Picks)">
                         @if (here)
                         {
                             @* On any game, with a table focused: the whole row seats them at it, and says so (BuildTables.js trayHtml). *@
@@ -386,7 +386,7 @@ else
                             @if (offered)
                             {
                                 var best = BestFor(u);
-                                <span class="bw-muted bw-small">Any game. Best: @(best is null ? "no room anywhere" : $"{best.GameName} (has room)")</span>
+                                <span class="bw-muted bw-small">@BestWords(u, best)</span>
                                 <span class="bw-row">
                                     @if (best is not null)
                                     {
@@ -418,9 +418,9 @@ else
                     {
                         case MenuKind.SeatAt:
                             var who = menu.Person!;
-                            var (onAnyGame, notForMe) = AboutPerson(who.Id);
+                            var (onAnyGame, notForMe, howHeavy) = AboutPerson(who.Id);
                             // Games they marked "Not for me" come last, and say so; the organiser can still seat them there (FR-021).
-                            foreach (var (heading, tables) in SeatAtGroups(onAnyGame, notForMe))
+                            foreach (var (heading, tables) in SeatAtGroups(onAnyGame, notForMe, howHeavy))
                             {
                                 if (heading is not null)
                                 {
@@ -437,7 +437,7 @@ else
                                         <span>@(View.Tables.ToList().IndexOf(t) + 1). @t.GameName@(t.Full && !room ? " · full" : "")@(here ? " · here" : "")</span>
                                         @if (room)
                                         {
-                                            <span class="bw-muted bw-small">@(t.Full ? $"Full: seating here goes over {t.MaxPlayers}" : "Has room") · @t.Seats.Count/@t.MaxPlayers</span>
+                                            <span class="bw-muted bw-small">@(t.Full ? $"Full: seating here goes over {t.MaxPlayers}" : "Has room")@(onAnyGame && !t.Full && !notForMe.Contains(t.GameId) ? $" · {WeightWord(t)}" : "") · @t.Seats.Count/@t.MaxPlayers</span>
                                         }
                                         else
                                         {
@@ -656,37 +656,58 @@ else
 
     private static string RankClass(string rank) => rank switch
     {
-        "Host" => "h", "1st" => "r1", "2nd" => "r2", "3rd" => "r3", "OK" or "any game" or "Not for me" => "ok", _ => "no",
+        "Host" => "h", "1st" => "r1", "2nd" => "r2", "3rd" => "r3", "OK" or "Not for me" => "ok", _ when OnAny(rank) => "ok", _ => "no",
     };
 
     /// <summary>A seat's badge in words, for its tooltip.</summary>
-    private static string RankTitle(string rank) => rank switch { "any game" => "on any game, no pick", "Not for me" => "marked Not for me", _ => rank };
+    private static string RankTitle(string rank) => rank switch { _ when OnAny(rank) => $"on {rank}, no pick", "Not for me" => "marked Not for me", _ => rank };
 
-    private static string WantLabel(WantView w) => w.Place is { } place ? Places[place] : "any game";
+    private static bool OnAny(string rank) => rank.StartsWith("any ", StringComparison.Ordinal);
+
+    /// <summary>How heavy a table's game is, in a word.</summary>
+    private static string WeightWord(SeatingTableView t) => PreferredComplexities.Of(t.Weight)?.ToString().ToLowerInvariant() ?? "no complexity";
+
+    private static string WantLabel(WantView w) => w.Place is { } place ? Places[place] : AnyGameWords.Badge(w.PreferredComplexity);
 
     /// <summary>"Who wants this (n)": the 1st, 2nd and 3rd choices only; an OK mark and any game are on no game's count (FR-021).</summary>
     private static int WhoWants(SeatingTableView t) => (t.Wants ?? []).Count(w => w.Place is < 3);
 
-    /// <summary>The best table for someone on any game: the first with room that they didn't mark "Not for me"; none when there is no room (FR-021).</summary>
-    private SeatingTableView? BestFor(UnseatedView u) => View!.Tables.FirstOrDefault(t => !t.Full && u.No?.Contains(t.GameId) != true);
+    /// <summary>
+    /// The best table for someone on any game: of those with room that they didn't mark "Not for me", the nearest to how heavy they
+    /// said, and the first of them; none when there is no room (FR-021, FR-027).
+    /// </summary>
+    private SeatingTableView? BestFor(UnseatedView u) => Nearest(View!.Tables.Where(t => !t.Full && u.No?.Contains(t.GameId) != true), u.PreferredComplexity).FirstOrDefault();
+
+    /// <summary>The tables, the nearest to how heavy someone said first; in their own order for no preference.</summary>
+    private static IEnumerable<SeatingTableView> Nearest(IEnumerable<SeatingTableView> tables, string? preferredComplexity) =>
+        tables.OrderBy(t => ComplexityDistance.Between(PreferredComplexities.Named(preferredComplexity), t.Weight));
+
+    /// <summary>"Any light game. Best: Azul (light, has room)", or, with no light table free, the closest there is.</summary>
+    private static string BestWords(UnseatedView u, SeatingTableView? best)
+    {
+        var asked = PreferredComplexities.Named(u.PreferredComplexity);
+        return $"{AnyGameWords.NotSeated(u.PreferredComplexity)}. " + (best is null ? "Best: no room anywhere"
+            : asked is null ? $"Best: {best.GameName} (has room)"
+            : $"{(PreferredComplexities.Of(best.Weight) == asked ? "Best" : $"No {u.PreferredComplexity!.ToLowerInvariant()} table has room. Closest")}: {best.GameName} ({WeightWord(best)}, has room)");
+    }
 
     private bool AnyoneOnAnyGame => View is not null && (View.Build.Unseated.Any(u => u.AnyGame) || View.Tables.Any(t => t.Seats.Any(s => s.AnyGame)));
 
-    /// <summary>Whether someone is on any game, and the games they marked "Not for me", wherever they are now.</summary>
-    private (bool AnyGame, IReadOnlyList<Guid> No) AboutPerson(Guid id) =>
-        View!.Build.Unseated.FirstOrDefault(u => u.Person.Id == id) is { } waiting ? (waiting.AnyGame, waiting.No ?? [])
-        : View.Tables.SelectMany(t => t.Seats).FirstOrDefault(s => s.Id == id) is { } seated ? (seated.AnyGame, seated.No)
-        : (false, []);
+    /// <summary>Whether someone is on any game, the games they marked "Not for me" and how heavy they said, wherever they are now.</summary>
+    private (bool AnyGame, IReadOnlyList<Guid> No, string? PreferredComplexity) AboutPerson(Guid id) =>
+        View!.Build.Unseated.FirstOrDefault(u => u.Person.Id == id) is { } waiting ? (waiting.AnyGame, waiting.No ?? [], waiting.PreferredComplexity)
+        : View.Tables.SelectMany(t => t.Seats).FirstOrDefault(s => s.Id == id) is { } seated ? (seated.AnyGame, seated.No, seated.PreferredComplexity)
+        : (false, [], null);
 
     /// <summary>
-    /// The tables of "Seat … at…": someone on any game sees those with room, then the full ones; everyone's games marked
+    /// The tables of "Seat … at…": someone on any game sees those with room, the nearest to how heavy they said first, then the full ones; everyone's games marked
     /// "Not for me" come last. A group with no heading is the plain list, each with its pick.
     /// </summary>
-    private IEnumerable<(string? Heading, IReadOnlyList<SeatingTableView> Tables)> SeatAtGroups(bool onAnyGame, IReadOnlyList<Guid> notForMe)
+    private IEnumerable<(string? Heading, IReadOnlyList<SeatingTableView> Tables)> SeatAtGroups(bool onAnyGame, IReadOnlyList<Guid> notForMe, string? preferredComplexity)
     {
         var others = View!.Tables.Where(t => !notForMe.Contains(t.GameId)).ToList();
         (string? Heading, IReadOnlyList<SeatingTableView> Tables)[] groups = onAnyGame
-            ? [("Any game: tables with room", others.Where(t => !t.Full).ToList()), ("Over the limit", others.Where(t => t.Full).ToList())]
+            ? [($"{AnyGameWords.NotSeated(preferredComplexity)}: tables with room{(preferredComplexity is null ? "" : ", closest first")}", Nearest(others.Where(t => !t.Full), preferredComplexity).ToList()), ("Over the limit", others.Where(t => t.Full).ToList())]
             : [(null, others)];
         return groups.Append(("Marked \"Not for me\"", View.Tables.Where(t => notForMe.Contains(t.GameId)).ToList())).Where(g => g.Item2.Count > 0);
     }

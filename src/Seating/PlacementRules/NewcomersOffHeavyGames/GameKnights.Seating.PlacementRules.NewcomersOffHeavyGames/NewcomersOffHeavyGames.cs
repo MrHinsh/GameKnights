@@ -4,7 +4,7 @@ using GameKnights.SharedKernel.Options;
 
 namespace GameKnights.Seating.PlacementRules.NewcomersOffHeavyGames;
 
-/// <summary>The BGG weight above which a newcomer is kept off a game they did not rank (default 3.0).</summary>
+/// <summary>The BGG weight at or above which a newcomer is kept off a game they did not ask for (default 3.0).</summary>
 public sealed record NewcomersOffHeavyGamesSettings(decimal WeightLimit = 3.0m)
 {
     public NewcomersOffHeavyGamesSettings() : this(3.0m) { }
@@ -12,7 +12,7 @@ public sealed record NewcomersOffHeavyGamesSettings(decimal WeightLimit = 3.0m)
 
 /// <summary>
 /// Newcomers off heavy games (hard; FR-046): a newcomer is not seated at a game at or above the weight
-/// limit unless they ranked it themselves.
+/// limit unless they ranked it themselves, or are on any game and said heavy (#113, FR-027).
 /// </summary>
 public sealed class NewcomersOffHeavyGames : IPlacementRule
 {
@@ -20,7 +20,7 @@ public sealed class NewcomersOffHeavyGames : IPlacementRule
 
     public OptionDescription Description { get; } = new(
         "Newcomers off heavy games",
-        "A newcomer is not seated at a game whose BoardGameGeek weight is at the limit or above (3.0 by default), unless they ranked it.",
+        "A newcomer is not seated at a game whose BoardGameGeek weight is at the limit or above (3.0 by default), unless they ranked it or asked for heavy.",
         []);
 
     public Type SettingsType => typeof(NewcomersOffHeavyGamesSettings);
@@ -39,7 +39,7 @@ public sealed class NewcomersOffHeavyGames : IPlacementRule
     public PlacementCheck Check(PersonId person, PlacementTable table, PlacementSnapshot snapshot)
     {
         var limit = snapshot.SettingsFor<NewcomersOffHeavyGamesSettings>(Name).WeightLimit;
-        if (person == table.Host || !snapshot.IsNew(person) || table.Weight < limit || snapshot.Ranked(person, table.GameId))
+        if (person == table.Host || !snapshot.IsNew(person) || table.Weight < limit || snapshot.Ranked(person, table.GameId) || snapshot.AskedForHeavy(person))
         {
             return PlacementCheck.Allowed;
         }

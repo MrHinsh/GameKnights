@@ -217,6 +217,13 @@ button[aria-busy="true"]::after { content: ""; flex: none; width: .9em; height: 
               linear-gradient(var(--line), var(--line)) 0 1.8rem / 90% .9rem no-repeat,
               linear-gradient(var(--line), var(--line)) 0 3.4rem / 75% .9rem no-repeat;
   border-radius: var(--radius); animation: skeleton-pulse 1.4s ease-in-out infinite; }
+.load-line { margin: 0; color: var(--ink-muted); }
+.load-line:focus, .loaded-content:focus { outline: none; }
+.load-failed { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.load-failed p { margin: 0; }
+/* The part takes the spacing of the block it is in. */
+.sv-lb .loaded-content { display: flex; flex-direction: column; gap: 8px; }
+.sv-lb .load-line { color: inherit; line-height: 1.45; }
 @keyframes skeleton-pulse { 50% { opacity: .55; } }
 @media (prefers-reduced-motion: reduce) {
   button[aria-busy="true"]::after { animation: none; border-right-color: currentColor; border-style: dotted; }
@@ -1563,6 +1570,7 @@ a.np-btn { color: var(--ink); text-decoration: none; }
 .np-fgroup { border: 0; padding: 0; margin: 0; }
 .np-fgroup legend { font-family: var(--font-head); font-weight: var(--head-weight); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-muted); margin-bottom: 6px; padding: 0; }
 .np-fgroup .np-chip { min-height: 44px; }
+.np-act .np-fgroup { flex: 1 0 100%; display: flex; flex-wrap: wrap; gap: 8px; }
 .np-check { display: flex; align-items: center; gap: 10px; min-height: 44px; }
 .np-check input { width: 22px; height: 22px; accent-color: var(--accent); }
 .np-desk-only { display: none !important; }

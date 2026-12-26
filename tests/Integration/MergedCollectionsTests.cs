@@ -104,6 +104,31 @@ public sealed class MergedCollectionsTests : IDisposable
         Assert.Equal(["account callum 11", "name bella 13"], await StoredAsync());
     }
 
+    /// <summary>
+    /// With several names merged into an account that has no collection of its own: it has the first one's, and when that claim is
+    /// undone, the one merged in latest.
+    /// </summary>
+    [Fact]
+    public async Task An_account_with_several_names_merged_in_has_the_firsts_collection_and_after_its_undo_the_latests()
+    {
+        PersonId second = PersonId.New(), latest = PersonId.New();
+        await using (var db = NewContext())
+        {
+            db.MemberCollections.Remove(await db.MemberCollections.Include(c => c.Entries).SingleAsync(c => c.PersonId == _account, Ct));
+            db.MemberCollections.AddRange(Of(second, "callum", 11), Of(latest, "erin", 5));
+            await db.SaveChangesAsync(Ct);
+        }
+
+        await MergeAsync();
+        await MergeAsync(second);
+        await MergeAsync(latest);
+        Assert.Equal(["account bella 13"], await StoredAsync());
+
+        await UndoAsync(username: null);
+
+        Assert.Equal(["account erin 5", "name bella 13"], await StoredAsync());
+    }
+
     private Task MergeAsync() => MergeAsync(_name);
 
     private async Task MergeAsync(PersonId name)

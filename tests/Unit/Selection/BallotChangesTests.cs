@@ -18,6 +18,25 @@ public class BallotChangesTests
         Assert.Equal(expected.Ok, actual.Ok);
         Assert.Equal(expected.No, actual.No);
         Assert.Equal(expected.AnyGame, actual.AnyGame);
+        Assert.Equal(expected.PreferredComplexity, actual.PreferredComplexity);
+    }
+
+    /// <summary>FR-027: how heavy is said only on any game; a pick, an OK or taking any game back takes it too.</summary>
+    [Fact]
+    public void How_heavy_goes_with_any_game()
+    {
+        var any = Ballot([], any: true);
+        var light = any.Prefer("Light");
+        Same(any with { PreferredComplexity = "Light" }, light);
+        Same(any, light.Prefer(null));
+        Same(light, light.ChooseAnyGame());
+        Same(Ballot([A]), Ballot([A]).Prefer("Light"));
+        Same(Ballot([], any: true), Ballot([A], [B]).ChooseAnyGame());
+
+        Same(Ballot([A]), light.Choose(A, 0));
+        Same(Ballot([], [A]), light.MarkOk(A, true));
+        Same(Ballot([]), light.ClearAnyGame());
+        Assert.Equal("Light", BallotChanges.From(new BallotView(Guid.NewGuid(), [], [], [], null, null, AnyGame: true, PreferredComplexity: "Light"), new HashSet<Guid>()).PreferredComplexity);
     }
 
     [Fact]

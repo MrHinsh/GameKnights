@@ -4,7 +4,7 @@
 
 ## Scope and acceptance
 
-My picks (approved 2026-12-17) is built in #101: the picks at the top, moved by ↑ and ↓ and cleared by ✕ (touch and keyboard, no drag grip), then Games offered with Pick, OK and Not for me; picks, marks and teach answers save as you go, with no Save or Cancel. Teach answers stay private to the voter and organisers.
+My picks (approved 2026-12-17) is built in #101: the picks at the top, moved by ↑ and ↓ and cleared by ✕ (touch and keyboard, no drag grip), then Games offered with Pick, OK and Not for me; picks, marks and teach answers save as you go, with no Save or Cancel. Teach answers stay private to the voter and organisers; #137 removes them.
 
 [Approved decisions](../../../../docs/archive/001-first-slice/decisions-2026-12-13.md) · [Completion plan](../../../../docs/archive/001-first-slice/completion-plan.md). Requirements and recorded implementation status are separate; see the completion plan for remaining verification.
 
@@ -26,7 +26,7 @@ People want a seat at a game they chose. In the sheet, members ranked their top 
 1. The host call closes and voting opens.
 2. A member opens the Night page from the club link and registers.
 3. On My picks they press Pick to put a game after the last pick, or in the first empty place when the last place is taken (↑ ↓ ✕ to reorder or clear), and mark other games OK or Not for me; OK and Not for me are remembered for the next night that offers the game.
-4. Each change saves as they go, made on the ballot as it is saved now; when that can't be read or the save fails, the change is taken back and the page says why. A ballot may rank no game at all (some people sign up without picking); it marks each game once, and use only games still offered. An empty place keeps a later choice in its own place, which is the one it counts as. In place of picks a person can say any game (#113; `anyGame` on the ballot).
+4. Each change saves as they go, made on the ballot as it is saved now; when that can't be read or the save fails, the change is taken back and the page says why. A ballot may rank no game at all (some people sign up without picking); it marks each game once, and use only games still offered. An empty place keeps a later choice in its own place, which is the one it counts as. In place of picks a person can say any game (#113; `anyGame` on the ballot), and how heavy they would like it (`preferredComplexity`).
 5. Voting closes on the club's deadline. The ballots are kept for table building.
 
 ---

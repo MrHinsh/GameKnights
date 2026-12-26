@@ -16,7 +16,7 @@ public sealed record NightSheetView(
     bool TablesPublished,
     IReadOnlyList<SheetTableView> Tables);
 
-/// <summary>One registration: when and how, and the person's picks (game names), each in its own place with an empty name where one is empty, OK and not for me; or any game.</summary>
+/// <summary>One registration: when and how, and the person's picks (game names), each in its own place with an empty name where one is empty, OK and not for me; or any game, and how heavy where they said.</summary>
 public sealed record RegistrationRowView(
     string Name,
     string RegisteredAt,
@@ -24,7 +24,8 @@ public sealed record RegistrationRowView(
     IReadOnlyList<string> Ranked,
     IReadOnlyList<string> Ok,
     IReadOnlyList<string> No,
-    bool AnyGame = false);
+    bool AnyGame = false,
+    string? PreferredComplexity = null);
 
 /// <summary>A published table: its game (with the host's expansions), host and players, host first.</summary>
 public sealed record SheetTableView(int TableNo, string Game, string Host, IReadOnlyList<string> Players, string Teaching = "Watch a video", string TutorialLink = "");
