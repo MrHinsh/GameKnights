@@ -128,12 +128,12 @@ The club link's host call passes Selection who acts and how: the person signed i
 is, through the club link. The club import nominates on the Import channel as the organiser who ran it, and the
 sample and sheet seeds as the app (System), so every nomination is audited with its channel.
 
-The composed screens and the seeds never name a phase: they find the phase they need by its role
-(`PhaseRole.Nominating` or `PhaseRole.Balloting`) in the night's phase list from Selection
-(`ISelectionQueries.GetPhaseListAsync`, then `ModePhase.WithRole`), as the night's mode declares it (#115 FR-003).
+The composed screens and the seeds never name a phase: they find the phase they need by its purpose
+(`PhasePurpose.HostCall` or `PhasePurpose.Voting`) in the night's phase list from Selection
+(`ISelectionQueries.GetPhaseListAsync`, then `ModePhase.WithPurpose`), as the night's mode declares it (#115 FR-003).
 Only a mode names its phases; Selection's Contracts hold no list of phase names. Night control checks a phase name
-against the night's phase list from Selection (#114). Each phase the API and MCP give out carries its role, so the
-screens and the API client find a phase by role too, and `list_strategies` gives each mode's phases with theirs.
+against the night's phase list from Selection (#114). Each phase the API and MCP give out carries its purpose, so the
+screens and the API client find a phase by purpose too, and `list_strategies` gives each mode's phases with theirs.
 
 A selection mode's own screens on shared pages (Democracy's Sheet view and view line) are registered with their mode in
 `GameKnights.Web`'s `ScreenAssemblies.cs`. A shared page asks `ScreenAreas` for the area with the night's mode and gets

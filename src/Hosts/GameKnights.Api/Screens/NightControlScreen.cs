@@ -44,7 +44,7 @@ public sealed class NightControlScreen(
             var phases = await selection.GetPhasesAsync(n.Id, ct);
             var open = phases.FirstOrDefault(p => p.State == PhaseStateDto.Open);
             var closed = phases.Where(p => p.State == PhaseStateDto.Closed).OrderBy(p => p.Kind).LastOrDefault();
-            var status = open is not null ? $"{open.Role.Words()} open" : closed is not null ? $"{closed.Role.Words()} closed" : "Not open yet";
+            var status = open is not null ? $"{open.Purpose.Words()} open" : closed is not null ? $"{closed.Purpose.Words()} closed" : "Not open yet";
             list.Add(new NightListItemView(n.Id.Value, n.Date, n.SeriesId is null ? $"{n.Name ?? "Game night"} · One-off" : $"{n.Name} · {status}", status));
         }
 
@@ -115,11 +115,11 @@ public sealed class NightControlScreen(
         };
 
         var list = selectionPhases.Select(p => new PhaseControlView(
-            p.Kind, p.Role.Words(), p.State.ToString(), p.OpensAt, p.ClosesAt, When(p.State, p.OpensAt, p.ClosesAt),
-            p.Role == PhaseRole.Nominating
+            p.Kind, p.Purpose.Words(), p.State.ToString(), p.OpensAt, p.ClosesAt, When(p.State, p.OpensAt, p.ClosesAt),
+            p.Purpose == PhasePurpose.HostCall
                 ? $"{hosts} {(hosts == 1 ? "host" : "hosts")} offered {offered.Count} {(offered.Count == 1 ? "game" : "games")}"
                 : $"{ballots.Count(b => b.HasChosen)} of {night.Registered} have picked",
-            p.Locked, p.Role)).ToList();
+            p.Locked, p.Purpose)).ToList();
 
         return new NightDetailView(night.Id.Value, night.Name, night.Date, night.StartTime, night.ClosingTime, night.Venue, night.Capacity,
             night.Registered, night.SeriesId is null, published, list);

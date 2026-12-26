@@ -13,34 +13,34 @@ public enum SelectionStage
 }
 
 /// <summary>
-/// What a phase is for, whatever its mode calls it: shared screens and seeds find the phase they need by its role, never
+/// What a phase is for, whatever its mode calls it: shared screens and seeds find the phase they need by its purpose, never
 /// by a phase id, which only its mode names. Written as its name in JSON.
 /// </summary>
-[JsonConverter(typeof(JsonStringEnumConverter<PhaseRole>))]
-public enum PhaseRole
+[JsonConverter(typeof(JsonStringEnumConverter<PhasePurpose>))]
+public enum PhasePurpose
 {
     /// <summary>The nominations: hosts offer the games they will bring.</summary>
-    Nominating,
+    HostCall,
 
     /// <summary>The ballot: people coming choose from the games offered.</summary>
-    Balloting,
+    Voting,
 }
 
-/// <summary>What a person sees a phase called, by its role; a phase with no role in the night's mode reads as the ballot.</summary>
-public static class PhaseRoleWords
+/// <summary>What a person sees a phase called, by its purpose; a phase with no purpose in the night's mode reads as the ballot.</summary>
+public static class PhasePurposeWords
 {
-    public static string Words(this PhaseRole? role) => role == PhaseRole.Nominating ? "Host call" : "Voting";
+    public static string Words(this PhasePurpose? purpose) => purpose == PhasePurpose.HostCall ? "Host call" : "Voting";
 }
 
 /// <summary>
 /// One phase a selection mode declares: its id (the name stored, and used by the API and MCP), the stage that runs it
-/// and its role.
+/// and what it is for.
 /// </summary>
-public sealed record ModePhase(string Id, SelectionStage RunBy, PhaseRole Role)
+public sealed record ModePhase(string Id, SelectionStage RunBy, PhasePurpose Purpose)
 {
-    /// <summary>The id of the first phase in a mode's phase list with the role, or null when none has it.</summary>
-    public static string? WithRole(IReadOnlyList<ModePhase> phases, PhaseRole role) =>
-        phases.FirstOrDefault(p => p.Role == role)?.Id;
+    /// <summary>The id of the first phase in a mode's phase list with the purpose, or null when none has it.</summary>
+    public static string? WithPurpose(IReadOnlyList<ModePhase> phases, PhasePurpose purpose) =>
+        phases.FirstOrDefault(p => p.Purpose == purpose)?.Id;
 
     /// <summary>
     /// The id of the phase a name means in a mode's phase list, or null when it names none. Names match whatever

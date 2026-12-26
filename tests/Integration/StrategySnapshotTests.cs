@@ -47,9 +47,9 @@ public class StrategySnapshotTests(StrategySnapshotTests.App app) : IClassFixtur
         public string Name => "KitMode";
         public OptionDescription Description { get; } = new("Kit mode", "Only the snapshot tests register it.", ["Kit phase"]);
         public Type SettingsType => typeof(KitSettings);
-        public bool RanksInOrder => false;
+        public bool PicksAreRanked => false;
         public SelectionStages Stages(SelectionClubSettings club) => new("KitHostSelection", "HostPicks", "RankedChoice");
-        public IReadOnlyList<ModePhase> Phases(SelectionClubSettings club) => [new("KitPhase", SelectionStage.HostSelection, PhaseRole.Nominating)];
+        public IReadOnlyList<ModePhase> Phases(SelectionClubSettings club) => [new("KitPhase", SelectionStage.HostSelection, PhasePurpose.HostCall)];
     }
 
     /// <summary>A host selection that refuses everyone, so MayHost under KitMode differs from Democracy's.</summary>
@@ -211,7 +211,7 @@ public class StrategySnapshotTests(StrategySnapshotTests.App app) : IClassFixtur
     }
 
     /// <summary>
-    /// #115 FR-003: the phases of a night opened before snapshots keep their roles after the club's default mode changes, as
+    /// #115 FR-003: the phases of a night opened before snapshots keep their purposes after the club's default mode changes, as
     /// the change first fixes every open night. Reading the phases stores nothing: GameNights reads them inside its own turn.
     /// </summary>
     [Fact]
@@ -225,7 +225,7 @@ public class StrategySnapshotTests(StrategySnapshotTests.App app) : IClassFixtur
         await ForgetSnapshotAsync(night);
 
         var before = await PhasesAsync(night);
-        Assert.Equal([PhaseRole.Nominating, PhaseRole.Balloting], before.Select(p => p.Role!.Value));
+        Assert.Equal([PhasePurpose.HostCall, PhasePurpose.Voting], before.Select(p => p.Purpose!.Value));
         using (var scope = app.Services.CreateScope())
         {
             Assert.Null(await scope.ServiceProvider.GetRequiredService<ISelectionRepository>().GetNightSettingsAsync(night, Ct));
@@ -251,7 +251,7 @@ public class StrategySnapshotTests(StrategySnapshotTests.App app) : IClassFixtur
         await SetDefaultsAsync(organiser, "KitMode", "Borda", OpenedPoints, opened);
         await app.DeliverAsync();
 
-        Assert.Equal([PhaseRole.Nominating, PhaseRole.Balloting], (await PhasesAsync(night)).Select(p => p.Role!.Value));
+        Assert.Equal([PhasePurpose.HostCall, PhasePurpose.Voting], (await PhasesAsync(night)).Select(p => p.Purpose!.Value));
         using var scope = app.Services.CreateScope();
         Assert.Equal("Democracy", (await scope.ServiceProvider.GetRequiredService<ISelectionQueries>().GetNightSelectionModeAsync(night, Ct))!.Name);
     }

@@ -432,7 +432,7 @@ public class StrategySnapshotTests
     [
         ("src/Selection/GameKnights.Selection.Contracts/Phases.cs", "private static readonly string[] Before = [\"HostCall\", \"Voting\"];", "PhaseIdJsonConverter: reads events stored before a mode named its phases, when 0 and 1 meant these two."),
         ("src/Hosts/GameKnights.Host/Persistence/SampleClub.cs", "await phaseSchedule.SetAsync(\"HostCall=Mon 21:00/\", a, ct);", "The sample club's seed schedule text, for the mode the sample club runs."),
-        ("src/Selection/GameKnights.Selection.Contracts/Phases.cs", "public static string Words(this PhaseRole? role) => role == PhaseRole.Nominating ? \"Host call\" : \"Voting\";", "PhaseRoleWords: the word a person reads for the ballot, chosen by role; not a phase id."),
+        ("src/Selection/GameKnights.Selection.Contracts/Phases.cs", "public static string Words(this PhasePurpose? purpose) => purpose == PhasePurpose.HostCall ? \"Host call\" : \"Voting\";", "PhasePurposeWords: the word a person reads for the ballot, chosen by purpose; not a phase id."),
     ];
 
     /// <summary>A phase id in text: the whole of a quoted text, or a phase of a schedule written as text ("HostCall=Mon 21:00/").</summary>
@@ -477,7 +477,7 @@ public class StrategySnapshotTests
         Assert.True(stale.Count == 0, "Allowed phase ids no longer in the code; remove them from the list:\n" + string.Join("\n", stale.Select(s => $"  {s.File}: {s.Code}")));
         var hits = named.Where(l => !AllowedPhaseIds.Any(a => a.File == l.File && a.Code == l.Code)).ToList();
         Assert.True(hits.Count == 0,
-            "Code outside a mode names a phase id; find the phase by its role (PhaseRole) in the night's mode instead:\n"
+            "Code outside a mode names a phase id; find the phase by its purpose (PhasePurpose) in the night's mode instead:\n"
             + string.Join("\n", hits.Select(u => $"  {u.File}:{u.Line}: {u.Code}")));
     }
 }

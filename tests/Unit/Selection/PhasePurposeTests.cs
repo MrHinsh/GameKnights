@@ -7,11 +7,11 @@ using GameKnights.SharedKernel.Options;
 namespace GameKnights.Tests.Unit.Selection;
 
 /// <summary>
-/// #115 FR-003: only a mode names its phases. Each phase a mode declares carries its role (nominations or the ballot),
-/// and shared screens and seeds find a phase by that role. The shared default mode can't be changed by anyone.
+/// #115 FR-003: only a mode names its phases. Each phase a mode declares carries its purpose (nominations or the ballot),
+/// and shared screens and seeds find a phase by that purpose. The shared default mode can't be changed by anyone.
 /// </summary>
 [Trait("Category", "Unit")]
-public class PhaseRoleTests
+public class PhasePurposeTests
 {
     [Fact]
     public void Democracy_names_its_phases_and_gives_each_its_role()
@@ -19,8 +19,8 @@ public class PhaseRoleTests
         var phases = new Democracy().Phases(new SelectionClubSettings());
 
         Assert.Equal(
-            [("HostCall", SelectionStage.HostSelection, PhaseRole.Nominating), ("Voting", SelectionStage.ParticipantChoice, PhaseRole.Balloting)],
-            phases.Select(p => (p.Id, p.RunBy, p.Role)));
+            [("HostCall", SelectionStage.HostSelection, PhasePurpose.HostCall), ("Voting", SelectionStage.ParticipantChoice, PhasePurpose.Voting)],
+            phases.Select(p => (p.Id, p.RunBy, p.Purpose)));
         Assert.Equal("HostCall", Democracy.HostCall);
         Assert.Equal("Voting", Democracy.Voting);
     }
@@ -30,15 +30,15 @@ public class PhaseRoleTests
     {
         IReadOnlyList<ModePhase> phases =
         [
-            new("Propose", SelectionStage.HostSelection, PhaseRole.Nominating),
-            new("Shortlist", SelectionStage.GameOffering, PhaseRole.Nominating),
-            new("Vote", SelectionStage.ParticipantChoice, PhaseRole.Balloting),
+            new("Propose", SelectionStage.HostSelection, PhasePurpose.HostCall),
+            new("Shortlist", SelectionStage.GameOffering, PhasePurpose.HostCall),
+            new("Vote", SelectionStage.ParticipantChoice, PhasePurpose.Voting),
         ];
 
-        Assert.Equal("Propose", ModePhase.WithRole(phases, PhaseRole.Nominating));
-        Assert.Equal("Vote", ModePhase.WithRole(phases, PhaseRole.Balloting));
-        Assert.Null(ModePhase.WithRole([new("Only", SelectionStage.HostSelection, PhaseRole.Nominating)], PhaseRole.Balloting));
-        Assert.Null(ModePhase.WithRole([], PhaseRole.Nominating));
+        Assert.Equal("Propose", ModePhase.WithPurpose(phases, PhasePurpose.HostCall));
+        Assert.Equal("Vote", ModePhase.WithPurpose(phases, PhasePurpose.Voting));
+        Assert.Null(ModePhase.WithPurpose([new("Only", SelectionStage.HostSelection, PhasePurpose.HostCall)], PhasePurpose.Voting));
+        Assert.Null(ModePhase.WithPurpose([], PhasePurpose.HostCall));
     }
 
     [Fact]

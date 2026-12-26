@@ -116,8 +116,8 @@ public sealed class DemocracyNightScreen(
 
         var cancelled = details.Status == GameNightStatusDto.Cancelled;
         var tables = await seatingScreen.PublishedTablesAsync(nightId, ct);
-        var votingOpen = !cancelled && tables is null && phases.Any(p => p.Role == PhaseRole.Balloting && p.State == PhaseStateDto.Open);
-        var hostCallOpen = !cancelled && tables is null && phases.Any(p => p.Role == PhaseRole.Nominating && p.State == PhaseStateDto.Open);
+        var votingOpen = !cancelled && tables is null && phases.Any(p => p.Purpose == PhasePurpose.Voting && p.State == PhaseStateDto.Open);
+        var hostCallOpen = !cancelled && tables is null && phases.Any(p => p.Purpose == PhasePurpose.HostCall && p.State == PhaseStateDto.Open);
         var refusals = await RefusalsAsync(nightId, me, ct);
 
         return ApiResult<DemocracyNight>.Success(new DemocracyNight(
@@ -130,7 +130,7 @@ public sealed class DemocracyNightScreen(
             await viewer.PresentationForAsync(me, settings, ct),
             settings.OfferNightPresentationChoice,
             // Not opened yet: its Host call has not started (FR-055d), as the Night page's NotOpenYet; nobody signs up.
-            phases.Any(p => p.Role == PhaseRole.Nominating && p.State != PhaseStateDto.Pending),
+            phases.Any(p => p.Purpose == PhasePurpose.HostCall && p.State != PhaseStateDto.Pending),
             votingOpen,
             hostCallOpen,
             refusals,

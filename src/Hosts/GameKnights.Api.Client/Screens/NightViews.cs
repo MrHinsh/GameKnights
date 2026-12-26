@@ -26,8 +26,8 @@ public sealed record NightDetailView(
     IReadOnlyList<PhaseControlView> Phases);
 
 /// <summary>
-/// A phase as the organiser controls it. Kind is the id the night's mode gives it and Role what it is for; State is Pending, Open
+/// A phase as the organiser controls it. Kind is the id the night's mode gives it and Purpose what it is for; State is Pending, Open
 /// or Closed; When says when it opens or closes in words; Summary is its count line.
 /// </summary>
 public sealed record PhaseControlView(
-    string Kind, string Name, string State, DateTimeOffset? OpensAt, DateTimeOffset? ClosesAt, string When, string Summary, bool Locked, PhaseRole? Role = null);
+    string Kind, string Name, string State, DateTimeOffset? OpensAt, DateTimeOffset? ClosesAt, string When, string Summary, bool Locked, PhasePurpose? Purpose = null);

@@ -234,11 +234,11 @@ public class PhasesFromModeTests
         public string Name => "ThreeStep";
         public OptionDescription Description { get; } = new("Three step", "Test only.", ["Propose", "Shortlist", "Vote"]);
         public Type SettingsType => typeof(object);
-        public bool RanksInOrder => false;
+        public bool PicksAreRanked => false;
         public SelectionStages Stages(SelectionClubSettings club) => new("Volunteer", "HostPicks", "RankedChoice");
 
         public IReadOnlyList<ModePhase> Phases(SelectionClubSettings club) =>
-            [new("Propose", SelectionStage.HostSelection, PhaseRole.Nominating), new("Shortlist", SelectionStage.GameOffering, PhaseRole.Nominating), new("Vote", SelectionStage.ParticipantChoice, PhaseRole.Balloting)];
+            [new("Propose", SelectionStage.HostSelection, PhasePurpose.HostCall), new("Shortlist", SelectionStage.GameOffering, PhasePurpose.HostCall), new("Vote", SelectionStage.ParticipantChoice, PhasePurpose.Voting)];
     }
 
     /// <summary>A participant choice that also claims "nominations open".</summary>

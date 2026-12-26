@@ -10,7 +10,7 @@ public class CurrentNightTests
 
     private static AttendeeNightView Night(DateOnly date, string hostCall) =>
         new(Guid.NewGuid(), date, new TimeOnly(19, 0), new TimeOnly(23, 0), "Hall", null, 0,
-            [new PhaseView("HostCall", new DateTimeOffset(date.AddDays(-7).ToDateTime(TimeOnly.MinValue)), null, hostCall, PhaseRole.Nominating)], []);
+            [new PhaseView("HostCall", new DateTimeOffset(date.AddDays(-7).ToDateTime(TimeOnly.MinValue)), null, hostCall, PhasePurpose.HostCall)], []);
 
     [Fact]
     public void No_active_night_opens_nothing_directly()
@@ -59,7 +59,7 @@ public class CurrentNightTests
     public void With_both_phases_open_the_later_one_is_the_nights_phase()
     {
         var night = Night(new(2026, 12, 21), "Open");
-        night = night with { Phases = [.. night.Phases, new PhaseView("Voting", night.Phases[0].OpensAt, null, "Open", PhaseRole.Balloting)] };
+        night = night with { Phases = [.. night.Phases, new PhaseView("Voting", night.Phases[0].OpensAt, null, "Open", PhasePurpose.Voting)] };
         Assert.Equal("Voting", night.CurrentPhase!.Kind);
     }
 }

@@ -187,8 +187,8 @@ public static class SheetClub
             }
         }
 
-        // The nominations phase, by the role the night's mode gives it.
-        var nominating = ModePhase.WithRole(await sp.GetRequiredService<ISelectionQueries>().GetPhaseListAsync(thisWeekId, ct), PhaseRole.Nominating)
+        // The nominations phase, by the purpose the night's mode gives it.
+        var nominating = ModePhase.WithPurpose(await sp.GetRequiredService<ISelectionQueries>().GetPhaseListAsync(thisWeekId, ct), PhasePurpose.HostCall)
             ?? throw new InvalidOperationException("The night's mode has no nominations phase.");
         await sp.GetRequiredService<IControlPhases>().CloseAsync(thisWeekId, nominating, organiser, ct);
         await dispatcher.DispatchPendingAsync(ct);

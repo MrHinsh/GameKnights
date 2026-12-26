@@ -34,7 +34,7 @@ public interface ISelectionMode : IOption
     /// Whether people rank the games in order (Pick adds the next place); otherwise each pick is an exact place (1st,
     /// 2nd, 3rd) and a place may stay empty. The picks page and get_my_picks ask this, never the mode's name.
     /// </summary>
-    bool RanksInOrder { get; }
+    bool PicksAreRanked { get; }
 }
 
 /// <summary>Who is asking to host, as host selection sees them.</summary>

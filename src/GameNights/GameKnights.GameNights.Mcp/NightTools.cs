@@ -14,7 +14,7 @@ public sealed class NightTools
     public sealed record NightSummary(
         Guid GameNightId, DateOnly Date, TimeOnly StartTime, TimeOnly ClosingTime, string Venue,
         int? Capacity, int Registered, bool YouAreComing, bool HostCallOpen, bool VotingOpen, bool TablesPublished,
-        string? Name, string? Phase, string? PhaseState, DateTimeOffset? PhaseClosesAt, DateTimeOffset? OpensAt, bool YouAreHosting, bool Cancelled, PhaseRole? PhaseRole = null);
+        string? Name, string? Phase, string? PhaseState, DateTimeOffset? PhaseClosesAt, DateTimeOffset? OpensAt, bool YouAreHosting, bool Cancelled, PhasePurpose? PhasePurpose = null);
 
     /// <summary>The nights; Total, Page and PageSize only when a search, filter or page was asked for (FR-101-6).</summary>
     public sealed record UpcomingNights(string ClubName, IReadOnlyList<NightSummary> Nights, int? Total = null, int? Page = null, int? PageSize = null);
@@ -105,7 +105,7 @@ public sealed class NightTools
         n.GameNightId, n.Date, n.StartTime, n.ClosingTime, n.Venue, n.Capacity, n.Registered,
         me is { } id && n.RegisteredIds.Contains(id), n.HostCallOpen, n.VotingOpen, n.TablesPublished,
         n.Name, n.CurrentPhase?.Kind, n.CurrentPhase?.State, n.CurrentPhase?.ClosesAt, n.OpensAt,
-        me is { } host && (n.HostIds?.Contains(host) ?? false), n.Cancelled, n.CurrentPhase?.Role);
+        me is { } host && (n.HostIds?.Contains(host) ?? false), n.Cancelled, n.CurrentPhase?.Purpose);
 }
 
 /// <summary>The upcoming nights as a read-only resource, for assistants that read context before acting.</summary>

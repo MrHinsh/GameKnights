@@ -63,11 +63,11 @@
                 return "Not open yet";
             }
 
-            var (name, them) = p.Role == PhaseRole.Nominating ? ("Nominations", "them") : (p.Role.Words(), "it");
+            var (name, them) = p.Purpose == PhasePurpose.HostCall ? ("Nominations", "them") : (p.Purpose.Words(), "it");
             return p.State switch
             {
                 "Open" => $"{name} open · " + (p.ClosesAt is { } c ? $"closes {c.ToLocalTime():ddd d MMM HH:mm}" : $"until an organiser closes {them}"),
-                "Pending" => $"{name} {(p.Role == PhaseRole.Nominating ? "open" : "opens")} " + (p.OpensAt is { } o ? $"{o.ToLocalTime():ddd d MMM HH:mm}" : "soon"),
+                "Pending" => $"{name} {(p.Purpose == PhasePurpose.HostCall ? "open" : "opens")} " + (p.OpensAt is { } o ? $"{o.ToLocalTime():ddd d MMM HH:mm}" : "soon"),
                 _ => $"{name} closed",
             };
         }

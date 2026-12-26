@@ -36,7 +36,7 @@ public sealed class StrategiesScreen(
 
         IReadOnlyList<SelectionStrategyView> all =
         [
-            .. modes.All.Select(o => View("Mode", o) with { ModePhases = o.Phases(new SelectionClubSettings { Mode = o.Name }).Select(p => new ModePhaseView(p.Id, p.Role)).ToList() }),
+            .. modes.All.Select(o => View("Mode", o) with { ModePhases = o.Phases(new SelectionClubSettings { Mode = o.Name }).Select(p => new ModePhaseView(p.Id, p.Purpose)).ToList() }),
             .. hostSelection.All.Select(o => View("HostSelection", o)),
             .. gameOffering.All.Select(o => View("GameOffering", o)),
             .. participantChoice.All.Select(o => View("ParticipantChoice", o)),

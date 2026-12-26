@@ -75,7 +75,7 @@ public sealed class SchedulingTools
         confirm ? Answer.From(await api.CancelNightAsync(nightId, ct)) : throw new McpException("Not cancelled: ask the person to confirm, then call again with confirm=true.");
 
     [McpServerTool(Name = "get_night_control", ReadOnly = true, Idempotent = true)]
-    [Description("Organisers: the upcoming nights (skipped dates too) and, for one night (the next when empty), each phase, with its kind and its role (Nominating or Balloting): open, closed or not open yet, when, and its counts.")]
+    [Description("Organisers: the upcoming nights (skipped dates too) and, for one night (the next when empty), each phase, with its kind and its purpose (HostCall or Voting): open, closed or not open yet, when, and its counts.")]
     public static async Task<NightControlView> GetNightControl(IClubApi api, [Description("A night id, or empty for the next night.")] Guid? nightId, CancellationToken ct) =>
         Answer.From(await api.GetNightControlAsync(nightId, ct));
 

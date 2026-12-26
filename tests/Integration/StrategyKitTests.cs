@@ -50,9 +50,9 @@ public class StrategyKitTests(StrategyKitTests.App app) : IClassFixture<Strategy
         public string Name => "KitOnlyMode";
         public OptionDescription Description { get; } = new("Kit only mode", "Only the strategy kit registers it.", ["Kit only phase"]);
         public Type SettingsType => typeof(KitOnlySettings);
-        public bool RanksInOrder => false;
+        public bool PicksAreRanked => false;
         public SelectionStages Stages(SelectionClubSettings club) => new("KitOnlyHostSelection", "KitOnlyGameOffering", "KitOnlyParticipantChoice");
-        public IReadOnlyList<ModePhase> Phases(SelectionClubSettings club) => [new("KitOnlyPhase", SelectionStage.HostSelection, PhaseRole.Nominating)];
+        public IReadOnlyList<ModePhase> Phases(SelectionClubSettings club) => [new("KitOnlyPhase", SelectionStage.HostSelection, PhasePurpose.HostCall)];
     }
 
     /// <summary>A host selection no mode chooses; it refuses everyone and sends a message of its own.</summary>
@@ -351,10 +351,10 @@ public class StrategyKitTests(StrategyKitTests.App app) : IClassFixture<Strategy
             await app.DeliverAsync();
 
             var page = (await screen.GetFromJsonAsync<OpenLinkView>($"/api/me/nights/{night.Value}", Ct))!;
-            Assert.True(mode.RanksInOrder == page.RanksInOrder, $"{mode.Name}: the picks page says RanksInOrder {page.RanksInOrder}.");
+            Assert.True(mode.PicksAreRanked == page.PicksAreRanked, $"{mode.Name}: the picks page says PicksAreRanked {page.PicksAreRanked}.");
             var picks = await GameKnights.Selection.Mcp.GameChoiceTools.GetMyPicks(api, night.Value, Ct);
-            Assert.True(mode.RanksInOrder == picks.RanksInOrder, $"{mode.Name}: get_my_picks says RanksInOrder {picks.RanksInOrder}.");
-            seen.Add(mode.RanksInOrder);
+            Assert.True(mode.PicksAreRanked == picks.PicksAreRanked, $"{mode.Name}: get_my_picks says PicksAreRanked {picks.PicksAreRanked}.");
+            seen.Add(mode.PicksAreRanked);
         }
 
         // A mode that ranks in order and one that does not (the kit's own) both ran.
@@ -372,7 +372,7 @@ public class StrategyKitTests(StrategyKitTests.App app) : IClassFixture<Strategy
         Assert.DoesNotContain(modes, m => m.Name == mode);
         var first = modes.First();
         // The kit's own mode is registered after the host's, and differs from it, so a wrong fallback shows.
-        Assert.Contains(modes.Skip(1), m => m.RanksInOrder != first.RanksInOrder);
+        Assert.Contains(modes.Skip(1), m => m.PicksAreRanked != first.PicksAreRanked);
         GameNightId night;
         using (var scope = app.Services.CreateScope())
         {
@@ -428,7 +428,7 @@ public class StrategyKitTests(StrategyKitTests.App app) : IClassFixture<Strategy
 
         using var screen = await app.SignedInAsync("Alex Organiser");
         var page = (await screen.GetFromJsonAsync<OpenLinkView>($"/api/me/nights/{night.Value}", Ct))!;
-        Assert.Equal(first.RanksInOrder, page.RanksInOrder);
+        Assert.Equal(first.PicksAreRanked, page.PicksAreRanked);
     }
 
     [Fact]

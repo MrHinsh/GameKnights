@@ -84,7 +84,7 @@
         _loaded = Value;
         _shown = Phases;
         var rules = PhaseRules.Parse(Value);
-        Rows = Phases.Select(p => new Row(p.Kind, ((PhaseRole?)p.Role).Words())).ToList();
+        Rows = Phases.Select(p => new Row(p.Kind, ((PhasePurpose?)p.Purpose).Words())).ToList();
         foreach (var row in Rows)
         {
             if (rules.FirstOrDefault(r => r.Phase == row.Phase) is { } rule)

@@ -818,8 +818,8 @@ public sealed class ClubImport(
         // On a dry run a night that does not exist yet has nothing in it.
         var offered = nightId is { } n0 ? await selection.GetOfferedGamesAsync(n0, ct) : [];
         var phases = nightId is { } n1 ? await selection.GetPhasesAsync(n1, ct) : [];
-        // The nominations phase, by the role the night's mode gives it.
-        var nominating = nightId is { } forNight ? ModePhase.WithRole(await selection.GetPhaseListAsync(forNight, ct), PhaseRole.Nominating) : null;
+        // The nominations phase, by the purpose the night's mode gives it.
+        var nominating = nightId is { } forNight ? ModePhase.WithPurpose(await selection.GetPhaseListAsync(forNight, ct), PhasePurpose.HostCall) : null;
         var hostCallOpen = (dry && existing is null) || phases.Any(p => p.Kind == nominating && p.State == PhaseStateDto.Open);
         var registered = nightId is { } n2 ? (await nights.GetRegistrationsAsync(n2, ct)).Select(r => r.PersonId).ToHashSet() : [];
 

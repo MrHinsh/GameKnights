@@ -159,7 +159,7 @@ public sealed class NightControlTests(ApiApp app) : IClassFixture<ApiApp>
     {
         var control = await app.Organiser.Get($"/api/night-control?night={app.Night.Value}").Ok<JsonElement>();
         // Each phase carries what it is for, whatever its mode calls it (#115).
-        Assert.Equal(["Nominating", "Balloting"], control.GetProperty("night").GetProperty("phases").EnumerateArray().Select(p => p.GetProperty("role").GetString()));
+        Assert.Equal(["HostCall", "Voting"], control.GetProperty("night").GetProperty("phases").EnumerateArray().Select(p => p.GetProperty("purpose").GetString()));
         Assert.Contains("Voting", control.GetRawText(), StringComparison.Ordinal);
 
         var phases = $"/api/game-nights/{app.Night.Value}/phases";

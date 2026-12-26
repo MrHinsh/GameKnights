@@ -55,8 +55,8 @@ public sealed class HostCallScreen(
             return ApiResult<HostCallView>.Fail("members-only", "You're signed in but not a club member yet. Open the invite link an organiser shared to join.");
         }
 
-        // The host call is the night's nominations phase, by the role its mode gives it.
-        var hostCall = (await selection.GetPhasesAsync(nightId, ct)).FirstOrDefault(p => p.Role == PhaseRole.Nominating);
+        // The host call is the night's nominations phase, by the purpose its mode gives it.
+        var hostCall = (await selection.GetPhasesAsync(nightId, ct)).FirstOrDefault(p => p.Purpose == PhasePurpose.HostCall);
         var offered = await selection.GetOfferedGamesAsync(nightId, ct);
         var mine = offered.SelectMany(o => o.Hosts.Where(h => h.Host == me).Select(h => (o.GameId, h))).ToList();
         var details = await games.GetManyAsync(mine.Select(m => m.GameId), ct);
@@ -71,7 +71,7 @@ public sealed class HostCallScreen(
         return ApiResult<HostCallView>.Success(new HostCallView(
             nightId.Value,
             night.Date,
-            hostCall is null ? null : new PhaseView(hostCall.Kind, hostCall.OpensAt, hostCall.ClosesAt, hostCall.State.ToString(), hostCall.Role),
+            hostCall is null ? null : new PhaseView(hostCall.Kind, hostCall.OpensAt, hostCall.ClosesAt, hostCall.State.ToString(), hostCall.Purpose),
             snapshot.MaxNominationsPerHost,
             // Someone who isn't coming to a full night, or while anyone waits, can't offer a game (#113, FR-008).
             night.Status != GameNightStatusDto.Cancelled && (role == RoleDto.Organiser || (hostCall?.State == PhaseStateDto.Open && await places.NoPlaceForAsync(nightId, me, ct) is null)),

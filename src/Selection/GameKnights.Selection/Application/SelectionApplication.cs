@@ -54,9 +54,9 @@ public interface ISelectionRepository
 
 internal static class SelectionMap
 {
-    /// <summary>The phase, with the role the night's mode gives it; none for a phase the mode doesn't name.</summary>
+    /// <summary>The phase, with the purpose the night's mode gives it; none for a phase the mode doesn't name.</summary>
     public static PhaseDto ToDto(this Phase p, DateTimeOffset now, IReadOnlyList<ModePhase> list) =>
-        new(p.Kind, p.OpensAt, p.ClosesAt, (PhaseStateDto)(int)p.StateAt(now), p.Locked, list.FirstOrDefault(m => m.Id == p.Kind)?.Role);
+        new(p.Kind, p.OpensAt, p.ClosesAt, (PhaseStateDto)(int)p.StateAt(now), p.Locked, list.FirstOrDefault(m => m.Id == p.Kind)?.Purpose);
 
     public static BallotDto ToDto(this Ballot b) => new(b.PersonId, b.Ranks, b.Ok, b.No, b.Channel, b.IsProxy, b.UpdatedAt, b.Teach, b.IsDefault, b.Places, b.AnyGame);
 

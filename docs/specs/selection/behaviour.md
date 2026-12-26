@@ -179,4 +179,4 @@ same sign-ups, picks and nominations.
 - The club's defaults (Club settings): the selection mode, the most games a host may nominate (default 3) and the
   most games a voter may rank (default 3).
 - `list_strategies` returns every selection strategy by stage with its settings and whether it is built, and each selection
-  mode with its phases in order and what each is for (`modePhases`, each with its `role`: Nominating or Balloting).
+  mode with its phases in order and what each is for (`modePhases`, each with its `purpose`: HostCall or Voting).

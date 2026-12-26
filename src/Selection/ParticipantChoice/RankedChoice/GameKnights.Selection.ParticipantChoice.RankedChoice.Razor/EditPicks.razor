@@ -6,7 +6,7 @@
 
 <h1 class="mp-h1">My picks<span class="np-phone-only np-muted np-small"> · @Filled of @View.MaxRanks</span><span class="np-desk-only"> for @View.Date.ToString("dddd d MMMM")</span></h1>
 @Help
-<p class="np-muted np-small np-flat">@(RanksInOrder ? $"Pick up to {View.MaxRanks} and put them in order." : $"Choose your {Places}.") Saved as you go.@(View.VotingOpen ? "" : " Voting isn't open right now, so picks can't be saved.")</p>
+<p class="np-muted np-small np-flat">@(PicksAreRanked ? $"Pick up to {View.MaxRanks} and put them in order." : $"Choose your {Places}.") Saved as you go.@(View.VotingOpen ? "" : " Voting isn't open right now, so picks can't be saved.")</p>
 
 <div class="mp-grid">
     <section class="np-card mp-games" aria-labelledby="mp-offered">
@@ -19,7 +19,7 @@
             }
         </div>
         @Finder
-        @if (RanksInOrder && Filled >= View.MaxRanks)
+        @if (PicksAreRanked && Filled >= View.MaxRanks)
         {
             <p class="np-muted np-small np-flat">You have @View.MaxRanks picks. Remove one to pick another.</p>
         }
@@ -45,7 +45,7 @@
                         <span class="np-muted np-small mp-about">@About(g)</span>
                     }
                     <div class="np-act" role="group" aria-label="@($"Your choice for {g.Game.Name}")">
-                        @if (RanksInOrder)
+                        @if (PicksAreRanked)
                         {
                             @if (rank >= 0)
                             {
@@ -118,7 +118,7 @@
                 <li @key="Ranks[index]" class="mp-rank">
                     <b>@Ordinal(Shows(index))</b>
                     <span class="mp-rank-name">@name</span>
-                    @if (RanksInOrder)
+                    @if (PicksAreRanked)
                     {
                         <button type="button" class="np-btn" aria-label="@($"Move {name} up")" disabled="@(Shows(index) == 1 || Closed)" @onclick="() => Move(index, -1)">↑</button>
                         <button type="button" class="np-btn" aria-label="@($"Move {name} down")" disabled="@(Shows(index) == Filled || Closed)" @onclick="() => Move(index, 1)">↓</button>
@@ -222,13 +222,13 @@
     private bool _saving;
 
     /// <summary>Whether the night's mode ranks picks in order; otherwise each pick is a fixed place (1st, 2nd, 3rd).</summary>
-    private bool RanksInOrder => View.RanksInOrder;
+    private bool PicksAreRanked => View.PicksAreRanked;
 
     /// <summary>
     /// The place a pick is shown at. On a Democracy night the picks are listed one after another, whichever places they hold: how
     /// this page shows an empty place waits for its board, so nothing here says there is one.
     /// </summary>
-    private int Shows(int index) => RanksInOrder ? Ranks.Take(index + 1).Count(g => g != Guid.Empty) : index + 1;
+    private int Shows(int index) => PicksAreRanked ? Ranks.Take(index + 1).Count(g => g != Guid.Empty) : index + 1;
 
     /// <summary>How many places hold a game.</summary>
     private int Filled => Ranks.Count(g => g != Guid.Empty);
@@ -415,7 +415,7 @@
     /// </summary>
     private Task Unrank(Guid id)
     {
-        var closeUp = RanksInOrder;
+        var closeUp = PicksAreRanked;
         return Change(b => b.TakeOut(id, closeUp));
     }
 
@@ -436,14 +436,14 @@
     // Tapping OK on an "OK from last time" puts it on tonight's ballot (FR-101-12); otherwise it toggles.
     private Task MarkOk(Guid id)
     {
-        var (on, closeUp) = (!Ballot.Ok.Contains(id), RanksInOrder);
+        var (on, closeUp) = (!Ballot.Ok.Contains(id), PicksAreRanked);
         TakeFromLast(id);
         return Change(b => b.MarkOk(id, on, closeUp));
     }
 
     private Task MarkNo(Guid id)
     {
-        var (on, closeUp) = (!Ballot.No.Contains(id), RanksInOrder);
+        var (on, closeUp) = (!Ballot.No.Contains(id), PicksAreRanked);
         TakeFromLast(id);
         return Change(b => b.MarkNo(id, on, closeUp));
     }

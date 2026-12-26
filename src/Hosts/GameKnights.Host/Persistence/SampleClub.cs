@@ -99,13 +99,13 @@ public static class SampleClub
         await Offer(members[0], 148228, false); // Splendor
 
         var phases = sp.GetRequiredService<IControlPhases>();
-        // The night's phases by the role its mode gives each, never by a phase id.
+        // The night's phases by the purpose its mode gives each, never by a phase id.
         var list = await sp.GetRequiredService<ISelectionQueries>().GetPhaseListAsync(night.Id, ct);
-        string Phase(PhaseRole role) => ModePhase.WithRole(list, role) ?? throw new InvalidOperationException($"The night's mode has no {role} phase.");
-        await phases.CloseAsync(night.Id, Phase(PhaseRole.Nominating), a, ct);
+        string Phase(PhasePurpose purpose) => ModePhase.WithPurpose(list, purpose) ?? throw new InvalidOperationException($"The night's mode has no {purpose} phase.");
+        await phases.CloseAsync(night.Id, Phase(PhasePurpose.HostCall), a, ct);
         // Voting closes the evening before, at 20:00, so the card reads "… · Voting closes Sun 20:00" (board 17c).
         var eve = date.AddDays(-1).ToDateTime(new TimeOnly(20, 0));
-        await phases.ExtendAsync(night.Id, Phase(PhaseRole.Balloting), new DateTimeOffset(eve, zone.GetUtcOffset(eve)), a, ct);
+        await phases.ExtendAsync(night.Id, Phase(PhasePurpose.Voting), new DateTimeOffset(eve, zone.GetUtcOffset(eve)), a, ct);
 
         var register = sp.GetRequiredService<IRegister>();
         foreach (var p in new[] { a, b }.Concat(members).Concat(nameOnly.Take(3)))

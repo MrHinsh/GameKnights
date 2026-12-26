@@ -321,8 +321,8 @@ else
     /// <summary>The phase pill (NightsList.dc.html): "Voting open · until an organiser closes it", "Nominations open · until an organiser closes them".</summary>
     private static string? PhasePill(AttendeeNightView n) => n.CurrentPhase switch
     {
-        { Role: PhaseRole.Balloting, State: "Open" } p => "Voting open · " + (p.ClosesAt is { } c ? $"closes {c.ToLocalTime():ddd d MMM HH:mm}" : "until an organiser closes it"),
-        { Role: PhaseRole.Nominating, State: "Open" } p => "Nominations open · " + (p.ClosesAt is { } c ? $"closes {c.ToLocalTime():ddd d MMM HH:mm}" : "until an organiser closes them"),
+        { Purpose: PhasePurpose.Voting, State: "Open" } p => "Voting open · " + (p.ClosesAt is { } c ? $"closes {c.ToLocalTime():ddd d MMM HH:mm}" : "until an organiser closes it"),
+        { Purpose: PhasePurpose.HostCall, State: "Open" } p => "Nominations open · " + (p.ClosesAt is { } c ? $"closes {c.ToLocalTime():ddd d MMM HH:mm}" : "until an organiser closes them"),
         _ => null,
     };
 
@@ -391,7 +391,7 @@ else
 
         if (error is null || (named is not null && Who is { } waiting && now?.WaitingList?.Contains(waiting) == true))
         {
-            Status = ScreenWords.OnTheReservesList(n.Phases.Any(p => p.Role == PhaseRole.Balloting && p.State == "Closed") && !n.Phases.Any(p => p.State == "Open"), NightName(n));
+            Status = ScreenWords.OnTheReservesList(n.Phases.Any(p => p.Purpose == PhasePurpose.Voting && p.State == "Closed") && !n.Phases.Any(p => p.State == "Open"), NightName(n));
             return null;
         }
 

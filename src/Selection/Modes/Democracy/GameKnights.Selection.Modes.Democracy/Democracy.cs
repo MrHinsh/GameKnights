@@ -30,7 +30,7 @@ public sealed class Democracy : ISelectionMode
     public Type SettingsType => typeof(DemocracySettings);
 
     /// <summary>People rank the games offered in order: Pick adds the next place.</summary>
-    public bool RanksInOrder => true;
+    public bool PicksAreRanked => true;
 
     public SelectionStages Stages(SelectionClubSettings club) =>
         new(Defaults.HostSelection, Defaults.GameOffering, Defaults.ParticipantChoice);
@@ -40,7 +40,7 @@ public sealed class Democracy : ISelectionMode
     /// stored and API names never change.
     /// </summary>
     public IReadOnlyList<ModePhase> Phases(SelectionClubSettings club) =>
-        [new(HostCall, SelectionStage.HostSelection, PhaseRole.Nominating), new(Voting, SelectionStage.ParticipantChoice, PhaseRole.Balloting)];
+        [new(HostCall, SelectionStage.HostSelection, PhasePurpose.HostCall), new(Voting, SelectionStage.ParticipantChoice, PhasePurpose.Voting)];
 
     /// <summary>The host call's id.</summary>
     public const string HostCall = "HostCall";

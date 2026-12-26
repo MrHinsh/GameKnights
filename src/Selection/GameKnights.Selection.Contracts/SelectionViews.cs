@@ -1,10 +1,10 @@
 namespace GameKnights.Selection.Contracts;
 
-/// <summary>A phase of a night: Kind is the id its selection mode gives it; Role is what it is for, whatever the mode calls it.</summary>
-public sealed record PhaseView(string Kind, DateTimeOffset? OpensAt, DateTimeOffset? ClosesAt, string State, PhaseRole? Role = null);
+/// <summary>A phase of a night: Kind is the id its selection mode gives it; Purpose is what it is for, whatever the mode calls it.</summary>
+public sealed record PhaseView(string Kind, DateTimeOffset? OpensAt, DateTimeOffset? ClosesAt, string State, PhasePurpose? Purpose = null);
 
-/// <summary>A phase a selection mode declares: its Kind, as a phase schedule and the phase operations name it, and its Role.</summary>
-public sealed record ModePhaseView(string Kind, PhaseRole Role);
+/// <summary>A phase a selection mode declares: its Kind, as a phase schedule and the phase operations name it, and its Purpose.</summary>
+public sealed record ModePhaseView(string Kind, PhasePurpose Purpose);
 
 /// <summary>Someone who picked a game, and at what position (1 = first). Votes are open (FR-018).</summary>
 public sealed record PickerView(string Name, int Position);
@@ -52,7 +52,7 @@ public sealed record ScoreView(string GameName, decimal Score, int Supporters, b
 /// <summary>
 /// One stage strategy as `GET /api/selection/strategies` lists it (M49; `list_strategies`): its stage
 /// (Mode, HostSelection, GameOffering or ParticipantChoice), its name and what people see it called, how
-/// it works, its phases, its settings with their defaults (JSON) and whether it is built. A mode also gives ModePhases, its phases in order, each with its role.
+/// it works, its phases, its settings with their defaults (JSON) and whether it is built. A mode also gives ModePhases, its phases in order, each with its purpose.
 /// </summary>
 public sealed record SelectionStrategyView(
     string Stage, string Name, string DisplayName, string HowItWorks, IReadOnlyList<string> Phases, string Settings, bool Built, IReadOnlyList<ModePhaseView>? ModePhases = null);

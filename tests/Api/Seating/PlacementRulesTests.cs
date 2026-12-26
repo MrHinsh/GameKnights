@@ -135,10 +135,10 @@ public sealed class PlacementRulesTests(ApiApp app) : IClassFixture<ApiApp>
         var list = await app.Organiser.Get("/api/selection/strategies").Ok();
         Assert.Contains(list.EnumerateArray(), s => s.GetProperty("name").GetString() == "Democracy" && s.GetProperty("built").GetBoolean());
 
-        // A mode gives its phases, in order, each with its role (#115); no other strategy has any.
+        // A mode gives its phases, in order, each with its purpose (#115); no other strategy has any.
         var mode = list.EnumerateArray().Single(s => s.GetProperty("name").GetString() == "Democracy");
-        Assert.Equal([("HostCall", "Nominating"), ("Voting", "Balloting")],
-            mode.GetProperty("modePhases").EnumerateArray().Select(p => (p.GetProperty("kind").GetString(), p.GetProperty("role").GetString())));
+        Assert.Equal([("HostCall", "HostCall"), ("Voting", "Voting")],
+            mode.GetProperty("modePhases").EnumerateArray().Select(p => (p.GetProperty("kind").GetString(), p.GetProperty("purpose").GetString())));
         Assert.All(list.EnumerateArray().Where(s => s.GetProperty("stage").GetString() != "Mode"),
             s => Assert.True(!s.TryGetProperty("modePhases", out var none) || none.ValueKind == System.Text.Json.JsonValueKind.Null));
 
