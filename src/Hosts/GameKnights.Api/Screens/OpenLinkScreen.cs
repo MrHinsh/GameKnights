@@ -175,7 +175,6 @@ public sealed class OpenLinkScreen(
             .ToList();
 
         var nightSettings = await selection.GetNightSettingsAsync(nightId, ct);
-        var mode = await selection.GetNightSelectionModeAsync(nightId, ct);
         var strategy = await seating.GetNightTableBuildingAsync(nightId, ct);
         return ApiResult<OpenLinkView>.Success(new OpenLinkView(
             nightId.Value,
@@ -207,8 +206,8 @@ public sealed class OpenLinkScreen(
             NightPresentation: await viewer.PresentationForAsync(caller, settings, ct),
             OfferNightPresentationChoice: settings.OfferNightPresentationChoice,
             // The mode the night runs, from its snapshot, says whether picks rank in order (board 1d, FR-101-11).
-            Mode: mode?.Name ?? nightSettings.Mode,
-            RanksInOrder: mode?.RanksInOrder ?? true));
+            Mode: nightSettings.Mode,
+            RanksInOrder: (await selection.GetNightSelectionModeAsync(nightId, ct))?.RanksInOrder ?? true));
     }
 
     /// <summary>Whether the night's table building strategy reads a kind of mark; an unknown or unset one reads them all.</summary>

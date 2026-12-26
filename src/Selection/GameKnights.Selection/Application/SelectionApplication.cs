@@ -195,6 +195,14 @@ public sealed class NightSettingsSnapshot(ISelectionRepository repo, IMembership
     }
 
     /// <summary>
+    /// The night's snapshot if it has one, else what one taken now would hold; stores nothing, so another module may ask
+    /// inside its own turn (a write would wait for that turn to end). It never follows a later default mode, as
+    /// <see cref="FixOpenNightsAsync"/> runs before one is set.
+    /// </summary>
+    public async Task<SelectionClubSettings> PeekAsync(GameNightId night, CancellationToken ct) =>
+        (await repo.GetNightSettingsAsync(night, ct))?.ToSettings() ?? await NowAsync(night, ct);
+
+    /// <summary>
     /// Every open or restorable night without a snapshot takes one now, before the club's defaults change, so a night whose
     /// opening Selection has not heard of yet keeps the defaults it opened with.
     /// </summary>
@@ -283,11 +291,11 @@ public sealed class NightPhaseList(NightSettingsSnapshot snapshots, OptionRegist
     public SelectionModeForNight ModeForNight { get; } = new(modes, snapshots);
 
     /// <summary>
-    /// The night's list, from its settings as <see cref="NightSettingsSnapshot.ForNightAsync"/> reads them. The opening
-    /// event itself says the night has opened, so handling it takes the snapshot (<paramref name="take"/>).
+    /// The night's list, from its settings snapshot. Only opening the night takes the snapshot (<paramref name="take"/>);
+    /// reading stores nothing (<see cref="NightSettingsSnapshot.PeekAsync"/>).
     /// </summary>
     public async Task<IReadOnlyList<ModePhase>> ForNightAsync(GameNightId night, CancellationToken ct, bool take = false) =>
-        Of(take ? await snapshots.GetAsync(night, ct) : await snapshots.ForNightAsync(night, ct));
+        Of(take ? await snapshots.GetAsync(night, ct) : await snapshots.PeekAsync(night, ct));
 
     public IReadOnlyList<ModePhase> Of(SelectionClubSettings club) => ModeForNight.ModeFor(club.Mode).Phases(club);
 

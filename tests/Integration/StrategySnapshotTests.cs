@@ -211,8 +211,8 @@ public class StrategySnapshotTests(StrategySnapshotTests.App app) : IClassFixtur
     }
 
     /// <summary>
-    /// #115 FR-003, FR-008: the phase list of a night opened before snapshots fixes the snapshot too, so its phases keep their
-    /// roles after the club's default mode changes.
+    /// #115 FR-003: the phases of a night opened before snapshots keep their roles after the club's default mode changes, as
+    /// the change first fixes every open night. Reading the phases stores nothing: GameNights reads them inside its own turn.
     /// </summary>
     [Fact]
     [Trait("Category", "Integration")]
@@ -228,7 +228,7 @@ public class StrategySnapshotTests(StrategySnapshotTests.App app) : IClassFixtur
         Assert.Equal([PhaseRole.Nominating, PhaseRole.Balloting], before.Select(p => p.Role!.Value));
         using (var scope = app.Services.CreateScope())
         {
-            Assert.NotNull(await scope.ServiceProvider.GetRequiredService<ISelectionRepository>().GetNightSettingsAsync(night, Ct));
+            Assert.Null(await scope.ServiceProvider.GetRequiredService<ISelectionRepository>().GetNightSettingsAsync(night, Ct));
         }
 
         await SetDefaultsAsync(organiser, "KitMode", "Borda", OpenedPoints, opened);

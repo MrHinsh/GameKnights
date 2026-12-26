@@ -32,7 +32,7 @@ public class StrategySnapshotTests
     [
         // Selection: the snapshot itself, and what has no night.
         ("src/Selection/GameKnights.Selection/Application/SelectionApplication.cs", "Task<ClubSelectionDefaults?> GetClubDefaultsAsync(CancellationToken ct);", "The repository port that stores the club's default mode."),
-        ("src/Selection/GameKnights.Selection/Application/SelectionApplication.cs", "var club = await ClubNowAsync(ct);", "NowAsync: what a snapshot taken now would hold. Used once to take the night's snapshot (at opening, or on first read for a night opened before snapshots were kept, #117 FR-003, FR-006), and by ForNightAsync to preview a night not opened yet, which stores nothing."),
+        ("src/Selection/GameKnights.Selection/Application/SelectionApplication.cs", "var club = await ClubNowAsync(ct);", "NowAsync: what a snapshot taken now would hold. Used once to take the night's snapshot (at opening, or on first read for a night opened before snapshots were kept, #117 FR-003, FR-006), and by ForNightAsync and PeekAsync to preview a night not opened yet, which stores nothing."),
         ("src/Selection/GameKnights.Selection/Application/SelectionApplication.cs", "public async Task<SelectionClubSettings> ClubNowAsync(CancellationToken ct) =>", "Defines the club's current settings, used only to take a snapshot or preview a night without one."),
         ("src/Selection/GameKnights.Selection/Application/SelectionApplication.cs", "Resolved(SelectionOptions.ToSelection(await membership.GetClubSettingsAsync(ct), await ClubModeAsync(repo, ct)));", "The body of ClubNowAsync."),
         ("src/Selection/GameKnights.Selection/Application/SelectionApplication.cs", "public static async Task<string> ClubModeAsync(ISelectionRepository repo, CancellationToken ct) =>", "Defines the club's default mode (#117)."),
@@ -316,6 +316,7 @@ public class StrategySnapshotTests
     [
         ("src/Hosts/GameKnights.Api/Screens/DemocracyNightScreen.cs", "using GameKnights.Selection.Modes.Democracy;", "Democracy's own screen: names its mode to refuse another mode's night."),
         ("src/Hosts/GameKnights.Api/Screens/DemocracyNightScreen.cs", "private static readonly string Mode = new Democracy().Name;", "Democracy's own screen: names its mode to refuse another mode's night."),
+        ("src/Hosts/GameKnights.Api/Screens/DemocracyNightScreen.cs", "if (nightSettings.Mode != Mode)", "Democracy's own screen: refuses a night of another mode."),
     ];
 
     /// <summary>
