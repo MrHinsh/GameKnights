@@ -366,6 +366,8 @@ public sealed class MemberCollectionRepository(GamesDbContext db) : IMemberColle
 
     public void Remove(MemberCollection collection) => db.MemberCollections.Remove(collection);
 
+    public Task<T> InTurnAsync<T>(Func<Task<T>> change, CancellationToken ct) => db.InTurnAsync(change, ct);
+
     public Task SaveAsync(CancellationToken ct) => db.SaveChangesAsync(ct);
 }
 

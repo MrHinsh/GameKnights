@@ -5,6 +5,7 @@ using GameKnights.Library.Application;
 using GameKnights.Library.Contracts;
 using GameKnights.Library.Data;
 using GameKnights.Library.Domain;
+using GameKnights.People.Contracts;
 using GameKnights.SharedKernel;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -110,6 +111,14 @@ public sealed class LibraryAtSizeTests : IDisposable
         public Task<bool> TryAcquireAsync(string name, TimeSpan duration, CancellationToken ct) => Task.FromResult(true);
     }
 
+    /// <summary>Nobody has an account: these syncs start from the collections recorded.</summary>
+    private sealed class NoAccounts : IMyAccount
+    {
+        public Task<MyAccountDto?> GetAsync(PersonId person, CancellationToken ct) => Task.FromResult<MyAccountDto?>(null);
+        public Task<Result<MyAccountDto>> SaveAsync(PersonId person, string name, string? bggUsername, CancellationToken ct, string? bgaUsername = null) => throw new NotSupportedException();
+        public Task<Result<MyAccountDto>> SetNotificationsEmailAsync(PersonId person, string? email, CancellationToken ct) => throw new NotSupportedException();
+    }
+
     /// <summary>Counts every read of a member's BGG collection.</summary>
     private sealed class CountingImport(IMemberCollectionImport inner) : IMemberCollectionImport
     {
@@ -123,7 +132,7 @@ public sealed class LibraryAtSizeTests : IDisposable
     }
 
     private static SyncMemberCollections Sync(GamesDbContext db, IMemberCollectionImport import, IGameReference reference, TimeProvider clock) =>
-        new(new MemberCollectionRepository(db), new GameRepository(db), import, reference, new AlwaysLease(), clock);
+        new(new MemberCollectionRepository(db), new GameRepository(db), import, reference, new AlwaysLease(), new NoAccounts(), clock);
 
     [Fact]
     [Trait("Category", "Integration")]

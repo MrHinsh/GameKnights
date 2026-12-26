@@ -32,6 +32,8 @@ public interface IMemberCollectionRepository
     Task<IReadOnlyList<(PersonId Person, DateTimeOffset? LastSyncedAt)>> GetLinkedAsync(CancellationToken ct);
     void Add(MemberCollection collection);
     void Remove(MemberCollection collection);
+    /// <summary>A change decided on what is stored now, one at a time: saved whole or not at all.</summary>
+    Task<T> InTurnAsync<T>(Func<Task<T>> change, CancellationToken ct);
     Task SaveAsync(CancellationToken ct);
 }
 
@@ -74,6 +76,7 @@ public sealed class SyncMemberCollections(
     IMemberCollectionImport bgg,
     IGameReference reference,
     ILease lease,
+    IMyAccount accounts,
     TimeProvider clock) : ISyncMemberCollections
 {
     /// <summary>The BGG lease every BGG caller shares (RefreshGames holds the same one).</summary>
@@ -82,7 +85,10 @@ public sealed class SyncMemberCollections(
     /// <summary>At most this many games' details are fetched per run (20 to a BGG request).</summary>
     public const int DetailsPerRun = 40;
 
-    public async Task UsernameChangedAsync(PersonId person, string? bggUsername, CancellationToken ct)
+    public Task UsernameChangedAsync(PersonId person, string? bggUsername, CancellationToken ct) =>
+        collections.InTurnAsync(() => ChangeUsernameInTurnAsync(person, bggUsername, ct), ct);
+
+    private async Task<bool> ChangeUsernameInTurnAsync(PersonId person, string? bggUsername, CancellationToken ct)
     {
         var now = clock.GetUtcNow();
         var mine = await collections.GetAsync(person, ct);
@@ -95,7 +101,7 @@ public sealed class SyncMemberCollections(
                 await collections.SaveAsync(ct);
             }
 
-            return;
+            return true;
         }
 
         if (mine is null)
@@ -108,14 +114,25 @@ public sealed class SyncMemberCollections(
         }
 
         await collections.SaveAsync(ct);
+        return true;
     }
 
-    public async Task<Result<CollectionSyncDto>> RequestAsync(PersonId person, CancellationToken ct)
+    public Task<Result<CollectionSyncDto>> RequestAsync(PersonId person, CancellationToken ct) =>
+        collections.InTurnAsync(() => RequestInTurnAsync(person, ct), ct);
+
+    private async Task<Result<CollectionSyncDto>> RequestInTurnAsync(PersonId person, CancellationToken ct)
     {
         var mine = await collections.GetAsync(person, ct);
         if (mine is null)
         {
-            return Refuse.Invalid("no-bgg-username", "Set your BGG username on My account first.");
+            // Just after a first username is saved its collection is not recorded yet: the account has it already.
+            if ((await accounts.GetAsync(person, ct))?.BggUsername is not { } own || string.IsNullOrWhiteSpace(own))
+            {
+                return Refuse.Invalid("no-bgg-username", "Set your BGG username on My account first.");
+            }
+
+            mine = MemberCollection.Start(person, own, clock.GetUtcNow());
+            collections.Add(mine);
         }
 
         mine.Queue(clock.GetUtcNow());
@@ -136,29 +153,40 @@ public sealed class SyncMemberCollections(
         var ran = 0;
         foreach (var due in await collections.GetDueAsync(clock.GetUtcNow(), batch, ct))
         {
+            var (person, username) = (due.PersonId, due.BggUsername);
+            Action<MemberCollection> record;
             try
             {
-                var items = await bgg.ReadAsync(due.BggUsername, ct);
-                if (items is null)
-                {
-                    due.UnknownUser(clock.GetUtcNow());
-                }
-                else
-                {
-                    due.Merge(items, clock.GetUtcNow());
-                }
+                var items = await bgg.ReadAsync(username, ct);
+                record = items is null ? c => c.UnknownUser(clock.GetUtcNow()) : c => c.Merge(items, clock.GetUtcNow());
             }
             catch (HttpRequestException)
             {
-                due.Fail("BoardGameGeek didn't answer, or kept the request queued. Trying again shortly.", clock.GetUtcNow());
+                record = c => c.Fail("BoardGameGeek didn't answer, or kept the request queued. Trying again shortly.", clock.GetUtcNow());
             }
 
-            await collections.SaveAsync(ct);
+            await collections.InTurnAsync(() => RecordReadAsync(person, username, record, ct), ct);
             ran++;
         }
 
         await FetchMissingDetailsAsync(ct);
         return ran;
+    }
+
+    /// <summary>
+    /// BGG is asked outside any turn, so a member may change or remove their username meanwhile: its answer is for the username
+    /// that was read, and is dropped when that is no longer theirs.
+    /// </summary>
+    private async Task<bool> RecordReadAsync(PersonId person, string username, Action<MemberCollection> record, CancellationToken ct)
+    {
+        if (await collections.GetAsync(person, ct) is not { } mine || !string.Equals(mine.BggUsername, username, StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        record(mine);
+        await collections.SaveAsync(ct);
+        return true;
     }
 
     /// <summary>Details for games in members' collections not yet cached, a batch at a time, behind nominations and searches.</summary>
@@ -376,7 +404,10 @@ public sealed class ClubCollection(IMemberCollectionRepository collections, IGam
 public sealed class MoveMergedCollections(IMemberCollectionRepository collections, IMergeRecords<MemberCollection> records, TimeProvider clock)
     : IDomainEventHandler<PeopleMerged>
 {
-    public async Task HandleAsync(PeopleMerged domainEvent, CancellationToken cancellationToken)
+    public Task HandleAsync(PeopleMerged domainEvent, CancellationToken cancellationToken) =>
+        collections.InTurnAsync(() => MoveAsync(domainEvent, cancellationToken), cancellationToken);
+
+    private async Task<bool> MoveAsync(PeopleMerged domainEvent, CancellationToken cancellationToken)
     {
         var from = await collections.GetAsync(domainEvent.From, cancellationToken);
         var to = await collections.GetAsync(domainEvent.To, cancellationToken);
@@ -393,54 +424,75 @@ public sealed class MoveMergedCollections(IMemberCollectionRepository collection
             collections.Add(MemberCollection.FromSnapshot(kept.From!, domainEvent.To));
             await collections.SaveAsync(cancellationToken);
         }
+
+        return true;
     }
 }
 
 /// <summary>
-/// An organiser undid a claim: both people's collections go back exactly as the merge record kept them. A BGG username the
-/// account has saved since stays theirs: its collection is read again.
+/// An organiser undid a claim: the name-only person's collection goes back as the merge record kept it, and the account has
+/// the collection of the BGG username it has now. With no username it has none, but for one that came with another name still
+/// merged into it.
 /// </summary>
 public sealed class UndoMergedCollections(IMemberCollectionRepository collections, IMergeRecords<MemberCollection> records, IMyAccount accounts, TimeProvider clock)
     : IDomainEventHandler<NameClaimUndone>
 {
-    public async Task HandleAsync(NameClaimUndone domainEvent, CancellationToken cancellationToken)
+    public Task HandleAsync(NameClaimUndone domainEvent, CancellationToken cancellationToken) =>
+        collections.InTurnAsync(() => UndoAsync(domainEvent, cancellationToken), cancellationToken);
+
+    private async Task<bool> UndoAsync(NameClaimUndone domainEvent, CancellationToken cancellationToken)
     {
         if (await records.FindAsync(domainEvent.NameOnly, domainEvent.Account, cancellationToken) is not { } record)
         {
-            return;
+            return false;
         }
 
         var kept = System.Text.Json.JsonSerializer.Deserialize<MergedCollections>(record.Payload, MergeJson.Options) ?? new MergedCollections(null, null);
-        foreach (var person in new[] { domainEvent.NameOnly, domainEvent.Account })
+        var own = (await accounts.GetAsync(domainEvent.Account, cancellationToken))?.BggUsername?.Trim();
+        var now = await collections.GetAsync(domainEvent.Account, cancellationToken);
+        var stays = now is not null && (string.IsNullOrEmpty(own)
+            ? !Same(now.BggUsername, kept.From?.BggUsername) && !Same(now.BggUsername, kept.To?.BggUsername)
+            : Same(now.BggUsername, own));
+        if (now is not null && !stays)
         {
-            if (await collections.GetAsync(person, cancellationToken) is { } now)
-            {
-                collections.Remove(now);
-            }
+            collections.Remove(now);
+        }
+
+        if (await collections.GetAsync(domainEvent.NameOnly, cancellationToken) is { } nameOnlys)
+        {
+            collections.Remove(nameOnlys);
         }
 
         record.UndoneAt = clock.GetUtcNow();
         await collections.SaveAsync(cancellationToken);
-        if (kept.From is { } f)
+        if (kept.From is { } from)
         {
-            collections.Add(MemberCollection.FromSnapshot(f, domainEvent.NameOnly));
+            collections.Add(MemberCollection.FromSnapshot(from, domainEvent.NameOnly));
         }
 
-        var own = (await accounts.GetAsync(domainEvent.Account, cancellationToken))?.BggUsername;
-        var theirs = kept.To is { } t ? MemberCollection.FromSnapshot(t, domainEvent.Account) : null;
-        if (!string.IsNullOrWhiteSpace(own) && !string.Equals(theirs?.BggUsername, own.Trim(), StringComparison.OrdinalIgnoreCase))
+        if (!stays && !string.IsNullOrEmpty(own))
         {
-            theirs ??= MemberCollection.Start(domainEvent.Account, own, clock.GetUtcNow());
-            theirs.ChangeUsername(own, clock.GetUtcNow());
+            collections.Add(kept.To is { } to && Same(to.BggUsername, own)
+                ? MemberCollection.FromSnapshot(to, domainEvent.Account)
+                : MemberCollection.Start(domainEvent.Account, own, clock.GetUtcNow()));
         }
-
-        if (theirs is not null)
+        else if (!stays && now is not null && await StillMergedAsync(domainEvent.Account, cancellationToken) is { } other)
         {
-            collections.Add(theirs);
+            // It kept this name's collection, so another merged name's was held in that merge's record.
+            collections.Add(MemberCollection.FromSnapshot(other, domainEvent.Account));
         }
 
         await collections.SaveAsync(cancellationToken);
+        return true;
     }
+
+    /// <summary>The collection the latest name still merged into the account brought with it, if any did.</summary>
+    private async Task<CollectionSnapshot?> StillMergedAsync(PersonId account, CancellationToken ct) =>
+        (await records.GetMergedIntoAsync(account, ct))
+            .Select(r => System.Text.Json.JsonSerializer.Deserialize<MergedCollections>(r.Payload, MergeJson.Options)?.From)
+            .FirstOrDefault(from => from is not null);
+
+    private static bool Same(string? one, string? other) => string.Equals(one, other, StringComparison.OrdinalIgnoreCase);
 }
 
 /// <summary>The two people's collections before a merge (null where one had none).</summary>
