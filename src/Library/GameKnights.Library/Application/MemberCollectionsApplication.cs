@@ -153,29 +153,40 @@ public sealed class SyncMemberCollections(
         var ran = 0;
         foreach (var due in await collections.GetDueAsync(clock.GetUtcNow(), batch, ct))
         {
+            var (person, username) = (due.PersonId, due.BggUsername);
+            Action<MemberCollection> record;
             try
             {
-                var items = await bgg.ReadAsync(due.BggUsername, ct);
-                if (items is null)
-                {
-                    due.UnknownUser(clock.GetUtcNow());
-                }
-                else
-                {
-                    due.Merge(items, clock.GetUtcNow());
-                }
+                var items = await bgg.ReadAsync(username, ct);
+                record = items is null ? c => c.UnknownUser(clock.GetUtcNow()) : c => c.Merge(items, clock.GetUtcNow());
             }
             catch (HttpRequestException)
             {
-                due.Fail("BoardGameGeek didn't answer, or kept the request queued. Trying again shortly.", clock.GetUtcNow());
+                record = c => c.Fail("BoardGameGeek didn't answer, or kept the request queued. Trying again shortly.", clock.GetUtcNow());
             }
 
-            await collections.SaveAsync(ct);
+            await collections.InTurnAsync(() => RecordReadAsync(person, username, record, ct), ct);
             ran++;
         }
 
         await FetchMissingDetailsAsync(ct);
         return ran;
+    }
+
+    /// <summary>
+    /// BGG is asked outside any turn, so a member may change or remove their username meanwhile: its answer is for the username
+    /// that was read, and is dropped when that is no longer theirs.
+    /// </summary>
+    private async Task<bool> RecordReadAsync(PersonId person, string username, Action<MemberCollection> record, CancellationToken ct)
+    {
+        if (await collections.GetAsync(person, ct) is not { } mine || !string.Equals(mine.BggUsername, username, StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        record(mine);
+        await collections.SaveAsync(ct);
+        return true;
     }
 
     /// <summary>Details for games in members' collections not yet cached, a batch at a time, behind nominations and searches.</summary>
@@ -420,8 +431,8 @@ public sealed class MoveMergedCollections(IMemberCollectionRepository collection
 
 /// <summary>
 /// An organiser undid a claim: the name-only person's collection goes back as the merge record kept it, and the account has
-/// the collection of the BGG username it has now. With no username it has none, but for one that came with a name merged
-/// into it since.
+/// the collection of the BGG username it has now. With no username it has none, but for one that came with another name still
+/// merged into it.
 /// </summary>
 public sealed class UndoMergedCollections(IMemberCollectionRepository collections, IMergeRecords<MemberCollection> records, IMyAccount accounts, TimeProvider clock)
     : IDomainEventHandler<NameClaimUndone>
@@ -465,10 +476,21 @@ public sealed class UndoMergedCollections(IMemberCollectionRepository collection
                 ? MemberCollection.FromSnapshot(to, domainEvent.Account)
                 : MemberCollection.Start(domainEvent.Account, own, clock.GetUtcNow()));
         }
+        else if (!stays && now is not null && await StillMergedAsync(domainEvent.Account, cancellationToken) is { } other)
+        {
+            // It kept this name's collection, so another merged name's was held in that merge's record.
+            collections.Add(MemberCollection.FromSnapshot(other, domainEvent.Account));
+        }
 
         await collections.SaveAsync(cancellationToken);
         return true;
     }
+
+    /// <summary>The collection the latest name still merged into the account brought with it, if any did.</summary>
+    private async Task<CollectionSnapshot?> StillMergedAsync(PersonId account, CancellationToken ct) =>
+        (await records.GetMergedIntoAsync(account, ct))
+            .Select(r => System.Text.Json.JsonSerializer.Deserialize<MergedCollections>(r.Payload, MergeJson.Options)?.From)
+            .FirstOrDefault(from => from is not null);
 
     private static bool Same(string? one, string? other) => string.Equals(one, other, StringComparison.OrdinalIgnoreCase);
 }

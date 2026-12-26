@@ -84,17 +84,41 @@ public sealed class MergedCollectionsTests : IDisposable
         Assert.Equal(["account daisy 822", "name bella 13"], await StoredAsync());
     }
 
-    private async Task MergeAsync()
+    [Fact]
+    public async Task An_undo_with_another_name_still_merged_in_leaves_the_account_that_names_collection()
+    {
+        var other = PersonId.New();
+        await using (var db = NewContext())
+        {
+            db.MemberCollections.Remove(await db.MemberCollections.Include(c => c.Entries).SingleAsync(c => c.PersonId == _account, Ct));
+            db.MemberCollections.Add(Of(other, "callum", 11));
+            await db.SaveChangesAsync(Ct);
+        }
+
+        await MergeAsync();
+        await MergeAsync(other);
+        Assert.Equal(["account bella 13"], await StoredAsync());
+
+        await UndoAsync(username: null);
+
+        Assert.Equal(["account callum 11", "name bella 13"], await StoredAsync());
+    }
+
+    private Task MergeAsync() => MergeAsync(_name);
+
+    private async Task MergeAsync(PersonId name)
     {
         await using var db = NewContext();
         await new MoveMergedCollections(new MemberCollectionRepository(db), new MergeRecords<MemberCollection>(db), TimeProvider.System)
-            .HandleAsync(new PeopleMerged(_name, _account, _account, Channel.SignedIn), Ct);
+            .HandleAsync(new PeopleMerged(name, _account, _account, Channel.SignedIn), Ct);
     }
 
-    private async Task UndoAsync()
+    private Task UndoAsync() => UndoAsync("daisy");
+
+    private async Task UndoAsync(string? username)
     {
         await using var db = NewContext();
-        await new UndoMergedCollections(new MemberCollectionRepository(db), new MergeRecords<MemberCollection>(db), new DaisysAccount(), TimeProvider.System)
+        await new UndoMergedCollections(new MemberCollectionRepository(db), new MergeRecords<MemberCollection>(db), new Account(username), TimeProvider.System)
             .HandleAsync(new NameClaimUndone(_account, _name, PersonId.New()), Ct);
     }
 
@@ -112,9 +136,9 @@ public sealed class MergedCollectionsTests : IDisposable
         return c;
     }
 
-    private sealed class DaisysAccount : IMyAccount
+    private sealed class Account(string? username) : IMyAccount
     {
-        public Task<MyAccountDto?> GetAsync(PersonId person, CancellationToken ct) => Task.FromResult<MyAccountDto?>(new(person, "Daisy", null, "daisy", null, "", ""));
+        public Task<MyAccountDto?> GetAsync(PersonId person, CancellationToken ct) => Task.FromResult<MyAccountDto?>(new(person, "Daisy", null, username, null, "", ""));
         public Task<Result<MyAccountDto>> SaveAsync(PersonId person, string name, string? bggUsername, CancellationToken ct, string? bgaUsername = null) => throw new NotSupportedException();
         public Task<Result<MyAccountDto>> SetNotificationsEmailAsync(PersonId person, string? email, CancellationToken ct) => throw new NotSupportedException();
     }

@@ -25,6 +25,9 @@ public interface IMergeRecords<TModule>
 
     /// <summary>The latest record of this merge not yet undone, if any.</summary>
     Task<MergeRecord?> FindAsync(PersonId from, PersonId to, CancellationToken ct);
+
+    /// <summary>The records of every merge into this person not yet undone, the latest first.</summary>
+    Task<IReadOnlyList<MergeRecord>> GetMergedIntoAsync(PersonId to, CancellationToken ct);
 }
 
 /// <summary>How merge records' payloads are written.</summary>
