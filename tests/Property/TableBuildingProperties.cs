@@ -67,7 +67,10 @@ public class TableBuildingProperties
         });
     }
 
-    /// <summary>#113, FR-027: nobody who said how heavy sits further from it than a table with room, nor is left without a seat while one has room.</summary>
+    /// <summary>
+    /// #113, FR-027: nobody who said how heavy sits further from it than a table with room, unless the table they sit at needs them
+    /// to run, nor is left without a seat while one has room.
+    /// </summary>
     [Property]
     public bool Nobody_who_said_how_heavy_sits_further_from_it_than_a_table_with_room(int seed)
     {
@@ -78,9 +81,36 @@ public class TableBuildingProperties
             {
                 var room = p.Tables.Where(t => t.Seats.Count < t.MaxPlayers && !b.No!.Contains(t.GameId)).ToList();
                 return p.Tables.FirstOrDefault(t => t.Seats.Contains(b.Voter)) is { } seat
-                    ? room.All(t => ComplexityDistance.Between(b.PreferredComplexity, weights[t.GameId]).CompareTo(ComplexityDistance.Between(b.PreferredComplexity, weights[seat.GameId])) >= 0)
+                    ? seat.Seats.Count <= seat.MinPlayers || room.All(t => ComplexityDistance.Between(b.PreferredComplexity, weights[t.GameId]).CompareTo(ComplexityDistance.Between(b.PreferredComplexity, weights[seat.GameId])) >= 0)
                     : room.Count == 0;
             }));
+    }
+
+    /// <summary>
+    /// #113, FR-027: for the same night, saying how heavy never leaves more people on any game without a seat than saying nothing.
+    /// Checked over many nights, as only a crowded one shows it.
+    /// </summary>
+    [Fact]
+    public void Saying_how_heavy_never_costs_anyone_on_any_game_a_seat()
+    {
+        var wrong = new List<string>();
+        for (var seed = 0; seed < 6000; seed++)
+        {
+            var night = NightWithGapsAndAnyGame(seed);
+            var any = night.Ballots.Where(b => b.AnyGame).Select(b => b.Voter).ToHashSet();
+            var silent = night with { Ballots = [.. night.Ballots.Select(b => b with { PreferredComplexity = null })] };
+            foreach (var strategy in new ITableBuildingStrategy[] { new Borda(), new Stv() })
+            {
+                int Seated(TableBuildingInput n) => strategy.Propose(n).Tables.SelectMany(t => t.Seats).Count(any.Contains);
+                var (said, nothing) = (Seated(night), Seated(silent));
+                if (said < nothing)
+                {
+                    wrong.Add($"{strategy.Name} {seed}: {said} seated, {nothing} without a wish");
+                }
+            }
+        }
+
+        Assert.True(wrong.Count == 0, $"{wrong.Count}: {string.Join("; ", wrong.Take(12))}");
     }
 
     /// <summary>#113, FR-021: someone with picks is never left out for someone on any game: a table one of them wanted has room only when no such person waits.</summary>

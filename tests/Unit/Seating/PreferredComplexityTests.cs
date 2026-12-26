@@ -99,6 +99,44 @@ public class PreferredComplexityTests
         Assert.Equal(3.5m, SeatedAt(Ann, [shortHeavy, light], Any(Ann, null)));
     }
 
+    /// <summary>The architecture check's cases: more people want the light table than it has seats for.</summary>
+    [Fact]
+    public void Whoever_the_table_they_asked_for_has_no_room_for_fills_the_short_one()
+    {
+        // One light seat left, and the medium game is one short: one sits at each.
+        Offered light = new(1.5m, Max: 4, Ranked: 2), medium = new(2.5m, Min: 3);
+        Assert.All(Strategies, s =>
+        {
+            var tables = Build(s, [light, medium], Any(Ann, PreferredComplexity.Light), Any(Ben, PreferredComplexity.Light)).Tables;
+            Assert.Equal([3, 4], tables.Select(t => t.Seats.Count).Order());
+            Assert.Single(tables.Single(t => t.GameId == light.Game).Seats.Intersect([Ann, Ben]));
+        });
+
+        // The medium game is two short: the wish gives way, and both fill it.
+        var twoShort = medium with { Min = 4 };
+        Assert.All(Strategies, s => Assert.Equal(2, Build(s, [light, twoShort], Any(Ann, PreferredComplexity.Light), Any(Ben, PreferredComplexity.Light))
+            .Tables.Single(t => t.GameId == twoShort.Game).Seats.Intersect([Ann, Ben]).Count()));
+    }
+
+    /// <summary>The blind review's case: STV lists people with only OK marks at each of their games, which must not make a short game look full.</summary>
+    [Theory]
+    [InlineData(null)]
+    [InlineData(PreferredComplexity.Light)]
+    public void A_short_game_with_split_votes_is_still_filled(PreferredComplexity? said)
+    {
+        GameId a = GameId.New(), b = GameId.New();
+        PersonId[] hosts = [PersonId.New(), PersonId.New()], oks = [PersonId.New(), PersonId.New(), PersonId.New()];
+        for (var seed = 0; seed < 20; seed++)
+        {
+            var tables = new Stv().Propose(new(
+                [new HostOfferDto(Guid.NewGuid(), a, hosts[0], 3, 4, false, 1.5m), new HostOfferDto(Guid.NewGuid(), b, hosts[1], 3, 4, false, 1.5m)],
+                [Any(Ann, said), Any(Ben, said), .. oks.Select(p => new VoterBallot(p, [], [a, b]))],
+                [Ann, Ben, .. oks, .. hosts], [], null, new PointsPerRank(), Seed: seed)).Tables;
+            Assert.Equal(2, tables.Count);
+            Assert.Equal(7, tables.Sum(t => t.Seats.Count));
+        }
+    }
+
     [Theory]
     [InlineData(PreferredComplexity.Heavy, true)]
     [InlineData(PreferredComplexity.Medium, false)]

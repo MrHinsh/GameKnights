@@ -32,7 +32,9 @@ public sealed class Borda : ITableBuildingStrategy
 
     public string Plainly => "Each vote scores points by rank, and people are seated round by round, first choices first.";
 
-    public TableProposal Propose(TableBuildingInput input)
+    public TableProposal Propose(TableBuildingInput input) => AnyGameSeats.KeepingSeats(input, Propose);
+
+    private static TableProposal Propose(TableBuildingInput input, IReadOnlySet<PersonId> givesWay)
     {
         // Supporters can be shared: someone who backs two games sits at one. A game that ends up below its
         // minimum doesn't run (FR-021); the lowest scored such game is dropped and the seats are drawn again,
@@ -41,7 +43,7 @@ public sealed class Borda : ITableBuildingStrategy
         var couldNot = new List<string>();
         while (true)
         {
-            var (tables, warnings) = Seat(input, GamesThatRun(input, dropped));
+            var (tables, warnings) = Seat(input, GamesThatRun(input, dropped), givesWay);
             if (tables.LastOrDefault(t => t.People.Count < t.Offer.MinPlayers) is not { } below)
             {
                 return new TableProposal(tables.Select(t => t.ToDto()).ToList(), [.. couldNot, .. warnings]);
@@ -52,7 +54,7 @@ public sealed class Borda : ITableBuildingStrategy
         }
     }
 
-    private static (List<Seats> Tables, List<string> Warnings) Seat(TableBuildingInput input, IReadOnlyList<HostOfferDto> games)
+    private static (List<Seats> Tables, List<string> Warnings) Seat(TableBuildingInput input, IReadOnlyList<HostOfferDto> games, IReadOnlySet<PersonId> givesWay)
     {
         var tables = games.Select((o, i) => new Seats(i + 1, o)).ToList();
         var hosts = games.Select(o => o.Host).ToHashSet();
@@ -95,7 +97,7 @@ public sealed class Borda : ITableBuildingStrategy
         }
 
         // Everyone with picks is seated where they can be; people on any game fill what is short, then what has room (FR-021).
-        var kept = AnyGameSeats.Seat(tables.Select(t => new OpenTable(t.Offer, t.People)).ToList(), AnyGameSeats.People(voters, ballots), rules);
+        var kept = AnyGameSeats.Seat(tables.Select(t => new OpenTable(t.Offer, t.People)).ToList(), AnyGameSeats.People(voters, ballots), rules, givesWay);
 
         // What the strategy could not satisfy: people a hard rule kept from a seat they wanted and who stayed unseated.
         var warnings = blocked.Where(b => !seated.Contains(b.Person)).Select(b => b.Text).Concat(kept).Distinct().ToList();

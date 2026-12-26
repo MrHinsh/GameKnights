@@ -127,16 +127,16 @@ public class UsefulLinksJourneyTests(RunningApp app)
         var (askedMine, askedAll) = (app.Answers.Asked(mine), app.Answers.Asked(all));
         app.Answers.RefuseNext(mine, "Restarting");
         await again.ClickAsync();
-        await Assertions.Expect(again).ToHaveAttributeAsync("aria-disabled", "false");
-        await Assertions.Expect(said).ToBeVisibleAsync();
-        await Assertions.Expect(again).ToBeFocusedAsync();
-
-        // Then it loads: the message goes, focus is on the heading, and only their own list was asked for.
         for (var i = 0; i < 50 && app.Answers.Asked(mine) == askedMine; i++)
         {
             await Task.Delay(100, Ct);
         }
 
+        await Assertions.Expect(again).ToHaveAttributeAsync("aria-disabled", "false");
+        await Assertions.Expect(said).ToBeVisibleAsync();
+        await Assertions.Expect(again).ToBeFocusedAsync();
+
+        // Then it loads: the message goes, focus is on the heading, and only their own list was asked for.
         await again.ClickAsync();
         await Assertions.Expect(said).ToHaveCountAsync(0);
         await Assertions.Expect(again).ToHaveCountAsync(0);
