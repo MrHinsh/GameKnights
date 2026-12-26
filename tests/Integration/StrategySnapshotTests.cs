@@ -245,11 +245,15 @@ public class StrategySnapshotTests(StrategySnapshotTests.App app) : IClassFixtur
     public async Task An_open_night_nobody_has_read_keeps_the_mode_it_opened_with_when_the_default_mode_changes()
     {
         using var organiser = await app.SignedInAsync("Alex Organiser");
-        var opened = await SetDefaultsAsync(organiser, "Democracy", "Borda", OpenedPoints);
+        await SetDefaultsAsync(organiser, "Democracy", "Borda", OpenedPoints);
         var night = await OpenOneOffNightAsync(organiser, 95);
         await ForgetSnapshotAsync(night); // opening it answers with its mode, which already fixes the snapshot
 
-        await SetDefaultsAsync(organiser, "KitMode", "Borda", OpenedPoints, opened);
+        // Through Selection alone: the club defaults screen also saves Seating's, which fixes the night first and would hide a miss.
+        using (var changing = app.Services.CreateScope())
+        {
+            Assert.True((await changing.ServiceProvider.GetRequiredService<ISetClubSelectionDefaults>().SetAsync("KitMode", Organiser, Ct)).IsSuccess);
+        }
         await app.DeliverAsync();
 
         Assert.Equal([PhasePurpose.HostCall, PhasePurpose.Voting], (await PhasesAsync(night)).Select(p => p.Purpose!.Value));
@@ -295,6 +299,7 @@ public class StrategySnapshotTests(StrategySnapshotTests.App app) : IClassFixtur
             var sp = scope.ServiceProvider;
             Assert.Empty(await sp.GetRequiredService<ISelectionRepository>().GetPhasesAsync(night, Ct));
             Assert.Equal("Democracy", (await sp.GetRequiredService<ISelectionQueries>().GetNightSelectionModeAsync(night, Ct))!.Name);
+            Assert.NotNull(await sp.GetRequiredService<ISelectionRepository>().GetNightSettingsAsync(night, Ct));
         }
 
         await SetDefaultsAsync(organiser, "KitMode", "Borda", OpenedPoints, opened);

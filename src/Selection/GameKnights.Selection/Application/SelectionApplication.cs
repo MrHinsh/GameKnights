@@ -143,7 +143,7 @@ public sealed class SelectionOptions(
 {
     public async Task<ChosenSelectionOptions> ChosenAsync(GameNightId night, CancellationToken ct)
     {
-        var club = await snapshots.GetAsync(night, ct);
+        var club = await snapshots.ForNightAsync(night, ct);
         var stages = new SelectionModeForNight(modes).ModeFor(club.Mode).Stages(club);
         return new ChosenSelectionOptions(
             club,
