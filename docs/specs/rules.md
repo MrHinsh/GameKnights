@@ -1,7 +1,7 @@
 # Product rules
 
-The rules the code enforces today, in the club's words; anything marked "With #137, not built yet" or "With #139, not
-built yet" is approved and still to come. Each names where it lives so it can be checked. The
+The rules the code enforces today, in the club's words; anything marked "With #137, not built yet", "With #139, not
+built yet" or "(#149, not built yet)" is approved and still to come. Each names where it lives so it can be checked. The
 principles they serve are in the [constitution](../../.specify/memory/constitution.md); the reasoning and the other
 rules not built yet are in [docs/archive/design.md](../archive/design.md) and the Feature issues.
 
@@ -104,6 +104,8 @@ phases. A phase operation takes only a name in the night's list, in any case, or
   After voting closes only an organiser can change a nomination's players or expansions.
 - **Games not on BGG** can be nominated: the host gives a name, players and playing time. The game is kept for
   anyone to nominate again.
+- **An add-on can't be nominated** (#149, not built yet)**.** An expansion or accessory on BGG is refused as a game, however it is
+  chosen; the club import still brings in the nominations its file holds. A host can still add an expansion to a game they nominated.
 - **Teaching is only the tutorial link.** A host, or an organiser for them, can give a game a tutorial link, which must start
   with `https://`; it shows with the game. Whether a host teaches is between them and their table. With #137, not built yet:
   the app asks nothing about teaching, and it changes no picks, seats or times. Until then the app still has what is marked
@@ -289,4 +291,4 @@ Not a rule's data: Membership keeps the marks and Seating works out the flag.
 - **The newest backup is never removed** by the retention period.
 - **Every night can run on paper.** Registrations and tables export as CSV and print. (Constitution IV.)
 - **BGG is never called on a page load.** Game details are cached and refreshed in the background, one caller at a
-  time. With #149, not built yet: a game's details are loaded from BGG once and kept permanently.
+  time. A game's details are loaded from BGG once and kept permanently (#149, not built yet).

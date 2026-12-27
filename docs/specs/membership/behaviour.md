@@ -98,6 +98,8 @@ contrast, checked by a test. Each theme has an accent colour for text on the dar
 - A dry run comes first. The import only adds: name-only members for names nobody has, BGG usernames for members
   who have none, games, the file's series and one-off nights, past nights as closed nights with their tables,
   nominations and ballots, and the file's night with name-only people's nominations, registrations and ballots.
+  A game the file uses without giving its details is looked up on BGG; when BGG doesn't give it, its tables and nominations
+  are left out, with a warning.
 - Accounts, roles, the club link and the club's settings stay as they are.
 - A game takes its number in the file when that is free, else the lowest free one: an import never replaces a game. A ballot
   holding both any game and picks is reported among the warnings, on a dry run too, and left out (#113).

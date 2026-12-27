@@ -39,17 +39,17 @@ The checked list is `tests/Architecture/ParityTests.cs`.
 | See and set my picks: the places, the OK and Not for me marks, and the marks remembered from last time | `get_my_picks`, `set_my_picks` (my own picks only) |
 | Say I will play any game, in place of picks | `set_my_picks` (`anyGame`) |
 | Say which games I need taught or already know (built today; #137 removes it) | `set_teach_answers` |
-| Find a game on BGG, with how many members own or want it | `search_games` |
+| Find a game on BGG, or among the games the club already knows (`clubGamesOnly`; #149, not built yet), with how many members own or want it | `search_games` |
 | See my nominations (and how many voters need a teach, built today; #137 removes the count) | `get_my_nominations` |
-| Nominate a game (on BGG, not on BGG, or a club game added before); `night-full`, `already-waiting` or `people-waiting` for someone who isn't coming and has no place | `nominate_game` |
+| Nominate a game (on BGG, not on BGG, or a club game added before); `night-full`, `already-waiting` or `people-waiting` for someone who isn't coming and has no place; `game-not-found` for an add-on (#149, not built yet) or a game BGG doesn't know; `bgg-unavailable` when BGG has to be asked for the game and doesn't answer | `nominate_game` |
 | Put a game at Game 1, 2 or 3, in place of the one there (`nomination-number-invalid`) | `nominate_game` (`number`) |
 | Change a game I added that is not on BGG | `edit_game` |
 | Withdraw; mark preferred; set players | `withdraw_nomination`, `mark_preferred_nomination`, `set_nomination_players` |
-| Add or remove an expansion | `add_expansion`, `remove_expansion` |
+| Add or remove an expansion; `bgg-unavailable` when BGG has to be asked for the game and doesn't answer | `add_expansion`, `remove_expansion` |
 | Give a tutorial link | `set_tutorial_link` |
 | Set how the game is learned (built today; #137 removes it) | `set_nomination_teaching` |
 | Turn table teach on or off for my table (built today; #137 removes it) | `set_table_teach` |
-| Organiser: nominate or withdraw for a member | `nominate_for_member` (no screen) |
+| Organiser: nominate or withdraw for a member; `game-not-found` for an add-on (#149, not built yet) or a game BGG doesn't know; `bgg-unavailable` when BGG has to be asked for the game and doesn't answer | `nominate_for_member` (no screen) |
 | Organiser: see every strategy by stage (with #115, not built yet: and each selection mode's phases, `modePhases`) | `list_strategies` (no screen) |
 | See the whole of a Democracy night at once | `get_democracy_night` |
 

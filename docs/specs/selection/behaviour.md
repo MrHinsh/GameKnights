@@ -1,6 +1,6 @@
 # selection: behaviour
 
-What the system does today; anything marked "With #137, not built yet" is approved and still to come. The phase, hosting and voting rules are in [rules.md](../rules.md); this page says how
+What the system does today; anything marked "With #137, not built yet" or "(#149, not built yet)" is approved and still to come. The phase, hosting and voting rules are in [rules.md](../rules.md); this page says how
 a Democracy night runs.
 
 ## A Democracy night
@@ -102,9 +102,10 @@ same sign-ups, picks and nominations.
   Once offering closes, "Your games" on the host's own row in Who's coming opens it, to read.
 - A game is found by name or by pasting a BGG link. Each result shows the game card and how many members want to
   play it, which, and how many own it. Results can be filtered by game type.
-- **While BGG is asked** (approved 2026-12-26, #149, not built yet), one line above the results says how many games were found
-  and how BGG is getting on. The club's own games can be offered and filtered meanwhile. The board for Host games has the
-  words; Sheet view's finder is the same.
+- **While BGG is asked** (#149, not built yet), one line above the results says how many games were found and how BGG is getting on. The club's
+  own games can be offered and filtered meanwhile. The board for Host games has the words; Sheet view's finder is the same.
+- An add-on can't be nominated: `game-not-found`, from `AddOn` on Library's `GameDto`. A nomination already made stays, and
+  the club import brings in the ones its file holds (#149, not built yet).
 - "Not on BGG? Add it yourself" takes a name, players and playing time, with weight, link, picture and game types
   optional. The game is kept in the club's games; its host can change it later.
 - For each nomination the host can mark it preferred, set the player range, add or remove expansions (up to 10),

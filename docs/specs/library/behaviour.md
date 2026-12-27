@@ -1,22 +1,43 @@
 # library: behaviour
 
-What the system does today.
+What the system does today; anything marked "(#149, not built yet)" is approved and still to come.
 
 ## Games
 
 - A game is found by name or BGG link. Its details (picture, players, playing time, weight, game types, mechanics
   and description) are kept in the club's database, so pages never wait on BGG.
-- **When a host looks for a game to offer, the club's own games show at once** (approved 2026-12-26, #149, not built yet; today it waits for BGG). BGG's
-  other games are added at the end when it answers. If it doesn't answer, the club's games stay, with "Try again", which asks
-  BGG only. A pasted link to a game the club knows shows at once. A link to an expansion or accessory is refused, as it can't
-  be offered as a game.
-- A BGG game is stale after 7 days and is refreshed in the background by the minute worker. With #149, not built yet: it is
-  loaded once and kept.
-- All BGG calls go through one lease, so only one worker calls BGG at a time. BGG's "try again" answer is retried.
+- A game loaded from BGG is kept permanently. It never expires and is not refreshed (#149, not built yet).
+- `BggAnsweredAt` is when BGG answered for a game. It is empty for a game not on BGG, and for a game whose details
+  BGG has not yet given, such as one the club import added from its file. The minute worker loads those games in the background
+  (`ILoadImportedGames`). A game BGG doesn't know keeps
+  its details and isn't asked for again; one BGG didn't answer for is tried again. Every BGG game saved with it empty
+  is read from BGG once (#149, not built yet).
+- `FetchedAt` is when a game's details were last saved, whether from BGG, the club import or a host. Nothing reads it
+  (#149, not built yet).
+- When a host looks for a game to offer, the games the club already knows show at once, whatever the case typed. BGG's
+  other games are added at the end when it answers. If it doesn't answer, the club's games stay, with "Try again", which
+  asks BGG only. The API and `search_games` refuse with `bgg-unavailable`, and answer when asked for `clubGamesOnly`
+  (#149, not built yet).
+- BGG's answer to a search is remembered until the site restarts; past 1,000 searches the oldest goes first. The same search
+  made twice at once asks BGG once, and one person leaving does not stop the other's. A search BGG didn't answer is asked
+  again. Nothing is kept about who searched (#149, not built yet).
+- Expansions and accessories are left out of a search, and a pasted link to one is refused with `game-not-found`. An
+  add-on can't be offered as a game, however it is chosen. A pasted link to a game the club knows shows at once; with
+  `clubGamesOnly`, one it doesn't know gives an empty list. A saved game is marked `AddOn` when it is loaded, or when a
+  search answer lists it as an add-on (#149, not built yet).
+- Every BGG call goes through one gate: one at a time, at least 5 seconds apart, a failed call included. Background work
+  also holds a lease, `bgg-refresh`, a row in Library's own `Lease` table, so only one worker does it. BGG's "try again"
+  answer is retried through the gate, and the site's standard HTTP retries are off for BGG (#149, not built yet).
+- A search result carries the saved game, empty when the club doesn't know it; its id is the game's `id`. When BGG gives a
+  search its answer but not the details, the games are listed by name (#149, not built yet).
+- `GET /api/games/search` and `search_games` are for signed-in club members (else `members-only`);
+  `GET /api/n/{link}/games/search` is for anyone with the current club link (else `link-invalid`).
+- An expansion a host adds is answered from the saved game when there is one, else from BGG; `bgg-unavailable` when BGG
+  doesn't answer. An add-on a host nominates by BGG id is saved with its mark, then refused (#149, not built yet).
 - A game not on BGG has a name, players and playing time, with weight, link, picture and game types optional. Its
   card on the Night page looks like any other, with a plain placeholder without a picture; Collection labels it "Not on
   BGG" and gives it no BGG link.
-  It is kept for anyone to nominate again, can be changed by the host who added it, and is skipped by the refresh.
+  It is kept for anyone to nominate again, and can be changed by the host who added it.
 - Playing time can be checked against a night's closing time (a pure rule in the code; hosts are not shown it).
 - With #113, not built yet: the [weight bands](../lexicon.md) are defined once, in `WeightBands` in Library's Contracts. Another capability that needs only games'
   weights reads them with `GetWeightsAsync` on `IGameQueries`: 0 for a game with no weight, and a game Library doesn't

@@ -30,7 +30,7 @@ Screens (Blazor)   MCP server (/mcp)
 | --- | --- | --- |
 | People | Person, profile (name, BGG and BGA usernames), sign-in identities, notifications email, name-only members, each person's night presentation, app feedback | [people](people/README.md) |
 | Membership | Club details, settings and theme, club defaults for new nights (venue, times, limits; the mode, schedule, strategy, points and newcomer nights are their owners', #117), welcome content, members and roles, system admins, newcomer marks, the club link, the club night presentation and presentation choice, the audit trail, backups, import and export screens | [membership](membership/README.md) |
-| Library | Games (a cache of BGG data, plus games not on BGG; with #149, not built yet, loaded from BGG once and kept), game search, members' BGG collections and want-to-play lists, the Collection page | [library](library/README.md) |
+| Library | Games (a cache of BGG data, plus games not on BGG; loaded from BGG once and kept (#149, not built yet)), game search, members' BGG collections and want-to-play lists, the Collection page | [library](library/README.md) |
 | GameNights | Game nights, series, registrations, waiting lists, the club's phase schedule, past nights | [game-nights](game-nights/README.md) |
 | Selection | The club's default selection mode, phases, nominations, ballots and teach answers (teach answers are built today; #137 removes them). It scores nothing | [selection](selection/README.md) |
 | Seating | Tables, seats, the draft and the published tables, the build history, table building strategies, the club's default strategy, points per rank and newcomer nights, placement rules and their data, table analyses | [seating](seating/README.md) |
@@ -63,7 +63,8 @@ Each capability folder, `src/<Capability>/`, holds:
   capabilities before it in the query order; it may handle a later capability's domain events, and uses nothing else
   from it (GameNights handles Selection's `HostNominated`, #120, and `PhaseOpenedOrReopened`, #113). Where an earlier capability needs a fact from a later one, it declares the port in its own Contracts and the later one provides it: Selection provides GameNights' `INightPhaseState` (whether any phase is open), and the host provides GameNights' `IOfferedNightStrategies` from Selection and Seating (the strategies a night may be given and, with #115, not built yet, a selection mode's phases). Selection asks GameNights' `INightPlaces` whether there is a place before it takes a nomination, and handles its `HostRegistrationRefused`; it also handles Seating's `TablesPublished`, to refresh open pages (#113). Where a check must happen in the same turn as the change, a composed screen passes it in: `WithdrawFromNightScreen` gives `IRegister.WithdrawAsync` Selection's hosting check; strategies
   reference only their capability's Contracts and the SharedKernel; only hosts reference strategies; front ends
-  reference only Contracts, the SharedKernel, the API client and Screens; Screens references only the API client.
+  reference only Contracts, the SharedKernel, the API client and Screens; Screens references only the API client;
+  the minute worker reaches Library only through its Contracts (#149, not built yet).
 - `ArchitectureStyleTests`: the Screaming, Hexagonal and Modular Monolith checks (the source tree is the club's
   capabilities, no folder is named after a technical layer, cores use no infrastructure).
 - `OptionTests`: every strategy implements one extension point interface, has a settings record with defaults and a
@@ -90,7 +91,8 @@ All under `src/Hosts/` ([hosts](hosts/README.md)):
 | `GameKnights.Mcp` | The MCP server at `/mcp` (Streamable HTTP), for account holders. Serves every `.Mcp` project's tools |
 | `GameKnights.Workers` | Background work: the minute worker, message worker, stats worker, backup worker and the outbox dispatcher |
 | `GameKnights.Host` | The one deployable: runs the API, screens, MCP server and workers together and wires each extension point's strategy |
-| `GameKnights.AppHost`, `GameKnights.ServiceDefaults` | Local orchestration with .NET Aspire; shared telemetry and health settings |
+| `GameKnights.AppHost` | Local orchestration with .NET Aspire |
+| `GameKnights.ServiceDefaults` | Shared telemetry and health settings, and the standard retries on every HTTP client the client factory makes except BGG's, whose calls all go through the one gate in its Game reference strategy (the exception is #149, not built yet) |
 
 ## API, screens and MCP
 
@@ -197,7 +199,7 @@ Approved 2026-12-26, #45, not built yet.
   (`GameNightOpened`): the night's own, else Seating's default then; GameNights stores only a strategy an organiser chose.
 - **Backups:** copies of the database in Azure Blob Storage (a folder locally), on a schedule and on demand.
 - **Stats:** stored sheets, recomputed by a worker when something they count changes; never computed per visit.
-- **Remembered searches** (with #149, not built yet)**:** Library keeps BGG's answers to game searches in memory until the site restarts
+- **Remembered searches** (#149, not built yet)**:** Library keeps BGG's answers to game searches in memory until the site restarts
   (`IRememberedBggSearches`), at most 1,000.
 - **Secrets:** in the deployment's Key Vault. The club's mail password is stored encrypted in the database with
   Data Protection.
@@ -206,7 +208,7 @@ Approved 2026-12-26, #45, not built yet.
 
 | Worker | What it does |
 | --- | --- |
-| Minute worker | Opens each active series' next night; opens and closes phases on their schedule, announces each opening and sends "closes soon" reminders; refreshes stale BGG games (with #149, not built yet: loads imported games' details from BGG instead) and re-reads members' collections, one BGG caller at a time; deletes app feedback 365 days after it was given |
+| Minute worker | Opens each active series' next night; opens and closes phases on their schedule, announces each opening and sends "closes soon" reminders; loads from BGG the details of imported games and of the games in members' collections (#149, not built yet), and re-reads members' collections; one BGG caller at a time; deletes app feedback 365 days after it was given |
 | Message worker | Sends queued messages through each person's channels |
 | Outbox dispatcher | Delivers each capability's domain events to their handlers |
 | Stats worker | Recomputes the stats periods marked out of date |
@@ -235,6 +237,9 @@ working strategies at each point; the table shows what is built.
 | Backups | Membership | Azure Blob; a local folder when no blob storage is set | `src/Membership/Backups/` |
 | Live updates | SharedKernel | SignalR | `src/SharedKernel/LiveUpdates/` |
 
+A Game reference or Collection import strategy reports BGG not answering, a timeout included, as
+`BggUnavailableException` (Library's Contracts), so no HTTP type reaches Library's core (#149, not built yet).
+
 A night's phases come from its selection mode (`ISelectionMode.Phases`), and each stage strategy declares the member messages for the phase it runs (`PhaseMessage`); Selection and Notifications keep no phase list, so a new mode or strategy is a folder (#114). Each strategy folder has its own README with its settings and journeys. Strategies the design names but the code
 does not have (Sortition, Raffle, Curated, Players claim seats, Fairness and others) are in the Feature issues.
 
@@ -258,7 +263,7 @@ checks every theme against WCAG AA contrast. Screens are built to the approved b
 | Live updates | SignalR (`/hubs/votes`) |
 | Email | The club's own SMTP account, set up in the app |
 | Browser notifications | Web Push |
-| Game data | BoardGameGeek XML API, cached; games refresh after 7 days. With #149, not built yet: each game is loaded once and kept permanently |
+| Game data | BoardGameGeek XML API, cached; games refresh after 7 days. Each game is loaded once and kept permanently (#149, not built yet) |
 | Telemetry | OpenTelemetry, Application Insights |
 | Hosting | Azure App Service (B1), Storage, Key Vault, Application Insights, defined in Bicep ([infra](infra/README.md)) |
 | Local development | .NET Aspire AppHost; containers through WSL Containers |

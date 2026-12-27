@@ -6,7 +6,7 @@ Code: `src/Library/` ([README](../../../src/Library/README.md)). Behaviour: [beh
 
 ## What it owns today
 
-Games, as a cache of BoardGameGeek (BGG) data plus games a host added that are not on BGG; game search; each
+Games, loaded from BoardGameGeek (BGG) and kept (#149, not built yet), plus games a host added that are not on BGG; game search; each
 game's types; members' BGG collections (owned and want to play), read by BGG username; and the club's Collection
 page. The design's separate Games module lives here.
 
@@ -30,7 +30,7 @@ suggestions, For sale, ratings and notes (Feature issues #18 to #21).
 | See every game members want to play, with who wants it (#113) | `GET /api/want-to-play` (optional `search`, `page`, `pageSize`; with no account, `link`) | `get_club_want_to_play` (same, without `link`) |
 | See my BGG want-to-play list | member read | `get_my_want_to_play` |
 | Ask for my BGG collection to be read again | `POST /api/me/bgg-collection/sync` | `sync_my_bgg_collection` (no screen) |
-| Find a game | `GET /api/games/search`, `GET /api/n/{link}/games/search` | `search_games` (in Selection's tools) |
+| Find a game; `clubGamesOnly` (#149, not built yet) answers from the games the club already knows, without asking BGG | `GET /api/games/search`, `GET /api/n/{link}/games/search` (optional `clubGamesOnly`, `gameTypes`, `sort` `wanted`, `host` or `name`; at most 10 games) | `search_games` (in Selection's tools; same parameters) |
 | Change a game not on BGG | game edit | `edit_game` (in Selection's tools) |
 
 With #45, not built yet:
