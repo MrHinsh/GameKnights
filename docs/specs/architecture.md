@@ -47,7 +47,7 @@ Each capability folder, `src/<Capability>/`, holds:
   is the only project other capabilities reference.
 - `GameKnights.<Capability>.Razor`: its screens, where it has any. A strategy with screens of its own has its own
   `.Razor` project in its folder, referenced only by `GameKnights.Web` (for example
-  `Selection/Modes/Democracy/GameKnights.Selection.Modes.Democracy.Razor`: the whole-night presentation and its popups, the view line and the app feedback question).
+  `Selection/Modes/Democracy/GameKnights.Selection.Modes.Democracy.Razor`: the whole-night presentation and its sheets, the view line and the app feedback question).
 - `GameKnights.<Capability>.Mcp`: its MCP tools.
 - One subfolder per extension point, `<ExtensionPoint>/<Strategy>/`, with one folder per strategy.
 

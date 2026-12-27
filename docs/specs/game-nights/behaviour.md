@@ -39,7 +39,7 @@ What the system does. Rules it shares with other systems are in [rules.md](../ru
 
 - The hero holds the date, "{time} · {venue} · {n} coming · {tables}", the night's step and one main button ("The
   four steps and your table" below). A browser with no name gives it in the Join name sheet first. "Pick your games →" opens My picks. "Can't come?" opens the one
-  sheet of that name (`LeavePopup`) with "Withdraw from this night"; while anyone is on the Reserves List it says "Your place
+  sheet of that name with "Withdraw from this night"; while anyone is on the Reserves List it says "Your place
   is kept for the reserves." Once tables are out it says "Your seat is freed for someone else. You can come back, but
   not always to the same seat." or, with people on the Reserves List, "Your seat is freed, and your place is kept for the reserves." Sheet view opens the same sheet from your own name. A reserve leaves the Reserves List in it too,
   from "Leave the Reserves List" here or their own name there. On a full night, or while anyone is on the Reserves List, someone
@@ -58,7 +58,7 @@ What the system does. Rules it shares with other systems are in [rules.md](../ru
 - "Offer a game" (its words are in [Hosting](../selection/behaviour.md#hosting)) opens Selection's Host games in place above Who's coming; once hosting the button reads
   "Hosting · n ✓", and Close folds it. Nominating signs the host up: GameNights handles Selection's `HostNominated`
   and registers the host unless they are already coming (a name-only host by the open link). A refused sign-up,
-  such as on a cancelled night, is logged; the nomination stands. On a full night, or while anyone is on the
+  such as on a cancelled night, is logged and the nomination stands, except when the night has no place for the host: then the nomination is taken back ([rules.md](../rules.md)). On a full night, or while anyone is on the
   Reserves List, someone who isn't coming is told they can't offer a game, with "+ Join the reserves" under it. Before offering opens it
   says "Offering isn't open yet, so no game can be added."
 - The published tables, once the organiser publishes.
