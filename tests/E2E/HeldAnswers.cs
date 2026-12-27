@@ -44,9 +44,9 @@ public sealed class HeldAnswers : IStartupFilter
     }
 
     /// <summary>
-    /// Leaves the pages open on a night behind: tells them the night changed and holds the reading they make for it, worked
+    /// Leaves the one page open on a night behind: tells it the night changed and holds the reading it makes for it, worked
     /// out before anything the test does next. A page reads its updates one at a time, so none it was already making can
-    /// still bring that change (#115), and none after it comes until this one is delivered.
+    /// still bring that change (#115), and none after it comes until this one is delivered. No save of the page's own may be running.
     /// </summary>
     public async Task<Held> BehindAsync(IServiceProvider services, GameNightId night, CancellationToken ct)
     {
