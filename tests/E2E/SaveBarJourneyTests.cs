@@ -238,6 +238,101 @@ public class SaveBarJourneyTests(OwnClubApp app) : IClassFixture<OwnClubApp>
         await Assertions.Expect(dialog).ToHaveCountAsync(0);
     }
 
+    /// <summary>
+    /// Changes a field and leaves in the same moment, before the page can have answered whether anything is unsaved (#115).
+    /// </summary>
+    private static async Task ChangeAndAsync(IPage page, string field, string value, string leave)
+    {
+        await GuardedAsync(page);
+        await page.EvaluateAsync(
+        """
+        ([field, value, leave]) => {
+          const f = document.querySelector(field);
+          f.focus();
+          f.value = value;
+          f.dispatchEvent(new Event('input', { bubbles: true }));
+          f.dispatchEvent(new Event('change', { bubbles: true }));
+          if (leave === 'back') history.back();
+          else if (leave === 'reload') location.reload();
+          else document.querySelector(leave).click();
+        }
+        """, new[] { field, value, leave });
+    }
+
+    /// <summary>The save bar's script has loaded, so it sees what is done on the page from here on.</summary>
+    private static Task GuardedAsync(IPage page) => Assertions.Expect(page.Locator(".save-bar[data-guarded=true]")).ToHaveCountAsync(1);
+
+    private const string PoliciesLink = "main a[href='/organiser/policies']";
+
+    [Theory]
+    [InlineData(PoliciesLink)]
+    [InlineData("back")]
+    public async Task Leaving_the_moment_a_field_changes_still_asks(string leave)
+    {
+        var page = await app.OrganiserAtAsync("/organiser/policies", "/organiser/policies");
+        await page.GotoAsync(app.BaseUrl + "/organiser/club");
+        await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
+        var dialog = page.GetByRole(AriaRole.Dialog, new() { Name = "Leave without saving?" });
+        var was = await page.Locator("#cvenue").InputValueAsync();
+
+        await ChangeAndAsync(page, "#cvenue", was + " (at once)", leave);
+        await Assertions.Expect(dialog).ToBeVisibleAsync();
+        await dialog.GetByRole(AriaRole.Button, new() { Name = "Cancel" }).ClickAsync();
+        await Assertions.Expect(page).ToHaveURLAsync(new Regex("/organiser/club$"));
+        await Assertions.Expect(page.Locator("#cvenue")).ToHaveValueAsync(was + " (at once)");
+
+        // Leave goes where the person was going.
+        await ChangeAndAsync(page, "#cvenue", was + " (again)", leave);
+        await dialog.GetByRole(AriaRole.Button, new() { Name = "Leave", Exact = true }).ClickAsync();
+        await Assertions.Expect(page).ToHaveURLAsync(new Regex("/organiser/policies$"));
+    }
+
+    /// <summary>A field put back as it was leaves nothing unsaved: the link or back is only held for the answer, then goes on.</summary>
+    [Theory]
+    [InlineData(PoliciesLink)]
+    [InlineData("back")]
+    public async Task Leaving_the_moment_nothing_is_unsaved_goes_without_asking(string leave)
+    {
+        var page = await app.OrganiserAtAsync("/organiser/policies", "/organiser/policies");
+        await page.GotoAsync(app.BaseUrl + "/organiser/club");
+        await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
+
+        await ChangeAndAsync(page, "#cvenue", await page.Locator("#cvenue").InputValueAsync(), leave);
+        await Assertions.Expect(page).ToHaveURLAsync(new Regex("/organiser/policies$"));
+        await Assertions.Expect(page.GetByRole(AriaRole.Dialog)).ToHaveCountAsync(0);
+    }
+
+    /// <summary>A reload can't be held, so the browser asks its own question.</summary>
+    [Fact]
+    public async Task Reloading_the_moment_a_field_changes_still_asks()
+    {
+        var page = await app.OrganiserAtAsync("/organiser/club", "/organiser/club");
+        var was = await page.Locator("#cvenue").InputValueAsync();
+        await page.Locator("#cvenue").ClickAsync();
+        var asked = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        page.Dialog += async (_, d) => { asked.TrySetResult(d.Type); await d.DismissAsync(); };
+
+        await ChangeAndAsync(page, "#cvenue", was + " (at once)", "reload");
+        Assert.Equal("beforeunload", await asked.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken));
+        await Assertions.Expect(page.Locator("#cvenue")).ToHaveValueAsync(was + " (at once)");
+    }
+
+    /// <summary>A change made with a button (Move down) is asked about at once too.</summary>
+    [Fact]
+    public async Task Leaving_the_moment_a_button_changes_something_still_asks()
+    {
+        var page = await app.OrganiserAtAsync("/organiser/policies", "/organiser/policies");
+        await GuardedAsync(page);
+        await page.EvaluateAsync("""
+            () => {
+              document.querySelector("main button[aria-label^='Move down']:not(:disabled)").click();
+              document.querySelector("a[href='/organiser/club']").click();
+            }
+            """);
+        await Assertions.Expect(page.GetByRole(AriaRole.Dialog, new() { Name = "Leave without saving?" })).ToBeVisibleAsync();
+        await Assertions.Expect(page).ToHaveURLAsync(new Regex("/organiser/policies$"));
+    }
+
     /// <summary>A reload (or a script's location change, as the phone Admin selector does) asks the browser's own question while there are changes, and not once clean.</summary>
     [Fact]
     public async Task A_reload_with_changes_asks_first_and_not_once_clean()

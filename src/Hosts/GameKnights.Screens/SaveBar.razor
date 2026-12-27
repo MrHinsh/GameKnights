@@ -74,19 +74,32 @@
             if (firstRender)
             {
                 self = DotNetObjectReference.Create(this);
-                module = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/GameKnights.Screens/SaveBar.razor.js");
-                await module.InvokeVoidAsync("guard", self);
+                // Kept only once the leave check is in place: a change made before that is then told to the browser below, never lost.
+                var loaded = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/GameKnights.Screens/SaveBar.razor.js");
+                await loaded.InvokeVoidAsync("guard", self, bar);
+                module = loaded;
             }
 
             if (module is not null && dirtySent != Changes > 0)
             {
                 dirtySent = Changes > 0;
-                await module.InvokeVoidAsync("setDirty", dirtySent, bar);
+                await module.InvokeVoidAsync("setDirty", dirtySent);
             }
         }
         catch (JSDisconnectedException)
         {
         }
+    }
+
+    /// <summary>
+    /// Asked by the browser as soon as a field changes or a button is pressed, so a link or back pressed next waits for the
+    /// answer (#115). The answer tells the browser, so it isn't told again when the bar is drawn.
+    /// </summary>
+    [JSInvokable]
+    public bool HasUnsavedChanges()
+    {
+        dirtySent = Changes > 0;
+        return dirtySent;
     }
 
     /// <summary>Called by the browser when a link or back would leave the page with unsaved changes.</summary>

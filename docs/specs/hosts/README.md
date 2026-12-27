@@ -41,7 +41,10 @@ each handler marked `IMessagesPeople` is recorded as having handled them, so nob
   "Admin" that opens the chosen page.
 - **Save bar:** Policies, Club settings, My account, Notifications, Theme, Email, Backups and Series save through
   the one save bar (`SaveBar` in `GameKnights.Screens`): hidden until something changes, then "n unsaved changes"
-  with Cancel and Save; leaving with unsaved changes asks "Leave without saving?". No page keeps its own Save.
+  with Cancel and Save; leaving with unsaved changes asks "Leave without saving?". It asks however soon the person
+  leaves (#115): as a field changes or a button is pressed the browser asks the page whether anything is unsaved, and a
+  link or back pressed first waits for the answer. A reload can't wait, so the browser asks its own question until the
+  answer comes. No page keeps its own Save.
 - **Loading** (approved 2026-12-26, #45; today only the content part is built, `LoadingContent`, for a member's own list on Sheet view, #113) looks the same on every page, as the board `Loading.dc.html` draws it:
   a bar within a tenth of a second of a tap, with the old page kept until the new one is up; the heading first, then grey
   shapes with a line saying what is loading; "Try again" when a page or its content fails or takes over 30 seconds; and a
