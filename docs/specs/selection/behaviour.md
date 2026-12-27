@@ -154,7 +154,7 @@ same sign-ups, picks and nominations.
   to answer. The cell, the Night page and My picks then say "Any Game (Light)", "Any Game (Medium)" or "Any Game (Heavy)". What it means
   for a seat is in [rules.md](../rules.md). While on any game, a game chosen from a cell goes into that
   cell; straight after choosing any game, that is the 1st. The picks API and `set_my_picks` take how heavy, and every read of a ballot
-  returns it, under a name still to be approved.
+  returns it, as `preferredComplexity`.
 - Withdrawing from the night, by any route, removes the person's ballot for it (#113, FR-022): picks, OK and "Not for me" marks, teach
   answers (built today; #137 removes them) and any game. It counts for nothing from the moment they withdraw, and the audit trail records that it went
   (`VotesChanged`, by the app). Someone who comes back while voting is open chooses again, however soon they come back: the earlier choices never
@@ -191,7 +191,7 @@ same sign-ups, picks and nominations.
   `RankedCounts`, `BallotSaved` and `NightOutOfDate`:
   - A saved pick shows on every open page without a reload (`BallotSaved`): the Night page, Sheet view (the popup open on
     it included) and My picks put it into the night they have, and Night control takes how many have picked (`picked`). It
-    carries who, their places, their OK and Not for me marks, any game and how heavy, when it was saved, the ranked counts
+    carries who, their places, their OK and Not for me marks, any game and how heavy (`preferredComplexity`), when it was saved, the ranked counts
     and how many have picked; never teach answers. It goes to pages inside the app only. Each person on the first three
     has `ballotUpdatedAt`, empty for a host's default ballot, so a page ignores a message older than the ballot it holds.
     The Night page reads that host's points again only while Host games is showing; Sheet view, its popup included, reads
@@ -207,7 +207,8 @@ same sign-ups, picks and nominations.
   - Selection sends all three through its own port, `INightLiveUpdates`, over the live-updates port. A page watches a
     night with `IClubApi.WatchNight`.
   - The offered games (`GetOfferedGamesAsync`) and how many people ranked each (`GetRankedCountsAsync`) are separate
-    queries. `GetHostsAsync` gives nights' hosts, `GetPeopleWhoHaveChosenAsync` who has picks or any game, and
+    queries. The offered games, the ballots (`GetBallotsAsync`) and the phases (`GetPhasesAsync`) are read for one night
+    or many. `GetHostsAsync` gives nights' hosts, `GetPeopleWhoHaveChosenAsync` who has picks or any game, and
     `GetBallotAsync` one person's ballot.
 
 ## Settings

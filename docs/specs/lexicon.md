@@ -30,7 +30,7 @@ These are the system's terms, set by the API and system spec. What a screen show
 | --- | --- | --- |
 | Club link | The club's one shared link (`/n/{link}`), the same until an organiser resets it. Anyone with it sees every upcoming night, signs up, hosts, picks games and sees the tables with no account | Open link, invite link |
 | Game night | One dated occurrence, from a series or one-off | Event (a domain event in the code) |
-| Current night | The next night that is not closed or cancelled, by date and then start time (`GetCurrentAsync`) | |
+| Current night | The next night that is not closed or cancelled, by date and, with #45, not built yet, then start time (`GetCurrentAsync`) | |
 | Active night | A night whose host call has opened and which has not yet happened or been cancelled | |
 | The file's night | The one night whose nominations, registrations and ballots a club file carries. An export takes the soonest upcoming night that has any, or else the current night; an import takes the night on the date the file gives, or else on the next of the file's own meeting day | |
 | Game night series | A repeating pattern that game nights come from, with its own day, times and venue | Schedule |

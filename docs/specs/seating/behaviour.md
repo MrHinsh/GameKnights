@@ -56,7 +56,7 @@ One workspace for the organiser, at `/organiser/build-tables`.
   each with its weight, or "no complexity".
 - **In the API and `get_build_tables`** each person not seated, each person seated and each person who wants a game has
   `anyGame` and `no` (the ids of the games they marked "Not for me"); a table and an offered game have the `gameId` those
-  name. `anyGame` false with nothing ranked or OK means no picks. How heavy they said is returned too, under a name still to be approved (approved, not built yet, #113).
+  name. `anyGame` false with nothing ranked or OK means no picks. How heavy they said is returned too, as `preferredComplexity` (approved, not built yet, #113).
 - **History.** Every build of the night: the first auto build, each use of a method, clearing and each restore.
   Restoring one makes it the draft and adds an entry; after publishing it waits for a re-publish.
   Each entry shows its time, method, tables, people seated, problems and who made it. With #137, not built yet: it also shows first choices.
