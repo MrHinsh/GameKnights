@@ -90,8 +90,8 @@ With #45, not built yet:
 - The Night page asks `GET /api/n/{link}/nights/{id}` to open the night (`openAs`: `whole-night` or `guided`, as this visit
   asked or this browser remembers, or `default`, the caller's own choice, else the club's). The API works out how it opens
   and says so (`opensAs`); only a Democracy night opens as `whole-night`, which is Sheet view. The answer then holds the
-  night's heading alone: its name, date, times, venue, limit, phases, mode, whether it is cancelled, how many are coming and
-  how many tables it has and has published. The offered games, who is coming, their picks and the waiting list are neither
+  night's heading alone: its name, date, times, venue, limit, phases, mode, whether it is cancelled, and how many tables it
+  has and has published. The offered games, who is coming and how many, their picks and the waiting list are neither
   read nor given, and Sheet view reads its own. When the browser turns out to remember another presentation, the page asks once more.
 - Each nomination in a night's answer names its host by id (`hostId`), so the "Hosting · n ✓" button counts the viewer's own
   from the night while nominations are open. The page reads their details (`GetHostCallAsync`) only while Host games is open.
