@@ -252,7 +252,7 @@ public sealed class DemocracyNightApiTests(ApiApp app) : IClassFixture<ApiApp>
     }
 
     /// <summary>
-    /// A night whose stored mode is no longer offered runs the first mode the host registers, Democracy, so it has a sheet; the
+    /// A night whose stored mode is no longer offered runs the first mode the app registers, Democracy, so it has a sheet; the
     /// stored name stays (#115). A night of another offered mode has none (BallotOfAnotherModeTests).
     /// </summary>
     [Fact]

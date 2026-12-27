@@ -456,7 +456,7 @@ public class StrategyKitTests(StrategyKitTests.App app) : IClassFixture<Strategy
 
         // #115: every answer about the night names the mode it runs, and what is stored stays as it was.
         Assert.Equal(first.Name, page.Mode);
-        // The host registers Democracy first; its own answer refuses a night of any other mode with 404.
+        // The app registers Democracy first; its own answer refuses a night of any other mode with 404.
         Assert.Equal("Democracy", first.Name);
         Assert.Equal(System.Net.HttpStatusCode.OK, (await screen.GetAsync($"/api/nights/{night.Value}/democracy", Ct)).StatusCode);
         using var after = app.Services.CreateScope();

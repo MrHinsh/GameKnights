@@ -8,7 +8,7 @@ namespace GameKnights.Selection.Contracts;
 /// today's options take. Selection fills it from the club's settings; options build their own typed
 /// settings record from it. The points per rank are Seating's (#117): only a night opened before then carries the
 /// points Selection stored for it; every other night has none here, and Seating holds them. An empty mode names none:
-/// Selection then runs the first mode the host registers, so no mode's name is written here.
+/// Selection then runs the first mode the app registers, so no mode's name is written here.
 /// </summary>
 public sealed record SelectionClubSettings(
     string Mode = "",

@@ -109,7 +109,7 @@ public interface ISelectionQueries
     Task<string> GetClubSelectionModeAsync(CancellationToken ct) => Task.FromResult("");
 
     /// <summary>
-    /// The selection mode a night with these settings runs: the one they name, else the first mode the host registers.
+    /// The selection mode a night with these settings runs: the one they name, else the first mode the app registers.
     /// Reads nothing. Screens ask it how the night behaves, such as how My picks fills places.
     /// </summary>
     ISelectionMode SelectionModeOf(SelectionClubSettings nightSettings) => throw new NotSupportedException();

@@ -167,8 +167,8 @@ same sign-ups, picks and nominations.
 - A night's phases are the ones its selection mode declares, set up in that order when the night opens (Democracy:
   the host call, then voting). A night given its own mode runs that one; any other runs the club's, as it was when the
   night opened.
-- A night or club whose stored mode is blank or no longer offered runs the first mode the host registers
-  (`ISelectionQueries.SelectionModeOf`), and every answer gives that mode's name and how its picks fill. The stored value
+- A night or club whose stored mode is blank or no longer offered runs the first mode the app registers
+  (`ISelectionQueries.SelectionModeOf`), and every answer that gives a mode gives that one's name. The stored value
   stays. A night keeps the phases it opened with; one its mode doesn't name has no purpose, and is called by its own name.
 - A night that has not opened previews the club's current settings and saves nothing; an open one saves the settings it
   runs with when it opens or its settings are read. Reading a night's phases saves nothing. The site does not start

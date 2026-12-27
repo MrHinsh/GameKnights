@@ -14,7 +14,7 @@ Clubs run their nights in different ways: some vote, some draw hosts at random, 
 
 ## What choosing it decides
 
-Which strategy each stage uses: host selection, game offering, participant choice and table building; and the night's phases, in order, one for each purpose, each with the stage that runs it (`ISelectionMode.Phases`), and how My picks fills places (`PicksFillInOrder`). A new mode with its own phases is a folder here: Selection and Notifications keep no phase list (#114). A night whose mode is no longer offered runs the first mode the host registers. The club chooses its default mode, by name, in Selection's `ClubSelectionDefaults` (default Democracy, #117). A series or a night can be given its own mode in its place (`GameNightSeries.SelectionMode`, `GameNight.SelectionMode`).
+Which strategy each stage uses: host selection, game offering, participant choice and table building; and the night's phases, in order, one for each purpose, each with the stage that runs it (`ISelectionMode.Phases`), and how My picks fills places (`PicksFillInOrder`). A new mode with its own phases is a folder here: Selection and Notifications keep no phase list (#114). A night whose mode is no longer offered runs the first mode the app registers. The club chooses its default mode, by name, in Selection's `ClubSelectionDefaults` (#117; when it is empty, the first mode the app registers). A series or a night can be given its own mode in its place (`GameNightSeries.SelectionMode`, `GameNight.SelectionMode`).
 
 ## How the choices differ
 

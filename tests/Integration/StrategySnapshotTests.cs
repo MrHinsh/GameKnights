@@ -318,10 +318,14 @@ public class StrategySnapshotTests(StrategySnapshotTests.App app) : IClassFixtur
         Assert.Contains("No selection mode is registered", refused.Message, StringComparison.Ordinal);
     }
 
-    /// <summary>The app with every selection mode taken out.</summary>
+    /// <summary>
+    /// The app with every selection mode taken out. The next thing the app makes as it starts would need a mode too, so here it
+    /// refuses in other words: only the start-up check can give the message above.
+    /// </summary>
     private sealed class AppWithNoMode : ClubApp
     {
-        protected override void ConfigureServices(IServiceCollection services) => services.RemoveAll<ISelectionMode>();
+        protected override void ConfigureServices(IServiceCollection services) => services.RemoveAll<ISelectionMode>()
+            .Replace(ServiceDescriptor.Scoped<PhaseMessageOwners>(_ => throw new InvalidOperationException("Made before the start-up check.")));
     }
 
     /// <summary>The mode the night runs, as a screen finds it: from the night's settings.</summary>

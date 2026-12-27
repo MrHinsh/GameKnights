@@ -280,7 +280,7 @@ internal sealed class CopyClubSelectionDefaults(ISelectionRepository repo, IMemb
 
 /// <summary>
 /// A night's phase list: the phases its selection mode (the one in the night's settings snapshot) declares, in order. A
-/// mode no longer offered gives way to the first mode the host registers.
+/// mode no longer offered gives way to the first mode the app registers.
 /// </summary>
 public sealed class NightPhaseList(NightSettingsSnapshot snapshots, OptionRegistry<ISelectionMode> modes)
 {
