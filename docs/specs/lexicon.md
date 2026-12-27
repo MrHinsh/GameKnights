@@ -93,7 +93,7 @@ These are the system's terms, set by the API and system spec. What a screen show
 | Game | A game the club knows, from BoardGameGeek (BGG) or added by a host as "Not on BGG" | |
 | Game type | BGG's category for a game (Strategy, Family, Party and so on), or Unclassified | |
 | Weight band | Light (a BGG weight above 0 and under 2), medium (2 to under 3), heavy (3 to under 4) or very heavy (4 or more). A game with no weight is not rated and in no band. Screens and filters say complexity (`WeightBands`, in Library's Contracts) | |
-| Add-on | With #149, not built yet: an expansion or accessory, as BGG lists it (`AddOn`). A search for a game leaves add-ons out | |
+| Add-on | An expansion or accessory, as BGG lists it (`AddOn`). A search for a game leaves add-ons out | |
 | Collection | The games members own and want to play, read from their BGG collections | Library |
 | Want to play | A member's BGG want-to-play list | Wishlist |
 | Past nights | The club-wide view of past game nights: each night's tables, games, hosts and players | Archive |

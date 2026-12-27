@@ -125,8 +125,8 @@ same sign-ups, picks and nominations.
 - The ranked picks come first, one place per rank the night allows (3 by default): ↑ and ↓ reorder, ✕ frees a
   place, by touch and keyboard, with no drag grip (FR-016); an empty place reads "Empty — tap Pick on a game
   below". On desktop they sit in the right column, which stays in view.
-- Below, "Games offered · x of y" with "Show Not for me (n)" (then "Hide Not for me"), search with the same filters
-  as the Night page (players, playing time, teaching, built today until #137 removes it, and "hide what I've picked" among them), then the cards. On
+- Below, "Games offered · x of y" with "Show Not for me (n)" (then "Hide Not for me"), search with the Night page's
+  filters, and teaching (built today; #137 removes it) and "hide what I've picked", then the cards. On
   Democracy nights each card has Pick, OK and Not for me; Pick puts the game after the last pick, or in the first empty place when the last place is taken, and a picked card reads
   "Picked · 1st ✓". With every place filled, Pick is greyed with "You have 3 picks. Remove one to pick another."
   Nights without Democracy have 1st, 2nd and 3rd buttons with OK and Not for me beside them.
@@ -155,7 +155,7 @@ same sign-ups, picks and nominations.
   to answer. The cell, the Night page and My picks then say "Any Game (Light)", "Any Game (Medium)" or "Any Game (Heavy)". What it means
   for a seat is in [rules.md](../rules.md). While on any game, a game chosen from a cell goes into that
   cell; straight after choosing any game, that is the 1st. The picks API and `set_my_picks` take how heavy as `preferredComplexity` (`Light`,
-  `Medium` or `Heavy`; left out, no preference), and every read of a ballot returns it. Without `anyGame` true it is refused ("complexity-without-any-game"), as is any other value
+  `Medium` or `Heavy`; left out, no preference; a ballot saved with `anyGame` left out, by someone already on any game, keeps it), and every read of a ballot returns it. Without `anyGame` true it is refused ("complexity-without-any-game"), as is any other value
   ("complexity-unknown").
 - Withdrawing from the night, by any route, removes the person's ballot for it (#113, FR-022): picks, OK and "Not for me" marks, teach
   answers (built today; #137 removes them) and any game. It counts for nothing from the moment they withdraw, and the audit trail records that it went
