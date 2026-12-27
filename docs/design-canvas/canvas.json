@@ -50,28 +50,28 @@
       "id": "selection/game-offering/host-picks",
       "title": "Extension · Selection › Game offering › Host picks",
       "x": 0,
-      "y": 41200,
+      "y": 42600,
       "boards": [ "selection/game-offering/host-picks/HostGames.html" ]
     },
     {
       "id": "selection/participant-choice/ranked-choice",
       "title": "Extension · Selection › Participant choice › Ranked choice",
       "x": 0,
-      "y": 46600,
+      "y": 48000,
       "boards": [ "selection/participant-choice/ranked-choice/MyPicks.html" ]
     },
     {
       "id": "selection/modes/democracy",
       "title": "Extension · Selection › Modes › Democracy",
       "x": 0,
-      "y": 56300,
+      "y": 57700,
       "boards": [ "selection/modes/democracy/SheetView.dc.html" ]
     },
     {
       "id": "seating/core",
       "title": "Core · Seating",
       "x": 0,
-      "y": 98300,
+      "y": 99700,
       "boards": [
         "seating/core/BuildTables.dc.html",
         "seating/core/Policies.html"
@@ -81,7 +81,7 @@
       "id": "library/core",
       "title": "Core · Library",
       "x": 0,
-      "y": 105900,
+      "y": 107300,
       "boards": [
         "library/core/Collection.dc.html"
       ]
@@ -90,7 +90,7 @@
       "id": "hosts/core",
       "title": "Core · Account, assistant and theme",
       "x": 0,
-      "y": 112200,
+      "y": 113600,
       "boards": [
         "hosts/core/AdminTheme.dc.html",
         "hosts/core/AiAssistant.dc.html",
@@ -101,7 +101,7 @@
       "id": "notifications/core",
       "title": "Core · Notifications",
       "x": 0,
-      "y": 115700,
+      "y": 117100,
       "boards": [
         "notifications/core/AdminEmail.dc.html",
         "notifications/core/Notifications.html"
@@ -111,7 +111,7 @@
       "id": "membership/core",
       "title": "Core · Membership and admin",
       "x": 0,
-      "y": 123300,
+      "y": 124700,
       "boards": [
         "membership/core/AdminBackups.dc.html",
         "membership/core/AdminExport.dc.html",
@@ -125,7 +125,7 @@
       "id": "stats/core",
       "title": "Core · Stats",
       "x": 0,
-      "y": 131500,
+      "y": 132900,
       "boards": [
         "stats/core/Stats.dc.html"
       ]
@@ -179,12 +179,12 @@
     "shared/OrganiserPhone.dc.html": { "expand": "fill", "h": 1300, "is_interactive": true, "title": "Organiser and admin on a phone", "w": 1380, "x": 6920, "y": 0 },
     "shared/SaveBar.dc.html": { "expand": "fill", "h": 2400, "is_interactive": true, "title": "One save bar for every form", "w": 1360, "x": 8380, "y": 0 },
     "shared/Loading.dc.html": { "expand": "fill", "h": 4000, "title": "Loading, the same on every page", "w": 2690, "x": 9820, "y": 0 },
-    "game-nights/core/ClubSettings.dc.html": { "expand": "fill", "h": 4900, "is_interactive": true, "title": "Club settings", "w": 1780, "x": 0, "y": 4700 },
+    "game-nights/core/ClubSettings.dc.html": { "expand": "fill", "h": 5100, "is_interactive": true, "title": "Club settings", "w": 1780, "x": 0, "y": 4700 },
     "game-nights/core/Organise.html": { "expand": "fill", "h": 18100, "is_interactive": true, "title": "Organise", "w": 1780, "x": 1860, "y": 4700 },
     "game-nights/core/Home.dc.html": { "expand": "fill", "h": 3100, "title": "Home (signed in)", "w": 1360, "x": 3720, "y": 4700 },
     "game-nights/core/JoinName.dc.html": { "expand": "fill", "h": 1300, "is_interactive": true, "title": "Join name", "w": 2780, "x": 5160, "y": 4700 },
     "game-nights/core/NightControl.dc.html": { "expand": "fill", "h": 3200, "is_interactive": true, "title": "Night control", "w": 1780, "x": 8020, "y": 4700 },
-    "game-nights/core/NightPage.html": { "expand": "fill", "h": 36400, "is_interactive": true, "title": "Night page", "w": 1780, "x": 9880, "y": 4700 },
+    "game-nights/core/NightPage.html": { "expand": "fill", "h": 37800, "is_interactive": true, "title": "Night page", "w": 1780, "x": 9880, "y": 4700 },
     "game-nights/core/NightsList.dc.html": { "expand": "fill", "h": 3200, "is_interactive": true, "title": "Nights", "w": 1580, "x": 11740, "y": 4700 },
     "game-nights/core/NewNight.dc.html": { "expand": "fill", "h": 2100, "title": "New night", "w": 1780, "x": 13400, "y": 4700 },
     "game-nights/core/PastNight.dc.html": { "expand": "fill", "h": 4600, "title": "Past night", "w": 1780, "x": 15260, "y": 4700 },
@@ -192,23 +192,23 @@
     "game-nights/core/Series.dc.html": { "expand": "fill", "h": 4400, "is_interactive": true, "title": "Series", "w": 1360, "x": 19010, "y": 4700 },
     "game-nights/core/Tables.dc.html": { "expand": "fill", "h": 21000, "is_interactive": true, "title": "Tables", "w": 1780, "x": 20450, "y": 4700 },
     "game-nights/core/Welcome.dc.html": { "expand": "fill", "h": 2000, "title": "Home (signed out)", "w": 1780, "x": 22310, "y": 4700 },
-    "selection/game-offering/host-picks/HostGames.html": { "expand": "fill", "h": 5000, "is_interactive": true, "title": "Host games", "w": 1780, "x": 0, "y": 41500 },
-    "selection/participant-choice/ranked-choice/MyPicks.html": { "expand": "fill", "h": 9300, "is_interactive": true, "title": "My picks", "w": 1780, "x": 0, "y": 46900 },
-    "selection/modes/democracy/SheetView.dc.html": { "expand": "fill", "h": 41600, "is_interactive": true, "title": "Sheet view", "w": 2150, "x": 0, "y": 56600 },
-    "seating/core/BuildTables.dc.html": { "expand": "fill", "h": 7200, "is_interactive": true, "title": "Build tables", "w": 1780, "x": 0, "y": 98600 },
-    "seating/core/Policies.html": { "expand": "fill", "h": 6300, "is_interactive": true, "title": "Policies", "w": 1780, "x": 1860, "y": 98600 },
-    "library/core/Collection.dc.html": { "expand": "fill", "h": 5900, "is_interactive": true, "title": "Collection", "w": 1360, "x": 0, "y": 106200 },
-    "hosts/core/AdminTheme.dc.html": { "expand": "fill", "h": 1300, "is_interactive": true, "title": "Theme", "w": 1780, "x": 0, "y": 112500 },
-    "hosts/core/AiAssistant.dc.html": { "expand": "fill", "h": 2300, "title": "AI assistant", "w": 1780, "x": 1860, "y": 112500 },
-    "hosts/core/MyAccount.dc.html": { "expand": "fill", "h": 3150, "is_interactive": true, "title": "My account", "w": 1780, "x": 3720, "y": 112500 },
-    "notifications/core/AdminEmail.dc.html": { "expand": "fill", "h": 1500, "is_interactive": true, "title": "Email", "w": 1780, "x": 0, "y": 116000 },
-    "notifications/core/Notifications.html": { "expand": "fill", "h": 7200, "is_interactive": true, "title": "Notifications", "w": 2240, "x": 1860, "y": 116000 },
-    "membership/core/AdminBackups.dc.html": { "expand": "fill", "h": 3000, "is_interactive": true, "title": "Backups", "w": 1780, "x": 0, "y": 123600 },
-    "membership/core/AdminExport.dc.html": { "expand": "fill", "h": 1300, "title": "Export", "w": 1780, "x": 1860, "y": 123600 },
-    "membership/core/AdminImport.dc.html": { "expand": "fill", "h": 4000, "title": "Import", "w": 1780, "x": 3720, "y": 123600 },
-    "membership/core/AdminSystemAdmins.html": { "expand": "fill", "h": 2500, "is_interactive": true, "title": "System admins", "w": 2200, "x": 5580, "y": 123600 },
-    "membership/core/AuditTrail.dc.html": { "expand": "fill", "h": 3200, "is_interactive": true, "title": "Audit trail", "w": 1720, "x": 7860, "y": 123600 },
-    "membership/core/Members.dc.html": { "expand": "fill", "h": 7800, "is_interactive": true, "title": "Members", "w": 1790, "x": 9660, "y": 123600 },
-    "stats/core/Stats.dc.html": { "expand": "fill", "h": 11200, "is_interactive": true, "title": "Stats", "w": 1780, "x": 0, "y": 131800 }
+    "selection/game-offering/host-picks/HostGames.html": { "expand": "fill", "h": 5000, "is_interactive": true, "title": "Host games", "w": 1780, "x": 0, "y": 42900 },
+    "selection/participant-choice/ranked-choice/MyPicks.html": { "expand": "fill", "h": 9300, "is_interactive": true, "title": "My picks", "w": 1780, "x": 0, "y": 48300 },
+    "selection/modes/democracy/SheetView.dc.html": { "expand": "fill", "h": 41600, "is_interactive": true, "title": "Sheet view", "w": 2150, "x": 0, "y": 58000 },
+    "seating/core/BuildTables.dc.html": { "expand": "fill", "h": 7200, "is_interactive": true, "title": "Build tables", "w": 1780, "x": 0, "y": 100000 },
+    "seating/core/Policies.html": { "expand": "fill", "h": 6300, "is_interactive": true, "title": "Policies", "w": 1780, "x": 1860, "y": 100000 },
+    "library/core/Collection.dc.html": { "expand": "fill", "h": 5900, "is_interactive": true, "title": "Collection", "w": 1360, "x": 0, "y": 107600 },
+    "hosts/core/AdminTheme.dc.html": { "expand": "fill", "h": 1300, "is_interactive": true, "title": "Theme", "w": 1780, "x": 0, "y": 113900 },
+    "hosts/core/AiAssistant.dc.html": { "expand": "fill", "h": 2300, "title": "AI assistant", "w": 1780, "x": 1860, "y": 113900 },
+    "hosts/core/MyAccount.dc.html": { "expand": "fill", "h": 3150, "is_interactive": true, "title": "My account", "w": 1780, "x": 3720, "y": 113900 },
+    "notifications/core/AdminEmail.dc.html": { "expand": "fill", "h": 1500, "is_interactive": true, "title": "Email", "w": 1780, "x": 0, "y": 117400 },
+    "notifications/core/Notifications.html": { "expand": "fill", "h": 7200, "is_interactive": true, "title": "Notifications", "w": 2240, "x": 1860, "y": 117400 },
+    "membership/core/AdminBackups.dc.html": { "expand": "fill", "h": 3000, "is_interactive": true, "title": "Backups", "w": 1780, "x": 0, "y": 125000 },
+    "membership/core/AdminExport.dc.html": { "expand": "fill", "h": 1300, "title": "Export", "w": 1780, "x": 1860, "y": 125000 },
+    "membership/core/AdminImport.dc.html": { "expand": "fill", "h": 4000, "title": "Import", "w": 1780, "x": 3720, "y": 125000 },
+    "membership/core/AdminSystemAdmins.html": { "expand": "fill", "h": 2500, "is_interactive": true, "title": "System admins", "w": 2200, "x": 5580, "y": 125000 },
+    "membership/core/AuditTrail.dc.html": { "expand": "fill", "h": 3200, "is_interactive": true, "title": "Audit trail", "w": 1720, "x": 7860, "y": 125000 },
+    "membership/core/Members.dc.html": { "expand": "fill", "h": 7800, "is_interactive": true, "title": "Members", "w": 1790, "x": 9660, "y": 125000 },
+    "stats/core/Stats.dc.html": { "expand": "fill", "h": 11200, "is_interactive": true, "title": "Stats", "w": 1780, "x": 0, "y": 133200 }
   }
 }

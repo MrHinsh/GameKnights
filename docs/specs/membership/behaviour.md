@@ -12,7 +12,8 @@ What the system does today. Role, audit and data-safety rules are in [rules.md](
 ## Members
 
 - The organiser's list of members with accounts and name-only members.
-- Add a name-only member; merge a name-only member into an account; undo a member's own claim ("Undo merge").
+- Add a name-only member; merge a name-only member into an account; undo a member's own claim ("Undo merge"). With #137, not built yet:
+  an organiser's merge can be undone too; the button names the person ("Undo merge of Eve"), with one for each name merged into the account.
 - With #137, not built yet: Members opens on search, with Accounts and Name-only as tabs on a phone and side by side on a desktop, chips that filter
   (New, and Matches for a name-only member who matches an account) and paging. Today it has none of these. A name-only member matches an account with the same full name, or the same first name and surname
   initial; Membership decides it, and the API and MCP tool return it. On a phone the page opens on Name-only. Each list shows 25 on a phone and 50 on a
@@ -35,7 +36,7 @@ The club's defaults for new nights, on `/organiser/club`. Nights already open ke
   stays open until an organiser closes it.
 - With #137, not built yet: the phase schedule is required: when each phase opens and closes and the tables out by time (default: host call
   opens 13 days before at 09:00; voting opens 5 days before at 20:00; voting closes the day before at 20:00; tables
-  out by 17:00 on the day).
+  out by 17:00 on the day). Up to three reminders before voting closes are set with it.
 - The selection mode, the table building strategy Build tables opens with, and the points per rank. These, the phase
   schedule and the newcomer nights are held by Selection, Seating and GameNights (#117); Club settings checks every
   value before writing any, writes each owner, then keeps Membership's copy up to date.
@@ -107,7 +108,7 @@ contrast, checked by a test. Each theme has an accent colour for text on the dar
 ## Export
 
 `/admin/export`: says what the file holds and downloads one JSON file in the import file's shape, with a format
-version and the time it was made, named `<club>-YYYY-MM-DD-HHmmssZ.json` (the board's example leaves the time out). It includes the app feedback people
+version and the time it was made, named `<club>-YYYY-MM-DD-HHmmssZ.json`. It includes the app feedback people
 gave and the club's two settings for how Democracy nights open (an import changes neither), and carries each nomination's number,
 each choice in its own place and any game (#113; format 3), with how heavy where they said so (approved, not built yet, #113). Each download is audited.
 The file does not carry a night's waiting list, so a club moved by export and import loses who was waiting; a backup keeps it (#113).

@@ -26,7 +26,7 @@ suggestions, For sale, ratings and notes (Feature issues #18 to #21).
 
 | Moment | API | MCP tool |
 | --- | --- | --- |
-| Browse and filter the Collection, with owners and want-to-play; search, players, playing time and page size | `GET /api/collection` (optional `search`, `players`, `playTime` short, medium or long, `complexity` Light, Medium, Heavy, Very heavy or Not rated, `pageSize` 25 or 50; `matching` counts the games that match). With no account, `link` is the club link | `get_collection` (same parameters) |
+| Browse and filter the Collection, with owners and want-to-play; search, players, playing time and page size | `GET /api/collection` (optional `search`, `players`, `playTime` short, medium or long, `complexity` Light, Medium, Heavy, Very heavy or Not rated, `sort` `wanted`, `host` or `name` (with #137, not built yet: by complexity and by playing time too), `pageSize` 25 or 50; `matching` counts the games that match). With no account, `link` is the club link | `get_collection` (same parameters) |
 | See every game members want to play, with who wants it (#113) | `GET /api/want-to-play` (optional `search`, `page`, `pageSize`; with no account, `link`) | `get_club_want_to_play` (same, without `link`) |
 | See my BGG want-to-play list | member read | `get_my_want_to_play` |
 | Ask for my BGG collection to be read again | `POST /api/me/bgg-collection/sync` | `sync_my_bgg_collection` (no screen) |

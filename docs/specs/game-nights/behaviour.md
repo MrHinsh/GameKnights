@@ -47,7 +47,7 @@ with other systems are in [rules.md](../rules.md).
   organiser, or, once offering closes, only to ask an organiser (the last part: With #137, not built yet).
 - Who's coming comes first: on a phone the first of two tabs, "Who's coming (n)" and "Games offered (n)"; on
   desktop the left column, with Games offered on the right. It lists everyone registered, "Hosting" marked, with
-  their picks in order or "No picks yet" (a host's own games until they pick; "Any Game (No Preference)" for someone on any game, #113, or "Any Game (Light)" and so on where they said how heavy, approved, not built yet, #113); the viewer's row is first and highlighted, with "Edit my picks" (with #137, not built yet: it is in the hero instead, only while picking is open). "Find a
+  their picks in order or "No picks yet" (a host's own games until they pick; "Any Game (No Preference)" for someone on any game, #113, or "Any Game (Light)" and so on where they said how heavy, approved, not built yet, #113); the viewer's row is first and highlighted, with "Edit my picks" (with #137, not built yet: only while picking is open, and in the hero too; and once offering closes, a host's own row has "Your games", which opens Host games in place, to read). "Find a
   person or game" searches people and the games in anyone's picks. Lists show 25 on a phone and 50 on a desktop, with "Showing 25 of 42" and "Show more". Anyone with the
   link sees it before saying they are coming.
 - Games offered: each game's card with its host and details, how many picked it 1st, 2nd and 3rd, and "who (n)",
@@ -78,7 +78,7 @@ with other systems are in [rules.md](../rules.md).
     a "You're done" status card the moment the 3rd pick is made.
   - Once tables are out, the hero says where you sit: your table, its game, the host and who's with you. With no seat
     it says an organiser is sorting it out and you'll get a message, until the spare seats open to you; once seated, "You have a seat now". If your
-    table's game is swapped it names the new game and the old one; moved to another table, it says where you were.
+    table's game is swapped it names the new game and the old one; moved to another table, it says where you were. With #137, not built yet: these messages stay until the night ends.
   - The hero, with its main button, is the first thing under the header on every Night page.
 - **Once picking has closed.** With #139, not built yet: someone not coming still has "I'm coming", and is told an organiser finds
   them a seat. While anyone is on the Reserves List it is "+ Join the reserves" instead; on a full night the hero says
@@ -159,8 +159,9 @@ Its Participant limit starts as the club's; emptied, the night has no limit (0 i
   A series may have its own; an organiser can change one night's times in Night control. Every phase opens and closes on it.
 - With #137, not built yet: tables out by is shown to members on the Night page and Home. If tables are not published by then, organisers
   get a reminder.
-- A close can carry up to three "closes soon" reminders. They are set through the API and MCP tools; the
-  phase schedule editor has no field for them.
+- A close can carry up to three "closes soon" reminders. Today they are set only through the API and MCP tools.
+  With #137, not built yet: Club settings, Schedule sets up to three before voting closes, each a number of minutes, hours or
+  days before, at different times and after voting opens. A change is for nights set up after it. The rules are in [rules.md](../rules.md).
 
 ## Registrations
 

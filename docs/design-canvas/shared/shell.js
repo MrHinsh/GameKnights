@@ -291,7 +291,7 @@ window.GK = (function () {
   }
   /* The filters in use, each a removable chip ("4+ ✕", "Up to 60 min ✕"), under the search on a list. */
   const activeChips = list => list.length ? `<div class="gk-chips" aria-label="Filters in use">${list.map(v => `<button type="button" class="gk-chip" aria-pressed="true" aria-label="Remove ${esc(v)}">${v} ✕</button>`).join('')}</div>` : '';
-  /* The one Sort sheet: the sort chip ("Most wanted ▾") opens it; the chip shows the order in use. */
+  /* The one Sort sheet: the sort chip ("Most wanted ▾", or "By name ▾" on Collection) opens it; the chip shows the order in use. */
   const SORTS = ['Most wanted', 'By name', 'Complexity', 'Playing time'];
   let sortN = 0;
   const sortSheet = (cur, open, k) => { const nm = 'sort' + (++sortN); return sheet(k || 'sort', 'Sort', SORTS.map(s => `<label class="gk-check"><input type="radio" name="${nm}"${s === (cur || 'Most wanted') ? ' checked' : ''}> ${s}</label>`).join(''), '', open); };  /* The standard game filters (Night page, My picks, Collection). */

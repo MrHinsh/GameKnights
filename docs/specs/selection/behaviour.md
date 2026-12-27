@@ -99,6 +99,7 @@ same sign-ups, picks and nominations.
 - "Host games" on the Night page opens Host games in place above Who's coming: a search ("Find a game") with every
   filter its board draws, and the host's nominations, with the other hosts' games still in view. Once hosting the
   button reads "Hosting · n ✓"; Close folds it. With #137, not built yet: the button reads "Offer a game" while games are being offered.
+  Once offering closes, "Your games" on the host's own row in Who's coming opens it, to read.
 - A game is found by name or by pasting a BGG link. Each result shows the game card and how many members want to
   play it, which, and how many own it. Results can be filtered by game type.
 - **While BGG is asked** (approved 2026-12-26, #149, not built yet), one line above the results says how many games were found

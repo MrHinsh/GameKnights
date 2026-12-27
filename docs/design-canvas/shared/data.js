@@ -106,7 +106,9 @@ window.GKD = (function () {
   };
   /* Notifications: one row for each message the club sends, in this order, each with Email and Browser, so any
      email can be turned off. Organisers have two more; a name-only participant has no role to change. */
-  const notifyTypes = ['Offering opens', 'Picking opens', 'Picking closes soon · 1st reminder', 'Picking closes soon · 2nd reminder', 'Picking closes soon · 3rd reminder', 'You have a place', 'Tables published', 'No table yet', 'Your seat changed', 'Night moved', 'Night cancelled', 'Your role changed', 'Organiser announcements'];
+  const notifyTypes = ['Offering opens', 'Picking opens', 'Picking closes soon', 'You have a place', 'Tables published', 'No table yet', 'Your seat changed', 'Night moved', 'Night cancelled', 'Your role changed'];
+  /* The reminders the club sends before picking closes, up to 3 (Club settings, Schedule): [number, unit]. Notifications has a row for each: "Picking closes soon" for one, numbered from the earliest when there are more. */
+  const reminders = [[24, 'hours']];
   /* The help under a row's name. */
   const notifyHelp = { 'You have a place': 'When you\'re on the Reserves List and a place comes free.', 'No table yet': 'When tables are out and you have no table, and when you can choose a spare seat.' };
   const notifyTypesOrganiser = ['Tables not out yet', 'A member claimed a name'];
@@ -430,7 +432,7 @@ window.GKD = (function () {
     list: [['Tue 22 Dec 2026, 03:00', 'Scheduled', '2.3 MB'], ['Tue 15 Dec 2026, 03:00', 'Scheduled', '2.2 MB'], ['Fri 11 Dec 2026, 16:22', 'Taken by Martin', '2.1 MB'], ['Tue 8 Dec 2026, 03:00', 'Scheduled', '2.1 MB'], ['Tue 1 Dec 2026, 03:00', 'Scheduled', '2.0 MB'], ['Tue 24 Nov 2026, 03:00', 'Scheduled', '1.9 MB']]
   };
   /* Import and Export files. */
-  const files = { importFile: 'ssbg-scenario-anonymised.json · 1.8 MB', exportFile: 'south-side-board-games-2026-12-24.json' };
+  const files = { importFile: 'ssbg-scenario-anonymised.json · 1.8 MB', exportFile: 'south-side-board-games-2026-12-24-190000Z.json' };
   /* The canvas's "today": Thursday 24 December 2026, after the last audit entry; the export file is named for it. */
 
   /* Stats: the Democracy view, last 4 weeks (organisers only). */
@@ -526,7 +528,7 @@ window.GKD = (function () {
     whoPicked[g] = [].concat(p.firsts.map(n => [me(n), '1st']), (p.seconds || []).map(n => [me(n), '2nd']), (p.thirds || []).map(n => [me(n), '3rd'])); });
 
   whoPicked['Wingspan'] = [['Robin', '1st']]; /* 31 December: Robin's own games stand in as Robin's picks. */
-  return { policyNames, whoPicked, club, people, roles, organiseMenu, adminMenu, counts, nameOnly, nameOnlyMatching, nameOnlyExample, help, notifyTypes, notifyHelp, notifyTypesOrganiser, notifyTypesNameOnly, oneOffs2025, join, series, nights, night,
+  return { policyNames, whoPicked, club, people, roles, organiseMenu, adminMenu, counts, nameOnly, nameOnlyMatching, nameOnlyExample, help, notifyTypes, reminders, notifyHelp, notifyTypesOrganiser, notifyTypesNameOnly, oneOffs2025, join, series, nights, night,
     games, games31, wants, game, art, weight, picks, picksWithoutSam, coming28, notPicked, sam28, anyGame, anyGameOf, sam28Third, sheet31Sam, sheetOrder, hostCount, coming31,
     tables14, noTable14, sam14, pastNights, build, collection, gameTypes, admins, emails, stats, aiPrompts, audit, members,
     seats14, noTable14Hosts, pastList, pastWho, collectionCards, emailSetup, backups, files, sheet28, hostGames };

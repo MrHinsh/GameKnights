@@ -53,6 +53,7 @@ them, and the shared finder filters by them.
 - `/collection` lists every game members own, a page at a time, with each game's owners and who wants to play it.
 - Filters: search, game type, players, playing time, complexity (Light, Medium, Heavy, Very heavy or Not rated), owner and mechanism. Within a filter a game matches any value chosen;
   across filters it must match every one.
+- With #137, not built yet: the shared Sort (Most wanted, By name, Complexity, Playing time) orders the list. It opens By name.
 - The search box keeps every letter while results are still coming, however slow the connection.
 - The filters, the counts, the order and the paging run in the database. With #45, not built yet: the mechanism choices are
   given only when asked for (`includeMechanisms`).

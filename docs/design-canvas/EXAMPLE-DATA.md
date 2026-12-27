@@ -53,7 +53,8 @@ Accounts are Martin, Robin, Sam, the 43 people coming on 28 Dec less those who a
 member not coming on 28 Dec). Series: 3, Monday meetup (every Monday, active), Big game Saturday (ended) and
 Summer garden games (ended). Big game Saturday was the first Saturday of each month, 12:00–18:00, at the
 usual venue; Summer garden games every other Sunday, 14:00–18:00, Queen's Park, Glasgow. Name claim on Organise and
-Members: Ellis said on Sat 5 Dec 2026 that they are the name-only Ellis.
+Members: Ellis said on Sat 5 Dec 2026 that they are the name-only Ellis. Robin merged the name-only Eve into Eve's account on Fri 4 Dec 2026. Both are
+before the Audit trail's first entry.
 
 Name-only members (Members "Name-only (12)", the only names an Audit trail "(name only)" entry uses): Sam
 (matches Sam's account, to merge), Robin (matches Robin's account), Kim, Gus Reid, Ivy Shaw, Kai Turner, Mia
@@ -77,10 +78,10 @@ Join name suggestions (one set, everywhere): typing "sam" suggests **Sam Pike ·
 is called **"Join name"** everywhere (Night page, Nights, Sheet view, Tables: a sheet on a phone, a dialog on desktop, with Close).
 
 Notifications: a row for each message, in this order, each with Email and Browser, so any email can be turned off ("You have a place" has a line of help: "When you're on the Reserves List and a place comes free.", and "No table yet" has "When tables are out and you have no table, and when you can choose a spare seat."):
-Offering opens · Picking opens · Picking closes soon · 1st reminder, 2nd reminder and 3rd reminder · You have a place ·
-Tables published · No table yet · Your seat changed · Night moved · Night cancelled · Your role changed · Organiser
-announcements. That is 13 for a member (My account says 13). Organisers have two more: Tables not out yet · A member
-claimed a name. A name-only participant has 12, with no Your role changed. Robin's notifications email is
+Offering opens · Picking opens · Picking closes soon · You have a place ·
+Tables published · No table yet · Your seat changed · Night moved · Night cancelled · Your role changed. The club sends one reminder, 24 hours before picking closes (Club settings, Schedule);
+with two or three, each has its own row, "Picking closes soon · 1st reminder" being the earliest. That is 10 for a member (My account says 10). Organisers have two more: Tables not out yet · A member
+claimed a name. A name-only participant has 9, with no Your role changed. Robin's notifications email is
 **robin@example.org**.
 
 Join name's suggestion list (the names Join name's working field searches; full names, as people type them, with
@@ -544,7 +545,7 @@ Then the 10 name-only sign-ups for Monday 14 December 2026, two a day from Fri 1
 | Backups schedule | Weekly · on Tuesday · kept 30 days; next backup Tuesday 29 December 2026 | Backups (desktop and phone, the same editable form) |
 | Backups | 6, newest first: Tue 22 Dec 2026, 03:00 · Scheduled · 2.3 MB; Tue 15 Dec 2026, 03:00 · Scheduled · 2.2 MB; Fri 11 Dec 2026, 16:22 · Taken by Martin · 2.1 MB; Tue 8 Dec 2026, 03:00 · Scheduled · 2.1 MB; Tue 1 Dec 2026, 03:00 · Scheduled · 2.0 MB; Tue 24 Nov 2026, 03:00 · Scheduled · 1.9 MB ("Showing 6 of 6" on desktop and phone). The Restore example is Tue 8 Dec 2026, 03:00 | Backups |
 | Import file | ssbg-scenario-anonymised.json · 1.8 MB (made-up names only; no person in it is named on the board) | Import |
-| Export file | south-side-board-games-2026-12-24.json (named for today; exporting is not an Audit trail kind, so it has no entry) | Export |
+| Export file | south-side-board-games-2026-12-24-190000Z.json (named for today and the time; exporting is not an Audit trail kind, so it has no entry) | Export |
 | Last-admin state | Drawn as the guard that would show if Robin were no longer a system admin: Martin alone, Remove disabled, "Add another system admin before removing yourself"; Add offers Robin and Sam. It does not change the 2 system admins | System admins (last admin) |
 
 ## Stats

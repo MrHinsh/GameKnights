@@ -79,7 +79,10 @@ phases. A phase operation takes only a name in the night's list, in any case, or
   Nobody is told that it has closed. A reopened phase is not announced again.
 - **"Closes soon" reminders.** A phase's close may carry up to three reminders, each a number of
   minutes before the close. None is sent unless set. Only voting's reminders send a message. Each is sent once;
-  reminders that fall due together go as one. Moving the close clears what was sent.
+  reminders that fall due together go as one. Moving the close clears what was sent. Today each is from
+  1 minute to 7 days before the close. With #137, not built yet: the club's reminders are set in Club settings, for nights set up
+  afterwards. Each is at a different time, after voting opens and before it closes, with no 7-day limit. If one night's times
+  change so that a reminder would come before voting opens, it isn't sent.
 - **Tables can be built at any time**, and picks can still change while voting is open. Publishing closes any phase that
   is still open or has not opened yet. After publishing, phase changes are refused ("tables-published").
 - **With #137, not built yet: tables are built after voting.** Build tables opens for a night only once voting has

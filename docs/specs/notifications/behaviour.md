@@ -36,10 +36,11 @@ What the system does today; anything marked "With #137, not built yet" or "With 
   notifications too, for each message, in each browser, after choosing their name through the club link. They get no email.
 - On `/me/notifications` a member chooses, for each message, email, a browser notification or both. Email is on
   for every message by default; browser notifications are off until chosen. The three "closes soon" reminders are
-  their own rows.
+  their own rows. With #137, not built yet: only the reminders set in Club settings have a row. One is "Picking closes soon"; two or
+  three are numbered, "Picking closes soon · 1st reminder" being the earliest. Each says how long before the close, in days when it is
+  two or more whole days, otherwise in hours or minutes.
 - **Any email can be turned off.** Every message in the table has its own row on the page. The rows for messages that
   go only to organisers (Name claimed; with #137, not built yet, Tables not out yet) show only to organisers.
-- The design also has a row for Organiser announcements, a message that is decided and not built.
 - `GET`/`PUT /api/me/notifications` (and `get_my_emails`, `set_my_email`, `set_my_browser_notification`) give each
   row `kind`, `label`, `on`, `browser`, `when` and `help`, in the page's order; `when` and `help` come from the
   message's owner, and the page shows them as given. Since #114 the "closes soon" 2nd and 3rd reminders come 4th

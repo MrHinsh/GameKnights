@@ -12,7 +12,7 @@ browser push subscriptions, and the club's email setup. It handles other systems
 none. It reads the club's phase schedule from GameNights (`IGameNightQueries.GetClubPhaseScheduleAsync`, #117), not
 from Membership.
 
-Not here: default reminder times, organiser messages to the
+Not here: the "closes soon" reminder times (with #137, not built yet: set in Club settings), organiser messages to the
 club, and messages for day-of changes (Feature issues #13 and #14).
 
 ## Screens
