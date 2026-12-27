@@ -1,6 +1,6 @@
 # GameKnights.Selection.Modes.Democracy.Razor
 
-The Democracy mode's own screens (#113): Sheet view, the Night page laid out as the club's sign-up sheet, with the
+The Democracy mode's own screens: Sheet view, the Night page laid out as the club's sign-up sheet, with the
 sheets its cells open, the view line ("Sheet view | Night page") and the switch-back question. Board:
 `docs/design-canvas/selection/modes/democracy/SheetView.dc.html`.
 
@@ -21,7 +21,7 @@ sheets its cells open, the view line ("Sheet view | Night page") and the switch-
   the finder (`NominateGames` with `FinderOnly`), which replaces it there; past the most a host may bring it has only Clear. With none it is "Host games", the finder alone. It
   reads again while it is open when what the host may do, or their games, change: someone on the waiting list given a place goes on and nominates a game.
 - "Any Game (No Preference)" (`AnyGameWords.NoPreference`) is first in every `ChoiceSheet` and shows as the 1st Choice. Chosen from any cell, the sheet becomes
-  "Your 1st choice" and asks "How heavy?" (FR-027): No preference, or light, medium or heavy or the closest, each saved at once. The cell then says "Any Game (Light)" (`AnyGameWords.InPlaceOfPicks`).
+  "Your 1st choice" and asks "How heavy?": No preference, or light, medium or heavy or the closest, each saved at once. The cell then says "Any Game (Light)" (`AnyGameWords.InPlaceOfPicks`).
 - `LeaveSheet` (in `GameKnights.Screens`, as the Night page uses it too) is "Can't come?", opened from your own name on your Participant card or the Reserves List, and by "Can't come?" and "Leave the Reserves List" there; a host is told to
   withdraw their games first.
 - Three Choice cells whatever the night ranks (`ChoiceSheet.Cells`): a game ranked 4th or lower on My picks can be chosen
@@ -46,5 +46,3 @@ sheets its cells open, the view line ("Sheet view | Night page") and the switch-
 - Colours are the existing theme roles the board names (Nominations `--accent`, Voting `--accent-2`, Tables
   `--surface`, Useful links `--bar`); no page names a colour or font.
 - "Participant limit" is a screen label only; the system's term is attendee limit (`Capacity` in the code).
-
-Status: Sheet view, the view line and the switch-back question are built.

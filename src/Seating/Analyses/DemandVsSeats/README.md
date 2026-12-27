@@ -2,12 +2,6 @@
 
 > **If you are editing a design, you MUST read [the design canvas rules](../../../../docs/design-canvas/README.md#reconcile) first.** No design is ever edited without a full reconcile of every page the change touches: one uniform design, with no contradictions, no duplicates and no inconsistencies.
 
-## Scope and acceptance
-
-The proposed analyses panel compares each proposal against the same captured ballots/game ranges/policies, including target-four as a soft preference. Human surface is approval-gated; API/MCP availability alone is not completed acceptance.
-
-[Approved decisions](../../../../docs/archive/001-first-slice/decisions-2026-12-13.md) · [Completion plan](../../../../docs/archive/001-first-slice/completion-plan.md). Requirements and recorded implementation status are separate; see the completion plan for remaining verification.
-
 ## Why it exists
 
 An organiser choosing between drafts wants to see at a glance which games more people want than the draft seats, and which wanted games are not running at all.
@@ -38,7 +32,7 @@ From DemandVsSeatsSettings:
 
 ### Organiser
 
-- Compare drafts → GET /api/game-nights/{id}/seating/analyses, MCP tool get_table_analyses. No screen yet: Build tables shows the analyses once their design board is approved.
+- Compare drafts → GET /api/game-nights/{id}/seating/analyses, MCP tool get_table_analyses. It has no screen.
 
 ### Host
 
@@ -55,4 +49,3 @@ From DemandVsSeatsSettings:
 - **Messages:** none.
 - **Data:** none of its own; it reads the night's nominations, ballots and the draft.
 - **Projects:** GameKnights.Seating.Analyses.DemandVsSeats (core).
-- **Status:** built for the API and MCP (FR-041, T109); the Build tables screen is held until its board is approved.

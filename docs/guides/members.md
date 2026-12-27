@@ -31,7 +31,7 @@ you: come back while picking is open and you pick again, or after it has closed 
 the night, withdraw your games first, or ask an organiser.
 
 You can sign up while games are being offered, while picking is open, and even after picking has closed. If you
-sign up late you come with no picks, and the organiser finds you a seat.
+sign up late you come with no picks, and the organiser finds you a seat or you choose a spare one.
 
 If the club has set a limit for the night and it is full, press **+ Join the reserves** instead. You go on the
 night's Reserves List, in the order people joined. While games are being offered or picked, when a place frees up or an
@@ -67,7 +67,7 @@ everyone with the club link can see them, by their "Your name".
 Game type, Players, Playing time, Complexity, Host, Mechanisms and Most wanted chips; on a phone, **Filters** opens the
 same filters.
 
-To bring games yourself, press **Host games** and search for them.
+To bring games yourself, press **Offer a game** and search for them.
 
 ## Picking your games
 
@@ -77,13 +77,11 @@ When voting is open:
    sign you up.
 2. Press **Pick** on the games you most want, best first. Each goes after your last pick, or into your first empty place
    if your last place is taken. By default you have three places. The Night page's
-   filters are here too, with teaching (in the app today; being removed with #137) and **Hide what I've picked**.
+   filters are here too, with **Hide what I've picked**.
 3. Change the order with **↑** and **↓**, and free a place with **✕**.
 4. If you like, mark other games **OK** (you would happily play it) or **Not for me**. The next time a
    game you marked OK is offered, it says "OK from last time": press **OK** if you would play it this time too. Mark
    **Not for me** again each time.
-5. Under **Do you know these games?**, you can say **I know it** or **I need a teach** for each pick. This is
-   optional. Only you and the organisers see it. (In the app today; being removed with #137.)
 
 Everything is saved as you go; there is no Save button.
 
@@ -94,9 +92,13 @@ Your picks do not choose the games on their own. The organiser uses everyone's p
 ## Finding your table
 
 When the organiser publishes the tables, they appear on the Night page. Each table shows its game, its host, the
-players by their "Your name", how the game is learned (in the app today; being removed with #137), and a tutorial link if the host added one.
+players by their "Your name", and a tutorial link if the host added one.
 
 If the organiser changes your seat later, the tables update when they publish again.
+
+No seat yet, or none of your picks is running? Once the organiser opens the spare seats, you can choose one yourself.
+People with no seat, and those who got none of their picks, may go first; then everyone can. The Night page shows
+**Choose a seat** or **See the spare seats** when it is your turn.
 
 ## Past nights and stats
 
@@ -128,12 +130,11 @@ On **My account** you can:
 
 On **Notifications** you choose, for each kind of message, whether you get an email, a browser notification, or
 both. Any email can be turned off. The messages are: offering opens, picking opens, picking closes soon (up to three
-reminders), you have a place, tables published, your seat changed, a night moved or cancelled, and your role changed.
-(The app takes the names "offering" and "picking" with #137, not built yet; today it says "Nominations open", "Voting open" and
-"Voting closes soon".)
-Organisers also hear when a member claims a name. (With #137, not built yet: no table yet, and for organisers, when tables are
-not out yet.) To get browser notifications,
+reminders), you have a place, tables published, no table yet, your seat changed, a night moved or cancelled, and your role changed.
+Organisers also hear when a member claims a name, and when tables are not out yet. To get browser notifications,
 press **Turn on notifications** in each browser you use.
+
+No account? On **Notifications** you can still turn on browser notifications, once this browser knows your name.
 
 **AI assistant**, reached from My account, explains how to connect an AI assistant. Through it you
 can see nights, sign up, pick games and ask where you are sitting.
@@ -144,7 +145,6 @@ can see nights, sign up, pick games and ask where you are sitting.
 
 - Everyone sees you by your "Your name", exactly as you typed it. Use a first name or nickname if you'd rather not show your surname.
 - Your picks are open to everyone with the club link.
-- Whether you need a game taught is seen only by you and the organisers. (In the app today; being removed with #137.)
 - Organisers cannot open or change your account settings.
 
 ## Feedback, issues and bugs

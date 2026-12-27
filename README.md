@@ -124,7 +124,7 @@ Read it all as a website at **[mrhinsh.github.io/GameKnights](https://mrhinsh.gi
 | --- | --- |
 | [Guides](docs/guides/README.md) | Using GameKnights: members, hosts, organisers, and clubs hosting their own copy |
 | [Extension points](docs/extension-points.md) | Every way a club can configure its nights, and where each lives in the code |
-| [Specs](docs/specs/README.md) | How the built product works, system by system |
+| [Specs](docs/specs/README.md) | How the product works, system by system |
 | [Environment setup](docs/environment-setup.md) | The full detail behind self-hosting |
 | [Developing](docs/development.md) | Running locally, test data, test sites and versions |
 | [Design canvas](docs/design-canvas/README.md) | The approved design every screen is built to ([browse the boards](https://mrhinsh.github.io/GameKnights/design-canvas/)) |
@@ -139,7 +139,7 @@ database.
 
 ## Status and contributing
 
-GameKnights runs South Side Board Games' nights. What's built is described in [docs/specs](docs/specs/README.md).
+GameKnights runs South Side Board Games' nights. The product is described in [docs/specs](docs/specs/README.md).
 What's next is in [Feature issues](https://github.com/MrHinsh/GameKnights/issues?q=type%3AFeature), with
 [Bugs](https://github.com/MrHinsh/GameKnights/issues?q=type%3ABug) and
 [Product Backlog Items](https://github.com/MrHinsh/GameKnights/issues?q=type%3A%22Product%20Backlog%20Item%22)

@@ -18,6 +18,5 @@ Bgg asks BoardGameGeek, spaced out and retried. Recorded answers from a fixed li
 
 | Name | In one line | Status |
 | --- | --- | --- |
-| [Bgg](Bgg/README.md) | Reads the BGG XML API, politely spaced and retried. | Built |
-| [Recorded](Recorded/README.md) | A recorded list of BGG games, so development and tests never call BGG. | Built |
-| Board Game Arena | Game details from Board Game Arena, if it has an API. | Not built |
+| [Bgg](Bgg/README.md) | Reads the BGG XML API, politely spaced and retried. | Offered |
+| [Recorded](Recorded/README.md) | A recorded list of BGG games, so development and tests never call BGG. | Offered |

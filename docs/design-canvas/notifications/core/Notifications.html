@@ -15,10 +15,9 @@
 {
 const D = GK.D, sam = D.people.sam;
 const ALL = GK.notifTypes, ORG = D.notifyTypesOrganiser, NAME_ONLY = D.notifyTypesNameOnly;
-/* When each is sent (the site's words). The club's defaults set no reminders. The two rows with help say when in it. */
-const NOT_SENT = 'The club doesn\'t send this reminder';
-const WHEN = { 'Offering opens': 'When it opens', 'Picking opens': 'When it opens', 'Picking closes soon · 1st reminder': NOT_SENT, 'Picking closes soon · 2nd reminder': NOT_SENT, 'Picking closes soon · 3rd reminder': NOT_SENT, 'Tables published': 'When an organiser publishes' };
-const UNBUILT = ['No table yet', 'Organiser announcements', 'Tables not out yet'];
+/* When each is sent. Only the reminders the club sends have a row. The two rows with help say when in it. */
+const WHEN = { 'Offering opens': 'When it opens', 'Picking opens': 'When it opens', 'Picking closes soon': D.reminders[0].join(' ') + ' before the close', 'Tables published': 'When an organiser publishes' };
+const UNBUILT = ['Picking closes soon', 'No table yet', 'Tables not out yet'];
 const thisBrowser = (on, nameOnly) => `<section class="gk-card"><h2 class="gk-h2">On this browser</h2>${on
   ? '<p style="margin:0">Notifications are on for this browser.</p><div class="gk-line"><button type="button" class="gk-btn">Turn off this browser</button></div>'
   : '<p style="margin:0">Notifications are off on this browser.</p><div class="gk-line"><button type="button" class="gk-btn gk-primary">Enable notifications</button></div>'}<p class="gk-muted gk-small" style="margin:0">${nameOnly
@@ -35,7 +34,7 @@ const body = (on, nameOnly, org) => `${nameOnly ? GK.a('Nights', '← Back to Ni
 GK.board({ help: 'notifications',
   page: 'Notifications',
   title: 'Notifications',
-  intro: 'The same page for a member with an account and for a name-only participant (a name on this browser and no account). Every message the club sends has its own row, by email and by browser, so any email can be turned off; a name-only participant has browser notifications only. The save bar is the only save on this page. A name-only person has no account, so the Me menu holds their name, Notifications, Collection, "Forget me on this device" and Sign in. Under each name is when it is sent; a reminder the club sends says, for example, "24 hours before the close". A browser that can\'t show notifications says "This browser can\'t show notifications. Use email, or open this page in another browser." With no notifications email, the Email card says "No notifications email", "Ticked emails aren\'t sent until you set one. Browser notifications still work." and links to My account.',
+  intro: 'The same page for a member with an account and for a name-only participant (a name on this browser and no account). Every message the club sends has its own row, by email and by browser, so any email can be turned off; a name-only participant has browser notifications only. The save bar is the only save on this page. A name-only person has no account, so the Me menu holds their name, Notifications, Collection, "Forget me on this device" and Sign in. Under each name is when it is sent. Only the reminders set in Club settings have a row ' + GK.newTag() + ': this club sends one, "Picking closes soon". With two or three they are numbered, "Picking closes soon · 1st reminder" being the earliest. Each says how long before the close, in days when it is two or more whole days, otherwise in hours or minutes. A browser that can\'t show notifications says "This browser can\'t show notifications. Use email, or open this page in another browser." With no notifications email, the Email card says "No notifications email", "Ticked emails aren\'t sent until you set one. Browser notifications still work." and links to My account.',
   rows: [
     { label: 'Member with an account', frames: [
       { label: 'Phone · member Sam · this browser not enabled yet', html: GK.phone({ who: 'sam', tab: 'Me', meCurrent: 'Notifications', body: body(false), saveBar: true }) },

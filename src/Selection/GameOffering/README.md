@@ -12,11 +12,10 @@ Which games are offered for a night, and the rules for offering them. The night'
 
 ## How the choices differ
 
-HostPicks lets each host nominate a few games. Curated would let the organiser set the whole list.
+HostPicks lets each host nominate a few games.
 
 ## Strategies
 
 | Name | In one line | Status |
 | --- | --- | --- |
-| [HostPicks](HostPicks/README.md) | Each host nominates up to a few games, marks one as preferred, and sets players and expansions. | Built |
-| Curated | The organiser sets the list. | Not built |
+| [HostPicks](HostPicks/README.md) | Each host nominates up to a few games, marks one as preferred, and sets players and expansions. | Offered |

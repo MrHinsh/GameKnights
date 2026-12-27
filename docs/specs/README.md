@@ -1,9 +1,10 @@
-# Specs: the built product
+# Specs: the product
 
 > **If you are editing a design, you MUST read [the design canvas rules](../../docs/design-canvas/README.md#reconcile) first.** No design is ever edited without a full reconcile of every page the change touches: one uniform design, with no contradictions, no duplicates and no inconsistencies.
 
-This folder describes GameKnights as it is built on `main`. It is the source of truth for what the product does
-today. Anything marked "not built yet" is approved and still to come; other unbuilt work is a Feature issue on GitHub.
+This folder describes GameKnights. It is the source of truth for what the product does. An approved change is written
+into it as if it had always been there, in place of what it replaces, and the code is then changed to match. It never
+mentions work items, dates, approvals or what is built. What isn't built yet is on its GitHub issue.
 
 ## What is here
 
@@ -13,7 +14,7 @@ today. Anything marked "not built yet" is approved and still to come; other unbu
   technology.
 - [rules.md](rules.md): the product rules the code enforces (tables, placement, phases, roles, privacy).
 - One folder per system, each with a `README.md` (what it owns, its screens, API and MCP tools) and, where there is
-  enough built behaviour to describe, a `behaviour.md`:
+  enough behaviour to describe, a `behaviour.md`:
   [game-nights](game-nights/README.md), [selection](selection/README.md), [seating](seating/README.md),
   [library](library/README.md), [people](people/README.md), [membership](membership/README.md),
   [notifications](notifications/README.md), [stats](stats/README.md), [shared-kernel](shared-kernel/README.md),
@@ -25,8 +26,7 @@ today. Anything marked "not built yet" is approved and still to come; other unbu
   same change. A change that alters a rule, a word or the architecture also updates `rules.md`, `lexicon.md` or
   `architecture.md`.
 - The docs check confirms it: an item is not done until its system's folder here matches the code it changed.
-- Apart from what is marked "not built yet", a page says only what the code does. When the code and a page disagree,
-  the page is wrong and is corrected.
+- When the code and a page disagree, the page is right and the code is fixed.
 - The journey list in `tests/Architecture/ParityTests.cs` is the checked list of every screen, API operation and
   MCP tool; the system pages follow it.
 
@@ -34,9 +34,8 @@ today. Anything marked "not built yet" is approved and still to come; other unbu
 
 - Principles: the [constitution](../../.specify/memory/constitution.md), I to XV. These pages link to it and do not
   repeat it.
-- Work not built yet: the [Feature issues](https://github.com/MrHinsh/GameKnights/issues) #1 to #29. Each lists
-  what is built and what is missing.
-- The original design, with its reasoning and the parts not built: [docs/archive/design.md](../archive/design.md).
+- Work not built yet: the [GitHub issues](https://github.com/MrHinsh/GameKnights/issues).
+- The original design, with its reasoning: [docs/archive/design.md](../archive/design.md).
   It is history, not a specification.
 - What people can do, in plain language: the [guides](../guides/README.md).
 - Each system's code notes: the READMEs under `src/`, linked from each system page.
