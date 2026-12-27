@@ -63,7 +63,7 @@ The checked list is `tests/Architecture/ParityTests.cs`. Seating's operations ar
 | Mark someone new or not new | `mark_newcomer` |
 | Export the tables as CSV | `export_tables_csv` |
 
-With #45, not built yet: the Build tables tools find the night with `GET /api/game-nights/current`; a table's `hostId` is
+With #45, not built yet: every Build tables tool except `get_build_tables` finds the night with `GET /api/game-nights/current`; a table's `hostId` is
 optional on `PUT /api/game-nights/{id}/seating/draft/tables/{tableNo}`, and left out the host stays.
 
 Other modules and the API read Seating through `ISeatingQueries`. With #45, not built yet, it gives the published tables of
@@ -74,9 +74,13 @@ reads a draft or a proposal. The Tables page reads `GET /api/n/{link}/nights/{id
 `NightTablesView`, in place of the unused `PublicTablesView`): the night's date, start time and venue, its published tables and the viewer's own table. An id sent as
 `you` counts only when it is the signed-in person, or the name-only member this browser's cookie remembers; anyone else
 gets the page without a table of their own. The policies answer names its series (`seriesName`) or its night
-(`nightDate`). Who is new comes from `IManagePlacementRules.GetNewcomersAsync`, which Members and Home use, and the teach
+(`nightDate`). The placement rules and policies answers, and every change that answers with them, give Keep-apart pairs,
+everyone a pair can be chosen from, and the people marked new only when asked (`includePairs`, `includePeople`,
+`includeNewcomers`). The Policies page for the club asks for pairs and people, and the tools for all three; the policies list
+on Build tables and Club settings, and a series' or a night's policies, ask for none. Who is new comes from `IManagePlacementRules.GetNewcomersAsync`, which Members and Home use, and the teach
 default from `IManagePlacementRules.TableTeachByDefaultAsync`, which Host games uses. Only the API's own Build tables
-screen reads the draft (`IArrangeSeating`).
+screen reads the draft (`IArrangeSeating`), with the voters by game in the same answer. History gives each build's number of
+tables, counted in the database, and not its draft.
 
 With #137, not built yet: every building and publishing operation and tool is refused with "voting-open" until the night's voting has
 closed. Today tables can be built and published while voting is open, and publishing closes it. The print view has no tool: an assistant gets the same lists as CSV.

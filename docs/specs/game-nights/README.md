@@ -74,19 +74,32 @@ Operations are under `/api`; the checked list is `tests/Architecture/ParityTests
 With #45, not built yet:
 
 - A night read through `IGameNightQueries` comes without its people or how many there are. `CountRegistrationsAsync` gives
-  how many are coming, `GetRegistrationsAsync` who, and `GetWaitingListAsync` who is waiting, each for one night or many.
+  how many are coming to a night, which Home shows; a reader that has who is coming counts from that.
+  `GetRegistrationsAsync` gives who, and `GetWaitingListAsync` who is waiting, each for one night or many.
   The answers to creating, moving, changing, cancelling and putting back a night, and their tools' answers, don't give how
   many are coming.
 - A member reads the current night's id and date with `GET /api/game-nights/current` (`GetCurrentNightAsync`, a
-  `CurrentNightView`: `gameNightId`, `date`); the Build tables tools and `/host-call` use it.
+  `CurrentNightView`: `gameNightId`, `date`); every Build tables tool except `get_build_tables`, and `/host-call`, use it.
 - `GET /api/me/nights/next` (`GetMyNextNightAsync`, a `MyNextNightView`: `gameNightId`, `date`) gives the next night the
   caller is registered for, else the current night, from `GetNextNightOfAsync`; `where_am_i_sitting` uses it.
+- With no night coming up, a read that is about the current night alone is refused with `night-not-found`: these two,
+  Organise, Build tables and the host's nominations among them. A read with more to give, such as Night control, Home or
+  the welcome text, answers with no current night.
 - `GetWithdrawalsOnTheirWayAsync` gives, for one night or many, who has withdrawn when Selection has not yet heard; only
   Selection reads it, to leave their ballots out.
 - A night's answer gives its waiting list and its published tables only when asked (`includeWaitingList`,
   `includeTables`); `get_night` always asks. The Night page opens the night with `openAs`, and only then
   does the answer give how many tables are published (`publishedTableCount`, empty until they are), which is all the
   Night page shows of them. Each CSV export reads only what it writes.
+- A night's answer gives which marks are used and how Democracy nights are presented to the caller only when asked:
+  `includeShownMarks`, which My picks and `get_night` ask for, and `includeNightPresentation`, which `get_night` asks for.
+- Nights (`GET /api/n/{link}/nights`) gets the waiting lists, and neither hosts nor whether tables are published.
+  `GET /api/me/nights`, which `list_upcoming_nights` uses, gets the hosts and whether tables are published, and no waiting
+  lists. Both count how many are coming from who is coming. With a search, a filter or a page, the night's own details and,
+  for `coming`, who is coming choose the nights, and the rest is read only for the nights on the page.
+- Organise and Night control give whether tables are published only when asked (`includeTablesPublished`), as
+  `get_organiser_dashboard` and `get_night_control` do. Night control reads the series' names and skipped dates, and not each
+  one's next night.
 - The Night page asks `GET /api/n/{link}/nights/{id}` to open the night (`openAs`: `whole-night` or `guided`, as this visit
   asked or this browser remembers, or `default`, the caller's own choice, else the club's). The API works out how it opens
   and says so (`opensAs`); only a Democracy night opens as `whole-night`, which is Sheet view. The answer then holds the
@@ -98,8 +111,9 @@ With #45, not built yet:
 - `GetSeriesNameAsync` gives one series' name, `GetUpcomingNightAsync` one night if it is upcoming, `IsRegisteredAsync`
   whether one person is coming, `GetPastNightAsync` one past night by its date, with the dates either side,
   `GetLastNightAsync` the last night held, and `CountNightsAsync` and `CountSeriesAsync` how many nights and series there are.
-- `FindPastAsync` gives a page of past nights by year and cancelled only, and every year that has past nights, so Past
-  nights asks once each time it is drawn.
+- `FindPastAsync` gives a page of past nights by year and cancelled only. The years that have past nights are given only
+  when asked (`includeYears`): Past nights asks once, in the call that fills its first page, and `list_past_nights` always
+  asks.
 
 ## Extension points
 

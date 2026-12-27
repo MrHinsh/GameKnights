@@ -127,11 +127,20 @@ All under `src/Hosts/` ([hosts](hosts/README.md)):
 
 ### How pages load
 
-Approved 2026-12-26, #45, not built yet.
+#45, not built yet.
 
 - A page, API call or MCP tool makes DB calls only for facts it uses. A query gives one kind of fact; a caller that
   needs another asks for it. The club's settings are one small answer (the club defaults), read whole wherever any of
   them is needed.
+- One API request reads a fact once. A second read of the same rows in that request gives those already read
+  (`RequestReads`, in SharedKernel's `Data` folder), until something is saved or a turn begins. Only the capabilities'
+  repositories read through it, each its own rows, so none sees another's. It ends with the request, and background work
+  doesn't use it.
+- A field that only some callers use is given when asked for, by a parameter that starts with `include`, and is left out of
+  the answer otherwise. Each system's README lists its own. A change that answers with the same fields takes the same
+  parameters. A tool asks for all its answer gives, except that `get_collection` gives the mechanism and owner choices when
+  the assistant asks. Two parameters are separate: the audit trail's `expand` shows the details of restricted entries, and
+  the Night page's `openAs` says how the night opens.
 - A list is read with one query for each kind of data, however long the list is. The query for one item uses the query
   for many. The club import, which an organiser runs rarely, reads each game and night in turn.
 - A list that grows with the club's history or its games (Collection, want to play, past nights, the audit trail) is
@@ -159,6 +168,7 @@ Approved 2026-12-26, #45, not built yet.
   desktop. A phone's first visit is measured and reported, with no limit promised. Each page has a highest number of
   DB calls that a test keeps it to.
 - `DatabaseCommandsDoNotGrowTests`: no API read makes more DB calls because the club holds more.
+- `ReadsDoNotRepeatTests`: no API read runs the same query with the same values twice.
 - `PeopleLookingDoNotAddCommandsTests`: saving a pick makes the same number of DB calls however many people have the night
   open, unless a Night page has Host games showing or a page doesn't have the person who picked.
 

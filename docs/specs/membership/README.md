@@ -53,8 +53,10 @@ or deletion (Feature issues #3 and #29).
 
 With #45, not built yet: `GetRolesAsync` gives each person's role and whether they are a system admin, for one person or
 many, from the one membership row; the sign-in check reads both with it. `CountSystemAdminsAsync` counts the system
-admins. The welcome answer gives the current night's date (`currentNightDate`, from the port `IClubCurrentNight`). An
-import's answer gives the file's night as `fileNightId` and `fileNightDate`.
+admins. The welcome answer gives the current night's date (`currentNightDate`, from the port `IClubCurrentNight`) only when
+asked (`includeCurrentNight`), as `get_welcome_content` does. The audit trail gives the kinds, nights and people to filter
+by only when asked (`includeChoices`): the Audit page asks once, in the call that fills its first page, and `get_audit_log`
+always asks. An import's answer gives the file's night as `fileNightId` and `fileNightDate`.
 
 Tools that change things for someone else need `confirm`. System admin operations refuse anyone else with 403
 (`not-system-admin`).

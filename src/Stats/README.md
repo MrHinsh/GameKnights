@@ -10,7 +10,8 @@ The audit identified phone attendance tooltip clipping and tabs/year ordering; v
 
 The club's stats and each member's own (boards 34 and 34b, T249), at `/stats`, `GET /api/stats/club?year=`,
 `GET /api/stats/me?year=` and the MCP tools `get_club_stats` and `get_my_stats`; and each member's My collection tab
-(T253), at `GET /api/stats/my-collection?year=` and the MCP tool `get_my_collection_stats`.
+(T253), at `GET /api/stats/my-collection?year=` and the MCP tool `get_my_collection_stats`. With #45, not built yet: the
+page loads the tab it shows, and each other tab when it is first chosen for a year.
 
 - **Stored, never computed per visit.** `GameKnights.Stats` reads the history through the other capabilities'
   Contracts (nights, published tables, sign-ups, nominations, ballots, game weights, names), computes the club's and every

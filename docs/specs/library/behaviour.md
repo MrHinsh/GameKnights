@@ -12,6 +12,9 @@ What the system does today; anything marked "(#149, not built yet)" is approved 
   (`ILoadImportedGames`). A game BGG doesn't know keeps
   its details and isn't asked for again; one BGG didn't answer for is tried again. Every BGG game saved with it empty
   is read from BGG once (#149, not built yet).
+- Loading carries on after a batch BGG didn't answer for, and comes back to it later. A game in a member's collection that
+  BGG doesn't know isn't asked for again until the site restarts. Both are kept in memory, behind `IGameLoadingProgress`
+  (#149, not built yet).
 - `FetchedAt` is when a game's details were last saved, whether from BGG, the club import or a host. Nothing reads it
   (#149, not built yet).
 - When a host looks for a game to offer, the games the club already knows show at once, whatever the case typed. BGG's
@@ -77,8 +80,8 @@ them, and the shared finder filters by them.
   across filters it must match every one.
 - With #137, not built yet: the shared Sort (Most wanted, By name, Complexity, Playing time) orders the list. It opens By name.
 - The search box keeps every letter while results are still coming, however slow the connection.
-- The filters, the counts, the order and the paging run in the database. With #45, not built yet: the mechanism choices are
-  given only when asked for (`includeMechanisms`).
+- The filters, the counts, the order and the paging run in the database. With #45, not built yet: the mechanism and
+  owner choices are given only when asked for (`includeMechanisms`, `includeOwners`).
 - `get_collection` and `GET /api/collection` also take `search` (as name), `players` (at least that many),
   `playTime` (`short`, `medium` or `long`: up to 30, 60 or 120 minutes) and `pageSize` (25 or 50; anything else is
   refused); with none the page is 24 games as before. `matching` says how many games match, and a page past the end

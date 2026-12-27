@@ -123,13 +123,13 @@ With #45, not built yet, two more, each with one sign-in check:
 - **The page frame**, the header, menus and theme around every page: `GET /api/me/club` (`IClubApi.GetMyClubAsync`, a
   `MyClubView`) gives the club as the caller sees it: `clubName` and `theme` for anyone, and for a signed-in member also
   `clubLink` and `name`, their Your name. `App` asks for it once and hands it to the layout and to Home, which are drawn
-  in the same request.
+  in the same request. Stats takes the club's name and the viewer's from it too.
 - **Home's own content**: `GET /api/home` (`IClubApi.GetHomeAsync`, a `HomeView`) gives exactly what Home shows:
 
 | Who | What they get |
 | --- | --- |
 | A visitor who is not signed in | The welcome text with its facts |
-| A member | How many nights are open now; the current night, whether or not they are coming, with their picks, games offered and table; the last night's date and number of tables (`IGameNightQueries.GetLastNightAsync`, `ISeatingQueries.CountPublishedTablesAsync`); their BGG username |
+| A member | How many nights are open now; the current night, whether or not they are coming, with how many are, their picks, games offered and table; the last night's date and number of tables (`IGameNightQueries.GetLastNightAsync`, `ISeatingQueries.CountPublishedTablesAsync`); their BGG username |
 | An organiser | How many have picked, whether tables are published, and how many members there are and how many are new |
 | A system admin | Whether email is on, how many system admins there are and the backup schedule |
 

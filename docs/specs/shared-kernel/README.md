@@ -16,6 +16,11 @@ The few things every system needs in the same form:
   outbox dispatcher delivers them to other systems' handlers.
 - Turns: a change that must be decided on what is stored now takes a turn (`OutboxDbContextBase.InTurnAsync`), one writer
   at a time, and is saved whole or not at all (#113).
+- `RequestReads` (with #45, not built yet) holds the rows an API request has read, by query and by id, so the same request
+  doesn't read them twice. A read for many ids asks the database only for those not held. Each capability's repositories
+  read their own rows through it. Any save, and the start of any turn, each time it runs, in any capability, empties it.
+- `HeldRow`: a capability's one settings row, kept once it is read, an added row not yet saved included. While another
+  capability holds the turn, a saved row is read again.
 - The live-updates port, by which live counts reach open pages. With #45, not built yet: it sends a message to everyone
   watching (`PublishAsync`: listeners outside the app and open pages) or to pages inside the app alone
   (`PublishToPagesAsync`). Listeners outside the app get ranked counts only, because anyone can listen.

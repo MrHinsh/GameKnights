@@ -12,6 +12,8 @@ Ids, `Result` and refusals, `ApiResult` and its HTTP mapping, the current member
 
 A change that must be decided on what is stored now takes a turn (`OutboxDbContextBase.InTurnAsync`: SQLite's `BEGIN IMMEDIATE`, one writer at a time). It is saved whole or not at all, and runs again from its first read when the file is busy; a turn inside a turn is part of it; what a refused change had begun is forgotten, so a later save doesn't write it. During a turn every other capability's context answers with what is stored now, not with what the request read earlier (#113).
 
+With #45, not built yet: `RequestReads` (`Data/`) holds the rows an API request has read, so the same request doesn't read them twice, and any save or turn empties it. `HeldRow` keeps a capability's one settings row once it is read ([shared-kernel](../../docs/specs/shared-kernel/README.md)).
+
 ## Extension points
 
 - [LiveUpdates](LiveUpdates/README.md): how live changes reach open pages.
