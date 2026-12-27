@@ -24,7 +24,7 @@ The few things every system needs in the same form:
 - `IMessagesPeople`: marks a handler whose effect leaves the app (email, push, posts). A restore keeps the backup's
   pending events for every other handler and records each handler marked so as having handled them (#120).
 
-It references nothing else in the app, and every Contracts project references only it. It has no screens, API
+It references nothing else in the app, and every Contracts project references only it and other capabilities' Contracts. It has no screens, API
 operations or MCP tools.
 
 ## Extension points

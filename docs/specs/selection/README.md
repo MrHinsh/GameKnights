@@ -57,7 +57,7 @@ With #45, not built yet, two operations for the member's own nights, as the ball
 
 | Need | API | Used by |
 | --- | --- | --- |
-| A night's offered games, filtered and searched, with their hosts and ranked counts, how many games are offered before filtering, the night's date, whether voting is open, and the ranks and marks | `GET /api/me/nights/{id}/offered-games` (`GetOfferedGamesAsync`, an `OfferedGamesView`; the filters above and `search`) | `list_offered_games` |
+| A night's offered games, filtered and searched, with their hosts and ranked counts, how many games are offered before filtering, the night's date, whether voting is open, and the ranks and marks | `GET /api/me/nights/{id}/offered-games` (`GetOfferedGamesAsync`, an `OfferedGamesView`; the filters the night's own answer takes, and `search`; the tool applies `complexity` itself) | `list_offered_games` |
 | What can be picked: how many places (`maxRanks`), the `mode`, whether My picks fills places in order (`picksFillInOrder`), and the offered games' names | `GET /api/me/nights/{id}/offered-games/to-pick` (`GetOfferedGamesToPickAsync`, an `OfferedGamesToPickView`) | `get_my_picks`, `set_my_picks`, which both give `picksFillInOrder` |
 
 Nominating as a name-only member works through the club link and has no tool, as name-only members have no
