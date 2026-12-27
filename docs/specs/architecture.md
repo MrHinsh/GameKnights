@@ -59,7 +59,7 @@ Each capability folder, `src/<Capability>/`, holds:
 `tests/Architecture` fails the build when a boundary is crossed:
 
 - `BoundaryTests`: Domain depends on no other layer; Domain, Application and Contracts stay free of frameworks;
-  Contracts depend only on the SharedKernel; a capability reaches another only through its Contracts, and reads only
+  Contracts depend only on the SharedKernel and other capabilities' Contracts; a capability reaches another only through its Contracts, and reads only
   capabilities before it in the query order; it may handle a later capability's domain events, and uses nothing else
   from it (GameNights handles Selection's `HostNominated`, #120, and `PhaseOpenedOrReopened`, #113). Where an earlier capability needs a fact from a later one, it declares the port in its own Contracts and the later one provides it: Selection provides GameNights' `INightPhaseState` (whether any phase is open). Selection asks GameNights' `INightPlaces` whether there is a place before it takes a nomination, and handles its `HostRegistrationRefused`; it also handles Seating's `TablesPublished`, to refresh open pages (#113). Where a check must happen in the same turn as the change, a composed screen passes it in: `WithdrawFromNightScreen` gives `IRegister.WithdrawAsync` Selection's hosting check; strategies
   reference only their capability's Contracts and the SharedKernel; only hosts reference strategies; front ends
@@ -78,7 +78,7 @@ All under `src/Hosts/` ([hosts](hosts/README.md)):
 | Project | Role |
 | --- | --- |
 | `GameKnights.Api` | The HTTP API: maps each capability's endpoints and the screens composed across capabilities (`Screens/`). Owns cookie sign-in, `/sign-in`, the first-organiser link and the OpenAPI description at `/openapi/v1.json` |
-| `GameKnights.Api.Client` | `IClubApi` and its HTTP implementation: the only way either front end reaches the app |
+| `GameKnights.Api.Client` | `IClubApi` and its HTTP implementation: the only way either front end reaches the app; and, with #113, not built yet, the words the API and the screens share, such as how any game reads (`AnyGameWords`) |
 | `GameKnights.Screens` | The shared screen parts every front end may use: the sheet (`BottomSheet`), the save bar (`SaveBar`), the compact list (`CompactList`) and `RememberedChoice`; references only the API client, styled only by the theme roles in `app.css` |
 | `GameKnights.Web` | The screen host: layout, theme, Home, notices, Organise, Club settings, My account, and every `.Razor` project's pages |
 | `GameKnights.Mcp` | The MCP server at `/mcp` (Streamable HTTP), for account holders. Serves every `.Mcp` project's tools |
@@ -139,6 +139,9 @@ Approved 2026-12-26, #45, not built yet.
   page reads again after a pick only for a person it doesn't have, or, on the Night page, for the host's points while
   Host games is showing. Any other change (`NightOutOfDate`) makes an open page read its night again.
 - Sheet view reads its night at the times [selection](selection/behaviour.md) lists, and not each time the Night page draws it again.
+- The Night page reads the whole night only when it opens guided. When it opens in Sheet view it reads the night's heading, and
+  Sheet view reads the rest. It reads how many tables are published, never the tables, and a host's nominations only while
+  Host games is open.
 - The Night page asks the browser for its width, the filters and the remembered presentation in one round trip.
 - A live page loads its data for the first draw and again when it goes live. The Tables page keeps the night from its
   first draw.

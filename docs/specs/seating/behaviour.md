@@ -23,7 +23,9 @@ One workspace for the organiser, at `/organiser/build-tables`.
   Someone who will play any game adds no points. Borda and STV seat them after everyone with picks: first to bring a table short of
   players up to its fewest, before it is dropped, then wherever there is room; never at a game they marked "Not for me", and
   the hard rules hold for them too. By hand proposes nothing for them. Someone who said light, medium or heavy is seated by
-  [rules.md](../rules.md), "Any game, how heavy", which comes before filling a short table (approved, not built yet, #113).
+  [rules.md](../rules.md), "Any game, how heavy", which comes before filling a short table (approved, not built yet, #113). It goes by each
+  game's weight, which comes from Library. With #113, not built yet, Seating reads weights with `GetWeightsAsync` when a strategy
+  other than By hand runs and someone on any game said how heavy, and for Newcomers off heavy games when that rule is on.
 - **Methods.** By hand, Borda and STV. Build tables opens on the night's own method, fixed when the night opened;
   if the night has none, or names one the club doesn't offer, it opens on By hand. The club's default method is
   never read for a night that is already open. With no tables yet, a method's draft becomes the tables. With tables,

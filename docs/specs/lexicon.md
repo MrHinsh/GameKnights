@@ -61,8 +61,8 @@ These are the system's terms, set by the API and system spec. What a screen show
 | Nomination | One game a host brings to a night, with its number (from 1). To nominate is to bring a game. Screens say offer | |
 | Preferred nomination | The one of a host's nominations they would rather run | |
 | Ballot | A participant's choices for one night: ranked games and OK marks, or any game; plus "Not for me" marks. Voting only collects ballots | Vote score |
-| Any game | A participant's choice to play any game, in place of ranked games and OK marks (`anyGame`). Screens say "Any Game (No Preference)". They can also say how heavy: light, medium or heavy, shown as "Any Game (Light)" | |
-| Preferred complexity | How heavy a game a participant on any game would like: light, medium or heavy (`preferredComplexity`). A wish, not a limit | |
+| Any game | A participant's choice to play any game, in place of ranked games and OK marks (`anyGame`). Screens say "Any Game (No Preference)". With #113, not built yet: they can also say how heavy, light, medium or heavy, shown as "Any Game (Light)" | |
+| Preferred complexity | With #113, not built yet: how heavy a game a participant on any game would like: the weight band light or medium, or heavy, which takes in very heavy (`preferredComplexity`). A wish, not a limit | |
 | Picks | What a participant sees their ballot called | |
 | Teaching choice | Built today; #137 removes it. How players learn a nominated game, set by its host: "Watch a video" (default), "Willing to teach" or "Must watch a video". A suggestion, never enforced | |
 | Table teach | Built today; #137 removes it. A host's switch for their own table that the teaching policies follow | |
@@ -92,6 +92,7 @@ These are the system's terms, set by the API and system spec. What a screen show
 | --- | --- | --- |
 | Game | A game the club knows, from BoardGameGeek (BGG) or added by a host as "Not on BGG" | |
 | Game type | BGG's category for a game (Strategy, Family, Party and so on), or Unclassified | |
+| Weight band | With #113, not built yet: light (a BGG weight above 0 and under 2), medium (2 to under 3), heavy (3 to under 4) or very heavy (4 or more). A game with no weight is not rated and in no band. Screens and filters say complexity (`WeightBands`, in Library's Contracts) | |
 | Add-on | An expansion or accessory, as BGG lists it (`AddOn`). A search for a game leaves add-ons out | |
 | Collection | The games members own and want to play, read from their BGG collections | Library |
 | Want to play | A member's BGG want-to-play list | Wishlist |

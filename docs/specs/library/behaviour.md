@@ -17,6 +17,9 @@ What the system does today.
   BGG" and gives it no BGG link.
   It is kept for anyone to nominate again, can be changed by the host who added it, and is skipped by the refresh.
 - Playing time can be checked against a night's closing time (a pure rule in the code; hosts are not shown it).
+- With #113, not built yet: the [weight bands](../lexicon.md) are defined once, in `WeightBands` in Library's Contracts. Another capability that needs only games'
+  weights reads them with `GetWeightsAsync` on `IGameQueries`: 0 for a game with no weight, and a game Library doesn't
+  have is left out.
 
 ## Game types
 
@@ -48,7 +51,7 @@ them, and the shared finder filters by them.
 ## Collection
 
 - `/collection` lists every game members own, a page at a time, with each game's owners and who wants to play it.
-- Filters: search, game type, complexity, owner and mechanism. Within a filter a game matches any value chosen;
+- Filters: search, game type, players, playing time, complexity (Light, Medium, Heavy, Very heavy or Not rated), owner and mechanism. Within a filter a game matches any value chosen;
   across filters it must match every one.
 - The search box keeps every letter while results are still coming, however slow the connection.
 - The filters, the counts, the order and the paging run in the database. With #45, not built yet: the mechanism choices are

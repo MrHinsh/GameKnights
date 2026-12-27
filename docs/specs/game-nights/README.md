@@ -83,7 +83,16 @@ With #45, not built yet:
 - `GetWithdrawalsOnTheirWayAsync` gives, for one night or many, who has withdrawn when Selection has not yet heard; only
   Selection reads it, to leave their ballots out.
 - A night's answer gives its waiting list and its published tables only when asked (`includeWaitingList`,
-  `includeTables`); `get_night` always asks. Each CSV export reads only what it writes.
+  `includeTables`); `get_night` always asks. It always gives how many tables are published (`publishedTableCount`, empty until
+  they are), which is all the Night page shows of them. Each CSV export reads only what it writes.
+- The Night page asks `GET /api/n/{link}/nights/{id}` to open the night (`openAs`: `whole-night` or `guided`, as this visit
+  asked or this browser remembers, or `default`, the caller's own choice, else the club's). The API works out how it opens
+  and says so (`opensAs`); only a Democracy night opens as `whole-night`, which is Sheet view. The answer then holds the
+  night's heading alone: its name, date, times, venue, limit, phases, mode, whether it is cancelled, how many are coming and
+  how many tables it has and has published. The offered games, who is coming, their picks and the waiting list are neither
+  read nor given, and Sheet view reads its own. When the browser turns out to remember another presentation, the page asks once more.
+- Each nomination in a night's answer names its host by id (`hostId`), so the "Hosting · n ✓" button counts the viewer's own
+  from the night while nominations are open. The page reads their details (`GetHostCallAsync`) only while Host games is open.
 - `GetSeriesNameAsync` gives one series' name, `GetUpcomingNightAsync` one night if it is upcoming, `IsRegisteredAsync`
   whether one person is coming, `GetPastNightAsync` one past night by its date, with the dates either side,
   `GetLastNightAsync` the last night held, and `CountNightsAsync` and `CountSeriesAsync` how many nights and series there are.
