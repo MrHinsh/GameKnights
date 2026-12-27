@@ -13,7 +13,7 @@ namespace GameKnights.Tests.E2E;
 
 /// <summary>
 /// Sheet view as the club's Default view (#113): "Can't come?" on Nights still reaches withdrawing, the old hosting
-/// links open the sheet's own Host games, a refused save keeps its message, a night that ranks more than three games still
+/// links open Sheet view's own Host games, a refused save keeps its message, a night that ranks more than three games still
 /// works from three cells, and the words about places are true.
 /// </summary>
 [Collection(OwnNightsAppCollection.Name)]
@@ -216,7 +216,7 @@ public class SheetViewDefaultTests(RunningApp app)
 
     [Theory]
     [MemberData(nameof(Sizes))]
-    public async Task The_hosting_links_open_the_sheets_own_Host_games(int width, int height)
+    public async Task The_hosting_links_open_Sheet_views_own_Host_games(int width, int height)
     {
         var night = await NightAsync(voting: false);
         var (person, _) = await NameAsync();
@@ -235,12 +235,12 @@ public class SheetViewDefaultTests(RunningApp app)
                 await Assertions.Expect(page.GetByRole(AriaRole.Dialog)).ToHaveCountAsync(0);
             }
 
-            // Closed, it stays closed when the sheet updates.
+            // Closed, it stays closed when Sheet view updates.
             await OfferAsync(night);
             await Assertions.Expect(page.Locator(".sv-host")).ToContainTextAsync(night.Games[5].Name);
             await Assertions.Expect(page.GetByRole(AriaRole.Dialog)).ToHaveCountAsync(0);
 
-            // A visitor with no name gives it first, as from the sheet's own "Host games".
+            // A visitor with no name gives it first, as from Sheet view's own "Host games".
             var visitor = await PageAsync(width, height);
             await visitor.GotoAsync(PathOf(night.Id) + "?host=1");
             await SheetAsync(visitor);
@@ -253,7 +253,7 @@ public class SheetViewDefaultTests(RunningApp app)
     }
 
     [Fact]
-    public async Task Host_call_opens_Host_games_on_the_sheet_for_a_signed_in_host()
+    public async Task Host_call_opens_Host_games_on_Sheet_view_for_a_signed_in_host()
     {
         await SheetDefaultAsync();
         try
@@ -313,7 +313,7 @@ public class SheetViewDefaultTests(RunningApp app)
         await Assertions.Expect(page.GetByRole(AriaRole.Alert)).ToHaveCountAsync(0);
     }
 
-    /// <summary>A club may rank more than three games (My picks); the sheet has three cells and never promises more.</summary>
+    /// <summary>A club may rank more than three games (My picks); Sheet view has three cells and never promises more.</summary>
     [Fact]
     public async Task On_a_night_that_ranks_five_games_a_4th_pick_can_be_chosen_in_a_cell()
     {

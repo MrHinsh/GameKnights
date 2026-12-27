@@ -34,7 +34,7 @@ public class SheetKeepsUpTests(RunningApp app) : IClassFixture<RunningApp>
     }
 
     [Fact]
-    public async Task An_open_sheet_shows_the_Reserves_List_and_the_published_tables_as_they_change()
+    public async Task An_open_Sheet_view_shows_the_Reserves_List_and_the_published_tables_as_they_change()
     {
         // The night is full, so the Reserves List shows, empty.
         var night = app.CurrentNight;
@@ -105,7 +105,7 @@ public class SheetKeepsUpTests(RunningApp app) : IClassFixture<RunningApp>
 
         foreach (var page in pages)
         {
-            // Without a reload: the sheet that was open says the same.
+            // Without a reload: the Sheet view that was open says the same.
             await Assertions.Expect(page.Locator("[data-card=table]").First.Locator(".sv-t span").Last).Not.ToHaveTextAsync("");
             var shown = await page.Locator("[data-card=table]").EvaluateAllAsync<string[]>("""
                 cs => cs.map(c => {
@@ -117,7 +117,7 @@ public class SheetKeepsUpTests(RunningApp app) : IClassFixture<RunningApp>
         }
     }
 
-    /// <summary>As an organiser too, no one else's card opens anything, and nothing on the sheet takes free text.</summary>
+    /// <summary>As an organiser too, no one else's card opens anything, and nothing on Sheet view takes free text.</summary>
     [Theory]
     [InlineData(1280, 800)]
     [InlineData(390, 844)]

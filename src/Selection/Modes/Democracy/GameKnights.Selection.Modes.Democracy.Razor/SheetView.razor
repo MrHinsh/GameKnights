@@ -6,7 +6,7 @@
 @* Sheet view (#113; docs/design-canvas/selection/modes/democracy/SheetView.dc.html): a Democracy night laid out as
    the club's sign-up sheet. Four columns in order (Nominations, Voting, Tables, Useful links), every card seven rows,
    a bare hero and the help note. You fill in only your own cards: tapping one of your cells opens that cell's own sheet,
-   and every choice saves at once; once its phase closes the cell's sheet is read only and says why. Everyone else's cards are read only. The sheet scrolls sideways inside itself,
+   and every choice saves at once; once its phase closes the cell's sheet is read only and says why. Everyone else's cards are read only. Sheet view scrolls sideways inside itself,
    never the page. *@
 
 @* Live once the page is interactive and its cards are in: before that a tap does nothing. *@
@@ -32,7 +32,7 @@ else
         @* The one remembered-name line, above the hero, as on the Night page. *@
         <p class="sv-remembered" data-me-line>You're @remembered on this device. <a href="@AttendeePassPaths.Forget("/n/" + Link)" data-enhance-nav="false">Not you? Forget me on this device</a></p>
     }
-    @* The Night page's shared hero with the facts only (NightHero, Bare): no buttons, the sheet's own cards do it all. *@
+    @* The Night page's shared hero with the facts only (NightHero, Bare): no buttons, Sheet view's own cards do it all. *@
     @Hero?.Invoke(n)
 
     <details class="help-card sv-help">
@@ -264,7 +264,7 @@ else
     [Parameter] public Guid? SignedIn { get; set; }
     /// <summary>The name this browser remembers, for someone who isn't on the night yet.</summary>
     [Parameter] public string? MyName { get; set; }
-    /// <summary>The Night page's shared hero with the facts only, drawn from this sheet's own counts.</summary>
+    /// <summary>The Night page's shared hero with the facts only, drawn from Sheet view's own counts.</summary>
     [Parameter] public RenderFragment<DemocracyNightFacts>? Hero { get; set; }
 
     /// <summary>Picking has never opened on this night, whether or not hosts are still offering.</summary>
@@ -311,7 +311,7 @@ else
     private int ShownCount = PageSize;
     /// <summary>Why the person's last change was refused; it stays until they act again, through any live update.</summary>
     private string? Error;
-    /// <summary>Why the sheet could not be read; the next read that works clears it.</summary>
+    /// <summary>Why Sheet view could not be read; the next read that works clears it.</summary>
     private string? LoadError;
     private bool _hostingOpened;
     private string? Status;
@@ -340,7 +340,7 @@ else
         : Data is { NightOpened: false } ? ScreenWords.OfferingNotOpen
         : ScreenWords.OfferingClosed;
 
-    /// <summary>Set for someone the sheet knows when it opens, and once someone is named or signs up: the next render brings their own cards into view.</summary>
+    /// <summary>Set for someone Sheet view knows when it opens, and once someone is named or signs up: the next render brings their own cards into view.</summary>
     private bool _showOwn = true;
 
     /// <summary>The person was named or signed up here, so focus goes to their card too: the button they pressed has gone.</summary>
@@ -375,7 +375,7 @@ else
 
     protected override async Task OnParametersSetAsync()
     {
-        // The Night page draws this again after each update it reads, the same update this sheet is reading for.
+        // The Night page draws this again after each update it reads, the same update Sheet view is reading for.
         await _nights.UpdateAsync(async () =>
         {
             await Reload();
@@ -452,7 +452,7 @@ else
 
     /// <summary>
     /// "Withdraw from this night" and "Leave the Reserves List": the same withdraw as the Night page's. Their card goes, and
-    /// the button to come back takes its place; the sheet stays open.
+    /// the button to come back takes its place; Sheet view stays open.
     /// </summary>
     private async Task Leave() => await Run(async () =>
     {
@@ -537,7 +537,7 @@ else
                 ? (await Api.WaitForPlaceAsync(NightId)) is { Ok: false } r ? r.Message : null
                 : await JS.InvokeAsync<string?>("gkWaitForPlace", NightId);
             await Reload();
-            // Refused because the name just given already has its place here, or its place on the list: the sheet shows it as theirs.
+            // Refused because the name just given already has its place here, or its place on the list: Sheet view shows it as theirs.
             var coming = MyCard() is not null;
             if (error is not null && !coming && Data!.WaitingList.All(p => p.Id != Who))
             {
@@ -582,7 +582,7 @@ else
     }
 
     // Each tap is what the person saw and asked for, made on the ballot as it is now (BallotChanges): what another tab has
-    // changed since this sheet was drawn stays.
+    // changed since Sheet view was drawn stays.
 
     /// <summary>Each choice stays in the cell it was made in (#113): the others keep their places, empty or not.</summary>
     private Task Choose((int Slot, Guid Game) choice) => SaveBallot(b => b.Choose(choice.Game, choice.Slot));
@@ -627,7 +627,7 @@ else
         }
 
         // A game its host has withdrawn is still on the saved ballot, and a ballot holding one is refused whole: its cell is
-        // empty, as the sheet shows it, and the others keep their places. The nominations are read now, as one may have just gone.
+        // empty, as Sheet view shows it, and the others keep their places. The nominations are read now, as one may have just gone.
         await Reload();
         var offered = Nominations().Select(n => n.Game.Id).ToHashSet();
         // The ballot is read last, straight before the change is saved.

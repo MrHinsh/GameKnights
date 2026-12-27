@@ -14,7 +14,7 @@ namespace GameKnights.Tests.E2E;
 /// <summary>
 /// Sheet view as its board draws it and as FR-005, FR-007, FR-008 and the spec's edge cases say (#113): the view
 /// line keeps the view and says when it can't, a closed phase's cells open a read-only sheet, a name given on the way in
-/// is known on the sheet, and the columns, cards and hero match SheetView.dc.html.
+/// is known on Sheet view, and the columns, cards and hero match SheetView.dc.html.
 /// </summary>
 [Collection(AppCollection.Name)]
 public class SheetViewReviewTests(RunningApp app)
@@ -154,7 +154,7 @@ public class SheetViewReviewTests(RunningApp app)
     }
 
     [Fact]
-    public async Task A_visitor_who_names_themself_to_send_feedback_is_known_on_the_sheet_and_can_pick()
+    public async Task A_visitor_who_names_themself_to_send_feedback_is_known_on_Sheet_view_and_can_pick()
     {
         var page = await PageAsync(390, 844);
         await page.GotoAsync(app.BaseUrl + app.NightPath + "?view=guided");
@@ -295,7 +295,7 @@ public class SheetViewReviewTests(RunningApp app)
 
     [Theory]
     [MemberData(nameof(Sizes))]
-    public async Task Once_you_give_your_name_the_sheet_scrolls_to_your_own_card(int width, int height)
+    public async Task Once_you_give_your_name_Sheet_view_scrolls_to_your_own_card(int width, int height)
     {
         var page = await PageAsync(width, height);
         await page.GotoAsync(app.BaseUrl + app.NightPath + "?view=whole-night");

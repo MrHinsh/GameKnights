@@ -5,7 +5,7 @@ namespace GameKnights.Tests.E2E;
 /// <summary>
 /// Sheet view (#113) to the board SheetView.dc.html, on a phone (390x844) and a desktop (1280x800):
 /// four columns in order, seven-row cards, "Participant" on screen, a sheet only from your own cells, no free text on
-/// the sheet, and no sideways scroll of the page: only the sheet scrolls.
+/// Sheet view, and no sideways scroll of the page: only Sheet view scrolls.
 /// </summary>
 [Collection(AppCollection.Name)]
 public class SheetViewJourneyTests(RunningApp app)
@@ -40,7 +40,7 @@ public class SheetViewJourneyTests(RunningApp app)
 
     [Theory]
     [MemberData(nameof(Sizes))]
-    public async Task The_sheet_has_four_columns_in_order_seven_row_cards_and_no_sideways_page_scroll(int width, int height)
+    public async Task Sheet_view_has_four_columns_in_order_seven_row_cards_and_no_sideways_page_scroll(int width, int height)
     {
         var page = await PageAsync(width, height);
         await OpenAsync(page);
@@ -59,13 +59,13 @@ public class SheetViewJourneyTests(RunningApp app)
         await Assertions.Expect(page.Locator("p.help[role=note]")).ToContainTextAsync("sign-up sheet");
         Assert.Equal(["Club link", "Want to play"], await page.Locator(".sv-links h3").AllInnerTextsAsync());
 
-        // The page never scrolls sideways; the sheet does.
+        // The page never scrolls sideways; Sheet view does.
         var pageWider = await page.EvaluateAsync<bool>("() => document.documentElement.scrollWidth > document.documentElement.clientWidth");
         Assert.False(pageWider);
         var sheetScrolls = await page.Locator("[data-sheet]").EvaluateAsync<bool>("s => s.scrollWidth > s.clientWidth");
         Assert.True(sheetScrolls);
 
-        // No free-text input on the sheet itself.
+        // No free-text input on Sheet view itself.
         Assert.Equal(0, await page.Locator("[data-sheet] input, [data-sheet] textarea").CountAsync());
     }
 
@@ -196,7 +196,7 @@ public class SheetViewJourneyTests(RunningApp app)
         var mine = page.Locator(".sv-host .sv-mine");
         await Assertions.Expect(mine).ToContainTextAsync(name);
         await Assertions.Expect(mine).ToContainTextAsync("Carcassonne");
-        // Nominating signed them up (GameNights handles HostNominated): after a reload their Participant card is on the sheet.
+        // Nominating signed them up (GameNights handles HostNominated): after a reload their Participant card is on Sheet view.
         var card = page.Locator("[data-card=participant][data-mine=true]");
         for (var i = 0; i < 10 && !(await card.CountAsync() > 0 && (await card.InnerTextAsync()).Contains(name, StringComparison.Ordinal)); i++)
         {

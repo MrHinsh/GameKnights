@@ -359,7 +359,7 @@ public class SheetOwnCardsTests(RunningApp app)
     /// <summary>"Once named, the sheet scrolls to your own cards" (SheetView.dc.html): opened again by someone it knows, too.</summary>
     [Theory]
     [MemberData(nameof(Sizes))]
-    public async Task The_sheet_opened_again_scrolls_to_your_own_card(int width, int height)
+    public async Task Sheet_view_opened_again_scrolls_to_your_own_card(int width, int height)
     {
         var night = await NightAsync();
         for (var i = 0; i < 5; i++)
@@ -372,7 +372,7 @@ public class SheetOwnCardsTests(RunningApp app)
         var page = await OpenAsync(night, width, height, me);
         await Assertions.Expect(page.Locator("[data-mine=true]")).ToBeInViewportAsync(new() { Ratio = 0.9f });
 
-        // Only on opening: an update leaves the sheet where the person has scrolled it.
+        // Only on opening: an update leaves Sheet view where the person has scrolled it.
         await page.Locator("[data-sheet]").EvaluateAsync("e => { e.scrollLeft = 0; scrollTo(0, 0); }");
         var (other, theirs) = await NameAsync();
         await RegisterAsync(night, other);
@@ -414,7 +414,7 @@ public class SheetOwnCardsTests(RunningApp app)
         await Assertions.Expect(dialog.GetByRole(AriaRole.Button, new() { Name = "Choose " + AnyGame })).ToHaveCountAsync(0);
         await CloseAsync(dialog);
 
-        // It shows as the 1st Choice, with every other cell empty, on everyone's sheet.
+        // It shows as the 1st Choice, with every other cell empty, on everyone's Sheet view.
         await GoAsync(page, night);
         await ShowsAsync(card, AnyGame, Choose, Choose);
         await Assertions.Expect(card.Locator(".sv-cm")).ToHaveTextAsync(NoneTicked);
@@ -465,7 +465,7 @@ public class SheetOwnCardsTests(RunningApp app)
 
     /// <summary>
     /// FR-027 (SheetView.dc.html, Phone 11): once any game is chosen the sheet asks how heavy, with focus there; each answer saves
-    /// at once, shows in the cell on every sheet, the Night page and My picks, and goes when any game is taken back.
+    /// at once, shows in the cell on every Sheet view, the Night page and My picks, and goes when any game is taken back.
     /// </summary>
     [Theory]
     [MemberData(nameof(Sizes))]
@@ -510,7 +510,7 @@ public class SheetOwnCardsTests(RunningApp app)
         await MyPagesTests.NoSideScrollAsync(page);
         await CloseAsync(dialog);
 
-        // Everyone's sheet, the Night page and My picks.
+        // Everyone's Sheet view, the Night page and My picks.
         await GoAsync(page, night);
         await ShowsAsync(card, "Any Game (Heavy)", Choose, Choose);
         var other = await OpenAsync(night, width, height, null);
@@ -541,7 +541,7 @@ public class SheetOwnCardsTests(RunningApp app)
 
     [Theory]
     [MemberData(nameof(Sizes))]
-    public async Task Your_own_name_withdraws_you_and_the_sheet_stays_open(int width, int height)
+    public async Task Your_own_name_withdraws_you_and_Sheet_view_stays_open(int width, int height)
     {
         var night = await NightAsync();
         await OfferAsync(night, night.Organiser, night.Games[0].Id);
@@ -720,7 +720,7 @@ public class SheetOwnCardsTests(RunningApp app)
                 await CloseAsync(Dialog(page, title));
             }
 
-            // A second person sees it on their own sheet, and after a reload.
+            // A second person sees it on their own Sheet view, and after a reload.
             var (you, _) = await NameAsync();
             await RegisterAsync(night, you);
             var other = await OpenAsync(night, width, height, you);
@@ -856,7 +856,7 @@ public class SheetOwnCardsTests(RunningApp app)
         await list.Filter(new() { HasText = night.Games[3].Name }).GetByRole(AriaRole.Button, new() { Name = $"Remove: {night.Games[3].Name}" }).ClickAsync();
         await HoldsAsync(night, me, "0,0,1", ok: "2", no: "3");
 
-        // The sheet still shows the lone 3rd in its own cell.
+        // Sheet view still shows the lone 3rd in its own cell.
         await GoAsync(page, night);
         await ShowsAsync(page.Locator("[data-mine=true]"), Choose, Choose, night.Games[0].Name);
     }

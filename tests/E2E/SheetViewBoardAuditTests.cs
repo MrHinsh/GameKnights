@@ -13,7 +13,7 @@ namespace GameKnights.Tests.E2E;
 
 /// <summary>
 /// Sheet view and My account beside their boards (SheetView.dc.html, MyAccount.dc.html) on a phone (375x812) and a desktop,
-/// with the boards' own people and games: nothing in any state is past the viewport's right edge outside the sheet, and the
+/// with the boards' own people and games: nothing in any state is past the viewport's right edge outside Sheet view, and the
 /// page never scrolls sideways. Set AUDIT_SHOTS to a folder to save each state as the board frame and the build side by side.
 /// </summary>
 public sealed class SheetViewBoardAuditTests : IAsyncLifetime

@@ -1642,7 +1642,7 @@ a.np-btn { color: var(--ink); text-decoration: none; }
 
 /* Sheet view (#113; the Democracy Razor project's SheetView and its Sheets folder; board SheetView.dc.html). Colours are the theme's roles only (app.css): the whole
    Nominations column is --accent, Voting --accent-2, Tables --surface, Useful links --bar, and every card is on --bar.
-   The sheet scrolls inside itself, never the page. The hero, pills, buttons, game cards and filters are the Night page's np- classes. */
+   Sheet view scrolls inside itself, never the page. The hero, pills, buttons, game cards and filters are the Night page's np- classes. */
 
 .np-hero.np-bare { margin-bottom: 0; }
 .help-card.sv-help { border-radius: 0; }

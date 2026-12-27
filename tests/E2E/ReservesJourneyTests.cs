@@ -399,7 +399,7 @@ public class ReservesOwnNightTests(RunningApp app)
         return page;
     }
 
-    /// <summary>What the organiser does over HTTP, with everything it sets off done before the sheet is read again.</summary>
+    /// <summary>What the organiser does over HTTP, with everything it sets off done before Sheet view is read again.</summary>
     private async Task DoAsync(IPage organiser, string method, string path, object? body = null)
     {
         var answer = await organiser.APIRequest.FetchAsync(app.BaseUrl + path, new() { Method = method, DataObject = body });
@@ -413,7 +413,7 @@ public class ReservesOwnNightTests(RunningApp app)
     private Task LimitAsync(IPage organiser, GameNightId night, int limit) =>
         DoAsync(organiser, "PUT", $"/api/game-nights/{night.Value}/settings", new { capacity = limit });
 
-    /// <summary>Everyone's sheet, read again: who is coming, and who is on the Reserves List in order (null when it does not show).</summary>
+    /// <summary>Everyone's Sheet view, read again: who is coming, and who is on the Reserves List in order (null when it does not show).</summary>
     private static async Task ShowsAsync(IPage page, Named[] coming, Named[]? reserves)
     {
         await page.ReloadAsync();

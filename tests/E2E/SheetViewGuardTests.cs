@@ -169,7 +169,7 @@ public class SheetViewGuardTests(SheetDefaultApp app)
             }
         }
 
-        // The Night page behind the question has its own budget and tests. The sheet is held to its approved height, about five
+        // The Night page behind the question has its own budget and tests. Sheet view is held to its approved height, about five
         // screens, as it copies the club's paper sheet (docs/design-canvas/README.md, the register's Sheet view row, design
         // request 20): 5.25 allows the 5.1 it takes on this night and not one more card row.
         problems.AddRange(await ResponsiveGuardTests.ProblemsAsync(page, width, feedback ? int.MaxValue : 5.25));

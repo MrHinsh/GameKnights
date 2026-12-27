@@ -288,9 +288,9 @@ public class PhasesReachOpenPagesTests(RunningApp app)
         await Assertions.Expect(Card(date)).ToHaveCountAsync(0);
     }
 
-    /// <summary>A host's own games stand in as their picks, the preferred one first: everyone's sheet shows it change.</summary>
+    /// <summary>A host's own games stand in as their picks, the preferred one first: everyone's Sheet view shows it change.</summary>
     [Fact]
-    public async Task Making_a_game_preferred_reaches_other_open_sheets()
+    public async Task Making_a_game_preferred_reaches_everyone_elses_Sheet_view()
     {
         var (night, me, host, games, second) = await NightAsync();
         var sheet = await OpenAsync($"/nights/{night.Value}?view=whole-night", me);

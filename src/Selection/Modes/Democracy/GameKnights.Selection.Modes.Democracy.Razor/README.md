@@ -4,7 +4,7 @@ The Democracy mode's own screens (#113): Sheet view, the Night page laid out as 
 sheets its cells open, the view line ("Sheet view | Night page") and the switch-back question. Board:
 `docs/design-canvas/selection/modes/democracy/SheetView.dc.html`.
 
-- `SheetView.razor`: the sheet, shown inside the Night page through the `ScreenAreas.NightView` area.
+- `SheetView.razor`: Sheet view, shown inside the Night page through the `ScreenAreas.NightView` area.
 - `ViewLine.razor`: "Democracy night · view  Sheet view | Night page" on Sheet view, the Night page and My picks (the
   `ScreenAreas.NightViewSwitch` area), hidden when the club turns the view switch off. Choosing keeps the view for a
   known person; a visitor's choice lasts for the visit.
@@ -30,7 +30,7 @@ sheets its cells open, the view line ("Sheet view | Night page") and the switch-
   so and offers "+ Join the reserves" (`HostGamesSheet`); it says the night is full only when it is. A hosting link
   (`/host-call`, `?host=1`) opens it at once (`OpenHosting`).
 - Useful links (`UsefulLinks.razor`) shows the club link with Copy and what members want to play, a page at a time, read from Library
-  through `IClubApi` apart from the night, so a list that can't be read never stops the sheet. When a member's own list doesn't load it says "Your list didn't load."
+  through `IClubApi` apart from the night, so a list that can't be read never stops Sheet view. When a member's own list doesn't load it says "Your list didn't load."
   with "Try again", which asks for that list alone, and "Loading your list…" while it is asked for (`LoadingContent`).
 - "Can't come?" on Nights and the "You have a place" message open the Night page with `?view=guided`, for that visit only.
 - Both choices on the view line that change the view are buttons, not links: following a link, the page leaves before the
