@@ -52,7 +52,7 @@ public class PhasePurposeTests
     }
 
     [Fact]
-    public void A_host_with_no_selection_mode_is_refused_by_RequireAtLeastOneSelectionMode()
+    public void An_app_with_no_selection_mode_is_refused_by_RequireAtLeastOneSelectionMode()
     {
         var refused = Assert.Throws<InvalidOperationException>(() => SelectionModeForNight.RequireAtLeastOneSelectionMode(new OptionRegistry<ISelectionMode>([])));
 

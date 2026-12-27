@@ -162,11 +162,13 @@ public sealed class SelectionRepository(SelectionDbContext db) : ISelectionRepos
     public Task<NightSettings?> GetNightSettingsAsync(GameNightId night, CancellationToken ct) =>
         db.NightSettings.FirstOrDefaultAsync(s => s.GameNightId == night, ct);
 
-    public async Task<IReadOnlySet<GameNightId>> GetNightsWithSettingsAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct) =>
-        (await db.NightSettings.Where(s => nights.Contains(s.GameNightId)).Select(s => s.GameNightId).ToListAsync(ct)).ToHashSet();
+    public async Task<IReadOnlySet<GameNightId>> GetNightsWithSettingsAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct) => nights.Count == 0
+        ? new HashSet<GameNightId>()
+        : (await db.NightSettings.Where(s => nights.Contains(s.GameNightId)).Select(s => s.GameNightId).ToListAsync(ct)).ToHashSet();
 
-    public async Task<IReadOnlySet<GameNightId>> GetNightsHoldingPointsAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct) =>
-        (await db.NightSettings
+    public async Task<IReadOnlySet<GameNightId>> GetNightsHoldingPointsAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct) => nights.Count == 0
+        ? new HashSet<GameNightId>()
+        : (await db.NightSettings
             .Where(s => nights.Contains(s.GameNightId) && s.PointsFirst != null && s.PointsSecond != null && s.PointsThird != null && s.PointsOk != null)
             .Select(s => s.GameNightId).ToListAsync(ct)).ToHashSet();
 
@@ -243,8 +245,6 @@ public static class SelectionModule
         services.AddScoped<IDomainEventHandler<GameNightOpened>, TakeNightSettings>();
         // #117: the club's default selection mode is Selection's, copied from Membership first.
         services.AddScoped<ISetClubSelectionDefaults, SetClubSelectionDefaults>();
-        // FR-003: a host with no selection mode registered fails at start.
-        services.AddScoped<GameKnights.SharedKernel.Application.IUpgradeStep, RefuseHostWithoutSelectionMode>();
         services.AddScoped<GameKnights.SharedKernel.Application.IUpgradeStep, CopyClubSelectionDefaults>();
         // #120 FR-006: a nomination pending from the old code still signs its host up.
         services.AddScoped<GameKnights.SharedKernel.Application.IUpgradeStep, RaisePendingHostNominated>();

@@ -139,7 +139,7 @@ screens and the API client find a phase by purpose too, and `list_strategies` gi
 A selection mode's own screens on shared pages (Democracy's Sheet view and view line) are registered with their mode in
 `GameKnights.Web`'s `ScreenAssemblies.cs`. A shared page asks `ScreenAreas` for the area with the night's mode and gets
 the screen only on a night of that mode; it never compares a mode's name (#115 FR-007). `DemocracyNightScreen` is
-Democracy's own screen, so it alone in the host names Democracy, to refuse a night of another mode.
+Democracy's own screen, so it alone among the API's screens names Democracy, to refuse a night of another mode.
 
 ## Related
 

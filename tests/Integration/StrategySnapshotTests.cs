@@ -11,6 +11,7 @@ using GameKnights.SharedKernel;
 using GameKnights.SharedKernel.Options;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace GameKnights.Tests.Integration;
 
@@ -310,10 +311,17 @@ public class StrategySnapshotTests(StrategySnapshotTests.App app) : IClassFixtur
 
     [Fact]
     [Trait("Category", "Integration")]
-    public void The_host_checks_at_start_up_that_a_selection_mode_is_registered()
+    public async Task The_app_does_not_start_without_a_selection_mode()
     {
-        using var scope = app.Services.CreateScope();
-        Assert.Contains(scope.ServiceProvider.GetServices<GameKnights.SharedKernel.Application.IUpgradeStep>(), s => s.GetType().Name == "RefuseHostWithoutSelectionMode");
+        await using var without = new AppWithNoMode();
+        var refused = await Assert.ThrowsAsync<InvalidOperationException>(async () => await without.InitializeAsync());
+        Assert.Contains("No selection mode is registered", refused.Message, StringComparison.Ordinal);
+    }
+
+    /// <summary>The app with every selection mode taken out.</summary>
+    private sealed class AppWithNoMode : ClubApp
+    {
+        protected override void ConfigureServices(IServiceCollection services) => services.RemoveAll<ISelectionMode>();
     }
 
     /// <summary>The mode the night runs, as a screen finds it: from the night's settings.</summary>

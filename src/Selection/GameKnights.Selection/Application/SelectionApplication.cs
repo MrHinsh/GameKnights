@@ -84,9 +84,9 @@ public sealed record ChosenSelectionOptions(
     IParticipantChoicePolicy ParticipantChoice);
 
 /// <summary>
-/// The one place Selection turns a mode's name into the mode a night runs: the named mode when the host registers it,
-/// else the first mode the host registers. An empty or unknown name never throws; a host that registers no mode fails
-/// when it starts.
+/// The one place Selection turns a mode's name into the mode a night runs: the named mode when the app registers it,
+/// else the first mode the app registers. An empty or unknown name never throws; an app that registers no mode doesn't
+/// start.
 /// </summary>
 public sealed class SelectionModeForNight
 {
@@ -98,12 +98,12 @@ public sealed class SelectionModeForNight
         _modes = modes;
     }
 
-    /// <summary>Refuses a host that registers no selection mode: it cannot run a night.</summary>
+    /// <summary>Refuses an app that registers no selection mode: it cannot run a night. The app calls this as it starts.</summary>
     public static void RequireAtLeastOneSelectionMode(OptionRegistry<ISelectionMode> modes)
     {
         if (modes.All.Count == 0)
         {
-            throw new InvalidOperationException("No selection mode is registered; the host must register at least one selection mode.");
+            throw new InvalidOperationException("No selection mode is registered; the app must register at least one selection mode.");
         }
     }
 
@@ -112,16 +112,6 @@ public sealed class SelectionModeForNight
 
     private ISelectionMode? Named(string? name) =>
         string.IsNullOrWhiteSpace(name) ? null : _modes.All.FirstOrDefault(m => m.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
-}
-
-/// <summary>A host that registers no selection mode fails when it starts, before any night is read.</summary>
-internal sealed class RefuseHostWithoutSelectionMode(OptionRegistry<ISelectionMode> modes) : GameKnights.SharedKernel.Application.IUpgradeStep
-{
-    public Task RunAsync(CancellationToken ct)
-    {
-        SelectionModeForNight.RequireAtLeastOneSelectionMode(modes);
-        return Task.CompletedTask;
-    }
 }
 
 /// <summary>

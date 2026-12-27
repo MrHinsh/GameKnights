@@ -223,7 +223,7 @@ public sealed class GameChoiceTools
             view?.Mode, places, Math.Max(0, places - ballot.Ranks.Count),
             (ballot.RememberedOk ?? []).Select(Name).ToList(), (ballot.RememberedNo ?? []).Select(Name).ToList(),
             (ballot.Places ?? ballot.Ranks).Select(g => g == Guid.Empty ? null : Name(g)).ToList(), ballot.AnyGame,
-            // The night's mode says whether the picks rank in order or are exact places; left out when the night can't be read.
+            // How My picks fills places on this night: in order, or with 1st, 2nd and 3rd buttons; left out when the night can't be read.
             view?.PicksFillInOrder);
     }
 }

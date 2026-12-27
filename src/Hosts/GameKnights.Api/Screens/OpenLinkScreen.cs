@@ -205,7 +205,7 @@ public sealed class OpenLinkScreen(
             CallerMayWait: callerMayWait,
             NightPresentation: await viewer.PresentationForAsync(caller, settings, ct),
             OfferNightPresentationChoice: settings.OfferNightPresentationChoice,
-            // The mode the night runs, from its snapshot, says whether picks rank in order (board 1d, FR-101-11).
+            // The mode the night runs, from its snapshot, says how My picks fills places: in order, or with 1st, 2nd and 3rd buttons (board 1d, FR-101-11).
             Mode: nightSettings.Mode,
             PicksFillInOrder: selection.SelectionModeOf(nightSettings).PicksFillInOrder));
     }

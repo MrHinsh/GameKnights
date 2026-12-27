@@ -1,7 +1,7 @@
 @inject IClubApi Api
 @inject NavigationManager Nav
 @* My picks (docs/design-canvas/selection/participant-choice/ranked-choice/MyPicks.html): up to three picks in order at
-   the top, Games offered below; every game has Pick (1st, 2nd, 3rd on a night that is not a Democracy night), OK and
+   the top, Games offered below; every game has Pick (1st, 2nd, 3rd where the night's mode doesn't fill picks in order), OK and
    Not for me. Picks save as you go (FR-016, FR-101-11). *@
 
 <h1 class="mp-h1">My picks<span class="np-phone-only np-muted np-small"> · @Filled of @View.MaxRanks</span><span class="np-desk-only"> for @View.Date.ToString("dddd d MMMM")</span></h1>
@@ -221,11 +221,11 @@
     private int Pages = 1;
     private bool _saving;
 
-    /// <summary>Whether the night's mode ranks picks in order; otherwise each pick is a fixed place (1st, 2nd, 3rd).</summary>
+    /// <summary>How My picks fills places. True: Pick puts a game in the next place. False: 1st, 2nd and 3rd buttons, so a place may stay empty.</summary>
     private bool PicksFillInOrder => View.PicksFillInOrder;
 
     /// <summary>
-    /// The place a pick is shown at. On a Democracy night the picks are listed one after another, whichever places they hold: how
+    /// The place a pick is shown at. Where the mode fills picks in order they are listed one after another, whichever places they hold: how
     /// this page shows an empty place waits for its board, so nothing here says there is one.
     /// </summary>
     private int Shows(int index) => PicksFillInOrder ? Ranks.Take(index + 1).Count(g => g != Guid.Empty) : index + 1;
@@ -384,7 +384,7 @@
         }
     </ul>;
 
-    /// <summary>Democracy: Pick adds a game as the next place, or in the first empty one when the last is taken; pressing it on a picked game takes it out.</summary>
+    /// <summary>Where the mode fills picks in order: Pick adds a game as the next place, or in the first empty one when the last is taken; pressing it on a picked game takes it out.</summary>
     private Task Pick(Guid id)
     {
         if (Ranks.Contains(id))
@@ -397,7 +397,7 @@
         return Change(b => b.ChooseNext(id, places));
     }
 
-    /// <summary>Other nights: 1st, 2nd or 3rd. Choosing a place that is taken moves that game off it; the same place again frees it.</summary>
+    /// <summary>Where the mode doesn't fill picks in order: 1st, 2nd or 3rd. Choosing a place that is taken moves that game off it; the same place again frees it.</summary>
     private Task Place(Guid id, int place)
     {
         if (Ballot.Ranks.ElementAtOrDefault(place) == id)
@@ -410,8 +410,8 @@
     }
 
     /// <summary>
-    /// Takes a game off its place. On a Democracy night with no empty place the later picks move up, as the list shows them
-    /// doing; where there already is one, and on other nights, every other pick keeps the place it holds.
+    /// Takes a game off its place. Where the mode fills picks in order and there is no empty place, the later picks move up, as the list shows them
+    /// doing; where there already is one, and where the mode doesn't, every other pick keeps the place it holds.
     /// </summary>
     private Task Unrank(Guid id)
     {

@@ -214,6 +214,9 @@ services.AddSingleton(GameKnights.Web.ScreenAssemblies.Areas());
 services.AddRazorComponents().AddInteractiveServerComponents();
 var app = builder.Build();
 
+// An app with no selection mode cannot run a night, so it stops here, before it answers anything (#115).
+SelectionModeForNight.RequireAtLeastOneSelectionMode(app.Services.GetRequiredService<GameKnights.SharedKernel.Options.OptionRegistry<ISelectionMode>>());
+
 // One message kind has one owner, and Notifications knows it: two strategies declaring the same kind, or a kind
 // Notifications doesn't know, stop the app here (#114).
 using (var owners = app.Services.CreateScope())
