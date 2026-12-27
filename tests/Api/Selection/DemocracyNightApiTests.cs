@@ -25,7 +25,7 @@ public sealed class DemocracyNightApiTests(ApiApp app) : IClassFixture<ApiApp>
         var sheet = await app.Member.Get(Sheet).Ok();
 
         Assert.Equal(app.Night.Value, sheet.GetProperty("night").GetProperty("gameNightId").GetGuid());
-        Assert.True(Cards(sheet).Count > 1, "Everyone's cards are on the sheet");
+        Assert.True(Cards(sheet).Count > 1, "Everyone's cards are on Sheet view");
         Assert.True(Card(sheet, app.Dana.Value).GetProperty("isCaller").GetBoolean());
         Assert.All(Cards(sheet).Where(c => c.GetProperty("id").GetGuid() != app.Dana.Value), c => Assert.False(c.GetProperty("isCaller").GetBoolean()));
 
