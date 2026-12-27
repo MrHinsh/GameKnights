@@ -57,7 +57,7 @@ public sealed record OpenLinkView(
     bool OfferNightPresentationChoice = true,
     string? Mode = null,
     int? OfferedTotal = null,
-    bool PicksAreRanked = true)
+    bool PicksFillInOrder = true)
 {
     /// <summary>Not open yet: its Host call has not started (FR-055d); the page shows it with no actions.</summary>
     public bool NotOpenYet => !Phases.Any(p => p.Purpose == PhasePurpose.HostCall && p.State != "Pending");

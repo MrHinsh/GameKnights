@@ -214,9 +214,42 @@ public class NightSettingsSnapshotTests
         Assert.Equal(
             [(open.Id, "Democracy"), (own.Id, "AnotherMode"), (cancelled.Id, "Democracy"), (kept.Id, "KeptMode")],
             _repo.Settings.OrderBy(s => _nights.All.Single(n => n.Id == s.GameNightId).Date).Select(s => (s.GameNightId, s.ToSettings().Mode)));
-        // Once for the settings still in force and once for the row to change, however many nights there are.
+        // Once for the settings still in force and once for the row to change, however many nights there are; and one read
+        // says which of the nights have settings already.
         Assert.Equal((2, 0), (_repo.ClubDefaultsReads, _nights.NightReads));
+        Assert.Equal((1, 0), (_repo.NightsWithSettingsReads, _repo.SettingsReads));
     }
+
+    /// <summary>#115: every settings answer names the mode the night runs; what is stored stays as it was.</summary>
+    [Theory]
+    [InlineData("")]
+    [InlineData("Retired")]
+    public async Task A_stored_mode_that_is_not_offered_is_answered_as_the_first_registered_mode_and_stays_stored(string stored)
+    {
+        var night = AddNight(7).Id;
+        await _repo.AddNightSettingsOnceAsync(NightSettings.Take(night, new SelectionClubSettings(stored), _clock.GetUtcNow()), Ct);
+        var snapshots = WithModes();
+
+        Assert.Equal(
+            ["Democracy", "Democracy", "Democracy"],
+            [(await snapshots.GetAsync(night, Ct)).Mode, (await snapshots.ForNightAsync(night, Ct)).Mode, (await snapshots.PeekAsync(night, Ct)).Mode]);
+        Assert.Equal(stored, Assert.Single(_repo.Settings).Mode);
+    }
+
+    /// <summary>#115: the same for a night given a mode of its own that is not offered, before and after its settings are saved.</summary>
+    [Fact]
+    public async Task A_nights_own_mode_that_is_not_offered_is_answered_as_the_first_registered_mode_and_saved_as_given()
+    {
+        var night = AddNight(7, "Retired").Id;
+        var snapshots = WithModes();
+
+        Assert.Equal("Democracy", (await snapshots.PeekAsync(night, Ct)).Mode);
+        Assert.Equal("Democracy", (await snapshots.ForNightAsync(night, Ct)).Mode);
+        Assert.Equal("Retired", Assert.Single(_repo.Settings).Mode);
+    }
+
+    private NightSettingsSnapshot WithModes() =>
+        new(_repo, _membership, new GameNightQueries(_nights, _membership, _clock), _clock, new OptionRegistry<ISelectionMode>([new Democracy()]));
 
     /// <summary>Selection's store, holding only what these tests read.</summary>
     private sealed class Repo : ISelectionRepository
@@ -232,6 +265,13 @@ public class NightSettingsSnapshotTests
             SettingsReads++;
             return Task.FromResult(Settings.FirstOrDefault(s => s.GameNightId == night));
         }
+        public int NightsWithSettingsReads { get; private set; }
+        public Task<IReadOnlySet<GameNightId>> GetNightsWithSettingsAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct)
+        {
+            NightsWithSettingsReads++;
+            return Task.FromResult<IReadOnlySet<GameNightId>>(Settings.Select(s => s.GameNightId).Where(nights.Contains).ToHashSet());
+        }
+        public Task<IReadOnlySet<GameNightId>> GetNightsHoldingPointsAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct) => throw new NotSupportedException();
         public Task<IReadOnlyList<GameKnights.Selection.Domain.Votes.RememberedMark>> GetRememberedMarksAsync(PersonId person, CancellationToken ct) => Task.FromResult<IReadOnlyList<GameKnights.Selection.Domain.Votes.RememberedMark>>([]);
         public void AddRememberedMark(GameKnights.Selection.Domain.Votes.RememberedMark mark) { }
         public void RemoveRememberedMark(GameKnights.Selection.Domain.Votes.RememberedMark mark) { }

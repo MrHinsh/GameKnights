@@ -43,7 +43,7 @@ same sign-ups, picks and nominations.
   where it is empty. A choice counts as the place it holds, on every kind of night: scoring, table building, stats and exports
   read the ballot's `places`, so a 3rd choice alone earns a 3rd's points. A ballot's `ranks` are the same games in order with the
   empty places left out. My picks saves each choice in the place it holds too: marking
-  another game, answering a teach question or picking another game moves none of them. On a Democracy night it lists the
+  another game, answering a teach question or picking another game moves none of them. Where My picks fills places in order it lists the
   picks one after another; taking one out moves the later ones up only when no place was empty.
 - **Game 1, 2 and 3 on a Host card do the same** (#113): a game goes into the cell tapped, replacing the one there, and
   clearing the cell withdraws that game. Tapping a cell opens that game alone, with Clear, then the finder to choose another; the
@@ -112,16 +112,17 @@ same sign-ups, picks and nominations.
 
 - Voting happens on My picks (`/n/{link}/nights/{nightId}/picks/{personId}`), opened from the Night page's "Pick
   your games →" or "Edit my picks"; opening it signs nobody up. It has no breadcrumb: "← Back to {night}" is at the
-  top, then the heading ("My picks · n of N" on a phone, "My picks for {night}" on desktop), "Pick up to N and put
-  them in order. Saved as you go." and the page's Help card, closed.
-- The ranked picks come first, one place per rank the night allows (3 by default): ↑ and ↓ reorder, ✕ frees a
-  place, by touch and keyboard, with no drag grip (FR-016); an empty place reads "Empty — tap Pick on a game
-  below". On desktop they sit in the right column, which stays in view.
+  top, then the heading ("My picks · n of N" on a phone, "My picks for {night}" on desktop), how to choose, "Saved
+  as you go." (where My picks fills places in order, "Pick up to N and put them in order."; on any other night, "Choose
+  your 1st, 2nd and 3rd.") and the page's Help card, closed.
+- The ranked picks come first, one place per rank the night allows (3 by default): ✕ frees a place, and
+  where My picks fills places in order ↑ and ↓ reorder, by touch and keyboard, with no drag grip (FR-016); there, an empty
+  place reads "Empty — tap Pick on a game below" (not built yet). On desktop they sit in the right column, which stays in view.
 - Below, "Games offered · x of y" with "Show Not for me (n)" (then "Hide Not for me"), search with the same filters
-  as the Night page (players, playing time, teaching and "hide what I've picked" among them), then the cards. On
-  Democracy nights each card has Pick, OK and Not for me; Pick puts the game after the last pick, or in the first empty place when the last place is taken, and a picked card reads
+  as the Night page (players, playing time, teaching and "hide what I've picked" among them), then the cards. Where
+  My picks fills places in order (`picksFillInOrder`; Democracy nights do), each card has Pick, OK and Not for me; Pick puts the game after the last pick, or in the first empty place when the last place is taken, and a picked card reads
   "Picked · 1st ✓". With every place filled, Pick is greyed with "You have 3 picks. Remove one to pick another."
-  Nights without Democracy have 1st, 2nd and 3rd buttons with OK and Not for me beside them.
+  On any other night the person chooses the place, with 1st, 2nd and 3rd buttons, and OK and Not for me beside them.
 - Picks and marks save as you go; there is no Save or Cancel. A tap here or on Sheet view changes the person's picks as they
   are now, so one made on another device or tab since the page opened stays.
 - OK and Not for me are remembered per member and game (`RememberedMarks`): when a later night offers a game the
@@ -134,7 +135,8 @@ same sign-ups, picks and nominations.
   change to anyone else's. On any night, Democracy included, `set_my_picks` keeps an empty place (an all-zeros id), as
   Sheet view does. An organiser can set anyone's picks at any time, audited: `PUT /api/game-nights/{id}/ballots/{personId}`, or
   `sign_up_for_member` with `picks` (ranked games only; it signs the person up if they aren't coming). On a cancelled night nobody can: `night-not-open`.
-- `get_my_picks` returns the places, the marks and the remembered marks; `list_offered_games` (and
+- `get_my_picks` returns the places, the marks, the remembered marks and `picksFillInOrder`, which the night's own answer
+  and `set_my_picks` give too; both tools leave it out when the night can't be read. `list_offered_games` (and
   `GET /api/me/nights/{id}`) takes optional `players`, `playTime` (`short`, `medium` or `long`), `teaching` and
   `hidePicked`.
 - Any game (#113) is something the person says in place of picks, not a game on their ballot: they have any game or picks, never both.
@@ -164,7 +166,13 @@ same sign-ups, picks and nominations.
   when a phase opens, not when it closes.
 - A night's phases are the ones its selection mode declares, set up in that order when the night opens (Democracy:
   the host call, then voting). A night given its own mode runs that one; any other runs the club's, as it was when the
-  night opened. A night whose mode is no longer offered gets the default mode's phases.
+  night opened.
+- A night or club whose stored mode is blank or no longer offered runs the first mode the host registers
+  (`ISelectionQueries.SelectionModeOf`), and every answer gives that mode's name and how its picks fill. The stored value
+  stays. A night keeps the phases it opened with; one its mode doesn't name has no purpose, and is called by its own name.
+- A night that has not opened previews the club's current settings and saves nothing; an open one saves the settings it
+  runs with when it opens or its settings are read. Reading a night's phases saves nothing. The site does not start
+  without a registered selection mode.
 - Each stage strategy declares the messages for the phase it runs: open host call declares "nominations open",
   ranked choice "voting open" and the three "voting closes soon" reminders. When a phase opens or a reminder falls
   due, Notifications sends what the night's strategies declare. A reopened phase is not announced again. Two
@@ -178,5 +186,8 @@ same sign-ups, picks and nominations.
 
 - The club's defaults (Club settings): the selection mode, the most games a host may nominate (default 3) and the
   most games a voter may rank (default 3).
+- Before the club's selection mode changes, every open night, and every cancelled night dated today or later, without its
+  own saved settings saves the ones it runs with (`IGameNightQueries.GetOpenOrRestorableAsync`), so none changes mode. When
+  the mode stays as it is, Selection reads no nights.
 - `list_strategies` returns every selection strategy by stage with its settings and whether it is built, and each selection
   mode with its phases in order and what each is for (`modePhases`, each with its `purpose`: HostCall or Voting).

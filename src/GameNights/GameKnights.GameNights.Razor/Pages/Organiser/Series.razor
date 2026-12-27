@@ -301,43 +301,42 @@
     /// <summary>The club's phase schedule in words, for the "Use the club defaults" box.</summary>
     private string? ClubSchedule;
 
-    private IReadOnlyList<SelectionStrategyView> Strategies = [];
+    private IReadOnlyList<OptionChoiceView> Modes = [];
     private string? ClubMode;
 
     /// <summary>The phases a schedule may set: those of the series' own selection mode, else the club's.</summary>
-    private IReadOnlyList<ModePhaseView> PhasesOf(string? mode)
+    private IReadOnlyList<SelectionModePhaseView> PhasesOf(string? mode)
     {
         var name = string.IsNullOrEmpty(mode) ? ClubMode : mode;
-        return Strategies.FirstOrDefault(s => s.ModePhases is not null && s.Name == name)?.ModePhases ?? [];
+        return Modes.FirstOrDefault(m => m.Name == name)?.ModePhases ?? [];
     }
 
     protected override async Task OnInitializedAsync()
     {
         await Load();
-        var strategies = await Api.ListStrategiesAsync();
-        if (!strategies.Ok)
-        {
-            // Without the modes' phases no schedule can be shown in words or edited, so say so.
-            Error = strategies.Message;
-            return;
-        }
-
-        Strategies = strategies.Value!;
-
         var defaults = await Api.GetClubDefaultsAsync();
         if (defaults.Ok)
         {
+            Modes = defaults.Value!.SelectionModes ?? [];
             ClubMode = defaults.Value!.SelectionMode;
             var phases = PhasesOf(null);
             ClubSchedule = string.Join(", ", PhaseRules.Parse(defaults.Value!.PhaseSchedule).Where(r => r.Opens is not null)
-                .Select(r => $"{r.Opens!.Day} {(phases.Any(p => p.Kind == r.Phase && p.Purpose == PhasePurpose.HostCall) ? "host call" : "vote")}"));
+                .Select(r => $"{r.Opens!.Day} {ScheduleWord(phases.FirstOrDefault(p => p.Kind == r.Phase)?.Purpose, r.Phase)}"));
         }
         else
         {
-            // Without the club's mode, a series that follows it has no phases to schedule.
+            // Without the modes' phases no schedule can be shown in words or edited, so say so.
             Error = defaults.Message;
         }
     }
+
+    /// <summary>A phase as the club's schedule names it in a sentence; one the club's mode doesn't name goes by its own name.</summary>
+    private static string ScheduleWord(string? purpose, string kind) => purpose switch
+    {
+        nameof(PhasePurpose.HostCall) => "host call",
+        nameof(PhasePurpose.Voting) => "vote",
+        _ => kind,
+    };
 
     protected override void OnAfterRender(bool firstRender)
     {

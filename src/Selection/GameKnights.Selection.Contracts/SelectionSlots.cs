@@ -27,14 +27,15 @@ public interface ISelectionMode : IOption
 {
     SelectionStages Stages(SelectionClubSettings club);
 
-    /// <summary>The night's phases, in the order they run, each named by its id and with the stage that runs it.</summary>
+    /// <summary>The night's phases, in the order they run, one for each purpose, each named by its id and with the stage that runs it.</summary>
     IReadOnlyList<ModePhase> Phases(SelectionClubSettings club);
 
     /// <summary>
-    /// Whether people rank the games in order (Pick adds the next place); otherwise each pick is an exact place (1st,
-    /// 2nd, 3rd) and a place may stay empty. The picks page and get_my_picks ask this, never the mode's name.
+    /// How My picks fills places. True: its Pick button puts a game in the next place. False: it has 1st, 2nd and 3rd
+    /// buttons, so a place may stay empty. A ballot holds exact places either way. My picks and get_my_picks ask this,
+    /// never the mode's name.
     /// </summary>
-    bool PicksAreRanked { get; }
+    bool PicksFillInOrder { get; }
 }
 
 /// <summary>Who is asking to host, as host selection sees them.</summary>

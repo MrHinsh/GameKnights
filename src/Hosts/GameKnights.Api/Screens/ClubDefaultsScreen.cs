@@ -142,7 +142,8 @@ public sealed class ClubDefaultsScreen(
             s.Name, s.Venue, s.ClosingTime, s.Tables, s.Capacity, await nights.GetClubPhaseScheduleAsync(ct),
             await selection.GetClubSelectionModeAsync(ct), tableBuilding.TableBuilding, new BordaWeights(points.First, points.Second, points.Third, points.Ok),
             tableBuilding.NewcomerNights,
-            modes.All.Select(m => new OptionChoiceView(m.Name, m.Description.Name, m.Description.HowItWorks)).ToList(),
+            modes.All.Select(m => new OptionChoiceView(m.Name, m.Description.Name, m.Description.HowItWorks,
+                m.Phases(new SelectionClubSettings { Mode = m.Name }).Select(p => new SelectionModePhaseView(p.Id, p.Purpose.ToString())).ToList())).ToList(),
             strategies.All.Select(x => new OptionChoiceView(x.Name, x.Description.Name, x.Description.HowItWorks)).ToList(),
             s.MeetingDay, s.StartTime, MaxRanks: s.MaxRanks, TimeZone: s.TimeZone,
             NightPresentation: s.NightPresentation, OfferNightPresentationChoice: s.OfferNightPresentationChoice);

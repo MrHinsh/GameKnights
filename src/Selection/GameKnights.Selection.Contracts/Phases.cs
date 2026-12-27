@@ -26,10 +26,19 @@ public enum PhasePurpose
     Voting,
 }
 
-/// <summary>What a person sees a phase called, by its purpose; a phase with no purpose in the night's mode reads as voting.</summary>
+/// <summary>What a person sees a phase called, by its purpose; a phase the night's mode doesn't name has none, and is called by its own stored name.</summary>
 public static class PhasePurposeWords
 {
-    public static string Words(this PhasePurpose? purpose) => purpose == PhasePurpose.HostCall ? "Host call" : "Voting";
+    public static string Words(this PhasePurpose? purpose, string kind) => purpose switch
+    {
+        PhasePurpose.HostCall => "Host call",
+        PhasePurpose.Voting => "Voting",
+        _ => kind,
+    };
+
+    /// <summary>The same words for a purpose given as text, as the club defaults answer gives it.</summary>
+    public static string Words(string? purpose, string kind) =>
+        Enum.TryParse<PhasePurpose>(purpose, out var known) ? ((PhasePurpose?)known).Words(kind) : kind;
 }
 
 /// <summary>
@@ -38,7 +47,7 @@ public static class PhasePurposeWords
 /// </summary>
 public sealed record ModePhase(string Id, SelectionStage RunBy, PhasePurpose Purpose)
 {
-    /// <summary>The id of the first phase in a mode's phase list with the purpose, or null when none has it.</summary>
+    /// <summary>The id of the phase in a mode's phase list with the purpose (a mode declares one for each), or null when none has it.</summary>
     public static string? WithPurpose(IReadOnlyList<ModePhase> phases, PhasePurpose purpose) =>
         phases.FirstOrDefault(p => p.Purpose == purpose)?.Id;
 

@@ -432,7 +432,7 @@ public class StrategySnapshotTests
     private static readonly (string File, string Code, string Reason)[] AllowedPhaseIds =
     [
         ("src/Selection/GameKnights.Selection.Contracts/Phases.cs", "private static readonly string[] Before = [\"HostCall\", \"Voting\"];", "PhaseIdJsonConverter: reads events stored before a mode named its phases, when 0 and 1 meant these two."),
-        ("src/Selection/GameKnights.Selection.Contracts/Phases.cs", "public static string Words(this PhasePurpose? purpose) => purpose == PhasePurpose.HostCall ? \"Host call\" : \"Voting\";", "PhasePurposeWords: the word a person reads for the ballot, chosen by purpose; not a phase id."),
+        ("src/Selection/GameKnights.Selection.Contracts/Phases.cs", "PhasePurpose.Voting => \"Voting\",", "PhasePurposeWords: the word a person reads for the ballot, chosen by purpose; not a phase id."),
     ];
 
     /// <summary>A phase id in text: the whole of a quoted text, or a phase of a schedule written as text ("HostCall=Mon 21:00/").</summary>

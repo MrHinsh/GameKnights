@@ -61,7 +61,7 @@ Each capability folder, `src/<Capability>/`, holds:
 - `BoundaryTests`: Domain depends on no other layer; Domain, Application and Contracts stay free of frameworks;
   Contracts depend only on the SharedKernel; a capability reaches another only through its Contracts, and reads only
   capabilities before it in the query order; it may handle a later capability's domain events, and uses nothing else
-  from it (GameNights handles Selection's `HostNominated`, #120, and `PhaseOpenedOrReopened`, #113). Where an earlier capability needs a fact from a later one, it declares the port in its own Contracts and the later one provides it: Selection provides GameNights' `INightPhaseState` (whether any phase is open). Selection asks GameNights' `INightPlaces` whether there is a place before it takes a nomination, and handles its `HostRegistrationRefused`; it also handles Seating's `TablesPublished`, to refresh open pages (#113). Where a check must happen in the same turn as the change, a composed screen passes it in: `WithdrawFromNightScreen` gives `IRegister.WithdrawAsync` Selection's hosting check; strategies
+  from it (GameNights handles Selection's `HostNominated`, #120, and `PhaseOpenedOrReopened`, #113). Where an earlier capability needs a fact from a later one, it declares the port in its own Contracts and the later one provides it: Selection provides GameNights' `INightPhaseState` (whether any phase is open), and the host provides GameNights' `IOfferedNightStrategies` from Selection and Seating (the strategies a night may be given, and a selection mode's phases). Selection asks GameNights' `INightPlaces` whether there is a place before it takes a nomination, and handles its `HostRegistrationRefused`; it also handles Seating's `TablesPublished`, to refresh open pages (#113). Where a check must happen in the same turn as the change, a composed screen passes it in: `WithdrawFromNightScreen` gives `IRegister.WithdrawAsync` Selection's hosting check; strategies
   reference only their capability's Contracts and the SharedKernel; only hosts reference strategies; front ends
   reference only Contracts, the SharedKernel, the API client and Screens; Screens references only the API client.
 - `ArchitectureStyleTests`: the Screaming, Hexagonal and Modular Monolith checks (the source tree is the club's
@@ -70,7 +70,8 @@ Each capability folder, `src/<Capability>/`, holds:
   README, and no capability code names a strategy.
 - `StrategySnapshotTests` (#115): Selection's and Seating's cores read the club's live defaults (by call, key or
   table) only at the listed places, each with its reason; no strategy reaches Membership or the club's defaults; no
-  shared screen or host page names a strategy. The integration kit runs every registered strategy through the same
+  shared screen or host page names a strategy; no code outside a mode names a phase's id, except to read events stored
+  with a phase's number. Table building is checked through Seating on the seeded night's ballots. The integration kit runs every registered strategy through the same
   checks, and `Integration/StrategySnapshotTests` proves a change to the defaults leaves an opened night as it was.
 - `ParityTests`: every journey moment is an API operation, a page and an MCP tool, or says why not.
 - `HelpTests`: every page has plain-language help.
@@ -149,7 +150,8 @@ All under `src/Hosts/` ([hosts](hosts/README.md)):
   still written until a later release drops them. No module but the owner reads these values from `ClubSettingsDto`;
   a boundary test checks it. Saving Seating's defaults first fixes, in the same save, every open night and every
   cancelled night dated today or later (`IGameNightQueries.GetOpenOrRestorableAsync`) that Seating has not fixed,
-  with the values still in force.
+  with the values still in force. Before the club's selection mode changes, Selection fixes the
+  same nights' own settings, saving each night by itself, and then saves the new mode.
 - **A night runs from its own settings:** its table building strategy and policy list are fixed when it opens, and
   each kept draft stores the rule data it was built with. Seating fixes a night's strategy and points when it opens
   (`GameNightOpened`): the night's own, else Seating's default then; GameNights stores only a strategy an organiser chose.
@@ -177,7 +179,7 @@ working strategies at each point; the table shows what is built.
 
 | Extension point | Owner | Built strategies | Folder |
 | --- | --- | --- | --- |
-| Selection mode (declares the night's phases, in order, and the stage that runs each) | Selection | Democracy | `src/Selection/Modes/` |
+| Selection mode (declares the night's phases, in order, with each one's purpose and the stage that runs it, and whether My picks fills places in order) | Selection | Democracy | `src/Selection/Modes/` |
 | Host selection | Selection | Open host call (code name `Volunteer`) | `src/Selection/HostSelection/` |
 | Game offering | Selection | Host picks | `src/Selection/GameOffering/` |
 | Participant choice | Selection | Ranked choice | `src/Selection/ParticipantChoice/` |

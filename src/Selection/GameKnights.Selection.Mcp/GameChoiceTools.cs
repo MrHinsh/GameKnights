@@ -26,12 +26,13 @@ public sealed class GameChoiceTools
     /// <summary>
     /// Your ballot as the night page's "Your ranking" shows it (board 1d, FR-101-11): the night's mode, its places (one per
     /// rank the night allows), the ranked games filling them in order, how many are still empty, and the OK and Not for me marks; or anyGame, any game in place of picks (#113, FR-021).
-    /// PicksAreRanked says whether the night's mode ranks picks in order; otherwise each entry is an exact place.
+    /// PicksFillInOrder says how the night's My picks fills places: true, its Pick button puts a game in the next place;
+    /// false, it has 1st, 2nd and 3rd buttons. Left out when the night can't be read.
     /// </summary>
     public sealed record MyPicks(Guid GameNightId, IReadOnlyList<string> Ranked, IReadOnlyList<string> Ok, IReadOnlyList<string> No, bool IsDefault, BallotView Ballot,
         string? Mode = null, int Places = 0, int PlacesEmpty = 0, IReadOnlyList<string>? RememberedOk = null, IReadOnlyList<string>? RememberedNo = null,
         IReadOnlyList<string?>? RankedByPlace = null, bool AnyGame = false,
-        [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] bool? PicksAreRanked = null);
+        [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] bool? PicksFillInOrder = null);
 
     [McpServerTool(Name = "list_offered_games", ReadOnly = true, Idempotent = true)]
     [Description("The games offered on a game night (nominated by the people hosting them): BoardGameGeek details, game types (gameTypes, empty means Unclassified), hosts, how many have ranked each, and whether it fits the night. Pass a gameId to set_my_picks.")]
@@ -72,7 +73,7 @@ public sealed class GameChoiceTools
         CancellationToken ct = default) => Answer.From(await api.SearchGamesAsync(query, gameTypes, sort, ct));
 
     [McpServerTool(Name = "get_my_nominations", ReadOnly = true, Idempotent = true)]
-    [Description("The current night's host call: whether it is open, how many games you may nominate, and the games you have nominated to host, by number (which of your games each is, from 1; it stays when another is withdrawn or marked preferred), with player range, expansions, how players learn it, its tutorial link, needsTeach: how many voters said they need a teach for it, never who, and points: its points so far from the ballots with the night's points per rank, shown only to its host.")]
+    [Description("The current night's host call: whether it is open (the phase whose purpose is HostCall, whatever its mode calls it), how many games you may nominate, and the games you have nominated to host, by number (which of your games each is, from 1; it stays when another is withdrawn or marked preferred), with player range, expansions, how players learn it, its tutorial link, needsTeach: how many voters said they need a teach for it, never who, and points: its points so far from the ballots with the night's points per rank, shown only to its host.")]
     public static async Task<HostCallView> GetMyNominations(IClubApi api, CancellationToken ct) =>
         Answer.From(await api.GetHostCallAsync(ct));
 
@@ -187,7 +188,7 @@ public sealed class GameChoiceTools
         CancellationToken ct) => Answer.From(await api.SetTutorialLinkAsync(gameNightId, nominationId, tutorialLink, ct));
 
     [McpServerTool(Name = "get_my_picks", ReadOnly = true, Idempotent = true)]
-    [Description("Your picks for a night, as the night page's \"Your ranking\" shows them: the night's mode, its places (one per rank it allows) and how many are empty, the games you ranked, in order, the ones you are OK to play and the ones not for you, and rememberedOk / rememberedNo: your last OK or Not for me on games offered with no mark tonight (\"OK from last time\"; only you see them, and they are not on your picks until you set them). rankedByPlace and ballot.places hold each pick in its own place, empty where there is none, and a pick counts as the place it holds: a 3rd alone is a 3rd. anyGame is true when you said you will play any game, in place of picks. If you host and have not changed them, your picks are your own nominations, preferred first and then by number (ballot.isDefault is true).")]
+    [Description("Your picks for a night, as the night page's \"Your ranking\" shows them: the night's mode, its places (one per rank it allows) and how many are empty, the games you ranked, in order, the ones you are OK to play and the ones not for you, and rememberedOk / rememberedNo: your last OK or Not for me on games offered with no mark tonight (\"OK from last time\"; only you see them, and they are not on your picks until you set them). rankedByPlace and ballot.places hold each pick in its own place, empty where there is none, and a pick counts as the place it holds: a 3rd alone is a 3rd. anyGame is true when you said you will play any game, in place of picks. If you host and have not changed them, your picks are your own nominations, preferred first and then by number (ballot.isDefault is true). picksFillInOrder says how My picks fills places: true, its Pick button puts a game in the next place; false, it has 1st, 2nd and 3rd buttons; it is left out when the night can't be read.")]
     public static async Task<MyPicks> GetMyPicks(
         IClubApi api,
         [Description("The night's gameNightId.")] Guid gameNightId,
@@ -198,7 +199,7 @@ public sealed class GameChoiceTools
     }
 
     [McpServerTool(Name = "set_my_picks", Idempotent = true)]
-    [Description("Set your picks for a night while voting is open, replacing any you had (a host's default picks included); everything the night page's Pick, OK, Not for me, up, down and remove do is done by sending the whole ballot again: up to the night's most-ranks games in order of preference, and, where list_offered_games says okAndNoMarks, any others you would be OK to play and any that are not for you. Or anyGame true, to play any game in place of picks: it clears your ranks, OK marks and teach answers, keeps your Not for me marks, and is refused with any-game-with-picks if sent with a ranked or OK game; ranking a game or marking one OK later replaces it, and withdrawing from the night clears it. You must be registered for the night. Use gameIds from list_offered_games.")]
+    [Description("Set your picks for a night while voting is open, replacing any you had (a host's default picks included); everything the night page's Pick, OK, Not for me, up, down and remove do is done by sending the whole ballot again: up to the night's most-ranks games in order of preference, and, where list_offered_games says okAndNoMarks, any others you would be OK to play and any that are not for you. Or anyGame true, to play any game in place of picks: it clears your ranks, OK marks and teach answers, keeps your Not for me marks, and is refused with any-game-with-picks if sent with a ranked or OK game; ranking a game or marking one OK later replaces it, and withdrawing from the night clears it. You must be registered for the night. Use gameIds from list_offered_games. The games are sent in exact places on every night; the answer's picksFillInOrder says how My picks fills places (true: Pick puts a game in the next place; false: 1st, 2nd and 3rd buttons), left out when the night can't be read.")]
     public static async Task<MyPicks> SetMyPicks(
         IClubApi api,
         [Description("The night's gameNightId.")] Guid gameNightId,
@@ -223,6 +224,6 @@ public sealed class GameChoiceTools
             (ballot.RememberedOk ?? []).Select(Name).ToList(), (ballot.RememberedNo ?? []).Select(Name).ToList(),
             (ballot.Places ?? ballot.Ranks).Select(g => g == Guid.Empty ? null : Name(g)).ToList(), ballot.AnyGame,
             // The night's mode says whether the picks rank in order or are exact places; left out when the night can't be read.
-            view?.PicksAreRanked);
+            view?.PicksFillInOrder);
     }
 }

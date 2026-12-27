@@ -53,5 +53,14 @@ public sealed record ClubDefaultsView(
     DayOfWeek? MeetingDay = null, TimeOnly? StartTime = null, int? MaxRanks = null, string? TimeZone = null,
     GameKnights.People.Contracts.NightPresentation? NightPresentation = null, bool? OfferNightPresentationChoice = null);
 
-/// <summary>One option a club can choose: its stored name, the name people read, and how it works.</summary>
-public sealed record OptionChoiceView(string Name, string DisplayName, string HowItWorks);
+/// <summary>
+/// One option a club can choose: its stored name, the name people read, and how it works. A selection mode also gives
+/// ModePhases, its phases in order; any other option has none.
+/// </summary>
+public sealed record OptionChoiceView(string Name, string DisplayName, string HowItWorks, IReadOnlyList<SelectionModePhaseView>? ModePhases = null);
+
+/// <summary>
+/// A phase of a selection mode: its Kind, as a phase schedule names it, and its Purpose (HostCall or Voting). Both are
+/// text, as Membership comes before Selection; the host fills them from the mode.
+/// </summary>
+public sealed record SelectionModePhaseView(string Kind, string Purpose);

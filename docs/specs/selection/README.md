@@ -49,7 +49,7 @@ The checked list is `tests/Architecture/ParityTests.cs`.
 | Set how the game is learned; give a tutorial link | `set_nomination_teaching`, `set_tutorial_link` |
 | Turn table teach on or off for my table | `set_table_teach` |
 | Organiser: nominate or withdraw for a member | `nominate_for_member` (no screen) |
-| Organiser: see every strategy by stage | `list_strategies` (no screen) |
+| Organiser: see every strategy by stage, and each selection mode's phases (`modePhases`) | `list_strategies` (no screen) |
 | See the whole of a Democracy night at once | `get_democracy_night` |
 
 Nominating as a name-only member works through the club link and has no tool, as name-only members have no

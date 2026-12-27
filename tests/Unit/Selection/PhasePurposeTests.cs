@@ -26,12 +26,11 @@ public class PhasePurposeTests
     }
 
     [Fact]
-    public void A_phase_is_found_by_its_purpose_and_the_first_with_it_wins()
+    public void A_phase_is_found_by_its_purpose_whatever_the_mode_calls_it()
     {
         IReadOnlyList<ModePhase> phases =
         [
             new("Propose", SelectionStage.HostSelection, PhasePurpose.HostCall),
-            new("Shortlist", SelectionStage.GameOffering, PhasePurpose.HostCall),
             new("Vote", SelectionStage.ParticipantChoice, PhasePurpose.Voting),
         ];
 
@@ -39,6 +38,17 @@ public class PhasePurposeTests
         Assert.Equal("Vote", ModePhase.WithPurpose(phases, PhasePurpose.Voting));
         Assert.Null(ModePhase.WithPurpose([new("Only", SelectionStage.HostSelection, PhasePurpose.HostCall)], PhasePurpose.Voting));
         Assert.Null(ModePhase.WithPurpose([], PhasePurpose.HostCall));
+    }
+
+    /// <summary>A phase the night's mode doesn't name has no purpose, and is called by its own stored name, never "Voting".</summary>
+    [Theory]
+    [InlineData(PhasePurpose.HostCall, "Host call")]
+    [InlineData(PhasePurpose.Voting, "Voting")]
+    [InlineData(null, "Shortlist")]
+    public void A_phase_is_called_by_its_purpose_else_by_its_own_name(PhasePurpose? purpose, string words)
+    {
+        Assert.Equal(words, purpose.Words("Shortlist"));
+        Assert.Equal(words, PhasePurposeWords.Words(purpose?.ToString(), "Shortlist"));
     }
 
     [Fact]

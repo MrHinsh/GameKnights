@@ -51,7 +51,7 @@ public sealed class DashboardScreen(
         var published = await seating.GetPublishedAsync(night.Id, ct) is not null;
 
         var stages = phases.Select(p => new StageView(
-            p.Purpose.Words(),
+            p.Purpose.Words(p.Kind),
             p.State.ToString(),
             p.State == PhaseStateDto.Open ? (p.ClosesAt is null ? "until you close it" : $"closes {Local(p.ClosesAt)}")
                 : p.State == PhaseStateDto.Pending ? (p.OpensAt is null ? "when the step before closes" : $"opens {Local(p.OpensAt)}") : null,

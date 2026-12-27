@@ -30,7 +30,7 @@ public sealed class Democracy : ISelectionMode
     public Type SettingsType => typeof(DemocracySettings);
 
     /// <summary>People rank the games offered in order: Pick adds the next place.</summary>
-    public bool PicksAreRanked => true;
+    public bool PicksFillInOrder => true;
 
     public SelectionStages Stages(SelectionClubSettings club) =>
         new(Defaults.HostSelection, Defaults.GameOffering, Defaults.ParticipantChoice);

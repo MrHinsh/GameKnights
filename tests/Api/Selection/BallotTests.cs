@@ -587,6 +587,6 @@ public sealed class BallotOfAnotherModeTests : IAsyncLifetime
         public SelectionStages Stages(SelectionClubSettings club) => Same.Stages(club);
         public IReadOnlyList<ModePhase> Phases(SelectionClubSettings club) => Same.Phases(club);
         /// <summary>Each pick is an exact place, not one of an ordered list.</summary>
-        public bool PicksAreRanked => false;
+        public bool PicksFillInOrder => false;
     }
 }

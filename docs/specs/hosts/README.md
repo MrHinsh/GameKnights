@@ -129,10 +129,11 @@ is, through the club link. The club import nominates on the Import channel as th
 sample and sheet seeds as the app (System), so every nomination is audited with its channel.
 
 The composed screens and the seeds never name a phase: they find the phase they need by its purpose
-(`PhasePurpose.HostCall` or `PhasePurpose.Voting`) in the night's phase list from Selection
-(`ISelectionQueries.GetPhaseListAsync`, then `ModePhase.WithPurpose`), as the night's mode declares it (#115 FR-003).
-Only a mode names its phases; Selection's Contracts hold no list of phase names. Night control checks a phase name
-against the night's phase list from Selection (#114). Each phase the API and MCP give out carries its purpose, so the
+(`PhasePurpose.HostCall` or `PhasePurpose.Voting`), as the night's mode declares it (#115 FR-003).
+The screens use the purpose on each phase from `ISelectionQueries.GetPhasesAsync`; the seeds use the phase list
+(`GetPhaseListAsync`, then `ModePhase.WithPurpose`). Only a mode names its phases. Selection's Contracts keep the ids only to
+read events stored with a phase's number. Night control checks a phase name
+against the night's phase list from Selection (#114). Each phase the API and MCP give out carries its purpose, when the night's mode names that phase, so the
 screens and the API client find a phase by purpose too, and `list_strategies` gives each mode's phases with theirs.
 
 A selection mode's own screens on shared pages (Democracy's Sheet view and view line) are registered with their mode in

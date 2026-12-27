@@ -44,15 +44,15 @@ public class StrategyKitTests(StrategyKitTests.App app) : IClassFixture<Strategy
     private static PhaseMessage KitMessage(string kind) =>
         new(kind, PhaseMessageTrigger.Opened, "Kit only", "Kit only", "Kit only", PhaseMessageLink.NightPage, "Kit only", "Kit only", 99);
 
-    /// <summary>A selection mode no night here chooses: one phase of its own, run by the kit's own strategies.</summary>
+    /// <summary>A selection mode no night here chooses: two phases of its own, run by the kit's own strategies.</summary>
     public sealed class KitOnlyMode : ISelectionMode
     {
         public string Name => "KitOnlyMode";
-        public OptionDescription Description { get; } = new("Kit only mode", "Only the strategy kit registers it.", ["Kit only phase"]);
+        public OptionDescription Description { get; } = new("Kit only mode", "Only the strategy kit registers it.", ["Host call", "Voting"]);
         public Type SettingsType => typeof(KitOnlySettings);
-        public bool PicksAreRanked => false;
+        public bool PicksFillInOrder => false;
         public SelectionStages Stages(SelectionClubSettings club) => new("KitOnlyHostSelection", "KitOnlyGameOffering", "KitOnlyParticipantChoice");
-        public IReadOnlyList<ModePhase> Phases(SelectionClubSettings club) => [new("KitOnlyPhase", SelectionStage.HostSelection, PhasePurpose.HostCall)];
+        public IReadOnlyList<ModePhase> Phases(SelectionClubSettings club) => [new("KitOnlyPhase", SelectionStage.HostSelection, PhasePurpose.HostCall), new("KitOnlyVote", SelectionStage.ParticipantChoice, PhasePurpose.Voting)];
     }
 
     /// <summary>A host selection no mode chooses; it refuses everyone and sends a message of its own.</summary>
@@ -324,10 +324,10 @@ public class StrategyKitTests(StrategyKitTests.App app) : IClassFixture<Strategy
             new((await Client.GetFromJsonAsync<OpenLinkView>($"/api/me/nights/{night}"))!);
     }
 
-    /// <summary>Whether picks rank in order is the night's mode's to say: with no night read, get_my_picks leaves it out and guesses nothing.</summary>
+    /// <summary>How My picks fills places is the night's mode's to say: with no night read, get_my_picks leaves it out and guesses nothing.</summary>
     [Fact]
     [Trait("Category", "Integration")]
-    public async Task Get_my_picks_leaves_out_whether_picks_rank_in_order_when_the_night_cannot_be_read()
+    public async Task Get_my_picks_leaves_out_how_picks_fill_when_the_night_cannot_be_read()
     {
         var api = System.Reflection.DispatchProxy.Create<GameKnights.Api.Client.IClubApi, PicksApi>();
         ((PicksApi)(object)api).NightRefused = true;
@@ -336,12 +336,12 @@ public class StrategyKitTests(StrategyKitTests.App app) : IClassFixture<Strategy
 
         var json = System.Text.Json.JsonSerializer.SerializeToElement(picks, System.Text.Json.JsonSerializerOptions.Web);
         Assert.True(json.TryGetProperty("isDefault", out _));
-        Assert.False(json.TryGetProperty("picksAreRanked", out _));
+        Assert.False(json.TryGetProperty("picksFillInOrder", out _));
     }
 
     [Fact]
     [Trait("Category", "Integration")]
-    public async Task Every_selection_mode_tells_the_picks_page_and_get_my_picks_whether_it_ranks_in_order()
+    public async Task Every_selection_mode_tells_My_picks_and_get_my_picks_how_picks_fill()
     {
         var organiser = app.Accounts["Alex Organiser"];
         using var screen = await app.SignedInAsync("Alex Organiser");
@@ -368,15 +368,22 @@ public class StrategyKitTests(StrategyKitTests.App app) : IClassFixture<Strategy
             await app.DeliverAsync();
 
             var page = (await screen.GetFromJsonAsync<OpenLinkView>($"/api/me/nights/{night.Value}", Ct))!;
-            Assert.True(mode.PicksAreRanked == page.PicksAreRanked, $"{mode.Name}: the picks page says PicksAreRanked {page.PicksAreRanked}.");
+            Assert.True(mode.PicksFillInOrder == page.PicksFillInOrder, $"{mode.Name}: the picks page says PicksFillInOrder {page.PicksFillInOrder}.");
             var picks = await GameKnights.Selection.Mcp.GameChoiceTools.GetMyPicks(api, night.Value, Ct);
-            Assert.True(mode.PicksAreRanked == picks.PicksAreRanked, $"{mode.Name}: get_my_picks says PicksAreRanked {picks.PicksAreRanked}.");
-            seen.Add(mode.PicksAreRanked);
+            Assert.True(mode.PicksFillInOrder == picks.PicksFillInOrder, $"{mode.Name}: get_my_picks says PicksFillInOrder {picks.PicksFillInOrder}.");
+            seen.Add(mode.PicksFillInOrder);
         }
 
-        // A mode that ranks in order and one that does not (the kit's own) both ran.
+        // A mode whose picks fill in order and one whose do not (the kit's own) both ran.
         Assert.Equal(2, seen.Count);
     }
+
+    /// <summary>#115: Selection's rules and the screens find the host call and voting by purpose, so a mode declares exactly one phase for each.</summary>
+    [Fact]
+    [Trait("Category", "Integration")]
+    public void Every_registered_mode_declares_exactly_one_phase_for_each_purpose() =>
+        Assert.All(Registry<OptionRegistry<ISelectionMode>>().All, m => Assert.Equal(
+            Enum.GetValues<PhasePurpose>(), m.Phases(new SelectionClubSettings(Mode: m.Name)).Select(p => p.Purpose).Order()));
 
     [Theory]
     [Trait("Category", "Integration")]
@@ -389,7 +396,7 @@ public class StrategyKitTests(StrategyKitTests.App app) : IClassFixture<Strategy
         Assert.DoesNotContain(modes, m => m.Name == mode);
         var first = modes.First();
         // The kit's own mode is registered after the host's, and differs from it, so a wrong fallback shows.
-        Assert.Contains(modes.Skip(1), m => m.PicksAreRanked != first.PicksAreRanked);
+        Assert.Contains(modes.Skip(1), m => m.PicksFillInOrder != first.PicksFillInOrder);
         GameNightId night;
         using (var scope = app.Services.CreateScope())
         {
@@ -445,7 +452,19 @@ public class StrategyKitTests(StrategyKitTests.App app) : IClassFixture<Strategy
 
         using var screen = await app.SignedInAsync("Alex Organiser");
         var page = (await screen.GetFromJsonAsync<OpenLinkView>($"/api/me/nights/{night.Value}", Ct))!;
-        Assert.Equal(first.PicksAreRanked, page.PicksAreRanked);
+        Assert.Equal(first.PicksFillInOrder, page.PicksFillInOrder);
+
+        // #115: every answer about the night names the mode it runs, and what is stored stays as it was.
+        Assert.Equal(first.Name, page.Mode);
+        // The host registers Democracy first; its own answer refuses a night of any other mode with 404.
+        Assert.Equal("Democracy", first.Name);
+        Assert.Equal(System.Net.HttpStatusCode.OK, (await screen.GetAsync($"/api/nights/{night.Value}/democracy", Ct)).StatusCode);
+        using var after = app.Services.CreateScope();
+        var known = (await after.ServiceProvider.GetRequiredService<IGameNightQueries>().GetAsync(night, Ct))!;
+        var offered = after.ServiceProvider.GetRequiredService<IOfferedNightStrategies>();
+        Assert.Equal(first.Name, (await offered.AnswerAsync(known, Ct)).SelectionMode);
+        Assert.Equal(first.Name, (await offered.AnswerAsync(known with { SelectionMode = "NoSuchMode" }, Ct)).SelectionMode);
+        Assert.Equal(mode, (await after.ServiceProvider.GetRequiredService<ISelectionRepository>().GetNightSettingsAsync(night, Ct))!.Mode);
     }
 
     [Fact]

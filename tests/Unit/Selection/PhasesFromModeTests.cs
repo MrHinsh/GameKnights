@@ -17,7 +17,7 @@ namespace GameKnights.Tests.Unit.Selection;
 
 /// <summary>
 /// #114 SC-001, SC-004, FR-003: a night's phases come from its own selection mode. Democracy's are today's, a mode
-/// with three phases gets three without any edit to Selection, and a phase name is checked against the night's list.
+/// with phases of its own gets those without any edit to Selection, and a phase name is checked against the night's list.
 /// </summary>
 [Trait("Category", "Unit")]
 public class PhasesFromModeTests
@@ -69,22 +69,34 @@ public class PhasesFromModeTests
     }
 
     [Fact]
-    public async Task A_mode_with_three_phases_gets_three_without_any_edit_to_Selection()
+    public async Task A_mode_with_its_own_phases_gets_them_without_any_edit_to_Selection()
     {
         // The club's default mode is Selection's (#117).
-        _repo.ClubDefaults = GameKnights.Selection.Domain.Settings.ClubSelectionDefaults.Start("ThreeStep");
-        var list = DemocracyPhases.List(_repo, _membership, _clock, new Democracy(), new ThreeStep());
+        _repo.ClubDefaults = GameKnights.Selection.Domain.Settings.ClubSelectionDefaults.Start("OwnPhases");
+        var list = DemocracyPhases.List(_repo, _membership, _clock, new Democracy(), new OwnPhases());
         var firstCloses = Now.AddHours(2);
 
         await Open(list, new PhaseTimesDto("Propose", null, firstCloses, null));
 
-        Assert.Equal(["Propose", "Shortlist", "Vote"], _repo.Phases.Select(p => p.Kind));
+        Assert.Equal(["Propose", "Vote"], _repo.Phases.Select(p => p.Kind));
         Assert.Equal(firstCloses, _repo.Phases[1].OpensAt);
-        Assert.Null(_repo.Phases[2].OpensAt);
 
-        // Closing the second by hand opens the third: "the phase after it" is the mode's order.
-        await Control(list).CloseAsync(_night, "Shortlist", _organiser, Ct);
-        Assert.Equal(Now, _repo.Phases[2].OpensAt);
+        // Closing the first by hand opens the second then: "the phase after it" is the mode's order.
+        await Control(list).CloseAsync(_night, "Propose", _organiser, Ct);
+        Assert.Equal(Now, _repo.Phases[1].OpensAt);
+    }
+
+    /// <summary>#115: Selection's rules find the host call and voting by purpose, whatever the mode calls them and whichever stage runs them.</summary>
+    [Fact]
+    public async Task A_nights_host_call_and_voting_are_found_by_purpose()
+    {
+        _repo.ClubDefaults = GameKnights.Selection.Domain.Settings.ClubSelectionDefaults.Start("OwnPhases");
+        var list = DemocracyPhases.List(_repo, _membership, _clock, new Democracy(), new OwnPhases());
+        await Open(list);
+        var context = new SelectionContext(_repo, _membership, _clock, list);
+
+        Assert.Equal("Propose", (await context.PhaseAsync(_night, PhasePurpose.HostCall, Ct))!.Kind);
+        Assert.Equal("Vote", (await context.PhaseAsync(_night, PhasePurpose.Voting, Ct))!.Kind);
     }
 
     /// <summary>#113, FR-008: whichever of its phases a mode opens, by hand or on its schedule, GameNights is told once, so free places are given then.</summary>
@@ -93,18 +105,14 @@ public class PhasesFromModeTests
     [InlineData(true)]
     public async Task Each_phase_a_mode_opens_is_said_once(bool scheduled)
     {
-        _repo.ClubDefaults = GameKnights.Selection.Domain.Settings.ClubSelectionDefaults.Start("ThreeStep");
-        var list = DemocracyPhases.List(_repo, _membership, _clock, new Democracy(), new ThreeStep());
+        _repo.ClubDefaults = GameKnights.Selection.Domain.Settings.ClubSelectionDefaults.Start("OwnPhases");
+        var list = DemocracyPhases.List(_repo, _membership, _clock, new Democracy(), new OwnPhases());
         var advance = new AdvanceDuePhases(_repo, _clock);
-        await Open(list, new PhaseTimesDto("Propose", null, Now.AddHours(1), null), new PhaseTimesDto("Shortlist", null, scheduled ? Now.AddHours(2) : null, null));
+        await Open(list, new PhaseTimesDto("Propose", null, scheduled ? Now.AddHours(1) : null, null));
         await advance.AdvanceAsync(Ct);
         Assert.Single(_repo.Events.Events.OfType<PhaseOpenedOrReopened>());
         await advance.AdvanceAsync(Ct);
         Assert.Single(_repo.Events.Events.OfType<PhaseOpenedOrReopened>());
-
-        _clock.Advance(TimeSpan.FromMinutes(61));
-        await advance.AdvanceAsync(Ct);
-        Assert.Equal(2, _repo.Events.Events.OfType<PhaseOpenedOrReopened>().Count());
 
         if (scheduled)
         {
@@ -113,13 +121,13 @@ public class PhasesFromModeTests
         }
         else
         {
-            await Control(list).CloseAsync(_night, "Shortlist", _organiser, Ct);
+            await Control(list).CloseAsync(_night, "Propose", _organiser, Ct);
         }
 
-        Assert.Equal([_night, _night, _night], _repo.Events.Events.OfType<PhaseOpenedOrReopened>().Select(e => e.GameNightId));
+        Assert.Equal([_night, _night], _repo.Events.Events.OfType<PhaseOpenedOrReopened>().Select(e => e.GameNightId));
     }
     [Fact]
-    public async Task A_night_whose_mode_is_no_longer_offered_gets_Democracys_phases()
+    public async Task A_night_whose_mode_is_no_longer_offered_gets_the_first_registered_modes_phases()
     {
         _repo.ClubDefaults = GameKnights.Selection.Domain.Settings.ClubSelectionDefaults.Start("Retired");
 
@@ -228,17 +236,17 @@ public class PhasesFromModeTests
         Assert.Equal("HostCall", JsonSerializer.Deserialize<PhaseClosed>(Stored(new PhaseClosed(_night, "HostCall"), "HostCall", 0), o)!.Kind);
         Assert.Equal("Voting", JsonSerializer.Deserialize<PhaseChanged>(Stored(new PhaseChanged(_night, "Voting", "Closed", null, null), "Voting", 1), o)!.Kind);
     }
-    /// <summary>A mode that lives only in this test: three phases, run by the three stages.</summary>
-    private sealed class ThreeStep : ISelectionMode
+    /// <summary>A mode that lives only in this test: its own two phases, one for each purpose, voting run by the game offering stage.</summary>
+    private sealed class OwnPhases : ISelectionMode
     {
-        public string Name => "ThreeStep";
-        public OptionDescription Description { get; } = new("Three step", "Test only.", ["Propose", "Shortlist", "Vote"]);
+        public string Name => "OwnPhases";
+        public OptionDescription Description { get; } = new("Own phases", "Test only.", ["Propose", "Vote"]);
         public Type SettingsType => typeof(object);
-        public bool PicksAreRanked => false;
+        public bool PicksFillInOrder => false;
         public SelectionStages Stages(SelectionClubSettings club) => new("Volunteer", "HostPicks", "RankedChoice");
 
         public IReadOnlyList<ModePhase> Phases(SelectionClubSettings club) =>
-            [new("Propose", SelectionStage.HostSelection, PhasePurpose.HostCall), new("Shortlist", SelectionStage.GameOffering, PhasePurpose.HostCall), new("Vote", SelectionStage.ParticipantChoice, PhasePurpose.Voting)];
+            [new("Propose", SelectionStage.HostSelection, PhasePurpose.HostCall), new("Vote", SelectionStage.GameOffering, PhasePurpose.Voting)];
     }
 
     /// <summary>A participant choice that also claims "nominations open".</summary>

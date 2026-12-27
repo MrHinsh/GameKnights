@@ -27,9 +27,10 @@ public sealed class OfferedNightStrategies(
         return mode?.Phases(new SelectionClubSettings { Mode = mode.Name }).Select(p => p.Id).ToList();
     }
 
+    /// <summary>The night's own mode when it is offered, else the one Selection says it runs, so every answer names one mode.</summary>
     public async Task<GameNightDto> AnswerAsync(GameNightDto night, CancellationToken ct) => night with
     {
-        SelectionMode = night.SelectionMode ?? (await selection.GetNightSettingsAsync(night.Id, ct)).Mode,
+        SelectionMode = (night.SelectionMode is { } own ? SelectionMode(own) : null) ?? (await selection.GetNightSettingsAsync(night.Id, ct)).Mode,
         TableBuilding = night.TableBuilding ?? await seating.GetNightTableBuildingAsync(night.Id, ct),
     };
 }

@@ -88,8 +88,15 @@ public interface ISelectionQueries
     /// The night's settings snapshot, taken when it opened (FR-040, FR-021a; T101): how many games each person
     /// ranks; for a night opened before #117 also the points per rank and for OK it opened with (Seating holds them for
     /// every later night). Read this for a night, never the club's current settings.
+    /// Its mode is always the one the night runs (<see cref="SelectionModeOf"/>), whatever name is stored.
     /// </summary>
     Task<SelectionClubSettings> GetNightSettingsAsync(GameNightId night, CancellationToken ct);
+
+    /// <summary>
+    /// Which of these nights have the points they opened with stored here: only nights opened before #117. One read for
+    /// all of them, and it stores nothing, so Seating asks it before it fixes the open nights' points.
+    /// </summary>
+    Task<IReadOnlySet<GameNightId>> GetNightsHoldingPointsAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct);
 
     /// <summary>
     /// The member's remembered OK and Not for me marks (FR-101-12) for games the night offers that have no mark or rank on
@@ -102,7 +109,7 @@ public interface ISelectionQueries
 
     /// <summary>
     /// The selection mode a night with these settings runs: the one they name, else the first mode the host registers.
-    /// Reads nothing. Screens ask it how the night behaves, such as whether picks rank in order.
+    /// Reads nothing. Screens ask it how the night behaves, such as how My picks fills places.
     /// </summary>
     ISelectionMode SelectionModeOf(SelectionClubSettings nightSettings) => throw new NotSupportedException();
 

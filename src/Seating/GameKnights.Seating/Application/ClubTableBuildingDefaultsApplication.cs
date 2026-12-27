@@ -48,20 +48,23 @@ internal static class TableBuildingData
     {
         var all = await repo.GetAllAsync(ct);
         var club = Club(all);
-        foreach (var night in await nights.GetOpenOrRestorableAsync(ct))
+        var open = await nights.GetOpenOrRestorableAsync(ct);
+        var unfixedPoints = open.Select(n => n.Id).Where(id => !all.ContainsKey(NightPointsKey(id))).ToList();
+        var holding = await selection.GetNightsHoldingPointsAsync(unfixedPoints, ct);
+        foreach (var night in open)
         {
             if (!all.ContainsKey(NightStrategyKey(night.Id)))
             {
                 await repo.SetAsync(NightStrategyKey(night.Id), night.TableBuilding ?? club.TableBuilding, ct);
             }
+        }
 
-            if (!all.ContainsKey(NightPointsKey(night.Id))
-                && await selection.GetNightSettingsAsync(night.Id, ct) is not { BordaFirst: not null, BordaSecond: not null, BordaThird: not null, BordaOk: not null })
-            {
-                await repo.SetAsync(NightPointsKey(night.Id), PointsText(club.Points), ct);
-            }
+        foreach (var night in unfixedPoints.Where(id => !holding.Contains(id)))
+        {
+            await repo.SetAsync(NightPointsKey(night), PointsText(club.Points), ct);
         }
     }
+
     /// <summary>
     /// Points as "first;second;third;ok", each written as SQLite writes a decimal column ("4.0", "0.5"), so a value read
     /// back shows exactly as Membership's copy did (#117, SC-004).

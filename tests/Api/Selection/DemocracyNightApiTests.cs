@@ -251,10 +251,13 @@ public sealed class DemocracyNightApiTests(ApiApp app) : IClassFixture<ApiApp>
         await app.Member.Get($"/api/nights/{past}/democracy").Refused(HttpStatusCode.NotFound, "night-not-found");
     }
 
-    /// <summary>Sheet view is a Democracy night's alone.</summary>
+    /// <summary>
+    /// A night whose stored mode is no longer offered runs the first mode the host registers, Democracy, so it has a sheet; the
+    /// stored name stays (#115). A night of another offered mode has none (BallotOfAnotherModeTests).
+    /// </summary>
     [Fact]
     [Covers("GET", "/api/nights/{nightId:guid}/democracy")]
-    public async Task A_night_of_another_mode_has_no_sheet()
+    public async Task A_night_whose_mode_is_no_longer_offered_has_the_first_modes_sheet()
     {
         var ct = TestContext.Current.CancellationToken;
         var night = await NotOpenYetNight.CreateAsync(app.Services, app.Alex, () => app.Services.GetRequiredService<GameKnights.Workers.Dispatch.OutboxDispatcher>().DispatchPendingAsync(ct), ct, daysAhead: 174);
@@ -268,8 +271,14 @@ public sealed class DemocracyNightApiTests(ApiApp app) : IClassFixture<ApiApp>
             await db.SaveChangesAsync(ct);
         }
 
-        await app.Member.Get($"/api/nights/{night.Value}/democracy").Refused(HttpStatusCode.NotFound, "night-not-found");
-        await app.Member.Get($"/api/n/{Uri.EscapeDataString(app.ClubLink)}/nights/{night.Value}").Ok();
+        await app.Member.Get($"/api/nights/{night.Value}/democracy").Ok();
+        var page = await app.Member.Get($"/api/n/{Uri.EscapeDataString(app.ClubLink)}/nights/{night.Value}").Ok();
+        Assert.Equal("Democracy", page.GetProperty("mode").GetString());
+        using var after = app.Services.CreateScope();
+        var kept = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.SingleAsync(
+            after.ServiceProvider.GetRequiredService<GameKnights.Selection.Data.SelectionDbContext>()
+                .Set<GameKnights.Selection.Domain.Settings.NightSettings>().Where(s => s.GameNightId == night), ct);
+        Assert.Equal("RankedChoiceOnly", kept.Mode);
     }
 
     /// <summary>

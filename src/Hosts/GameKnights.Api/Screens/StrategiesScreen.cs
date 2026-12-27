@@ -50,7 +50,7 @@ public sealed class StrategiesScreen(
         var phases = mode.Phases(new SelectionClubSettings { Mode = mode.Name });
         return View("Mode", mode) with
         {
-            Phases = phases.Select(p => ((PhasePurpose?)p.Purpose).Words()).ToList(),
+            Phases = phases.Select(p => ((PhasePurpose?)p.Purpose).Words(p.Id)).ToList(),
             ModePhases = phases.Select(p => new ModePhaseView(p.Id, p.Purpose)).ToList(),
         };
     }

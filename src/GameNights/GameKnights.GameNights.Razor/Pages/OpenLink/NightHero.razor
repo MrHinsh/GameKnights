@@ -63,7 +63,7 @@
                 return "Not open yet";
             }
 
-            var (name, them) = p.Purpose == PhasePurpose.HostCall ? ("Nominations", "them") : (p.Purpose.Words(), "it");
+            var (name, them) = p.Purpose == PhasePurpose.HostCall ? ("Nominations", "them") : (p.Purpose.Words(p.Kind), "it");
             return p.State switch
             {
                 "Open" => $"{name} open · " + (p.ClosesAt is { } c ? $"closes {c.ToLocalTime():ddd d MMM HH:mm}" : $"until an organiser closes {them}"),

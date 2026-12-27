@@ -27,7 +27,7 @@ public class StrategySnapshotTests(StrategySnapshotTests.App app) : IClassFixtur
 {
     /// <summary>
     /// The test host also offers a second selection mode, so a change to the club's default mode really changes it:
-    /// KitMode runs one phase of its own with a host selection that refuses everyone.
+    /// KitMode runs phases of its own with a host selection that refuses everyone.
     /// </summary>
     public sealed class App : ClubApp
     {
@@ -41,15 +41,15 @@ public class StrategySnapshotTests(StrategySnapshotTests.App app) : IClassFixtur
     /// <summary>The settings of the test host's own mode and host selection: none.</summary>
     public sealed record KitSettings;
 
-    /// <summary>A second selection mode: one phase, "KitPhase", run by <see cref="KitHostSelection"/>.</summary>
+    /// <summary>A second selection mode: "KitPhase", run by <see cref="KitHostSelection"/>, then "KitVote".</summary>
     public sealed class KitMode : ISelectionMode
     {
         public string Name => "KitMode";
-        public OptionDescription Description { get; } = new("Kit mode", "Only the snapshot tests register it.", ["Kit phase"]);
+        public OptionDescription Description { get; } = new("Kit mode", "Only the snapshot tests register it.", ["Host call", "Voting"]);
         public Type SettingsType => typeof(KitSettings);
-        public bool PicksAreRanked => false;
+        public bool PicksFillInOrder => false;
         public SelectionStages Stages(SelectionClubSettings club) => new("KitHostSelection", "HostPicks", "RankedChoice");
-        public IReadOnlyList<ModePhase> Phases(SelectionClubSettings club) => [new("KitPhase", SelectionStage.HostSelection, PhasePurpose.HostCall)];
+        public IReadOnlyList<ModePhase> Phases(SelectionClubSettings club) => [new("KitPhase", SelectionStage.HostSelection, PhasePurpose.HostCall), new("KitVote", SelectionStage.ParticipantChoice, PhasePurpose.Voting)];
     }
 
     /// <summary>A host selection that refuses everyone, so MayHost under KitMode differs from Democracy's.</summary>
@@ -249,7 +249,7 @@ public class StrategySnapshotTests(StrategySnapshotTests.App app) : IClassFixtur
         var night = await OpenOneOffNightAsync(organiser, 95);
         await ForgetSnapshotAsync(night); // opening it answers with its mode, which already fixes the snapshot
 
-        // Through Selection alone: the club defaults screen also saves Seating's, which fixes the night first and would hide a miss.
+        // Through Selection alone: the club defaults screen also saves Seating's.
         using (var changing = app.Services.CreateScope())
         {
             Assert.True((await changing.ServiceProvider.GetRequiredService<ISetClubSelectionDefaults>().SetAsync("KitMode", Organiser, Ct)).IsSuccess);
@@ -259,6 +259,53 @@ public class StrategySnapshotTests(StrategySnapshotTests.App app) : IClassFixtur
         Assert.Equal([PhasePurpose.HostCall, PhasePurpose.Voting], (await PhasesAsync(night)).Select(p => p.Purpose!.Value));
         using var scope = app.Services.CreateScope();
         Assert.Equal("Democracy", await ModeNameAsync(scope.ServiceProvider, night));
+    }
+
+    /// <summary>
+    /// #115: saving Seating's defaults asks Selection in one read which open nights hold their own points. That read stores
+    /// nothing in Selection; a night with no settings there gets the club's points, and one holding its points keeps them.
+    /// </summary>
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task Changing_the_points_fixes_open_nights_without_saving_Selections_settings()
+    {
+        using var organiser = await app.SignedInAsync("Alex Organiser");
+        await SetDefaultsAsync(organiser, "Democracy", "Borda", OpenedPoints);
+        var (none, holding, partly) = (await OpenOneOffNightAsync(organiser, 96), await OpenOneOffNightAsync(organiser, 97), await OpenOneOffNightAsync(organiser, 98));
+        await app.DeliverAsync();
+        using (var forget = app.Services.CreateScope())
+        {
+            var keys = new[] { none, holding, partly }.Select(n => $"night:{n.Value}:points").ToList();
+            await forget.ServiceProvider.GetRequiredService<SeatingDbContext>().PlacementSettings.Where(s => keys.Contains(s.Key)).ExecuteDeleteAsync(Ct);
+        }
+
+        foreach (var night in new[] { none, holding, partly })
+        {
+            await ForgetSnapshotAsync(night);
+        }
+
+        using (var store = app.Services.CreateScope())
+        {
+            var repo = store.ServiceProvider.GetRequiredService<ISelectionRepository>();
+            await repo.AddNightSettingsOnceAsync(GameKnights.Selection.Domain.Settings.NightSettings.Take(holding, new SelectionClubSettings("Democracy", 3, 3, 9, 8, 7, 6), DateTimeOffset.UtcNow), Ct);
+            await repo.AddNightSettingsOnceAsync(GameKnights.Selection.Domain.Settings.NightSettings.Take(partly, new SelectionClubSettings("Democracy", 3, 3, 9, 8, 7), DateTimeOffset.UtcNow), Ct);
+        }
+
+        using (var changing = app.Services.CreateScope())
+        {
+            var saved = await changing.ServiceProvider.GetRequiredService<ISetClubTableBuildingDefaults>()
+                .SetAsync(new ClubTableBuildingDefaults("Borda", Points(ChangedPoints), 3), Organiser, Ct);
+            Assert.True(saved.IsSuccess, saved.Refusal?.Message);
+        }
+
+        using var scope = app.Services.CreateScope();
+        var sp = scope.ServiceProvider;
+        Assert.Null(await sp.GetRequiredService<ISelectionRepository>().GetNightSettingsAsync(none, Ct));
+        var stored = await sp.GetRequiredService<SeatingDbContext>().PlacementSettings.Where(s => s.Key.EndsWith(":points")).ToDictionaryAsync(s => s.Key, s => s.Value, Ct);
+        Assert.Equal("3.0;2.0;1.0;0.5", stored[$"night:{none.Value}:points"]);
+        Assert.Equal("3.0;2.0;1.0;0.5", stored[$"night:{partly.Value}:points"]);
+        Assert.False(stored.ContainsKey($"night:{holding.Value}:points"));
+        Assert.Equal(new PointsPerRank(9, 8, 7, 6), await sp.GetRequiredService<ISeatingQueries>().GetNightOpeningPointsAsync(holding, Ct));
     }
 
     [Fact]
