@@ -1,7 +1,10 @@
 using System.Collections.Concurrent;
+using GameKnights.Selection.Application;
+using GameKnights.SharedKernel;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace GameKnights.Tests.E2E;
 
@@ -37,6 +40,19 @@ public sealed class HeldAnswers : IStartupFilter
     {
         var held = new Held(path);
         _waiting.Enqueue(held);
+        return held;
+    }
+
+    /// <summary>
+    /// Leaves the pages open on a night behind: tells them the night changed and holds the reading they make for it, worked
+    /// out before anything the test does next. A page reads its updates one at a time, so none it was already making can
+    /// still bring that change (#115), and none after it comes until this one is delivered.
+    /// </summary>
+    public async Task<Held> BehindAsync(IServiceProvider services, GameNightId night, CancellationToken ct)
+    {
+        var held = Next($"/api/nights/{night.Value}/democracy");
+        await services.GetRequiredService<ILiveVotes>().RankedCountsChangedAsync(night, [], ct);
+        await held.WorkedOut;
         return held;
     }
 

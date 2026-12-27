@@ -9,7 +9,7 @@ namespace GameKnights.Selection.Domain.Settings;
 public sealed class ClubSelectionDefaults
 {
     /// <summary>
-    /// The defaults of a club that has set none: no mode named, so the host's first registered mode runs. A fresh
+    /// The defaults of a club that has set none: no mode named, so the first mode the app registers runs. A fresh
     /// instance each time, so nothing can change the shared default.
     /// </summary>
     public static ClubSelectionDefaults Unset => new() { Mode = "" };

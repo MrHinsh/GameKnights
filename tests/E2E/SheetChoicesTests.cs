@@ -197,8 +197,8 @@ public class SheetChoicesTests(RunningApp app)
 
     private static ILocator Saved(IPage page) => page.Locator("[data-mine=true] .sv-saved");
 
-    /// <summary>Holds the page's next reading of the night, so the other tab's change does not reach it before the tap.</summary>
-    private HeldAnswers.Held Behind(Night night) => app.Answers.Next($"/api/nights/{night.Id.Value}/democracy");
+    /// <summary>Leaves the page behind, so the other tab's change does not reach it before the tap.</summary>
+    private Task<HeldAnswers.Held> BehindAsync(Night night) => app.Answers.BehindAsync(app.Services, night.Id, Ct);
 
     /// <summary>On paper too: each pick keeps the number of its own place, with an empty one left out, and any game is said in words.</summary>
     [Fact]
@@ -242,7 +242,7 @@ public class SheetChoicesTests(RunningApp app)
         // OK tapped for a game the other tab has just marked OK: it is OK, not taken off.
         await mine.GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^Also happy to play") }).ClickAsync();
         var happy = page.GetByRole(AriaRole.Dialog, new() { Name = "Also happy to play" });
-        behind = Behind(night);
+        behind = await BehindAsync(night);
         await InAnotherTabAsync(night, [a], ok: [d]);
         await happy.GetByRole(AriaRole.Button, new() { Name = $"OK: {names[3]}" }).ClickAsync();
         behind.Deliver();
@@ -253,7 +253,7 @@ public class SheetChoicesTests(RunningApp app)
         // Clear tapped on the 1st the page shows, which the other tab has changed: that new 1st stays.
         await mine.GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^1st Choice") }).ClickAsync();
         var first = page.GetByRole(AriaRole.Dialog, new() { Name = "Your 1st choice" });
-        behind = Behind(night);
+        behind = await BehindAsync(night);
         await InAnotherTabAsync(night, [b, a], ok: [d]);
         await first.GetByRole(AriaRole.Button, new() { Name = "Clear" }).ClickAsync();
         behind.Deliver();
@@ -263,7 +263,7 @@ public class SheetChoicesTests(RunningApp app)
         await first.GetByRole(AriaRole.Button, new() { Name = "Close" }).ClickAsync();
         await mine.GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^3rd Choice") }).ClickAsync();
         var third = page.GetByRole(AriaRole.Dialog, new() { Name = "Your 3rd choice" });
-        behind = Behind(night);
+        behind = await BehindAsync(night);
         await InAnotherTabAsync(night, [b, a, c], ok: [d]);
         await third.GetByRole(AriaRole.Button, new() { Name = $"Choose {names[2]} as your 3rd choice" }).ClickAsync();
         behind.Deliver();
@@ -274,7 +274,7 @@ public class SheetChoicesTests(RunningApp app)
         await InAnotherTabAsync(night, [], anyGame: true);
         await ReloadAsync(page);
         await mine.GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^1st Choice") }).ClickAsync();
-        behind = Behind(night);
+        behind = await BehindAsync(night);
         await InAnotherTabAsync(night, [c]);
         await first.GetByRole(AriaRole.Button, new() { Name = "Clear" }).ClickAsync();
         behind.Deliver();
