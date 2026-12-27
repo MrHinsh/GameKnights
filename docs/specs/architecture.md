@@ -138,7 +138,7 @@ Approved 2026-12-26, #45, not built yet.
 - A saved pick is sent to open pages inside the app (`BallotSaved`), which show it without reading the night again. A
   page reads again after a pick only for a person it doesn't have, or, on the Night page, for the host's points while
   Host games is showing. Any other change (`NightOutOfDate`) makes an open page read its night again.
-- Sheet view reads its night when it opens, when the night or the viewer changes, and on `NightOutOfDate`.
+- Sheet view reads its night at the times [selection](selection/behaviour.md) lists, and not each time the Night page draws it again.
 - The Night page asks the browser for its width, the filters and the remembered presentation in one round trip.
 - A live page loads its data for the first draw and again when it goes live. The Tables page keeps the night from its
   first draw.

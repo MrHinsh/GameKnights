@@ -195,7 +195,7 @@ same sign-ups, picks and nominations.
     and how many have picked; never teach answers. It goes to pages inside the app only. Each person on the first three
     has `ballotUpdatedAt`, empty for a host's default ballot, so a page ignores a message older than the ballot it holds.
     The Night page reads that host's points again only while Host games is showing; Sheet view, its popup included, reads
-    nothing.
+    nothing after a pick by someone it has.
   - A message that arrives while a page is loading is applied after the load. One about a person the page doesn't have
     makes it read the night.
   - Ranked counts go to `/hubs/votes` after a ballot changes, a game is offered or withdrawn, or who is coming changes,
@@ -203,7 +203,9 @@ same sign-ups, picks and nominations.
   - Any other change makes those pages and Nights read the night again (`NightOutOfDate`): a withdrawal that removes a
     ballot, the games offered, who is coming, the waiting list, a phase, a night cancelled, put back, moved or changed (its
     venue, end or limits) and the published tables. An open page also reads again when a phase's scheduled time comes.
-  - Sheet view reads its night only when it opens, when the night or the viewer changes, and on `NightOutOfDate`.
+  - Sheet view reads its night when it opens, when the night or the viewer changes, after the viewer's own change other than
+    a pick, after a pick by someone it doesn't have, when a phase's scheduled time comes, and on `NightOutOfDate`. The Night
+    page drawing it again is not a reason to read.
   - Selection sends all three through its own port, `INightLiveUpdates`, over the live-updates port. A page watches a
     night with `IClubApi.WatchNight`.
   - The offered games (`GetOfferedGamesAsync`) and how many people ranked each (`GetRankedCountsAsync`) are separate
