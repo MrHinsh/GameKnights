@@ -50,7 +50,7 @@ internal static class TableBuildingData
         var club = Club(all);
         var open = await nights.GetOpenOrRestorableAsync(ct);
         var unfixedPoints = open.Select(n => n.Id).Where(id => !all.ContainsKey(NightPointsKey(id))).ToList();
-        var holding = await selection.GetNightsHoldingPointsAsync(unfixedPoints, ct);
+        var withOwnPoints = await selection.GetNightsWithCompleteOwnPointsPerRankAsync(unfixedPoints, ct);
         foreach (var night in open)
         {
             if (!all.ContainsKey(NightStrategyKey(night.Id)))
@@ -59,7 +59,7 @@ internal static class TableBuildingData
             }
         }
 
-        foreach (var night in unfixedPoints.Where(id => !holding.Contains(id)))
+        foreach (var night in unfixedPoints.Where(id => !withOwnPoints.Contains(id)))
         {
             await repo.SetAsync(NightPointsKey(night), PointsText(club.Points), ct);
         }

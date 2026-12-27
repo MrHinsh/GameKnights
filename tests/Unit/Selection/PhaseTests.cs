@@ -373,7 +373,7 @@ public class PhaseTests
 
         public Task<IReadOnlySet<GameNightId>> GetNightsWithSettingsAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct) =>
             Task.FromResult<IReadOnlySet<GameNightId>>(Settings.Select(s => s.GameNightId).Where(nights.Contains).ToHashSet());
-        public Task<IReadOnlySet<GameNightId>> GetNightsHoldingPointsAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlySet<GameNightId>> GetNightsWithCompleteOwnPointsPerRankAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct) => throw new NotSupportedException();
 
         public GameKnights.Selection.Domain.Settings.ClubSelectionDefaults? ClubDefaults { get; set; }
         public Task<GameKnights.Selection.Domain.Settings.ClubSelectionDefaults?> GetClubDefaultsAsync(CancellationToken ct) => Task.FromResult(ClubDefaults);

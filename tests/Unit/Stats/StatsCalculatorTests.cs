@@ -269,7 +269,7 @@ public class StatsCalculatorTests
         public Task<IReadOnlyList<PhaseDto>> GetPhasesAsync(GameNightId night, CancellationToken ct) => throw new NotSupportedException();
         public Task<BallotDto?> GetBallotAsync(GameNightId night, PersonId person, CancellationToken ct) => throw new NotSupportedException();
         public Task<SelectionClubSettings> GetNightSettingsAsync(GameNightId night, CancellationToken ct) => throw new NotSupportedException();
-        public Task<IReadOnlySet<GameNightId>> GetNightsHoldingPointsAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct) => Task.FromResult<IReadOnlySet<GameNightId>>(new HashSet<GameNightId>());
+        public Task<IReadOnlySet<GameNightId>> GetNightsWithCompleteOwnPointsPerRankAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct) => Task.FromResult<IReadOnlySet<GameNightId>>(new HashSet<GameNightId>());
         public Task<RememberedMarksDto> GetRememberedMarksAsync(GameNightId night, PersonId person, CancellationToken ct) => throw new NotSupportedException();
     }
 

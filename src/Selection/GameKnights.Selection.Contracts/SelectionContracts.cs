@@ -93,10 +93,11 @@ public interface ISelectionQueries
     Task<SelectionClubSettings> GetNightSettingsAsync(GameNightId night, CancellationToken ct);
 
     /// <summary>
-    /// Which of these nights have the points they opened with stored here: only nights opened before #117. One read for
-    /// all of them, and it stores nothing, so Seating asks it before it fixes the open nights' points.
+    /// Which of these nights have all four of their own points per rank stored here (1st, 2nd, 3rd and OK): only nights
+    /// opened before #117. A night with some or none of them is left out. One read for all of them, and it stores
+    /// nothing, so Seating asks it before it fixes the open nights' points.
     /// </summary>
-    Task<IReadOnlySet<GameNightId>> GetNightsHoldingPointsAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct);
+    Task<IReadOnlySet<GameNightId>> GetNightsWithCompleteOwnPointsPerRankAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct);
 
     /// <summary>
     /// The member's remembered OK and Not for me marks (FR-101-12) for games the night offers that have no mark or rank on

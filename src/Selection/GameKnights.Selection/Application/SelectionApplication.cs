@@ -37,8 +37,8 @@ public interface ISelectionRepository
     Task<NightSettings?> GetNightSettingsAsync(GameNightId night, CancellationToken ct);
     /// <summary>Which of these nights have a settings snapshot, in one read.</summary>
     Task<IReadOnlySet<GameNightId>> GetNightsWithSettingsAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct);
-    /// <summary>Which of these nights' snapshots hold all their points (nights opened before #117), in one read.</summary>
-    Task<IReadOnlySet<GameNightId>> GetNightsHoldingPointsAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct);
+    /// <summary>Which of these nights' snapshots have all four of their own points per rank (nights opened before #117), in one read.</summary>
+    Task<IReadOnlySet<GameNightId>> GetNightsWithCompleteOwnPointsPerRankAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct);
     /// <summary>
     /// Saves a night's settings snapshot unless one is already there (the night opening and a first read can race,
     /// and an import opens nights more than once), and returns the one kept.
@@ -987,7 +987,7 @@ public sealed class SelectionQueries(
 {
     public Task<SelectionClubSettings> GetNightSettingsAsync(GameNightId night, CancellationToken ct) => snapshots.ForNightAsync(night, ct);
 
-    public Task<IReadOnlySet<GameNightId>> GetNightsHoldingPointsAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct) => repo.GetNightsHoldingPointsAsync(nights, ct);
+    public Task<IReadOnlySet<GameNightId>> GetNightsWithCompleteOwnPointsPerRankAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct) => repo.GetNightsWithCompleteOwnPointsPerRankAsync(nights, ct);
 
     public async Task<string> GetClubSelectionModeAsync(CancellationToken ct) => phaseList.ModeForNight.ModeFor(await NightSettingsSnapshot.ClubModeAsync(repo, ct)).Name;
 

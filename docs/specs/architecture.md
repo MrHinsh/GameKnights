@@ -150,8 +150,8 @@ All under `src/Hosts/` ([hosts](hosts/README.md)):
   still written until a later release drops them. No module but the owner reads these values from `ClubSettingsDto`;
   a boundary test checks it. Saving Seating's defaults first fixes, in the same save, every open night and every
   cancelled night dated today or later (`IGameNightQueries.GetOpenOrRestorableAsync`) that Seating has not fixed,
-  with the values still in force. Seating asks Selection which of them already hold their own points
-  (`ISelectionQueries.GetNightsHoldingPointsAsync`) and leaves those nights' points as they are. Before the club's selection mode changes, Selection fixes the
+  with the values still in force. Seating asks Selection which of them already have all their own points per rank
+  (`ISelectionQueries.GetNightsWithCompleteOwnPointsPerRankAsync`) and leaves those nights' points as they are. Before the club's selection mode changes, Selection fixes the
   same nights' own settings, saving each night by itself, and then saves the new mode.
 - **A night runs from its own settings:** its table building strategy and policy list are fixed when it opens, and
   each kept draft stores the rule data it was built with. Seating fixes a night's strategy and points when it opens

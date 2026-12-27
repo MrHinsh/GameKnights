@@ -166,7 +166,7 @@ public sealed class SelectionRepository(SelectionDbContext db) : ISelectionRepos
         ? new HashSet<GameNightId>()
         : (await db.NightSettings.Where(s => nights.Contains(s.GameNightId)).Select(s => s.GameNightId).ToListAsync(ct)).ToHashSet();
 
-    public async Task<IReadOnlySet<GameNightId>> GetNightsHoldingPointsAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct) => nights.Count == 0
+    public async Task<IReadOnlySet<GameNightId>> GetNightsWithCompleteOwnPointsPerRankAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct) => nights.Count == 0
         ? new HashSet<GameNightId>()
         : (await db.NightSettings
             .Where(s => nights.Contains(s.GameNightId) && s.PointsFirst != null && s.PointsSecond != null && s.PointsThird != null && s.PointsOk != null)

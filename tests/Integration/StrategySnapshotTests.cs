@@ -263,8 +263,8 @@ public class StrategySnapshotTests(StrategySnapshotTests.App app) : IClassFixtur
     }
 
     /// <summary>
-    /// #115: saving Seating's defaults asks Selection in one read which open nights hold their own points. That read stores
-    /// nothing in Selection; a night with no settings there gets the club's points, and one holding its points keeps them.
+    /// #115: saving Seating's defaults asks Selection in one read which open nights have all their own points per rank. That read stores
+    /// nothing in Selection; a night with no settings there gets the club's points, and one with all its own keeps them.
     /// </summary>
     [Fact]
     [Trait("Category", "Integration")]
