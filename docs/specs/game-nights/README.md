@@ -68,6 +68,37 @@ Operations are under `/api`; the checked list is `tests/Architecture/ParityTests
 
 `end_series`, `cancel_night` and `sign_up_for_member` need `confirm`.
 
+### What the queries give
+
+With #45, not built yet:
+
+- A night read through `IGameNightQueries` comes without its people or how many there are. `CountRegistrationsAsync` gives
+  how many are coming, `GetRegistrationsAsync` who, and `GetWaitingListAsync` who is waiting, each for one night or many.
+  The answers to creating, moving, changing, cancelling and putting back a night, and their tools' answers, don't give how
+  many are coming.
+- A member reads the current night's id and date with `GET /api/game-nights/current` (`GetCurrentNightAsync`, a
+  `CurrentNightView`: `gameNightId`, `date`); the Build tables tools and `/host-call` use it.
+- `GET /api/me/nights/next` (`GetMyNextNightAsync`, a `MyNextNightView`: `gameNightId`, `date`) gives the next night the
+  caller is registered for, else the current night, from `GetNextNightOfAsync`; `where_am_i_sitting` uses it.
+- `GetWithdrawalsOnTheirWayAsync` gives, for one night or many, who has withdrawn when Selection has not yet heard; only
+  Selection reads it, to leave their ballots out.
+- A night's answer gives its waiting list and its published tables only when asked (`includeWaitingList`,
+  `includeTables`); `get_night` always asks. It always gives how many tables are published (`publishedTableCount`, empty until
+  they are), which is all the Night page shows of them. Each CSV export reads only what it writes.
+- The Night page asks `GET /api/n/{link}/nights/{id}` to open the night (`openAs`: `whole-night` or `guided`, as this visit
+  asked or this browser remembers, or `default`, the caller's own choice, else the club's). The API works out how it opens
+  and says so (`opensAs`); only a Democracy night opens as `whole-night`, which is Sheet view. The answer then holds the
+  night's heading alone: its name, date, times, venue, limit, phases, mode, whether it is cancelled, how many are coming and
+  how many tables it has and has published. The offered games, who is coming, their picks and the waiting list are neither
+  read nor given, and Sheet view reads its own. When the browser turns out to remember another presentation, the page asks once more.
+- Each nomination in a night's answer names its host by id (`hostId`), so the "Hosting · n ✓" button counts the viewer's own
+  from the night while nominations are open. The page reads their details (`GetHostCallAsync`) only while Host games is open.
+- `GetSeriesNameAsync` gives one series' name, `GetUpcomingNightAsync` one night if it is upcoming, `IsRegisteredAsync`
+  whether one person is coming, `GetPastNightAsync` one past night by its date, with the dates either side,
+  `GetLastNightAsync` the last night held, and `CountNightsAsync` and `CountSeriesAsync` how many nights and series there are.
+- `FindPastAsync` gives a page of past nights by year and cancelled only, and every year that has past nights, so Past
+  nights asks once each time it is drawn.
+
 ## Extension points
 
 - Signed links (`src/GameNights/Links/`): Data Protection.

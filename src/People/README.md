@@ -26,6 +26,8 @@ App feedback (#113): `AppFeedback` (Question, Moment, Answer, MayContact, Person
 
 Projects: `GameKnights.People` (Domain/, Application/, Data/ and Api/), `GameKnights.People.Contracts` (requests, responses, events, queries and extension point interfaces).
 
+With #45, not built yet: the sign-in check finds a person through the index on their sign-in (`GetBySignInAsync`), and emails are read for many people at once ([people](../../docs/specs/people/README.md#api-and-mcp-tools)).
+
 ## Extension points
 
 - [SignIn](SignIn/README.md): how someone proves who they are.

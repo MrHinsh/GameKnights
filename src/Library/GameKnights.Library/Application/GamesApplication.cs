@@ -18,6 +18,8 @@ public interface IGameRepository
     Task<Game?> GetAsync(GameId id, CancellationToken ct);
     Task<Game?> FindByBggIdAsync(int bggId, CancellationToken ct);
     Task<IReadOnlyList<Game>> GetManyAsync(IReadOnlyCollection<GameId> ids, CancellationToken ct);
+    /// <summary>Each game's weight, reading only that and its id; a game the club doesn't have is left out.</summary>
+    Task<IReadOnlyDictionary<GameId, decimal>> GetWeightsAsync(IReadOnlyCollection<GameId> ids, CancellationToken ct);
     Task<IReadOnlyList<Game>> SearchByNameAsync(string text, int take, CancellationToken ct);
     Task<IReadOnlyList<Game>> GetStaleAsync(DateTimeOffset now, int take, CancellationToken ct);
     Task<IReadOnlyList<Game>> GetByBggIdsAsync(IReadOnlyCollection<int> bggIds, CancellationToken ct);
@@ -295,6 +297,9 @@ public sealed class GameQueries(IGameRepository games) : IGameQueries
 
     public async Task<IReadOnlyDictionary<GameId, GameDto>> GetManyAsync(IEnumerable<GameId> ids, CancellationToken ct) =>
         (await games.GetManyAsync(ids.Distinct().ToList(), ct)).ToDictionary(g => g.Id, g => g.ToDto());
+
+    public Task<IReadOnlyDictionary<GameId, decimal>> GetWeightsAsync(IEnumerable<GameId> ids, CancellationToken ct) =>
+        games.GetWeightsAsync(ids.Distinct().ToList(), ct);
 
     public bool FitsTheNight(GameDto game, int teachAllowanceMinutes, bool willingToTeach, TimeOnly start, TimeOnly closing) =>
         PlayingTimeFit.Fits(game.PlayingTimeMinutes, teachAllowanceMinutes, willingToTeach, start, closing);

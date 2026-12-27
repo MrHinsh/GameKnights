@@ -14,8 +14,8 @@
 <script>
 {
 const D = GK.D;
-const on = ['Light', 'Medium'];
-const match = D.games.filter(g => on.includes(g.weight));
+const on = ['Light (1–2)', 'Medium (2–3)'];
+const match = D.games.filter(g => on.some(v => v.startsWith(g.weight + ' ')));
 const groups = GK.gameFilterGroups({ weight: on });
 const more = [['Mechanisms', ['Worker Placement', 'Tile Placement', 'Cooperative Game', 'Hand Management']]];
 const list = (fl) => {
@@ -29,7 +29,6 @@ const list = (fl) => {
 const fs = open => GK.filterSheet({ groups, more, count: `Show ${match.length} games`, open });
 GK.board({
   eyebrow: 'Shared part · game lists on a phone',
-  isNew: true,
   title: 'Game list filters on a phone',
   intro: 'One filter button and sheet for every game list on a phone. Search stays inline, then "Filters" showing how many are on, which opens a sheet. Each filter that is on is a chip under the search; tapping it removes it.',
   rows: [
@@ -40,14 +39,14 @@ GK.board({
     ], notes: `<h3>The pattern</h3><ul>
       <li><b>Search inline</b>, sticky at the top of the list with the Filters button.</li>
       <li><b>"Filters · n"</b> shows how many are on and opens the sheet from the bottom.</li>
-      <li><b>The sheet</b> groups the page's filters as 44 px toggles; less used ones (BGG mechanisms, co-op as "Cooperative Game") sit under More filters. Game types are BGG's: ${D.gameTypes.join(', ')}. Its main button says how many games match ("Show ${match.length} games") and closes it; Cancel puts it back; Clear empties it.</li>
+      <li><b>The sheet</b> groups the page's filters as 44 px toggles; less used ones (BGG mechanisms, co-op as "Cooperative Game") sit under More filters. Game types are BGG's: ${D.gameTypes.join(', ')}. Complexity is Light (1–2), Medium (2–3) and Heavy (3+); Collection has Heavy (3–4), Very heavy (4+) and Not rated instead of Heavy (3+). Complexity, Mechanisms and Owner each take several. Its main button says how many games match ("Show ${match.length} games") and closes it; Cancel puts it back; Clear empties it.</li>
       <li><b>A count</b>: "${match.length} of ${D.games.length} games".</li>
       <li><b>Desktop</b> keeps the same filters inline as chips, each opening its own list; only phones get the button and sheet.</li>
       <li>Filters are remembered per browser for each page.</li></ul>
       <h3>Pages that use it</h3><ul>
-      <li>${GK.a('Host games')}: the same filters, plus Owner; its count reads "1 of 1 game found".</li><li>${GK.a('Night page')} (Games offered): game type, players, playing time, complexity, host; mechanisms under More filters; "Most wanted ▾" sort.</li>
-      <li>Filters in use show under the search as removable chips ("4+ ✕", "Up to 60 min ✕"); the sort chip opens the shared Sort sheet and shows the order in use.</li><li>${GK.a('My picks')}: the Night page's filters (game type, players, playing time, complexity, host; mechanisms under More filters), plus Teaching ("Host teaches" / "No teach offered") and "Hide what I've picked", which hides the page's own picks.</li>
-      <li>${GK.a('Host games')} (Find a game): game type, players, playing time, complexity, owner; mechanisms under More filters, as Collection.</li>
+      <li>${GK.a('Night page')} (Games offered): game type, players, playing time, complexity, host; mechanisms under More filters; "Most wanted ▾" sort.</li>
+      <li>Filters in use show under the search as removable chips ("4+ ✕", "Up to 60 min ✕"); the sort chip opens the shared Sort sheet and shows the order in use.</li><li>${GK.a('My picks')}: the Night page's filters (game type, players, playing time, complexity, host; mechanisms under More filters), plus "Hide what I've picked", which hides the page's own picks.</li>
+      <li>${GK.a('Host games')} (Find a game): game type, players, playing time, complexity, owner; mechanisms under More filters, as Collection; its count reads "3 of 3 games found".</li>
       <li>${GK.a('Collection')}: game type, players, playing time, complexity, owner; mechanisms under More filters.</li></ul>` }
   ]
 });

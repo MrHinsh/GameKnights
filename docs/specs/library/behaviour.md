@@ -6,13 +6,21 @@ What the system does today.
 
 - A game is found by name or BGG link. Its details (picture, players, playing time, weight, game types, mechanics
   and description) are kept in the club's database, so pages never wait on BGG.
-- A BGG game is stale after 7 days and is refreshed in the background by the minute worker.
+- **When a host looks for a game to offer, the club's own games show at once** (approved 2026-12-26, #149, not built yet; today it waits for BGG). BGG's
+  other games are added at the end when it answers. If it doesn't answer, the club's games stay, with "Try again", which asks
+  BGG only. A pasted link to a game the club knows shows at once. A link to an expansion or accessory is refused, as it can't
+  be offered as a game.
+- A BGG game is stale after 7 days and is refreshed in the background by the minute worker. With #149, not built yet: it is
+  loaded once and kept.
 - All BGG calls go through one lease, so only one worker calls BGG at a time. BGG's "try again" answer is retried.
 - A game not on BGG has a name, players and playing time, with weight, link, picture and game types optional. Its
   card on the Night page looks like any other, with a plain placeholder without a picture; Collection labels it "Not on
   BGG" and gives it no BGG link.
   It is kept for anyone to nominate again, can be changed by the host who added it, and is skipped by the refresh.
 - Playing time can be checked against a night's closing time (a pure rule in the code; hosts are not shown it).
+- The [weight bands](../lexicon.md) are defined once, in `WeightBands` in Library's Contracts. Another capability that needs only games'
+  weights reads them with `GetWeightsAsync` on `IGameQueries`: 0 for a game with no weight, and a game Library doesn't
+  have is left out.
 
 ## Game types
 
@@ -25,8 +33,8 @@ them, and the shared finder filters by them.
 - The card shows the game's summary; its mechanics and description show on hover, focus or tap.
 - Where a card lists who picked it, each person shows by their "Your name", exactly as stored.
 - The finder searches, filters (game type among others) and sorts. It is used on the Night page, My picks,
-  Collection and Host games. On the Night page and My picks the offered games also filter by players, playing time,
-  teaching and "hide what I've picked" (`OfferedGameFilters`, one logic for the desktop chips and the phone filter
+  Collection and Host games. On the Night page and My picks the offered games also filter by players and
+  playing time, and on My picks by teaching (built today; #137 removes it) and "hide what I've picked" (`OfferedGameFilters`, one logic for the desktop chips and the phone filter
   sheet).
 
 ## Members' collections
@@ -35,19 +43,22 @@ them, and the shared finder filters by them.
   want-to-play. From the moment they save or change it, their own want-to-play read gives the new username as waiting to be
   read, with no games. If an organiser then undoes their claim of a name, their account keeps the
   username it has at that moment, or none, and a username saved since is read again. An account with no username keeps a
-  collection that came with another name still merged into it.
+  collection that came with another name still merged into it. With several names merged in, it has the collection of the first; when that claim is undone, it
+  has that of the name merged in latest.
 - Collections are read again by the minute worker, each about a day after it was last read. A username changed or removed while
-  it is being read takes nothing from that read.
+  it is being read takes nothing from that read. A read asked for while one is running is done again after it. A collection
+  that BoardGameGeek can't give, for any reason, is tried again later and never holds up the others.
 - An import of a club data file can add BGG usernames for members who have none; each queues a read.
 - `sync_my_bgg_collection` asks for a read now. There is no button for it on the screens.
 
 ## Collection
 
 - `/collection` lists every game members own, a page at a time, with each game's owners and who wants to play it.
-- Filters: search, game type, complexity, owner and mechanism. Within a filter a game matches any value chosen;
+- Filters: search, game type, players, playing time, complexity (Light, Medium, Heavy, Very heavy or Not rated), owner and mechanism. Within a filter a game matches any value chosen;
   across filters it must match every one.
 - The search box keeps every letter while results are still coming, however slow the connection.
-- The filters run in memory after one query.
+- The filters, the counts, the order and the paging run in the database. With #45, not built yet: the mechanism choices are
+  given only when asked for (`includeMechanisms`).
 - `get_collection` and `GET /api/collection` also take `search` (as name), `players` (at least that many),
   `playTime` (`short`, `medium` or `long`: up to 30, 60 or 120 minutes) and `pageSize` (25 or 50; anything else is
   refused); with none the page is 24 games as before. `matching` says how many games match, and a page past the end
@@ -59,7 +70,7 @@ them, and the shared finder filters by them.
 
 ## Want to play
 
-- "My want to play" on My account shows the member's own BGG want-to-play list.
+- "My want to play" on My account shows up to 5 games from the member's own BGG want-to-play list, then "and n more.", and says the list is changed on BGG.
 - When a host searches for a game to nominate, each result shows how many members want to play it, which, and how
   many own it.
 - Sheet view's Useful links lists every game members want to play, most wanted first and then by name, a page at a time,

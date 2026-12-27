@@ -43,10 +43,10 @@ public sealed class PlacesAndAnyGameTests(ApiApp app) : IClassFixture<ApiApp>
         var url = $"/api/game-nights/{night.Value}";
 
         // Two hosts: Dana's game seats two besides her and needs three; Ellis's needs four besides them.
-        async Task<Guid> OfferAsync(PersonId host, string name, int min, int max) =>
-            (await app.Organiser.Post($"{url}/nominations/for/{host.Value}", new { notOnBgg = new { name, minPlayers = min, maxPlayers = max, playingTimeMinutes = 60 }, preferred = true }).Ok<HostCallView>()).Mine[0].Game.Id;
-        var small = await OfferAsync(app.Dana, $"Small {strategy}", 3, 3);
-        var large = await OfferAsync(app.Ellis, $"Large {strategy}", 5, 6);
+        async Task<Guid> OfferAsync(PersonId host, string name, int min, int max, decimal weight) =>
+            (await app.Organiser.Post($"{url}/nominations/for/{host.Value}", new { notOnBgg = new { name, minPlayers = min, maxPlayers = max, playingTimeMinutes = 60, weight }, preferred = true }).Ok<HostCallView>()).Mine[0].Game.Id;
+        var small = await OfferAsync(app.Dana, $"Small {strategy}", 3, 3, 1.5m);
+        var large = await OfferAsync(app.Ellis, $"Large {strategy}", 5, 6, 3.4m);
 
         var third = (await ComingAsync(night, "Third")).Person;
         var first = (await ComingAsync(night, "First")).Person;
@@ -65,8 +65,9 @@ public sealed class PlacesAndAnyGameTests(ApiApp app) : IClassFixture<ApiApp>
         await CastAsync(second, new BallotInput([Guid.Empty, small], [], []));
         await CastAsync(picker, new BallotInput([large], [], []));
         await CastAsync(idle, new BallotInput([], [], [large]));
-        await CastAsync(any[0], new BallotInput([], [], [], AnyGame: true));
-        await CastAsync(any[1], new BallotInput([], [], [small], AnyGame: true));
+        // Any0 said heavy and Any1 light, but no light table will have room: the large one is the closest there is (FR-027).
+        await CastAsync(any[0], new BallotInput([], [], [], AnyGame: true, PreferredComplexity: "Heavy"));
+        await CastAsync(any[1], new BallotInput([], [], [small], AnyGame: true, PreferredComplexity: "Light"));
         await CastAsync(any[2], new BallotInput([], [], [], AnyGame: true));
 
         // Points by place: 3 + 2 + 1 and the host's own 3; any game adds none.
@@ -79,7 +80,8 @@ public sealed class PlacesAndAnyGameTests(ApiApp app) : IClassFixture<ApiApp>
         var before = await app.Organiser.Get($"{url}/seating/draft").Ok<SeatingView>();
         Assert.StartsWith("3rd Small", before.Build.Unseated.Single(u => u.Person.Id == third.Value).Picks, StringComparison.Ordinal);
         Assert.Equal([2], before.Build.Unseated.Single(u => u.Person.Id == third.Value).Ranked!.Select(p => p.Place).ToArray());
-        Assert.All(any, a => Assert.Equal(("Any game", true), before.Build.Unseated.Single(u => u.Person.Id == a.Value) is var u ? (u.Picks, u.AnyGame) : default));
+        Assert.Equal([("Any heavy game", true, "Heavy"), ("Any light game", true, "Light"), ("Any game", true, null)],
+            any.Select(a => before.Build.Unseated.Single(u => u.Person.Id == a.Value)).Select(u => (u.Picks, u.AnyGame, u.PreferredComplexity)));
         Assert.Equal([small], before.Build.Unseated.Single(u => u.Person.Id == any[1].Value).No!.ToArray());
         // "No picks" is only for someone who chose nothing: a "Not for me" mark alone is no pick.
         Assert.Equal(("No picks", false), before.Build.Unseated.Single(u => u.Person.Id == idle.Value) is var none ? (none.Picks, none.AnyGame) : default);
@@ -101,7 +103,10 @@ public sealed class PlacesAndAnyGameTests(ApiApp app) : IClassFixture<ApiApp>
         var smallOne = built.Tables.Single(t => t.GameName == $"Small {strategy}");
         Assert.Equal((large, small), (bigOne.GameId, smallOne.GameId));
         string NoteOf(SeatingTableView t, PersonId p) => t.Notes![t.Seats.ToList().FindIndex(x => x.Id == p.Value)];
-        Assert.All(any, a => Assert.Equal("any game", NoteOf(bigOne, a)));
+        Assert.Equal((3.4m, 1.5m), (bigOne.Weight, smallOne.Weight));
+        Assert.Equal(["any heavy game", "any light game", "any game"], any.Select(a => NoteOf(bigOne, a)));
+        Assert.Equal(["Heavy", "Light", null], any.Select(a => bigOne.Seats.Single(x => x.Id == a.Value).PreferredComplexity));
+        Assert.Equal(["Heavy", "Light", null], any.Select(a => bigOne.Wants!.Single(w => w.Person.Id == a.Value).PreferredComplexity));
         Assert.All(any, a => Assert.True(bigOne.Seats.Single(x => x.Id == a.Value).AnyGame));
         Assert.Equal([small], bigOne.Seats.Single(x => x.Id == any[1].Value).No.ToArray());
         Assert.False(bigOne.Seats.Single(x => x.Id == picker.Value).AnyGame);
@@ -120,7 +125,8 @@ public sealed class PlacesAndAnyGameTests(ApiApp app) : IClassFixture<ApiApp>
         var lines = (await csv.Content.ReadAsStringAsync(Ct)).Split('\n').Select(l => l.TrimEnd('\r')).ToList();
         Assert.EndsWith("1st,2nd,3rd,OK,Not for me,Any game", lines[0], StringComparison.Ordinal);
         Assert.EndsWith($",,,Small {strategy},,,", lines.Single(l => l.StartsWith("Third", StringComparison.Ordinal)), StringComparison.Ordinal);
-        Assert.EndsWith(",,,,,,Yes", lines.Single(l => l.StartsWith("Any0", StringComparison.Ordinal)), StringComparison.Ordinal);
-        Assert.EndsWith($",Small {strategy},Yes", lines.Single(l => l.StartsWith("Any1", StringComparison.Ordinal)), StringComparison.Ordinal);
+        Assert.EndsWith(",,,,,,Any Game (Heavy)", lines.Single(l => l.StartsWith("Any0", StringComparison.Ordinal)), StringComparison.Ordinal);
+        Assert.EndsWith(",,,,,,Yes", lines.Single(l => l.StartsWith("Any2", StringComparison.Ordinal)), StringComparison.Ordinal);
+        Assert.EndsWith($",Small {strategy},Any Game (Light)", lines.Single(l => l.StartsWith("Any1", StringComparison.Ordinal)), StringComparison.Ordinal);
     }
 }

@@ -69,6 +69,19 @@ People has no `.Razor` project of its own; its operations are in screens compose
 | Give app feedback when choosing the whole-night presentation again | `POST /api/app-feedback` | `give_app_feedback` |
 | System admin: read the app feedback | `GET /api/app-feedback`, with optional `from` and `to` dates, both included, in the club's local time as in the audit trail (403 `not-system-admin` for anyone else) | `list_app_feedback` |
 
+With #45, not built yet (the API host answers the two operations, because each also needs Membership's facts):
+
+- `GET /api/n/{link}/my-name` (`GetMyNameAsync`, a `MyNameView`) says whether a club link is current and gives the viewer's
+  own name, never anyone else's; an old link is refused with `link-invalid`. It takes `you`, the person's id, and answers
+  `person` (their id, name and whether they have an account), empty unless the caller is that person, signed in or by the
+  name this browser remembers.
+- `GET /api/me/night-presentation` (`GetMyNightPresentationAsync`) gives how Democracy nights are presented to the caller
+  (`nightPresentation`), the club's choice when they have none; someone neither signed in nor known by name is refused with
+  `sign-in-or-name-required`. An assistant reads the choice with `get_my_account`.
+- The sign-in check finds a person by their sign-in (`GetBySignInAsync`), and by their id only when that finds nobody.
+  `CountPeopleAsync` counts accounts and name-only members. Sign-in emails (`GetEmailsAsync`) and notifications emails
+  (`GetNotificationsEmailsAsync`) are read for many people at once.
+
 ## Extension points
 
 | Point | Built | Folder |

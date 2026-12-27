@@ -140,7 +140,8 @@ public sealed class OpenLinkScreen(
                 return new ParticipantView(
                     r.PersonId.Value, First(r.PersonId), names[r.PersonId].Kind == PersonKindDto.Account,
                     b?.Ranks.Select(g => g.Value).ToList() ?? [], b?.Ok.Select(g => g.Value).ToList() ?? [],
-                    b?.IsDefault ?? false, hosting.Contains(r.PersonId), b?.No.Select(g => g.Value).ToList() ?? [], b?.Places?.Select(g => g.Value).ToList(), b?.AnyGame ?? false);
+                    b?.IsDefault ?? false, hosting.Contains(r.PersonId), b?.No.Select(g => g.Value).ToList() ?? [], b?.Places?.Select(g => g.Value).ToList(), b?.AnyGame ?? false,
+                    b?.PreferredComplexity?.ToString());
             })
             .ToList();
 
@@ -318,6 +319,12 @@ public sealed class OpenLinkScreen(
             return Fail<BallotView>(Refuse.Forbidden("not-yours", "You can only change your own picks."));
         }
 
+        var (complexity, unknown) = PreferredComplexities.Read(input.PreferredComplexity);
+        if (unknown is not null)
+        {
+            return Fail<BallotView>(unknown);
+        }
+
         var result = await rank.CastAsync(
             nightId.Value,
             new PersonId(personId),
@@ -328,7 +335,8 @@ public sealed class OpenLinkScreen(
             channel,
             ct,
             TeachAnswers.Parse(input.Teach),
-            input.AnyGame);
+            input.AnyGame,
+            complexity);
         return result.IsSuccess ? ApiResult<BallotView>.Success(ToView(result.Value!.PersonId, result.Value)) : Fail<BallotView>(result.Refusal!);
     }
 
@@ -478,5 +486,6 @@ public sealed class OpenLinkScreen(
             TeachAnswers.ToText(b?.Teach),
             b?.IsDefault ?? false,
             Places: b?.Places?.Select(g => g.Value).ToList(),
-            AnyGame: b?.AnyGame ?? false);
+            AnyGame: b?.AnyGame ?? false,
+            PreferredComplexity: b?.PreferredComplexity?.ToString());
 }

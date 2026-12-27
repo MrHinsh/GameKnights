@@ -21,7 +21,7 @@ const desk = `${head}
 <div class="gk-line" data-pn-search><label class="gk-field" style="flex:1 1 360px">Search: game, host or player<input class="gk-input" type="search" placeholder="e.g. Cascadia, Daisy" data-pn-q></label><span class="gk-chips" style="align-self:flex-end">${chips.map((c, i) => `<button type="button" class="gk-chip" aria-pressed="${i === 0}" data-pn-f="${c}">${c}</button>`).join('')}</span></div>
 <span class="gk-cl-count" aria-live="polite" data-pn-count>Showing ${L.length} of ${L.length}</span>
 <div class="gk-card" style="padding:0"><table class="gk-table"><thead><tr><th>Night</th><th>Tables</th><th>People</th><th>Games</th></tr></thead><tbody>${L.map((r, i) => `<tr data-pn-row="${(r[0] + ' ' + r[3] + ' ' + D.pastWho[i]).toLowerCase()}" data-pn-y="${r[0].slice(-4)}" data-pn-cx="${!r[1]}"><td><a href="${GK.href('Past night')}" style="font-weight:700">${r[0]}</a></td><td>${r[1] || 'Cancelled'}</td><td>${r[1] ? r[2] : ''}</td><td class="gk-muted">${r[3] ? r[3] + '…' : ''}</td></tr>`).join('')}</tbody></table></div>
-<p class="gk-muted gk-small" style="margin:0" hidden data-pn-empty>Nothing matches. <button type="button" class="gk-btn" data-pn-clear>Clear search</button></p>`;
+<p class="gk-muted gk-small" style="margin:0" hidden data-pn-empty><span data-pn-none></span> <button type="button" class="gk-btn" data-pn-clear>Clear search</button></p>`;
 const phoneRows = L.slice(0, 25).map(r => ({ title: r[0], sub: line(r), detail: r[1] ? `${r[3]}… · ${GK.a('Past night', 'Open this night ›')}` : 'Cancelled: no tables.' }));
 const phone = `${head.replace('gk-muted" style', 'gk-muted gk-small" style')}${GK.compactList({ phone: true, total: L.length, rows: phoneRows, search: 'Game, host or player', chips })}`;
 GK.board({ help: 'pastNights',
@@ -41,6 +41,8 @@ const draw = () => {
   rows.forEach(r => { const ok = (f === 'All' || (f === 'Cancelled' ? r.dataset.pnCx === 'true' : r.dataset.pnY === f)) && r.dataset.pnRow.includes(q); r.hidden = !ok; if (ok) n++; });
   root.querySelector('[data-pn-count]').textContent = n ? `Showing ${n} of ${rows.length}` : '';
   root.querySelector('[data-pn-empty]').hidden = !!n;
+    root.querySelector('[data-pn-none]').textContent = q ? 'Nothing matches "' + q + '".' : 'Nothing matches.';
+    root.querySelector('[data-pn-clear]').textContent = f === 'All' ? 'Clear search' : 'Clear filters';
 };
 root.querySelector('[data-pn-q]').addEventListener('input', e => { q = e.target.value.trim().toLowerCase(); draw(); });
 root.querySelectorAll('[data-pn-f]').forEach(b => b.addEventListener('click', () => { f = b.dataset.pnF; root.querySelectorAll('[data-pn-f]').forEach(x => x.setAttribute('aria-pressed', x === b)); draw(); }));

@@ -6,6 +6,7 @@
 <title>Backups – South Side Board Games</title>
 <link rel="stylesheet" href="../../../../src/Hosts/GameKnights.Web/wwwroot/app.css">
 <link rel="stylesheet" href="../../shared/shell.css">
+<style>.bk td{vertical-align:middle}.bk-phone th,.bk-phone td{padding:8px 4px}.bk-phone .gk-btn{padding-left:10px;padding-right:10px}</style>
 <script src="../../shared/data.js"></script>
 <script src="../../shared/shell.js"></script>
 </head>
@@ -17,21 +18,21 @@ const D = GK.D, B = D.backups, S = B.schedule;
 const help = GK.helpCard('Backups', GK.D.help.backups);
 const sel = (label, opts, cur) => `<label class="gk-field" style="flex:0 1 200px">${label}${GK.changed()}<select class="gk-select">${opts.map(o => `<option${o === cur ? ' selected' : ''}>${o}</option>`).join('')}</select></label>`;
 const schedule = `<section class="gk-card"><h2 class="gk-h2">Schedule</h2><div class="gk-line" style="gap:16px;align-items:flex-start">${sel('How often', ['Daily', 'Weekly'], S.often)}${sel('On', ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'], S.on)}<label class="gk-field" style="flex:0 1 200px">Keep for (days)${GK.changed()}<input class="gk-input" value="${S.keep}" inputmode="numeric"></label></div><p class="gk-muted gk-small" style="margin:0">Next backup: ${S.next}. Backups older than ${S.keep} days are removed.</p></section>`;
-const list = phone => `<section class="gk-card"><div class="gk-line" style="justify-content:space-between"><h2 class="gk-h2">Backups</h2><button type="button" class="gk-btn gk-ghost">Take a backup now</button></div>${GK.compactList({ phone, search: false, total: B.list.length, rows: B.list.map(b => ({ title: b[0], sub: b[1] + ' · ' + b[2], detail: '<button type="button" class="gk-btn gk-ghost" data-gk-open="restore">Restore</button>' })) })}</section>`;
+const list = phone => `<section class="gk-card"><div class="gk-line" style="justify-content:space-between"><h2 class="gk-h2">Backups</h2><button type="button" class="gk-btn gk-ghost">Take a backup now</button></div><table class="gk-table bk${phone ? ' bk-phone' : ''}" aria-label="Backups"><thead><tr><th scope="col">Taken</th><th scope="col">How</th><th scope="col">Size</th><th></th></tr></thead><tbody>${B.list.map(b => `<tr><td><b>${b[0]}</b></td><td>${b[1]}</td><td style="white-space:nowrap">${b[2]}</td><td style="text-align:right"><button type="button" class="gk-btn gk-ghost" aria-label="Restore the backup of ${b[0]}" data-gk-open="restore">Restore</button></td></tr>`).join('')}</tbody></table></section>`;
 const ex = B.list[2][0];
-const restore = GK.sheet('restore', `Restore the backup of ${ex}?`, `<p style="margin:0">Everything on the site goes back to how it was then. Changes since then are lost. A backup of the site as it is now is taken first, so you can undo this.</p><label class="gk-field">Type the club's name to confirm: ${D.club.name}<input class="gk-input" value="South Side Board" data-gk-nosave></label>`, '<button type="button" class="gk-btn gk-danger" disabled>Restore</button><button type="button" class="gk-btn gk-ghost" data-gk-close>Cancel</button>');
-const dk = open => GK.desktop({ who: 'martin', current: 'Admin', side: 'admin', sideCurrent: 'Backups', body: `<h1 class="gk-h1">Backups</h1>${help}${schedule}${list(false)}`, saveBar: true, overlay: restore, open });
-const ph = open => GK.phone({ who: 'martin', tab: 'Me', body: `${GK.adminSelect('Backups')}<h1 class="gk-h1">Backups</h1>${help}${schedule}${list(true)}`, saveBar: true, overlay: restore, open });
+const restore = GK.sheet('restore', `Restore the backup of ${ex}?`, `<p style="margin:0">Everything on the site goes back to how it was then. Changes since then are lost. A backup of the site as it is now is taken first, so you can undo this.</p><label class="gk-field">Type the club's name to confirm: ${D.club.name}<input class="gk-input" value="South Side Board" data-gk-nosave></label><p role="alert" style="margin:0;color:var(--no);font-weight:600">Type the club's name, ${D.club.name}, to restore.</p>`, '<button type="button" class="gk-btn gk-danger">Restore</button>');
+const dk = open => GK.desktop({ who: 'martin', current: 'Admin', side: 'admin', sideCurrent: 'Backups', body: `${GK.backToParent('Backups')}<h1 class="gk-h1">Backups</h1>${help}${schedule}${list(false)}`, saveBar: true, overlay: restore, open });
+const ph = open => GK.phone({ who: 'martin', tab: 'Me', body: `${GK.adminSelect('Backups')}${GK.backToParent('Backups')}<h1 class="gk-h1">Backups</h1>${help}${schedule}${list(true)}`, saveBar: true, overlay: restore, open });
 GK.board({ help: 'backups',
   page: 'Backups',
   title: 'Backups',
-  intro: 'A backup\'s Restore (open a row) opens the Restore dialog over the page: centred on desktop, as a sheet on a phone. Changing the schedule shows the save bar.',
+  intro: 'Restore on a row opens the Restore dialog over the page: centred on desktop, as a sheet on a phone. A name that doesn\'t match is refused when Restore is pressed. Afterwards the page says "Restored the backup of Fri 11 Dec 2026, 16:22. The site as it was is saved as the backup of" and its time. Changing the schedule shows the save bar.',
   rows: [
     { frames: [
       { label: 'Phone · system admin Martin · Backups', html: ph() },
       { label: 'Desktop · system admin Martin · Backups', html: dk() }
     ] },
-    { label: 'Restore dialog', frames: [
+    { label: 'Restore dialog ' + GK.newTag() + ' · a wrong name refused', frames: [
       { label: `Phone · Restore ${ex}`, html: ph('restore') },
       { label: `Desktop · Restore ${ex}`, html: dk('restore') }
     ] }

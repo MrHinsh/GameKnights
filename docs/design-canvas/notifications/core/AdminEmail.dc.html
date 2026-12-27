@@ -23,16 +23,17 @@ const account = phone => `<section class="gk-card"><h2 class="gk-h2">Mail accoun
   <p class="gk-muted gk-small" style="margin:0">The password is kept encrypted and is never shown again, nor given to an AI assistant.</p>
   <label class="gk-check"><input type="checkbox" checked> Use a secure connection (TLS) ${GK.changed()}</label></section>`;
 const onoff = `<section class="gk-card"><h2 class="gk-h2">Email on or off</h2>
-  <label class="gk-check"><input type="checkbox"${E.on ? ' checked' : ''}> Email is on ${GK.statusPill('On', 'ok')} ${GK.changed()}</label>
+  <label class="gk-check"><input type="checkbox"${E.on ? ' checked' : ''}> Email ${GK.statusPill('On', 'ok')} ${GK.changed()}</label>
   <p class="gk-muted gk-small" style="margin:0">While email is off, nobody is sent anything; members still see everything on the site.</p>
   <div class="gk-line"><button type="button" class="gk-btn gk-ghost">Send a test email to me</button><span class="gk-muted gk-small">Goes to ${D.emails.martin}.</span></div></section>`;
 GK.board({ help: 'email',
   page: 'Email',
   title: 'Email',
+  intro: 'While email is off, "Send a test email to me" is off too.',
   rows: [
     { frames: [
-      { label: 'Phone · system admin Martin · Email', html: GK.phone({ who: 'martin', tab: 'Me', body: `${GK.adminSelect('Email')}<h1 class="gk-h1">Email</h1>${help}${account(1)}${onoff}`, saveBar: true }) },
-      { label: 'Desktop · system admin Martin · Email', html: GK.desktop({ who: 'martin', current: 'Admin', side: 'admin', sideCurrent: 'Email', body: `<h1 class="gk-h1">Email</h1>${help}${account()}${onoff}`, saveBar: true }) }
+      { label: 'Phone · system admin Martin · Email', html: GK.phone({ who: 'martin', tab: 'Me', body: `${GK.adminSelect('Email')}${GK.backToParent('Email')}<h1 class="gk-h1">Email</h1>${help}${account(1)}${onoff}`, saveBar: true }) },
+      { label: 'Desktop · system admin Martin · Email', html: GK.desktop({ who: 'martin', current: 'Admin', side: 'admin', sideCurrent: 'Email', body: `${GK.backToParent('Email')}<h1 class="gk-h1">Email</h1>${help}${account()}${onoff}`, saveBar: true }) }
     ] }
   ]
 });

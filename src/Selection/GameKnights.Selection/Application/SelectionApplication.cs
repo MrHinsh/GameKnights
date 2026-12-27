@@ -57,7 +57,7 @@ internal static class SelectionMap
     public static PhaseDto ToDto(this Phase p, DateTimeOffset now) =>
         new(p.Kind, p.OpensAt, p.ClosesAt, (PhaseStateDto)(int)p.StateAt(now), p.Locked);
 
-    public static BallotDto ToDto(this Ballot b) => new(b.PersonId, b.Ranks, b.Ok, b.No, b.Channel, b.IsProxy, b.UpdatedAt, b.Teach, b.IsDefault, b.Places, b.AnyGame);
+    public static BallotDto ToDto(this Ballot b) => new(b.PersonId, b.Ranks, b.Ok, b.No, b.Channel, b.IsProxy, b.UpdatedAt, b.Teach, b.IsDefault, b.Places, b.AnyGame, b.PreferredComplexity);
 
     /// <summary>The ballot with each game its host has withdrawn gone, its own place left empty (FR-017).</summary>
     public static BallotDto ToDto(this Ballot b, IReadOnlySet<GameId> offered) => b.ToDto() with
@@ -289,8 +289,9 @@ public sealed class RankOfferedGames(
 {
     public Task<Result<BallotDto>> CastAsync(
         GameNightId nightId, PersonId person, IReadOnlyList<GameId> ranks, IReadOnlyList<GameId> ok, IReadOnlyList<GameId> no,
-        PersonId? actor, Channel channel, CancellationToken ct, IReadOnlyDictionary<GameId, TeachAnswer>? teach = null, bool? anyGame = null) =>
-        repo.InTurnAsync(() => CastInTurnAsync(nightId, person, ranks, ok, no, actor, channel, teach, anyGame, ct), ct);
+        PersonId? actor, Channel channel, CancellationToken ct, IReadOnlyDictionary<GameId, TeachAnswer>? teach = null, bool? anyGame = null,
+        PreferredComplexity? preferredComplexity = null) =>
+        repo.InTurnAsync(() => CastInTurnAsync(nightId, person, ranks, ok, no, actor, channel, teach, anyGame, preferredComplexity, ct), ct);
 
     public async Task<Refusal?> MayCastAsync(GameNightId nightId, PersonId person, PersonId? actor, Channel channel, CancellationToken ct)
     {
@@ -332,7 +333,8 @@ public sealed class RankOfferedGames(
 
     private async Task<Result<BallotDto>> CastInTurnAsync(
         GameNightId nightId, PersonId person, IReadOnlyList<GameId> ranks, IReadOnlyList<GameId> ok, IReadOnlyList<GameId> no,
-        PersonId? actor, Channel channel, IReadOnlyDictionary<GameId, TeachAnswer>? teach, bool? anyGame, CancellationToken ct)
+        PersonId? actor, Channel channel, IReadOnlyDictionary<GameId, TeachAnswer>? teach, bool? anyGame,
+        PreferredComplexity? preferredComplexity, CancellationToken ct)
     {
         if (await MayCastAsync(nightId, person, actor, channel, ct) is { } mayNot)
         {
@@ -351,7 +353,7 @@ public sealed class RankOfferedGames(
         var isProxy = isOrganiser && actor != person;
         // An import keeps its own channel, so the audit trail shows where the votes came from.
         var effectiveChannel = isProxy && channel != Channel.Import ? Channel.Proxy : channel;
-        var refused = ballot.Cast(chosen.ParticipantChoice, chosen.Club, ranks, ok, no, offered, effectiveChannel, isProxy, context.Now, teach, anyGame);
+        var refused = ballot.Cast(chosen.ParticipantChoice, chosen.Club, ranks, ok, no, offered, effectiveChannel, isProxy, context.Now, teach, anyGame, preferredComplexity);
         if (refused is not null)
         {
             return refused;
@@ -387,11 +389,12 @@ public sealed class RankOfferedGames(
         return Result<BallotDto>.Ok(ballot.ToDto());
     }
 
-    /// <summary>The ballot as the audit trail keeps it: each rank in its own place (an all-zeros id where empty), the marks, the teach answers and any game.</summary>
+    /// <summary>The ballot as the audit trail keeps it: each rank in its own place (an all-zeros id where empty), the marks, the teach answers, any game and how heavy.</summary>
     internal static string Audited(Ballot ballot) => JsonSerializer.Serialize(new
     {
         ranks = ballot.Places, ok = ballot.Ok, no = ballot.No,
         teach = ballot.Teach.ToDictionary(kv => kv.Key.ToString(), kv => kv.Value.ToString()), anyGame = ballot.AnyGame,
+        preferredComplexity = ballot.PreferredComplexity?.ToString(),
     });
 }
 
@@ -1030,7 +1033,7 @@ public sealed class RecordPastSelection(ISelectionRepository repo, SelectionCont
                 continue;
             }
 
-            var ballot = Ballot.Record(night, b.Voter, b.Top, b.Happy, offered, context.Now, b.AnyGame);
+            var ballot = Ballot.Record(night, b.Voter, b.Top, b.Happy, offered, context.Now, b.AnyGame, b.PreferredComplexity);
             if (ballot.Ranks.Count + ballot.Ok.Count == 0 && !ballot.AnyGame)
             {
                 continue;

@@ -21,7 +21,6 @@ const form = `<h1 class="gk-h1">A form</h1>
 <section class="gk-card"><h2 class="gk-h2">A third section</h2>${tg('One more setting', 1)}</section>`;
 GK.board({
   eyebrow: 'Shared part · forms',
-  isNew: true,
   title: 'One save bar for every form',
   intro: 'One bar appears as soon as something changes and stays at the bottom of the form until you save or cancel. Changed settings are marked; leaving with unsaved changes asks first. Each page that uses it draws it on its own board, with its own header, menus and settings.',
   rows: [
@@ -32,8 +31,9 @@ GK.board({
       <li><b>Sticky at the bottom of the form</b>, above the tab bar on a phone and at the foot of the content column on desktop; fields scroll clear of it.</li>
       <li>A <b>"Changed" mark</b> beside each edited setting. On Policies it replaces the rule's "Changed · Club default" pill while edits are unsaved.</li>
       <li><b>Save</b> saves everything changed in one go, shows "Saved ✓" for a moment and hides. A failure keeps the bar open with the reason.</li>
+      <li><b>While it saves</b>, Save gets a small spinner, as ${GK.a('Loading')} draws it, and Save and Cancel can't be pressed. ${GK.newTag()}</li>
       <li><b>Cancel</b> puts every change back.</li>
-      <li><b>Leaving with changes</b> (a menu link, a tab, back or reload) shows the browser's own "Leave without saving?" with Leave and Cancel.</li>
+      <li><b>Leaving with changes</b> (a menu link, a tab or back) asks "Leave without saving?" with Cancel and Leave; a reload shows the browser's own question.</li>
       <li>The page has no Save of its own. Actions that save at once (Copy and Reset of the club link, merge and role actions on Members) don't use the bar. New night keeps "Create night".</li>
       <li>Club settings and My account each have one Save for the whole page. Theme reloads in the new theme after Save.</li></ul>
       <h3>Pages that use it</h3><p>${['Policies', 'Club settings', 'My account', 'Notifications', 'Theme', 'Email', 'Backups', 'Series'].map(n => GK.a(n)).join(', ')}</p>` },

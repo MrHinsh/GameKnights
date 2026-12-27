@@ -15,23 +15,27 @@
 {
 const D = GK.D, sam = D.people.sam;
 const ALL = GK.notifTypes, ORG = D.notifyTypesOrganiser, NAME_ONLY = D.notifyTypesNameOnly;
+/* When each is sent (the site's words). The club's defaults set no reminders. The two rows with help say when in it. */
+const NOT_SENT = 'The club doesn\'t send this reminder';
+const WHEN = { 'Offering opens': 'When it opens', 'Picking opens': 'When it opens', 'Picking closes soon · 1st reminder': NOT_SENT, 'Picking closes soon · 2nd reminder': NOT_SENT, 'Picking closes soon · 3rd reminder': NOT_SENT, 'Tables published': 'When an organiser publishes' };
+const UNBUILT = ['No table yet', 'Organiser announcements', 'Tables not out yet'];
 const thisBrowser = (on, nameOnly) => `<section class="gk-card"><h2 class="gk-h2">On this browser</h2>${on
   ? '<p style="margin:0">Notifications are on for this browser.</p><div class="gk-line"><button type="button" class="gk-btn">Turn off this browser</button></div>'
   : '<p style="margin:0">Notifications are off on this browser.</p><div class="gk-line"><button type="button" class="gk-btn gk-primary">Enable notifications</button></div>'}<p class="gk-muted gk-small" style="margin:0">${nameOnly
   ? 'Enable separately on your phone and desktop. No account or pairing code needed: for name-only participants, select your existing name through the club link before enabling.'
   : 'Enable separately on your phone and desktop. Signing out stops this browser only.'}</p></section>`;
-const browsers = `<section class="gk-card"><h2 class="gk-h2">Your enabled browsers</h2><p style="margin:0">Desktop · enabled</p><p style="margin:0">Phone · not enabled here yet</p></section>`;
+const browsers = `<section class="gk-card"><h2 class="gk-h2">Your enabled browsers ${GK.newTag()}</h2><p style="margin:0">Desktop · enabled</p><p style="margin:0">Phone · not enabled here yet</p></section>`;
 const email = nameOnly => nameOnly
-  ? `<section class="gk-card"><h2 class="gk-h2">Email</h2><p style="margin:0">No confirmed notification email.</p>${GK.a('Sign in', 'Sign in if you want to configure an email destination')}<p class="gk-muted gk-small" style="margin:0">Name-only participants can use browser notifications without an email.</p></section>`
-  : `<section class="gk-card"><h2 class="gk-h2">Email</h2><p style="margin:0">Notifications go to <strong>${sam.notifyEmail}</strong> · confirmed</p>${GK.a('My account', 'Change it on My account')}</section>`;
-const prefs = (nameOnly, org) => `<section class="gk-card"><h2 class="gk-h2">Which notifications?</h2>${(nameOnly ? NAME_ONLY : org ? ALL.concat(ORG) : ALL).map(t => `${t === ORG[0] ? '<h3 class="gk-section-label" style="margin:10px 0 0">For organisers</h3>' : ''}<div class="gk-line" style="justify-content:space-between;border-top:1px solid var(--line);padding-top:6px"><span${D.notifyHelp[t] ? ' style="flex:1 1 180px"' : ''}><strong>${t}${/ opens$/.test(t) ? GK.newTag() : ''}</strong>${D.notifyHelp[t] ? `<br><span class="gk-muted gk-small">${D.notifyHelp[t]}</span>` : ''}</span><span class="gk-line">${nameOnly
+  ? `<section class="gk-card"><h2 class="gk-h2">Email</h2><p style="margin:0">No notifications email.</p>${GK.a('Sign in', 'Sign in if you want to configure an email destination')}<p class="gk-muted gk-small" style="margin:0">Name-only participants can use browser notifications without an email.</p></section>`
+  : `<section class="gk-card"><h2 class="gk-h2">Email</h2><p style="margin:0">Notifications go to <strong>${sam.notifyEmail}</strong></p>${GK.a('My account', 'Change it on My account')}</section>`;
+const prefs = (nameOnly, org) => `<section class="gk-card"><h2 class="gk-h2">Which notifications?</h2>${(nameOnly ? NAME_ONLY : org ? ALL.concat(ORG) : ALL).map(t => `${t === ORG[0] ? '<h3 class="gk-section-label" style="margin:10px 0 0">For organisers ' + GK.newTag() + '</h3>' : ''}<div class="gk-line" style="justify-content:space-between;border-top:1px solid var(--line);padding-top:6px"><span style="flex:1 1 180px"><strong>${t}</strong>${UNBUILT.includes(t) ? GK.newTag() : ''}<br><span class="gk-muted gk-small">${D.notifyHelp[t] || WHEN[t] || 'When it happens'}</span></span><span class="gk-line">${nameOnly
   ? '<label class="gk-check gk-muted"><input type="checkbox" disabled> Email</label>'
-  : `<label class="gk-check"><input type="checkbox" checked> Email ${GK.changed()}</label>`}<label class="gk-check"><input type="checkbox" checked> Browser ${GK.changed()}</label></span></div>`).join('')}</section>`;
-const body = (on, nameOnly, org) => `${GK.backToParent('Notifications')}<h1 class="gk-h1">Notifications</h1>${nameOnly ? `<p class="gk-muted" style="margin:0">${D.nameOnlyExample} · remembered on this browser</p>` : ''}${thisBrowser(on, nameOnly)}${browsers}${email(nameOnly)}${prefs(nameOnly, org)}`;
+  : `<label class="gk-check"><input type="checkbox" checked> Email ${GK.changed()}</label>`}<label class="gk-check"><input type="checkbox" checked> Browser ${GK.changed()}</label></span></div>`).join('')}${nameOnly ? '' : '<p class="gk-muted gk-small" style="margin:0">Every email has a link back here to turn it off. Only you can change these.</p>'}</section>`;
+const body = (on, nameOnly, org) => `${nameOnly ? GK.a('Nights', '← Back to Nights', ' class="gk-back"') : GK.backToParent('Notifications')}<h1 class="gk-h1">Notifications</h1>${nameOnly ? `<p class="gk-muted" style="margin:0">${D.nameOnlyExample} · remembered on this browser</p>` : '<p class="gk-muted" style="margin:0">Choose how we tell you about each step of a game night: by email, by a notification in this browser, or both.</p>'}${thisBrowser(on, nameOnly)}${browsers}${email(nameOnly)}${prefs(nameOnly, org)}`;
 GK.board({ help: 'notifications',
-  page: 'Notifications', isNew: true,
+  page: 'Notifications',
   title: 'Notifications',
-  intro: 'The same page for a member with an account and for a name-only participant (a name on this browser and no account). Every message the club sends has its own row, by email and by browser, so any email can be turned off; a name-only participant has browser notifications only. The save bar is the only save on this page. A name-only person has no account, so the Me menu holds their name, Notifications, "Forget me on this device" and Sign in. The "You have a place" row is built; the rest of this page is NEW.',
+  intro: 'The same page for a member with an account and for a name-only participant (a name on this browser and no account). Every message the club sends has its own row, by email and by browser, so any email can be turned off; a name-only participant has browser notifications only. The save bar is the only save on this page. A name-only person has no account, so the Me menu holds their name, Notifications, Collection, "Forget me on this device" and Sign in. Under each name is when it is sent; a reminder the club sends says, for example, "24 hours before the close". A browser that can\'t show notifications says "This browser can\'t show notifications. Use email, or open this page in another browser." With no notifications email, the Email card says "No notifications email", "Ticked emails aren\'t sent until you set one. Browser notifications still work." and links to My account.',
   rows: [
     { label: 'Member with an account', frames: [
       { label: 'Phone · member Sam · this browser not enabled yet', html: GK.phone({ who: 'sam', tab: 'Me', meCurrent: 'Notifications', body: body(false), saveBar: true }) },
@@ -41,7 +45,7 @@ GK.board({ help: 'notifications',
       { label: 'Phone · organiser Robin · this browser not enabled yet', html: GK.phone({ who: 'robin', tab: 'Me', meCurrent: 'Notifications', body: body(false, false, true).replace(sam.notifyEmail, 'robin@example.org'), saveBar: true }) },
       { label: 'Desktop · organiser Robin · this browser enabled', html: GK.desktop({ who: 'robin', body: body(true, false, true).replace(sam.notifyEmail, 'robin@example.org'), saveBar: true }) }
     ]},
-    { label: 'Name-only participant', frames: [
+    { label: 'Name-only participant ' + GK.newTag(), frames: [
       { label: 'Phone · name-only ' + D.nameOnlyExample + ' · this browser not enabled yet', html: GK.phone({ who: 'visitorNamed', tab: 'Me', meCurrent: 'Notifications', body: body(false, true), saveBar: true }) },
       { label: 'Phone · name-only · Me menu open', html: GK.phone({ who: 'visitorNamed', tab: 'Me', meCurrent: 'Notifications', open: 'me', body: body(false, true), saveBar: true }) },
       { label: 'Desktop · name-only · this browser enabled', html: GK.desktop({ who: 'visitorNamed', body: body(true, true), saveBar: true }) }

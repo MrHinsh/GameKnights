@@ -46,6 +46,9 @@ public sealed class Ballot
     /// and the "Not for me" marks stay. It counts as having chosen and adds no points.
     /// </summary>
     public bool AnyGame { get; private set; }
+
+    /// <summary>How heavy a game someone on any game would like (FR-027); null for no preference, and for everyone with picks.</summary>
+    public PreferredComplexity? PreferredComplexity { get; private set; }
     public Channel Channel { get; private set; }
     public bool IsProxy { get; private set; }
     public DateTimeOffset UpdatedAt { get; private set; }
@@ -64,7 +67,8 @@ public sealed class Ballot
     /// offered that night (any other leaves its place empty), with no policy to check because voting is long closed.
     /// </summary>
     public static Ballot Record(
-        GameNightId night, PersonId person, IReadOnlyList<GameId> ranks, IReadOnlyList<GameId> ok, IReadOnlySet<GameId> offered, DateTimeOffset now, bool anyGame = false)
+        GameNightId night, PersonId person, IReadOnlyList<GameId> ranks, IReadOnlyList<GameId> ok, IReadOnlySet<GameId> offered, DateTimeOffset now, bool anyGame = false,
+        PreferredComplexity? preferredComplexity = null)
     {
         var top = Trimmed(ranks.Select((g, i) => offered.Contains(g) && !ranks.Take(i).Contains(g) ? g : EmptyPlace));
         return new()
@@ -75,6 +79,7 @@ public sealed class Ballot
             _ranks = top,
             _ok = [.. ok.Where(g => offered.Contains(g) && !top.Contains(g)).Distinct()],
             AnyGame = anyGame,
+            PreferredComplexity = anyGame ? preferredComplexity : null,
             Channel = Channel.Import,
             IsProxy = true,
             UpdatedAt = now,
@@ -121,17 +126,26 @@ public sealed class Ballot
     /// answers go; choosing it keeps the "Not for me" marks there are, with any sent. False clears it. Left out (null): a
     /// rank or an OK mark replaces it, and nothing else does.
     /// </param>
+    /// <param name="preferredComplexity">
+    /// How heavy (FR-027), refused unless any game is sent with it. Any game sent without it is no preference; with any game
+    /// left out, what was said stays for as long as any game does.
+    /// </param>
     public Refusal? Cast(
         IParticipantChoicePolicy choice, SelectionClubSettings club,
         IReadOnlyList<GameId> ranks, IReadOnlyCollection<GameId> ok, IReadOnlyCollection<GameId> no,
         IReadOnlySet<GameId> offered, Channel channel, bool isProxy, DateTimeOffset now,
-        IReadOnlyDictionary<GameId, TeachAnswer>? teach = null, bool? anyGame = null)
+        IReadOnlyDictionary<GameId, TeachAnswer>? teach = null, bool? anyGame = null, PreferredComplexity? preferredComplexity = null)
     {
         var places = Trimmed(ranks);
         var picks = places.Count > 0 || ok.Count > 0;
         if (anyGame == true && picks)
         {
             return Refuse.Invalid("any-game-with-picks", "Choose any game, or pick games: not both.");
+        }
+
+        if (preferredComplexity is not null && anyGame != true)
+        {
+            return Refuse.Invalid("complexity-without-any-game", "How heavy goes with any game: choose any game first.");
         }
 
         var any = anyGame ?? (AnyGame && !picks);
@@ -151,6 +165,7 @@ public sealed class Ballot
         _no = [.. no];
         _teach = Listed(teach ?? _teach);
         AnyGame = any;
+        PreferredComplexity = anyGame == true ? preferredComplexity : any ? PreferredComplexity : null;
         Channel = channel;
         IsProxy = isProxy;
         UpdatedAt = now;
@@ -213,7 +228,7 @@ public sealed class Ballot
 
     /// <summary>The ballot as a merge record keeps it (FR-006a).</summary>
     public BallotSnapshot Snapshot() => new(Id, GameNightId.Value, PersonId.Value, [.. _ranks.Select(g => g.Value)], [.. _ok.Select(g => g.Value)],
-        [.. _no.Select(g => g.Value)], _teach.ToDictionary(kv => kv.Key.Value, kv => kv.Value), Channel, IsProxy, UpdatedAt, AnyGame);
+        [.. _no.Select(g => g.Value)], _teach.ToDictionary(kv => kv.Key.Value, kv => kv.Value), Channel, IsProxy, UpdatedAt, AnyGame, PreferredComplexity);
 
     /// <summary>A ballot that lost a merge clash, put back when the merge is undone.</summary>
     public static Ballot Restore(BallotSnapshot s) => new()
@@ -229,6 +244,7 @@ public sealed class Ballot
         IsProxy = s.IsProxy,
         UpdatedAt = s.UpdatedAt,
         AnyGame = s.AnyGame,
+        PreferredComplexity = s.PreferredComplexity,
     };
 
     /// <summary>Undo a merge: the moved ballot is the name-only member's again.</summary>
@@ -238,4 +254,5 @@ public sealed class Ballot
 /// <summary>A ballot as it stood before a merge.</summary>
 public sealed record BallotSnapshot(
     Guid Id, Guid Night, Guid Person, IReadOnlyList<Guid> Ranks, IReadOnlyList<Guid> Ok, IReadOnlyList<Guid> No,
-    IReadOnlyDictionary<Guid, TeachAnswer> Teach, Channel Channel, bool IsProxy, DateTimeOffset UpdatedAt, bool AnyGame = false);
+    IReadOnlyDictionary<Guid, TeachAnswer> Teach, Channel Channel, bool IsProxy, DateTimeOffset UpdatedAt, bool AnyGame = false,
+    PreferredComplexity? PreferredComplexity = null);

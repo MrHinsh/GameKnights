@@ -29,6 +29,7 @@ public class PlacementOverrideTests
     private readonly FakeSelection _selection = new();
     private readonly Plans _plans = new();
     private readonly Settings _settings = new();
+    private readonly Games _library = new();
     private readonly FakeTimeProvider _clock = new(new DateTimeOffset(2026, 12, 1, 12, 0, 0, TimeSpan.Zero));
     private readonly PersonId _organiser = PersonId.New(), _rachel = PersonId.New(), _duncan = PersonId.New(), _ann = PersonId.New(), _ben = PersonId.New();
     private readonly GameId _ark = GameId.New(), _azul = GameId.New();
@@ -62,7 +63,7 @@ public class PlacementOverrideTests
         ];
         var registry = new OptionRegistry<IPlacementRule>([new KeepApart(), new NewcomersOffHeavyGames(), new GameKnights.Seating.PlacementRules.NeedsATeachAtTeachingTables.NeedsATeachAtTeachingTables()]);
         var queries = new GameNightQueries(_nights, _membership, _clock);
-        _rules = new ManagePlacementRules(_settings, _membership, queries, _selection, new Games(), registry, _clock);
+        _rules = new ManagePlacementRules(_settings, _membership, queries, _selection, new OfferedGameWeights(_library), registry, _clock);
         var options = new SeatingOptions(
             new OptionRegistry<ITableBuildingStrategy>([new ByHand(), new Borda()]));
         _seating = new ArrangeSeating(_plans, _membership, queries, _selection, options, _clock, _rules, ruleData: _rules);
@@ -343,6 +344,91 @@ public class PlacementOverrideTests
         Assert.Equal("0", drafts.Single(d => d.ProposalId is not null).Analyses.Single().Lines.Single().Value);
     }
 
+    /// <summary>One request's Seating, as the app's scope makes it: it and the placement rules share the weights read.</summary>
+    private ArrangeSeating Request(params ITableBuildingStrategy[] strategies)
+    {
+        var queries = new GameNightQueries(_nights, _membership, _clock);
+        var weights = new OfferedGameWeights(_library);
+        var rules = new ManagePlacementRules(_settings, _membership, queries, _selection, weights,
+            new OptionRegistry<IPlacementRule>([new KeepApart(), new NewcomersOffHeavyGames()]), _clock);
+        return new(_plans, _membership, queries, _selection, new SeatingOptions(new OptionRegistry<ITableBuildingStrategy>([new ByHand(), new Borda(), .. strategies])),
+            _clock, rules, ruleData: rules, gameWeights: weights);
+    }
+
+    private BallotDto AnyGame(PersonId who, PreferredComplexity? heavy) =>
+        new(who, [], [], [], Channel.OpenLink, false, _clock.GetUtcNow(), AnyGame: true, PreferredComplexity: heavy);
+
+    [Fact]
+    public async Task Only_building_tables_for_someone_who_said_how_heavy_reads_the_weights()
+    {
+        await _rules.ChooseAsync([new("KeepApart", true)], _organiser, Ct);
+        // Nobody on any game said how heavy.
+        _selection.Ballots = [.. _selection.Ballots.Take(1), AnyGame(_ben, null)];
+        Assert.True((await Request().BuildAsync(_night, "Borda", null, _organiser, Ct)).IsSuccess);
+        Assert.Equal(0, _library.Reads);
+
+        _selection.Ballots = [.. _selection.Ballots.Take(1), AnyGame(_ben, PreferredComplexity.Heavy)];
+        Assert.True((await Request().ProposeAsync(_night, "ByHand", null, _organiser, Ct)).IsSuccess);
+        Assert.True((await Request().GetDraftAsync(_night, _organiser, Ct)).IsSuccess);
+        Assert.True((await Request().GetVotersAsync(_night, _organiser, Ct)).IsSuccess);
+        Assert.True((await Request().GetBuildsAsync(_night, _organiser, Ct)).IsSuccess);
+        Assert.True((await Request().GetAnalysesAsync(_night, _organiser, Ct)).IsSuccess);
+        Assert.True((await Request().UnseatAsync(_night, _ann, _organiser, Ct)).IsSuccess);
+        Assert.True((await Request().PublishAsync(_night, _organiser, Ct)).IsSuccess);
+        Assert.Equal(0, _library.Reads);
+
+        Assert.True((await Request().ProposeAsync(_night, "Borda", null, _organiser, Ct)).IsSuccess);
+        Assert.Equal(1, _library.Reads);
+    }
+
+    [Fact]
+    public async Task One_request_reads_the_weights_once_for_the_strategy_the_rules_and_the_games_with_no_weight()
+    {
+        (await _nights.GetAsync(_night, Ct))!.FillTableBuilding("Borda");
+        await _rules.ChooseAsync([new("NewcomersOffHeavyGames", true)], _organiser, Ct);
+        _selection.Ballots = [.. _selection.Ballots.Take(1), AnyGame(_ben, PreferredComplexity.Heavy)];
+        _library.Weights[_ark] = 3.8m;
+        _library.Weights[_azul] = 0m;
+
+        var built = (await Request().BuildAsync(_night, "Borda", null, _organiser, Ct)).Value!;
+        Assert.Equal([_azul], built.NoWeight);
+        Assert.Equal(1, _library.Reads);
+
+        // The analyses check the rules again for each proposal.
+        Assert.NotEmpty((await Request().GetAnalysesAsync(_night, _organiser, Ct)).Value!.Drafts);
+        Assert.Equal(2, _library.Reads);
+    }
+
+    [Fact]
+    public async Task The_forecast_is_built_with_how_heavy_the_games_are()
+    {
+        // The analyses run the night's own strategy for their forecast: without the weights, every game would count as having none (#113).
+        (await _nights.GetAsync(_night, Ct))!.FillTableBuilding("Weighed");
+        _selection.Ballots = [AnyGame(_ben, PreferredComplexity.Heavy)];
+        _library.Weights[_ark] = 3.8m;
+        _library.Weights[_azul] = 1.8m;
+        var weighed = new Weighed();
+
+        Assert.True((await Request(weighed).GetAnalysesAsync(_night, _organiser, Ct)).IsSuccess);
+
+        Assert.Equal([(_ark, 3.8m), (_azul, 1.8m)], weighed.Offers.Select(o => (o.GameId, o.Weight)));
+    }
+
+    /// <summary>Builds no tables, and keeps the offers it was given.</summary>
+    private sealed class Weighed : ITableBuildingStrategy
+    {
+        public string Name => "Weighed";
+        public OptionDescription Description { get; } = new("Weighed", "Test only.", []);
+        public Type SettingsType => typeof(object);
+        public IReadOnlyList<HostOfferDto> Offers { get; private set; } = [];
+
+        public TableProposal Propose(TableBuildingInput input)
+        {
+            Offers = input.Offers;
+            return new([]);
+        }
+    }
+
     /// <summary>Counts the rules that block Ann next to Ben at a table: shows which rule data an analysis was given.</summary>
     private sealed class RuleProbe(PersonId ann, PersonId ben, GameId game, PersonId host) : ITableAnalysis
     {
@@ -380,8 +466,17 @@ public class PlacementOverrideTests
     private sealed class Games : IGameQueries
     {
         public Task<GameDto?> GetAsync(GameId id, CancellationToken ct) => Task.FromResult<GameDto?>(null);
-        public Task<IReadOnlyDictionary<GameId, GameDto>> GetManyAsync(IEnumerable<GameId> ids, CancellationToken ct) =>
-            Task.FromResult<IReadOnlyDictionary<GameId, GameDto>>(new Dictionary<GameId, GameDto>());
+        public int Reads { get; private set; }
+        public Dictionary<GameId, decimal> Weights { get; } = [];
+
+        public Task<IReadOnlyDictionary<GameId, GameDto>> GetManyAsync(IEnumerable<GameId> ids, CancellationToken ct) => throw new NotSupportedException();
+
+        public Task<IReadOnlyDictionary<GameId, decimal>> GetWeightsAsync(IEnumerable<GameId> ids, CancellationToken ct)
+        {
+            Reads++;
+            return Task.FromResult<IReadOnlyDictionary<GameId, decimal>>(Weights.Where(w => ids.Contains(w.Key)).ToDictionary());
+        }
+
         public bool FitsTheNight(GameDto game, int teachAllowanceMinutes, bool willingToTeach, TimeOnly start, TimeOnly closing) => true;
     }
 

@@ -63,6 +63,8 @@ The tables CSV (`export_tables_csv`) and the print view (`/organiser/nights/{id}
 
 The minute worker opens each active series' next night once the series has no open night from today on; running it twice opens nothing more.
 
+With #45, not built yet: a night read through `IGameNightQueries` comes without its people, and each other fact has its own query ([What the queries give](../../docs/specs/game-nights/README.md#what-the-queries-give)).
+
 ## AI assistant tools (MCP)
 
 `GameKnights.GameNights.Mcp` is this capability's MCP front end, served by the MCP server at `/mcp` to people with an account. Its tools call the API through `GameKnights.Api.Client`, like the screens; the full list is in [contracts/mcp-tools.md](../../docs/archive/001-first-slice/contracts/mcp-tools.md).

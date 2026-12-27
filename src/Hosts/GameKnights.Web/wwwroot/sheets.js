@@ -11,6 +11,13 @@ document.addEventListener('focusin', e => {
 });
 window.gkCameFrom = sheet => cameFrom.get(sheet) ?? null;
 
+// Focus goes to `to` only when it is nowhere, as after what had it was replaced (LoadingContent.razor): never taken from
+// where the person has moved to.
+window.gkFocusIfLost = to => {
+  const at = document.activeElement;
+  if (!at || at === document.body) to?.focus({ preventScroll: true });
+};
+
 const settle = () => {
   for (const [ov, opener] of openers) {
     if (ov.isConnected) continue;

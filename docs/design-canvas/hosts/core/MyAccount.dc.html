@@ -19,6 +19,11 @@ const notes = {
   saved: `<div class="gk-card" role="status" style="box-shadow:inset 4px 0 0 var(--ok);background:var(--surface-2)"><span><strong>Saved.</strong> The club's emails go to ${sam.notifyEmail}.</span></div>`,
   none: `<div class="gk-card" role="status" style="background:var(--surface-2)"><span><strong>No notifications email.</strong> You won't get any emails from the club until you add one.</span></div>`
 };
+const want = inner => `<section class="gk-card"><h2 class="gk-h2">My want to play</h2>${inner}</section>`;
+const wantNone = '<p class="gk-muted gk-small" style="margin:0">Set your BGG username to see your BGG want-to-play list here.</p>';
+/* With a username: Katie's list (data.js, wants). */
+const wantList = `<ul style="margin:0;padding-left:20px">${D.wants.top.filter(([, who]) => who.includes('Katie')).map(([g]) => `<li>${g}</li>`).join('')}</ul><p class="gk-muted gk-small" style="margin:0">Read from your BGG want-to-play list. <a href="https://boardgamegeek.com" target="_blank" rel="noopener noreferrer">Change it on BGG</a></p>`;
+let group = 0; /* each frame's own radio group */
 const page = state => `
   <h1 class="gk-h1">My account</h1>
   <p class="gk-muted" style="margin:0">Your name, how you sign in, where your emails go, and your usernames.</p>
@@ -32,12 +37,12 @@ const page = state => `
     <p class="gk-muted gk-small" style="margin:0">The new address is used at once. No confirmation email is sent. Organisers see only whether a member can get email and its delivery status, never the address.</p>
     ${notes[state]}</section>
   <section class="gk-card"><h2 class="gk-h2">Democracy</h2><strong>Democracy nights open in</strong>
-    <label class="gk-check"><input type="radio" name="dv-${state}" checked> Sheet view <span class="gk-muted gk-small">· laid out like the sign-up sheet</span></label>
-    <label class="gk-check"><input type="radio" name="dv-${state}"> Night page</label>
+    <label class="gk-check"><input type="radio" name="dv-${++group}" checked> Sheet view <span class="gk-muted gk-small">· laid out like the sign-up sheet</span></label>
+    <label class="gk-check"><input type="radio" name="dv-${group}"> Night page</label>
     <p class="gk-muted gk-small" style="margin:0">Just for you: nobody else's view changes. You start on the club's default view (${GK.a('Sheet view')}, set in ${GK.a('Club settings')}); choose Night page to try the app instead. The line at the top of a night changes it too.</p></section>  <nav class="gk-menu" aria-label="Your settings">
     <a href="${GK.href('Notifications')}"><span><strong style="display:block">Notifications</strong><span class="gk-muted gk-small">Email and browser notifications for each step of a night · all ${GK.notifTypes.length} on</span></span></a>
     <a href="${GK.href('AI assistant')}"><span><strong style="display:block">AI assistant</strong><span class="gk-muted gk-small">How to connect an AI assistant to the club through MCP</span></span></a>
-  </nav>`;
+  </nav>${want(wantNone)}`;
 GK.board({ help: 'myAccount',
   page: 'My account',
   title: 'My account',
@@ -49,7 +54,7 @@ GK.board({ help: 'myAccount',
     ] },
     { frames: [
       { label: 'Phone · member Sam · no notifications email', html: GK.phone({ who: 'sam', tab: 'Me', meCurrent: 'My account', body: page('none'), saveBar: true }) }
-    ] }
+    ], notes: `<h3>My want to play</h3><p style="margin:0">With a BGG username, the last card shows up to 5 games, then "and n more."</p><div data-theme="board">${want(wantList)}</div><p style="margin:0">An empty list says "No games on your BGG want-to-play list." Before the first read it says "Reading your BGG collection: it shows here in a few minutes."</p>` }
   ]
 });
 }

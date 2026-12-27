@@ -66,6 +66,7 @@ public class NightsAndSeriesBoardTests(RunningApp app)
             // The series list, with its table, fits the screen: the hidden "Actions" header stays inside the table's
             // scroll box (retest of 0.0.357: 415px wide at 375).
             await page.GotoAsync(app.BaseUrl + "/organiser/series");
+            await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
             await Assertions.Expect(page.GetByRole(AriaRole.Row, new() { Name = name })).ToBeVisibleAsync();
             var scrollWidth = await page.EvaluateAsync<int>("() => document.documentElement.scrollWidth");
             Assert.True(scrollWidth <= width, $"/organiser/series is {scrollWidth}px wide at {width}px.");

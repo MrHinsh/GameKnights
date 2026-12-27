@@ -93,6 +93,30 @@ public class OfferedGameFinderTests
     }
 
     [Fact]
+    public void A_game_with_no_weight_is_not_rated_and_Heavy_takes_in_very_heavy()
+    {
+        OfferedGameView[] games = [Game("Own", 0m, "Dana", []), Game("Azul", 1.8m, "Dana", []), Game("Brass", 3.9m, "Dana", []), Game("Kanban", 4.3m, "Dana", [])];
+        string[] Of(OfferedGameFinder f) => f.Apply(games).Select(g => g.Game.Name).Order().ToArray();
+        OfferedGameFinder Chip(string choice) => OfferedGameFilters.Flip(new(), OfferedGameFilters.Weight, choice);
+
+        Assert.Equal(["Azul"], Of(Chip("Light")));
+        Assert.Equal(["Brass", "Kanban"], Of(Chip("Heavy")));
+        Assert.Equal(["Own"], Of(new(Complexity: ["not rated"])));
+        Assert.Equal([("Light", 1), ("Heavy", 1), ("Very heavy", 1), ("Not rated", 1)], OfferedGameFinder.Choices(games, "complexity"));
+        Assert.Equal(["Light (1–2)", "Medium (2–3)", "Heavy (3+)"], OfferedGameFilters.Weights.Select(w => OfferedGameFilters.ChoiceLabel(OfferedGameFilters.Weight, w)));
+    }
+
+    [Theory]
+    [InlineData(0, "Not rated")]
+    [InlineData(1.99, "Light")]
+    [InlineData(2, "Medium")]
+    [InlineData(2.99, "Medium")]
+    [InlineData(3, "Heavy")]
+    [InlineData(3.99, "Heavy")]
+    [InlineData(4, "Very heavy")]
+    public void Each_weight_is_in_one_band(decimal weight, string band) => Assert.Equal(band, WeightBands.Of(weight));
+
+    [Fact]
     public void Filter_choices_count_the_games_with_each()
     {
         Assert.Contains(("Dana", 2), OfferedGameFinder.Choices(Games, "host"));

@@ -1,4 +1,5 @@
 using System.Text.Json;
+using GameKnights.Selection.Contracts;
 using GameKnights.SharedKernel;
 using GameKnights.SharedKernel.Events;
 using GameKnights.SharedKernel.Options;
@@ -33,7 +34,7 @@ public sealed record PlacementCheck(PlacementVerdict Verdict, string Reason = ""
     public static PlacementCheck Prefer(string reason) => new(PlacementVerdict.Prefer, reason, reason);
 }
 
-/// <summary>The table a rule checks: its game, host, the game's BGG weight and whether its host is willing to teach.</summary>
+/// <summary>The table a rule checks: its game, host, the game's weight (0: no weight, or weights not read) and whether its host is willing to teach.</summary>
 public sealed record PlacementTable(GameId GameId, PersonId Host, decimal Weight, bool WillingToTeach, IReadOnlyList<PersonId> Seated);
 
 /// <summary>
@@ -66,6 +67,10 @@ public sealed record PlacementSnapshot(
         Ballots.TryGetValue(person, out var b) && b.Teach is { } t && t.TryGetValue(game, out var needs) ? needs : null;
 
     public bool Ranked(PersonId person, GameId game) => Ballots.TryGetValue(person, out var b) && b.PlaceOf(game) is not null;
+
+    /// <summary>Whether the person is on any game and said heavy (#113, FR-027).</summary>
+    public bool AskedForHeavy(PersonId person) =>
+        Ballots.TryGetValue(person, out var b) && b is { AnyGame: true, PreferredComplexity: PreferredComplexity.Heavy };
 }
 
 /// <summary>

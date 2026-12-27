@@ -3,6 +3,7 @@ using GameKnights.Library.Domain;
 using GameKnights.People.Contracts;
 using GameKnights.SharedKernel;
 using GameKnights.SharedKernel.Events;
+using Microsoft.Extensions.Logging;
 
 namespace GameKnights.Library.Application;
 
@@ -77,7 +78,8 @@ public sealed class SyncMemberCollections(
     IGameReference reference,
     ILease lease,
     IMyAccount accounts,
-    TimeProvider clock) : ISyncMemberCollections
+    TimeProvider clock,
+    ILogger<SyncMemberCollections> log) : ISyncMemberCollections
 {
     /// <summary>The BGG lease every BGG caller shares (RefreshGames holds the same one).</summary>
     public const string LeaseName = "bgg-refresh";
@@ -153,19 +155,21 @@ public sealed class SyncMemberCollections(
         var ran = 0;
         foreach (var due in await collections.GetDueAsync(clock.GetUtcNow(), batch, ct))
         {
-            var (person, username) = (due.PersonId, due.BggUsername);
+            var (person, username, dueAt) = (due.PersonId, due.BggUsername, due.DueAt);
             Action<MemberCollection> record;
             try
             {
                 var items = await bgg.ReadAsync(username, ct);
                 record = items is null ? c => c.UnknownUser(clock.GetUtcNow()) : c => c.Merge(items, clock.GetUtcNow());
             }
-            catch (HttpRequestException)
+            catch (Exception e) when (!ct.IsCancellationRequested)
             {
+                log.LogWarning(e, "The BoardGameGeek collection of {Person} could not be read.", person.Value);
+                // However the read went wrong (no answer in time, an answer that is not a collection), the ones behind it still go.
                 record = c => c.Fail("BoardGameGeek didn't answer, or kept the request queued. Trying again shortly.", clock.GetUtcNow());
             }
 
-            await collections.InTurnAsync(() => RecordReadAsync(person, username, record, ct), ct);
+            await collections.InTurnAsync(() => RecordReadAsync(person, username, dueAt, record, ct), ct);
             ran++;
         }
 
@@ -175,16 +179,23 @@ public sealed class SyncMemberCollections(
 
     /// <summary>
     /// BGG is asked outside any turn, so a member may change or remove their username meanwhile: its answer is for the username
-    /// that was read, and is dropped when that is no longer theirs.
+    /// that was read, and is dropped when that is no longer theirs. A read asked for meanwhile is still to do: BGG may have
+    /// answered before what the member changed.
     /// </summary>
-    private async Task<bool> RecordReadAsync(PersonId person, string username, Action<MemberCollection> record, CancellationToken ct)
+    private async Task<bool> RecordReadAsync(PersonId person, string username, DateTimeOffset dueAt, Action<MemberCollection> record, CancellationToken ct)
     {
         if (await collections.GetAsync(person, ct) is not { } mine || !string.Equals(mine.BggUsername, username, StringComparison.OrdinalIgnoreCase))
         {
             return false;
         }
 
+        var askedSince = mine.DueAt != dueAt;
         record(mine);
+        if (askedSince)
+        {
+            mine.Queue(clock.GetUtcNow());
+        }
+
         await collections.SaveAsync(ct);
         return true;
     }
@@ -203,8 +214,9 @@ public sealed class SyncMemberCollections(
         {
             fetched = await reference.GetManyAsync(missing, ct);
         }
-        catch (HttpRequestException)
+        catch (Exception e) when (!ct.IsCancellationRequested)
         {
+            log.LogWarning(e, "The details of {Count} games could not be read from BoardGameGeek.", missing.Count);
             return; // Listed with "details on the way"; the next run tries again.
         }
 
@@ -233,19 +245,8 @@ public sealed class SyncOnBggUsernameChanged(ISyncMemberCollections sync) : IDom
 /// <summary>The club's collection (board 21) and the want-to-play counts (boards 7 and 22), read from synced collections.</summary>
 public sealed class ClubCollection(IMemberCollectionRepository collections, IGameRepository games, IPeopleQueries people) : IClubCollection
 {
-    public const string NotRated = "Not rated";
-
-    /// <summary>The complexity bands of board 21, from BGG's weight (1 to 5); a game with no weight is "Not rated".</summary>
-    public static IReadOnlyList<string> Bands { get; } = ["Light", "Medium", "Heavy", "Very heavy", NotRated];
-
-    public static string Band(decimal weight) => weight switch
-    {
-        <= 0m => NotRated,
-        < 2.0m => "Light",
-        < 3.0m => "Medium",
-        < 4.0m => "Heavy",
-        _ => "Very heavy",
-    };
+    /// <summary>The complexities board 21 filters by: the four weight bands, then "Not rated".</summary>
+    public static IReadOnlyList<string> Complexities { get; } = [.. WeightBands.All, WeightBands.NotRated];
 
     /// <summary>
     /// The filters, counts, order and paging run in the store (board 21); only the page's games are read in full, with
@@ -321,11 +322,11 @@ public sealed class ClubCollection(IMemberCollectionRepository collections, IGam
 
     private static WeightRange? RangeOf(string band) => band switch
     {
-        NotRated => new(AtMost: 0m),
-        "Light" => new(Over: 0m, Below: 2.0m),
-        "Medium" => new(From: 2.0m, Below: 3.0m),
-        "Heavy" => new(From: 3.0m, Below: 4.0m),
-        "Very heavy" => new(From: 4.0m),
+        WeightBands.NotRated => new(AtMost: 0m),
+        WeightBands.Light => new(Over: 0m, Below: WeightBands.MediumFrom),
+        WeightBands.Medium => new(From: WeightBands.MediumFrom, Below: WeightBands.HeavyFrom),
+        WeightBands.Heavy => new(From: WeightBands.HeavyFrom, Below: WeightBands.VeryHeavyFrom),
+        WeightBands.VeryHeavy => new(From: WeightBands.VeryHeavyFrom),
         _ => null,
     };
 

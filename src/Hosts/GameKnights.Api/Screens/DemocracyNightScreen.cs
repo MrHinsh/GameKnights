@@ -90,7 +90,8 @@ public sealed class DemocracyNightScreen(
             var places = b?.Places ?? b?.Ranks ?? [];
             var ranks = Enumerable.Range(0, maxRanks).Select(i => i < places.Count ? Game(places[i]) : null).ToList();
             var ok = (b?.Ok ?? []).Select(Game).OfType<GameView>().ToList();
-            return new DemocracyNightParticipant(r.PersonId.Value, shown(r.PersonId), r.PersonId == me, ranks, ok, hostIds.Contains(r.PersonId), b?.AnyGame ?? false);
+            return new DemocracyNightParticipant(r.PersonId.Value, shown(r.PersonId), r.PersonId == me, ranks, ok, hostIds.Contains(r.PersonId), b?.AnyGame ?? false,
+                b?.PreferredComplexity?.ToString());
         }).ToList();
 
         var hostOrder = ordered.Select(r => r.PersonId).Where(hostIds.Contains)

@@ -26,7 +26,7 @@ others. A board that needs a fact not listed here adds it here first. All names 
 
 | Role | Person |
 |---|---|
-| Member | Sam (account; picks and plays; hosts nothing on 28 Dec; not new: he came on 8 Dec 2025 and 14 Dec 2026). Signs in with Google as sam@example.org; notifications email **sam.games@example.net**, confirmed, and **email is on** everywhere (My account, Notifications). **BGG username: not set**, everywhere (My account shows it empty; Stats' My collection shows the no-BGG frame) |
+| Member | Sam (account; picks and plays; hosts nothing on 28 Dec; not new: he came on 8 Dec 2025 and 14 Dec 2026). Signs in with Google as sam@example.org; notifications email **sam.games@example.net**, and **email is on** everywhere (My account, Notifications). **BGG username: not set**, everywhere (My account shows it empty; Stats' My collection shows the no-BGG frame) |
 | Organiser | Robin (also a system admin). **BGG username: set**, drawn as "[Robin's BGG username]"; not coming on 28 Dec |
 | System admin | Martin (also an organiser) |
 
@@ -36,7 +36,7 @@ others. A board that needs a fact not listed here adds it here first. All names 
 | With an account | **46** (Members "Accounts (46)") | Members, Export |
 | Name-only members | **12** (Members "Name-only (12)") | Members, Join name, Export |
 | System admins | **2** (Martin, Robin) | Home, System admins |
-| Import file | **48 people** in the file: the imported file's own count, at the club's first import, not today's member count · 27 past nights · **326 games offered** · **189 published tables** (the Past nights list's tables: 177 in 2026 and 12 in 2025). Its nights are the Past nights list, drawn as one compact list | Import (before and after importing) |
+| Import file | **48 people** in the file: the imported file's own count, at the club's first import, not today's member count · 27 past nights · **326 games offered** · **189 published tables** (the Past nights list's tables: 177 in 2026 and 12 in 2025). Its nights are the Past nights list; Import shows the first three | Import (before and after importing) |
 | Export | **58 people** (46 with an account, 12 name-only) · 27 nights · **3 series** · **326 games offered** (the same nights, so the same games as Import) | Export (desktop and phone) |
 | Name-only members matching an account | **2** (Sam, Robin) | Members ("Matches an account (2)"), Organise ("2 name-only members match an account") |
 | Collection | **2,730 games** in members' collections; the filtered example shows "31 of 2,730 games" | Collection |
@@ -51,7 +51,9 @@ Navigation without an account: someone who arrived by the club link (name-only, 
 
 Accounts are Martin, Robin, Sam, the 43 people coming on 28 Dec less those who are name-only, and Ellis (a
 member not coming on 28 Dec). Series: 3, Monday meetup (every Monday, active), Big game Saturday (ended) and
-Summer garden games (ended).
+Summer garden games (ended). Big game Saturday was the first Saturday of each month, 12:00–18:00, at the
+usual venue; Summer garden games every other Sunday, 14:00–18:00, Queen's Park, Glasgow. Name claim on Organise and
+Members: Ellis said on Sat 5 Dec 2026 that they are the name-only Ellis.
 
 Name-only members (Members "Name-only (12)", the only names an Audit trail "(name only)" entry uses): Sam
 (matches Sam's account, to merge), Robin (matches Robin's account), Kim, Gus Reid, Ivy Shaw, Kai Turner, Mia
@@ -59,7 +61,7 @@ Owens, Owen Baker, Ruby Carter, Sue Norris, Zoe Palmer, Tom Lawson. A name-only 
 name, Notifications, Collection, "Forget me on this device" and Sign in, with no My account. The name-only example person (Notifications for
 someone with a name on this browser and no account) is **Kim**, never Sam. Wherever a name is remembered on the
 device, a muted line under the page heading reads "You're Kim on this device. Not you? Forget me on this device".
-A visitor with no name sees "Already have an account? Sign in" there instead (Nights and Join name). Once Kim is
+A visitor with no name sees "Already have an account? Sign in" there instead (Nights, Night page and Join name). Once Kim is
 coming, her card shows the green "You're coming ✓" with "Can't come?" beside it, and the toast reads "Kim, you're coming
 on Mon 28 Dec."
 
@@ -75,7 +77,7 @@ Join name suggestions (one set, everywhere): typing "sam" suggests **Sam Pike ·
 is called **"Join name"** everywhere (Night page, Nights, Sheet view, Tables: a sheet on a phone, a dialog on desktop, with Close).
 
 Notifications: a row for each message, in this order, each with Email and Browser, so any email can be turned off ("You have a place" has a line of help: "When you're on the Reserves List and a place comes free.", and "No table yet" has "When tables are out and you have no table, and when you can choose a spare seat."):
-Offering opens (NEW) · Picking opens (NEW) · Picking closes soon · 1st reminder, 2nd reminder and 3rd reminder · You have a place ·
+Offering opens · Picking opens · Picking closes soon · 1st reminder, 2nd reminder and 3rd reminder · You have a place ·
 Tables published · No table yet · Your seat changed · Night moved · Night cancelled · Your role changed · Organiser
 announcements. That is 13 for a member (My account says 13). Organisers have two more: Tables not out yet · A member
 claimed a name. A name-only participant has 12, with no Your role changed. Robin's notifications email is
@@ -135,17 +137,17 @@ Drawn with the one Help card in every frame of their page.
 - Past nights: "Members and organisers see this page; visitors do not. A cancelled night stays in the list, marked cancelled. Search by a game, a host or a player."
 - My account: "Change the name the club sees and, if you like, add your BoardGameGeek and Board Game Arena usernames. Your sign-in is shown as it is and not changed here; choose where the club's emails go, or leave it empty for none. Sign out is in the Me menu."
 - Notifications: "Tick Email, Browser or both for each notification and press Save. Browser notifications come only to the phones and computers where you pressed Enable notifications. The reminder times are the club's. You can change this at any time."
-- Build tables: "Build the night's tables here. Run an auto build, or tick games in Games by points and seat people yourself: click a name to pick a table, focus a table to seat from Not seated with one click, or drag names on a computer. Checks lists problems with a fix; History keeps every build so you can restore one. Members see nothing until you publish, and nothing blocks publishing."
+- Build tables: "Build the night's tables here. Use How to build, or tick games in Games by points and seat people yourself: click a name to pick a table, focus a table to seat from Not seated with one click, or drag names on a computer. Checks lists problems with a fix; History keeps every build so you can restore one. Members see nothing until you publish, and nothing blocks publishing."
 - Policies: "Policies say who should or shouldn't sit where when tables are built. A hard policy must not be broken; a soft one is a preference, and an earlier soft policy outweighs a later one. Every series and night starts with the club's; pick Series or This night above to change them there."
 - Audit trail: "Every change through the club link, every change made for someone else and every organiser override, step change and settings change is kept here, with who did it, how and when."
-- Members: "Everyone in the club. Share the club link in the group chat so people can join; reset it only if it leaks, as the old link then stops working. Merge a name-only member into their account when they sign up. A member's name and emails are theirs to change, on their own account. "Make organiser" gives someone with an account the organiser's pages. "New" marks someone new to the club: everyone is new for their first game nights (the number is on Club settings), and "Mark new" or "Not new" overrides that; Build tables and the newcomer policies use it."
+- Members: "Everyone in the club. Share the club link in the group chat so people can join; reset it only if it leaks, as the old link then stops working. Merge a name-only member into their account when they sign up. A member's name and emails are theirs to change, on their own account. "Make organiser" gives someone with an account the organiser's pages. "New" marks someone new to the club: everyone is new for their first game nights (the number is on Club settings), and "Mark new" or "Not new" overrides that; Build tables and the newcomer policy use it."
 - Theme: "The theme sets the club's logo, colours and fonts on every page and email. The layout stays the same."
-- Email: "The club sends email from its own mail account. Send yourself a test before you turn it on."
+- Email: "The club sends email from its own mail account. Turn it on, then send yourself a test."
 - Import: "Import loads the club's past nights, people, games and tables from the club import file, made by the club-import tool. It is the same import the site runs when it is built. Importing only adds what is missing: accounts, roles, the club link, the club's settings and everything already here stay as they are, and importing the same file again adds nothing."
-- Export: "Export gives you the whole club's data as one JSON file, in the same shape as the club import file. A night's sign-ups and tables as CSV or on paper are on that night's pages in Organise."
+- Export: "Export gives you the whole club's data as one JSON file, in the same shape as the club import file. A night's registrations and tables as CSV or on paper are on that night's pages in Organise."
 - Backups: "Backups are copies of all the club's data, kept in the club's storage. They are taken on the schedule below, and you can take one now."
 - System admins: "System admins can use these Admin pages. Pick them from the club's members who have an account. There is always at least one."
-- Stats: "Members see this page. Club shows what the club has played, offered and picked; Me shows your own nights, and only you see it; My collection shows the games you own on BGG, and only you see it. Pick a year or All time. The stats are worked out again shortly after tables are published, a night is imported or cancelled, or people are merged. A table's players are its host and the people seated, the host counted once."
+- Stats: "Members see this page. Club shows what the club has played, offered and picked; My stats shows your own nights, and only you see it; My collection shows the games you own on BGG, and only you see it. Pick a year or All time. The stats are worked out again shortly after tables are published, a night is imported or cancelled, or people are merged, and "Updated" says when. A table's players are its host and the people seated, the host counted once."
 
 ## Nights
 
@@ -262,8 +264,10 @@ Planet Unknown, Terraforming Mars, Codenames: Critical Role Adventures.
 Sam with only a 3rd choice so far (Sheet view: Phone 6 and the second desktop): Sankoré: The Pride of Mansa Musa in the
 3rd cell, the 1st and 2nd cells empty, "Also happy to play" Terraforming Mars.
 
-Sam on any game (what-if, Sheet view: Phone 11 and the last desktop): "Any Game (No Preference)" in the 1st cell, every other
-cell empty. In the Choice popup (Phone 2) it comes first, with "Seat me anywhere. This replaces all your picks."
+Sam on any game (what-if, Sheet view): "Any Game (Light)" (Phone 11, any light game) or "Any Game (No Preference)" (the last desktop) in the 1st
+cell, every other cell empty. In the Choice popup (Phone 2) it comes first, with "Seat me at any game. You can then say light,
+medium or heavy. This replaces all your picks and ticks." Once chosen, "How heavy?" offers No preference (on), Light or closest,
+Medium or closest and Heavy or closest.
 
 Sam's "Not for me" marks on 28 Dec: Takenoko and Camel Up (2), so My picks reads "31 of 33" with "Show Not for
 me (2)", and "33 of 33" once shown.
@@ -273,8 +277,10 @@ Pick counts of the other games My picks draws (1st, 2nd, 3rd · who): WunderWaff
 
 Host games (Hannah, hosting 3 of 3 on 28 Dec): Galactic Cruise is her preferred game, players 1 to 4, with a
 tutorial video from last time; Sankoré players 2 to 4, no video yet; Space Cadets players 3 to 6, video from last
-time. Find a game's example search "Cascadia" finds "Cascadia (2021)", BGG 7.9, Want to play 3, owned by 2
-members; the phone count reads "1 of 2,730 games".
+time. Find a game's example search "Cascadia" shows the club's own "Cascadia (2021)" at once (BGG 7.9, Want to play 3, owned by 2
+members), and the line above it reads "1 of 1 game found. Asking BoardGameGeek for more…". BoardGameGeek then adds "Cascadia: Rolling Hills (2024)" (BGG 7.1) and
+"Cascadia: Rolling Rivers (2024)" (BGG 7.2), each 1–4 players and 15–30 min, Family, wanted and owned by nobody; the line then reads
+"3 of 3 games found.".
 
 Tutorial links: every offered game on 28 and 31 December has one except Sankoré, whose host has added none; its card shows
 no "Tutorial ↗".
@@ -290,7 +296,7 @@ Santa's Workshop 4, Amun-Re 2, Luthier 2, Greenwood 2, Mechs vs. Minions 2, Glas
 Cosmoctopus 1; a host seated at their own 1st choice counts; the same number and wording in the status line,
 History and the phone), and **3 problems**, one per person not seated: "Olivia is not seated", "Priya K. is not
 seated", "Zach is not seated" (Publish reads "Publish (3 problems)"). History: 10:08 Points (Borda) · 13 tables ·
-40 seated · 19 got their 1st choice; 10:09 By hand · Cleared; 10:09 Points (Borda), on the board. Games by
+40 seated · 19 got their 1st choice; 10:09 By hand · Cleared; 10:09 Points (Borda), on the board; each entry also says its problems and who made it. Games by
 points name hosts by first name only ("Hannah · 1–4 players").
 
 The Build tables list (`build.ballots` and `build.seating` in `shared/data.js`) holds every ballot (1st, 2nd, 3rd
@@ -306,13 +312,12 @@ Oscar · Cosmoctopus Freya, Priya I. · Autobahn Kieran, Bella N. No table seats
 Game, Ben Camel Up, Leo The Cost, Samuel Forbidden Desert.
 Spare seats, 28 Dec once those 13 tables are out as built (NEW): 16 spare seats at 10 tables (every table but 1, 2 and 5, which are full). Going first, 4 people: Olivia, Priya K. and Zach (no seat) and Ben (not hosting, made picks, and none of them is running). Zach chooses first, Table 6: Planet Unknown, which leaves 15 at 10 tables; then the spare seats open to everyone and Sam moves from Table 1 to Table 6, which leaves 15 at 11 tables. Zach, Ben, Olivia and Hannah are drawn signed in. Zach is refused at Table 11, Salamandra, being kept apart from Oscar. What-ifs: with Sam not coming there are 42 people and 16 spare seats at 11 tables; with Sam coming but not seated, the same seats are free; with every table full there are 10 tables (without Tables 2, 3 and 13), which hold 42, so of the 43 people only Olivia has no seat. Priya K. has no notifications on, so the app can't tell them it is their turn. By then picking has closed, and Olivia, Priya K. and Violet have picked, as on Build tables' ballots.
 
-What-if on Build tables: Olivia and Priya K. are on any game, so their picks above don't count (Amun-Re has 12.5 points). Points
-(Borda) seated both last, where there was room: Olivia at Table 3, Amun-Re, and Priya K. at Table 4, Luthier (42 of 43 seated, 1
+What-if on Build tables: Olivia and Priya K. are on any game (Olivia no preference, Priya K. light), so their picks above don't count (Amun-Re has 12.5 points). Points
+(Borda) seated both last, where there was room: Olivia at Table 3, Amun-Re, and Priya K. at Table 7, Rebirth (no light table is running; the closest with room, level with Table 8, Mechs vs. Minions, and first in table order) (42 of 43 seated, 1
 problem). Robin has moved Priya K. back by hand, so 41 of 43 are seated, with 2 problems (Priya K. and Zach); still 19 got their
 1st choice. Priya K. marked Autobahn "Not for me".
-Newcomers: Ben and Violet (their first night; Rory L. came on 14 Dec, so is not one). Keep-apart pair: Zach and Oscar. Teaching: Galactic Cruise and Amun-Re "Host teaches",
-every other game "Watch a video". Build tables lists this night's policies by Policies' names, "Captured when
-this night opened", with Target players 3. The publish dialog (Step 3, Building tables) reads "Members see their
+Newcomers: Ben and Violet (their first night; Rory L. came on 14 Dec, so is not one). Keep-apart pair: Zach and Oscar. Build tables lists this night's policies by Policies' names, "Captured when
+this night opened", with Prefer tables of at least 3. The publish dialog (Step 3, Building tables) reads "Members see their
 table on the Night page at once. You can still change tables and publish again." Night switcher: "Monday 28
 December" and "Thursday 31 December · one-off". The clear action is "Clear all tables".
 
@@ -321,7 +326,7 @@ links**. Hosts take the first rows in host order, Host and Participant 01 Hannah
 Isaac, 04 Alex; then Sam (Participant 05), then everyone else. The same on every frame.
 
 AI assistant prompts use 28 Dec games: "Sign me up for Monday and pick Galactic Cruise first, Cascadia
-second." and "I'll bring Takenoko on Monday, and I'm willing to teach.", after the general "What's on at the next
+second." and "I'll bring Takenoko on Monday.", after the general "What's on at the next
 club night, and am I signed up?". The assistant's server address is `[site]/mcp`.
 
 ## Monday 14 December: the earlier night
@@ -456,15 +461,15 @@ Collection cards (mechanisms are BGG's; owners and want-to-play come from member
 |---|---|---|---|
 | Cascadia | Tile Placement · Pattern Building · Open Drafting | Daisy, Robin | Hannah, Alex, Isaac |
 | Carcassonne | Tile Placement · Area Majority / Influence | Jasmine | Lily |
-| Isle of Skye | Tile Placement · Auction/Bidding | Sam ("you" when Sam looks) | Freya, Kieran |
-| Castles of Burgundy | Tile Placement · Dice Rolling | Martin, Mason, Callum | Ethan, George, Bella B., Chloe |
+| Isle of Skye | Tile Placement · Auction/Bidding | Daisy | Freya, Kieran |
+| Castles of Burgundy | Tile Placement · Dice Rolling | Mason, Callum | Ethan, George, Bella B., Chloe |
 | Kingdomino | Tile Placement · Open Drafting | Amber | none |
 | [Club-made game] | none: not on BGG | added by host Daisy | not on BGG, so no lists |
 
 The filtered example (Game type Family or Strategy · Complexity Medium · Mechanisms Tile Placement) shows
 "31 of 2,730 games"; of the cards above only Carcassonne and Isle of Skye match it. Complexity bands: Light
-under 2, Medium 2 to under 3, Heavy 3 and over. Pages of 24 ("1–24 of 31"). A club visitor sees the same cards, with
-"Owned by Sam" where Sam sees "you".
+under 2, Medium 2 to under 3, Heavy 3 and over. Pages of 24 ("1–24 of 31"). A club visitor sees the same cards. Every
+owner has a BGG username; Sam and Martin have none, so own nothing here.
 
 ### Want to play on Sheet view
 
@@ -535,7 +540,7 @@ Then the 10 name-only sign-ups for Monday 14 December 2026, two a day from Fri 1
 | Fact | Value | Shown on |
 |---|---|---|
 | System admins' sign-in emails | Martin **martin@example.org**, Robin **robin@example.org** (the same form as Sam's sam@example.org) | System admins, Email ("Send a test email to me" goes to martin@example.org) |
-| Email setup | Mail server smtp.example-mail.com, port 587, TLS on; Send from and user name **nights@southsideboardgames.example**; a password is saved; **Email is on** (Sam's notification email is confirmed, so the club sends email) | Email |
+| Email setup | Mail server smtp.example-mail.com, port 587, TLS on; Send from and user name **nights@southsideboardgames.example**; a password is saved; **Email is on** | Email |
 | Backups schedule | Weekly · on Tuesday · kept 30 days; next backup Tuesday 29 December 2026 | Backups (desktop and phone, the same editable form) |
 | Backups | 6, newest first: Tue 22 Dec 2026, 03:00 · Scheduled · 2.3 MB; Tue 15 Dec 2026, 03:00 · Scheduled · 2.2 MB; Fri 11 Dec 2026, 16:22 · Taken by Martin · 2.1 MB; Tue 8 Dec 2026, 03:00 · Scheduled · 2.1 MB; Tue 1 Dec 2026, 03:00 · Scheduled · 2.0 MB; Tue 24 Nov 2026, 03:00 · Scheduled · 1.9 MB ("Showing 6 of 6" on desktop and phone). The Restore example is Tue 8 Dec 2026, 03:00 | Backups |
 | Import file | ssbg-scenario-anonymised.json · 1.8 MB (made-up names only; no person in it is named on the board) | Import |
@@ -554,23 +559,23 @@ attendance and busiest are worked out from the Past nights list: plays are its t
 tables a night is plays over nights, attendance is its People column. Every one of the 33 games of the 28 Dec list
 appears in the 2026 Past nights list, so all 33 ran in 2026 and none was "offered but never run". The 2025 games
 are the 12 tables listed under Older past nights (10 different games), so 23 games had their first table in 2026.
-The year selector shows only that year's figures; a card with no figures for the year shows "—" (2025 has no
-Most offered, Hidden gems, Top hosts or Play streaks, and Robin came to no 2025 night).
+The year selector shows only that year's figures; a card with no figures for the year says so in a sentence (2025
+has no Most offered, Hidden gems or Top hosts, and Robin came to no 2025 night). "Updated 24 December 2026, 20:00".
 
 | Fact | 2026 | 2025 |
 |---|---|---|
 | Nights · plays (tables run) · unique games · tables a night | 24 · 177 · 33 · 7.4 | 2 · 12 · 10 · 6.0 |
 | Most played (tables) | Cascadia 14, Santa's Workshop (Second Edition) 13, Smartphone Inc. 12, Galactic Cruise 11, Lords of Waterdeep 10, Planet Unknown 10, Molly House 9, Amun-Re 8, Mechs vs. Minions 7, Takenoko 7 | Takenoko 2, Flamme Rouge 2, then 1 each: Terraforming Mars, Lords of Waterdeep, Codenames: Critical Role Adventures, Camel Up, Forbidden Desert, Amun-Re, Santa's Workshop (Second Edition), Glass Road |
 | Most wanted (points) | Galactic Cruise 212, Santa's Workshop (Second Edition) 198, Smartphone Inc. 176, Molly House 150, Planet Unknown 141, Sankoré: The Pride of Mansa Musa 133, Cascadia 120, Terraforming Mars 104 | Terraforming Mars 9, Takenoko 7, Lords of Waterdeep 6, Codenames: Critical Role Adventures 4 |
-| Most offered (times offered) | Cascadia 24, Takenoko 23, Galactic Cruise 22, Santa's Workshop (Second Edition) 22, Smartphone Inc. 21 | — |
-| Offered but never run (points) | None: "None: every game offered in 2026 got at least one table." | — |
-| Hidden gems (points an offer · run) | Sankoré 8.9 · 1×, Space Cadets 7.4 · 2×, Luthier 6.8 · 1×, Glass Road 6.1 · 2×, Rebirth 5.5 · 1× | — |
+| Most offered (times offered) | Cascadia 24, Takenoko 23, Galactic Cruise 22, Santa's Workshop (Second Edition) 22, Smartphone Inc. 21 | "No games offered in 2025." |
+| Offered but never run (points) | None: "None: every game offered in 2026 got at least one table." | Not shown |
+| Hidden gems (points an offer · run) | Sankoré 8.9 · 1×, Space Cadets 7.4 · 2×, Luthier 6.8 · 1×, Glass Road 6.1 · 2×, Rebirth 5.5 · 1× | "None yet." |
 | New to the club (first table), newest first | 23 games: The Cost, WunderWaffen, Sankoré: The Pride of Mansa Musa, The Fox Experiment, Greenwood, Salton Sea, Rebirth, Tammany Hall | 10: Lords of Waterdeep, Codenames: Critical Role Adventures, Santa's Workshop (Second Edition), Glass Road, Terraforming Mars, Takenoko, Camel Up, Forbidden Desert, Flamme Rouge, Amun-Re |
 | Got their pick (1st · 2nd · 3rd · none) | 46% · 23% · 14% · 17% | 50% · 25% · 0% · 25% |
 | Attendance (people a night) | The Past nights list's People, 29 Jun 21 … 30 Nov 42, 7 Dec 38, 14 Dec 41; busiest 42 (Mon 30 Nov 2026) | 8 Dec 2025 25, 15 Dec 2025 27; busiest 27 (Mon 15 Dec 2025) |
 | Weight trend (by month, months with nights) | Jun 2.6 · Jul 2.5 · Aug 2.6 · Sep 2.7 · Oct 2.6 · Nov 2.8 · Dec 2.9 | Dec 2.3 |
-| Top hosts (tables) | Daisy 22, Hannah 20, Isaac 19, Alex 17, Jasmine 15 | — |
-| Play streaks | Cascadia 9 nights (Sep–Nov 2026), Santa's Workshop (Second Edition) 6 (Oct–Nov 2026), Smartphone Inc. 5 (Jul–Aug 2026) | — |
+| Top hosts (tables) | Daisy 22, Hannah 20, Isaac 19, Alex 17, Jasmine 15 | "No hosts recorded in 2025." |
+| Play streaks | Cascadia 9 nights (Sep–Nov 2026), Santa's Workshop (Second Edition) 6 (Oct–Nov 2026), Smartphone Inc. 5 (Jul–Aug 2026) | Takenoko 2 nights (Dec 2025), Flamme Rouge 2 (Dec 2025) |
 
 Robin's own stats (My stats, 2026): 22 nights, longest streak 12, current streak 3, 22 games played, 15 unique, H-index 3,
 1 played 5+ times, 0 played 10+; top Cascadia 5, Planet Unknown 3, Lords of Waterdeep 3, Amun-Re 2, Takenoko 2; picked
@@ -578,7 +583,7 @@ and seated 20 nights: 50% 1st · 21% 2nd · 13% 3rd · 16% none; offered games 1
 hosted; played with most Daisy 9, Hannah 7, Isla 6, Amber 5, Chloe 4; new to me (11) Galactic Cruise, Molly House,
 Rebirth, Fromage, Glass Road, Looot; wish list Sankoré 6×, Terraforming Mars 4×, Space Cadets 3×, Luthier 2×, The Cost
 1×; weight You 2.7 against the club's 2.6, heavier than 58% of members; heaviest Galactic Cruise 3.9 · lightest
-Codenames: Critical Role Adventures 1.3. Robin's collection (My collection, 2026, the same numbers as the club's
+Codenames: Critical Role Adventures 1.3; by month Jun 2.5 · Jul 2.6 · Aug 2.6 · Sep 2.7 · Oct 2.7 · Nov 2.9 · Dec 2.9. Robin's collection (My collection, 2026, the same numbers as the club's
 Most played): played Cascadia 14 tables (last Mon 14 Dec 2026, hosted by Daisy), Planet Unknown 10 (last Mon 14 Dec
 2026), Takenoko 7 (last Mon 30 Nov 2026); in demand, by the 28 Dec ballots' points: Planet Unknown 12 pts (Alex, Eve,
 Umar, Violet, Yasmin, Callum, Isla), Cascadia 10.5 pts (Callum, Oscar, Tara), Takenoko 5.5 pts (Isla, Daisy, Umar,
