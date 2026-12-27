@@ -181,6 +181,34 @@ public class BallotJourneyTests(RunningApp app) : IClassFixture<RunningApp>
         Assert.Equal([games[a], games[c], games[b]], ballot.GetProperty("ranks").EnumerateArray().Select(r => r.GetGuid()).ToList());
     }
 
+    [Fact]
+    public async Task A_change_not_saved_yet_never_says_Saved()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        const string name = "Unhurried";
+        var page = await NewPageAsync(1280, 900);
+        await page.GotoAsync(app.BaseUrl + app.NightPath);
+        await WaitUntilLive(page);
+        await JoinStep.AddNameAndPickAsync(page, name);
+        await WaitUntilLive(page);
+        await page.GetByRole(AriaRole.Button, new() { Name = "Pick: Pandemic", Exact = true }).ClickAsync();
+        var status = page.Locator(".sr-status");
+        await Assertions.Expect(status).ToHaveTextAsync("Saved");
+
+        // The next change first reads the ballot again, and that answer is slow.
+        using var http = new HttpClient { BaseAddress = new Uri(app.BaseUrl) };
+        var night = "/api" + app.NightPath;
+        var ballot = $"{night}/ballots/{PersonId(await http.GetFromJsonAsync<JsonElement>(night, ct), name)}";
+        var held = app.Answers.Next(Uri.UnescapeDataString(ballot));
+        await page.GetByRole(AriaRole.Button, new() { Name = "Remove: Pandemic", Exact = true }).ClickAsync();
+        await held.WorkedOut;
+        await Assertions.Expect(status).ToHaveTextAsync("Saving…");
+
+        held.Deliver();
+        await Assertions.Expect(status).ToHaveTextAsync("Saved");
+        Assert.Empty((await http.GetFromJsonAsync<JsonElement>(ballot, ct)).GetProperty("ranks").EnumerateArray());
+    }
+
     [Theory]
     [InlineData(1280, 900)]
     [InlineData(375, 812)]

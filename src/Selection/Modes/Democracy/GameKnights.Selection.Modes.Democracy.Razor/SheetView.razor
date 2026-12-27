@@ -123,7 +123,7 @@ else
                         @for (var s = 0; s < ChoicePopup.Cells; s++)
                         {
                             var slot = s;
-                            var pick = p.AnyGame && s == 0 ? ScreenWords.AnyGame : p.Ranks.ElementAtOrDefault(s)?.Name;
+                            var pick = p.AnyGame && s == 0 ? AnyGameWords.InPlaceOfPicks(p.PreferredComplexity) : p.Ranks.ElementAtOrDefault(s)?.Name;
                             @if (mine && s < Data.MaxRanks)
                             {
                                 @* Once voting closes the cell loses its ▾, and its popup is read only and says why. *@
@@ -229,7 +229,7 @@ else
         @switch (open.Kind)
         {
             case PopupKind.Choice when card is not null:
-                <ChoicePopup Slot="open.Slot" Picks="card.Ranks" AnyGame="card.AnyGame" OnChooseAnyGame="ChooseAnyGame" Nominations="Nominations()" Busy="Busy" Error="@Error" ReadOnlyReason="@VotingClosedReason"
+                <ChoicePopup Slot="open.Slot" Picks="card.Ranks" AnyGame="card.AnyGame" OnChooseAnyGame="ChooseAnyGame" PreferredComplexity="@card.PreferredComplexity" OnPrefer="Prefer" Nominations="Nominations()" Busy="Busy" Error="@Error" ReadOnlyReason="@VotingClosedReason"
                              OnClose="Close" OnChoose="Choose" OnClear="Clear" />
                 break;
             case PopupKind.Happy when card is not null:
@@ -595,8 +595,21 @@ else
             : Task.CompletedTask;
     }
 
-    /// <summary>"Any Game (No Preference)" (FR-021): replaces every pick and tick, and keeps the "Not for me" marks.</summary>
-    private Task ChooseAnyGame() => SaveBallot(b => b.ChooseAnyGame());
+    /// <summary>
+    /// "Any Game (No Preference)" (FR-021): replaces every pick and tick, and keeps the "Not for me" marks. It is the 1st Choice
+    /// from whichever cell it was chosen, so the popup stays open as that one, to ask how heavy.
+    /// </summary>
+    private async Task ChooseAnyGame()
+    {
+        await SaveBallot(b => b.ChooseAnyGame());
+        if (Popup is { Kind: PopupKind.Choice } && MyCard() is { AnyGame: true })
+        {
+            Popup = new Open(PopupKind.Choice, 0);
+        }
+    }
+
+    /// <summary>How heavy they would like any game (FR-027), saved at once.</summary>
+    private Task Prefer(string? complexity) => SaveBallot(b => b.Prefer(complexity));
 
     private Task ToggleOk(Guid game)
     {

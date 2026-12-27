@@ -47,8 +47,8 @@ games, then everyone's cards with their 1st, 2nd and 3rd Choice and "Also happy 
 they're out. Press **+ Attending this week** to sign up, then, while picking is open, tap your own card to pick. Each choice stays in the cell you
 put it in, so you can fill in only your 3rd, or clear your 1st and keep the others where they are. (On My picks, taking a pick out
 moves the later ones up, unless you had already left a place empty: then each stays where it is.) Happy with anything? Choose **Any Game (No Preference)**, first in every Choice list: it replaces all your picks and ticks,
-and choosing a game later replaces it. (Coming: once you've chosen it you can also say light, medium or heavy. You get a table of that weight if
-one has room, or the closest.) The line at the top,
+and choosing a game later replaces it. Once you've chosen it you can also say light, medium or heavy. You get a table of that weight if
+one has room, or the closest. The line at the top,
 **Sheet view | Night page**, switches between the two. With an account, or once this browser knows your name, your
 choice is kept; you can also set it on My account. When you switch back to Sheet view you're asked how the app
 could be better: **Just switch** sends nothing, **Send and switch** sends your answer to the people who build
@@ -64,8 +64,8 @@ everyone with the club link can see them, by their "Your name".
 
 **Games offered** shows every game a host is bringing: its card with the host, details and a tutorial link if the host added one, and how many picked it
 1st, 2nd and 3rd; **who** lists them. Search with **Find a game or host**. On a desktop, filter and sort with the
-Complexity, Game type, Host, Mechanisms and Most wanted chips; on a phone, **Filters** opens them all, with players,
-playing time, teaching (in the app today; being removed with #137) and "hide what I've picked" as well.
+Game type, Players, Playing time, Complexity, Host, Mechanisms and Most wanted chips; on a phone, **Filters** opens the
+same filters.
 
 To bring games yourself, press **Host games** and search for them.
 
@@ -76,7 +76,8 @@ When voting is open:
 1. Open **My picks** from the Night page with **Pick your games →** or **Edit my picks**. Opening it does not
    sign you up.
 2. Press **Pick** on the games you most want, best first. Each goes after your last pick, or into your first empty place
-   if your last place is taken. By default you have three places.
+   if your last place is taken. By default you have three places. The Night page's
+   filters are here too, with teaching (in the app today; being removed with #137) and **Hide what I've picked**.
 3. Change the order with **↑** and **↓**, and free a place with **✕**.
 4. If you like, mark other games **OK** (you would happily play it) or **Not for me**. The next time a
    game you marked OK is offered, it says "OK from last time": press **OK** if you would play it this time too. Mark

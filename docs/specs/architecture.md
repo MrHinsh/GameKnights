@@ -85,8 +85,8 @@ All under `src/Hosts/` ([hosts](hosts/README.md)):
 | Project | Role |
 | --- | --- |
 | `GameKnights.Api` | The HTTP API: maps each capability's endpoints and the screens composed across capabilities (`Screens/`). Owns cookie sign-in, `/sign-in`, the first-organiser link and the OpenAPI description at `/openapi/v1.json` |
-| `GameKnights.Api.Client` | `IClubApi` and its HTTP implementation: the only way either front end reaches the app; and, with #113, not built yet, the words the API and the screens share, such as how any game reads (`AnyGameWords`) |
-| `GameKnights.Screens` | The shared screen parts every front end may use: the sheet (`BottomSheet`), the save bar (`SaveBar`), the compact list (`CompactList`) and `RememberedChoice`; references only the API client, styled only by the theme roles in `app.css` |
+| `GameKnights.Api.Client` | `IClubApi` and its HTTP implementation: the only way either front end reaches the app; and the words the API and the screens share, such as how any game reads (`AnyGameWords`) |
+| `GameKnights.Screens` | The shared screen parts every front end may use: the sheet (`BottomSheet`), the save bar (`SaveBar`), the compact list (`CompactList`), loading, late and failed content (`LoadingContent`) and `RememberedChoice`; references only the API client, styled only by the theme roles in `app.css` |
 | `GameKnights.Web` | The screen host: layout, theme, Home, notices, Organise, Club settings, My account, and every `.Razor` project's pages |
 | `GameKnights.Mcp` | The MCP server at `/mcp` (Streamable HTTP), for account holders. Serves every `.Mcp` project's tools |
 | `GameKnights.Workers` | Background work: the minute worker, message worker, stats worker, backup worker and the outbox dispatcher |
@@ -100,6 +100,10 @@ All under `src/Hosts/` ([hosts](hosts/README.md)):
   9457 problem details with a `code`.
 - **Two front ends**, both clients of the API through `IClubApi` and nothing else: the screens for people and the
   MCP server for AI assistants.
+- **No answer from the API.** A lost connection or a request that takes too long is a failed `ApiResult`
+  (`http-503`, `http-504`), not an exception. There are two exceptions to that: `ImportClubDataAsync` waits for the
+  import's result, which goes on without the connection, and `GetClubLookAsync`, which has no result to put a failure
+  in, throws.
 - **Parity.** Each journey moment is one entry in `tests/Architecture/ParityTests.cs`, naming its API operation,
   its page route and its tool. Where a front end cannot serve a moment, the entry gives the reason (for example,
   name-only members have no account, so no MCP).

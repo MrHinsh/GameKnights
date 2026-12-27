@@ -27,7 +27,7 @@ Hard rules keep a strategy from a seat: Borda tries the person's next choice, ST
 | Name | In one line | Status |
 | --- | --- | --- |
 | [KeepApart](KeepApart/README.md) | Two people the organisers have paired are never seated at the same table. | Built (hard) |
-| [NewcomersOffHeavyGames](NewcomersOffHeavyGames/README.md) | A newcomer is not seated at a game at or above the weight limit unless they ranked it. | Built (hard) |
+| [NewcomersOffHeavyGames](NewcomersOffHeavyGames/README.md) | A newcomer is not seated at a game at or above the weight limit unless they ranked it or asked for heavy. | Built (hard) |
 | [NewcomersAtTeachingTables](NewcomersAtTeachingTables/README.md) | Prefers a newcomer at a table whose host is willing to teach. | Built (soft); #137 removes it |
 | [NeedsATeachAtTeachingTables](NeedsATeachAtTeachingTables/README.md) | Prefers someone who said Needs a teach at a table of that game whose host will teach. | Built (soft); #137 removes it |
 | Fairness | People who missed their top choices recently get priority for a contested seat. | Not built (feature 002) |

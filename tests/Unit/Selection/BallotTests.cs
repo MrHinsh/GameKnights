@@ -86,8 +86,60 @@ public class BallotTests
 
     private static readonly GameId Empty = Ballot.EmptyPlace;
 
-    private static Refusal? AnyGame(Ballot b, GameId[]? ranks = null, GameId[]? ok = null, GameId[]? no = null, bool? anyGame = true, IReadOnlyDictionary<GameId, TeachAnswer>? teach = null) =>
-        b.Cast(new RankedChoice(), new SelectionClubSettings(), ranks ?? [], ok ?? [], no ?? [], Offered, Channel.OpenLink, false, Now, teach, anyGame);
+    private static Refusal? AnyGame(Ballot b, GameId[]? ranks = null, GameId[]? ok = null, GameId[]? no = null, bool? anyGame = true, IReadOnlyDictionary<GameId, TeachAnswer>? teach = null,
+        PreferredComplexity? heavy = null) =>
+        b.Cast(new RankedChoice(), new SelectionClubSettings(), ranks ?? [], ok ?? [], no ?? [], Offered, Channel.OpenLink, false, Now, teach, anyGame, heavy);
+
+    /// <summary>FR-027: how heavy goes with any game, is exactly what was last sent with it, and goes when any game does.</summary>
+    [Fact]
+    public void How_heavy_is_what_was_sent_with_any_game_and_goes_with_it()
+    {
+        var b = New();
+        Assert.Null(AnyGame(b, heavy: PreferredComplexity.Light));
+        Assert.Equal(PreferredComplexity.Light, b.PreferredComplexity);
+
+        // A change that says nothing of any game, a "Not for me" mark say, keeps both.
+        Assert.Null(AnyGame(b, no: [D], anyGame: null));
+        Assert.Equal((true, PreferredComplexity.Light), (b.AnyGame, b.PreferredComplexity));
+
+        // It comes back with a restored ballot.
+        Assert.Equal(PreferredComplexity.Light, Ballot.Restore(b.Snapshot()).PreferredComplexity);
+
+        // Any game sent without it is no preference.
+        Assert.Null(AnyGame(b));
+        Assert.Equal((true, null), (b.AnyGame, b.PreferredComplexity));
+
+        foreach (var replace in new Func<Refusal?>[] { () => AnyGame(b, [A], anyGame: null), () => AnyGame(b, ok: [A], anyGame: null), () => AnyGame(b, anyGame: false) })
+        {
+            Assert.Null(AnyGame(b, heavy: PreferredComplexity.Heavy));
+            Assert.Null(replace());
+            Assert.Equal((false, null), (b.AnyGame, b.PreferredComplexity));
+        }
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(false)]
+    public void How_heavy_without_any_game_is_refused_and_changes_nothing(bool? anyGame)
+    {
+        var b = New();
+        Assert.Null(AnyGame(b, heavy: PreferredComplexity.Light));
+
+        Assert.Equal("complexity-without-any-game", AnyGame(b, anyGame: anyGame, heavy: PreferredComplexity.Heavy)!.Code);
+        Assert.Equal((true, PreferredComplexity.Light), (b.AnyGame, b.PreferredComplexity));
+    }
+
+    [Theory]
+    [InlineData("Light", PreferredComplexity.Light)]
+    [InlineData("medium", PreferredComplexity.Medium)]
+    [InlineData("Heavy", PreferredComplexity.Heavy)]
+    public void How_heavy_is_one_of_three_words(string sent, PreferredComplexity expected) => Assert.Equal(((PreferredComplexity?)expected, (Refusal?)null), PreferredComplexities.Read(sent));
+
+    [Theory]
+    [InlineData("Very heavy")]
+    [InlineData("1")]
+    [InlineData("")]
+    public void Any_other_word_for_how_heavy_is_refused(string sent) => Assert.Equal("complexity-unknown", PreferredComplexities.Read(sent).Refused!.Code);
 
     /// <summary>FR-021: any game takes the place of the ranks, OK marks and teach answers, and leaves the "Not for me" marks.</summary>
     [Fact]

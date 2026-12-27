@@ -43,6 +43,11 @@ public interface IGameQueries
 {
     Task<GameDto?> GetAsync(GameId id, CancellationToken ct);
     Task<IReadOnlyDictionary<GameId, GameDto>> GetManyAsync(IEnumerable<GameId> ids, CancellationToken ct);
+    /// <summary>
+    /// The weight of each game asked for (from BGG or, for a game not on BGG, from its host), and nothing else of it: 0 when none is
+    /// known; a game Library doesn't have is left out.
+    /// </summary>
+    Task<IReadOnlyDictionary<GameId, decimal>> GetWeightsAsync(IEnumerable<GameId> ids, CancellationToken ct);
     /// <summary>Playing-time fit for a given night (warns, never blocks).</summary>
     bool FitsTheNight(GameDto game, int teachAllowanceMinutes, bool willingToTeach, TimeOnly start, TimeOnly closing);
 }

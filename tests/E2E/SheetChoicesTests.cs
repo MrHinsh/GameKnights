@@ -171,14 +171,14 @@ public class SheetChoicesTests(RunningApp app)
     /// The person's picks as another tab saved them, with the event that would tell this page taken away: the page still shows
     /// what it showed, however quickly live updates come.
     /// </summary>
-    private Task<bool> InAnotherTabAsync(Night night, IReadOnlyList<Guid> places, IReadOnlyList<Guid>? ok = null, bool? anyGame = null) => UseAsync(async sp =>
+    private Task<bool> InAnotherTabAsync(Night night, IReadOnlyList<Guid> places, IReadOnlyList<Guid>? ok = null, bool? anyGame = null, PreferredComplexity? heavy = null) => UseAsync(async sp =>
     {
         var db = sp.GetRequiredService<SelectionDbContext>();
         return await db.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
         {
             await using var both = await db.Database.BeginTransactionAsync(Ct);
             var cast = await sp.GetRequiredService<IRankOfferedGames>().CastAsync(night.Id, night.Person, [.. places.Select(g => new GameId(g))],
-                [.. (ok ?? []).Select(g => new GameId(g))], [], null, Channel.OpenLink, Ct, null, anyGame);
+                [.. (ok ?? []).Select(g => new GameId(g))], [], null, Channel.OpenLink, Ct, null, anyGame, heavy);
             Assert.True(cast.IsSuccess, cast.Refusal?.Message);
             db.RemoveRange(db.ChangeTracker.Entries<OutboxMessage>().Select(e => e.Entity).ToList());
             await db.SaveChangesAsync(Ct);
@@ -219,6 +219,9 @@ public class SheetChoicesTests(RunningApp app)
         Assert.True(await InAnotherTabAsync(night, [], anyGame: true));
         await page.ReloadAsync();
         await Assertions.Expect(picks).ToHaveTextAsync("Any game");
+        Assert.True(await InAnotherTabAsync(night, [], anyGame: true, heavy: PreferredComplexity.Light));
+        await page.ReloadAsync();
+        await Assertions.Expect(picks).ToHaveTextAsync("Any Game (Light)");
 
         // Only OK marks: they did vote, so the picks are empty and the OK column has the game.
         Assert.True(await InAnotherTabAsync(night, [], ok: [id[second]]));

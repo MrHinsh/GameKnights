@@ -23,6 +23,8 @@ public class MembersFixesTests(OwnClubApp app) : IClassFixture<OwnClubApp>
 
         var row = accounts.GetByRole(AriaRole.Listitem).First;
         var mark = row.GetByRole(AriaRole.Button, new() { NameRegex = new System.Text.RegularExpressions.Regex("^Mark new: .+$") });
+        // The page is live while the members are still being read: look for the button only once the row has come.
+        await Assertions.Expect(row.GetByRole(AriaRole.Button, new() { NameRegex = new System.Text.RegularExpressions.Regex("^(Mark|Not) new: ") })).ToBeVisibleAsync();
         if (await mark.CountAsync() == 1)
         {
             await mark.ClickAsync();

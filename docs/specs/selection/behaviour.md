@@ -34,7 +34,7 @@ same sign-ups, picks and nominations.
   /api/nights/{nightId}/democracy`, `get_democracy_night`), and refuses the same nights as the Night page: a past night, or one
   that isn't a Democracy night, is 404 `night-not-found`. The answer's `refusals` holds the code a change would be refused with (`sign-in-or-name-required` for a visitor nobody knows yet), or null for a change the caller may make now. With #45, not built yet: `refusals` is given only when asked for (`includeRefusals`), as `get_democracy_night` does, and is otherwise left out. For a nomination null does not cover the most games per host: at that limit one with no number is refused `nomination-limit`, and one with a number in use replaces that game. Useful links holds the
   club link, with Copy, and the games members want to play, with how to update your own list on BoardGameGeek; the games
-  come from Library, not from this call (design requests 31 and 32). If your own list doesn't load, the column says so with "Try again", which asks for that list only (approved 2026-12-26, #113; not built). On a full night, or while anyone is on the list, the Voting column ends with the Reserves List and
+  come from Library, not from this call (design requests 31 and 32). If your own list doesn't load, the column says so with "Try again", which asks for that list only and says it is loading meanwhile. On a full night, or while anyone is on the list, the Voting column ends with the Reserves List and
   "+ Join the reserves" in place of "+ Attending this week". A night not open yet (its Host call has not started)
   offers neither, as the Night page offers no actions then (`nightOpened` is false).
 - **On Sheet view each choice stays in the cell it was made in** (#113). A 3rd choice alone is shown 3rd, with the 1st
@@ -53,7 +53,7 @@ same sign-ups, picks and nominations.
   the assistant do the same with the existing withdraw (`withdraw_from_night`), refused `hosting` for a host.
 - **A closed phase** leaves your cells open to look at: the ▾ goes, and each popup is read only and says why. Your own name keeps
   its ▾. Before picking opens, your Choice cells look as they will then, and their popups say it isn't open.
-- **When picking isn't open** (approved, not built yet, #113; today it says "Picking is closed until an organiser opens it." both before and after), a
+- **When picking isn't open**, a
   Choice or "Also happy to play" popup says why. Before it opens: "Picking isn't open yet. It opens Saturday 26 December at 20:00.", with
   the night's own date and time, or only the first sentence if none is set. After it closes: "Picking has closed." With no
   other game to tick, "Also happy to play" says "No other games to tick."
@@ -148,9 +148,8 @@ same sign-ups, picks and nominations.
 - `get_my_picks` returns the places, the marks and the remembered marks. With #115, not built yet, it also returns
   `picksFillInOrder`, which the night's own answer and `set_my_picks` give too; both tools leave it out when the night can't be read. `list_offered_games` (and
   `GET /api/me/nights/{id}`) takes optional `players`, `playTime` (`short`, `medium` or `long`), `teaching` (built today; #137 removes it) and
-  `hidePicked`. `list_offered_games` also takes `complexity` (Light, Medium, Heavy or Very heavy) and gives each game's. On the
-  pages the complexity filter offers Light, Medium and Heavy, and Heavy takes in very heavy. With #113, not built yet: a game
-  with no weight is "Not rated" in `list_offered_games`, which takes that as a `complexity` too, and matches no choice on the pages.
+  `hidePicked`. `list_offered_games` also takes `complexity` (Light, Medium, Heavy, Very heavy or Not rated) and gives each game's. On the
+  pages the complexity filter offers Light, Medium and Heavy, and Heavy takes in very heavy; a game with no weight matches none of them.
 - Any game (#113) is something the person says in place of picks, not a game on their ballot: they have any game or picks, never both.
   It is chosen on Sheet view, as "Any Game (No Preference)", or with `anyGame` on the picks API and `set_my_picks`, and replaces
   their picks, OK marks and teach answers (built today; #137 removes them); their "Not for me" marks stay. Sent with a filled place or an OK mark it is refused
@@ -159,8 +158,9 @@ same sign-ups, picks and nominations.
   choice" and asks "How heavy?": No preference, Light or closest, Medium or closest, Heavy or closest. Each saves at once and nobody has
   to answer. The cell, the Night page and My picks then say "Any Game (Light)", "Any Game (Medium)" or "Any Game (Heavy)". What it means
   for a seat is in [rules.md](../rules.md). While on any game, a game chosen from a cell goes into that
-  cell; straight after choosing any game, that is the 1st. The picks API and `set_my_picks` take how heavy, and every read of a ballot
-  returns it, as `preferredComplexity`.
+  cell; straight after choosing any game, that is the 1st. The picks API and `set_my_picks` take how heavy as `preferredComplexity` (`Light`,
+  `Medium` or `Heavy`; left out, no preference; a ballot saved with `anyGame` left out, by someone already on any game, keeps it), and every read of a ballot returns it. Without `anyGame` true it is refused ("complexity-without-any-game"), as is any other value
+  ("complexity-unknown").
 - Withdrawing from the night, by any route, removes the person's ballot for it (#113, FR-022): picks, OK and "Not for me" marks, teach
   answers (built today; #137 removes them) and any game. It counts for nothing from the moment they withdraw, and the audit trail records that it went
   (`VotesChanged`, by the app). Someone who comes back while voting is open chooses again, however soon they come back: the earlier choices never

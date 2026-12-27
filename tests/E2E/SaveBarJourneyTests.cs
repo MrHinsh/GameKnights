@@ -127,6 +127,7 @@ public class SaveBarJourneyTests(OwnClubApp app) : IClassFixture<OwnClubApp>
             await bar.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
             await Assertions.Expect(bar).ToContainTextAsync("Saved ✓");
             await page.ReloadAsync();
+            await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
             await Assertions.Expect(page.Locator("#cview")).ToHaveValueAsync(other);
 
             var toggle = page.Locator("#cswitch");
@@ -136,6 +137,7 @@ public class SaveBarJourneyTests(OwnClubApp app) : IClassFixture<OwnClubApp>
             await bar.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
             await Assertions.Expect(bar).ToContainTextAsync("Saved ✓");
             await page.ReloadAsync();
+            await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
             Assert.Equal(!on, await page.Locator("#cswitch").IsCheckedAsync());
             await page.Locator("#cswitch").SetCheckedAsync(on);
         }

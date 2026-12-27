@@ -55,7 +55,7 @@ with other systems are in [rules.md](../rules.md).
 - Games offered: each game's card with its host and details, how many picked it 1st, 2nd and 3rd, and "who (n)",
   which lists them by place (a sheet on a phone, a pop-over on desktop). "Find a game or host" searches; on desktop
   the chips Game type, Players, Playing time, Complexity, Host, Mechanisms and "Most wanted" filter and sort, and on a phone Filters opens
-  the filter sheet with the same, and teaching (built today; #137 removes it). The Night page has
+  the filter sheet with the same. The Night page has
   no ranking and no Pick, OK or Not for me: choosing and ranking happen on My picks.
 - "Host games" (its words are in [Hosting](../selection/behaviour.md#hosting)) opens Selection's Host games in place above Who's coming; once hosting the button reads
   "Hosting · n ✓", and Close folds it. Nominating signs the host up: GameNights handles Selection's `HostNominated`

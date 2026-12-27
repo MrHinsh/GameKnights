@@ -98,6 +98,9 @@ public sealed class GameRepository(GamesDbContext db) : IGameRepository
     public async Task<IReadOnlyList<Game>> GetManyAsync(IReadOnlyCollection<GameId> ids, CancellationToken ct) =>
         await db.Games.Where(g => ids.Contains(g.Id)).ToListAsync(ct);
 
+    public async Task<IReadOnlyDictionary<GameId, decimal>> GetWeightsAsync(IReadOnlyCollection<GameId> ids, CancellationToken ct) =>
+        await db.Games.Where(g => ids.Contains(g.Id)).Select(g => new { g.Id, g.Weight }).ToDictionaryAsync(g => g.Id, g => g.Weight, ct);
+
     public async Task<IReadOnlyList<Game>> SearchByNameAsync(string text, int take, CancellationToken ct) =>
         await db.Games.Where(g => g.Name.Contains(text)).OrderBy(g => g.Name).Take(take).ToListAsync(ct);
 

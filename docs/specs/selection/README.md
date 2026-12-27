@@ -35,9 +35,9 @@ The checked list is `tests/Architecture/ParityTests.cs`.
 
 | Moment | MCP tool |
 | --- | --- |
-| See the games offered; search, filter and sort them, by players, playing time, teaching and hiding what I've picked among the filters | `list_offered_games` (optional `players`, `playTime` short, medium or long, `teaching` (built today; #137 removes it), `hidePicked`; the same filters on `GET /api/me/nights/{id}`; and on `list_offered_games` only, `complexity` Light, Medium, Heavy, Very heavy or, with #113, not built yet, Not rated) |
+| See the games offered; search, filter and sort them, by players, playing time, teaching and hiding what I've picked among the filters | `list_offered_games` (optional `players`, `playTime` short, medium or long, `teaching` (built today; #137 removes it), `hidePicked`; the same filters on `GET /api/me/nights/{id}`; and on `list_offered_games` only, `complexity` Light, Medium, Heavy, Very heavy or Not rated) |
 | See and set my picks: the places, the OK and Not for me marks, and the marks remembered from last time | `get_my_picks`, `set_my_picks` (my own picks only) |
-| Say I will play any game, in place of picks | `set_my_picks` (`anyGame`) |
+| Say I will play any game, in place of picks | `set_my_picks` (`anyGame`, `preferredComplexity`) |
 | Say which games I need taught or already know (built today; #137 removes it) | `set_teach_answers` |
 | Find a game on BGG, or among the games the club already knows (`clubGamesOnly`; #149, not built yet), with how many members own or want it | `search_games` |
 | See my nominations (and how many voters need a teach, built today; #137 removes the count) | `get_my_nominations` |

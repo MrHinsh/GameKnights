@@ -43,6 +43,18 @@ public sealed class NominationNumberApiTests(ApiApp app) : IClassFixture<ApiApp>
 
     private static (string Name, int Number)[] Mine(HostCallView view) => [.. view.Mine.Select(m => (m.Game.Name, m.Number))];
 
+    /// <summary>A game with no weight is in no band: the assistant is told so, and can ask for those games.</summary>
+    [Fact]
+    public async Task The_assistant_reads_a_game_with_no_weight_as_not_rated()
+    {
+        var night = await NightAsync();
+        await app.Member.Post($"/api/game-nights/{night.Value}/nominations", Own("Weightless")).Ok();
+        var tools = ToolApi.For(app.Member);
+
+        Assert.Equal("Not rated", Assert.Single((await GameChoiceTools.ListOfferedGames(tools, night.Value, complexity: ["Not rated"], ct: Ct)).Games).Complexity);
+        Assert.Empty((await GameChoiceTools.ListOfferedGames(tools, night.Value, complexity: ["Light"], ct: Ct)).Games);
+    }
+
     /// <summary>Each host's game comes with that host's own tutorial, not the last one given for the game on any night.</summary>
     [Fact]
     [Covers("GET", "/api/nights/{nightId:guid}/democracy")]

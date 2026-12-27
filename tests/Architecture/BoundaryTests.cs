@@ -176,7 +176,7 @@ public class BoundaryTests
 
     [Theory]
     [MemberData(nameof(CapabilityNames))]
-    public void Contracts_depend_only_on_the_shared_kernel(string capability)
+    public void Contracts_depend_only_on_the_shared_kernel_and_other_capabilities_Contracts(string capability)
     {
         var forbidden = Capabilities.SelectMany(c => InnerLayers.Select(l => $"GameKnights.{c}.{l}")).ToArray();
         Assert.All(References(ContractsOf(capability)), r =>
