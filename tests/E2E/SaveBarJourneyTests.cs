@@ -13,6 +13,15 @@ public class SaveBarJourneyTests(OwnClubApp app) : IClassFixture<OwnClubApp>
 {
     private static ILocator Bar(IPage page) => page.GetByRole(AriaRole.Region, new() { Name = "Unsaved changes" });
 
+    /// <summary>
+    /// The browser has been told to ask before the page is left. The bar is drawn a moment before that, so leaving as soon as it
+    /// shows could go without asking (#115). The page is padded for the bar in the same step.
+    /// </summary>
+    private static Task AsksBeforeLeavingAsync(IPage page) => Assertions.Expect(page.Locator("html.save-bar-on")).ToHaveCountAsync(1);
+
+    /// <summary>The browser has been told there is nothing left to ask about.</summary>
+    private static Task LeavesWithoutAskingAsync(IPage page) => Assertions.Expect(page.Locator("html.save-bar-on")).ToHaveCountAsync(0);
+
     [Theory]
     [InlineData(390, 844)]
     [InlineData(1280, 900)]
@@ -167,6 +176,7 @@ public class SaveBarJourneyTests(OwnClubApp app) : IClassFixture<OwnClubApp>
         // Cancel keeps the page and the change.
         await venue.FillAsync(was + " (moved)");
         await Assertions.Expect(bar).ToContainTextAsync("1 unsaved change");
+        await AsksBeforeLeavingAsync(page);
         await page.Locator("main a[href='/organiser/policies']").First.ClickAsync();
         await Assertions.Expect(dialog).ToBeVisibleAsync();
         await Assertions.Expect(dialog).ToContainTextAsync("Changes you made may not be saved.");
@@ -209,15 +219,18 @@ public class SaveBarJourneyTests(OwnClubApp app) : IClassFixture<OwnClubApp>
         await Assertions.Expect(bar).ToContainTextAsync("1 unsaved change");
         await bar.GetByRole(AriaRole.Button, new() { Name = "Cancel" }).ClickAsync();
         await Assertions.Expect(bar).ToBeHiddenAsync();
+        await LeavesWithoutAskingAsync(page);
 
         // A later change pushes a fresh entry: back asks.
         await venue.FillAsync(was + " (twice)");
         await Assertions.Expect(bar).ToContainTextAsync("1 unsaved change");
+        await AsksBeforeLeavingAsync(page);
         await page.GoBackAsync();
         await Assertions.Expect(dialog).ToBeVisibleAsync();
         await page.Keyboard.PressAsync("Escape");
         await bar.GetByRole(AriaRole.Button, new() { Name = "Cancel" }).ClickAsync();
         await Assertions.Expect(bar).ToBeHiddenAsync();
+        await LeavesWithoutAskingAsync(page);
 
         // Clean: back leaves at once.
         await page.GoBackAsync();
@@ -238,12 +251,14 @@ public class SaveBarJourneyTests(OwnClubApp app) : IClassFixture<OwnClubApp>
 
         await venue.FillAsync(was + " (reload)");
         await Assertions.Expect(bar).ToContainTextAsync("1 unsaved change");
+        await AsksBeforeLeavingAsync(page);
         try { await page.ReloadAsync(new() { Timeout = 3000 }); } catch (TimeoutException) { }
         Assert.Contains("beforeunload", asked);
         await Assertions.Expect(page.Locator("#cvenue")).ToHaveValueAsync(was + " (reload)");
 
         await bar.GetByRole(AriaRole.Button, new() { Name = "Cancel" }).ClickAsync();
         await Assertions.Expect(bar).ToBeHiddenAsync();
+        await LeavesWithoutAskingAsync(page);
         asked.Clear();
         await page.ReloadAsync();
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
@@ -397,6 +412,7 @@ public class SaveBarJourneyTests(OwnClubApp app) : IClassFixture<OwnClubApp>
                     }
                     else if (state == "dialog")
                     {
+                        await AsksBeforeLeavingAsync(page);
                         await page.GoBackAsync();
                         await Assertions.Expect(page.GetByRole(AriaRole.Dialog)).ToBeVisibleAsync();
                     }
