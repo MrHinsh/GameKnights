@@ -31,7 +31,7 @@
     /// (the night is full, #113), and so does the switch-back question (a visitor names themself to send feedback).
     /// </summary>
     [Parameter] public bool NameOnly { get; set; }
-    /// <summary>The person is now coming: Sheet view remembers them on this browser and reloads.</summary>
+    /// <summary>The person has given their name, and is now coming unless <see cref="NameOnly"/>: whoever opened this remembers them on this browser.</summary>
     [Parameter] public EventCallback<PersonView> OnJoined { get; set; }
 
     private string? Error;
