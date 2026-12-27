@@ -97,6 +97,94 @@ public class UsefulLinksJourneyTests(RunningApp app)
         Assert.False(await page.EvaluateAsync<bool>("document.documentElement.scrollWidth > document.documentElement.clientWidth"));
     }
 
+    /// <summary>The app could not load the member's own list: it says so above how to change it, and "Try again" asks for that list alone.</summary>
+    [Theory]
+    [MemberData(nameof(Sizes))]
+    public async Task A_list_that_didnt_load_is_asked_for_again_and_nothing_else_is(int width, int height)
+    {
+        const string mine = "/api/me/want-to-play", all = "/api/want-to-play";
+        await RecordAsync();
+        var page = await OpenAsync(width, height, "Blair Organiser");
+        var column = page.Locator("[data-want-to-play]");
+        var said = column.Locator(".load-failed");
+        // Asked for twice: as the page is drawn on the server, then again once it is live.
+        app.Answers.RefuseNext(mine, "Restarting");
+        app.Answers.RefuseNext(mine, "Restarting");
+        await page.ReloadAsync();
+        await Assertions.Expect(page.Locator("[data-sheet-live=true]")).ToBeAttachedAsync();
+        await Assertions.Expect(said).ToContainTextAsync("Your list didn't load.");
+        await Assertions.Expect(column).Not.ToContainTextAsync("Restarting");
+        await Assertions.Expect(column).ToContainTextAsync("To change your list:");
+        await Assertions.Expect(column.Locator(".sv-w li")).ToHaveCountAsync(6);
+        Assert.False(await page.EvaluateAsync<bool>("document.documentElement.scrollWidth > document.documentElement.clientWidth"));
+        if (Environment.GetEnvironmentVariable("AUDIT_SHOTS") is { Length: > 0 } folder)
+        {
+            await column.ScreenshotAsync(new() { Path = Path.Combine(folder, $"UsefulLinks-didnt-load-{width}.png") });
+        }
+
+        // "Try again" says it is loading, with focus on that line. It fails again: it says so, with focus back on the button.
+        var again = column.GetByRole(AriaRole.Button, new() { Name = "Try again" });
+        var loading = column.Locator(".load-line");
+        var (askedMine, askedAll) = (app.Answers.Asked(mine), app.Answers.Asked(all));
+        app.Answers.RefuseNext(mine, "Restarting");
+        await again.ClickAsync();
+        for (var tries = 0; tries < 200 && app.Answers.Asked(mine) == askedMine; tries++)
+        {
+            await Task.Delay(50, TestContext.Current.CancellationToken);
+        }
+
+        Assert.Equal(askedMine + 1, app.Answers.Asked(mine));
+        await Assertions.Expect(again).ToBeFocusedAsync();
+        await Assertions.Expect(said).ToBeVisibleAsync();
+
+        // Then it loads: the message goes, focus is on what came, and only their own list was asked for.
+        var held = app.Answers.Next(mine);
+        await again.ClickAsync();
+        await held.WorkedOut;
+        await Assertions.Expect(loading).ToHaveTextAsync("Loading your list…");
+        await Assertions.Expect(loading).ToBeFocusedAsync();
+        await Assertions.Expect(said).ToHaveCountAsync(0);
+        await Assertions.Expect(column).ToContainTextAsync("To change your list:");
+        await Assertions.Expect(column.Locator(".sv-w li")).ToHaveCountAsync(6);
+        if (Environment.GetEnvironmentVariable("AUDIT_SHOTS") is { Length: > 0 } shots)
+        {
+            await column.ScreenshotAsync(new() { Path = Path.Combine(shots, $"UsefulLinks-loading-{width}.png") });
+        }
+
+        held.Deliver();
+        await Assertions.Expect(loading).ToHaveCountAsync(0);
+        await Assertions.Expect(again).ToHaveCountAsync(0);
+        await Assertions.Expect(column.Locator(".loaded-content")).ToBeFocusedAsync();
+        await Assertions.Expect(column).ToContainTextAsync("Add your BGG username on My account.");
+        Assert.Equal((askedMine + 2, askedAll), (app.Answers.Asked(mine), app.Answers.Asked(all)));
+    }
+
+    /// <summary>Someone who has moved on while their list loads again keeps their place: what came doesn't take the focus from them.</summary>
+    [Theory]
+    [MemberData(nameof(Sizes))]
+    public async Task A_list_that_comes_doesnt_take_the_focus_from_where_the_person_is_by_then(int width, int height)
+    {
+        const string mine = "/api/me/want-to-play";
+        await RecordAsync();
+        var page = await OpenAsync(width, height, "Blair Organiser");
+        var column = page.Locator("[data-want-to-play]");
+        app.Answers.RefuseNext(mine, "Restarting");
+        app.Answers.RefuseNext(mine, "Restarting");
+        await page.ReloadAsync();
+        await Assertions.Expect(page.Locator("[data-sheet-live=true]")).ToBeAttachedAsync();
+        var held = app.Answers.Next(mine);
+        await column.GetByRole(AriaRole.Button, new() { Name = "Try again" }).ClickAsync();
+        await held.WorkedOut;
+        await Assertions.Expect(column.Locator(".load-line")).ToBeFocusedAsync();
+        var elsewhere = column.GetByRole(AriaRole.Button, new() { Name = "Show more" });
+        await elsewhere.FocusAsync();
+
+        held.Deliver();
+        await Assertions.Expect(column).ToContainTextAsync("Add your BGG username on My account.");
+        await page.WaitForTimeoutAsync(300);
+        await Assertions.Expect(elsewhere).ToBeFocusedAsync();
+    }
+
     [Theory]
     [MemberData(nameof(Sizes))]
     public async Task A_member_with_no_BGG_username_adds_it_on_My_account_and_one_with_it_changes_their_list_on_BGG(int width, int height)

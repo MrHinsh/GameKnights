@@ -2,6 +2,7 @@ using GameKnights.Seating.Contracts;
 using GameKnights.Seating.TableBuilding.Borda;
 using GameKnights.Seating.TableBuilding.ByHand;
 using GameKnights.Seating.TableBuilding.Stv;
+using GameKnights.Selection.Contracts;
 using GameKnights.SharedKernel;
 using FsCheck.Xunit;
 
@@ -45,10 +46,11 @@ public class TableBuildingProperties
         {
             var no = Games.Where(g => !b.Supports(g) && random.Next(3) == 0).ToArray();
             return random.Next(3) == 0
-                ? new VoterBallot(b.Voter, [], [], No: no, AnyGame: true)
+                ? new VoterBallot(b.Voter, [], [], No: no, AnyGame: true, PreferredComplexity: random.Next(4) is var c and < 3 ? (PreferredComplexity)c : null)
                 : b with { Ranks = b.Ranks.Count is 1 or 2 && random.Next(2) == 0 ? [new GameId(Guid.Empty), .. b.Ranks] : b.Ranks, No = no };
         }).ToList();
-        return night with { Ballots = ballots, Offers = night.Offers.Select(o => o with { MinPlayers = random.Next(2, o.MaxPlayers + 1) }).ToList() };
+        var weights = Games.ToDictionary(g => g, _ => random.Next(8) == 0 ? 0m : random.Next(100, 451) / 100m);
+        return night with { Ballots = ballots, Offers = night.Offers.Select(o => o with { MinPlayers = random.Next(2, o.MaxPlayers + 1), Weight = weights[o.GameId] }).ToList() };
     }
 
     /// <summary>#113, FR-021: nobody on any game is seated at a game they marked Not for me, nobody sits twice and no table is over its most.</summary>
@@ -63,6 +65,91 @@ public class TableBuildingProperties
             return seats.Count == seats.Distinct().Count()
                 && p.Tables.All(t => t.Seats.Count <= t.MaxPlayers && t.Seats.Where(x => x != t.Host).All(x => ballots[x].AnyGame ? !ballots[x].No!.Contains(t.GameId) : ballots[x].Supports(t.GameId)));
         });
+    }
+
+    /// <summary>
+    /// #113, FR-027: nobody who said how heavy sits further from it than a table with room, unless the table they sit at needs them
+    /// to run, nor is left without a seat while one has room.
+    /// </summary>
+    [Property(MaxTest = 5000)]
+    public bool Nobody_who_said_how_heavy_sits_further_from_it_than_a_table_with_room(int seed)
+    {
+        var night = NightWithGapsAndAnyGame(seed);
+        var weights = night.Offers.GroupBy(o => o.GameId).ToDictionary(g => g.Key, g => g.First().Weight);
+        return new ITableBuildingStrategy[] { new Borda(), new Stv() }.Select(s => s.Propose(night)).All(p =>
+            night.Ballots.Where(b => b.AnyGame).All(b =>
+            {
+                var room = p.Tables.Where(t => t.Seats.Count < t.MaxPlayers && !b.No!.Contains(t.GameId)).ToList();
+                return p.Tables.FirstOrDefault(t => t.Seats.Contains(b.Voter)) is { } seat
+                    ? seat.Seats.Count <= seat.MinPlayers || room.All(t => ComplexityDistance.Between(b.PreferredComplexity, weights[t.GameId]).CompareTo(ComplexityDistance.Between(b.PreferredComplexity, weights[seat.GameId])) >= 0)
+                    : room.Count == 0;
+            }));
+    }
+
+    /// <summary>
+    /// #113, FR-027: for the same night, saying how heavy never leaves more people on any game without a seat than saying nothing.
+    /// Nor is any of them left without one while a table they may sit at has room. Checked over many nights, as only a crowded one shows it.
+    /// </summary>
+    [Fact]
+    public void Saying_how_heavy_never_costs_anyone_on_any_game_a_seat()
+    {
+        var wrong = new List<string>();
+        for (var seed = 0; seed < 6000; seed++)
+        {
+            // Every other night has hard placement rules too.
+            var night = NightWithGapsAndAnyGame(seed);
+            night = seed % 2 == 0 ? night : night with { Rules = new HardRules(night, seed) };
+            var any = night.Ballots.Where(b => b.AnyGame).Select(b => b.Voter).ToHashSet();
+            var silent = night with { Ballots = [.. night.Ballots.Select(b => b with { PreferredComplexity = null })] };
+            foreach (var strategy in new ITableBuildingStrategy[] { new Borda(), new Stv() })
+            {
+                int Seated(TableProposal p) => p.Tables.SelectMany(t => t.Seats).Count(any.Contains);
+                var built = strategy.Propose(night);
+                foreach (var left in night.Ballots.Where(b => b.AnyGame && !built.Tables.Any(t => t.Seats.Contains(b.Voter))))
+                {
+                    if (built.Tables.Any(t => t.Seats.Count < t.MaxPlayers && !left.No!.Contains(t.GameId) && (night.Rules?.Check(left.Voter, t.GameId, t.Host, t.Seats).Count ?? 0) == 0))
+                    {
+                        wrong.Add($"{strategy.Name} {seed}: someone has no seat though a table has room for them");
+                    }
+                }
+
+                var (said, nothing) = (Seated(built), Seated(strategy.Propose(silent)));
+                if (said < nothing)
+                {
+                    wrong.Add($"{strategy.Name} {seed}: {said} seated, {nothing} without a wish");
+                }
+            }
+        }
+
+        Assert.True(wrong.Count == 0, $"{wrong.Count}: {string.Join("; ", wrong.Take(12))}");
+    }
+
+    /// <summary>Some people kept apart, and some kept off games of 3 or more unless they are on any game and said heavy, as the policies do.</summary>
+    private sealed class HardRules : IPlacementRules
+    {
+        private readonly HashSet<(PersonId, PersonId)> _apart = [];
+        private readonly HashSet<PersonId> _lighter;
+        private readonly Dictionary<GameId, decimal> _weights;
+
+        public HardRules(TableBuildingInput night, int seed)
+        {
+            var random = new Random(seed ^ 0x0A9A27);
+            var people = night.Ballots.Select(b => b.Voter).ToList();
+            foreach (var (a, b) in people.Zip(people.Skip(1)).Where(_ => random.Next(3) == 0).ToList())
+            {
+                _apart.Add((a, b));
+                _apart.Add((b, a));
+            }
+
+            _lighter = [.. night.Ballots.Where(b => random.Next(4) == 0 && b.PreferredComplexity != PreferredComplexity.Heavy).Select(b => b.Voter)];
+            _weights = night.Offers.GroupBy(o => o.GameId).ToDictionary(g => g.Key, g => g.First().Weight);
+        }
+
+        public IReadOnlyList<PlacementResult> Check(PersonId person, GameId game, PersonId host, IReadOnlyList<PersonId> seated) =>
+            (_lighter.Contains(person) && _weights[game] >= 3) || seated.Any(s => _apart.Contains((person, s)))
+                ? [new("Rule", PlacementRuleKind.Hard, PlacementVerdict.Block, "Why", "Why")] : [];
+
+        public int Preference(PersonId person, GameId game, PersonId host, IReadOnlyList<PersonId> seated) => 0;
     }
 
     /// <summary>#113, FR-021: someone with picks is never left out for someone on any game: a table one of them wanted has room only when no such person waits.</summary>

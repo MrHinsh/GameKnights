@@ -39,10 +39,16 @@ public sealed class OrganiserOverrides(IRegister register, WithdrawFromNightScre
             return ApiResult<BallotView>.Fail("organisers-only", "Sign in as an organiser to change votes.");
         }
 
+        var (complexity, unknown) = PreferredComplexities.Read(input.PreferredComplexity);
+        if (unknown is not null)
+        {
+            return OpenLinkScreen.Fail<BallotView>(unknown);
+        }
+
         var result = await rank.CastAsync(
             night, person,
             OpenLinkScreen.Games(input.Ranks), OpenLinkScreen.Games(input.Ok), OpenLinkScreen.Games(input.No),
-            organiser, Channel.Proxy, ct, TeachAnswers.Parse(input.Teach), input.AnyGame);
+            organiser, Channel.Proxy, ct, TeachAnswers.Parse(input.Teach), input.AnyGame, complexity);
         return result.IsSuccess
             ? ApiResult<BallotView>.Success(OpenLinkScreen.ToView(result.Value!.PersonId, result.Value))
             : OpenLinkScreen.Fail<BallotView>(result.Refusal!);

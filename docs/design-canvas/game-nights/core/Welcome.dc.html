@@ -14,18 +14,19 @@
 <script>
 {
 const D = GK.D, C = D.club, n = D.night('2026-12-28');
+const getLink = 'Get the link from an organiser to see the game nights, sign up and pick games.';
 /* Desktop */
-const hero = `<section class="gk-hero" style="padding:48px 32px 56px;gap:16px"><h1 class="gk-h1" style="font-size:56px">${C.name}</h1><p style="font-size:19px;max-width:720px;color:var(--bar-ink)">${C.welcome}</p></section>`;
+const hero = `<section class="gk-hero" style="padding:48px 32px 56px;gap:16px"><h1 class="gk-h1" style="font-size:56px">${C.name}</h1><div class="gk-stack"><p style="font-size:19px;max-width:720px;color:var(--bar-ink)">${C.welcome}</p><p style="font-size:17px;color:var(--bar-ink)">${getLink}</p></div></section>`;
 const body = `<section class="gk-card" style="box-shadow:0 0 0 3px var(--accent);padding:24px"><h2 class="gk-h1" style="font-size:28px">How to join</h2>
 <ol style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;font-size:16px"><li>Ask to join the club's WhatsApp group. The link to each night is posted there.</li><li>Open that link, give your name, and sign up for the night.</li><li>Want to keep your picks and get reminders? Sign in with Google, Microsoft or an email code.</li></ol>
 <div class="gk-line"><span class="gk-btn gk-primary" role="link">Ask to join on WhatsApp</span>${GK.a('Sign in', 'Sign in', ' class="gk-btn gk-ghost"')}</div></section>
-<div class="gk-grid2"><section class="gk-card" style="padding:24px"><h2 class="gk-h1" style="font-size:24px">About</h2><p style="margin:0">We play mostly modern euros and party games, from quick fillers to a full evening of Terraforming Mars. Hosts bring the games and teach them.</p><div class="gk-chips"><span class="gk-pill">Mondays 18:30–22:30</span><span class="gk-pill">Free</span><span class="gk-pill">${C.venueFull}</span></div><span class="gk-link" role="link">Map</span></section>
+<div class="gk-grid2"><section class="gk-card" style="padding:24px"><h2 class="gk-h1" style="font-size:24px">About</h2><p style="margin:0">We play mostly modern euros and party games, from quick fillers to a full evening of Terraforming Mars. Hosts bring the games.</p><div class="gk-chips"><span class="gk-pill">Mondays 18:30–22:30</span><span class="gk-pill">Free</span><span class="gk-pill">${C.venueFull}</span></div><span class="gk-link" role="link">Map</span></section>
 <section class="gk-card" style="padding:24px"><h2 class="gk-h1" style="font-size:24px">How a night works</h2><p style="margin:0">Sign up and say which games you'd like to play, 1st, 2nd and 3rd. The games with the most points get tables, and you're seated at the one you wanted most where there's room.</p></section></div>
 <section class="gk-card" style="padding:24px"><p class="gk-h2" style="font-size:20px">Next night: ${n.day} ${n.date}</p></section>
 <section class="gk-card" style="padding:24px"><h2 class="gk-h1" style="font-size:24px">Find us</h2><div class="gk-line" style="gap:16px">${C.findUs.map(f => `<span class="gk-link" role="link">${f}</span>`).join('')}</div></section>`;
 /* Phone */
 const pTop = GK.signedOutTop();
-const pHero = `<section class="gk-hero" style="padding:20px 16px 28px;gap:10px"><h1 class="gk-h1" style="font-size:34px">${C.name}</h1><p style="font-size:16px;color:var(--bar-ink)">${C.welcome}</p></section>`;
+const pHero = `<section class="gk-hero" style="padding:20px 16px 28px;gap:10px"><h1 class="gk-h1" style="font-size:34px">${C.name}</h1><p style="font-size:16px;color:var(--bar-ink)">${C.welcome}</p><p style="font-size:15px;color:var(--bar-ink)">${getLink}</p></section>`;
 const pBody = `<section class="gk-card" style="box-shadow:0 0 0 3px var(--accent)"><h2 class="gk-h1" style="font-size:22px">How to join</h2>
 <ol style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px"><li>Ask to join the club's WhatsApp group; each night's link is posted there.</li><li>Open it, give your name, sign up.</li><li>Sign in to keep your picks and get reminders.</li></ol>
 <span class="gk-btn gk-primary" role="link">Ask to join on WhatsApp</span></section>
@@ -36,7 +37,7 @@ const pBody = `<section class="gk-card" style="box-shadow:0 0 0 3px var(--accent
 GK.board({ help: 'homeOut',
   page: 'Home (signed out)',
   title: 'Home (signed out)',
-  intro: 'What someone with neither the club link nor an account sees: the welcome, how to join, and one line naming the next night, with no link. On a phone: no tabs, only the club bar with Sign in.',
+  intro: 'What someone with neither the club link nor an account sees: the welcome, where to get the link, how to join, and one line naming the next night, with no link. On a phone: no tabs, only the club bar with Sign in.',
   rows: [{ frames: [
     { label: 'Phone · signed out (no club link, no account)', html: GK.phone({ who: 'signedOut', top: pTop, before: pHero, body: pBody, tall: true }) },
     { label: 'Desktop · signed out (no club link, no account) · Home', html: GK.desktop({ who: 'signedOut', before: hero, body }) }

@@ -30,9 +30,9 @@ Screens (Blazor)   MCP server (/mcp)
 | --- | --- | --- |
 | People | Person, profile (name, BGG and BGA usernames), sign-in identities, notifications email, name-only members, each person's night presentation, app feedback | [people](people/README.md) |
 | Membership | Club details, settings and theme, club defaults for new nights (venue, times, limits; the mode, schedule, strategy, points and newcomer nights are their owners', #117), welcome content, members and roles, system admins, newcomer marks, the club link, the club night presentation and presentation choice, the audit trail, backups, import and export screens | [membership](membership/README.md) |
-| Library | Games (a cache of BGG data, plus games not on BGG), game search, members' BGG collections and want-to-play lists, the Collection page | [library](library/README.md) |
+| Library | Games (a cache of BGG data, plus games not on BGG; with #149, not built yet, loaded from BGG once and kept), game search, members' BGG collections and want-to-play lists, the Collection page | [library](library/README.md) |
 | GameNights | Game nights, series, registrations, waiting lists, the club's phase schedule, past nights | [game-nights](game-nights/README.md) |
-| Selection | The club's default selection mode, phases, nominations, ballots and teach answers. It scores nothing | [selection](selection/README.md) |
+| Selection | The club's default selection mode, phases, nominations, ballots and teach answers (teach answers are built today; #137 removes them). It scores nothing | [selection](selection/README.md) |
 | Seating | Tables, seats, the draft and the published tables, the build history, table building strategies, the club's default strategy, points per rank and newcomer nights, placement rules and their data, table analyses | [seating](seating/README.md) |
 | Notifications | Messages, each member's channel choices, browser subscriptions, the club's email setup | [notifications](notifications/README.md) |
 | Stats | The club's and each member's stats, stored and recomputed in the background | [stats](stats/README.md) |
@@ -59,7 +59,7 @@ Each capability folder, `src/<Capability>/`, holds:
 `tests/Architecture` fails the build when a boundary is crossed:
 
 - `BoundaryTests`: Domain depends on no other layer; Domain, Application and Contracts stay free of frameworks;
-  Contracts depend only on the SharedKernel; a capability reaches another only through its Contracts, and reads only
+  Contracts depend only on the SharedKernel and other capabilities' Contracts; a capability reaches another only through its Contracts, and reads only
   capabilities before it in the query order; it may handle a later capability's domain events, and uses nothing else
   from it (GameNights handles Selection's `HostNominated`, #120, and `PhaseOpenedOrReopened`, #113). Where an earlier capability needs a fact from a later one, it declares the port in its own Contracts and the later one provides it: Selection provides GameNights' `INightPhaseState` (whether any phase is open), and the host provides GameNights' `IOfferedNightStrategies` from Selection and Seating (the strategies a night may be given, and a selection mode's phases). Selection asks GameNights' `INightPlaces` whether there is a place before it takes a nomination, and handles its `HostRegistrationRefused`; it also handles Seating's `TablesPublished`, to refresh open pages (#113). Where a check must happen in the same turn as the change, a composed screen passes it in: `WithdrawFromNightScreen` gives `IRegister.WithdrawAsync` Selection's hosting check; strategies
   reference only their capability's Contracts and the SharedKernel; only hosts reference strategies; front ends
@@ -83,8 +83,8 @@ All under `src/Hosts/` ([hosts](hosts/README.md)):
 | Project | Role |
 | --- | --- |
 | `GameKnights.Api` | The HTTP API: maps each capability's endpoints and the screens composed across capabilities (`Screens/`). Owns cookie sign-in, `/sign-in`, the first-organiser link and the OpenAPI description at `/openapi/v1.json` |
-| `GameKnights.Api.Client` | `IClubApi` and its HTTP implementation: the only way either front end reaches the app |
-| `GameKnights.Screens` | The shared screen parts every front end may use: the sheet (`BottomSheet`), the save bar (`SaveBar`), the compact list (`CompactList`) and `RememberedChoice`; references only the API client, styled only by the theme roles in `app.css` |
+| `GameKnights.Api.Client` | `IClubApi` and its HTTP implementation: the only way either front end reaches the app; and the words the API and the screens share, such as how any game reads (`AnyGameWords`) |
+| `GameKnights.Screens` | The shared screen parts every front end may use: the sheet (`BottomSheet`), the save bar (`SaveBar`), the compact list (`CompactList`), loading, late and failed content (`LoadingContent`) and `RememberedChoice`; references only the API client, styled only by the theme roles in `app.css` |
 | `GameKnights.Web` | The screen host: layout, theme, Home, notices, Organise, Club settings, My account, and every `.Razor` project's pages |
 | `GameKnights.Mcp` | The MCP server at `/mcp` (Streamable HTTP), for account holders. Serves every `.Mcp` project's tools |
 | `GameKnights.Workers` | Background work: the minute worker, message worker, stats worker, backup worker and the outbox dispatcher |
@@ -97,11 +97,15 @@ All under `src/Hosts/` ([hosts](hosts/README.md)):
   9457 problem details with a `code`.
 - **Two front ends**, both clients of the API through `IClubApi` and nothing else: the screens for people and the
   MCP server for AI assistants.
+- **No answer from the API.** A lost connection or a request that takes too long is a failed `ApiResult`
+  (`http-503`, `http-504`), not an exception. There are two exceptions to that: `ImportClubDataAsync` waits for the
+  import's result, which goes on without the connection, and `GetClubLookAsync`, which has no result to put a failure
+  in, throws.
 - **Parity.** Each journey moment is one entry in `tests/Architecture/ParityTests.cs`, naming its API operation,
   its page route and its tool. Where a front end cannot serve a moment, the entry gives the reason (for example,
   name-only members have no account, so no MCP).
 - **Composed screens.** A screen or journey that spans capabilities (Night control, Organise, Club settings,
-  the club import and export, the whole Democracy night, night presentation, app feedback, the waiting list and withdrawing from a night) is composed in
+  the club import and export, the whole Democracy night, night presentation, app feedback, the waiting list, withdrawing from a night, and, with #45, not built yet, Home and the page frame) is composed in
   `GameKnights.Api/Screens/` from each capability's Contracts. No
   capability writes another's tables.
 - **Who is calling.** Screens carry the signed-in member in a short-lived cookie, or the club link's attendee
@@ -118,7 +122,46 @@ All under `src/Hosts/` ([hosts](hosts/README.md)):
 4. The endpoint calls the capability's use cases and queries. Each use case commits to its own module's database
    context, with its outbox.
 5. Domain events go from the outbox to other capabilities. Live counts reach open pages through the live-updates
-   port.
+   port. With #45, not built yet: the port sends a message to everyone watching (`PublishAsync`: listeners outside the
+   app and open pages) or to pages inside the app alone (`PublishToPagesAsync`). Listeners outside the app get ranked
+   counts only, because anyone can listen.
+
+### How pages load
+
+Approved 2026-12-26, #45, not built yet.
+
+- A page, API call or MCP tool makes DB calls only for facts it uses. A query gives one kind of fact; a caller that
+  needs another asks for it. The club's settings are one small answer (the club defaults), read whole wherever any of
+  them is needed.
+- A list is read with one query for each kind of data, however long the list is. The query for one item uses the query
+  for many. The club import, which an organiser runs rarely, reads each game and night in turn.
+- A list that grows with the club's history or its games (Collection, want to play, past nights, the audit trail) is
+  filtered, counted, ordered and paged in the database. A search that matches names from several modules is matched in
+  the API, over a list already narrowed in the database, and so are the audit trail's exact times. A Past nights search
+  with no year chosen has nothing to narrow by, so it reads every past night's tables, with one query for each kind of data.
+- Upcoming nights, series and one night's offered games are short lists, filtered, ordered and paged in the API once read.
+- The frame around every page makes one API call (`GET /api/me/club`), and so does Home's own content (`GET /api/home`).
+  For a visitor whose browser remembers a club link, Home first asks whether the link is current.
+- The sign-in check makes two DB calls, or three when a sign-in finds nobody and the person is found by their id, and
+  does not run for the site's static files.
+- A saved pick is sent to open pages inside the app (`BallotSaved`), which show it without reading the night again. A
+  page reads again after a pick only for a person it doesn't have, or, on the Night page, for the host's points while
+  Host games is showing. Any other change (`NightOutOfDate`) makes an open page read its night again.
+- Sheet view reads its night at the times [selection](selection/behaviour.md) lists, and not each time the Night page draws it again.
+- The Night page reads the whole night only when it opens guided. When it opens in Sheet view it reads the night's heading, and
+  Sheet view reads the rest. It reads how many tables are published, never the tables, and a host's nominations only while
+  Host games is open.
+- The Night page asks the browser for its width, the filters and the remembered presentation in one round trip.
+- A live page loads its data for the first draw and again when it goes live. The Tables page keeps the night from its
+  first draw.
+- No page's data is cached from one visit to the next. Stats' stored sheets and the remembered BGG searches are the only
+  answers kept.
+- Every page can be read within 1 second on the live site, on a phone and a desktop, and used within 1 second on a
+  desktop. A phone's first visit is measured and reported, with no limit promised. Each page has a highest number of
+  DB calls that a test keeps it to.
+- `DatabaseCommandsDoNotGrowTests`: no API read makes more DB calls because the club holds more.
+- `PeopleLookingDoNotAddCommandsTests`: saving a pick makes the same number of DB calls however many people have the night
+  open, unless a Night page has Host games showing or a page doesn't have the person who picked.
 
 ## Data
 
@@ -159,6 +202,8 @@ All under `src/Hosts/` ([hosts](hosts/README.md)):
   An opened night with none fixed yet fixes them once, on first read. The `StrategySnapshotTests` above prove the rule.
 - **Backups:** copies of the database in Azure Blob Storage (a folder locally), on a schedule and on demand.
 - **Stats:** stored sheets, recomputed by a worker when something they count changes; never computed per visit.
+- **Remembered searches** (with #149, not built yet)**:** Library keeps BGG's answers to game searches in memory until the site restarts
+  (`IRememberedBggSearches`), at most 1,000.
 - **Secrets:** in the deployment's Key Vault. The club's mail password is stored encrypted in the database with
   Data Protection.
 
@@ -166,7 +211,7 @@ All under `src/Hosts/` ([hosts](hosts/README.md)):
 
 | Worker | What it does |
 | --- | --- |
-| Minute worker | Opens each active series' next night; opens and closes phases on their schedule, announces each opening and sends "closes soon" reminders; refreshes stale BGG games and re-reads members' collections, one BGG caller at a time; deletes app feedback 365 days after it was given |
+| Minute worker | Opens each active series' next night; opens and closes phases on their schedule, announces each opening and sends "closes soon" reminders; refreshes stale BGG games (with #149, not built yet: loads imported games' details from BGG instead) and re-reads members' collections, one BGG caller at a time; deletes app feedback 365 days after it was given |
 | Message worker | Sends queued messages through each person's channels |
 | Outbox dispatcher | Delivers each capability's domain events to their handlers |
 | Stats worker | Recomputes the stats periods marked out of date |
@@ -185,7 +230,7 @@ working strategies at each point; the table shows what is built.
 | Game offering | Selection | Host picks | `src/Selection/GameOffering/` |
 | Participant choice | Selection | Ranked choice | `src/Selection/ParticipantChoice/` |
 | Table building | Seating | By hand (default), Borda, STV | `src/Seating/TableBuilding/` |
-| Placement rules | Seating | Keep-apart pairs, Newcomers off heavy games, Newcomers at teaching tables, Players who need a teach at teaching tables | `src/Seating/PlacementRules/` |
+| Placement rules | Seating | Keep-apart pairs, Newcomers off heavy games, Newcomers at teaching tables, Players who need a teach at teaching tables (the last two are built today; #137 removes them); with #137, not built yet, Prefer tables of at least N | `src/Seating/PlacementRules/` |
 | Table analyses | Seating | Demand vs seats, Forecast tables (API and MCP only; no screen) | `src/Seating/Analyses/` |
 | Game reference | Library | BGG XML API; Recorded (a stand-in for development and tests) | `src/Library/Reference/` |
 | Collection import | Library | BGG collection (in the BGG reference strategy); a recorded stand-in | `src/Library/Reference/` |
@@ -218,7 +263,7 @@ checks every theme against WCAG AA contrast. Screens are built to the approved b
 | Live updates | SignalR (`/hubs/votes`) |
 | Email | The club's own SMTP account, set up in the app |
 | Browser notifications | Web Push |
-| Game data | BoardGameGeek XML API, cached; games refresh after 7 days |
+| Game data | BoardGameGeek XML API, cached; games refresh after 7 days. With #149, not built yet: each game is loaded once and kept permanently |
 | Telemetry | OpenTelemetry, Application Insights |
 | Hosting | Azure App Service (B1), Storage, Key Vault, Application Insights, defined in Bicep ([infra](infra/README.md)) |
 | Local development | .NET Aspire AppHost; containers through WSL Containers |

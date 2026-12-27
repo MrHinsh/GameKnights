@@ -24,8 +24,8 @@ public static class OfferedGameFilters
     public const string EveryoneKnows = "No teach offered";
     public const string HidePicked = "Hide what I've picked";
 
-    /// <summary>The board's three complexity choices; Heavy takes in BGG's Very heavy band too.</summary>
-    public static IReadOnlyList<string> Weights { get; } = ["Light", "Medium", "Heavy"];
+    /// <summary>The board's three complexity choices; Heavy takes in the Very heavy band too.</summary>
+    public static IReadOnlyList<string> Weights { get; } = [WeightBands.Light, WeightBands.Medium, WeightBands.Heavy];
 
     /// <summary>The Night page's desktop chips, in the board's order (Most wanted follows them).</summary>
     public static IReadOnlyList<(string Key, string Label)> NightChips { get; } =
@@ -80,7 +80,13 @@ public static class OfferedGameFilters
     public static string ChoiceText(string key, string choice) => key switch
     {
         GameType => GameTypes.Label(choice),
-        Weight => choice switch { "Light" => "Light (1–2)", "Medium" => "Medium (2–3)", _ => "Heavy (3+)" },
+        Weight => choice switch
+        {
+            // BoardGameGeek's weights start at 1.
+            WeightBands.Light => $"{choice} (1–{WeightBands.MediumFrom:0})",
+            WeightBands.Medium => $"{choice} ({WeightBands.MediumFrom:0}–{WeightBands.HeavyFrom:0})",
+            _ => $"{WeightBands.Heavy} ({WeightBands.HeavyFrom:0}+)",
+        },
         _ => choice,
     };
 
@@ -95,7 +101,7 @@ public static class OfferedGameFilters
         GameType => f.GameTypes,
         Players => f.Players is { } n ? [$"{n}+"] : null,
         PlayTime => OfferedGameFinder.PlayTimeMinutes(f.PlayTime) is not null ? [OfferedGameFinder.PlayTimeWords(f.PlayTime!)] : null,
-        Weight => f.Complexity?.Where(b => b != "Very heavy").ToList(),
+        Weight => f.Complexity?.Where(b => b != WeightBands.VeryHeavy).ToList(),
         Host or Owner => f.Hosts,
         Teaching => f.Teaching is { } t ? [t ? NeedsTeach : EveryoneKnows] : null,
         YourPicks => f.HidePicked ? [HidePicked] : null,
@@ -128,7 +134,7 @@ public static class OfferedGameFilters
             GameType => f with { GameTypes = chosen },
             Players => f with { Players = one is null ? null : int.Parse(one.TrimEnd('+'), System.Globalization.CultureInfo.InvariantCulture) },
             PlayTime => f with { PlayTime = one is null ? null : OfferedGameFinder.PlayTimes.First(b => OfferedGameFinder.PlayTimeWords(b) == one) },
-            Weight => f with { Complexity = chosen is null ? null : chosen.Contains("Heavy") ? [.. chosen, "Very heavy"] : chosen },
+            Weight => f with { Complexity = chosen is null ? null : chosen.Contains(WeightBands.Heavy) ? [.. chosen, WeightBands.VeryHeavy] : chosen },
             Host or Owner => f with { Hosts = chosen },
             Teaching => f with { Teaching = one is null ? null : one == NeedsTeach },
             YourPicks => f with { HidePicked = one is not null },

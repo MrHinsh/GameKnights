@@ -24,7 +24,7 @@
 .gk-frame[data-theme],.gk-frame{
   --paper:#F5F3EE;--surface:#ffffff;--surface-2:#F0EDE5;--ink:#141414;--ink-muted:#555555;--line:#E7E3D9;
   --bar:#0B0B0B;--bar-ink:#ffffff;--bar-accent:#FDB515;--accent:#FDB515;--accent-ink:#111111;
-  --accent-2:#2B8FE0;--accent-2-ink:#ffffff;--link:#1F3E9E;--focus:#1F3E9E;
+  --accent-2:#2B8FE0;--accent-2-ink:#0B0B0B;--link:#1F3E9E;--focus:#1F3E9E;
   --ok:#2a7339;--warn:#5A4500;--warn-bg:#FFF3C4;--no:#B00020;--no-bg:#fdecea;
   --font-head:Outfit,"Segoe UI",system-ui,sans-serif;--font-body:Inter,"Segoe UI",system-ui,sans-serif;--head-weight:800}
 
@@ -154,7 +154,7 @@ a.gk-change{color:var(--link);font-weight:600;font-size:13px;text-decoration:und
 /* Toast. */
 .gk-toast-ov{position:absolute;left:0;right:0;bottom:72px;display:flex;justify-content:center;z-index:30;pointer-events:none}
 .gk-desktop .gk-toast-ov{bottom:140px} /* clear of the footer, which is the same colour */
-.gk-toast{pointer-events:auto;display:flex;align-items:center;gap:12px;background:var(--bar);color:var(--bar-ink);padding:10px 16px;border-radius:10px;font-weight:600}
+.gk-toast{box-shadow:0 0 0 2px var(--bar-ink);pointer-events:auto;display:flex;align-items:center;gap:12px;background:var(--bar);color:var(--bar-ink);padding:10px 16px;border-radius:10px;font-weight:600}
 .gk-toast .gk-link{color:var(--bar-ink)}
 /* Help card: one style. */
 .gk-help{border-left:4px solid var(--accent-2);background:var(--surface);border-radius:0}
@@ -221,9 +221,9 @@ a.gk-change{color:var(--link);font-weight:600;font-size:13px;text-decoration:und
 .gk-prev{align-self:flex-start}
 
 /* ---------- Save bar: hidden until a change ---------- */
-.gk-savebar{position:sticky;bottom:0;z-index:3;background:var(--bar);color:var(--bar-ink);display:flex;align-items:center;gap:8px;padding:10px 16px;box-shadow:0 0 0 1px var(--line);transform:translateY(110%);transition:transform .18s;margin-top:auto}
+.gk-savebar{position:sticky;bottom:0;z-index:3;background:var(--bar);color:var(--bar-ink);display:flex;align-items:center;gap:8px;padding:10px 16px;box-shadow:0 0 0 1px var(--line);transform:translateY(110%);visibility:hidden;transition:transform .18s,visibility .18s;margin-top:auto}
 .gk-phone .gk-savebar{bottom:56px}
-.gk-savebar.gk-show{transform:none}
+.gk-savebar.gk-show{transform:none;visibility:visible}
 .gk-savebar .gk-msg{flex:1;min-width:0;font-size:14px}
 .gk-savebar.gk-done .gk-btn{display:none}
 .gk-changed{display:none;font-size:11px;font-weight:700;color:var(--warn);background:var(--warn-bg);border-radius:6px;padding:1px 6px;align-self:flex-start}
@@ -242,7 +242,9 @@ a.gk-change{color:var(--link);font-weight:600;font-size:13px;text-decoration:und
 .gk-desktop .gk-sheet{width:480px;border-radius:14px;box-shadow:0 0 0 2px var(--line)}
 .gk-sheet-head{display:flex;align-items:center;gap:8px}
 .gk-sheet-head strong{font-family:var(--font-head);font-weight:900;font-size:20px;flex:1}
-.gk-sheet-foot{border-top:1px solid var(--line);padding-top:10px;display:flex;gap:8px}
+/* Stays in view while the sheet scrolls. */
+.gk-sheet-foot{border-top:1px solid var(--line);padding:10px 0 16px;margin-bottom:-16px;display:flex;gap:8px;position:sticky;bottom:-16px;background:var(--surface)}
+.gk-confirm[hidden]{display:none}
 .gk-confirm{background:color-mix(in srgb,var(--ok) 14%,var(--surface));border-left:4px solid var(--ok);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:6px}
 .gk-suggest{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .gk-suggest li{min-height:52px;display:flex;align-items:center;padding:0 14px;border-top:1px solid var(--line)}
@@ -262,3 +264,12 @@ a.gk-change{color:var(--link);font-weight:600;font-size:13px;text-decoration:und
 .gk-steps span{flex:1;height:4px;border-radius:2px;background:color-mix(in srgb,currentColor 25%,transparent)}
 .gk-steps span.on{background:currentColor}
 .gk-step-line{font-size:17px;line-height:1.35;margin:0}
+/* The padlock beside a name with an account. */
+.gk-lock{vertical-align:-1px;margin-left:2px}
+.gk-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.gk-check input,.gk-scrollx .gk-chip{flex:none}
+/* A larger press area for small links and the view switch, without changing the layout or covering a neighbour. */
+.gk-tap,.gk-change,.gk-seg2 a,.gk-seg2 span{position:relative}
+.gk-change::after{content:"";position:absolute;inset:-14px 0}.gk-tap::after{content:"";position:absolute;inset:-5px 0}
+.gk-seg2 a::after,.gk-seg2 span::after{content:"";position:absolute;inset:-7px 0}
+.gk-chips:not(.gk-scrollx) .gk-chip{position:relative}.gk-chips:not(.gk-scrollx) .gk-chip::after{content:"";position:absolute;inset:-4px 0}

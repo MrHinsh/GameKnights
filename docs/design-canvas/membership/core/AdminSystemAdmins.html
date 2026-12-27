@@ -14,25 +14,26 @@
 <script>
 {
 const D = GK.D;
-const pills = name => `<span class="gk-line">${name === 'Martin' ? GK.statusPill('You', 'muted') : ''}${GK.statusPill('System admin')}${GK.statusPill('Organiser')}</span>`;
-const person = (name, last) => `<div class="gk-line" style="justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)"><div class="gk-stack" style="gap:4px"><strong>${name}</strong><span class="gk-muted gk-small">${D.emails[name.toLowerCase()]}</span>${pills(name)}</div>${last ? '<button type="button" class="gk-btn gk-ghost" disabled>Remove</button>' : `<button type="button" class="gk-btn gk-ghost" data-gk-open="remove-${name}">Remove</button>`}</div>`;
-const removeSheet = name => GK.sheet('remove-' + name, `Remove ${name} as system admin?`, `<p style="margin:0">${name === 'Martin' ? 'This is your own role: Admin access ends immediately.' : name + ' loses Admin access.'} The site refuses to remove the last system admin.</p>`, '<button type="button" class="gk-btn gk-danger" data-gk-close>Remove</button><button type="button" class="gk-btn gk-ghost" data-gk-close>Cancel</button>');
+const pills = name => `<span class="gk-line">${GK.statusPill(name === 'Martin' ? 'You' : 'System admin')}</span>`;
+const person = (name, last) => `<div class="gk-line" style="justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)"><div class="gk-stack" style="gap:4px"><strong>${name}</strong><span class="gk-muted gk-small">${D.emails[name.toLowerCase()]}</span>${pills(name)}</div>${last ? `<button type="button" class="gk-btn gk-ghost" disabled aria-label="Remove ${name} as system admin">Remove</button>` : `<button type="button" class="gk-btn gk-ghost" data-gk-open="remove-${name}" aria-label="Remove ${name} as system admin">Remove</button>`}</div>`;
+const removeSheet = name => GK.sheet('remove-' + name, `Remove ${name} as system admin?`, `<p style="margin:0">${name === 'Martin' ? 'This is your own role: Admin access ends immediately.' : name + ' loses Admin access.'} The site refuses to remove the last system admin.</p>`, '<button type="button" class="gk-btn gk-danger" data-gk-close>Remove</button>');
+const addSheet = GK.sheet('add-Sam', 'Add Sam as system admin?', '<p style="margin:0">This gives them site settings and recovery.</p>', '<button type="button" class="gk-btn gk-primary" data-gk-close>Add</button>');
 const intro = '<p class="gk-muted">System admins manage site settings and recovery. At least one must remain.</p>';
-const add = opts => `<section class="gk-card"><h2 class="gk-h2">Add a system admin</h2><label class="gk-field">Club member with an account<select class="gk-select"><option>Choose a member</option>${opts.map(o => `<option>${o}</option>`).join('')}</select></label><div><button type="button" class="gk-btn gk-primary">Review addition</button></div></section>`;
-const body = `<h1 class="gk-h1">System admins</h1>${intro}
-<section class="gk-card"><h2 class="gk-h2">Current system admins (${D.admins.length})</h2>${D.admins.map(n => person(n)).join('')}</section>${add(['Sam'])}`;
+const add = (opts, k) => `<section class="gk-card"><h2 class="gk-h2">Add a system admin</h2><label class="gk-field">Club member with an account<select class="gk-select"><option>Choose a member</option>${opts.map(o => `<option>${o}</option>`).join('')}</select></label><div><button type="button" class="gk-btn gk-primary"${k ? ` data-gk-open="${k}"` : ''}>Add</button></div><p class="gk-muted gk-small" style="margin:0">Name-only members can't be picked. Each change is recorded in the audit trail.</p></section>`;
+const body = `${GK.backToParent('System admins')}<h1 class="gk-h1">System admins</h1>${intro}
+<section class="gk-card"><h2 class="gk-h2">Current system admins (${D.admins.length})</h2>${D.admins.map(n => person(n)).join('')}</section>${add(['Sam'], 'add-Sam')}`;
 /* The last-admin state: only Martin remains, so his Remove is disabled. */
-const lastBody = `<h1 class="gk-h1">System admins</h1>${intro}
+const lastBody = `${GK.backToParent('System admins')}<h1 class="gk-h1">System admins</h1>${intro}
 <section class="gk-card"><h2 class="gk-h2">Current system admins (1)</h2>${person('Martin', true)}<p style="margin:0">Add another system admin before removing yourself.</p></section>${add(['Robin', 'Sam'])}`;
-const overlay = D.admins.map(removeSheet).join('');
+const overlay = D.admins.map(removeSheet).join('') + addSheet;
 GK.board({ help: 'systemAdmins',
-  page: 'System admins', isNew: true,
+  page: 'System admins',
   title: 'System admins',
-  intro: 'System admins manage site settings and recovery. The site refuses to remove the last system admin: when only one remains, their Remove is disabled and the page asks them to add another first.',
+  intro: 'Add asks first too: "Add Sam as system admin? This gives them site settings and recovery." Removing yourself takes you to Home. When only one remains, their Remove is disabled and the page asks them to add another first.',
   rows: [
     { label: 'Two system admins', frames: [
       { label: 'Phone · system admin Martin', html: GK.phone({ who: 'martin', tab: 'Me', body: GK.adminSelect('System admins') + body, overlay }) },
-      { label: 'Phone · Remove Robin tapped', html: GK.phone({ who: 'martin', tab: 'Me', body: GK.adminSelect('System admins') + body, overlay, open: 'remove-Robin' }) },
+      { label: 'Phone · Remove Robin tapped ' + GK.newTag(), html: GK.phone({ who: 'martin', tab: 'Me', body: GK.adminSelect('System admins') + body, overlay, open: 'remove-Robin' }) },
       { label: 'Desktop · system admin Martin', html: GK.desktop({ who: 'martin', current: 'Admin', side: 'admin', sideCurrent: 'System admins', body, overlay }) }
     ]},
     { label: 'Last system admin', frames: [

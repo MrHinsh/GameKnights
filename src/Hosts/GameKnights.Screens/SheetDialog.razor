@@ -39,6 +39,8 @@
 
     /// <summary>What the sheet shows as chosen, at its top: when it changes the sheet goes back to its top, so the person sees it.</summary>
     [Parameter] public object? Chosen { get; set; }
+    /// <summary>What takes focus in the sheet when what it shows as chosen changes (a CSS selector); the sheet itself when there is none.</summary>
+    [Parameter] public string? FocusOn { get; set; }
     /// <summary>What takes focus when the sheet closes and the button that opened it has gone (a CSS selector).</summary>
     [Parameter] public string? FocusAfter { get; set; }
 
@@ -69,7 +71,7 @@
         else if (_module is not null && !Equals(_shown, shows))
         {
             _shown = shows;
-            await _module.InvokeVoidAsync("top", Box);
+            await _module.InvokeVoidAsync("top", Box, FocusOn);
         }
     }
 

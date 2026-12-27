@@ -98,6 +98,24 @@ public sealed class CollectionQueryTests : IDisposable
     }
 
     [Fact]
+    public async Task Weights_are_read_with_the_ids_and_nothing_else_of_the_games_and_a_game_the_club_does_not_have_is_left_out()
+    {
+        await SeedAsync();
+        await using var seeded = NewContext();
+        var games = await seeded.Games.ToListAsync(Ct);
+        var (acquire, own) = (games.Single(g => g.BggId == 5).Id, games.Single(g => g.BggId is null).Id);
+        List<string> sql = [];
+        await using var db = new GamesDbContext(new DbContextOptionsBuilder<GamesDbContext>().UseSqlite($"Data Source={_file}")
+            .LogTo(sql.Add, [Microsoft.EntityFrameworkCore.Diagnostics.RelationalEventId.CommandExecuted]).Options);
+
+        var weights = await new GameQueries(new GameRepository(db)).GetWeightsAsync([acquire, own, acquire, GameId.New()], Ct);
+
+        Assert.Equal(new Dictionary<GameId, decimal> { [acquire] = 2.5m, [own] = 0m }, weights);
+        Assert.Contains("SELECT \"g\".\"Id\", \"g\".\"Weight\"", Assert.Single(sql), StringComparison.Ordinal);
+        Assert.Empty(db.ChangeTracker.Entries());
+    }
+
+    [Fact]
     public async Task Each_filter_runs_in_the_database()
     {
         await SeedAsync();
@@ -106,7 +124,7 @@ public sealed class CollectionQueryTests : IDisposable
         Assert.Equal(["Tigris & Euphrates"], (await FindAsync(new CollectionFilter(Name: "& eu"))).Names);
         Assert.Equal(["Bohnanza"], (await FindAsync(new CollectionFilter(Complexities: ["Light"]))).Names);
         Assert.Equal(["acquire"], (await FindAsync(new CollectionFilter(Complexities: ["Medium"]))).Names);
-        Assert.Equal(["Catan (details on the way)", "Club-made game"], (await FindAsync(new CollectionFilter(Complexities: [ClubCollection.NotRated]))).Names);
+        Assert.Equal(["Catan (details on the way)", "Club-made game"], (await FindAsync(new CollectionFilter(Complexities: [WeightBands.NotRated]))).Names);
         Assert.Empty((await FindAsync(new CollectionFilter(Complexities: ["Enormous"]))).Names);
         Assert.Equal(["acquire", "Catan (details on the way)", "Tigris & Euphrates"], (await FindAsync(new CollectionFilter(Owners: [Bella]))).Names);
         Assert.Equal(["Club-made game"], (await FindAsync(new CollectionFilter(Owners: [Daisy]))).Names);

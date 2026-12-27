@@ -37,7 +37,7 @@ public sealed partial class HttpClubApi
 
         try
         {
-            return await SendAsync<ImportSummaryView>(HttpMethod.Post,
+            return await RequestAsync<ImportSummaryView>(HttpMethod.Post,
                 $"api/import?dryRun={(dryRun ? "true" : "false")}", body, ct);
         }
         catch (Exception e) when (!ct.IsCancellationRequested && e is TaskCanceledException or HttpRequestException)
@@ -58,7 +58,7 @@ public sealed partial class HttpClubApi
             ApiResult<ImportRunView> last;
             try
             {
-                last = await GetLastImportAsync(ct);
+                last = await RequestAsync<ImportRunView>(HttpMethod.Get, "api/import/last", null, ct);
             }
             catch (Exception e) when (!ct.IsCancellationRequested && e is TaskCanceledException or HttpRequestException)
             {

@@ -36,13 +36,13 @@ For each game you offer you can:
   night.
 - **Set the players.** It starts with BGG's range; set your own fewest and most if you want.
 - **Add expansions** you will bring.
-- **Say how it is learned:**
+- **Add a tutorial link**, such as a how-to-play video. It must start with `https://`.
+- **Say how it is learned** (in the app today; being removed with #137, which leaves only the tutorial link):
   - **Watch a video** (the default): players learn it beforehand.
   - **Willing to teach**: you will teach it at the table.
   - **Must watch a video**: you will not teach it.
 
   This is a suggestion to players. The app does not enforce it.
-- **Add a tutorial link**, such as a how-to-play video. It must start with `https://`.
 - **Withdraw it** if you can no longer bring it. Your other games keep their places.
 
 While you have a game on a night, you can't take yourself off that night: withdraw your games first, or ask an
@@ -56,7 +56,7 @@ Hosts pick games too. Your picks start as your own games, the preferred one firs
 
 ## Seeing interest
 
-On your games you can see how many voters said they need a teach. You see the number, not the names.
+On your games you can see how many voters said they need a teach. You see the number, not the names. (In the app today; being removed with #137.)
 
 ## Your table
 
@@ -66,9 +66,9 @@ picks, and publishes the tables. If none of your games runs, you are seated like
 When the tables are published, your table shows its players by their "Your name".
 
 **Table teach.** You can turn table teach on or off for your own table. It tells the organiser's seating rules
-whether to prefer seating people who need a teach with you.
+whether to prefer seating people who need a teach with you. (In the app today; being removed with #137.)
 
 ## With an AI assistant
 
 If you have an account and have connected an AI assistant, it can search for games, nominate and withdraw them,
-and set players, expansions, teaching and the tutorial link for you.
+and set players, expansions, teaching (in the app today; being removed with #137) and the tutorial link for you.

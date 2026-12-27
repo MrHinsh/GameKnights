@@ -225,7 +225,7 @@ public sealed class ClubExportScreen(
         [.. games.OrderByDescending(x => x.Host.Preferred).ThenBy(x => x.Host.Number)
             .Select(x => bgg(x.Game) is { } id ? new NominatedGame(id, x.Host.Number) : null).OfType<NominatedGame>()];
 
-    /// <summary>A ballot by BGG id, each choice in its own place: null where a place is empty, or its game isn't on BGG (#113, FR-018); or any game.</summary>
+    /// <summary>A ballot by BGG id, each choice in its own place: null where a place is empty, or its game isn't on BGG (#113, FR-018); or any game, and how heavy.</summary>
     private static BallotData Cast(string voter, GameKnights.Selection.Contracts.BallotDto b, Func<GameId, int?> bgg)
     {
         var top = (b.Places ?? b.Ranks).Select(g => g.Value == Guid.Empty ? null : bgg(g)).ToList();
@@ -234,7 +234,7 @@ public sealed class ClubExportScreen(
             top.RemoveAt(top.Count - 1);
         }
 
-        return new BallotData(voter, [.. top], [.. b.Ok.Select(bgg).OfType<int>()], b.AnyGame ? true : null);
+        return new BallotData(voter, [.. top], [.. b.Ok.Select(bgg).OfType<int>()], b.AnyGame ? true : null, b.PreferredComplexity?.ToString());
     }
 
     private static string Slug(string name)

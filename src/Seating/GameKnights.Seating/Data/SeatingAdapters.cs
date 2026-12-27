@@ -313,6 +313,7 @@ public static class SeatingModule
         services.AddScoped<ISeatingQueries, SeatingQueries>();
         services.AddScoped<IArrangeSeating, ArrangeSeating>();
         services.AddScoped<IPlacementSettingsRepository>(sp => new PlacementSettingsRepository(sp.GetRequiredService<SeatingDbContext>(), sp.GetRequiredService<IServiceScopeFactory>()));
+        services.AddScoped<OfferedGameWeights>();
         services.AddScoped<ManagePlacementRules>();
         services.AddScoped<IManagePlacementRules>(sp => sp.GetRequiredService<ManagePlacementRules>());
         // The rule data a proposal is built with (#55, FR-005), from the same placement rules in the scope.

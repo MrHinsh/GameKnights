@@ -14,7 +14,7 @@ These are the system's terms, set by the API and system spec. What a screen show
 | Deployment | One running copy of the app, serving one club | Instance, platform |
 | Member | A person in the club, with an account or name-only | Attendee, user |
 | Name-only member | A member without an account, known by name, who takes part through the club link | Anonymous user |
-| Visitor | Someone on Home who is not a member | Guest |
+| Visitor | Someone on Home who is not a member: not signed in, or signed in and not joined | Guest |
 | Role | Member or organiser. Participant and host are facts about one game night, not roles | |
 | Organiser | A member who runs the club. Needs an account | Operator, admin |
 | System admin | A person who looks after the deployment: theme, email, import, export, backups, app feedback. A flag on a membership; may also be an organiser | Organiser |
@@ -30,6 +30,9 @@ These are the system's terms, set by the API and system spec. What a screen show
 | --- | --- | --- |
 | Club link | The club's one shared link (`/n/{link}`), the same until an organiser resets it. Anyone with it sees every upcoming night, signs up, hosts, picks games and sees the tables with no account | Open link, invite link |
 | Game night | One dated occurrence, from a series or one-off | Event (a domain event in the code) |
+| Current night | The next night that is not closed or cancelled, by date and, with #45, not built yet, then start time (`GetCurrentAsync`) | |
+| Active night | A night whose host call has opened and which has not yet happened or been cancelled | |
+| The file's night | The one night whose nominations, registrations and ballots a club file carries. An export takes the soonest upcoming night that has any, or else the current night; an import takes the night on the date the file gives, or else on the next of the file's own meeting day | |
 | Game night series | A repeating pattern that game nights come from, with its own day, times and venue | Schedule |
 | Registration | A member's place on a game night's list | RSVP, booking |
 | Sign-up | Adding your name to a game night. There is no registration phase | Registration window |
@@ -59,11 +62,12 @@ These are the system's terms, set by the API and system spec. What a screen show
 | Nomination | One game a host brings to a night, with its number (from 1). To nominate is to bring a game. Screens say offer | |
 | Preferred nomination | The one of a host's nominations they would rather run | |
 | Ballot | A participant's choices for one night: ranked games and OK marks, or any game; plus "Not for me" marks. Voting only collects ballots | Vote score |
-| Any game | A participant's choice to play any game, in place of ranked games and OK marks (`anyGame`). Screens say "Any Game (No Preference)" | |
+| Any game | A participant's choice to play any game, in place of ranked games and OK marks (`anyGame`). Screens say "Any Game (No Preference)". They can also say how heavy: light, medium or heavy, shown as "Any Game (Light)" | |
+| Preferred complexity | How heavy a game a participant on any game would like: the weight band light or medium, or heavy, which takes in very heavy (`preferredComplexity`). A wish, not a limit | |
 | Picks | What a participant sees their ballot called. On My picks a selection mode either fills places in order or lets the person choose each one (`picksFillInOrder`) | |
-| Teaching choice | How players learn a nominated game, set by its host: "Watch a video" (default), "Willing to teach" or "Must watch a video". A suggestion, never enforced | |
-| Table teach | A host's switch for their own table that the teaching policies follow | |
-| Teach answer | A voter's own answer for a game on their ballot: "Needs a teach", "Knows the game", or unanswered | |
+| Teaching choice | Built today; #137 removes it. How players learn a nominated game, set by its host: "Watch a video" (default), "Willing to teach" or "Must watch a video". A suggestion, never enforced | |
+| Table teach | Built today; #137 removes it. A host's switch for their own table that the teaching policies follow | |
+| Teach answer | Built today; #137 removes it. A voter's own answer for a game on their ballot: "Needs a teach", "Knows the game", or unanswered | |
 
 ## Seating
 
@@ -89,6 +93,8 @@ These are the system's terms, set by the API and system spec. What a screen show
 | --- | --- | --- |
 | Game | A game the club knows, from BoardGameGeek (BGG) or added by a host as "Not on BGG" | |
 | Game type | BGG's category for a game (Strategy, Family, Party and so on), or Unclassified | |
+| Weight band | Light (a BGG weight above 0 and under 2), medium (2 to under 3), heavy (3 to under 4) or very heavy (4 or more). A game with no weight is not rated and in no band. Screens and filters say complexity (`WeightBands`, in Library's Contracts) | |
+| Add-on | An expansion or accessory, as BGG lists it (`AddOn`). A search for a game leaves add-ons out | |
 | Collection | The games members own and want to play, read from their BGG collections | Library |
 | Want to play | A member's BGG want-to-play list | Wishlist |
 | Past nights | The club-wide view of past game nights: each night's tables, games, hosts and players | Archive |
@@ -100,7 +106,8 @@ These are the system's terms, set by the API and system spec. What a screen show
 | --- | --- | --- |
 | Audit trail | Who did what, when and how, kept by Membership | Audit log |
 | Origin | Where a change came from: signed in, the club link, for someone else, or the app | |
-| Home | The public home page, with the club's own text and links | |
+| Home | The first page: the club's own text and links for a visitor who is not signed in; how to join for one who is; for a member, tiles for the current night, their picks, table and account, and for organisers and system admins, theirs | |
+| Page frame | The header, menus and theme around every page | |
 | Theme | The club's colours, fonts and logo, chosen from the themes the app ships | Skin |
 | Backup | A copy of the club's database, taken on a schedule or by a system admin | |
 | Export | One JSON file of the club's data, in the import file's shape | Backup |
@@ -111,7 +118,7 @@ These are the system's terms, set by the API and system spec. What a screen show
 | Term | Meaning | Not |
 | --- | --- | --- |
 | Save bar | The one place a form saves from: hidden until something changes, then "n unsaved changes" with Cancel and Save, sticky at the bottom of the form; leaving with unsaved changes asks "Leave without saving?". One per page | Save button, footer |
-| Compact list | A long list as search, filter chips, a count ("Showing 25 of 212"), one summary row per item and paging, 25 a page (50 on request); search and filters run over every row on the server | Table, grid |
+| Compact list | A long list as search, filter chips, a count ("Showing 25 of 212"), one summary row per item and "Show more", 25 at a time on a phone and 50 on a desktop; search and filters run over every row on the server | Table, grid |
 | Sheet | A panel that rises from the bottom on a phone (centred on a desktop) for filters, a row's actions, a person or a table's menu. Close or Escape dismisses it | Bottom sheet, modal, popup |
 | Filter sheet | The sheet a phone's Filters button opens on a game list, with every filter the desktop chips have | Filter modal |
 | Admin selector | On a phone the Admin side menu as one select labelled "Admin" of the same pages; choosing one opens it | Admin dropdown, Admin page selector |

@@ -19,7 +19,7 @@ with other systems are in [rules.md](../rules.md).
 - Nights shows each night as a card: the date, times and venue, then pills for the phase, "{n} coming" and, when
   full, "Full · {n} of {limit} places". Each open night has "I'm coming" and "Open this night": one tap signs up
   through the existing operation, and the card then says "You're coming ✓" with "Can't come?" (which opens the Night
-  page with its withdraw sheet, as you can withdraw from your own name on Sheet view) and "Pick your games →"; a message says so, with "Close". A browser with no name gives it in the
+  page with its withdraw sheet, as you can withdraw from your own name on Sheet view) and "Pick your games →" (with #137, not built yet: "Edit my picks" once they have three); a message says so, with "Close". A browser with no name gives it in the
   Join name sheet first. A night not open yet says when it opens, with no button; a full night has no "I'm coming".
 - `list_upcoming_nights` and `GET /api/me/nights` take optional `search` (name, venue or date), `filter` (`all` or
   `coming`), `page` and `pageSize` (25 or 50); with any of them the answer carries `total`, `page` and `pageSize`,
@@ -44,19 +44,19 @@ with other systems are in [rules.md](../rules.md).
   sheet of that name (`LeavePopup`) with "Withdraw from this night"; while anyone is on the Reserves List it says "Your place
   is kept for the reserves." Sheet view opens the same sheet from your own name. A reserve leaves the Reserves List in it too,
   from "Leave the Reserves List" here or their own name there (#113). On a full night, or while anyone is on the Reserves List, someone
-  not coming reads "Join the reserves and you get the next place that frees up." while the host call or voting is open. Nobody with a game on the night can withdraw themself: the sheet tells them to withdraw their games first, or, once
-  tables are out, to ask an organiser (the last part: With #139, not built yet).
+  not coming reads "Join the reserves and you get the next place that frees up." while the host call or voting is open. Nobody with a game on the night can withdraw themself: the sheet tells them to withdraw their games first or ask an
+  organiser, or, once offering closes, only to ask an organiser (the last part: With #137, not built yet).
 - Who's coming comes first: on a phone the first of two tabs, "Who's coming (n)" and "Games offered (n)"; on
   desktop the left column, with Games offered on the right. It lists everyone registered, "Hosting" marked, with
-  their picks in order or "No picks yet" (a host's own games until they pick; "Any Game (No Preference)" for someone on any game, #113); the viewer's row is first and highlighted with "Edit my picks". "Find a
-  person or game" searches people and the games in anyone's picks. Lists show 25, then "Show all". Anyone with the
+  their picks in order or "No picks yet" (a host's own games until they pick; "Any Game (No Preference)" for someone on any game, #113, or "Any Game (Light)" and so on where they said how heavy); the viewer's row is first and highlighted, with "Edit my picks" (with #137, not built yet: it is in the hero instead, only while picking is open). "Find a
+  person or game" searches people and the games in anyone's picks. Lists show 25 on a phone and 50 on a desktop, with "Showing 25 of 42" and "Show more". Anyone with the
   link sees it before saying they are coming.
 - Games offered: each game's card with its host and details, how many picked it 1st, 2nd and 3rd, and "who (n)",
   which lists them by place (a sheet on a phone, a pop-over on desktop). "Find a game or host" searches; on desktop
-  the chips Complexity, Game type, Host, Mechanisms and "Most wanted" filter and sort, and on a phone Filters opens
-  the filter sheet, which also has players, playing time, teaching and "hide what I've picked". The Night page has
+  the chips Game type, Players, Playing time, Complexity, Host, Mechanisms and "Most wanted" filter and sort, and on a phone Filters opens
+  the filter sheet with the same. The Night page has
   no ranking and no Pick, OK or Not for me: choosing and ranking happen on My picks.
-- "Host games" opens Selection's Host games in place above Who's coming; once hosting the button reads
+- "Host games" (its words are in [Hosting](../selection/behaviour.md#hosting)) opens Selection's Host games in place above Who's coming; once hosting the button reads
   "Hosting · n ✓", and Close folds it. Nominating signs the host up: GameNights handles Selection's `HostNominated`
   and registers the host unless they are already coming (a name-only host by the open link). A refused sign-up,
   such as on a cancelled night, is logged; the nomination stands (#120). On a full night, or while anyone is on the
@@ -65,13 +65,17 @@ with other systems are in [rules.md](../rules.md).
 - The published tables, once the organiser publishes.
 - A signed-in member not yet linked to a name-only record is asked once, on their first night, which name on the
   list is theirs (People's claim step).
+- **The padlock.** A padlock follows the name of everyone with an account, and says "has an account" to a screen
+  reader. It means only they can change what is theirs, signed in.
+- **The estimate.** Until tables are out the hero says "13 tables of about 3", only with enough people coming for tables of two or more, and
+  not on a full night. It promises nobody a seat. With #137, not built yet: it starts "Estimate:".
 - There is no breadcrumb. Each person changes only their own picks.
 - **The four steps and your table.** With #137, not built yet; today the hero shows the current phase, and your table is in
   the published tables:
   - The hero shows the night's step ("Step N of 4": Offering games, Picking games, Building tables, Tables out), one line
     for the person looking and at most one main button. "I'm coming" signs up; once coming it reads "You're coming ✓"
     with "Can't come?" beside it, which opens "Withdraw from this night".
-  - While picking, someone coming with 3 picks, or on any game (#113), sees "You're done", their picks or "Any Game (No Preference)", and when tables are out. My picks shows
+  - While picking, someone coming with 3 picks, or on any game (#113), sees "You're done", their picks or "Any Game (No Preference)" (or "Any Game (Light)" and so on where they said how heavy), and when tables are out. My picks shows
     a "You're done" status card the moment the 3rd pick is made.
   - Once tables are out, the hero says where you sit: your table, its game, the host and who's with you. With no seat
     it says an organiser is sorting it out and you'll get a message, until the spare seats open to you; once seated, "You have a seat now". If your
@@ -97,6 +101,8 @@ with other systems are in [rules.md](../rules.md).
 - A date can be skipped, with an optional reason shown beside it, and put back.
 - Ending a series needs confirmation. Its open nights after today are cancelled when nobody has signed up or is on the waiting
   list; a night with anyone on either is kept, and an organiser can cancel it.
+- An ended series keeps its pattern, marked "(ended)", and its venue. With #137, not built yet: before ending, the question lists which nights
+  are cancelled, as nobody has signed up or is waiting, and which are kept, with how many are coming.
 - The Series page saves through the save bar.
 - `list_series` and `GET /api/series` take optional `search` (name or venue), `filter` (`all`, `running` or
   `ended`), `page` and `pageSize` (25 or 50); with any of them the answer is one page with `items`, `total`, `page`
@@ -125,18 +131,20 @@ Its Participant limit starts as the club's; emptied, the night has no limit (0 i
 - The organiser closes an open phase now (the next opens at once) or gives it a new close, opens one that hasn't opened,
   reopens a closed one, and moves or cancels the night.
 - With #137, not built yet: the organiser changes this night's times (each phase's open and close, and tables out by), reopens a closed
-  phase, and moves or cancels the night. Closing the current phase now is on Organise, not here.
+  phase, and moves or cancels the night. Closing the current phase now is on Organise, not here. The nights are the shared compact list.
+- After moving or cancelling there is a message for the WhatsApp group. With #137, not built yet: that message has a Copy button, and moving or
+  cancelling asks first, saying how many are coming and that those with an account are told, as they chose on Notifications.
 - Phases cannot change once tables are published.
 - "On paper" links to the registrations CSV, the tables CSV and the print view.
 - "Night policies" opens the policies for that night.
 
 ## Organise
 
-- Organise shows any names claimed, then the next night's card: its phase, how many are coming and have picked, the
+- Organise shows any names claimed, until dismissed, then the current night's card: its phase, how many are coming and have picked, the
   games offered, Build tables and Night control, and the WhatsApp reminder to copy. Phases are closed in Night control.
 - With #137, not built yet: during a phase, Organise offers to close it now. It asks first; for voting the "Close picking now?" sheet shows
   how many have picked and who hasn't, from the organiser dashboard (`get_organiser_dashboard`). Closing a phase
-  early opens the next at once.
+  early opens the next at once. Names claimed come below the current night's card, not above it, and say the merge has happened.
 - `/organiser/nights?night=<id>` opens Night control on that night; Organise's Night control button uses it.
 
 ## Phase schedule
@@ -181,7 +189,7 @@ Its Participant limit starts as the club's; emptied, the night has no limit (0 i
 - Joining the waiting list, leaving it and being taken off it are each in the audit trail (`WaitingListChanged`), with who
   did it and how; someone on the waiting list who gets a place is there once, as registered. Coming off the list has a reason: `Stopped` (they
   left it themselves), `TakenOff` (an organiser took them off) or `GotPlace` (a place is theirs, an organiser's sign-up included, and they get the message); joining has none.
-- Withdrawing, by any route, removes the person's choices for that night: picks, OK and "Not for me" marks, teach answers and
+- Withdrawing, by any route, removes the person's choices for that night: picks, OK and "Not for me" marks, teach answers (built today; #137 removes them) and
   any game. Someone who comes back while voting is open chooses again; after it closes they come back with no choices. A seat
   at a table already published is not changed. How: [Selection, Voting](../selection/behaviour.md#voting).
 - Requests that arrive together take turns, each seeing what the one before it saved: the last place goes to one person, nobody is
@@ -211,4 +219,5 @@ Its Participant limit starts as the club's; emptied, the night has no limit (0 i
 ## Exports
 
 The registrations CSV lists everyone registered for a night with when and how each signed up, and their picks, each in the
-column of the place it holds (a 3rd choice alone is under 3rd), or "Yes" under Any game.
+column of the place it holds (a 3rd choice alone is under 3rd), or "Yes" under Any game. Where they said how heavy, that
+column says "Any Game (Light)", "Any Game (Medium)" or "Any Game (Heavy)" instead of "Yes".

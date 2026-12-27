@@ -39,10 +39,11 @@ Words are used as in the [lexicon](lexicon.md).
   place goes between a nomination and the sign-up it leads to, the nomination is taken back
   (`HostRegistrationRefused`). (`INightPlaces`, `INominate.MayNominateAsync`; #113.)
 - **A host can't withdraw themself.** A person with a game nominated on a night who withdraws themself is refused
-  (409 `hosting`), an organiser included; an organiser can always withdraw someone else who is hosting. Someone on the
+  (409 `hosting`), an organiser included; an organiser can always withdraw someone else who is hosting. They withdraw their games first, or ask an
+  organiser; with #137, not built yet: once offering closes, the screens say only to ask an organiser. Someone on the
   waiting list who withdraws leaves it, and the order of the rest is kept. (`WithdrawFromNightScreen`; #113.)
 - **Withdrawing removes a person's choices for that night**, by any route: ranks, OK marks, "Not for me" marks, teach
-  answers and any game. A withdrawn host's games stay offered until they are withdrawn, but don't stand in as choices or
+  answers (built today; #137 removes them) and any game. A withdrawn host's games stay offered until they are withdrawn, but don't stand in as choices or
   score while the host isn't coming. (#113.)
 - **Nominating signs the host up.** A person who nominates a game is registered for that night, if it has a place for them.
 - **Organisers can act for anyone.** An organiser can sign a member up or off, set their picks and nominate for
@@ -99,10 +100,13 @@ phases. A phase operation takes only a name in the night's list, in any case, or
 - **Player range.** A nomination starts with BGG's player range; the host can set their own, not limited by BGG's.
   After voting closes only an organiser can change a nomination's players or expansions.
 - **Games not on BGG** can be nominated: the host gives a name, players and playing time. The game is kept for
-  anyone to nominate again and is not refreshed from BGG.
-- **Teaching choice.** Each nomination says how the game is learned: "Watch a video" (the default), "Willing to
-  teach" or "Must watch a video". It is a suggestion and is never enforced. A tutorial link must start with
-  `https://`.
+  anyone to nominate again.
+- **Teaching is only the tutorial link.** A host, or an organiser for them, can give a game a tutorial link, which must start
+  with `https://`; it shows with the game. Whether a host teaches is between them and their table. With #137, not built yet:
+  the app asks nothing about teaching, and it changes no picks, seats or times. Until then the app still has what is marked
+  "#137 removes it" or "#137 removes them" here, and a teach allowance that nothing sets (`TeachAllowanceMinutes`), which #137 removes too.
+- **Teaching choice** (#137 removes it). Each nomination says how the game is learned: "Watch a video" (the default),
+  "Willing to teach" or "Must watch a video". It is a suggestion and is never enforced.
 - **A host's games keep their numbers.** A number a host gives is from 1 to the club's most per host (else
   `nomination-number-invalid`); a merge or an import may number above it, so no game is lost. Nominating with a number
   already used replaces that game in one step, once every check has passed; with no number, it takes the lowest free one.
@@ -123,12 +127,19 @@ phases. A phase operation takes only a name in the night's list, in any case, or
   as having chosen. Borda and STV seat these people after everyone with picks, wherever there is room, but
   never at a game they marked "Not for me". They can fill a table that is short of players. Sending both is refused
   (`any-game-with-picks`). (#113.)
+- **Any game, how heavy.** Someone on any game may also say light, medium or heavy; if they don't, they have no
+  preference. Light and medium are those [weight bands](lexicon.md); heavy is heavy or very heavy. When they are given a seat it is at a table of
+  that weight with room. If none has room, it is at the closest by weight; of two equally close, the lighter. Closeness is measured from the edge
+  of the weight they asked for, with weights rounded to one decimal as screens show them. A game with no weight comes last. Where
+  tables are still equal, a method chooses as it does for anyone on any game, and Build tables names the first. This comes before
+  filling a table that is short of players: they fill one only when it is of that weight, or is the closest with room. It is a preference, never a reason to leave someone without a seat, and the hard placement rules and
+  "Not for me" still come first.
 - **Voting only collects ballots.** Nothing is scored or chosen while voting is open or when it closes.
 - **A host's picks default to their own nominations**, preferred game first, until they change them. A night
   brought in by the club import counts only the ballots cast on the sheet; no default is added.
 - **Every reorder has buttons.** Where My picks fills places in order, picks are reordered with ↑ and ↓; on any
   other night the 1st, 2nd and 3rd buttons move them. ✕ removes one, there is no drag grip, and they save as you go. (FR-016; Constitution XII.)
-- **Teach answers are optional.** For each pick a voter may say "I need a teach" or "I know it". It is always the voter's own choice.
+- **Teach answers are optional** (#137 removes them). For each pick a voter may say "I need a teach" or "I know it". It is always the voter's own choice.
 
 ## Table rules every draft keeps
 
@@ -193,9 +204,10 @@ Rules about where a person may or should sit, applied on top of whichever strate
 | Rule | Kind | What it does |
 | --- | --- | --- |
 | Keep-apart pairs | Hard | Two people organisers have paired are not seated at the same table; blocked when the other person sits at or hosts the table |
-| Newcomers off heavy games | Hard | A newcomer is not seated at a game at or above the weight limit (BGG weight, default 3.0) unless they ranked it. A game with no weight is not blocked |
-| Newcomers at teaching tables | Soft | Prefers a newcomer at a table whose host is willing to teach, unless the newcomer answered for that game |
-| Players who need a teach at teaching tables | Soft | Prefers someone who said "Needs a teach" for a game at a table of that game whose host is willing to teach |
+| Newcomers off heavy games | Hard | A newcomer is not seated at a game at or above the weight limit (BGG weight, default 3.0) unless they ranked it, or are on any game and said heavy. A game with no weight is not blocked |
+| Newcomers at teaching tables (#137 removes it) | Soft | Prefers a newcomer at a table whose host is willing to teach, unless the newcomer answered for that game |
+| Prefer tables of at least N (with #137, not built yet) | Soft | Optional, off unless the club turns it on. Prefers tables of at least N players, N set by the club, the host counted once |
+| Players who need a teach at teaching tables (#137 removes it) | Soft | Prefers someone who said "Needs a teach" for a game at a table of that game whose host is willing to teach |
 
 - **Hard and soft.** A hard rule keeps a strategy from a seat: Borda tries the person's next choice; under STV the
   person cannot stay at that game. A soft rule orders who gets a contested seat; an earlier rule in the organiser's
@@ -207,7 +219,7 @@ Rules about where a person may or should sit, applied on top of whichever strate
   have its own, or follows its series' or the club's, and can go back to it. A series or night turns policies on or
   off and changes their settings; the order is the club's.
 - **What could not be satisfied is listed** on the draft, with the rule and its reason.
-- **A host's table teach switch** decides whether the teaching policies apply at their own table.
+- **A host's table teach switch** (#137 removes it) decides whether the teaching policies apply at their own table.
 - **A pair needs two different people**, and the same pair is not listed twice.
 
 ### Who is a newcomer
@@ -239,12 +251,13 @@ Not a rule's data: Membership keeps the marks and Seating works out the flag.
 
 - **Your name.** People show everywhere by their "Your name", exactly as they typed it. It is unique in the club. Use a
   first name or nickname if you'd rather not show your surname.
+- **Who has an account.** A padlock after a name shows everyone with the club link that the person has an account.
 - **Picks are open.** Everyone with the club link sees who picked what.
-- **Teach answers are private.** Only the voter and organisers see them. A host sees how many voters need a teach
+- **Teach answers are private** (#137 removes them). Only the voter and organisers see them. A host sees how many voters need a teach
   for their games, with no names.
 - **Keep-apart pairs are for organisers only.** Anyone else sees a neutral reason that names no one. Audit entries
   about pairs are restricted.
-- **A visitor sees no nights**, only the next night's date on Home.
+- **A visitor sees no nights**; one who is not signed in sees only the current night's date on Home.
 - **Sign-in and email.** An account is known by its sign-in identity (provider and subject), never by email.
   Emails go only to the member's notifications email, which they can change or clear; with none, they get no
   emails. Email addresses are hidden in audit entries. Assistant tokens carry no email.
@@ -273,4 +286,4 @@ Not a rule's data: Membership keeps the marks and Seating works out the flag.
 - **The newest backup is never removed** by the retention period.
 - **Every night can run on paper.** Registrations and tables export as CSV and print. (Constitution IV.)
 - **BGG is never called on a page load.** Game details are cached and refreshed in the background, one caller at a
-  time.
+  time. With #149, not built yet: a game's details are loaded from BGG once and kept permanently.

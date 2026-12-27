@@ -32,7 +32,10 @@ public sealed partial class HttpClubApi
         GetTextAsync(TablesCsvPath(nightId).TrimStart('/'), ct);
 
     /// <summary>A text answer (CSV), read with its byte order mark removed.</summary>
-    private async Task<ApiResult<string>> GetTextAsync(string path, CancellationToken ct)
+    private Task<ApiResult<string>> GetTextAsync(string path, CancellationToken ct) =>
+        AnsweredAsync(() => RequestTextAsync(path, ct), ct);
+
+    private async Task<ApiResult<string>> RequestTextAsync(string path, CancellationToken ct)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(path, UriKind.Relative));
         await identity.ApplyAsync(request, ct);

@@ -158,7 +158,7 @@ public class NewcomersSplitTests
 
         _membership.Marks[_cat] = true;
         _membership.Marks[_ben] = false;
-        _rules = new ManagePlacementRules(_settings, _membership, new GameNightQueries(_nights, _membership, _clock), new NoSelection(), new NoGames(),
+        _rules = new ManagePlacementRules(_settings, _membership, new GameNightQueries(_nights, _membership, _clock), new NoSelection(), new OfferedGameWeights(new NoGames()),
             new OptionRegistry<IPlacementRule>([new GameKnights.Seating.PlacementRules.KeepApart.KeepApart()]), _clock);
     }
 
@@ -216,6 +216,8 @@ public class NewcomersSplitTests
         public Task<GameKnights.Library.Contracts.GameDto?> GetAsync(GameId id, CancellationToken ct) => Task.FromResult<GameKnights.Library.Contracts.GameDto?>(null);
         public Task<IReadOnlyDictionary<GameId, GameKnights.Library.Contracts.GameDto>> GetManyAsync(IEnumerable<GameId> ids, CancellationToken ct) =>
             Task.FromResult<IReadOnlyDictionary<GameId, GameKnights.Library.Contracts.GameDto>>(new Dictionary<GameId, GameKnights.Library.Contracts.GameDto>());
+        public Task<IReadOnlyDictionary<GameId, decimal>> GetWeightsAsync(IEnumerable<GameId> ids, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyDictionary<GameId, decimal>>(new Dictionary<GameId, decimal>());
         public bool FitsTheNight(GameKnights.Library.Contracts.GameDto game, int teachAllowanceMinutes, bool willingToTeach, TimeOnly start, TimeOnly closing) => true;
     }
 

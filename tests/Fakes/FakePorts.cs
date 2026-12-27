@@ -12,6 +12,8 @@ public sealed class FakeGameReference : IGameReference
 {
     public Dictionary<int, GameReferenceData> Games { get; } = [];
     public bool Down { get; set; }
+    /// <summary>How reading BGG goes wrong, when it does so other than by not answering.</summary>
+    public Func<Exception>? Breaks { get; set; }
 
     public Task<IReadOnlyList<ReferenceSearchHit>> SearchAsync(string query, CancellationToken ct)
     {
@@ -50,6 +52,11 @@ public sealed class FakeGameReference : IGameReference
         if (Down)
         {
             throw new HttpRequestException("BGG is down (fake).");
+        }
+
+        if (Breaks is { } broken)
+        {
+            throw broken();
         }
     }
 }

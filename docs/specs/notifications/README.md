@@ -12,15 +12,15 @@ browser push subscriptions, and the club's email setup. It handles other systems
 none. It reads the club's phase schedule from GameNights (`IGameNightQueries.GetClubPhaseScheduleAsync`, #117), not
 from Membership.
 
-Not here: browser notifications for people without an account, default reminder times, organiser messages to the
+Not here: default reminder times, organiser messages to the
 club, and messages for day-of changes (Feature issues #13 and #14).
 
 ## Screens
 
 | Page | Route | Who |
 | --- | --- | --- |
-| Notifications | `/me/notifications` (`/me/emails` and `/me/channels` redirect here) | Signed-in members |
-| Email setup | `/admin/email` | System admins |
+| Notifications | `/me/notifications` (`/me/emails` and `/me/channels` redirect here) | Signed-in members; with #137, not built yet, name-only participants too |
+| Email | `/admin/email` | System admins |
 
 The organisers' ready-to-paste WhatsApp reminder is on Organise, composed in the API.
 

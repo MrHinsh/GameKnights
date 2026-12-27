@@ -146,7 +146,7 @@
                                     {
                                         <span class="hi-fact">@(d.MinPlayers == d.MaxPlayers ? $"{d.MinPlayers}" : $"{d.MinPlayers}–{d.MaxPlayers}") players</span>
                                         <span class="hi-fact">@d.PlayingTimeMinutes min</span>
-                                        <span class="hi-fact co-weight">@(d.Weight > 0 ? $"Complexity {d.Weight.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)}" : "Not rated")</span>
+                                        <span class="hi-fact co-weight">@(d.Weight > 0 ? $"Complexity {d.Weight.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)}" : WeightBands.NotRated)</span>
                                     }
                                     else
                                     {

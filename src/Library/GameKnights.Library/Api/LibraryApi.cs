@@ -45,7 +45,7 @@ public static class LibraryApi
 
             return Http.From(ApiResult<CollectionPageView>.Success(CollectionPageView.From(await collection.GetPageAsync(
                 CollectionQuery.Filter(string.IsNullOrWhiteSpace(search) ? name : search, complexity, owner, mechanism, page, gameTypes, sort)
-                    with { Players = players, MaxMinutes = minutes, Size = pageSize }, ct), ClubCollection.Bands, ClubCollection.Band)));
+                    with { Players = players, MaxMinutes = minutes, Size = pageSize }, ct), ClubCollection.Complexities, WeightBands.Of)));
         });
 
         // Every game on members' BGG want-to-play lists, games nobody owns included, most wanted first and then by name.
