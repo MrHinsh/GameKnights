@@ -1,3 +1,4 @@
+using GameKnights.Library.Contracts;
 using GameKnights.Selection.Contracts;
 
 namespace GameKnights.Seating.Contracts;
@@ -25,9 +26,9 @@ public static class ComplexityDistance
         var shown = Math.Round(weight, 1, MidpointRounding.AwayFromZero);
         var edge = asked switch
         {
-            PreferredComplexity.Light => 2m,
-            PreferredComplexity.Medium => weight < 2 ? 2m : 3m,
-            _ => 3m,
+            PreferredComplexity.Light => WeightBands.MediumFrom,
+            PreferredComplexity.Medium => weight < WeightBands.MediumFrom ? WeightBands.MediumFrom : WeightBands.HeavyFrom,
+            _ => WeightBands.HeavyFrom,
         };
         return (true, false, Math.Abs(shown - edge), shown);
     }

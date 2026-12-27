@@ -2,7 +2,7 @@ namespace GameKnights.Api.Client.Screens;
 
 /// <summary>
 /// Search, filters and sort for the offered games on the game night page and the vote screen
-/// (FR-018a): search by game, host or player; filter by complexity band, game type (T248), host and BGG mechanism,
+/// (FR-018a): search by game, host or player; filter by complexity (a weight band or not rated), game type (T248), host and BGG mechanism,
 /// several of each (a game matches any choice within a filter and every filter used); sort by most
 /// wanted, by name, by complexity or by playing time (the shared Sort sheet), or by host. The screens and the MCP tool use the same rules.
 /// </summary>
@@ -62,16 +62,6 @@ public sealed record OfferedGameFinder(
             && (!HidePicked || myPicks is null || !myPicks.Contains(g.Game.Id)));
     }
 
-    /// <summary>The complexity bands, from BGG's weight (1 to 5), lightest first.</summary>
-    public static IReadOnlyList<string> Bands { get; } = ["Light", "Medium", "Heavy", "Very heavy"];
-
-    public static string Band(decimal weight) => weight switch
-    {
-        < 2.0m => "Light",
-        < 3.0m => "Medium",
-        < 4.0m => "Heavy",
-        _ => "Very heavy",
-    };
 
     public bool AnyFilter => Complexity is { Count: > 0 } || GameTypes is { Count: > 0 } || Hosts is { Count: > 0 } || Mechanisms is { Count: > 0 } || AnyListFilter;
 
@@ -84,7 +74,7 @@ public sealed record OfferedGameFinder(
                 || g.Game.Name.Contains(text, StringComparison.CurrentCultureIgnoreCase)
                 || g.HostNames.Any(h => h.Contains(text, StringComparison.CurrentCultureIgnoreCase))
                 || g.PickedBy.Any(p => p.Name.Contains(text, StringComparison.CurrentCultureIgnoreCase)))
-            && (Complexity is not { Count: > 0 } || Complexity.Contains(Band(g.Game.Weight), StringComparer.OrdinalIgnoreCase))
+            && (Complexity is not { Count: > 0 } || Complexity.Contains(Library.Contracts.WeightBands.Of(g.Game.Weight), StringComparer.OrdinalIgnoreCase))
             && Library.Contracts.GameTypes.Matches(g.Game.GameTypes, GameTypes)
             && (Hosts is not { Count: > 0 } || g.HostNames.Any(h => Hosts.Contains(h, StringComparer.CurrentCultureIgnoreCase)))
             && (Mechanisms is not { Count: > 0 } || (g.Game.Mechanisms ?? []).Any(m => Mechanisms.Contains(m, StringComparer.OrdinalIgnoreCase))));
@@ -111,7 +101,8 @@ public sealed record OfferedGameFinder(
         var list = games.ToList();
         return filter switch
         {
-            "complexity" => Bands.Select(b => (b, list.Count(g => Band(g.Game.Weight) == b))).Where(x => x.Item2 > 0).ToList(),
+            "complexity" => Library.Contracts.WeightBands.All.Append(Library.Contracts.WeightBands.NotRated)
+                .Select(b => (b, list.Count(g => Library.Contracts.WeightBands.Of(g.Game.Weight) == b))).Where(x => x.Item2 > 0).ToList(),
             // Every type and Unclassified, as board 32 lists them, each with its count.
             "gametype" => Library.Contracts.GameTypes.Choices.Select(t => (t, list.Count(g => Library.Contracts.GameTypes.Shown(g.Game.GameTypes).Contains(t)))).ToList(),
             "host" => list.SelectMany(g => g.HostNames).Distinct(StringComparer.CurrentCultureIgnoreCase).Order(StringComparer.CurrentCulture)

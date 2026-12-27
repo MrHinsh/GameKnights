@@ -245,19 +245,8 @@ public sealed class SyncOnBggUsernameChanged(ISyncMemberCollections sync) : IDom
 /// <summary>The club's collection (board 21) and the want-to-play counts (boards 7 and 22), read from synced collections.</summary>
 public sealed class ClubCollection(IMemberCollectionRepository collections, IGameRepository games, IPeopleQueries people) : IClubCollection
 {
-    public const string NotRated = "Not rated";
-
-    /// <summary>The complexity bands of board 21, from BGG's weight (1 to 5); a game with no weight is "Not rated".</summary>
-    public static IReadOnlyList<string> Bands { get; } = ["Light", "Medium", "Heavy", "Very heavy", NotRated];
-
-    public static string Band(decimal weight) => weight switch
-    {
-        <= 0m => NotRated,
-        < 2.0m => "Light",
-        < 3.0m => "Medium",
-        < 4.0m => "Heavy",
-        _ => "Very heavy",
-    };
+    /// <summary>The complexities board 21 filters by: the four weight bands, then "Not rated".</summary>
+    public static IReadOnlyList<string> Complexities { get; } = [.. WeightBands.All, WeightBands.NotRated];
 
     /// <summary>
     /// The filters, counts, order and paging run in the store (board 21); only the page's games are read in full, with
@@ -333,11 +322,11 @@ public sealed class ClubCollection(IMemberCollectionRepository collections, IGam
 
     private static WeightRange? RangeOf(string band) => band switch
     {
-        NotRated => new(AtMost: 0m),
-        "Light" => new(Over: 0m, Below: 2.0m),
-        "Medium" => new(From: 2.0m, Below: 3.0m),
-        "Heavy" => new(From: 3.0m, Below: 4.0m),
-        "Very heavy" => new(From: 4.0m),
+        WeightBands.NotRated => new(AtMost: 0m),
+        WeightBands.Light => new(Over: 0m, Below: WeightBands.MediumFrom),
+        WeightBands.Medium => new(From: WeightBands.MediumFrom, Below: WeightBands.HeavyFrom),
+        WeightBands.Heavy => new(From: WeightBands.HeavyFrom, Below: WeightBands.VeryHeavyFrom),
+        WeightBands.VeryHeavy => new(From: WeightBands.VeryHeavyFrom),
         _ => null,
     };
 

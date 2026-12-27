@@ -20,7 +20,7 @@ A night runs from what it opened with (#55). Seating owns the club's points per 
 
 Projects: `GameKnights.Seating` (Domain/, Application/, Data/ and Api/), `GameKnights.Seating.Contracts` (requests, responses, events, queries and extension point interfaces), and `GameKnights.Seating.Razor` (screens).
 
-Seating reads other capabilities through their Contracts, and others read its published tables and points through `ISeatingQueries`. With #113, not built yet, it reads games' weights with Library's `GetWeightsAsync`. With #45, not built yet, each of its queries gives one kind of fact and none reads a draft or a proposal, the Tables page has a read of its own, and a placement rule says what it needs ([the operations](../../docs/specs/seating/README.md)).
+Seating reads other capabilities through their Contracts, and others read its published tables and points through `ISeatingQueries`. It reads games' weights with Library's `GetWeightsAsync`. With #45, not built yet, each of its queries gives one kind of fact and none reads a draft or a proposal, the Tables page has a read of its own, and a placement rule says what it needs ([the operations](../../docs/specs/seating/README.md)).
 
 ## Extension points
 

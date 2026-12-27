@@ -203,7 +203,7 @@ Rules about where a person may or should sit, applied on top of whichever strate
 | Rule | Kind | What it does |
 | --- | --- | --- |
 | Keep-apart pairs | Hard | Two people organisers have paired are not seated at the same table; blocked when the other person sits at or hosts the table |
-| Newcomers off heavy games | Hard | A newcomer is not seated at a game at or above the weight limit (BGG weight, default 3.0) unless they ranked it, or, with #113, not built yet, are on any game and said heavy. A game with no weight is not blocked |
+| Newcomers off heavy games | Hard | A newcomer is not seated at a game at or above the weight limit (BGG weight, default 3.0) unless they ranked it, or are on any game and said heavy. A game with no weight is not blocked |
 | Newcomers at teaching tables (#137 removes it) | Soft | Prefers a newcomer at a table whose host is willing to teach, unless the newcomer answered for that game |
 | Prefer tables of at least N (with #137, not built yet) | Soft | Optional, off unless the club turns it on. Prefers tables of at least N players, N set by the club, the host counted once |
 | Players who need a teach at teaching tables (#137 removes it) | Soft | Prefers someone who said "Needs a teach" for a game at a table of that game whose host is willing to teach |

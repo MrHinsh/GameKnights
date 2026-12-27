@@ -34,7 +34,7 @@ public sealed record PlacementCheck(PlacementVerdict Verdict, string Reason = ""
     public static PlacementCheck Prefer(string reason) => new(PlacementVerdict.Prefer, reason, reason);
 }
 
-/// <summary>The table a rule checks: its game, host, the game's BGG weight and whether its host is willing to teach.</summary>
+/// <summary>The table a rule checks: its game, host, the game's weight (0: no weight, or weights not read) and whether its host is willing to teach.</summary>
 public sealed record PlacementTable(GameId GameId, PersonId Host, decimal Weight, bool WillingToTeach, IReadOnlyList<PersonId> Seated);
 
 /// <summary>

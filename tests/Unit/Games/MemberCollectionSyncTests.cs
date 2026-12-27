@@ -294,12 +294,11 @@ public class MemberCollectionSyncTests
         Assert.Equal(["Acquire"], bellas.Games.Select(g => g.Name));
         Assert.Equal(3, bellas.Total);
         Assert.Equal(1, (await w.Club.GetPageAsync(new CollectionFilter(Name: "bohn"), Ct)).Matching);
-        Assert.Equal(ClubCollection.NotRated, ClubCollection.Band(0m));
 
         // Several owners: a game any of them owns; with a name too, both must match.
         Assert.Equal(["Acquire", "Bohnanza", "Club-made game"], (await w.Club.GetPageAsync(new CollectionFilter(Owners: [Bella, Callum, Daisy]), Ct)).Games.Select(g => g.Name));
         Assert.Equal(["Bohnanza"], (await w.Club.GetPageAsync(new CollectionFilter(Name: "bohn", Owners: [Bella, Callum]), Ct)).Games.Select(g => g.Name));
-        Assert.Equal(["Club-made game"], (await w.Club.GetPageAsync(new CollectionFilter(Owners: [Daisy], Complexities: ["Light", ClubCollection.NotRated]), Ct)).Games.Select(g => g.Name));
+        Assert.Equal(["Club-made game"], (await w.Club.GetPageAsync(new CollectionFilter(Owners: [Daisy], Complexities: ["Light", WeightBands.NotRated]), Ct)).Games.Select(g => g.Name));
     }
 
     [Fact]

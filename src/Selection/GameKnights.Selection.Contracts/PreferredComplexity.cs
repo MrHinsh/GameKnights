@@ -1,20 +1,21 @@
+using GameKnights.Library.Contracts;
 using GameKnights.SharedKernel;
 
 namespace GameKnights.Selection.Contracts;
 
 /// <summary>
-/// How heavy a game someone on any game would like (#113, FR-027), by BoardGameGeek weight: a wish, not a limit. None stated is
+/// How heavy a game someone on any game would like (#113, FR-027), by weight band (<see cref="WeightBands"/>): a wish, not a limit. None stated is
 /// no preference.
 /// </summary>
 public enum PreferredComplexity
 {
-    /// <summary>A weight under 2.</summary>
+    /// <summary>The light band.</summary>
     Light,
 
-    /// <summary>A weight from 2 to under 3.</summary>
+    /// <summary>The medium band.</summary>
     Medium,
 
-    /// <summary>A weight of 3 or more.</summary>
+    /// <summary>The heavy band, and the very heavy one.</summary>
     Heavy,
 }
 
@@ -32,11 +33,11 @@ public static class PreferredComplexities
         Enum.GetValues<PreferredComplexity>().Where(c => string.Equals(c.ToString(), name, StringComparison.OrdinalIgnoreCase)).Select(c => (PreferredComplexity?)c).FirstOrDefault();
 
     /// <summary>Which of the three a game of this weight is; null for one with no weight (0).</summary>
-    public static PreferredComplexity? Of(decimal weight) => weight switch
+    public static PreferredComplexity? Of(decimal weight) => WeightBands.Of(weight) switch
     {
-        <= 0 => null,
-        < 2 => PreferredComplexity.Light,
-        < 3 => PreferredComplexity.Medium,
+        WeightBands.NotRated => null,
+        WeightBands.Light => PreferredComplexity.Light,
+        WeightBands.Medium => PreferredComplexity.Medium,
         _ => PreferredComplexity.Heavy,
     };
 }

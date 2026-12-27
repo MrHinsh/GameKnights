@@ -53,7 +53,7 @@ public sealed class ArrangeSeating(
     ILockPhases? phaseLock = null,
     IProposalRuleData? ruleData = null,
     IPlacementSettingsRepository? settings = null,
-    IGameQueries? games = null)
+    OfferedGameWeights? gameWeights = null)
     : IArrangeSeating
 {
     public async Task<Result<SeatingDto>> GetDraftAsync(GameNightId night, PersonId organiser, CancellationToken ct)
@@ -197,7 +197,7 @@ public sealed class ArrangeSeating(
         var seed = BitConverter.ToInt32(night.Value.ToByteArray(), 0);
         var forecast = strategy == DefaultStrategy || chosen.Strategies.FirstOrDefault(s => s.Name == strategy) is not { } runs
             ? null
-            : runs.Propose((await WithWeightsAsync(input, ct)) with { GamesToRun = plan.GamesToRun, Seed = seed }).Tables;
+            : runs.Propose((await WithWeightsAsync(input, runs.Name, ct)) with { GamesToRun = plan.GamesToRun, Seed = seed }).Tables;
         var analyses = chosen.Analyses ?? [];
 
         // A proposal is analysed with the rule data it was built with (#55, FR-005); one built before reads it as it
@@ -433,7 +433,7 @@ public sealed class ArrangeSeating(
             // The seed comes from the night, so the same ballots give the same tables; it is in the audit trail.
             var seed = BitConverter.ToInt32(night.Value.ToByteArray(), 0);
             var now = clock.GetUtcNow();
-            var proposal = option.Propose((await WithWeightsAsync(await InputAsync(plan, ct), ct)) with { GamesToRun = games, Seed = seed });
+            var proposal = option.Propose((await WithWeightsAsync(await InputAsync(plan, ct), option.Name, ct)) with { GamesToRun = games, Seed = seed });
             // The proposal keeps the rule data it was built with, so its analyses never move (#55, FR-005).
             var snapshot = ruleData is { } rules ? new SeatingSnapshot(await rules.RuleDataAsync(night, ct)) : null;
             var kept = plan.Keep(option.Name, games, seed, now, proposal, snapshot);
@@ -522,17 +522,17 @@ public sealed class ArrangeSeating(
 
     /// <summary>
     /// The input with how heavy each offered game is, for the people on any game who said how heavy they would like (#113, FR-027).
-    /// Only a strategy that builds tables uses it, so nothing else reads the games.
+    /// Only a strategy that builds tables uses it, and only when someone said, so nothing else reads the weights.
     /// </summary>
-    private async Task<TableBuildingInput> WithWeightsAsync(TableBuildingInput input, CancellationToken ct)
+    private async Task<TableBuildingInput> WithWeightsAsync(TableBuildingInput input, string strategy, CancellationToken ct)
     {
-        if (games is null)
+        if (gameWeights is null || strategy == DefaultStrategy || !input.Ballots.Any(b => b.AnyGame && b.PreferredComplexity is not null))
         {
             return input;
         }
 
-        var details = await games.GetManyAsync(input.Offers.Select(o => o.GameId).Distinct().ToList(), ct);
-        return input with { Offers = input.Offers.Select(o => o with { Weight = details.GetValueOrDefault(o.GameId)?.Weight ?? 0 }).ToList() };
+        var weights = await gameWeights.GetAsync(input.Offers.Select(o => o.GameId), ct);
+        return input with { Offers = input.Offers.Select(o => o with { Weight = weights.GetValueOrDefault(o.GameId) }).ToList() };
     }
 
     private async Task<(TableBuildingInput Input, PointsPerRank ClubPoints)> ReadInputAsync(SeatingPlan plan, CancellationToken ct)

@@ -17,4 +17,7 @@ public static class AnyGameWords
 
     /// <summary>The badge as a line of its own, in Not seated: "Any light game", or "Any game".</summary>
     public static string NotSeated(string? preferredComplexity) => "A" + Badge(preferredComplexity)[1..];
+
+    /// <summary>On the printed night: "Any Game (Light)", or "Any game" for someone who didn't say.</summary>
+    public static string Printed(string? preferredComplexity) => preferredComplexity is null ? NotSeated(null) : InPlaceOfPicks(preferredComplexity);
 }

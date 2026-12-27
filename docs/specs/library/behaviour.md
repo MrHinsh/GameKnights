@@ -17,7 +17,7 @@ What the system does today.
   BGG" and gives it no BGG link.
   It is kept for anyone to nominate again, can be changed by the host who added it, and is skipped by the refresh.
 - Playing time can be checked against a night's closing time (a pure rule in the code; hosts are not shown it).
-- With #113, not built yet: the [weight bands](../lexicon.md) are defined once, in `WeightBands` in Library's Contracts. Another capability that needs only games'
+- The [weight bands](../lexicon.md) are defined once, in `WeightBands` in Library's Contracts. Another capability that needs only games'
   weights reads them with `GetWeightsAsync` on `IGameQueries`: 0 for a game with no weight, and a game Library doesn't
   have is left out.
 

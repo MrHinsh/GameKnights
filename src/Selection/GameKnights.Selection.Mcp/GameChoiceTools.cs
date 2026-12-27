@@ -37,7 +37,7 @@ public sealed class GameChoiceTools
         IClubApi api,
         [Description("The night's gameNightId from list_upcoming_nights.")] Guid gameNightId,
         [Description("Optional: only games whose name, host or a player who picked it contains this text.")] string? search = null,
-        [Description("Optional complexity bands, any of: Light, Medium, Heavy, Very heavy.")] string[]? complexity = null,
+        [Description("Optional complexities, any of: Light, Medium, Heavy, Very heavy, Not rated (a game with no weight).")] string[]? complexity = null,
         [Description("Optional host names, each a host's \"Your name\"; a game hosted by any of them matches.")] string[]? hosts = null,
         [Description("Optional BGG mechanisms (for example \"Tile Placement\"); a game with any of them matches.")] string[]? mechanisms = null,
         [Description("Sort: wanted (most wanted first, the default), name, complexity (lightest first), time (shortest first) or host.")] string? sort = null,
@@ -57,7 +57,7 @@ public sealed class GameChoiceTools
             OfferedGameFinder.Shown(shown.Count, night.OfferedTotal ?? night.OfferedGames.Count), shown.Select(o => new OfferedGame(
             o.Game.Id, o.Game.Name, o.Game.BggId, o.MinPlayers ?? o.Game.MinPlayers, o.MaxPlayers ?? o.Game.MaxPlayers,
             o.Game.PlayingTimeMinutes, o.Game.Weight, o.HostNames, o.RankedCount, o.FitsTheNight, o.Expansions ?? [],
-            OfferedGameFinder.Band(o.Game.Weight), o.Game.Mechanisms ?? [], o.Game.Description, o.Game.BggUrl, o.Game.GameTypes ?? [])).ToList(), night.ShowNoMarks);
+            WeightBands.Of(o.Game.Weight), o.Game.Mechanisms ?? [], o.Game.Description, o.Game.BggUrl, o.Game.GameTypes ?? [])).ToList(), night.ShowNoMarks);
     }
 
     [McpServerTool(Name = "search_games", ReadOnly = true, Idempotent = true)]
@@ -185,7 +185,7 @@ public sealed class GameChoiceTools
         CancellationToken ct) => Answer.From(await api.SetTutorialLinkAsync(gameNightId, nominationId, tutorialLink, ct));
 
     [McpServerTool(Name = "get_my_picks", ReadOnly = true, Idempotent = true)]
-    [Description("Your picks for a night, as the night page's \"Your ranking\" shows them: the night's mode, its places (one per rank it allows) and how many are empty, the games you ranked, in order, the ones you are OK to play and the ones not for you, and rememberedOk / rememberedNo: your last OK or Not for me on games offered with no mark tonight (\"OK from last time\"; only you see them, and they are not on your picks until you set them). rankedByPlace and ballot.places hold each pick in its own place, empty where there is none, and a pick counts as the place it holds: a 3rd alone is a 3rd. anyGame is true when you said you will play any game, in place of picks; preferredComplexity then says how heavy you would like it by BoardGameGeek weight (Light under 2, Medium 2 to under 3, Heavy 3 or more), null for no preference. If you host and have not changed them, your picks are your own nominations, preferred first and then by number (ballot.isDefault is true).")]
+    [Description("Your picks for a night, as the night page's \"Your ranking\" shows them: the night's mode, its places (one per rank it allows) and how many are empty, the games you ranked, in order, the ones you are OK to play and the ones not for you, and rememberedOk / rememberedNo: your last OK or Not for me on games offered with no mark tonight (\"OK from last time\"; only you see them, and they are not on your picks until you set them). rankedByPlace and ballot.places hold each pick in its own place, empty where there is none, and a pick counts as the place it holds: a 3rd alone is a 3rd. anyGame is true when you said you will play any game, in place of picks; preferredComplexity then says how heavy you would like it (Light, Medium, or Heavy, which takes in very heavy), null for no preference. If you host and have not changed them, your picks are your own nominations, preferred first and then by number (ballot.isDefault is true).")]
     public static async Task<MyPicks> GetMyPicks(
         IClubApi api,
         [Description("The night's gameNightId.")] Guid gameNightId,
@@ -204,7 +204,7 @@ public sealed class GameChoiceTools
         [Description("Further gameIds you would be OK to play, in any order; may be empty.")] Guid[]? ok,
         [Description("gameIds that are not for you (\"Not for me\"); may be empty.")] Guid[]? no = null,
         [Description("true: any game, in place of picks (send no ranked or OK games); false clears it; left out, a ranked or OK game replaces it.")] bool? anyGame = null,
-        [Description("How heavy you would like any game, by BoardGameGeek weight: Light (under 2), Medium (2 to under 3) or Heavy (3 or more, very heavy included). Only with anyGame true, else refused with complexity-without-any-game; any other value is refused with complexity-unknown. Left out with anyGame true, no preference is stated and any you had is cleared.")] string? preferredComplexity = null,
+        [Description("How heavy you would like any game: Light, Medium, or Heavy, which takes in very heavy. Only with anyGame true, else refused with complexity-without-any-game; any other value is refused with complexity-unknown. Left out with anyGame true, no preference is stated and any you had is cleared.")] string? preferredComplexity = null,
         CancellationToken ct = default)
     {
         var ballot = Answer.From(await api.SaveMyBallotAsync(gameNightId, new BallotInput(ranked, ok ?? [], no ?? [], AnyGame: anyGame, PreferredComplexity: preferredComplexity), ct));

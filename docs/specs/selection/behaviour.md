@@ -144,9 +144,8 @@ same sign-ups, picks and nominations.
   `sign_up_for_member` with `picks` (ranked games only; it signs the person up if they aren't coming). On a cancelled night nobody can: `night-not-open`.
 - `get_my_picks` returns the places, the marks and the remembered marks; `list_offered_games` (and
   `GET /api/me/nights/{id}`) takes optional `players`, `playTime` (`short`, `medium` or `long`), `teaching` (built today; #137 removes it) and
-  `hidePicked`. `list_offered_games` also takes `complexity` (Light, Medium, Heavy or Very heavy) and gives each game's. On the
-  pages the complexity filter offers Light, Medium and Heavy, and Heavy takes in very heavy. With #113, not built yet: a game
-  with no weight is "Not rated" in `list_offered_games`, which takes that as a `complexity` too, and matches no choice on the pages.
+  `hidePicked`. `list_offered_games` also takes `complexity` (Light, Medium, Heavy, Very heavy or Not rated) and gives each game's. On the
+  pages the complexity filter offers Light, Medium and Heavy, and Heavy takes in very heavy; a game with no weight matches none of them.
 - Any game (#113) is something the person says in place of picks, not a game on their ballot: they have any game or picks, never both.
   It is chosen on Sheet view, as "Any Game (No Preference)", or with `anyGame` on the picks API and `set_my_picks`, and replaces
   their picks, OK marks and teach answers (built today; #137 removes them); their "Not for me" marks stay. Sent with a filled place or an OK mark it is refused

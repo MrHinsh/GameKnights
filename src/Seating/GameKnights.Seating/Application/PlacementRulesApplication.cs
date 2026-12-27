@@ -75,7 +75,7 @@ public sealed class ManagePlacementRules(
     IMembershipQueries membership,
     IGameNightQueries nights,
     ISelectionQueries selection,
-    IGameQueries games,
+    OfferedGameWeights gameWeights,
     OptionRegistry<IPlacementRule> registry,
     TimeProvider clock) : IManagePlacementRules, IProposalRuleData
 {
@@ -310,7 +310,8 @@ public sealed class ManagePlacementRules(
         }
 
         var offered = await selection.GetOfferedGamesAsync(night, ct);
-        return (await games.GetManyAsync(offered.Select(o => o.GameId), ct)).Where(kv => kv.Value.Weight <= 0).Select(kv => kv.Key).ToList();
+        var weights = await gameWeights.GetAsync(offered.Select(o => o.GameId), ct);
+        return offered.Select(o => o.GameId).Where(g => weights.TryGetValue(g, out var weight) && weight <= 0).ToList();
     }
 
     public async Task<bool> TableTeachByDefaultAsync(GameNightId night, CancellationToken ct) =>
@@ -346,7 +347,8 @@ public sealed class ManagePlacementRules(
             return NoPlacementRules.Instance;
         }
 
-        var weights = (await games.GetManyAsync(offered.Select(o => o.GameId), ct)).ToDictionary(kv => kv.Key, kv => kv.Value.Weight);
+        // Only Newcomers off heavy games goes by weight.
+        var weights = on.Any(r => r.Name == BoardCheck.HeavyGameRule) ? await gameWeights.GetAsync(offered.Select(o => o.GameId), ct) : new Dictionary<GameId, decimal>();
         var teaching = offered.SelectMany(o => o.Hosts.Select(h => (o.GameId, h.Host, h.Teaching))).ToList();
         var snapshot = new PlacementSnapshot(
             (await NewcomersForAsync(night, stored, ct)).ToHashSet(),

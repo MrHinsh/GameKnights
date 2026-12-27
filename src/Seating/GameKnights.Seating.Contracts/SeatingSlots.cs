@@ -27,7 +27,7 @@ public sealed record PointsPerRank(decimal First = 3, decimal Second = 2, decima
         ballots.Sum(b => (b.PlaceOf(game) is { } i ? ForRank(i) : 0) + (b.Ok.Contains(game) ? Ok : 0));
 }
 
-/// <summary>One host's offer of a game for the night, with the seats it has and the game's BoardGameGeek weight (0: none known).</summary>
+/// <summary>One host's offer of a game for the night, with the seats it has and the game's weight (0: no weight, or weights not read).</summary>
 public sealed record HostOfferDto(Guid OfferId, GameId GameId, PersonId Host, int MinPlayers, int MaxPlayers, bool Preferred, decimal Weight = 0);
 
 /// <summary>
