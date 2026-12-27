@@ -54,7 +54,8 @@ Words are used as in the [lexicon](lexicon.md).
 Every night, in every selection mode (Ranked choice included), runs the same four steps: the host call, voting, table
 building and publishing. With #137, not built yet: screens call the steps "Offering games", "Picking games", "Building
 tables" and "Tables out". The host call and voting are the night's phases; every selection mode declares them, in that order
-(`ISelectionMode.Phases`: `HostCall`, then `Voting`). Table building and publishing are Seating's steps, not
+(`ISelectionMode.Phases`: `HostCall`, then `Voting`). With #115, not built yet: a mode declares one for each purpose, a
+rule or screen that needs the host call or voting finds it by its purpose, and a phase's id is the mode's own. Table building and publishing are Seating's steps, not
 phases. A phase operation takes only a name in the night's list, in any case, or the phase's position in that list
 ("0", "1"); any other is refused ("phase-not-found"). (`Selection/Domain/Phases/Phase.cs`,
 `Selection/Modes/Democracy/`.)
@@ -123,7 +124,7 @@ phases. A phase operation takes only a name in the night's list, in any case, or
 - **Each choice keeps its place.** A 3rd choice is a 3rd, even with no 1st or 2nd, and counts as a 3rd for points,
   Borda's rounds, stats and Build tables. STV uses the order of the choices, and the place where it compares how high
   people ranked a game. A host withdrawing a game empties only its place, and so does clearing a choice in the
-  whole-night presentation. On a Democracy night's My picks, taking one out moves the later ones up only when no place
+  whole-night presentation. Where My picks fills places in order, taking one out moves the later ones up only when no place
   was empty. (#113.)
 - **Any game or picks.** Someone coming has either any game or picks, never both. Any game adds no points and counts
   as having chosen. Borda and STV seat these people after everyone with picks, wherever there is room, but
@@ -139,8 +140,8 @@ phases. A phase operation takes only a name in the night's list, in any case, or
 - **Voting only collects ballots.** Nothing is scored or chosen while voting is open or when it closes.
 - **A host's picks default to their own nominations**, preferred game first, until they change them. A night
   brought in by the club import counts only the ballots cast on the sheet; no default is added.
-- **Every reorder has buttons.** Picks are reordered with ↑ and ↓ and removed with ✕; there is no drag grip, and
-  they save as you go. (FR-016; Constitution XII.)
+- **Every reorder has buttons.** Where My picks fills places in order, picks are reordered with ↑ and ↓; on any
+  other night the 1st, 2nd and 3rd buttons move them. ✕ removes one, there is no drag grip, and they save as you go. (FR-016; Constitution XII.)
 - **Teach answers are optional** (#137 removes them). For each pick a voter may say "I need a teach" or "I know it". It is always the voter's own choice.
 
 ## Table rules every draft keeps

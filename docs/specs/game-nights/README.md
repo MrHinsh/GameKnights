@@ -13,7 +13,8 @@ pages, though the link itself is Membership's and the phases are Selection's. It
 Seating fixes the night's strategy when it opens and reads it, and every open night, through `IGameNightQueries`
 (`GetOpenAsync` lists open nights whatever their date, for upgrade steps; no operation or tool uses it;
 `GetOpenOrRestorableAsync` adds every cancelled night dated today or later, one-off or series, for Seating to fix
-before the club's defaults change). The night
+before the club's defaults change; with #115, not built yet, for Selection and Seating to fix, each with its id and its own
+selection mode and table building). The night
 operations' answers show the night's mode and strategy as before: the host fills them from Selection and Seating.
 
 A full night has a waiting list (#113; the screens call it the Reserves List): `WaitingListEntry` (NightId, PersonId, AskedAt, Channel: how they asked, kept for the registration they get, and

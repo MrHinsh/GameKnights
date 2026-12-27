@@ -40,6 +40,8 @@ The club's defaults for new nights, on `/organiser/club`. Nights already open ke
 - The selection mode, the table building strategy Build tables opens with, and the points per rank. These, the phase
   schedule and the newcomer nights are held by Selection, Seating and GameNights (#117); Club settings checks every
   value before writing any, writes each owner, then keeps Membership's copy up to date.
+- With #115, not built yet: each selection mode in the club defaults answer carries its phases in order, each with its id and
+  purpose (`modePhases`: `kind`, `purpose`).
 - How many first nights someone counts as new (default 3).
 - The club night presentation (`nightPresentation`, `whole-night` or `guided`; the page says Default view) and whether
   the view switch shows (`offerNightPresentationChoice`) (#113); carried by `set_club_defaults`.

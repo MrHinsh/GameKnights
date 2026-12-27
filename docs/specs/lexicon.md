@@ -55,6 +55,7 @@ These are the system's terms, set by the API and system spec. What a screen show
 | Stage | One of the four choices a mode sets: host selection, game offering, participant choice, table building | Step |
 | Step | One of the four parts every night runs, in every selection mode: host call, voting, table building, published tables. With #137, not built yet: screens say "Offering games", "Picking games", "Building tables" and "Tables out" | Stage |
 | Phase | A timed part of selection: the host call, then voting. Table building is not a phase | Stage |
+| Phase purpose | With #115, not built yet: what a phase is for: the host call or voting, whatever id its selection mode gives it (`purpose`: `HostCall` or `Voting`) | |
 | Phase schedule | When each phase opens and closes, counted back from the night. Each time is optional. With #137, not built yet: required, with a tables out by time, and changeable for one night | |
 | Tables out by | With #137, not built yet: the time members are told tables will be published; if it passes unpublished, organisers get a reminder | |
 | Offered game | A game nominated for a night by one or more hosts | |
@@ -63,7 +64,7 @@ These are the system's terms, set by the API and system spec. What a screen show
 | Ballot | A participant's choices for one night: ranked games and OK marks, or any game; plus "Not for me" marks. Voting only collects ballots | Vote score |
 | Any game | A participant's choice to play any game, in place of ranked games and OK marks (`anyGame`). Screens say "Any Game (No Preference)". With #113, not built yet: they can also say how heavy, light, medium or heavy, shown as "Any Game (Light)" | |
 | Preferred complexity | With #113, not built yet: how heavy a game a participant on any game would like: the weight band light or medium, or heavy, which takes in very heavy (`preferredComplexity`). A wish, not a limit | |
-| Picks | What a participant sees their ballot called | |
+| Picks | What a participant sees their ballot called. On My picks a selection mode either fills places in order or lets the person choose each one (with #115, not built yet, `picksFillInOrder`) | |
 | Teaching choice | Built today; #137 removes it. How players learn a nominated game, set by its host: "Watch a video" (default), "Willing to teach" or "Must watch a video". A suggestion, never enforced | |
 | Table teach | Built today; #137 removes it. A host's switch for their own table that the teaching policies follow | |
 | Teach answer | Built today; #137 removes it. A voter's own answer for a game on their ballot: "Needs a teach", "Knows the game", or unanswered | |

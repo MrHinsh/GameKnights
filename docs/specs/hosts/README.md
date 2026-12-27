@@ -156,6 +156,23 @@ The composed screens and the seeds name a night's phases by Democracy's phase id
 from Selection (#114). The API client's screen views still compare the ids as strings, as the client may reference
 only Contracts and the SharedKernel.
 
+With #115, not built yet, in place of the paragraph above:
+
+- The composed screens and the seeds never name a phase. They find the phase they need by its purpose
+  (`PhasePurpose.HostCall` or `PhasePurpose.Voting`), as the night's mode declares it. The screens use the purpose on each
+  phase from `ISelectionQueries.GetPhasesAsync`; the seeds use the phase list (`GetPhaseListAsync`, then
+  `ModePhase.WithPurpose`).
+- Only a mode names its phases. Selection's Contracts keep the ids only to read events stored with a phase's number. Night
+  control checks a phase name against the night's phase list from Selection (#114).
+- Each phase the API and MCP give out carries its purpose, when the night's mode names that phase, so the screens and the
+  API client find a phase by purpose too, and `list_strategies` gives each mode's phases with theirs.
+- A selection mode's own screens on shared pages (Democracy's Sheet view and view line) are registered with their mode in
+  `GameKnights.Web`'s `ScreenAssemblies.cs`. A shared page asks `ScreenAreas` for the area with the night's mode and gets the
+  screen only on a night of that mode; it never compares a mode's name. `DemocracyNightScreen` is Democracy's own screen,
+  so it alone in the host names Democracy, to refuse a night of another mode.
+- Club settings' "(default)" mark and Build tables' strategy when none is adopted take Seating's default
+  (`ClubTableBuildingDefaults.Unset.TableBuilding`), never their own string.
+
 ## Related
 
 - Design history: [docs/archive/design.md](../../archive/design.md) (Information architecture; Navigation: layout
