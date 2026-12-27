@@ -71,7 +71,7 @@ one night or many (`GetPublishedAsync`), the table one person is at (`GetTableOf
 (`GetNightsWithPublishedTablesAsync`), how many a night has (`CountPublishedTablesAsync`) and the points an organiser set
 for the night, if any (`GetNightPointsAsync`; the points it opened with are `GetNightOpeningPointsAsync`). None of these
 reads a draft or a proposal. The Tables page reads `GET /api/n/{link}/nights/{id}/tables` (`GetNightTablesAsync`, a
-`NightTablesView`): the night's date, start time and venue, its published tables and the viewer's own table. An id sent as
+`NightTablesView`, in place of the unused `PublicTablesView`): the night's date, start time and venue, its published tables and the viewer's own table. An id sent as
 `you` counts only when it is the signed-in person, or the name-only member this browser's cookie remembers; anyone else
 gets the page without a table of their own. The policies answer names its series (`seriesName`) or its night
 (`nightDate`). Who is new comes from `IManagePlacementRules.GetNewcomersAsync`, which Members and Home use, and the teach
