@@ -6,7 +6,7 @@ namespace GameKnights.Api.Client.Screens;
 /// How a night is presented when it opens (#113). The whole night at once, and the switch between it and guided, are a
 /// Democracy night's alone: a night of any other selection mode is only ever guided.
 /// </summary>
-public static class NightPresentationChoice
+public static class NightPresentationRules
 {
     /// <summary>The selection mode the whole-night presentation belongs to.</summary>
     public const string DemocracyMode = "Democracy";

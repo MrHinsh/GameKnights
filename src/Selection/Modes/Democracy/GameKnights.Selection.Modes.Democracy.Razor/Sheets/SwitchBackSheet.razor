@@ -10,7 +10,7 @@
 {
     @* A visitor sends: their name first (Join name, name only: it never signs them up, so a full night is no bar), then
        the answer goes and the view switches. *@
-    <JoinPopup Link="@Link" NightId="NightId" NameOnly="true" OnClose="() => Naming = false" OnJoined="Named" />
+    <JoinSheet Link="@Link" NightId="NightId" NameOnly="true" OnClose="() => Naming = false" OnJoined="Named" />
 }
 else
 {

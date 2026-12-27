@@ -309,7 +309,7 @@ else
     @if (Open == ChangeSheet && (me is not null || View.CallerIsWaiting))
     {
         @* The one "Can't come?" sheet (shell.js leaveSheet), as on Sheet view: a host is told what to do first, and a reserve leaves the Reserves List. *@
-        <LeavePopup Date="View.Date" Hosting="me?.Hosting == true" ReservePlace="@ScreenWords.ReservePlace((View.WaitingList ?? []).Select(r => r.Id), Who)" PlaceIsKept="View.WaitingList is { Count: > 0 }" Busy="Busy" Error="@Error"
+        <LeaveSheet Date="View.Date" Hosting="me?.Hosting == true" ReservePlace="@ScreenWords.ReservePlace((View.WaitingList ?? []).Select(r => r.Id), Who)" PlaceIsKept="View.WaitingList is { Count: > 0 }" Busy="Busy" Error="@Error"
                     OnClose="() => Open = null" OnLeave="NotComing" />
     }
 
@@ -398,11 +398,11 @@ else
     [SupplyParameterFromQuery(Name = "view")] public string? ViewQuery { get; set; }
 
     /// <summary>Sheet view and its view line are a Democracy night's alone: another mode's night is only this page.</summary>
-    private bool IsDemocracy => NightPresentationChoice.IsDemocracy(View?.Mode);
+    private bool IsDemocracy => NightPresentationRules.IsDemocracy(View?.Mode);
 
     /// <summary>Sheet view shows in place of this page's own content when the night opens in it and a mode brings it.</summary>
     private bool ShowSheet => View is not null && Areas.For(ScreenAreas.NightView) is not null
-        && NightPresentationChoice.OpensWholeNight(View.Mode, ViewQuery, RememberedPresentation, View.NightPresentation);
+        && NightPresentationRules.OpensWholeNight(View.Mode, ViewQuery, RememberedPresentation, View.NightPresentation);
 
     /// <summary>
     /// A name-only member's own view, read by the browser's own call once the page is live (the club-link cookie goes
@@ -691,7 +691,7 @@ else
         {
             Status = $"{saved}'s picks saved.";
         }
-        // Sheet view opens its own Host games popup instead (OpenHosting).
+        // Sheet view opens its own Host games sheet instead (OpenHosting).
         if (HostQuery is "1" or "true" && !Hosting && Who is not null && View is { Cancelled: false })
         {
             await ToggleHosting();
