@@ -288,5 +288,5 @@ Not a rule's data: Membership keeps the marks and Seating works out the flag.
   save while it runs. A failed restore puts the site back as it was.
 - **The newest backup is never removed** by the retention period.
 - **Every night can run on paper.** Registrations and tables export as CSV and print. (Constitution IV.)
-- **BGG is never called on a page load.** A game's details are loaded from BGG once and kept permanently, one caller at a
-  time.
+- **BGG is never called on a page load.** Game details are cached and refreshed in the background, one caller at a
+  time. With #149, not built yet: a game's details are loaded from BGG once and kept permanently.

@@ -30,7 +30,7 @@ Screens (Blazor)   MCP server (/mcp)
 | --- | --- | --- |
 | People | Person, profile (name, BGG and BGA usernames), sign-in identities, notifications email, name-only members, each person's night presentation, app feedback | [people](people/README.md) |
 | Membership | Club details, settings and theme, club defaults for new nights (venue, times, limits; the mode, schedule, strategy, points and newcomer nights are their owners', #117), welcome content, members and roles, system admins, newcomer marks, the club link, the club night presentation and presentation choice, the audit trail, backups, import and export screens | [membership](membership/README.md) |
-| Library | Games (loaded from BGG and kept, plus games not on BGG), game search, members' BGG collections and want-to-play lists, the Collection page | [library](library/README.md) |
+| Library | Games (a cache of BGG data, plus games not on BGG; with #149, not built yet, loaded from BGG once and kept), game search, members' BGG collections and want-to-play lists, the Collection page | [library](library/README.md) |
 | GameNights | Game nights, series, registrations, waiting lists, the club's phase schedule, past nights | [game-nights](game-nights/README.md) |
 | Selection | The club's default selection mode, phases, nominations, ballots and teach answers (teach answers are built today; #137 removes them). It scores nothing | [selection](selection/README.md) |
 | Seating | Tables, seats, the draft and the published tables, the build history, table building strategies, the club's default strategy, points per rank and newcomer nights, placement rules and their data, table analyses | [seating](seating/README.md) |
@@ -197,7 +197,7 @@ Approved 2026-12-26, #45, not built yet.
   (`GameNightOpened`): the night's own, else Seating's default then; GameNights stores only a strategy an organiser chose.
 - **Backups:** copies of the database in Azure Blob Storage (a folder locally), on a schedule and on demand.
 - **Stats:** stored sheets, recomputed by a worker when something they count changes; never computed per visit.
-- **Remembered searches:** Library keeps BGG's answers to game searches in memory until the site restarts
+- **Remembered searches** (with #149, not built yet)**:** Library keeps BGG's answers to game searches in memory until the site restarts
   (`IRememberedBggSearches`), at most 1,000.
 - **Secrets:** in the deployment's Key Vault. The club's mail password is stored encrypted in the database with
   Data Protection.
@@ -206,7 +206,7 @@ Approved 2026-12-26, #45, not built yet.
 
 | Worker | What it does |
 | --- | --- |
-| Minute worker | Opens each active series' next night; opens and closes phases on their schedule, announces each opening and sends "closes soon" reminders; loads imported games' details from BGG and re-reads members' collections, one BGG caller at a time; deletes app feedback 365 days after it was given |
+| Minute worker | Opens each active series' next night; opens and closes phases on their schedule, announces each opening and sends "closes soon" reminders; refreshes stale BGG games (with #149, not built yet: loads imported games' details from BGG instead) and re-reads members' collections, one BGG caller at a time; deletes app feedback 365 days after it was given |
 | Message worker | Sends queued messages through each person's channels |
 | Outbox dispatcher | Delivers each capability's domain events to their handlers |
 | Stats worker | Recomputes the stats periods marked out of date |
@@ -258,7 +258,7 @@ checks every theme against WCAG AA contrast. Screens are built to the approved b
 | Live updates | SignalR (`/hubs/votes`) |
 | Email | The club's own SMTP account, set up in the app |
 | Browser notifications | Web Push |
-| Game data | BoardGameGeek XML API; each game loaded once and kept permanently |
+| Game data | BoardGameGeek XML API, cached; games refresh after 7 days. With #149, not built yet: each game is loaded once and kept permanently |
 | Telemetry | OpenTelemetry, Application Insights |
 | Hosting | Azure App Service (B1), Storage, Key Vault, Application Insights, defined in Bicep ([infra](infra/README.md)) |
 | Local development | .NET Aspire AppHost; containers through WSL Containers |
