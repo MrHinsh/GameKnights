@@ -98,7 +98,7 @@ same sign-ups, picks and nominations.
 
 - "Host games" on the Night page opens Host games in place above Who's coming: a search ("Find a game") with every
   filter its board draws, and the host's nominations, with the other hosts' games still in view. Once hosting the
-  button reads "Hosting · n ✓"; Close folds it.
+  button reads "Hosting · n ✓"; Close folds it. With #137, not built yet: the button reads "Offer a game" while games are being offered.
 - A game is found by name or by pasting a BGG link. Each result shows the game card and how many members want to
   play it, which, and how many own it. Results can be filtered by game type.
 - **While BGG is asked** (approved 2026-12-26, #149, not built yet), one line above the results says how many games were found
@@ -108,6 +108,7 @@ same sign-ups, picks and nominations.
   optional. The game is kept in the club's games; its host can change it later.
 - For each nomination the host can mark it preferred, set the player range, add or remove expansions (up to 10),
   choose how it is learned (built today; #137 removes it), add a tutorial link, and withdraw it.
+  With #137, not built yet: each game has one Save, for its players, expansion and tutorial link together.
 - A host sees how many voters need a teach for each of their games, with no names (built today; #137 removes it).
 - A host can turn table teach on or off for their own table (built today; #137 removes it).
 - Organisers can nominate or withdraw for a chosen member at any time, through the API and the assistant.
@@ -143,7 +144,9 @@ same sign-ups, picks and nominations.
   `sign_up_for_member` with `picks` (ranked games only; it signs the person up if they aren't coming). On a cancelled night nobody can: `night-not-open`.
 - `get_my_picks` returns the places, the marks and the remembered marks; `list_offered_games` (and
   `GET /api/me/nights/{id}`) takes optional `players`, `playTime` (`short`, `medium` or `long`), `teaching` (built today; #137 removes it) and
-  `hidePicked`.
+  `hidePicked`. `list_offered_games` also takes `complexity` (Light, Medium, Heavy or Very heavy) and gives each game's. On the
+  pages the complexity filter offers Light, Medium and Heavy, and Heavy takes in very heavy. With #113, not built yet: a game
+  with no weight is "Not rated" in `list_offered_games`, which takes that as a `complexity` too, and matches no choice on the pages.
 - Any game (#113) is something the person says in place of picks, not a game on their ballot: they have any game or picks, never both.
   It is chosen on Sheet view, as "Any Game (No Preference)", or with `anyGame` on the picks API and `set_my_picks`, and replaces
   their picks, OK marks and teach answers (built today; #137 removes them); their "Not for me" marks stay. Sent with a filled place or an OK mark it is refused
@@ -178,7 +181,7 @@ same sign-ups, picks and nominations.
   when a phase opens, not when it closes.
 - A night's phases are the ones its selection mode declares, set up in that order when the night opens (Democracy:
   the host call, then voting). A night given its own mode runs that one; any other runs the club's, as it was when the
-  night opened. A night whose mode is no longer offered gets the default mode's phases.
+  night opened. A night whose mode isn't offered gets the default mode's phases.
 - Each stage strategy declares the messages for the phase it runs: open host call declares "nominations open",
   ranked choice "voting open" and the three "voting closes soon" reminders. When a phase opens or a reminder falls
   due, Notifications sends what the night's strategies declare. A reopened phase is not announced again. Two
@@ -187,6 +190,31 @@ same sign-ups, picks and nominations.
   games offered, who is coming, the waiting list, a phase, a night cancelled, put back, moved or changed (its venue, end or limits) and the published tables show without a reload on
   Sheet view (the popup open on it included), the Night page, My picks and Nights. An open page also reads again when a phase's scheduled
   time comes, so it changes at that moment, not when the minute worker next runs.
+- With #45, not built yet, in place of the entry above, Selection sends three live topics (`SelectionLiveTopics`):
+  `RankedCounts`, `BallotSaved` and `NightOutOfDate`:
+  - A saved pick shows on every open page without a reload (`BallotSaved`): the Night page, Sheet view (the popup open on
+    it included) and My picks put it into the night they have, and Night control takes how many have picked (`picked`). It
+    carries who, their places, their OK and Not for me marks, any game and how heavy (`preferredComplexity`), when it was saved, the ranked counts
+    and how many have picked; never teach answers. It goes to pages inside the app only. Each person on the first three
+    has `ballotUpdatedAt`, empty for a host's default ballot, so a page ignores a message older than the ballot it holds.
+    The Night page reads that host's points again only while Host games is showing; Sheet view, its popup included, reads
+    nothing after a pick by someone it has.
+  - A message that arrives while a page is loading is applied after the load. One about a person the page doesn't have
+    makes it read the night.
+  - Ranked counts go to `/hubs/votes` after a ballot changes, a game is offered or withdrawn, or who is coming changes,
+    and after nothing else.
+  - Any other change makes those pages and Nights read the night again (`NightOutOfDate`): a withdrawal that removes a
+    ballot, the games offered, who is coming, the waiting list, a phase, a night cancelled, put back, moved or changed (its
+    venue, end or limits) and the published tables. An open page also reads again when a phase's scheduled time comes.
+  - Sheet view reads its night when it opens, when the night or the viewer changes, after the viewer's own change other than
+    a pick, after a pick by someone it doesn't have, when a phase's scheduled time comes, and on `NightOutOfDate`. The Night
+    page drawing it again is not a reason to read.
+  - Selection sends all three through its own port, `INightLiveUpdates`, over the live-updates port. A page watches a
+    night with `IClubApi.WatchNight`.
+  - The offered games (`GetOfferedGamesAsync`) and how many people ranked each (`GetRankedCountsAsync`) are separate
+    queries. The offered games, the ballots (`GetBallotsAsync`) and the phases (`GetPhasesAsync`) are read for one night
+    or many. `GetHostsAsync` gives nights' hosts, `GetPeopleWhoHaveChosenAsync` who has picks or any game, and
+    `GetBallotAsync` one person's ballot.
 
 ## Settings
 

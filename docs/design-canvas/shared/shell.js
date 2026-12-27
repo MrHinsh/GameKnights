@@ -9,7 +9,7 @@
      GK.reservesButton()               -> "+ Join the reserves", which opens Join name
      GK.compactList({... desk})        -> desktop form: the same list, wider rows; "Show more" as on a phone
      GK.boardHead(name)                -> eyebrow text "Page name · route · parent X"
-     GK.parentEyebrow(name)            -> in-page eyebrow for an Organise child ("Organise › Night control")
+     GK.lock(name)                     -> the name, with the padlock after it when that person has an account
      GK.back(name?, text?)             -> one back link; with no text it reads "← Back to <parent>"
      GK.backToParent(page, via?)       -> back link to the pages.md parent of page (via picks one of several)
      GK.board({help: key, ...})        -> draws the page's help note D.help[key] with the one Help card in every frame
@@ -102,11 +102,11 @@ window.GK = (function () {
   /* The brand goes to Home: signed in, Home (signed in); signed out or a visitor, Home (signed out). */
   const brand = who => `<a class="gk-brand" href="${href(who && D.roles[roleOf(who)] && !D.roles[roleOf(who)].signIn ? 'Home' : 'Home (signed out)')}"><span class="gk-mark">${D.club.mark}</span>${D.club.name}</a>`;
 
-  /* Desktop header: brand · Nights · Past nights (NEW) · Organise · Admin (system admins) · name ▾ */
+  /* Desktop header: brand · Nights · Past nights · Collection · Stats · Organise · Admin (system admins) · name ▾ */
   function header(who, current) {
     const r = D.roles[roleOf(who)];
-    const items = r.header.map(n => `<a href="${href(n)}"${n === current ? ' aria-current="page"' : ''}>${n}${n === 'Past nights' || (n === 'Collection' && r.signIn) ? newTag() : ''}</a>`).join('');
-    const right = r.signIn ? a('Sign in', 'Sign in', ' class="gk-who"') : `<a class="gk-who" href="${href('My account')}">${nameOf(who)} ▾</a>`;
+    const items = r.header.map(n => `<a href="${href(n)}"${n === current ? ' aria-current="page"' : ''}>${n}</a>`).join('');
+    const right = r.signIn && who !== 'visitorNamed' ? a('Sign in', 'Sign in', ' class="gk-who"') : `<a class="gk-who" href="${href(who === 'visitorNamed' ? 'Notifications' : 'My account')}">${nameOf(who)} ▾</a>`;
     return `<header class="gk-header">${brand(who)}<nav class="gk-nav" aria-label="Main">${items}</nav>${right}</header>`;
   }
   const top = who => `<div class="gk-top">${brand(who)}</div>`;
@@ -127,7 +127,7 @@ window.GK = (function () {
     return `<nav class="gk-menu" aria-label="Me">${r.me.map(n =>
       n === '{name}' ? `<strong class="gk-menu-name">${nameOf(who)}</strong><span class="gk-muted gk-small">On this device</span>`
       : n === 'Forget me on this device' ? `<button type="button" class="gk-plain">${n}</button>`
-      : `<a href="${href(n)}"${n === current ? ' aria-current="page"' : ''}${n === 'Sign out' ? ' class="gk-plain"' : ''}>${n}${n === 'Collection' && r.signIn ? ' ' + newTag() : ''}</a>`).join('')}</nav>`;
+      : `<a href="${href(n)}"${n === current ? ' aria-current="page"' : ''}${n === 'Sign out' ? ' class="gk-plain"' : ''}>${n}</a>`).join('')}</nav>`;
   }
   /* Organise menu (phone list) and side menu (desktop), in the approved order. */
   const organiseMenu = current => `<nav class="gk-menu" aria-label="Organise">${D.organiseMenu.map(n => `<a href="${href(n)}"${n === current ? ' aria-current="page"' : ''}>${n}</a>`).join('')}</nav>`;
@@ -145,7 +145,7 @@ window.GK = (function () {
   /* Save bar: hidden until a change; "Save"; leaving with changes asks "Leave without saving?". */
   const saveBar = () => `<div class="gk-savebar" role="region" aria-label="Unsaved changes"><span class="gk-msg" aria-live="polite"></span><button type="button" class="gk-btn" data-gk-cancel>Cancel</button><button type="button" class="gk-btn gk-primary" data-gk-save>Save</button></div>`;
   const changed = () => '<span class="gk-changed">Changed</span>';
-  const leavePrompt = () => `<div class="gk-ov" data-gk-k="leave" hidden><div class="gk-scrim" style="align-items:center;justify-content:center"><div class="gk-browser-prompt" role="dialog" aria-modal="true" aria-label="Leave without saving?"><span class="gk-muted gk-small">The browser's own prompt</span><strong>Leave without saving?</strong><p class="gk-muted gk-small" style="margin:0">Changes you made may not be saved.</p><div class="gk-line" style="justify-content:flex-end"><button type="button" class="gk-btn" data-gk-stay>Cancel</button><button type="button" class="gk-btn gk-on" data-gk-leave>Leave</button></div></div></div></div>`;
+  const leavePrompt = () => `<div class="gk-ov" data-gk-k="leave" hidden><div class="gk-scrim" style="align-items:center;justify-content:center"><div class="gk-browser-prompt" role="dialog" aria-modal="true" aria-label="Leave without saving?"><strong>Leave without saving?</strong><p class="gk-muted gk-small" style="margin:0">Changes you made may not be saved.</p><div class="gk-line" style="justify-content:flex-end"><button type="button" class="gk-btn" data-gk-stay>Cancel</button><button type="button" class="gk-btn gk-on" data-gk-leave>Leave</button></div></div></div></div>`;
 
   /* Overlays inside a frame: a sheet on a phone, a dialog on desktop. Hidden until opened with data-gk-open. */
   const sheet = (k, title, body, foot, open) => `<div class="gk-ov" data-gk-k="${k}"${open ? '' : ' hidden'}><div class="gk-scrim"><div class="gk-sheet" role="dialog" aria-label="${esc(title)}"><div class="gk-sheet-head"><strong>${title}</strong><button type="button" class="gk-btn" data-gk-close>Close</button></div>${body}${foot ? `<div class="gk-sheet-foot">${foot}</div>` : ''}</div></div></div>`;
@@ -170,8 +170,8 @@ window.GK = (function () {
   const comingPill = () => `<span class="gk-pill gk-coming">You're coming ✓</span><a class="gk-change" href="#change" data-gk-open="change">Can't come?</a>`;
   /* Under the page heading wherever a name is remembered on this device. The only form of this line. */
   const rememberedLine = name => `<p class="gk-remembered">You're ${name} on this device. <a href="#forget">Not you? Forget me on this device</a></p>`;
-  /* Signed-out frames of Nights and Join name. */
-  const signInLine = () => `<p class="gk-signin-line">Already have an account? <a href="${href('Home (signed out)')}">Sign in</a></p>`;
+  /* Signed-out frames of Nights, Night page and Join name. */
+  const signInLine = () => `<p class="gk-signin-line">Already have an account? <a class="gk-tap" href="${href('Home (signed out)')}">Sign in</a></p>`;
   /* A long name ends in "…", with the full name as its tooltip. */
   const rankPills = list => list.map((g, i) => `<span class="gk-pill gk-c${i + 1} gk-rank" title="${esc(g)}">${i + 1} ${g}</span>`).join('');
   /* Status pill: its own class, never a rank colour. kind: ok | warn | no | muted */
@@ -192,7 +192,7 @@ window.GK = (function () {
   const previous = (name, text) => name ? `<a class="gk-btn gk-prev" href="${href(name)}">‹ Previous: ${text}</a>` : `<span class="gk-muted gk-small gk-prev">‹ Previous: ${text}</span>`;
   /* The one "Can't come?" sheet (Night page and Sheet view). o.day; o.reserve: their place on the Reserves List; o.hosting: they have a game on the night; o.kept: someone is on the Reserves List, so the place goes to them; o.out: tables are out and they have a seat; o.late: tables are out. */
   const leaveSheet = (o, open) => sheet('change', 'Can\'t come?', o.hosting
-    ? `<p style="margin:0">${o.late ? 'You\'re hosting a table. Ask an organiser, so they can sort out your table.' : 'You\'re hosting on this night. Withdraw your games first, or ask an organiser.'}</p>`
+    ? `<p style="margin:0">${o.late ? 'You\'re hosting a table. Ask an organiser, so they can sort out your table.' : o.closed ? 'You\'re hosting on this night. Ask an organiser.' : 'You\'re hosting on this night. Withdraw your games first, or ask an organiser.'}</p>`
     : o.reserve
     ? `<p style="margin:0">You\'re ${o.reserve} on the Reserves List for ${o.day}.</p><button type="button" class="gk-btn gk-danger">Leave the Reserves List</button><p class="gk-muted gk-small" style="margin:0">You can join it again while the night is open.</p>`
     : `<p style="margin:0">You\'re coming to ${o.day}.</p><button type="button" class="gk-btn gk-danger">Withdraw from this night</button><p class="gk-muted gk-small" style="margin:0">Your picks are removed with you. ${o.out ? 'Your seat becomes a spare seat. ' : ''}${o.kept ? 'Your place is kept for the reserves.' : 'You can say you\'re coming again while the night is open.'}</p>`, '', open);
@@ -216,8 +216,10 @@ window.GK = (function () {
   /* A member's notification types. */
   const notifTypes = D.notifyTypes;
 
-  /* In-page parent eyebrow, used on every Organise child. */
-  const parentEyebrow = name => { const p = pageInfo(name).parent; return p ? `<p class="gk-eyebrow">${a(p)} › ${name}</p>` : ''; };
+  /* The padlock after the name of everyone with an account, wherever participants are listed. It is in the text's own colour; a screen reader says "has an account". */
+  const NAME_ONLY = D.nameOnly.filter(n => !D.nameOnlyMatching.includes(n)).map(n => n.split(' ')[0]);
+  const hasAccount = name => !NAME_ONLY.includes(name);
+  const lock = name => esc(name) + (hasAccount(name) ? ' <svg class="gk-lock" width="12" height="12" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" focusable="false"><path d="M5 7V5a3 3 0 0 1 6 0v2h1a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1h1zm1.5 0h3V5a1.5 1.5 0 0 0-3 0v2z"/></svg><span class="gk-sr"> has an account</span>' : '');
 
   /* The night's four steps, the same words on every page. A four-part bar shows where the night is. */
   const STEPS = ['Offering games', 'Picking games', 'Building tables', 'Tables out'];
@@ -233,7 +235,7 @@ window.GK = (function () {
     if (step === 0) return o.coming ? { step, line: `You're in. Picking opens ${n.opens}; we'll let you know.`, act: ghost(o.hostLabel || 'Offer a game', 'Host games') }
       : { step, line: `Hosts are offering games. Picking opens ${n.opens}.`, act: '<button type="button" class="gk-btn gk-primary" data-gk-open="join">I\'m coming</button>' };
     if (step === 1) return !o.coming ? { step, line: `Pick 3 games you'd like to play, by ${n.closes}.`, act: '<button type="button" class="gk-btn gk-primary" data-gk-open="join">I\'m coming</button>' }
-      : picked ? { step, line: `You're done. Tables are out ${n.tablesBy}.`, extra: `<div class="gk-line">${rankPills(o.picks || [s.p1, s.p2, s.p3])}</div>`, act: ghost('Change picks', 'My picks') }
+      : picked ? { step, line: `You're done. Tables are out ${n.tablesBy}.`, extra: `<div class="gk-line">${rankPills(o.picks || [s.p1, s.p2, s.p3])}</div>`, act: ghost('Edit my picks', 'My picks') }
         : { step, line: `Pick your 3 games by ${n.closes}.`, act: `<a class="gk-btn gk-primary" href="${href('My picks')}">Pick your games</a>` };
     if (step === 2) return { step, line: `Picking has closed. ${o.coming ? 'Your table is' : 'Tables are'} out ${n.tablesBy}.`, extra: o.coming ? `<div class="gk-line">${rankPills(o.picks || [s.p1, s.p2, s.p3])}</div>` : '<p class="gk-small" style="margin:0">You can still come: you\'ll have no picks, and an organiser finds you a seat.</p>', act: o.coming ? '' : '<button type="button" class="gk-btn gk-primary" data-gk-open="join">I\'m coming</button>' };
     /* Spare seats, o.spare. Some go first: 'first' (Zach, no table), 'ben' (Ben, at a table) or 'wait' (Sam, not going first). Open to everyone: 'open' (Sam at Table 1), 'none' (Olivia, no table), 'moved' (Sam has moved to Table 6), 'host' (Hannah) or, not coming, 'open'. */
@@ -263,9 +265,11 @@ window.GK = (function () {
     const you = o.coming && !n.full && !o.bare ? comingPill() : '';
     const act = o.bare ? '' : st.act;
     const top = `${stepLine(st.step)}${o.bare ? (n.full ? `<div class="gk-line">${fullPill(n)}</div>` : '') : `<p class="gk-step-line">${st.line}</p>${st.extra || ''}`}`;
+    /* The table estimate: labelled, only while tables aren't out, and only on a night with enough people coming. Not on Sheet view. */
+    const est = !o.bare && !n.full && st.step < 3 && n.tablesLine ? 'Estimate: ' + n.tablesLine : '';
     const title = `<h2>${n.day} <span>${n.date}</span></h2>`;
-    if (o.phone) return `<section class="gk-hero${o.bare ? ' gk-hero-bare' : ''}">${title}<p>${venue} · ${count} coming</p>${top}${you ? `<div class="gk-line">${you}</div>` : ''}${act ? `<div class="gk-line">${act}</div>` : ''}</section>`;
-    return `<section class="gk-hero${o.bare ? ' gk-hero-bare' : ''}"><div style="flex:1;max-width:680px">${title}<p>${venue}</p>${top}</div><div class="gk-hero-side"><div class="gk-stat">${count} <span style="font-size:16px">coming</span></div><div class="gk-line">${you}${act}</div></div></section>`;
+    if (o.phone) return `<section class="gk-hero${o.bare ? ' gk-hero-bare' : ''}">${title}<p>${venue} · ${count} coming${est ? ` · ${est}` : ''}</p>${top}${you ? `<div class="gk-line">${you}</div>` : ''}${act ? `<div class="gk-line">${act}</div>` : ''}</section>`;
+    return `<section class="gk-hero${o.bare ? ' gk-hero-bare' : ''}"><div style="flex:1;max-width:680px">${title}<p>${venue}</p>${top}</div><div class="gk-hero-side"><div class="gk-stat">${count} <span style="font-size:16px">coming</span></div>${est ? `<p>${est}</p>` : ''}<div class="gk-line">${you}${act}</div></div></section>`;
   }
 
   /* Democracy view line: "Democracy night · view" with Sheet view | Night page. */
@@ -275,7 +279,7 @@ window.GK = (function () {
   function joinBody(state) {
     const j = D.join;
     if (state === 'welcome') return `<div class="gk-confirm"><strong>${j.welcomeBack}</strong></div>`;
-    return `<p class="gk-muted gk-small" style="margin:0">No account needed. Start typing your name; if you've been before, pick it.</p><label class="gk-field">Your name<span class="gk-input">${j.typed}</span></label><ul class="gk-suggest">${j.suggestions.map(s => `<li>${s[0]}<small>${s[1]}</small></li>`).join('')}<li class="gk-newname">${j.newLine}</li></ul><div class="gk-confirm">${j.confirm.replace('Sam Pike', '<b>Sam Pike</b>')}<button type="button" class="gk-btn gk-wide" style="background:var(--ok);color:var(--paper);border-color:var(--ok)">That's me</button><button type="button" class="gk-link" style="align-self:flex-start;min-height:44px">Not me</button></div>`;
+    return `<p class="gk-muted gk-small" style="margin:0">No account needed. Start typing your name; if you've been before, pick it.</p><label class="gk-field">Your name<span class="gk-input">${j.typed}</span></label><ul class="gk-suggest">${j.suggestions.map(s => `<li>${s[0]}<small>${s[1]}</small></li>`).join('')}<li class="gk-newname">${j.newLine}</li></ul><div class="gk-confirm"><span>${j.confirm.replace('Sam Pike', '<b>Sam Pike</b>')}</span><button type="button" class="gk-btn gk-wide" style="background:var(--ok);color:var(--paper);border-color:var(--ok)">That's me</button><button type="button" class="gk-link" style="align-self:flex-start;min-height:44px">Not me</button></div>`;
   }
   const joinSheet = (state, open) => sheet('join', 'Join name', joinBody(state), '', open);
 
@@ -292,7 +296,9 @@ window.GK = (function () {
   let sortN = 0;
   const sortSheet = (cur, open, k) => { const nm = 'sort' + (++sortN); return sheet(k || 'sort', 'Sort', SORTS.map(s => `<label class="gk-check"><input type="radio" name="${nm}"${s === (cur || 'Most wanted') ? ' checked' : ''}> ${s}</label>`).join(''), '', open); };  /* The standard game filters (Night page, My picks, Collection). */
   const COMPLEXITY = ['Light (1–2)', 'Medium (2–3)', 'Heavy (3+)'];
-  const gameFilterGroups = on => [['Game type', D.gameTypes, on && on.type], ['Players', ['2+', '3+', '4+', '5+'], on && on.players], ['Playing time', ['Up to 30 min', 'Up to 60 min', 'Up to 120 min'], on && on.time], ['Complexity', COMPLEXITY, on && on.weight]];
+  /* Collection splits Heavy, and adds the games BGG has no rating for (on.all). */
+  const COMPLEXITY_ALL = ['Light (1–2)', 'Medium (2–3)', 'Heavy (3–4)', 'Very heavy (4+)', 'Not rated'];
+  const gameFilterGroups = on => [['Game type', D.gameTypes, on && on.type], ['Players', ['2+', '3+', '4+', '5+'], on && on.players], ['Playing time', ['Up to 30 min', 'Up to 60 min', 'Up to 120 min'], on && on.time], ['Complexity', on && on.all ? COMPLEXITY_ALL : COMPLEXITY, on && on.weight]];
   /* The one Complexity filter: the filter sheet's chip group, alone in a sheet (phone) or dialog (desktop). on: values on. */
   const complexityFilter = (on, k) => filterSheet({ k: k || 'cx', groups: [['Complexity', COMPLEXITY, on || ['Light (1–2)', 'Medium (2–3)']]], count: 'Show games' });
   /* The parent's tab: a child page highlights the phone tab and desktop header link of its parent. */
@@ -303,7 +309,7 @@ window.GK = (function () {
   function compactList(o) {
     const size = o.phone ? 25 : 50;
     const shown = Math.min(o.total, o.shown || size);
-    if (!o.rows.length) return `<div class="gk-cl${o.desk ? ' gk-cl-desk' : ''}"><p class="gk-cl-empty">${o.empty || 'Nothing matches.'}</p></div>`;
+    if (!o.rows.length) return `<div class="gk-cl${o.desk ? ' gk-cl-desk' : ''}"><p class="gk-cl-empty">${o.empty || 'Nothing matches. <button type="button" class="gk-link">Clear filters</button>'}</p></div>`;
     return `<div class="gk-cl${o.desk ? ' gk-cl-desk' : ''}">${o.search === false ? '' : `<span class="gk-input gk-ph">${o.search || 'Search'}</span>`}${o.chips ? `<div class="gk-chips gk-scrollx">${o.chips.map((c, i) => `<button type="button" class="gk-chip" aria-pressed="${c === (o.chip || o.chips[0])}">${c}</button>`).join('')}</div>` : ''}<span class="gk-cl-count" aria-live="polite">Showing ${shown} of ${o.total}</span><div class="gk-cl-list" role="list">${o.rows.map((r, i) => `<div class="gk-cl-item" role="listitem"><button type="button" class="gk-cl-sum" aria-expanded="${!!r.open}" data-gk-expand><span class="gk-t"><b>${r.title}</b>${r.sub ? `<small>${r.sub}</small>` : ''}</span>${r.tag ? `<span class="gk-pill">${r.tag}</span>` : ''}<span class="gk-ch" aria-hidden="true">›</span></button><div class="gk-cl-det"${r.open ? '' : ' hidden'}>${r.detail || ''}</div></div>`).join('')}</div>${o.total > shown ? `<div class="gk-cl-foot"><button type="button" class="gk-btn">Show more</button><span class="gk-cl-size">${size} a page</span></div>` : ''}</div>`;
   }
 
@@ -318,7 +324,7 @@ window.GK = (function () {
   const tableCard = o => `<article class="gk-tablecard${o.mine ? ' gk-mine' : ''}"><span class="gk-tn">Table ${o.n}${o.mine ? ' · Your table' : ''}</span><strong>${o.game}</strong>${o.mark ? `<span><span class="gk-tag">${o.mark}</span></span>` : ''}<span class="gk-muted gk-small">Hosted by ${o.host} · ${o.seated} players</span>${o.people ? `<span class="gk-small">${o.people.join(', ')}</span>` : ''}${o.free != null ? `<div class="gk-line"><span class="gk-pill ${o.free ? 'gk-ok' : ''}">${o.free ? o.free + ' spare seat' + (o.free > 1 ? 's' : '') : 'Full'}</span>${o.act || ''}</div>` : ''}</article>`;
 
   /* Game card. An offered game whose host gave a tutorial link ends its details line with "Tutorial", which opens it in a new tab. */
-  const tutorialLink = g => g.tutorial ? ` · <a class="gk-link" style="white-space:nowrap" href="#tutorial" target="_blank" rel="noopener" aria-label="Tutorial for ${esc(String(g.name).replace(/<[^>]+>/g, ''))} (opens in a new tab)">Tutorial ↗</a>` : '';
+  const tutorialLink = g => g.tutorial ? ` · <a class="gk-link gk-tap" style="white-space:nowrap" href="#tutorial" target="_blank" rel="noopener" aria-label="Tutorial for ${esc(String(g.name).replace(/<[^>]+>/g, ''))} (opens in a new tab)">Tutorial ↗</a>` : '';
   const gameCard = (g, act) => `<li class="gk-game"><span class="gk-art" style="background:${g.art || 'var(--surface-2)'}"></span><strong>${g.name}</strong><span class="gk-meta">${g.meta}${tutorialLink(g)}</span>${act ? `<div class="gk-act">${act}</div>` : ''}</li>`;
 
   /* The one pick card (My picks, and Sheet view's picks popup): the game card with Sam's marks and "who (n)". dem: Democracy (Pick) or Ranked choice (1st/2nd/3rd). */
@@ -425,6 +431,6 @@ window.GK = (function () {
   return { D, ROOT, PAGES, href, a, esc, roleOf, newTag, header, top, tabs, meMenu, organiseMenu, adminSelect, side, footer,
     saveBar, changed, sheet, phone, desktop, phasePill, fullPill, comingPill, rememberedLine, signInLine, rankPills, hero, stepLine, STEPS, viewLine, joinBody, joinSheet,
     chipGroup, filterSheet, gameFilterGroups, activeChips, sortSheet, compactList, back, tableCard, gameCard, tutorialLink, board,
-    pageInfo, boardHead, parentEyebrow, backToParent, statusPill, signedOutTop, toast, helpCard, feedbackSheet, pickCard, pickMarks, findGame,
+    pageInfo, boardHead, lock, hasAccount, backToParent, statusPill, signedOutTop, toast, helpCard, feedbackSheet, pickCard, pickMarks, findGame,
     whoPickedBody, whoPicked, notifTypes, previous, reservesButton, leaveSheet, sitSheet, complexityFilter, parentTab };
 })();

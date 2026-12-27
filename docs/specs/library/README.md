@@ -26,12 +26,20 @@ suggestions, For sale, ratings and notes (Feature issues #18 to #21).
 
 | Moment | API | MCP tool |
 | --- | --- | --- |
-| Browse and filter the Collection, with owners and want-to-play; search, players, playing time and page size | `GET /api/collection` (optional `search`, `players`, `playTime` short, medium or long, `pageSize` 25 or 50; `matching` counts the games that match). With no account, `link` is the club link | `get_collection` (same parameters) |
+| Browse and filter the Collection, with owners and want-to-play; search, players, playing time and page size | `GET /api/collection` (optional `search`, `players`, `playTime` short, medium or long, `complexity` Light, Medium, Heavy, Very heavy or Not rated, `pageSize` 25 or 50; `matching` counts the games that match). With no account, `link` is the club link | `get_collection` (same parameters) |
 | See every game members want to play, with who wants it (#113) | `GET /api/want-to-play` (optional `search`, `page`, `pageSize`; with no account, `link`) | `get_club_want_to_play` (same, without `link`) |
 | See my BGG want-to-play list | member read | `get_my_want_to_play` |
 | Ask for my BGG collection to be read again | `POST /api/me/bgg-collection/sync` | `sync_my_bgg_collection` (no screen) |
 | Find a game | `GET /api/games/search`, `GET /api/n/{link}/games/search` | `search_games` (in Selection's tools) |
 | Change a game not on BGG | game edit | `edit_game` (in Selection's tools) |
+
+With #45, not built yet:
+
+- `GET /api/collection` and `get_collection` give the mechanism choices only when asked (`includeMechanisms`).
+- `GET /api/collection/count` (`GetCollectionCountAsync`, a `CollectionCountView`) says how many games these filters would
+  show (`matching`), for the same people as the Collection. The filter sheet's button uses it.
+- `IGameQueries` gives games' names by id (`GetNamesAsync`) and how many games there are (`CountGamesAsync`).
+- The `Game` table has an index on BGG id and name (`IX_games_Game_BggId_Name`), which gives want to play its names.
 
 ## Extension points
 

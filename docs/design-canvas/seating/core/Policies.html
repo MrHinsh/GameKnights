@@ -17,30 +17,41 @@ const D = GK.D, n = D.night('2026-12-28'), s = D.series[0];
 const SC = {
   club: { k: 'Organise', t: 'Policies for the club', i: 'Every new series and night starts from these, in this order. Changing them does not touch nights already open.', c: 'The club’s policies', r: '' },
   series: { k: 'Series', t: 'Policies for the ' + s.name + ' series', i: 'This series starts from the club’s policies. Changes here apply to its nights that have not opened yet.', c: 'Set for this series', r: 'Reset to the club’s policies' },
-  night: { k: 'Night control', t: 'Policies for ' + n.day + ' ' + n.date, i: 'Order and settings were captured when this night opened. Club changes do not silently reorder it. You can explicitly change this night.', c: 'Captured for this night', r: 'Reset to the series’ policies', target: 3 }
+  night: { k: 'Night control', t: 'Policies for ' + n.day + ' ' + n.date, i: 'Captured when this night opened, in the club’s order. Later club changes do not touch it. You can change this night’s policies, but not their order.', c: 'Captured for this night', r: 'Reset to the series’ policies', target: 3 }
 };
-const clubPill = GK.statusPill('Changed · Club default', 'warn');
+/* At least this many at a table: the club's number, and this night's, which differs. */
+const CLUB_N = 4;
+const clubPill = GK.statusPill('Changed · Club default: ' + CLUB_N, 'warn');
+/* A number inside a policy's name follows its field. */
+const num = (k, v) => `<span data-num="${k}">${v}</span>`;
+const tag = GK.newTag();
 const chk = t => `<label class="gk-check"><input type="checkbox" checked> <span>${t}</span> ${GK.changed()}</label>`;
-const body = key => { const x = SC[key]; return `${GK.backToParent('Policies')}<div class="gk-line" role="group" aria-label="Which policies">${['club', 'series', 'night'].map((k, i) => `${i ? '<span aria-hidden="true">→</span>' : ''}<button type="button" class="gk-btn${k === key ? ' gk-on' : ''}" aria-pressed="${k === key}">${{ club: 'Club', series: 'Series', night: 'This night' }[k]}</button>`).join('')}</div>
-${GK.parentEyebrow('Policies')}<h1 class="gk-h1">${x.t}</h1><p class="gk-muted" style="margin:0">${x.i}</p>
-<section class="gk-card"><h2 class="gk-h2">Keep apart</h2>${chk('Apply keep-apart pairs')}<p class="gk-muted gk-small" style="margin:0">Hard policy. Pair details are visible only to organisers. Current rule data is captured when each proposal is built.</p></section>
-<section class="gk-card"><h2 class="gk-h2">Stronger preference</h2>${chk('Keep newcomers off heavy games (weight 3.0 or more, unless they ranked it or asked for heavy)')}</section>
-<section class="gk-card"><h2 class="gk-h2">Table size</h2>${chk('Prefer a target table size')}<label class="gk-field">Target players, including the host ${x.target ? clubPill : ''}${GK.changed()}<input class="gk-input" type="number" value="${x.target || 4}" style="max-width:160px"></label><p class="gk-muted gk-small" style="margin:0">Soft preference. Supported/recommended game counts, host ranges and stronger policies take precedence. Organisers retain final say.</p>${GK.statusPill(x.c, 'muted')}</section>
-<section class="gk-card"><h2 class="gk-h2">Policy order</h2><ol style="margin:0"><li>Keep newcomers off heavy games</li><li>Prefer a target table size</li></ol><div class="gk-line"><button type="button" class="gk-btn">Move preference up</button><button type="button" class="gk-btn">Move preference down</button></div></section>
-${x.r ? `<div><button type="button" class="gk-btn">${x.r}</button></div>` : ''}`; };
+/* Keep-apart pairs are managed here, on the club's policies only. They save at once, not from the save bar. */
+const people = D.members.accounts.concat(D.nameOnly.filter(p => !D.nameOnlyMatching.includes(p))).sort((a, b) => a.localeCompare(b));
+const pick = label => `<select class="gk-select" aria-label="${label}" style="flex:1 1 200px"><option>Choose someone…</option>${people.map(p => `<option>${p}</option>`).join('')}</select>`;
+const pairs = `<div><button type="button" class="gk-btn gk-ghost" data-gk-expand aria-expanded="true">Manage pairs (${D.build.keepApart.length})</button><div style="margin-top:8px"><div class="gk-stack">${D.build.keepApart.map(p => `<div class="gk-line" style="justify-content:space-between"><span>${p.join(' and ')}</span><button type="button" class="gk-link" aria-label="Stop keeping ${p.join(' and ')} apart">Remove</button></div>`).join('')}<div class="gk-line">${pick('First person')}${pick('Second person')}<button type="button" class="gk-btn gk-primary">Keep apart</button></div></div></div></div>`;
+const body = key => { const x = SC[key]; return `${GK.backToParent('Policies')}<div class="gk-line" style="gap:6px" role="group" aria-label="Which policies">${['club', 'series', 'night'].map((k, i) => `${i ? '<span aria-hidden="true">→</span>' : ''}<button type="button" class="gk-btn${k === key ? ' gk-on' : ''}" aria-pressed="${k === key}">${{ club: 'Club', series: 'Series', night: 'This night' }[k]}</button>`).join('')}${tag}</div>
+<h1 class="gk-h1">${x.t}</h1><div class="gk-line">${GK.statusPill(x.c, 'muted')}${tag}</div><p class="gk-muted" style="margin:0">${x.i}</p>
+<section class="gk-card"><h2 class="gk-h2">Keep apart</h2>${chk('Apply keep-apart pairs')}<p class="gk-muted gk-small" style="margin:0">Pair details are visible only to organisers.</p>${key === 'club' ? pairs : ''}</section>
+<section class="gk-card"><h2 class="gk-h2">Stronger preference</h2>${chk(`Keep newcomers off heavy games (weight ${num('w', '3.0')} or more, unless they ranked it or asked for heavy)`)}<label class="gk-field"><span>Weight limit (BGG) ${GK.changed()}</span><input class="gk-input" inputmode="decimal" data-numof="w" value="3.0" style="max-width:160px"><span class="gk-muted gk-small" style="font-weight:400">Games of this weight or more.</span></label></section>
+<section class="gk-card"><h2 class="gk-h2">Table size ${tag}</h2>${chk(`Prefer tables of at least ${num('n', x.target || CLUB_N)}`)}<label class="gk-field"><span>Fewest players, including the host ${GK.changed()}</span><input class="gk-input" type="number" data-numof="n" value="${x.target || CLUB_N}" style="max-width:160px"></label>${x.target ? `<div class="gk-line">${clubPill}<button type="button" class="gk-btn" aria-label="Reset Prefer tables of at least 3 to the series’ policies">Reset</button></div>` : ''}<p class="gk-muted gk-small" style="margin:0">Organisers retain final say.</p></section>
+<section class="gk-card"><h2 class="gk-h2">Policy order ${tag}</h2><ol class="gk-stack" style="margin:0;padding-left:20px">${['Keep newcomers off heavy games', `Prefer tables of at least ${x.target || CLUB_N}`].map((p, i, all) => `<li>${i ? `Prefer tables of at least ${num('n', x.target || CLUB_N)}` : p}${key === 'club' ? `<div class="gk-line" style="margin-top:4px"><button type="button" class="gk-btn" aria-label="Move up: ${p}"${i ? '' : ' disabled style="opacity:.5"'}>Move up</button><button type="button" class="gk-btn" aria-label="Move down: ${p}"${i < all.length - 1 ? '' : ' disabled style="opacity:.5"'}>Move down</button></div>` : ''}</li>`).join('')}</ol></section>
+${x.r ? `<div class="gk-line"><button type="button" class="gk-btn">${x.r}</button>${tag}</div>` : ''}`; };
 const desk = key => GK.desktop({ who: 'robin', current: 'Organise', side: 'organise', sideCurrent: 'Policies', saveBar: true, body: body(key) });
 const ph = key => GK.phone({ who: 'robin', tab: 'Organise', organiseCurrent: 'Policies', tall: true, saveBar: true, body: body(key) });
 GK.board({ help: 'policies',
   page: 'Policies',
-  isNew: true,
   title: 'Policies',
-  intro: 'One page under Organise, with the Club → Series → This night selector. The Policies link in the Organise menu opens the club’s policies; Series and Night control open it at their scope, and its back link always returns to Organise. On Series and This night, a rule that differs from the club’s shows the pill Changed · Club default; while it has unsaved edits the pill is replaced by Changed, and after save the pill returns.',
+  intro: 'One page under Organise, with the Club → Series → This night selector. The Policies link in the Organise menu opens the club’s policies; Series and Night control open it at their scope, and its back link always returns to Organise. On Series and This night, a policy that differs from the club’s shows the pill Changed · Club default, with the club’s value, and Reset for that policy alone; while it has unsaved edits the pill is replaced by Changed, and after save the pill returns. Prefer tables of at least N is optional; this club has it on. A number in a policy’s name follows its field. The order is the club’s, so Move up and Move down are only there. Manage pairs is only on the club’s policies, and a pair saves at once.',
   rows: [
     { frames: [{ label: 'Phone · organiser Robin · Club', html: ph('club') }, { label: 'Desktop · organiser Robin · Club (the Policies menu link opens this)', html: desk('club') }] },
     { frames: [{ label: 'Phone · Series: Monday meetup', html: ph('series') }, { label: 'Desktop · Series: Monday meetup (opened from Series)', html: desk('series') }] },
-    { frames: [{ label: 'Phone · This night: Monday 28 December 2026', html: ph('night') }, { label: 'Desktop · This night: Monday 28 December 2026 (opened from Night control) · Target players differs from the club’s', html: desk('night') }] }
+    { frames: [{ label: 'Phone · This night: Monday 28 December 2026', html: ph('night') }, { label: 'Desktop · This night: Monday 28 December 2026 (opened from Night control) · the fewest players differ from the club’s', html: desk('night') }] }
   ]
 });
+const sync = () => document.querySelectorAll('[data-numof]').forEach(i => i.closest('.gk-frame').querySelectorAll(`[data-num="${i.dataset.numof}"]`).forEach(s => { s.textContent = i.value; }));
+const board = document.getElementById('board');
+board.addEventListener('input', sync); board.addEventListener('click', () => setTimeout(sync, 0));
 }
 </script>
 </body>

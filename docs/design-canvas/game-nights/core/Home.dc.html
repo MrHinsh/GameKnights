@@ -27,8 +27,10 @@
 <script>
 {
 const D = GK.D, n = D.night('2026-12-28'), C = D.counts;
-const tile = (page, desc, status, cls) => `<li><a class="hm-tile${cls ? ' ' + cls : ''}" href="${GK.href(page)}"><span class="hm-t">${page}</span>${desc ? `<span class="gk-small">${desc}</span>` : ''}${status ? `<span class="hm-s">${status}</span>` : ''}</a></li>`;
-const next = phone => `<section class="gk-stack" style="gap:${phone ? 10 : 14}px"><p class="gk-eyebrow">Next game night</p><h1 class="gk-h1" style="font-size:${phone ? 34 : 64}px;line-height:1">${n.day} <span style="color:var(--accent)">${n.date}</span></h1><p class="gk-muted" style="margin:0;font-size:${phone ? 14 : 18}px">${n.coming} coming · picking closes Sun 27 Dec, 20:00 · tables out Mon 28 Dec, 17:00</p><a class="gk-btn gk-primary" href="${GK.href('Night page')}" style="align-self:${phone ? 'stretch' : 'flex-start'};min-height:52px;font-size:18px">See who's coming and pick games</a></section>`;
+/* Tiles the site doesn't have yet. */
+const NEW = ['Tables', 'Collection', 'Stats', 'Export'];
+const tile = (page, desc, status, cls) => `<li><a class="hm-tile${cls ? ' ' + cls : ''}" href="${GK.href(page)}"><span class="hm-t">${page}${NEW.includes(page) ? GK.newTag() : ''}</span>${desc ? `<span class="gk-small">${desc}</span>` : ''}${status ? `<span class="hm-s">${status}</span>` : ''}</a></li>`;
+const next = phone => `<section class="gk-stack" style="gap:${phone ? 10 : 14}px"><p class="gk-eyebrow">Next game night</p><h1 class="gk-h1" style="font-size:${phone ? 34 : 64}px;line-height:1">${n.day} ${n.date}</h1><p class="gk-muted" style="margin:0;font-size:${phone ? 14 : 18}px">${n.coming} coming · picking closes Sun 27 Dec, 20:00 · tables out Mon 28 Dec, 17:00 ${GK.newTag()}</p><a class="gk-btn gk-primary" href="${GK.href('Night page')}" style="align-self:${phone ? 'stretch' : 'flex-start'};min-height:52px;font-size:18px">See who's coming and pick games</a></section>`;
 const yours = (phone, picks) => [
   tile('Nights', phone ? '' : 'Every scheduled night, the current one first.', '2 open now'),
   tile('My picks', phone ? '' : 'Rank the games you want to play on Monday.', picks, 'hm-hi'),
@@ -40,18 +42,18 @@ const yours = (phone, picks) => [
 ].join('');
 const desk = `<div class="gk-line" style="gap:40px;flex-wrap:nowrap"><span class="gk-mark" style="width:160px;height:160px;border-radius:32px;font-size:64px" role="img" aria-label="${D.club.name}">${D.club.mark}</span><div style="flex:1">${next(0)}</div></div>
 <section class="gk-stack"><h2 class="gk-h1" style="font-size:24px">Your pages</h2><p class="gk-muted" style="margin:0">For every member.</p><ul class="hm-grid">${yours(0, 'Change until picking closes')}</ul></section>
-<section class="gk-stack"><h2 class="gk-h1" style="font-size:24px">Organise</h2><p class="gk-muted" style="margin:0">For organisers only, in the Organise menu's order.</p><ul class="hm-grid">
+<section class="gk-stack"><h2 class="gk-h1" style="font-size:24px">Organise</h2><p class="gk-muted" style="margin:0">For organisers only.</p><ul class="hm-grid">
 ${tile('Organise', 'The current night at a glance and the WhatsApp reminder.', n.picked, 'hm-acc')}
 ${tile('Night control', 'Each night\'s steps and their times; move or cancel a night.', n.phase)}
 ${tile('Series', 'The club\'s repeating nights, their dates and skipped dates.', D.series[0].name + ' · 21 Dec and 4 Jan skipped')}
-${tile('Build tables', 'Run a strategy, adjust the draft and publish.', n.tableBuilding)}
+${tile('Build tables', 'Choose how to build, adjust the draft and publish.', n.tableBuilding)}
 ${tile('Members', 'Invite, merge names and make organisers.', C.membersLine)}
-${tile('Policies', 'The placement rules every strategy applies.')}
+${tile('Policies', 'The rules every build follows.')}
 ${tile('Club settings', 'Name, venue and defaults.')}
 ${tile('Audit trail', 'Every change, who made it and when.')}</ul></section>
 <section class="gk-stack"><h2 class="gk-h1" style="font-size:24px">Admin</h2><p class="gk-muted" style="margin:0">For system admins only.</p><ul class="hm-grid">
 ${tile('Theme', 'The club\'s colours and logo.')}
-${tile('Email', 'The email sender, and whether email is on.')}
+${tile('Email', 'The email sender, and whether email is on.', D.emailSetup.on ? 'Email is on' : 'Email is off')}
 ${tile('Import', 'Load the club\'s sheet history.')}
 ${tile('Export', 'Export the club\'s data.')}
 ${tile('Backups', 'Scheduled backups and restore.', `${D.backups.schedule.often} on ${D.backups.schedule.on} · kept ${D.backups.schedule.keep} days`)}
@@ -61,7 +63,7 @@ const phone = next(1) + `<h2 class="gk-h2" style="font-size:20px">Your pages</h2
 GK.board({ help: 'homeIn',
   page: 'Home',
   title: 'Home (signed in)',
-  intro: 'Your home: the next night, then Your pages for every member, Organise for organisers and Admin for system admins. Sections a person may not use are hidden, not disabled. Notifications and AI assistant are inside My account, not tiles.',
+  intro: 'Your home: the next night, then Your pages for every member, Organise for organisers and Admin for system admins. Sections a person may not use are hidden, not disabled. My picks shows only while picking is open. Notifications and AI assistant are inside My account, not tiles.',
   rows: [
     { frames: [{ label: 'Desktop · system admin Martin (also an organiser) · Home', html: GK.desktop({ who: 'martin', body: desk }) }] },
     { frames: [{ label: 'Phone · member Sam · Home', html: GK.phone({ who: 'sam', body: phone }) }] }

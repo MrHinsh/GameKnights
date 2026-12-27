@@ -51,7 +51,8 @@ Placement rules (Seating) are built (21c2ecc; tasks T157 to T164 and T171 in doc
    commits to its own module's database context with its outbox.
 5. The result returns as JSON, or as RFC 9457 problem details with a `code`, which the client turns
    into an `ApiResult`. Domain events go out through the outbox to other capabilities; live counts
-   reach open pages through the SharedKernel's live-updates port.
+   reach open pages through the SharedKernel's live-updates port. What a page may read, and when it reads again, is in
+   [How pages load](../docs/specs/architecture.md#how-pages-load) (#45, not built yet).
 
 ## A vertical slice: API + MCP/Web
 

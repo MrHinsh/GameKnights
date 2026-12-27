@@ -14,6 +14,7 @@ window.StatsPage = (function () {
 .st-list{list-style:none;margin:0;padding:0}
 .st-list li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;font-size:14px;border-top:1px solid var(--line)}
 .st-list li:first-child{border-top:0}
+.st-list li>strong{white-space:nowrap}
 .st-stack{display:flex;height:32px;border-radius:8px;overflow:hidden}
 .st-stack div{display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600}
 .st-key{display:flex;flex-wrap:wrap;gap:14px;font-size:13px}
@@ -31,15 +32,27 @@ window.StatsPage = (function () {
 .st-scale .mk{position:absolute;top:8px;width:4px;height:28px;margin-left:-2px;border-radius:2px}
 .st-scale .mk b{position:absolute;bottom:30px;left:50%;transform:translateX(-50%);font-size:12px;white-space:nowrap}
 .st-scale .end{position:absolute;top:30px;font-size:11px;color:var(--ink-muted)}
+.st-ach{display:grid;grid-template-columns:1.75rem minmax(0,1fr);column-gap:.5rem;margin-top:.75rem}
+.st-yax{position:relative;height:140px;font-size:.75rem;color:var(--ink-muted)}
+.st-yax span{position:absolute;right:0;transform:translateY(50%);line-height:1}
+.st-spark{display:flex;align-items:center;gap:.75rem}
+.st-spark svg{flex:1;height:2.25rem;overflow:visible}
+.st-spark polyline{stroke:var(--link);stroke-width:2}
+.st-note{background:var(--surface-2);border-radius:12px;padding:1rem 1.25rem;font-size:.8125rem}
+.st-note ul{margin:.4rem 0 0;padding-left:1.1rem}
 details.gk-card summary{min-height:44px;display:flex;align-items:center;cursor:pointer}
+.st-ch{margin-left:auto;font-size:1.125rem;color:var(--ink-muted);transition:transform .15s}
+details[open]>summary>.st-ch{transform:rotate(90deg)}
 </style>`);
   /* All time: 2026 and 2025 together. */
   const merge = (a, b) => { const m = new Map(); (a || []).concat(b || []).forEach(([n, v]) => m.set(n, (m.get(n) || 0) + v)); return [...m].sort((x, y) => y[1] - x[1]).slice(0, Math.max((a || []).length, (b || []).length)); };
-  /* A year shows only its own figures; a card with no figures for that year shows "—". */
+  /* A year shows only its own figures; a card with no figures for that year says so in a sentence. */
   const yearData = y => { const a = S.club['2026'], b = S.club['2025']; if (y !== 'all') return S.club[y];
     return Object.assign({}, a, { nights: a.nights + b.nights, plays: a.plays + b.plays, unique: 33, avg: ((a.plays + b.plays) / (a.nights + b.nights)).toFixed(1), most: merge(a.most, b.most), wanted: merge(a.wanted, b.wanted), att: b.att.concat(a.att), weight: b.weight.concat(a.weight), newCount: a.newCount + b.newCount, newGames: a.newGames }); };
-  const dash = '<p class="gk-muted" style="margin:0">—</p>';
-  const or = (rows, f) => rows && rows.length ? f(rows) : dash;
+  const none = t => `<p class="gk-muted gk-small" style="margin:0">${t}</p>`;
+  const or = (rows, f, t) => rows && rows.length ? f(rows) : none(t);
+  const spark = (ms, lo, hi) => { const w = 100 / ms.length; return `<div class="st-spark"><span class="gk-muted gk-small" style="white-space:nowrap">Monthly · ${lo}–${hi}</span><svg viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label="Your average weight by month, ${ms.map(m => m[0] + ' 2026 ' + m[1].toFixed(1)).join(', ')}"><polyline points="${ms.map((m, i) => `${(i * w + w / 2).toFixed(2)},${(100 - (m[1] - lo) / (hi - lo) * 100).toFixed(2)}`).join(' ')}" fill="none" vector-effect="non-scaling-stroke"></polyline></svg></div>`; };
+  const NOT_YET = `<aside class="st-note"><strong>Not possible yet</strong> — these need data the app does not keep:<ul><li>Wins, win % and who beats you most: a winner recorded for each play.</li><li>Scores and personal bests: a score per player per play.</li><li>Top designers and most played publication year: designers and year on each game (BGG has them).</li><li>Hours played and longest game: how long each table actually played.</li><li>True attendance and newcomers coming back: check-in on the night.</li><li>Expansions played: expansions recorded as games, not free text.</li></ul></aside>`;
   const label = y => y === 'all' ? 'all time' : 'in ' + y;
   const num = (v, t) => `<div class="gk-card"><span class="gk-stat">${v}</span><span class="gk-muted gk-small">${t}</span></div>`;
   const bars = (rows, accent) => { const max = rows[0][1]; return `<ol class="st-bars">${rows.map((r, i) => `<li><span class="gk-muted">${i + 1}</span><span>${r[0]}<span class="b" style="width:${Math.round(r[1] / max * 100)}%${accent ? ';background:var(--accent)' : ''}"></span></span><strong style="text-align:right">${r[1]}</strong></li>`).join('')}</ol>`; };
@@ -51,21 +64,21 @@ details.gk-card summary{min-height:44px;display:flex;align-items:center;cursor:p
 
   /* Cards: [title, help, body], or [key, html] for a plain block. */
   function cards(tab, y, who) {
-    const c = yearData(y), L = label(y), me = S.me, k = S.myCollection, c26 = S.club['2026'];
+    const c = yearData(y), L = label(y), me = S.me, k = S.myCollection, c26 = S.club['2026'], no = c.none || {};
     if (tab === 'club') return [
       ['nums', num(c.nights, 'nights') + num(c.plays, 'plays (tables run)') + num(c.unique, 'unique games') + num(c.avg, 'tables a night, on average')],
       ['Most played', `Tables run, ${L}.`, bars(c.most)],
-      ['Most wanted', `Pick points (${GK.D.club.pointsLine}), ${L}.`, bars(c.wanted, 1)],
-      ['Most offered', 'Times a host offered it.', or(c.nominated, r => list(r.map(x => [x[0], `<strong>${x[1]}</strong>`]))) + '<p class="gk-eyebrow" style="color:var(--ink-muted)">Offered but never run, by picks</p>' + (c.neverRun ? (c.neverRun.length ? list(c.neverRun.map(r => [r[0], `<span class="gk-muted">${r[1]} pts</span>`])) : `<p class="gk-muted gk-small" style="margin:0">${c.neverRunNone}</p>`) : dash)],
-      ['Hidden gems', 'High points each time offered, rarely run. A tip for hosts.', or(c.gems, r => list(r.map(x => [x[0], `<span class="gk-muted">${x[1]} pts an offer · run ${x[2]}×</span>`])))],
+      ['Most wanted', `Pick points (${GK.D.club.pointsLine}), ${L}. ${GK.newTag()}`, bars(c.wanted, 1)],
+      ['Most offered', 'Times a host offered it.', or(c.nominated, r => list(r.map(x => [x[0], `<strong>${x[1]}</strong>`])), no.nominated) + (c.neverRun ? '<p class="gk-eyebrow" style="color:var(--ink-muted)">Offered but never run, by picks</p>' + (c.neverRun.length ? list(c.neverRun.map(r => [r[0], `<span class="gk-muted">${r[1]} pts</span>`])) : `<p class="gk-muted gk-small" style="margin:0">${c.neverRunNone}</p>`) : '')],
+      ['Hidden gems', 'High points each time offered, rarely run. A tip for hosts.', or(c.gems, r => list(r.map(x => [x[0], `<span class="gk-muted">${x[1]} pts an offer · run ${x[2]}×</span>`])), no.gems)],
       ['New to the club', `${c.newCount} games had their first table ${L}. Newest first.`, chips(c.newGames)],
       ['Got their pick', `Of everyone seated who picked, ${L}: which of their choices they sat at.`, stack(c.pick, ['1st choice', '2nd choice', '3rd choice', 'None of their three'])],
-      [`Attendance per night · ${y === 'all' ? 'All time' : y}`, `People signed up and not withdrawn, each night ${L}. Busiest: ${c.busiest}.`, `<div class="st-cols" role="group" aria-label="Attendance per night, on a scale of 0 to 60 people">${c.att.map(a => `<div style="height:${Math.round(a[1] / 60 * 100)}%" tabindex="0" title="Mon ${a[0]} · ${a[1]} people" aria-label="Mon ${a[0]} · ${a[1]} people"></div>`).join('')}</div><div class="gk-line gk-muted gk-small" style="justify-content:space-between"><span>Mon ${c.att[0][0]}</span><span>Mon ${c.att[c.att.length - 1][0]}</span></div>`],
-      ['Weight trend', `Average BGG weight of the games run, by month (${L}).`, `<div class="st-mo" role="img" aria-label="Average weight by month">${c.weight.map(m => `<div><span>${m[1].toFixed(1)}</span><b style="height:${Math.round(m[1] / 3.2 * 100)}%"></b><span class="gk-muted"><span class="l">${m[0]}</span><span class="s">${MON1[m[0]]}</span></span></div>`).join('')}</div>`],
-      ['Top hosts', `Tables hosted, ${L}. Thank you. Top 5 only.`, or(c.hosts, r => list(r.map((h, i) => [`${i + 1}. ${h[0]}`, `<strong>${h[1]} tables</strong>`])))],
-      ['Play streaks', 'Games run the most club nights in a row.', or(c.streaks, r => list(r.map(s => [s[0], `<span><strong>${s[1]} nights</strong> <span class="gk-muted">${s[2]}</span></span>`])))]
+      [`Attendance per night · ${y === 'all' ? 'All time' : y}`, `People signed up and not withdrawn, each night ${L}. Busiest: ${c.busiest}. ${GK.newTag()}`, `<div class="st-ach"><div class="st-yax" aria-hidden="true"><span style="bottom:100%">60</span><span style="bottom:50%">30</span><span style="bottom:0">0</span></div><div class="st-cols" role="group" aria-label="Attendance per night, on a scale of 0 to 60 people">${c.att.map(a => `<div style="height:${Math.round(a[1] / 60 * 100)}%" tabindex="0" title="Mon ${a[0]} · ${a[1]} people" aria-label="Mon ${a[0]} · ${a[1]} people"></div>`).join('')}</div></div>`],
+      ['Weight trend', `Average BGG weight of the games run, by month (${L}).`, `<div class="st-mo" role="img" aria-label="Average weight by month">${c.weight.map(m => `<div><span>${m[1].toFixed(1)}</span><b style="height:${Math.round(m[1] / 3.2 * 80)}px;flex:none"></b><span class="gk-muted"><span class="l">${m[0]}</span><span class="s">${MON1[m[0]]}</span></span></div>`).join('')}</div>`],
+      ['Top hosts', `Tables hosted, ${L}. Thank you. Top 5 only.`, or(c.hosts, r => list(r.map((h, i) => [`${i + 1}. ${h[0]}`, `<strong>${h[1]} tables</strong>`])), no.hosts)],
+      ['Play streaks', 'Games run the most club nights in a row.', list(c.streaks.map(s => [s[0], `<span><strong>${s[1]} nights</strong> <span class="gk-muted">${s[2]}</span></span>`]))]
     ];
-    if (y === '2025' && who !== 'sam') return [['p', `<p class="gk-muted gk-small" style="margin:0">Signed in as ${me.who}. Only you see this tab.</p>`], ['none', `<section class="gk-card"><h2 class="gk-h2">2025</h2><p class="gk-muted" style="margin:0">— · You came to no club night in 2025.</p></section>`]];
+    if (y === '2025' && who !== 'sam') return [['p', `<p class="gk-muted gk-small" style="margin:0">Signed in as ${me.who}. Only you see this tab.</p>`], ['none', `<section class="gk-card"><h2 class="gk-h2">2025</h2><p class="gk-muted" style="margin:0">You came to no club night in 2025.</p></section>`]];
     if (tab === 'me') return [
       ['p', `<p class="gk-muted gk-small" style="margin:0">Signed in as ${me.who}. Only you see this tab.</p>`],
       ['nums', num(me.nights, 'nights attended') + num(me.longest, 'longest streak (nights in a row)') + num(me.current, 'current streak') + num(me.plays, 'games played')],
@@ -76,30 +89,31 @@ details.gk-card summary{min-height:44px;display:flex;align-items:center;cursor:p
       ['Played with most', 'Only you see this list.', list(me.with.map((p, i) => [`${i + 1}. ${p[0]}`, `<span class="gk-muted">${p[1]} tables</span>`]))],
       ['New to me', `${me.newCount} games you first played at the club ${L}.`, chips(me.newGames)],
       ['My wish list', 'Games you picked but have never played here.', list(me.wish.map(w => [w[0], `<span class="gk-muted">ranked ${w[1]}×</span>`]))],
-      [`Your weight · ${y === 'all' ? 'All time' : y}`, `Average BGG weight of the ${me.plays} tables you played ${L}, against the club's.`, `<p class="gk-h2" style="margin:0">You play heavier than ${me.weight.pct}% of members</p><div class="st-scale" role="img" aria-label="Your average ${me.weight.you} against the club average ${me.weight.club} on a 1 to 5 scale"><div class="ln"></div><span class="end" style="left:0">1 light</span><span class="end" style="right:0">5 heavy</span><div class="mk" style="left:${(me.weight.club - 1) / 4 * 100}%;background:var(--ink-muted)"><b class="gk-muted">Club ${me.weight.club}</b></div><div class="mk" style="left:${(me.weight.you - 1) / 4 * 100}%;background:var(--accent)"><b>You ${me.weight.you}</b></div></div><p class="gk-muted gk-small" style="margin:0">${me.weight.ends}</p>`]
+      [`Your weight · ${y === 'all' ? 'All time' : y}`, `Average BGG weight of the ${me.plays} tables you played ${L}, against the club's.`, `<p class="gk-h2" style="margin:0">You play heavier than ${me.weight.pct}% of members</p><div class="st-scale" role="img" aria-label="Your average ${me.weight.you} against the club average ${me.weight.club} on a 1 to 5 scale"><div class="ln"></div><span class="end" style="left:0">1 light</span><span class="end" style="right:0">5 heavy</span><div class="mk" style="left:${(me.weight.club - 1) / 4 * 100}%;background:var(--ink-muted)"><b class="gk-muted" style="left:auto;right:0;transform:none">Club ${me.weight.club}</b></div><div class="mk" style="left:${(me.weight.you - 1) / 4 * 100}%;background:var(--accent)"><b style="left:0;transform:none">You ${me.weight.you}</b></div></div>${spark(me.weight.months, 2.5, 3)}<p class="gk-muted gk-small" style="margin:0">${me.weight.ends}</p>`]
     ];
     if (who === 'sam') return [['p', '<p class="gk-muted gk-small" style="margin:0">Signed in as Sam. Only you see this tab.</p>'],
       ['nobgg', `<section class="gk-card" style="text-align:center;padding:32px;align-items:center"><h2 class="gk-h2">No BGG collection linked</h2><p style="margin:0">Link your BGG username in My account to see this.</p><a class="gk-btn gk-primary" href="${GK.href('My account')}">Go to My account</a></section>`]];
     return [['p', `<p class="gk-muted gk-small" style="margin:0">Signed in as ${me.who}. Only you see this tab.</p>`],
       ['tip', `<aside class="gk-card" style="box-shadow:inset 4px 0 0 var(--accent)"><span><strong>Bring next:</strong> ${k.tip}</span></aside>`],
       ['Played from your collection', `Games you own, by tables run at the club ${L}.`, list(k.played.map((g, i) => [`${i + 1}. ${g[0]} <span class="gk-muted">last ${g[2]}${g[3] ? ' · you hosted' : ''}</span>`, `<strong>${g[1]} tables</strong>`]))],
-      ['In demand', 'Games you own, by demand: pick points while offered, plus members who want to play it, plus requests.', `<ul class="st-list">${k.demand.map((g, i) => `<li style="flex-wrap:wrap"><span>${i + 1}. ${g[0]} <strong>${g[1]}</strong><br><span class="gk-muted">Wanted by ${g[2]}</span></span><a class="gk-btn gk-second" href="${GK.href('Host games')}">Offer it next week</a></li>`).join('')}</ul><p class="gk-muted gk-small" style="margin:0">"Offer it next week" opens Host games with the game filled in.</p>`],
+      ['In demand', 'Games you own, by demand: pick points while offered, plus members who want to play it.', `<ul class="st-list">${k.demand.map((g, i) => `<li style="flex-wrap:wrap"><span>${i + 1}. ${g[0]} <strong>${g[1]}</strong><br><span class="gk-muted">Wanted by ${g[2]}</span></span><a class="gk-btn gk-second" href="${GK.href('Host games')}">Offer it next week</a>${i ? '' : GK.newTag()}</li>`).join('')}</ul>`],
       ['On your shelf, never played here', 'Games you own that have never had a table at the club, by how many members want to play them.', list(k.never.map(g => [g[0], `<span class="gk-muted">${g[1]} want to play</span>`]))],
       ['p2', '<p class="gk-muted gk-small" style="margin:0">Ownership comes from your BGG collection; the club can\'t tell whose copy was on the table, so "played" means the game was run, not necessarily your copy.</p>']];
   }
   const block = c => c[0] === 'nums' ? `<div class="st-nums">${c[1]}</div>` : c[1];
   const help = h => h ? `<p class="gk-muted gk-small" style="margin:0">${h}</p>` : '';
   const card = c => c.length === 2 ? block(c) : `<section class="gk-card"><h2 class="gk-h2">${c[0]}</h2>${help(c[1])}${c[2]}</section>`;
-  /* On a phone each card collapses; the first three are open. */
-  const pcard = (c, i) => c.length === 2 ? block(c) : `<details class="gk-card"${i < 3 ? ' open' : ''}><summary><h2 class="gk-h2">${c[0]}</h2></summary>${help(c[1])}${c[2]}</details>`;
+  /* On a phone each card folds; the first is open. */
+  const pcard = (c, i, cs) => c.length === 2 ? block(c) : `<details class="gk-card"${i === cs.findIndex(x => x.length > 2) ? ' open' : ''}><summary><h2 class="gk-h2">${c[0]}</h2><span class="st-ch" aria-hidden="true">›</span></summary>${help(c[1])}${c[2]}</details>`;
   const LAYOUT = { club: [1, 2, 3, 1, 2, 2], me: [1, 1, 2, 3, 2, 1], col: [1, 1, 2, 1, 1] };
   const grid = (cs, layout) => { let out = '', i = 0; layout.forEach(n => { const part = cs.slice(i, i + n); i += n; out += n === 1 ? card(part[0]) : `<div class="gk-grid${n}">${part.map(card).join('')}</div>`; }); return out + cs.slice(i).map(card).join(''); };
   function content(tab, y, who, phone) {
     const yr = `<label class="gk-field" style="width:${phone ? '100%' : '180px'}">Year<select class="gk-select" data-st-year>${[['2026', '2026'], ['2025', '2025'], ['all', 'All time']].map(([v, n]) => `<option value="${v}"${y === v ? ' selected' : ''}>${n}</option>`).join('')}</select></label>`;
-    const head = `<div class="gk-line" style="align-items:flex-end"><div style="flex:1;min-width:200px"><p class="gk-eyebrow">${GK.D.club.name}</p><h1 class="gk-h1">Stats</h1><p class="gk-muted" style="margin:6px 0 0">What the club has played, offered and picked, and how your own nights have gone.</p></div>${yr}</div>`;
+    const head = `<div class="gk-line" style="align-items:flex-end"><div style="flex:1;min-width:200px"><p class="gk-eyebrow">${GK.D.club.name}</p><h1 class="gk-h1">Stats</h1>${GK.helpCard('Stats', GK.D.help.stats)}<p class="gk-muted" style="margin:6px 0 0">What the club has played, offered and picked, and how your own nights have gone.</p></div>${yr}</div>`;
     const cs = cards(tab, y, who);
-    return head + tabs(tab) + (phone ? cs.map(pcard).join('') : grid(cs, who === 'sam' ? [] : LAYOUT[tab]));
+    return head + tabs(tab) + `<p class="gk-muted gk-small" style="margin:0">Updated ${S.updated}</p>` + (phone ? cs.map(pcard).join('') : grid(cs, who === 'sam' ? [] : LAYOUT[tab])) + NOT_YET;
   }
+  /* content draws the Help card itself, so it stays when a tab or year redraws the frame. */
   const holder = (tab, who, phone) => `<div data-st data-tab="${tab}" data-year="2026" data-who="${who}"${phone ? ' data-phone="1"' : ''} class="gk-stack" style="gap:${phone ? 12 : 20}px">${content(tab, '2026', who, phone)}</div>`;
   function wire() {
     const b = document.getElementById('board');

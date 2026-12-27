@@ -16,7 +16,9 @@ The few things every system needs in the same form:
   outbox dispatcher delivers them to other systems' handlers.
 - Turns: a change that must be decided on what is stored now takes a turn (`OutboxDbContextBase.InTurnAsync`), one writer
   at a time, and is saved whole or not at all (#113).
-- The live-updates port, by which live counts reach open pages.
+- The live-updates port, by which live counts reach open pages. With #45, not built yet: it sends a message to everyone
+  watching (`PublishAsync`: listeners outside the app and open pages) or to pages inside the app alone
+  (`PublishToPagesAsync`). Listeners outside the app get ranked counts only, because anyone can listen.
 - `IUpgradeStep`: a capability's fill of values older data lacks, run by the host once per start after the
   database is made and before seeding; it fills only empty values, so running it again changes nothing.
 - `IMessagesPeople`: marks a handler whose effect leaves the app (email, push, posts). A restore keeps the backup's

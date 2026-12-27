@@ -17,6 +17,9 @@ What the system does today.
   BGG" and gives it no BGG link.
   It is kept for anyone to nominate again, can be changed by the host who added it, and is skipped by the refresh.
 - Playing time can be checked against a night's closing time (a pure rule in the code; hosts are not shown it).
+- With #113, not built yet: the [weight bands](../lexicon.md) are defined once, in `WeightBands` in Library's Contracts. Another capability that needs only games'
+  weights reads them with `GetWeightsAsync` on `IGameQueries`: 0 for a game with no weight, and a game Library doesn't
+  have is left out.
 
 ## Game types
 
@@ -29,8 +32,8 @@ them, and the shared finder filters by them.
 - The card shows the game's summary; its mechanics and description show on hover, focus or tap.
 - Where a card lists who picked it, each person shows by their "Your name", exactly as stored.
 - The finder searches, filters (game type among others) and sorts. It is used on the Night page, My picks,
-  Collection and Host games. On the Night page and My picks the offered games also filter by players, playing time,
-  teaching (built today; #137 removes it) and "hide what I've picked" (`OfferedGameFilters`, one logic for the desktop chips and the phone filter
+  Collection and Host games. On the Night page and My picks the offered games also filter by players, playing time
+  and teaching (built today; #137 removes it), and on My picks by "hide what I've picked" (`OfferedGameFilters`, one logic for the desktop chips and the phone filter
   sheet).
 
 ## Members' collections
@@ -50,10 +53,11 @@ them, and the shared finder filters by them.
 ## Collection
 
 - `/collection` lists every game members own, a page at a time, with each game's owners and who wants to play it.
-- Filters: search, game type, complexity, owner and mechanism. Within a filter a game matches any value chosen;
+- Filters: search, game type, players, playing time, complexity (Light, Medium, Heavy, Very heavy or Not rated), owner and mechanism. Within a filter a game matches any value chosen;
   across filters it must match every one.
 - The search box keeps every letter while results are still coming, however slow the connection.
-- The filters run in memory after one query.
+- The filters, the counts, the order and the paging run in the database. With #45, not built yet: the mechanism choices are
+  given only when asked for (`includeMechanisms`).
 - `get_collection` and `GET /api/collection` also take `search` (as name), `players` (at least that many),
   `playTime` (`short`, `medium` or `long`: up to 30, 60 or 120 minutes) and `pageSize` (25 or 50; anything else is
   refused); with none the page is 24 games as before. `matching` says how many games match, and a page past the end
@@ -65,7 +69,7 @@ them, and the shared finder filters by them.
 
 ## Want to play
 
-- "My want to play" on My account shows the member's own BGG want-to-play list.
+- "My want to play" on My account shows up to 5 games from the member's own BGG want-to-play list, then "and n more.", and says the list is changed on BGG.
 - When a host searches for a game to nominate, each result shows how many members want to play it, which, and how
   many own it.
 - Sheet view's Useful links lists every game members want to play, most wanted first and then by name, a page at a time,

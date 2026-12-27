@@ -13,8 +13,11 @@ What the system does today. Role, audit and data-safety rules are in [rules.md](
 
 - The organiser's list of members with accounts and name-only members.
 - Add a name-only member; merge a name-only member into an account; undo a member's own claim ("Undo merge").
-- Board 10b (Members by search, approved 2026-12-16) is not built: #101 removed it on 2026-12-19, so Members keeps
-  its current layout, with no search, tabs, Matches filter or paging.
+- With #137, not built yet: Members opens on search, with Accounts and Name-only as tabs on a phone and side by side on a desktop, chips that filter
+  (New, and Matches for a name-only member who matches an account) and paging. Today it has none of these. A name-only member matches an account with the same full name, or the same first name and surname
+  initial; Membership decides it, and the API and MCP tool return it. On a phone the page opens on Name-only. Each list shows 25 on a phone and 50 on a
+  desktop, then "Show more".
+- With #137, not built yet: making someone an organiser and stepping one down each ask first, naming the person. Today neither does.
 - Make a member with an account an organiser, or step an organiser down, themself included.
 - Mark someone new or not new.
 - The person whose role another organiser changed gets an email saying so, unless they turned it off. Nobody is
@@ -45,8 +48,9 @@ The club's defaults for new nights, on `/organiser/club`. Nights already open ke
 
 ## Home
 
-- The public page at `/`. It shows the club's own text and links, and for a visitor only "Next night: <date>",
-  with no link and no other nights.
+- The public page at `/`. A visitor who is not signed in sees the club's own text and links, and only "Next night: <date>",
+  with no link and no other nights. A member sees tiles for the current night, their picks, table and account;
+  organisers and system admins see theirs too (with #45, not built yet, all in one call: `GET /api/home`).
 - Organisers write the text in markdown. The text before the first `## ` heading is the opening line; each `## `
   heading is a card. The first card is how to join, with the first link as its button; a card headed "About" also
   shows the usual night, times and venue. "Find us" lists the links.
@@ -57,7 +61,7 @@ The club's defaults for new nights, on `/organiser/club`. Nights already open ke
 ## Audit trail
 
 - `/organiser/audit`: who did what, when and how (signed in, the club link, for someone else, the app, or
-  Automatic), newest first, 50 to a page, with Previous and Next.
+  Automatic), newest first, in the compact list: 25 on a phone and 50 on a desktop, then "Show more".
 - Filters: night, person (who did it or whom it was about), kind, and a date range in the club's local dates.
 - `get_audit_log` and `GET /api/audit` also take the paging contract: `search` (words in who, kind or change),
   `filter` (a kind), `page` and `pageSize` (25 or 50; left out, 50), with `total` in the answer and a page past the
@@ -87,10 +91,10 @@ contrast, checked by a test. Each theme has an accent colour for text on the dar
 ## Import
 
 - `/admin/import`: a real-names warning, choose the file, check what will be imported (the file's nights, people
-  and counts), then Import or Cancel.
+  and counts), then Import or Cancel. With #137, not built yet: after importing, the page shows only the result, in place of the steps.
 - A dry run comes first. The import only adds: name-only members for names nobody has, BGG usernames for members
   who have none, games, the file's series and one-off nights, past nights as closed nights with their tables,
-  nominations and ballots, and this week's night with name-only people's nominations, registrations and ballots.
+  nominations and ballots, and the file's night with name-only people's nominations, registrations and ballots.
 - Accounts, roles, the club link and the club's settings stay as they are.
 - A game takes its number in the file when that is free, else the lowest free one: an import never replaces a game. A ballot
   holding both any game and picks is reported among the warnings, on a dry run too, and left out (#113). How heavy (`preferredComplexity`) that isn't Light, Medium or
@@ -104,7 +108,7 @@ contrast, checked by a test. Each theme has an accent colour for text on the dar
 ## Export
 
 `/admin/export`: says what the file holds and downloads one JSON file in the import file's shape, with a format
-version and the time it was made, named `<club>-YYYY-MM-DD-HHmmssZ.json`. It includes the app feedback people
+version and the time it was made, named `<club>-YYYY-MM-DD-HHmmssZ.json` (the board's example leaves the time out). It includes the app feedback people
 gave and the club's two settings for how Democracy nights open (an import changes neither), and carries each nomination's number,
 each choice in its own place and any game (#113), with how heavy where they said so (format 4; a file in an older format has none). Each download is audited.
 The file does not carry a night's waiting list, so a club moved by export and import loses who was waiting; a backup keeps it (#113).

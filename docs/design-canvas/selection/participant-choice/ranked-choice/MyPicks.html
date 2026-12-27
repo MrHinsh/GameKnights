@@ -20,7 +20,7 @@ const shown = [S.p1, S.p2, S.p3, ...S.ok, 'Santa\'s Workshop (Second Edition)'];
 const card = dem => n => GK.pickCard(n, dem);
 const rank = dem => `<ul class="gk-games">${[S.p1, S.p2, S.p3].map((n, i) => `<li class="gk-card" style="flex-direction:row;align-items:center;padding:4px 6px 4px 10px;gap:6px"><b style="width:34px">${['1st', '2nd', '3rd'][i]}</b><span style="flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${n}</span>${dem ? `<button type="button" class="gk-btn"${i === 0 ? ' disabled' : ''}>↑</button><button type="button" class="gk-btn"${i === 2 ? ' disabled' : ''}>↓</button>` : ''}<button type="button" class="gk-btn">✕</button></li>`).join('')}</ul>`;
 /* Who picked it: the shell's one form, as on the Night page. */
-const whoOv = (desk, open) => desk ? `<div style="position:absolute;right:48px;top:330px;z-index:20">${GK.whoPicked(S.p1, { open })}</div>` : GK.whoPicked(S.p1, { phone: true, open });
+const whoOv = (desk, open) => desk ? `<div style="position:absolute;right:348px;top:330px;z-index:20">${GK.whoPicked(S.p1, { open })}</div>` : GK.whoPicked(S.p1, { phone: true, open });
 /* Filters as on the Night page: Game type, Players, Playing time, Complexity, Host; Mechanisms under More filters; plus My picks' own Your picks. */
 const hosts = [...new Set(D.games.map(g => g.host))];
 const mechs = [...new Set(D.games.map(g => g.mechanism))];
