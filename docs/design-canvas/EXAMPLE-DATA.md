@@ -37,11 +37,11 @@ others. A board that needs a fact not listed here adds it here first. All names 
 | Name-only members | **12** (Members "Name-only (12)") | Members, Join name, Export |
 | System admins | **2** (Martin, Robin) | Home, System admins |
 | Import file | **48 people** in the file: the imported file's own count, at the club's first import, not today's member count · 27 past nights · **326 games offered** · **189 published tables** (the Past nights list's tables: 177 in 2026 and 12 in 2025). Its nights are the Past nights list; Import shows the first three | Import (before and after importing) |
-| Export | **58 people** (46 with an account, 12 name-only) · 27 nights · **3 series** · **326 games offered** (the same nights, so the same games as Import) | Export (desktop and phone) |
+| Export | **58 people** (46 with an account, 12 name-only) · 28 nights (the 26 past nights that weren't cancelled, and 28 and 31 December) · **3 series** · **367 games offered** (Import's 326, and 33 and 8 on the two open nights) | Export (desktop and phone) |
 | Name-only members matching an account | **2** (Sam, Robin) | Members ("Matches an account (2)"), Organise ("2 name-only members match an account") |
 | Collection | **2,730 games** in members' collections; the filtered example shows "31 of 2,730 games" | Collection |
-| Audit trail | **19 entries**: the 9 named entries plus one "Signed up … (name only) for Monday 14 December 2026" for each of the 10 other name-only members (each person signs up once per night). Times within a day run newest first | Audit trail |
-| Past nights | **27** in the club's history (Mon 29 June 2026 to Mon 14 December 2026, plus 15 and 8 December 2025 from the sheet; 23 November cancelled, still listed) | Past nights ("Showing 27 of 27" on desktop; a phone shows 25 then "Show more": "Showing 25 of 27"), Import ("27 past nights", the nights loaded), Export ("27 nights") |
+| Audit trail | **21 entries**: the 11 named entries, two of them with no kind (tables published, a backup taken), plus one "Signed up … (name only) for Monday 14 December 2026" for each of the 10 other name-only members (each person signs up once per night). Times within a day run newest first | Audit trail |
+| Past nights | **27** in the club's history (Mon 29 June 2026 to Mon 14 December 2026, plus 15 and 8 December 2025 from the sheet; 23 November cancelled, still listed) | Past nights ("Showing 27 of 27" on desktop; a phone shows 25 then "Show more": "Showing 25 of 27"), Import ("27 past nights", the nights loaded), Export ("28 nights": these without the cancelled one, and the two open nights) |
 
 Monday meetup: every Monday from **Monday 29 June 2026**, 18:30 to 22:30, no end date, at [Venue name], [address], Glasgow (Series; in plain words "every Monday from 29 June 2026"). Skipped: 21 December 2026 and 4 January 2027. The two December 2025 nights (Mon 8 and Mon 15 December 2025) came from the club's sheet as **one-off nights**, before the series began; with the 25 Monday meetup nights from 29 June to 14 December 2026 (23 November cancelled) they make the 27 past nights.
 
@@ -53,7 +53,8 @@ Accounts are Martin, Robin, Sam, the 43 people coming on 28 Dec less those who a
 member not coming on 28 Dec). Series: 3, Monday meetup (every Monday, active), Big game Saturday (ended) and
 Summer garden games (ended). Big game Saturday was the first Saturday of each month, 12:00–18:00, at the
 usual venue; Summer garden games every other Sunday, 14:00–18:00, Queen's Park, Glasgow. Name claim on Organise and
-Members: Ellis said on Sat 5 Dec 2026 that they are the name-only Ellis.
+Members: Ellis said on Sat 5 Dec 2026 that they are the name-only Ellis. Robin merged the name-only Eve into Eve's account on Fri 4 Dec 2026. Both are
+before the Audit trail's first entry.
 
 Name-only members (Members "Name-only (12)", the only names an Audit trail "(name only)" entry uses): Sam
 (matches Sam's account, to merge), Robin (matches Robin's account), Kim, Gus Reid, Ivy Shaw, Kai Turner, Mia
@@ -77,10 +78,10 @@ Join name suggestions (one set, everywhere): typing "sam" suggests **Sam Pike ·
 is called **"Join name"** everywhere (Night page, Nights, Sheet view, Tables: a sheet on a phone, a dialog on desktop, with Close).
 
 Notifications: a row for each message, in this order, each with Email and Browser, so any email can be turned off ("You have a place" has a line of help: "When you're on the Reserves List and a place comes free.", and "No table yet" has "When tables are out and you have no table, and when you can choose a spare seat."):
-Offering opens · Picking opens · Picking closes soon · 1st reminder, 2nd reminder and 3rd reminder · You have a place ·
-Tables published · No table yet · Your seat changed · Night moved · Night cancelled · Your role changed · Organiser
-announcements. That is 13 for a member (My account says 13). Organisers have two more: Tables not out yet · A member
-claimed a name. A name-only participant has 12, with no Your role changed. Robin's notifications email is
+Offering opens · Picking opens · Picking closes soon · You have a place ·
+Tables published · No table yet · Your seat changed · Night moved · Night cancelled · Your role changed. The club sends one reminder, 24 hours before picking closes (Club settings, Schedule);
+with two or three, each has its own row, "Picking closes soon · 1st reminder" being the earliest. That is 10 for a member (My account says 10). Organisers have two more: Tables not out yet · A member
+claimed a name. A name-only participant has 9, with no Your role changed. Robin's notifications email is
 **robin@example.org**.
 
 Join name's suggestion list (the names Join name's working field searches; full names, as people type them, with
@@ -121,11 +122,11 @@ Drawn with the one Help card in every frame of their page.
 
 - Night page: "This is the club's page for this night. Tap I'm coming and give your name once; this browser remembers you. Pick your 1st, 2nd and 3rd games, offer to host one if you like, and come back when the tables are published to see where you're sitting. You don't need an account."
 - Sheet view: "This is the club's sign-up sheet for this night. Tap "+ Attending this week" and give your name once; this browser remembers you. Then tap your own 1st, 2nd and 3rd Choice to pick from this week's games, and "Also happy to play" to tick any others you'd play. Hosting? Tap "Host games" to add up to 3 games. Everything saves as you go. Can't come? Tap your own name. Tables appear in the Tables column once they're published."
-- Club settings: "These are the starting values for every new game night. A series or a single night can change any of them; changing a default here doesn't touch nights already set up."
+- Club settings: "Every new game night starts from these. A series can have its own venue, start and end times and policies, and a single night can change any of them. Changing a default here doesn't touch nights already set up."
 - New night: "A single night that isn't part of a series. It shows up on the club link like any other night."
-- Series: "A series sets up nights that repeat. Each night takes the club defaults unless you change them here. Skip a date and that night is never created."
+- Series: "A series sets up nights that repeat. Its nights run on the club's schedule. Skip a date and that night is never created."
 - AI assistant: "An AI assistant can do what you can do here, for you: sign up for a night, offer games, pick games. It acts as you, and only as you."
-- Collection: "Built by syncing members' BGG collections; games not on BGG come from hosts, labelled "Not on BGG", with no BGG link. Expansions are not listed as games. A chip with choices shows them. A game matches any game type chosen and every other filter. A game not on BGG has the game types its host set."
+- Collection: "Built by syncing members' BGG collections; games not on BGG come from hosts, labelled "Not on BGG", with no BGG link. Expansions are not listed as games. A chip with choices shows them. Choose several in one filter to see games with any of them. A game not on BGG has the game types its host set."
 - Nights: "Every coming night of the club. Tap I'm coming to sign up, or open a night to pick your games and see who's coming. You don't need an account."
 - Home (signed out): "This is the start page. If you have the club's link, open it to sign up for game night; no account is needed. If you host or organise, sign in to see your own pages."
 - Home (signed in): "This is your start page: your next night, and every page you use, one tap away."
@@ -139,12 +140,12 @@ Drawn with the one Help card in every frame of their page.
 - Notifications: "Tick Email, Browser or both for each notification and press Save. Browser notifications come only to the phones and computers where you pressed Enable notifications. The reminder times are the club's. You can change this at any time."
 - Build tables: "Build the night's tables here. Use How to build, or tick games in Games by points and seat people yourself: click a name to pick a table, focus a table to seat from Not seated with one click, or drag names on a computer. Checks lists problems with a fix; History keeps every build so you can restore one. Members see nothing until you publish, and nothing blocks publishing."
 - Policies: "Policies say who should or shouldn't sit where when tables are built. A hard policy must not be broken; a soft one is a preference, and an earlier soft policy outweighs a later one. Every series and night starts with the club's; pick Series or This night above to change them there."
-- Audit trail: "Every change through the club link, every change made for someone else and every organiser override, step change and settings change is kept here, with who did it, how and when."
+- Audit trail: "Every change is kept here, with who did it, how and when. The chips show one kind of change at a time. Some changes, such as a backup or published tables, show only under All."
 - Members: "Everyone in the club. Share the club link in the group chat so people can join; reset it only if it leaks, as the old link then stops working. Merge a name-only member into their account when they sign up. A member's name and emails are theirs to change, on their own account. "Make organiser" gives someone with an account the organiser's pages. "New" marks someone new to the club: everyone is new for their first game nights (the number is on Club settings), and "Mark new" or "Not new" overrides that; Build tables and the newcomer policy use it."
 - Theme: "The theme sets the club's logo, colours and fonts on every page and email. The layout stays the same."
 - Email: "The club sends email from its own mail account. Turn it on, then send yourself a test."
-- Import: "Import loads the club's past nights, people, games and tables from the club import file, made by the club-import tool. It is the same import the site runs when it is built. Importing only adds what is missing: accounts, roles, the club link, the club's settings and everything already here stay as they are, and importing the same file again adds nothing."
-- Export: "Export gives you the whole club's data as one JSON file, in the same shape as the club import file. A night's registrations and tables as CSV or on paper are on that night's pages in Organise."
+- Import: "Import loads your club's history, its past nights, people, games and tables, from one JSON file. Importing only adds what is missing: accounts, roles, the club link, the club's settings and everything already here stay as they are, and importing the same file again adds nothing."
+- Export: "Export gives you the whole club's data as one JSON file, in the same shape as the club import file. A night's registrations and tables as CSV or on paper are in Night control."
 - Backups: "Backups are copies of all the club's data, kept in the club's storage. They are taken on the schedule below, and you can take one now."
 - System admins: "System admins can use these Admin pages. Pick them from the club's members who have an account. There is always at least one."
 - Stats: "Members see this page. Club shows what the club has played, offered and picked; My stats shows your own nights, and only you see it; My collection shows the games you own on BGG, and only you see it. Pick a year or All time. The stats are worked out again shortly after tables are published, a night is imported or cancelled, or people are merged, and "Updated" says when. A table's players are its host and the people seated, the host counted once."
@@ -301,7 +302,9 @@ points name hosts by first name only ("Hannah · 1–4 players").
 
 The Build tables list (`build.ballots` and `build.seating` in `shared/data.js`) holds every ballot (1st, 2nd, 3rd
 and OK per game) and the 13 tables on the board; people are first names with initials, as on the Night page.
-What-if frames on the Night page use other states for Sam. No table yet: Sam is a 4th person not seated, and Table 1 is Hannah, William and Katie. Seated after publishing: Sam is at Table 4, Luthier (Ethan, Maya, Dylan and Sam). Game swapped: Hannah's Table 1 plays Space Cadets (another of her games) instead of Galactic Cruise. Moved: Sam is at Table 6, Planet Unknown (Alex, Violet and Sam), and Table 1 is Hannah, William and Katie. On Build tables, Publish names the 3 not seated (Olivia, Priya K. and Zach) and reads "Publish anyway".
+What-if frames on the Night page use other states for Sam. No table yet: Sam is a 4th person not seated, and Table 1 is Hannah, William and Katie. Seated after publishing: Sam is at Table 4, Luthier (Ethan, Maya, Dylan and Sam). Game swapped: Hannah's Table 1 plays Space Cadets (another of her games) instead of Galactic Cruise. Moved: Sam is at Table 6, Planet Unknown (Alex, Violet and Sam), and Table 1 is Hannah, William and Katie. On Build tables, Publish names the 3 not seated (Olivia, Priya K. and Zach) and reads "Publish anyway". Its Checks suggest the four tables of 2: Planet Unknown, The Fox Experiment, Cosmoctopus and Autobahn.
+
+Other what-if frames: picking on 28 December has no closing time (Organise, Night control); tables are out and Sam has no table (Home); picking closed while Sam had the page open, with 3 picks, or not coming (My picks). Monday 11 January 2027, on the club's schedule: offering opens Tuesday 29 December at 09:00, picking opens Wednesday 6 January at 20:00 and closes Sunday 10 January at 20:00, tables out by 17:00 on the day (Night control).
 
 The 13 tables on the board, numbered Table 1 to Table 13 in this order (so Sam is at Table 1, Galactic Cruise, hosted by Hannah, with William and Katie), host first: Galactic Cruise Hannah, Sam, William, Katie · Santa's Workshop (Second
 Edition) Jasmine, Samuel, Isla, Leo, Amber · Amun-Re Mason, Harvey, Chloe, Finn · Luthier Ethan, Maya, Dylan ·
@@ -519,7 +522,7 @@ Finn, Freya, George, Grace, Hannah, Harvey, Isaac, Isla, Jack, Jasmine, Katie, K
 Olivia, Oscar, Priya I., Priya K., Quinn, Rory J., Rory L., Samuel, Tara, Umar, Violet, William, Yasmin, Zach, Ellis.
 Organisers: Martin and Robin. The 4 new: Ben and Violet (accounts), and name-only Kai Turner and Zoe Palmer.
 
-Audit trail's 9 named entries, newest first (When · Who · How · Kind · What):
+Audit trail's 11 named entries, newest first (When · Who · How · Kind · What):
 
 | When | Who | How | Kind | What |
 |---|---|---|---|---|
@@ -529,11 +532,13 @@ Audit trail's 9 named entries, newest first (When · Who · How · Kind · What)
 | Thu 17 Dec 2026, 09:40 | Robin | Website | Done for someone else | For Priya K.: signed up for Monday 28 December 2026 |
 | Wed 16 Dec 2026, 21:14 | Someone on the club link | Club link | Club link change | Signed up Olivia for Monday 28 December 2026 |
 | Tue 15 Dec 2026, 09:00 | The schedule | Automatic | Step change | Offering opened for Monday 28 December 2026 |
+| Mon 14 Dec 2026, 21:12 | Robin | Website | – | Published 10 tables for Monday 14 December 2026 |
 | Mon 14 Dec 2026, 21:05 | Robin | AI assistant | Organiser override | Seated Sam at Galactic Cruise (Table 4), Monday 14 December 2026 |
 | Sun 13 Dec 2026, 20:00 | The schedule | Automatic | Step change | Picking closed for Monday 14 December 2026 |
 | Sun 13 Dec 2026, 12:02 | Robin | Website | Settings change | Changed points to 1st 3 · 2nd 2 · 3rd 1 · OK 0.5 |
+| Fri 11 Dec 2026, 16:22 | Martin | Website | – | Took a backup |
 
-Then the 10 name-only sign-ups for Monday 14 December 2026, two a day from Fri 11 Dec back to Mon 7 Dec.
+Then the 10 name-only sign-ups for Monday 14 December 2026, two a day from Fri 11 Dec back to Mon 7 Dec; the backup comes after the two of Fri 11 Dec.
 
 ## Admin pages
 
@@ -543,8 +548,8 @@ Then the 10 name-only sign-ups for Monday 14 December 2026, two a day from Fri 1
 | Email setup | Mail server smtp.example-mail.com, port 587, TLS on; Send from and user name **nights@southsideboardgames.example**; a password is saved; **Email is on** | Email |
 | Backups schedule | Weekly · on Tuesday · kept 30 days; next backup Tuesday 29 December 2026 | Backups (desktop and phone, the same editable form) |
 | Backups | 6, newest first: Tue 22 Dec 2026, 03:00 · Scheduled · 2.3 MB; Tue 15 Dec 2026, 03:00 · Scheduled · 2.2 MB; Fri 11 Dec 2026, 16:22 · Taken by Martin · 2.1 MB; Tue 8 Dec 2026, 03:00 · Scheduled · 2.1 MB; Tue 1 Dec 2026, 03:00 · Scheduled · 2.0 MB; Tue 24 Nov 2026, 03:00 · Scheduled · 1.9 MB ("Showing 6 of 6" on desktop and phone). The Restore example is Tue 8 Dec 2026, 03:00 | Backups |
-| Import file | ssbg-scenario-anonymised.json · 1.8 MB (made-up names only; no person in it is named on the board) | Import |
-| Export file | south-side-board-games-2026-12-24.json (named for today; exporting is not an Audit trail kind, so it has no entry) | Export |
+| Import file | club-history.json · 1.8 MB (no person in it is named on the board) | Import |
+| Export file | south-side-board-games-2026-12-24-190000Z.json (named for today and the time; an export has no kind, so its entry is under All only; none is in the example) | Export |
 | Last-admin state | Drawn as the guard that would show if Robin were no longer a system admin: Martin alone, Remove disabled, "Add another system admin before removing yourself"; Add offers Robin and Sam. It does not change the 2 system admins | System admins (last admin) |
 
 ## Stats

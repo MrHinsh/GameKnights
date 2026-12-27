@@ -1,7 +1,5 @@
 # NewcomersAtTeachingTables (Seating › PlacementRules)
 
-This rule is built today; #137 removes it: teaching becomes only the host's tutorial link, and changes no seats.
-
 > **If you are editing a design, you MUST read [the design canvas rules](../../../../docs/design-canvas/README.md#reconcile) first.** No design is ever edited without a full reconcile of every page the change touches: one uniform design, with no contradictions, no duplicates and no inconsistencies.
 
 ## Why it exists
@@ -36,7 +34,7 @@ From NewcomersAtTeachingTablesSettings:
 
 ### Host
 
-- Say Willing to teach on a nomination → the Night page (`/n/{link}/nights/{nightId}`), with "Host games" (decided 2026-12-10; there is no separate page); MCP set_nomination_teaching.
+- Say Willing to teach on a nomination → the Night page (`/n/{link}/nights/{nightId}`), with "Host games"; MCP set_nomination_teaching.
 
 ### Attendee
 
@@ -49,4 +47,3 @@ From NewcomersAtTeachingTablesSettings:
 - **Messages:** none.
 - **Data:** none of its own.
 - **Projects:** GameKnights.Seating.PlacementRules.NewcomersAtTeachingTables (core).
-- **Status:** built.

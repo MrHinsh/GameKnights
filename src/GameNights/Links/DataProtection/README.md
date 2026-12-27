@@ -2,12 +2,6 @@
 
 > **If you are editing a design, you MUST read [the design canvas rules](../../../../docs/design-canvas/README.md#reconcile) first.** No design is ever edited without a full reconcile of every page the change touches: one uniform design, with no contradictions, no duplicates and no inconsistencies.
 
-## Scope and acceptance
-
-Current-browser sign-out invalidates/clears its remembered access; browser subscriptions are separately owned/revoked by Notifications through composition, not by this link codec. A valid link is not authority to modify a protected account or arbitrary subscription.
-
-[Approved decisions](../../../../docs/archive/001-first-slice/decisions-2026-12-13.md) · [Completion plan](../../../../docs/archive/001-first-slice/completion-plan.md). Requirements and recorded implementation status are separate; see the completion plan for remaining verification.
-
 ## Why it exists
 
 Anyone can take part from one link with just a name, as with the sheet. The club link and the setup link must not be guessable or changeable. DataProtection signs them so the app can trust them.
@@ -52,9 +46,8 @@ Anyone can take part from one link with just a name, as with the sheet. The club
 
 ## Technical
 
-- **Extension point interface:** `IClubLinks` (Membership.Contracts), filled by `ClubLinkTokens`; `SetupLinkTokens` signs the setup link. Since the one club link (2026-12-09) there is no `IGameNightLinks`, `ITableLinks` or `IInviteLinks`. `IMessageLinks` (Notifications.Contracts), the links put into messages, is filled by the host (`GameKnights.Host/Links/MessageLinks.cs`).
+- **Extension point interface:** `IClubLinks` (Membership.Contracts), filled by `ClubLinkTokens`; `SetupLinkTokens` signs the setup link. `IMessageLinks` (Notifications.Contracts), the links put into messages, is filled by the host (`GameKnights.Host/Links/MessageLinks.cs`).
 - **Phases:** none.
 - **Messages:** none.
 - **Data:** none of its own; the key ring is the deployment's.
 - **Projects:** `GameKnights.GameNights.Links.DataProtection` (core). No `.Razor` or `.Mcp` project.
-- **Status:** built.

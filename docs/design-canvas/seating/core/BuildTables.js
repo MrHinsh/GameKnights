@@ -8,6 +8,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .bt-x{min-width:44px;min-height:44px;background:none;border:0;padding:0;color:var(--ink-muted);font:inherit;cursor:pointer}
 .bt-cap{height:5px;background:var(--line);border-radius:3px}.bt-cap i{display:block;height:5px;border-radius:3px;background:var(--ok)}.bt-cap i.low{background:var(--warn)}.bt-cap i.over{background:var(--no)}
 .bt-preview{margin-top:10px;box-shadow:0 0 0 1px var(--link);background:color-mix(in srgb,var(--link) 12%,var(--surface))}.bt-out{margin-top:10px;box-shadow:0 0 0 1px var(--ok);background:color-mix(in srgb,var(--ok) 12%,var(--surface))}
+.gk-cl-sum[data-open] b,.gk-cl-sum[data-other] b{white-space:normal}
 .bt-dashed{box-shadow:none;border:1px dashed var(--ink-muted)}
 [data-bt=publish]:disabled{opacity:.55;cursor:not-allowed}[data-bt=why][hidden]{display:none}
 </style>`);
@@ -78,6 +79,8 @@ window.BuildTables = function (frame, mode, what) {
       if (n < g.min) probs.push({ t: `Table ${i + 1}, ${g.name}: ${n} seated, below its minimum of ${g.min}`, fix: 'Seat someone', i });
       B.keepApart.forEach(([a, b]) => { if (t.seats.includes(a) && t.seats.includes(b)) probs.push({ t: `Table ${i + 1}: ${a} and ${b} are kept apart`, fix: 'Move ' + b, p: b, act: 'move', i, hard: [a, b] }); });
       if (n === 1) sugs.push({ t: `Table ${i + 1}, ${g.name}: only the host is seated`, i });
+      else if (n >= g.min && n < B.fewest) sugs.push({ t: `Table ${i + 1}, ${g.name}: ${n} seated; you prefer at least ${B.fewest}`, i });
+      if (g.complexity >= B.heavyFrom) t.seats.filter(p => NEWC.has(p) && ['no', 'ok', 'any', 'nf'].includes(rankOf(p, g)) && anyW(p) !== 'Heavy').forEach(p => sugs.push({ t: `Table ${i + 1}, ${g.name}: ${p} is new, and this is a heavy game`, i }));
     });
     return { probs, sugs };
   }

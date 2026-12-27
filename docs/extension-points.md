@@ -2,12 +2,9 @@
 
 GameKnights lets each club run its nights its own way without changing code. An **extension point** is a place
 where the app can work in more than one way. A **strategy** is one named way of doing it, chosen in settings.
-Items marked *(later)* are planned but not built.
+Items marked *(later)* are ideas for more strategies.
 
-The aim is that every extension point offers at least two working strategies (decided 2026-12-11). Many have only
-one today, such as host selection (Open host call; Raffle is later) and game offering (Host picks; Curated is
-later); feature 002 closes the gap, and [docs/archive/design.md](archive/design.md#two-options-at-every-extension-point-decided-by-martin-2026-12-11)
-lists each point and what is built.
+The aim is that every extension point offers at least two working strategies.
 
 ## The extension points
 
@@ -22,7 +19,7 @@ lists each point and what is built.
    - Take turns *(later)*: players pick seats in turn, those who missed out recently first.
    - Matchmaking *(later)*: no hosts; tables form from tastes, then an owner is asked to bring each game.
 2. **Host selection**: who hosts.
-   - Open host call (still named `Volunteer` in the code; the rename to `open-host-call` is task T219): members put themselves forward.
+   - Open host call (`Volunteer` in the code): members put themselves forward.
    - Raffle *(later)*: X hosts are drawn at random, weighted by tickets earned by attending. It adds a "Volunteer as Table Host" switch to every member's profile, the opt-in to the draw, only when the club uses it; a member without an account opts in on the club link, or an organiser sets it for them. Each member sees their own ticket count, the night page explains how hosts are drawn, and everyone's counts show once the draw is done.
    - Elected *(later)*: players vote for hosts, and the votes are counted when the host vote closes.
    - Rota *(later)*: hosts take turns in a fixed order.
@@ -32,7 +29,7 @@ lists each point and what is built.
    - Curated *(later)*: the organiser sets the list.
    - From requests *(later)*: the games come from members' requests.
 4. **Participant choice**: how players vote. Voting only collects ballots; they are assessed at table building.
-   - Ranked choice: players list the games they want, in order. OK marks are available on every night; "Not for me" is hidden on nights that start as STV. For each game listed, a player can say "Needs a teach" or "Knows the game" (optional; built today; #137 removes it). In place of picks, a player can say they will play any game.
+   - Ranked choice: players list the games they want, in order. OK marks are available on every night; "Not for me" is hidden on nights that start as STV. In place of picks, a player can say they will play any game.
    - No choice *(later)*: no vote.
    - Approval *(later)*: players tick every game they'd play.
    - Points bidding *(later)*: players spend points on games.
@@ -44,12 +41,11 @@ lists each point and what is built.
    - Players claim seats *(later)*: players pick a seat at a host's table; anyone unclaimed goes to the unseated list.
    - Take turns *(later)*: players pick seats in turn.
    - Optimiser *(later)*: finds the best overall fit.
-6. **Policies** (placement rules in the code): where a person may or should sit, on top of whichever table building strategy runs. Each policy is hard (must not be broken) or soft (a preference). The organiser chooses which apply and their order, and can override any of them on any seat. They are set on one page grouped by feature, at club, series and night level: a series or night inherits the club's until changed, and freezes when a night opens. Tools: `get_policies` and `set_policies` (scope club, series or night), and `set_table_teach` for a host's table (built today; #137 removes it).
+6. **Policies** (placement rules in the code): where a person may or should sit, on top of whichever table building strategy runs. Each policy is hard (must not be broken) or soft (a preference). The organiser chooses which apply and their order, and can override any of them on any seat. They are set on one page, at club, series and night level: a series or night inherits the club's until changed, and freezes when a night opens. Tools: `get_policies` and `set_policies` (scope club, series or night).
    - Keep-apart pairs (hard): two people the organiser has listed are not seated at the same table.
-   - Newcomers off heavy games (hard): a newcomer isn't seated at a game at or above the weight limit unless they ranked it, or are on any game and said heavy (#113).
-   - Newcomers at teaching tables (soft; built today; #137 removes it): prefers tables whose host is "Willing to teach".
-   - Players who need a teach at teaching tables (soft; built today; #137 removes it): prefers seating a player who said "Needs a teach" for a game where its host is "Willing to teach".
-   - Fairness (soft): people who missed their top choices recently get priority.
+   - Newcomers off heavy games (soft): avoids seating a newcomer at a game at or above the weight limit where it can, unless they ranked it or are on any game and said heavy.
+   - Prefer tables of at least N (soft): prefers tables of at least N players, the host included. Off until the club turns it on.
+   - Fairness *(later)* (soft): people who missed their top choices recently get priority.
    - Sit-with *(later)* (soft): members ask to sit with someone, and organisers see the requests.
    - Mixing *(later)* (soft): prefers people who have rarely played together.
 7. **Table analyses**: reports that help build tables. Visual only.
@@ -60,7 +56,7 @@ lists each point and what is built.
    - Mixing *(later)*: how often people at a table have played together.
    - Fairness *(later)*: who has missed their top choices recently.
    - What-if *(later)*: previews the effect of a change.
-8. **Host suggestions**: games suggested to a host to bring. Visual only.
+8. **Host suggestions**: games suggested to a host to bring. The club chooses them. Visual only.
    - Requests *(later)*: games members have asked for.
    - Most popular *(later)*: games the club most wants to play.
    - Shelf of shame *(later)*: owned games never played.
@@ -69,7 +65,7 @@ lists each point and what is built.
    - Right size *(later)*: games whose best player count fits.
    - Newcomer-friendly *(later)*: light games that are easy to teach.
    - New on the shelf *(later)*: games recently added to collections.
-9. **Ranking algorithms**: how games are ordered for each member. Visual only.
+9. **Ranking algorithms**: how games are ordered for each member. Each member chooses. Visual only.
    - BGG community *(later)*: by BGG's average rating.
    - My ratings *(later)*: by the member's own ratings.
    - Similar to my favourites *(later)*: by how alike they are to games the member rates highly.
@@ -86,7 +82,7 @@ lists each point and what is built.
     - Board Game Arena *(later)*, if it has an API.
 12. **Collection import**: where a member's games come from.
     - BGG collection: owned and want-to-play games, synced about once a day or on request. Ratings *(later)*.
-13. **Sale listing sources** *(later)*: where the games in the For sale section come from.
+13. **Sale listing sources** *(later)*: where the games in the For sale section come from. The club chooses; a member chooses for their own BGG listings.
     - In-app listings: what members list themselves.
     - BGG GeekMarket: what a member with a BGG username has for sale or trade on BGG, as far as BGG allows, with a link to it.
 
@@ -101,7 +97,7 @@ makes; the tables also show the deployment's choices (sign-in, backups, signed l
 Each capability has **extension points**: a decision a club makes (how hosts are chosen, how tables are built) or an
 outside service it uses (sign-in, game data, email). A **strategy** is one way to fill an extension point, in its own
 folder `src/<Capability>/<ExtensionPoint>/<Name>/` with its code, its settings record with defaults, and its own
-screens (and, later, MCP tools). The strategy used is chosen by name in settings, never in code, and anyone can
+screens and MCP tools where it needs them. The strategy used is chosen by name in settings, never in code, and anyone can
 contribute a new one by pull request. Each extension point's README lists its strategies.
 
 ### People
@@ -120,10 +116,8 @@ contribute a new one by pull request. Each extension point's README lists its st
 
 | Extension point | What it decides | Who chooses | Strategies |
 | --- | --- | --- | --- |
-| [Reference](../src/Library/Reference/README.md) | Where game details come from | The deployment | [Bgg](../src/Library/Reference/Bgg/README.md), [Recorded](../src/Library/Reference/Recorded/README.md), Board Game Arena (not built) |
-| Collection import | Where a member's games come from | The member | BGG collection (built in Library core, no strategy folder yet) |
-| Ranking algorithms | How games are ordered for each member | The member | BGG community, My ratings, Similar to my favourites (none built) |
-| Sale listing sources | Where games for sale come from | The club; a member for their own BGG listings | In-app listings, BGG GeekMarket (neither built) |
+| [Reference](../src/Library/Reference/README.md) | Where game details come from | The deployment | [Bgg](../src/Library/Reference/Bgg/README.md), [Recorded](../src/Library/Reference/Recorded/README.md) |
+| Collection import | Where a member's games come from | The member | BGG collection, in the [Bgg](../src/Library/Reference/Bgg/README.md) strategy |
 
 ### GameNights
 
@@ -135,19 +129,18 @@ contribute a new one by pull request. Each extension point's README lists its st
 
 | Extension point | What it decides | Who chooses | Strategies |
 | --- | --- | --- | --- |
-| [Modes](../src/Selection/Modes/README.md) | The preset naming each stage's strategy | The club (`SelectionMode`) | [Democracy](../src/Selection/Modes/Democracy/README.md), Sortition (not built), Custom (not built) |
-| [HostSelection](../src/Selection/HostSelection/README.md) | Who hosts | The selection mode | [Open host call](../src/Selection/HostSelection/Volunteer/README.md) (folder still named Volunteer; moving to `src/Selection/HostSelection/OpenHostCall/`, task T219), Raffle (not built) |
-| [GameOffering](../src/Selection/GameOffering/README.md) | Which games are offered | The selection mode | [HostPicks](../src/Selection/GameOffering/HostPicks/README.md), Curated (not built) |
-| [ParticipantChoice](../src/Selection/ParticipantChoice/README.md) | How players say what they want | The selection mode | [RankedChoice](../src/Selection/ParticipantChoice/RankedChoice/README.md), NoChoice (not built) |
-| Host suggestions | Games suggested to a host | The club | Requests (not built), Most popular (not built) |
+| [Modes](../src/Selection/Modes/README.md) | The preset naming each stage's strategy | The club (`SelectionMode`); a series or a night can have its own | [Democracy](../src/Selection/Modes/Democracy/README.md) |
+| [HostSelection](../src/Selection/HostSelection/README.md) | Who hosts | The selection mode | [Open host call](../src/Selection/HostSelection/Volunteer/README.md) |
+| [GameOffering](../src/Selection/GameOffering/README.md) | Which games are offered | The selection mode | [HostPicks](../src/Selection/GameOffering/HostPicks/README.md) |
+| [ParticipantChoice](../src/Selection/ParticipantChoice/README.md) | How players say what they want | The selection mode | [RankedChoice](../src/Selection/ParticipantChoice/RankedChoice/README.md) |
 
 ### Seating
 
 | Extension point | What it decides | Who chooses | Strategies |
 | --- | --- | --- | --- |
 | [TableBuilding](../src/Seating/TableBuilding/README.md) | Which games run and the first draft of seats | The organiser, on Build tables | [ByHand](../src/Seating/TableBuilding/ByHand/README.md) (default), [Borda](../src/Seating/TableBuilding/Borda/README.md), [Stv](../src/Seating/TableBuilding/Stv/README.md) |
-| [Analyses](../src/Seating/Analyses/README.md) | What is shown beside a draft | The organiser | [DemandVsSeats](../src/Seating/Analyses/DemandVsSeats/README.md), [ForecastTables](../src/Seating/Analyses/ForecastTables/README.md) (API and MCP `get_table_analyses`; screen held until its board is approved) |
-| [PlacementRules](../src/Seating/PlacementRules/README.md) (shown as Policies) | Where a person may or should sit, on top of whichever table building strategy runs | The organiser: which policies are on, their order, and an override on any seat; club, series and night levels | [KeepApart](../src/Seating/PlacementRules/KeepApart/README.md), [NewcomersOffHeavyGames](../src/Seating/PlacementRules/NewcomersOffHeavyGames/README.md), [NewcomersAtTeachingTables](../src/Seating/PlacementRules/NewcomersAtTeachingTables/README.md), [NeedsATeachAtTeachingTables](../src/Seating/PlacementRules/NeedsATeachAtTeachingTables/README.md) (the last two are built today; #137 removes them), Fairness (not built) |
+| [Analyses](../src/Seating/Analyses/README.md) | What is shown beside a draft | The organiser | [DemandVsSeats](../src/Seating/Analyses/DemandVsSeats/README.md), [ForecastTables](../src/Seating/Analyses/ForecastTables/README.md) (API and MCP `get_table_analyses`; no screen) |
+| [PlacementRules](../src/Seating/PlacementRules/README.md) (shown as Policies) | Where a person may or should sit, on top of whichever table building strategy runs | The organiser: which policies are on, their order, and an override on any seat; club, series and night levels | [KeepApart](../src/Seating/PlacementRules/KeepApart/README.md), [NewcomersOffHeavyGames](../src/Seating/PlacementRules/NewcomersOffHeavyGames/README.md), Prefer tables of at least N, [NewcomersAtTeachingTables](../src/Seating/PlacementRules/NewcomersAtTeachingTables/README.md), [NeedsATeachAtTeachingTables](../src/Seating/PlacementRules/NeedsATeachAtTeachingTables/README.md) |
 
 ### Notifications
 
