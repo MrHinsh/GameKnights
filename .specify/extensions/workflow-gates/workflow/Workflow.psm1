@@ -417,10 +417,35 @@ function Get-PersonalDataProblems([string]$Root = '.', $Files) {
     })
 }
 
+# The text of each document as this worktree last took it from the issue or published it, by artifact name. It tells a
+# local change from a copy that is out of date. Kept in the worktree's own git folder, so it is never committed.
+function Get-DocBasePath([string]$Root, $Id) {
+    $git = "$(git -C $Root rev-parse --absolute-git-dir 2>$null)".Trim()
+    Join-Path $(if ($git) { $git } else { Join-Path $Root '.specify/items' }) "item-docs-$Id.json"
+}
+function Read-DocBases([string]$Root, $Id) {
+    $p = Get-DocBasePath $Root $Id
+    if (Test-Path $p) { Get-Content $p -Raw | ConvertFrom-Json -AsHashtable } else { @{} }
+}
+function Write-DocBases([string]$Root, $Id, $Bases) {
+    $p = Get-DocBasePath $Root $Id
+    New-Item -ItemType Directory -Force (Split-Path $p) | Out-Null
+    $tmp = "$p.$PID.tmp"
+    [IO.File]::WriteAllText($tmp, (ConvertTo-Json $Bases -Compress)); Move-Item $tmp $p -Force
+}
+function Test-HoldsIssueChange([string]$Base, [string]$Issue, [string]$Local) {
+    # Whether the local copy already holds what changed on the issue since the base: each line added there, none removed there.
+    $b, $i, $l = foreach ($t in $Base, $Issue, $Local) { , [Collections.Generic.HashSet[string]]::new([string[]]@($t -split "`n" | ForEach-Object { $_.Trim() } | Where-Object { $_ })) }
+    -not @($i | Where-Object { -not $b.Contains($_) -and -not $l.Contains($_) }).Count -and -not @($b | Where-Object { -not $i.Contains($_) -and $l.Contains($_) }).Count
+}
+
 function Publish-ItemDocs([string]$Root = '.', $Id) {
     # In "artifacts" mode, publishes each file of the item's folder as an artifact on its issue: created when new,
     # edited only when its text changed (so the version history holds real changes only). Returns what it changed.
     # In "files" mode only the retrospective note, retro.md, is published: it is always kept on the issue.
+    # A copy that is out of date is never sent: when only the issue's copy changed, the local one is updated from it, and
+    # when both changed it is refused.
+    $Root = (Resolve-Path $Root).Path
     $retroOnly = (Get-ItemDocsMode $Root) -ne 'artifacts'
     if ($retroOnly -and -not @(Get-ItemDocFiles $Root $Id | Where-Object { $_.rel -eq 'retro.md' })) { return @() }
     # Checked before anything is sent: nothing is published while one of the files holds personal data.
@@ -435,7 +460,7 @@ function Publish-ItemDocs([string]$Root = '.', $Id) {
     if (-not $lock) { throw "another publish of #$Id is still running ($lockPath); try again when it ends" }
     $existing = @(Get-ItemArtifacts $Root $Id)
     $dups = @($existing | Group-Object name | Where-Object Count -gt 1 | ForEach-Object { "$($_.Name) ($((@($_.Group.number) | Sort-Object { [int]$_ }) -join ', '))" })
-    $done = @()
+    $done = @(); $clash = @(); $bases = Read-DocBases $Root $Id
     Push-Location $Root
     try {
         foreach ($f in @(Get-ItemDocFiles $Root $Id | Where-Object { -not $retroOnly -or $_.rel -eq 'retro.md' })) {
@@ -445,19 +470,31 @@ function Publish-ItemDocs([string]$Root = '.', $Id) {
             $tmp = [IO.Path]::GetTempFileName(); [IO.File]::WriteAllText($tmp, $text + "`n")
             try {
                 if ($a) {
-                    $cur = (gh issue artifact view $Id $a.number @r --json body 2>$null | ConvertFrom-Json).body
-                    if ((ConvertTo-DocText $cur) -eq $text) { continue }
+                    $j = gh issue artifact view $Id $a.number @r --json body 2>$null
+                    if ($LASTEXITCODE -ne 0) { throw "could not read artifact $name on #$Id" }
+                    $cur = ConvertTo-DocText ($j | ConvertFrom-Json).body
+                    if ($cur -ceq $text) { $bases[$name] = $text; continue }
+                    $known = $bases.ContainsKey($name)
+                    # With nothing remembered (a copy from before this was kept), one that matches an older version is out of date.
+                    $old = if ($known) { $bases[$name] -ceq $text } else { @(Get-ItemArtifactVersions $Root $Id $f.rel | Where-Object { (ConvertTo-DocText $_) -ceq $text }).Count -gt 0 }
+                    if ($old) {
+                        [IO.File]::WriteAllText($f.path, $cur + "`n"); $bases[$name] = $cur
+                        Write-Warning "#$Id's $($f.rel) was changed on the issue, so the local copy was updated from it."
+                        continue
+                    }
+                    if ($known -and $bases[$name] -cne $cur -and -not (Test-HoldsIssueChange $bases[$name] $cur $text)) { $clash += $f.rel; continue }
                     gh issue artifact edit $Id $a.number @r -F $tmp 2>&1 | Out-Null
                     if ($LASTEXITCODE -ne 0) { throw "could not update artifact $name on #$Id" }
-                    $done += "updated $name"
+                    $done += "updated $name"; $bases[$name] = $text
                 } else {
                     gh issue artifact create $Id @r -F $tmp --name $name 2>&1 | Out-Null
                     if ($LASTEXITCODE -ne 0) { throw "could not create artifact $name on #$Id" }
-                    $done += "created $name"
+                    $done += "created $name"; $bases[$name] = $text
                 }
             } finally { Remove-Item $tmp -ErrorAction SilentlyContinue }
         }
-    } finally { Pop-Location; $lock.Dispose() }
+    } finally { Pop-Location; try { Write-DocBases $Root $Id $bases } finally { $lock.Dispose() } }
+    if ($clash.Count) { throw (@($clash | ForEach-Object { "#$Id's $_ was changed on the issue since this copy was taken, and here too. It was not published. Read the issue's version, put your change into it, then publish again." }) -join ' ') }
     if ($dups.Count) { throw "#$Id has duplicate artifacts: $($dups -join '; '). Only the first of each was updated; delete the later ones, then publish again." }
     $done
 }
@@ -480,7 +517,7 @@ function Get-ItemDocsDrift([string]$Root = '.', $Id) {
 
 function Restore-ItemDocs([string]$Root = '.', $Id, [string]$Title) {
     # In "artifacts" mode, writes each artifact on the item's issue into the local working copy (a new worktree has
-    # none, since the folder is never in git). A local file that differs is left alone and reported, never overwritten.
+    # none, since the folder is never in git). A local file changed here is left alone and reported, never overwritten.
     # Returns @{ restored; kept }.
     $res = @{ restored = @(); kept = @() }
     if ((Get-ItemDocsMode $Root) -ne 'artifacts') { return $res }
@@ -488,18 +525,22 @@ function Restore-ItemDocs([string]$Root = '.', $Id, [string]$Title) {
     if (-not $arts.Count) { return $res }
     $folder = New-ItemFolder $Root $Id $Title
     $placeholder = "# #$Id $Title"
+    $bases = Read-DocBases $Root $Id; $local = @(Get-ItemDocFiles $Root $Id)
     foreach ($a in $arts) {
         $text = ConvertTo-DocText (Get-ItemArtifactText $Root $Id $a.name)
-        $path = Join-Path $folder $a.name
+        # A file in a subfolder is that artifact's copy: never written a second time under the artifact's name.
+        $path = @($local | Where-Object { (Get-ArtifactName $_.rel) -eq $a.name } | ForEach-Object { $_.path }) | Select-Object -First 1
+        if (-not $path) { $path = Join-Path $folder $a.name }
         if (Test-Path $path) {
             $cur = ConvertTo-DocText ([IO.File]::ReadAllText($path))
-            if ($cur -eq $text) { continue }
+            if ($cur -ceq $text) { $bases[$a.name] = $text; continue }
             # The record New-ItemFolder just wrote is a placeholder, not work: the issue's copy replaces it.
-            if ($cur -ne $placeholder) { $res.kept += $a.name; continue }
+            if ($cur -ne $placeholder -and -not ($bases.ContainsKey($a.name) -and $bases[$a.name] -ceq $cur)) { $res.kept += $a.name; continue }
         }
         [IO.File]::WriteAllText($path, $text + "`n")
-        $res.restored += $a.name
+        $res.restored += $a.name; $bases[$a.name] = $text
     }
+    Write-DocBases $Root $Id $bases
     $res
 }
 
@@ -643,7 +684,8 @@ function Get-ItemOutstandingWork([string]$Root = '.', $Id, [object[]]$Pulls, [st
 # is not his. $null when no transcript is found at all. NKDA_TRANSCRIPT_DIR names the folder directly (tests) (#182).
 # -Latest: the words must be the whole of the operator's latest turn in this checkout, as a clicked button is. A short
 # fixed answer ("Accept as written") is then tied to the gate just shown, not to any earlier "yes".
-function Test-OperatorSaid([string]$Root = '.', [string]$Words, [int]$Days = 3, [switch]$Latest) {
+function Test-OperatorSaid([string]$Root = '.', [string]$Words, [int]$Days = 3, [switch]$Latest, $Since) {
+    # -Since: only what they said after that time counts; a turn with no time is then not counted.
     $want = ("$Words" -replace '\s+', ' ').Trim().ToLowerInvariant()
     if (-not $want) { return $false }
     $dirs = if ($env:NKDA_TRANSCRIPT_DIR) { @($env:NKDA_TRANSCRIPT_DIR) } else {
@@ -659,6 +701,10 @@ function Test-OperatorSaid([string]$Root = '.', [string]$Words, [int]$Days = 3, 
             if ($l -notmatch '"type"\s*:\s*"user"') { continue }
             try { $e = $l | ConvertFrom-Json } catch { continue }
             if ($e.type -ne 'user' -or -not $e.PSObject.Properties['message'] -or -not $e.message -or ($e.PSObject.Properties['isMeta'] -and $e.isMeta)) { continue }
+            if ($Since) {
+                $when = if ($e.PSObject.Properties['timestamp']) { $e.timestamp } else { $null }
+                if (-not $when -or ([datetime]$when).ToUniversalTime() -le ([datetime]$Since).ToUniversalTime()) { continue }
+            }
             $c = $e.message.content
             $text = if ($c -is [string]) { $c } else { (@($c) | Where-Object { $_.type -eq 'text' } | ForEach-Object text) -join "`n" }
             # An answer the operator picked in a question card: the app records it in toolUseResult.answers, which an
@@ -682,6 +728,30 @@ function Test-OperatorSaid([string]$Root = '.', [string]$Words, [int]$Days = 3, 
     }
     if ($Latest) { return ($null -ne $last -and $last -eq $want) }
     $false
+}
+
+# What this checkout's chat has running in the background now (background_runs.py), one line each; $null when that cannot
+# be told: no transcript here, or no Python.
+function Get-BackgroundRuns([string]$Root = '.') {
+    $dirs = if ($env:NKDA_TRANSCRIPT_DIR) { @($env:NKDA_TRANSCRIPT_DIR) } else {
+        $top = git -C $Root rev-parse --show-toplevel 2>$null
+        $mangled = ([IO.Path]::GetFullPath($(if ($top) { $top } else { $Root }))) -replace '[:\\/.]', '-'
+        @(Get-ChildItem $HOME -Directory -Force -Filter '.*' -ErrorAction SilentlyContinue | ForEach-Object { Join-Path $_.FullName "projects/$mangled" })
+    }
+    $f = @($dirs | Where-Object { Test-Path $_ } | ForEach-Object { Get-ChildItem $_ -Filter *.jsonl -File }) | Sort-Object LastWriteTime | Select-Object -Last 1
+    if (-not $f) { return $null }
+    try { $o = @(python3 -I (Join-Path $PSScriptRoot '../scripts/background_runs.py') $f.FullName 2>$null); if ($LASTEXITCODE -ne 0) { return $null } } catch { return $null }
+    , @($o | Where-Object { "$_".Trim() })
+}
+# Why a wait would not be true about who is working, or $null: another agent has the work, or nothing of the worker's own runs.
+function Get-FalseWait([string]$On, [string]$What, [string]$Root = '.') {
+    if ($On -notin 'self', 'review', 'manager') { return $null }
+    $m = [regex]::Match($What, '(?i)(^\W*(the\s+)?|\b(waiting (on|for)|with|from|by)\s+the\s+)(?<who>architect|designer)\b')
+    if ($m.Success) { $who = $m.Groups['who'].Value.ToLowerInvariant(); return "the $who has this, not $(if ($On -eq 'manager') { 'the manager' } elseif ($On -eq 'review') { 'a reviewer you started' } else { 'a run of your own' }): use -On $who" }
+    if ($On -eq 'manager') { return $null }
+    $runs = Get-BackgroundRuns $Root
+    if ($null -ne $runs -and -not $runs.Count) { return "nothing you started is running, so you are not waiting on $(if ($On -eq 'review') { 'a review' } else { 'your own run' }). Name who has the work (-On architect, designer, manager, operator or 'item #<n>'), or start it first" }
+    $null
 }
 
 # The state where building starts: Building, or the first In Progress state after Specified if a repo names it otherwise.
@@ -887,11 +957,11 @@ function Get-BuildTermsChange([string]$Old, [string]$New) {
     $diff = @('paths', 'permanent names', 'vertical slice' | Where-Object { $a[$_] -ne $b[$_] })
     if ($diff.Count) { $diff -join ', ' } else { $null }
 }
-function Add-StoredSpecFix([string]$Root = '.', $Id, [string]$Path, [string]$From, [string]$To, [string]$Reason) {
+function Add-StoredSpecFix([string]$Root = '.', $Id, [string]$Path, [string]$From, [string]$To, [string]$Reason, [hashtable]$More = @{}) {
     Update-StoredSpec $Root $Id {
         param($r)
         $a = $r['approvals']['Spec']
-        $a['fixes'] = @(@($a['fixes'] | Where-Object { $_ }) + @(@{ path = $Path; from = $From; to = $To; reason = $Reason; at = (Get-Date).ToUniversalTime().ToString('o') }))
+        $a['fixes'] = @(@($a['fixes'] | Where-Object { $_ }) + @(@{ path = $Path; from = $From; to = $To; reason = $Reason; at = (Get-Date).ToUniversalTime().ToString('o') } + $More))
     }.GetNewClosure()
 }
 
@@ -1377,7 +1447,7 @@ function Set-StoredWorktree($Id, [string]$Path) { $s = Read-BoardState; $r = Get
 # ---------------------------------------------------------------- waits
 # An agent never waits silently: every wait is one record in board state (wait.ps1), read by staffing, the stop
 # hooks and the manager. A wait is cleared by the worker when it resumes, or here once its condition is gone.
-$script:WaitKinds = 'operator', 'ci', 'merge-queue', 'manager', 'slot', 'self', 'review', 'date'
+$script:WaitKinds = 'operator', 'ci', 'merge-queue', 'manager', 'architect', 'designer', 'slot', 'self', 'review', 'date'
 function Set-StoredWait($Id, [string]$On, [string]$What, [string]$State, [string]$Until = '') {
     $s = Read-BoardState; $r = Get-ItemRecord $s $Id
     $r['wait'] = @{ on = $On; what = $What; state = $State; at = (Get-Date).ToUniversalTime().ToString('o') }
@@ -1450,7 +1520,7 @@ function Test-OperatorActed($Id, [string]$State) {
     $spec = if ($r['spec'] -and $r['spec'] -is [System.Collections.IDictionary] -and $r['spec']['approval']) { @("$($r['spec']['approval']['at'])") } else { @() }
     [bool](@($ap + $spec | Where-Object { $_ -and (-not $entered -or $_ -gt $entered) }).Count)
 }
-function Format-Wait($Wait) { if ("$($Wait['on'])" -eq 'date') { return "waiting until $($Wait['until']): $($Wait['what'])" }; $who = if ("$($Wait['on'])" -eq 'operator') { 'the operator' } elseif ("$($Wait['on'])" -eq 'self') { 'its own run' } elseif ("$($Wait['on'])" -eq 'review') { 'a reviewer (Fable, blind review or a subagent)' } else { "$($Wait['on'])" }; "waiting on ${who}: $($Wait['what'])" }
+function Format-Wait($Wait) { if ("$($Wait['on'])" -eq 'date') { return "waiting until $($Wait['until']): $($Wait['what'])" }; $who = if ("$($Wait['on'])" -eq 'operator') { 'the operator' } elseif ("$($Wait['on'])" -eq 'self') { 'its own run' } elseif ("$($Wait['on'])" -eq 'review') { 'a reviewer (Fable, blind review or a subagent)' } elseif ("$($Wait['on'])" -in 'manager', 'architect', 'designer') { "the $($Wait['on'])" } else { "$($Wait['on'])" }; "waiting on ${who}: $($Wait['what'])" }
 
 # ---------------------------------------------------------------- the worker's next step
 # The one next step for an item, read-only: kind 'step' (something to do now), 'wait' (a recorded wait stands) or
@@ -2081,6 +2151,10 @@ function Test-Move {
                 foreach ($k in $openA) { $failures.Add("architecture request $k for this item is in $($bs['archs'][$k]['state']): a part it touches is not through Integrating yet (arch.ps1 lists it)") }
             }
         }
+        # The operator approves the small changes made to the spec while building, together, before In review.
+        if ($shift.name -eq 'OutputDone') {
+            foreach ($i in @("$($Item.id)", "$(Get-CurrentItemId $Root)" | Where-Object { $_ } | Select-Object -Unique)) { if ($why = Get-SmallSpecChangeProblem $Root $i) { $failures.Add($why) } }
+        }
         # The architect's blind check of the diff, before Building > In review, in every repo with an architect.
         if ($shift.name -eq 'OutputDone' -and -not ($Config.ContainsKey('architect') -and $Config.architect -eq $false)) {
             $archMsg = "the architect's blind check (.specify/reviews/arch-review-$($Item.id).md, of the current commit, no open blockers) is missing"
@@ -2651,9 +2725,43 @@ function Format-AttentionList($Report) {
     $lines -join "`n"
 }
 
+# The small changes made to an approved spec while building (spec-fix.ps1 -Small), which the operator approves together at
+# the end (spec-changes.ps1). Each has a number, what was approved, what was built and why.
+function Get-SmallSpecChanges([string]$Root = '.', $Id) {
+    $st = Get-StoredSpec $Root $Id
+    if (-not $st -or -not $st.approval) { return }
+    $st.approval['fixes'] | Where-Object { $_ -and $_['small'] }
+}
+# Why the item cannot go to In review or merge because of them, or $null: one is not approved, or was rejected and is still there.
+function Get-SmallSpecChangeProblem([string]$Root = '.', $Id) {
+    $all = @(Get-SmallSpecChanges $Root $Id)
+    $wait = @($all | Where-Object { -not $_['decided'] }); $back = @($all | Where-Object { $_['decided'] -eq 'rejected' -and -not $_['putBack'] })
+    $why = @()
+    if ($wait.Count) { $why += "the operator has not approved $($wait.Count) small change(s) made while building ($(($wait | ForEach-Object { $_['n'] }) -join ', ')). Show them the list from spec-changes.ps1 once, then record their answer with spec-changes.ps1 -Words ""<their words>""" }
+    if ($back.Count) { $why += "the operator rejected small change(s) $(($back | ForEach-Object { $_['n'] }) -join ', '): put each back in the spec and the code, then record it with spec-fix.ps1 -PutsBack <number>" }
+    if ($why) { "#${Id}: $($why -join '; ')" } else { $null }
+}
+function Set-SmallSpecChangesShown([string]$Root = '.', $Id, [int[]]$Numbers) {
+    Update-StoredSpec $Root $Id { param($r) $r['specChangesShown'] = @{ numbers = @($Numbers); at = (Get-Date).ToUniversalTime().ToString('o') } }.GetNewClosure()
+}
+function Set-SmallSpecChangesDecided([string]$Root = '.', $Id, [string]$Words, [int[]]$Reject = @()) {
+    Update-StoredSpec $Root $Id {
+        param($r)
+        foreach ($f in @($r['approvals']['Spec']['fixes'] | Where-Object { $_ -and $_['small'] -and -not $_['decided'] })) {
+            $f['decided'] = $(if ([int]$f['n'] -in $Reject) { 'rejected' } else { 'approved' }); $f['words'] = $Words; $f['decidedAt'] = (Get-Date).ToUniversalTime().ToString('o')
+        }
+        $r.Remove('specChangesShown')
+    }.GetNewClosure()
+}
+function Set-SmallSpecChangePutBack([string]$Root = '.', $Id, [int]$Number) {
+    Update-StoredSpec $Root $Id { param($r) foreach ($f in @($r['approvals']['Spec']['fixes'] | Where-Object { $_ -and $_['small'] -and [int]$_['n'] -eq $Number })) { $f['putBack'] = (Get-Date).ToUniversalTime().ToString('o') } }.GetNewClosure()
+}
+
 # A separate reviewer's word on a changed spec, in .specify/reviews/spec-change.md: 'Spec sha256: <the changed spec's>'
 # (spec-hash.ps1 prints it) and one 'Verdict:' line, 'nothing for people' (nothing they see or do, no permanent name and
-# no scope changes) or 'only what was answered'. Returns why it does not cover this version with $Verdict, or $null.
+# no scope changes), 'small change' (made for a good reason; the scope, the outcome and every acceptance check stand, and no
+# permanent name, data contract or rule for who can see or do what changes), 'put back' (a rejected change is out again), or
+# 'only what was answered'. Returns why it does not cover this version with $Verdict, or $null.
 function Get-SpecChangeProblem([string]$Root = '.', [string]$SpecFile, [string]$Verdict) {
     $f = Join-Path $Root '.specify/reviews/spec-change.md'
     if (-not (Test-Path $f)) { return "no review of the change: a separate reviewer compares the two versions and writes $f with 'Spec sha256: <hash>' and 'Verdict: $Verdict'" }
@@ -2713,6 +2821,6 @@ function Test-IsFixedApprovalPhrase([string]$Words) {
     $w -match '^(?:(?:yes|ok|okay|sure)\s)?(?:yes|y|ok|okay|sure|lgtm|go|go ahead|proceed|continue|confirm(?:ed)?|approve[ds]?|accept(?:ed)?|agree[ds]?)(?:\s(?:it|this|that|all|now|the\s)?\s?(?:revised\s)?(?:spec|plan|package|work package|wp|changes?)?(?:\s?as written|\sas is|\sand build)?)?$'
 }
 
-Export-ModuleMember -Function Get-SpecChangeProblem, Test-PathHeld, Get-OperatorWaits, Get-ReviewCount, Test-IsParent, Get-ReviewProblem, Get-ItemEscrow, Get-BuildPackage, Get-CurrentPackage, Get-StoredItem, Set-StoredItemValue, Get-Leftovers, Get-LeftoversProblem, Set-StoredLeftovers, Get-UnansweredLeftovers, Get-PersonalDataProblems, Test-InReviewOrPast, Test-ReadyByItems, Get-ParentPackageProblems, Set-StoredItemConfig, Get-StoredItemConfigHash, Get-ItemConfig, Get-RunGate, Test-GateApproved, Test-AtGate, Get-WorktreeLeftovers, Get-ItemPackages, Update-RunOldPaths, Get-GateTextProblem, Get-ApprovalWordingProblems, Get-WipCount,Get-E2EProofProblem, Test-ArchitectureDoc, Test-RepoRuleFile, Add-StoredChange, Get-StoredChange, Test-ApprovedChangeBlob, Add-StoredTargetedRun, Test-NoCodeChange, Test-CodeFile, Get-CodeOnly, Get-StoredCodeVerdict, Set-StoredCodeVerdict, Get-StoredProof, Set-StoredRepro, Get-StoredRepro, Set-StoredProof, Get-RecordTermsHash, Test-GateVerdict, Get-StoredGate, Set-StoredGate, Test-OperatorActed, Get-OperatorQuestions, Test-QuestionsNeedReview, Set-StoredWait, Clear-StoredWait, Get-StoredWait, Get-WaitGone, Get-ItemWait, Format-Wait, Get-NextStep, Get-ItemWorktrees, Get-StaffingRows, Get-StaffingActions, Test-OperatorSaid, Get-ItemOutstandingWork, Get-BuildState, Test-BeforeBuilding, Test-IsFixedApprovalPhrase, Get-WorkerPrefix, Get-RouteMismatch, Get-OtherItemPrs, Get-TitleWords, Get-DuplicateCandidates, Test-IsSyncedPath, Get-SyncedChangeRefusal, New-ManagerDir, Set-StoredApproval, Get-StoredConfidence, Set-StoredConfidence, Get-BuildCommands, Get-EvidenceItem, Get-TopicBranch, Get-SupportedState, Get-AdoptionPlan, Format-AdoptionPlan, Invoke-AdoptionApply, Test-IsParent, Get-ItemOrder, Get-WorkflowConfig, Get-WorkflowConfigProblem, Get-OperatorOnlyMatch, Get-StateIndex, Get-PullOrder, Test-IsExpedited, Get-AssumptionProblem, Get-SharedDriftAt, Get-SliceLayers, Get-SliceProblem, Get-CategoryState, Get-EntryState, Test-StateFlag, Test-IsFinished, Get-StateDef, New-FileBoardAdapter, New-GitHubBoardAdapter, Get-BoardAdapter,
+Export-ModuleMember -Function Get-FalseWait, Get-BackgroundRuns, Get-SpecChangeProblem, Get-SmallSpecChanges, Get-SmallSpecChangeProblem, Set-SmallSpecChangesShown, Set-SmallSpecChangesDecided, Set-SmallSpecChangePutBack, Test-PathHeld, Get-OperatorWaits, Get-ReviewCount, Test-IsParent, Get-ReviewProblem, Get-ItemEscrow, Get-BuildPackage, Get-CurrentPackage, Get-StoredItem, Set-StoredItemValue, Get-Leftovers, Get-LeftoversProblem, Set-StoredLeftovers, Get-UnansweredLeftovers, Get-PersonalDataProblems, Test-InReviewOrPast, Test-ReadyByItems, Get-ParentPackageProblems, Set-StoredItemConfig, Get-StoredItemConfigHash, Get-ItemConfig, Get-RunGate, Test-GateApproved, Test-AtGate, Get-WorktreeLeftovers, Get-ItemPackages, Update-RunOldPaths, Get-GateTextProblem, Get-ApprovalWordingProblems, Get-WipCount,Get-E2EProofProblem, Test-ArchitectureDoc, Test-RepoRuleFile, Add-StoredChange, Get-StoredChange, Test-ApprovedChangeBlob, Add-StoredTargetedRun, Test-NoCodeChange, Test-CodeFile, Get-CodeOnly, Get-StoredCodeVerdict, Set-StoredCodeVerdict, Get-StoredProof, Set-StoredRepro, Get-StoredRepro, Set-StoredProof, Get-RecordTermsHash, Test-GateVerdict, Get-StoredGate, Set-StoredGate, Test-OperatorActed, Get-OperatorQuestions, Test-QuestionsNeedReview, Set-StoredWait, Clear-StoredWait, Get-StoredWait, Get-WaitGone, Get-ItemWait, Format-Wait, Get-NextStep, Get-ItemWorktrees, Get-StaffingRows, Get-StaffingActions, Test-OperatorSaid, Get-ItemOutstandingWork, Get-BuildState, Test-BeforeBuilding, Test-IsFixedApprovalPhrase, Get-WorkerPrefix, Get-RouteMismatch, Get-OtherItemPrs, Get-TitleWords, Get-DuplicateCandidates, Test-IsSyncedPath, Get-SyncedChangeRefusal, New-ManagerDir, Set-StoredApproval, Get-StoredConfidence, Set-StoredConfidence, Get-BuildCommands, Get-EvidenceItem, Get-TopicBranch, Get-SupportedState, Get-AdoptionPlan, Format-AdoptionPlan, Invoke-AdoptionApply, Test-IsParent, Get-ItemOrder, Get-WorkflowConfig, Get-WorkflowConfigProblem, Get-OperatorOnlyMatch, Get-StateIndex, Get-PullOrder, Test-IsExpedited, Get-AssumptionProblem, Get-SharedDriftAt, Get-SliceLayers, Get-SliceProblem, Get-CategoryState, Get-EntryState, Test-StateFlag, Test-IsFinished, Get-StateDef, New-FileBoardAdapter, New-GitHubBoardAdapter, Get-BoardAdapter,
     Get-ItemEvidence, Get-Section, Get-ItemMoves, Get-StateSince, Test-Check, Test-Move, Move-WorkItem, Invoke-WorkflowManager, Format-AttentionList, Get-OpenQuestions, Sync-ItemWatch,
     Get-SpecAgreed, Get-SpecApprovalProblem, Get-SpecApproval, Get-StoredSpec, Set-StoredSpecPresented, Set-StoredSpecApproval, Add-StoredSpecFix, Get-CurrentItemId, Get-StoredApproval,Resolve-SpecPath, Get-SharedSource, Get-RetroNote, Get-TextHash, Test-TextHash, Get-ItemFolder, Get-ItemRecordPath, New-ItemFolder, Get-ItemDocsMode, Get-ArtifactName, Get-ItemArtifacts, Get-ItemArtifactText, Get-ItemArtifactVersions, Get-ItemDocFiles, Publish-ItemDocs, Get-ItemDocsDrift, Restore-ItemDocs, Get-ItemDocsRepoArgs, Get-LastActivity, Get-StoredWkr, Get-ItemRoot, Get-StoredWorktree, Set-StoredWorktree, Get-FrontMatter, Get-SkillText, Get-SkillCopies, Resolve-SkillsFolder, Get-SharedDrift
