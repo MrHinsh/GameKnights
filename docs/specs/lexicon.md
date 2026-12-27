@@ -1,8 +1,7 @@
 # Lexicon
 
 One word for each thing in the system, for the API, the MCP tools, the code and these pages to use. A name already in
-the code stays until it is renamed. Only words that name something built, or marked "not built yet", are listed. The fuller glossary, with words for
-things not built, is in [docs/archive/design.md](../archive/design.md) (Glossary).
+the code stays until it is renamed. The original design's glossary is in [docs/archive/design.md](../archive/design.md) (Glossary).
 
 These are the system's terms, set by the API and system spec. What a screen shows is set by the UX spec and the club's theme, and may differ.
 
@@ -30,7 +29,7 @@ These are the system's terms, set by the API and system spec. What a screen show
 | --- | --- | --- |
 | Club link | The club's one shared link (`/n/{link}`), the same until an organiser resets it. Anyone with it sees every upcoming night, signs up, hosts, picks games and sees the tables with no account | Open link, invite link |
 | Game night | One dated occurrence, from a series or one-off | Event (a domain event in the code) |
-| Current night | The next night that is not closed or cancelled, by date and, with #45, not built yet, then start time (`GetCurrentAsync`) | |
+| Current night | The next night that is not closed or cancelled, by date and then start time (`GetCurrentAsync`) | |
 | Active night | A night whose host call has opened and which has not yet happened or been cancelled | |
 | The file's night | The one night whose nominations, registrations and ballots a club file carries. An export takes the soonest upcoming night that has any, or else the current night; an import takes the night on the date the file gives, or else on the next of the file's own meeting day | |
 | Game night series | A repeating pattern that game nights come from, with its own day, times and venue | Schedule |
@@ -46,28 +45,25 @@ These are the system's terms, set by the API and system spec. What a screen show
 
 | Term | Meaning | Not |
 | --- | --- | --- |
-| Selection mode | The recipe a night runs: one strategy for each stage. Democracy is the one built | Mode 1 |
+| Selection mode | The recipe a night runs: one strategy for each stage. Democracy is the only one | Mode 1 |
 | Night presentation | How a Democracy night is presented to a person: whole-night or guided (`nightPresentation`). Their own choice, else the club's. My account says "Democracy nights open in" | Layout, theme |
 | Whole-night presentation | The whole of a Democracy night on one page: nominations, voting and tables, then useful links (`whole-night`). Screens say Sheet view | Spreadsheet view, grid |
 | Guided presentation | A Democracy night on the Night page, one step at a time (`guided`). Screens say Night page | Classic view |
 | Club night presentation | The club's night presentation, for anyone who hasn't chosen: `nightPresentation` in the club's defaults, and `clubNightPresentation` beside a person's own in their account. Screens say Default view | |
 | Presentation choice | Whether the club lets people choose their night presentation (`offerNightPresentationChoice`). Club settings says "Show the view switch"; the choice itself is the view line at the top of a Democracy night | View toggle |
 | Stage | One of the four choices a mode sets: host selection, game offering, participant choice, table building | Step |
-| Step | One of the four parts every night runs, in every selection mode: host call, voting, table building, published tables. With #137, not built yet: screens say "Offering games", "Picking games", "Building tables" and "Tables out" | Stage |
+| Step | One of the four parts every night runs, in every selection mode: host call, voting, table building, published tables. Screens say "Offering games", "Picking games", "Building tables" and "Tables out" | Stage |
 | Phase | A timed part of selection: the host call, then voting. Table building is not a phase | Stage |
-| Phase purpose | With #115, not built yet: what a phase is for: the host call or voting, whatever id its selection mode gives it (`purpose`: `HostCall` or `Voting`) | |
-| Phase schedule | When each phase opens and closes, counted back from the night. Each time is optional. With #137, not built yet: required, with a tables out by time, and changeable for one night | |
-| Tables out by | With #137, not built yet: the time members are told tables will be published; if it passes unpublished, organisers get a reminder | |
+| Phase purpose | What a phase is for: the host call or voting, whatever id its selection mode gives it (`purpose`: `HostCall` or `Voting`) | |
+| Phase schedule | When each phase opens and closes and when tables are out by, counted back from the night. Required for the club, and changeable for one night | |
+| Tables out by | The time members are told tables will be published; if it passes unpublished, organisers get a reminder | |
 | Offered game | A game nominated for a night by one or more hosts | |
 | Nomination | One game a host brings to a night, with its number (from 1). To nominate is to bring a game. Screens say offer | |
 | Preferred nomination | The one of a host's nominations they would rather run | |
 | Ballot | A participant's choices for one night: ranked games and OK marks, or any game; plus "Not for me" marks. Voting only collects ballots | Vote score |
 | Any game | A participant's choice to play any game, in place of ranked games and OK marks (`anyGame`). Screens say "Any Game (No Preference)". They can also say how heavy, light, medium or heavy, shown as "Any Game (Light)" | |
 | Preferred complexity | How heavy a game a participant on any game would like: the weight band light or medium, or heavy, which takes in very heavy (`preferredComplexity`). A wish, not a limit | |
-| Picks | What a participant sees their ballot called. On My picks a selection mode either fills places in order or lets the person choose each one (with #115, not built yet, `picksFillInOrder`) | |
-| Teaching choice | Built today; #137 removes it. How players learn a nominated game, set by its host: "Watch a video" (default), "Willing to teach" or "Must watch a video". A suggestion, never enforced | |
-| Table teach | Built today; #137 removes it. A host's switch for their own table that the teaching policies follow | |
-| Teach answer | Built today; #137 removes it. A voter's own answer for a game on their ballot: "Needs a teach", "Knows the game", or unanswered | |
+| Picks | What a participant sees their ballot called. On My picks a selection mode either fills places in order or lets the person choose each one (`picksFillInOrder`) | |
 
 ## Seating
 
@@ -78,7 +74,7 @@ These are the system's terms, set by the API and system spec. What a screen show
 | Table | Seats for one game on a game night | Group |
 | Seat | A place at a table, held by one player | Spot, slot |
 | Draft | The tables as the organiser is working on them, unseen by members | |
-| Published tables | The tables members see. The organiser's later changes stay a draft until published again. With #139, not built yet: a spare seat someone takes or leaves shows at once | |
+| Published tables | The tables members see. The organiser's later changes stay a draft until published again. A spare seat someone takes or leaves shows at once | |
 | Build | One entry in Build tables' History: an auto build, a use of a method, a clear or a restore | |
 | Points | Each offered game's score from the ballots and the points per rank. A view: it chooses no game | |
 | Placement rule | A rule about where a person may or should sit, applied on top of any table building strategy. Hard (must not be broken) or soft (a preference). Shown to people as a Policy | Constraint |
@@ -94,7 +90,7 @@ These are the system's terms, set by the API and system spec. What a screen show
 | Game | A game the club knows, from BoardGameGeek (BGG) or added by a host as "Not on BGG" | |
 | Game type | BGG's category for a game (Strategy, Family, Party and so on), or Unclassified | |
 | Weight band | Light (a BGG weight above 0 and under 2), medium (2 to under 3), heavy (3 to under 4) or very heavy (4 or more). A game with no weight is not rated and in no band. Screens and filters say complexity (`WeightBands`, in Library's Contracts) | |
-| Add-on | An expansion or accessory, as BGG lists it (`AddOn`). A search for a game leaves add-ons out (#149, not built yet) | |
+| Add-on | An expansion or accessory, as BGG lists it (`AddOn`). A search for a game leaves add-ons out | |
 | Collection | The games members own and want to play, read from their BGG collections | Library |
 | Want to play | A member's BGG want-to-play list | Wishlist |
 | Past nights | The club-wide view of past game nights: each night's tables, games, hosts and players | Archive |

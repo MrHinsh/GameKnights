@@ -1,9 +1,8 @@
 # Product rules
 
-The rules the code enforces today, in the club's words; anything marked "With #137, not built yet", "With #139, not
-built yet" or "(#149, not built yet)" is approved and still to come. Each names where it lives so it can be checked. The
-principles they serve are in the [constitution](../../.specify/memory/constitution.md); the reasoning and the other
-rules not built yet are in [docs/archive/design.md](../archive/design.md) and the Feature issues.
+The rules the app enforces, in the club's words. Each names where it lives so it can be checked. The
+principles they serve are in the [constitution](../../.specify/memory/constitution.md); the reasoning is in
+[docs/archive/design.md](../archive/design.md).
 
 Words are used as in the [lexicon](lexicon.md).
 
@@ -14,44 +13,44 @@ Words are used as in the [lexicon](lexicon.md).
 - **One name each.** A new name that someone in the club already uses is refused; the person is asked to add an
   initial or a nickname. (People.)
 - **Sign-up has no phase of its own.** People sign up while the host call or voting is open, and still can after
-  voting closes; a late sign-up comes with no picks and the organiser seats them. With #139, not built yet:
-  or they take a spare seat themselves when it is their turn. (GameNights;
+  voting closes; a late sign-up comes with no picks, and the organiser seats them or they take a
+  spare seat themselves when it is their turn. (GameNights;
   `tests/E2E/LateSignUpJourneyTests.cs`.)
 - **No limit unless the club sets one.** With an attendee limit set and reached, a night is full. While a night is full,
   or anyone is on its waiting list, only an organiser can sign anyone up; anyone else is refused: `night-full` while it
   is full; when it has room, `already-waiting` for someone on the list and `people-waiting` for anyone else. Once the
   list is empty, anyone may take a free place. Lowering the limit keeps everyone already in. An organiser can add anyone
-  past the limit or ahead of the list, and is never refused for want of a place. (`GameNight.NoPlaceFor`; #113.)
+  past the limit or ahead of the list, and is never refused for want of a place. (`GameNight.NoPlaceFor`.)
 - **A full night has a waiting list.** Anyone the app knows (signed in, or a name-only member through the club link) may
   join it, for themself only (`PUT /api/nights/{nightId}/wait`, `wait_for_place`); anyone else gets 401
   `sign-in-or-name-required`. Joining is refused, in order: `night-not-found`, `night-not-open`, `already-registered`,
-  `already-waiting`, and `night-has-room` when the night has room and nobody is waiting. (`GameNight.WaitForPlace`; #113.)
+  `already-waiting`, and `night-has-room` when the night has room and nobody is waiting. (`GameNight.WaitForPlace`.)
 - **Free places go to the waiting list, in order.** While the host call or voting is open, when a place frees up or the
   limit is raised or removed, the first on the list gets it at once and is told by email and in the browser, as they
   chose on Notifications (`PlaceOnNight`). At any other time nobody moves up: the list keeps its order and a free place
   is kept for it. When the host call or voting opens or reopens, by hand or on schedule (`PhaseOpenedOrReopened`), the
   first on the list get the free places at once; so they do when a skipped date is put back while one is open.
-  (`GameNight.GiveFreePlaces`, `INightPhaseState`; #113.)
+  (`GameNight.GiveFreePlaces`, `INightPhaseState`.)
 - **Hosts count towards the limit like everyone else.** Someone who isn't coming can't nominate a game while a sign-up of
   theirs would be refused for want of a place: the nomination gets the same refusal (`night-full`, `already-waiting` or
   `people-waiting`) and nothing is saved (no nomination, no sign-up, no new game). Someone already coming nominates as
   usual. An organiser's own nomination, or one they make for a member, is never refused for want of a place. If the last
   place goes between a nomination and the sign-up it leads to, the nomination is taken back
-  (`HostRegistrationRefused`). (`INightPlaces`, `INominate.MayNominateAsync`; #113.)
+  (`HostRegistrationRefused`). (`INightPlaces`, `INominate.MayNominateAsync`.)
 - **A host can't withdraw themself.** A person with a game nominated on a night who withdraws themself is refused
   (409 `hosting`), an organiser included; an organiser can always withdraw someone else who is hosting. They withdraw their games first, or ask an
-  organiser; with #137, not built yet: once offering closes, the screens say only to ask an organiser. Someone on the
-  waiting list who withdraws leaves it, and the order of the rest is kept. (`WithdrawFromNightScreen`; #113.)
-- **Withdrawing removes a person's choices for that night**, by any route: ranks, OK marks, "Not for me" marks, teach
-  answers (built today; #137 removes them) and any game. A withdrawn host's games stay offered until they are withdrawn, but don't stand in as choices or
-  score while the host isn't coming. (#113.)
+  organiser; once offering closes, the screens say only to ask an organiser. Someone on the
+  waiting list who withdraws leaves it, and the order of the rest is kept. (`WithdrawFromNightScreen`.)
+- **Withdrawing removes a person's choices for that night**, by any route: ranks, OK marks, "Not for me" marks
+  and any game. A withdrawn host's games stay offered until they are withdrawn, but don't stand in as choices or
+  score while the host isn't coming.
 - **Nominating signs the host up.** A person who nominates a game is registered for that night, if it has a place for them.
 - **Organisers can act for anyone.** An organiser can sign a member up or off, set their picks and nominate for
   them at any time. These changes are marked as made for someone else in the audit trail. (Constitution III.)
 
 ## Phases
 
-Every night, in every selection mode (Ranked choice included), runs the same four steps: the host call, voting, table
+Every night, in every selection mode, runs the same four steps: the host call, voting, table
 building and publishing. Screens call the steps "Offering games", "Picking games", "Building
 tables" and "Tables out". The host call and voting are the night's phases; every selection mode declares them, in that order
 (`ISelectionMode.Phases`: `HostCall`, then `Voting`). A mode declares one for each purpose, a
@@ -100,19 +99,16 @@ phases. A phase operation takes only a name in the night's list, in any case, or
   After voting closes only an organiser can change a nomination's players or expansions.
 - **Games not on BGG** can be nominated: the host gives a name, players and playing time. The game is kept for
   anyone to nominate again.
-- **An add-on can't be nominated** (#149, not built yet)**.** An expansion or accessory on BGG is refused as a game, however it is
+- **An add-on can't be nominated.** An expansion or accessory on BGG is refused as a game, however it is
   chosen; the club import still brings in the nominations its file holds. A host can still add an expansion to a game they nominated.
 - **Teaching is only the tutorial link.** A host, or an organiser for them, can give a game a tutorial link, which must start
-  with `https://`; it shows with the game. Whether a host teaches is between them and their table. With #137, not built yet:
-  the app asks nothing about teaching, and it changes no picks, seats or times. Until then the app still has what is marked
-  "#137 removes it" or "#137 removes them" here, and a teach allowance that nothing sets (`TeachAllowanceMinutes`), which #137 removes too.
-- **Teaching choice** (#137 removes it). Each nomination says how the game is learned: "Watch a video" (the default),
-  "Willing to teach" or "Must watch a video". It is a suggestion and is never enforced.
+  with `https://`; it shows with the game. Whether a host teaches is between them and their table:
+  the app asks nothing about teaching, and it changes no picks, seats or times.
 - **A host's games keep their numbers.** A number a host gives is from 1 to the club's most per host (else
   `nomination-number-invalid`); a merge or an import may number above it, so no game is lost. Nominating with a number
   already used replaces that game in one step, once every check has passed; with no number, it takes the lowest free one.
   Withdrawing a game or marking it preferred changes no other's number. Once voting has closed only an organiser can
-  replace a game (`host-call-closed`, or `voting-closed` if the host call is still open). (#113.)
+  replace a game (`host-call-closed`, or `voting-closed` if the host call is still open).
 
 ## Voting
 
@@ -123,11 +119,11 @@ phases. A phase operation takes only a name in the night's list, in any case, or
   Borda's rounds, stats and Build tables. STV uses the order of the choices, and the place where it compares how high
   people ranked a game. A host withdrawing a game empties only its place, and so does clearing a choice in the
   whole-night presentation. Where My picks fills places in order, taking one out moves the later ones up only when no place
-  was empty. (#113.)
+  was empty.
 - **Any game or picks.** Someone coming has either any game or picks, never both. Any game adds no points and counts
   as having chosen. Borda and STV seat these people after everyone with picks, wherever there is room, but
   never at a game they marked "Not for me". They can fill a table that is short of players. Sending both is refused
-  (`any-game-with-picks`). (#113.)
+  (`any-game-with-picks`).
 - **Any game, how heavy.** Someone on any game may also say light, medium or heavy; if they don't, they have no
   preference. Light and medium are those [weight bands](lexicon.md); heavy is heavy or very heavy. When they are given a seat it is at a table of
   that weight with room. If none has room, it is at the closest by weight; of two equally close, the lighter. Closeness is measured from the edge
@@ -139,8 +135,7 @@ phases. A phase operation takes only a name in the night's list, in any case, or
 - **A host's picks default to their own nominations**, preferred game first, until they change them. A night
   brought in by the club import counts only the ballots cast on the sheet; no default is added.
 - **Every reorder has buttons.** Where My picks fills places in order, picks are reordered with ↑ and ↓; on any
-  other night the 1st, 2nd and 3rd buttons move them. ✕ removes one, there is no drag grip, and they save as you go. (FR-016; Constitution XII.)
-- **Teach answers are optional** (#137 removes them). For each pick a voter may say "I need a teach" or "I know it". It is always the voter's own choice.
+  other night the 1st, 2nd and 3rd buttons move them. ✕ removes one, there is no drag grip, and they save as you go. (Constitution XII.)
 
 ## Table rules every draft keeps
 
@@ -161,15 +156,15 @@ These hold under every table building strategy and for changes by hand.
 - **A table limit caps games, never players.** Where the night has a table limit, no more games run than that
   ("table-limit"). With none, any number can run.
 - **Two hosts may bring the same game** as two tables.
-- **Publishing warns and never blocks.** Anyone left unseated, or a table below its minimum, is a warning. The one
-  refusal is publishing with no tables at all ("no-tables").
+- **Publishing warns and never blocks.** Anyone left unseated, or a table below its minimum, is a warning. Publishing
+  is refused only before voting has closed ("voting-open") and with no tables at all ("no-tables").
 - **Tables stay a draft until published.** Members see nothing until the organiser publishes. The organiser's later
-  changes stay a draft until published again. With #139, not built yet: a spare seat
+  changes stay a draft until published again. A spare seat
   someone takes or leaves themself shows at once.
 - **Who is told.** The first publish tells everyone seated. A later publish tells only the people it seats, whose
   table or game changed, or who lost their seat. Anyone coming who is left without a seat is told once
   that an organiser is sorting it out; publishing again doesn't repeat it unless they have had a seat since and lost it.
-- **With #139, not built yet: people can take a spare seat themselves** once tables are out and an organiser has opened the spare seats. The
+- **People can take a spare seat themselves** once tables are out and an organiser has opened the spare seats. The
   organiser either lets the people going first choose, or seats them, and then opens the rest to everyone, first come
   first served. Going first are the people with no seat, and those who aren't hosting, made picks and have none of them
   running. A host stays at their own table, no table goes over its maximum, and keep-apart pairs are never seated
@@ -207,9 +202,7 @@ Rules about where a person may or should sit, applied on top of whichever strate
 | --- | --- | --- |
 | Keep-apart pairs | Hard | Two people organisers have paired are not seated at the same table; blocked when the other person sits at or hosts the table |
 | Newcomers off heavy games | Soft | Avoids seating a newcomer at a game at or above the weight limit (BGG weight, default 3.0) where it can, unless they ranked it or are on any game and said heavy. A game with no weight is not avoided |
-| Newcomers at teaching tables (#137 removes it) | Soft | Prefers a newcomer at a table whose host is willing to teach, unless the newcomer answered for that game |
 | Prefer tables of at least N | Soft | Optional, off unless the club turns it on. Prefers tables of at least N players, the host counted once. N is 4 until the club sets it; a series or a night can set its own |
-| Players who need a teach at teaching tables (#137 removes it) | Soft | Prefers someone who said "Needs a teach" for a game at a table of that game whose host is willing to teach |
 
 - **Hard and soft.** A hard rule keeps a strategy from a seat: Borda tries the person's next choice; under STV the
   person cannot stay at that game. A soft rule orders who gets a contested seat; an earlier rule in the organiser's
@@ -221,7 +214,6 @@ Rules about where a person may or should sit, applied on top of whichever strate
   have its own, or follows its series' or the club's, and can go back to it. A series or night turns policies on or
   off and changes their settings; the order is the club's.
 - **What could not be satisfied is listed** on the draft, with the rule and its reason.
-- **A host's table teach switch** (#137 removes it) decides whether the teaching policies apply at their own table.
 - **A pair needs two different people**, and the same pair is not listed twice.
 
 ### Who is a newcomer
@@ -255,8 +247,6 @@ Not a rule's data: Membership keeps the marks and Seating works out the flag.
   first name or nickname if you'd rather not show your surname.
 - **Who has an account.** A padlock after a name shows everyone with the club link that the person has an account.
 - **Picks are open.** Everyone with the club link sees who picked what.
-- **Teach answers are private** (#137 removes them). Only the voter and organisers see them. A host sees how many voters need a teach
-  for their games, with no names.
 - **Keep-apart pairs are for organisers only.** Anyone else sees a neutral reason that names no one. Audit entries
   about pairs are restricted.
 - **A visitor sees no nights**; one who is not signed in sees only the current night's date on Home.
@@ -287,5 +277,5 @@ Not a rule's data: Membership keeps the marks and Seating works out the flag.
   save while it runs. A failed restore puts the site back as it was.
 - **The newest backup is never removed** by the retention period.
 - **Every night can run on paper.** Registrations and tables export as CSV and print. (Constitution IV.)
-- **BGG is never called on a page load.** Game details are cached and refreshed in the background, one caller at a
-  time. A game's details are loaded from BGG once and kept permanently (#149, not built yet).
+- **BGG is never called on a page load.** Game details are loaded in the background, one caller at a
+  time. A game's details are loaded from BGG once and kept permanently.

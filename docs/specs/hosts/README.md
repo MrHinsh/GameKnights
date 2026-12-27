@@ -5,16 +5,16 @@
 Code: `src/Hosts/` ([README](../../../src/Hosts/README.md)); how a request flows and how to add a journey moment
 are in [src/README.md](../../../src/README.md).
 
-## What it owns today
+## What it owns
 
 The projects that run the app and wire it together: the API, the API client, the screen host, the MCP server, the
 workers, and the one deployable that runs them. Only hosts reference strategies. See
 [architecture.md](../architecture.md) for each project's role.
 
-Club settings (`ClubDefaultsScreen`) composes the club's defaults from their owners (#117): it checks every value,
+Club settings (`ClubDefaultsScreen`) composes the club's defaults from their owners: it checks every value,
 then writes Seating, Selection, GameNights and Membership's copy. The night operations' answers take their selection
 mode and table building strategy from Selection and Seating. A restore runs the same upgrade steps as a start-up.
-A restore keeps the backup's pending messages for delivery (#120): the upgrade steps run while they are pending, then
+A restore keeps the backup's pending messages for delivery: the upgrade steps run while they are pending, then
 each handler marked `IMessagesPeople` is recorded as having handled them, so nobody is told twice.
 
 ## Behaviour
@@ -22,14 +22,12 @@ each handler marked `IMessagesPeople` is recorded as having handled them, so nob
 ### Navigation and layout
 
 - **Header:** Nights (the club's Nights page; for a signed-in member the app resolves the club's current link),
-  with Past nights under it, Collection and Stats for club members, Organise for organisers, Admin for system admins, and the person's "Your name" as a Me menu with Sign out (it reads "Me" until the name loads, never the sign-in service's name; with #45, not built yet, only when the name can't be read).
+  with Past nights under it, Collection and Stats for club members, Organise for organisers, Admin for system admins, and the person's "Your name" as a Me menu with Sign out (it reads "Me" only when the name can't be read, and never the sign-in service's name).
 - **A club visitor** (the club link, no account) also gets Collection, in the header and in the Me menu, and their Sign in
-  joins the club by its link (#113).
-- With #137, not built yet: once a club visitor has given a name on this device, the header shows their name as the Me menu in place of Sign in, and it holds Notifications, Collection, "Forget me on this device" and Sign in.
+  joins the club by its link. Once they have given a name on this device, the header shows their name as the Me menu in place of Sign in, and it holds Notifications, Collection, "Forget me on this device" and Sign in.
 - **Side menus:** Organise has Organise, Night control, Series, Build tables, Members, Policies
   (`/organiser/policies`), Club settings and Audit trail, as `docs/design-canvas/pages.md` names them. Admin has
-  Theme, Email, Import, Export, Backups and System admins. The current page is marked. Today a line above the page
-  names the area and the menu item it is under ("Organise › Members"); with #137, not built yet, that line goes and "← Back to
+  Theme, Email, Import, Export, Backups and System admins. The current page is marked. "← Back to
   Organise" (on Organise, "← Back to Home") is the way back above the heading. New night goes back to the page that opened it, Night control or Series. New night is under Night control.
 - **Phone:** up to three bottom tabs, Nights, Organise and Me, with Admin under Me; the Me tab is lit on My account
   and its pages, Past nights, Collection and Stats. On the Admin pages the side menu becomes one select labelled
@@ -37,7 +35,7 @@ each handler marked `IMessagesPeople` is recorded as having handled them, so nob
 - **Save bar:** Policies, Club settings, My account, Notifications, Theme, Email, Backups and Series save through
   the one save bar (`SaveBar` in `GameKnights.Screens`): hidden until something changes, then "n unsaved changes"
   with Cancel and Save; leaving with unsaved changes asks "Leave without saving?". No page keeps its own Save.
-- **Loading** (approved 2026-12-26, #45; today only the content part is built, `LoadingContent`, for a member's own list on Sheet view, #113) looks the same on every page, as the board `Loading.dc.html` draws it:
+- **Loading** (`LoadingContent`) looks the same on every page, as the board `Loading.dc.html` draws it:
   a bar within a tenth of a second of a tap, with the old page kept until the new one is up; the heading first, then grey
   shapes with a line saying what is loading; "Try again" when a page or its content fails or takes over 30 seconds; and a
   spinner in the button pressed, which is never offered again while the first try may still finish. The messages are said to
@@ -45,7 +43,7 @@ each handler marked `IMessagesPeople` is recorded as having handled them, so nob
 - **Hidden, not disabled.** People without a role do not see its links.
 - **Footer on every page:** "Powered by BGG", linking to boardgamegeek.com, "Built with GameKnights", linking to
   the repository, "Feedback and issues on GitHub", linking to the project's GitHub Discussions in a new tab with a
-  note that posts there are public (#75, board `Footer.dc.html`), and the app's version.
+  note that posts there are public (board `Footer.dc.html`), and the app's version.
 - **Help on every page:** a plain-language help block saying what the page is for and what to do next. A test
   fails when a page has none.
 
@@ -112,13 +110,12 @@ filter opened over Host games closes, and Host games stays (`sheets.js` in `Game
 `GameKnights.Api/Screens/` composes journeys that span systems: Night control, Organise, Club settings (club
 defaults), the club link's pages, name suggestions for the Join name sheet (`NameSuggestScreen`: People's names
 with GameNights' last-came dates), the audit trail, past nights, your nights and the offered games' filters
-(`MeScreen`), email setup, system admins, the club import, the club export, the whole Democracy night, night presentation, app feedback, the waiting list and withdrawing from a night.
-
-For #113 these are `DemocracyNightScreen`, `WaitingListScreen`, `WithdrawFromNightScreen` and `AppFeedbackScreen`; `NightViewer` finds
+(`MeScreen`), email setup, system admins, the club import, the club export, the whole Democracy night, night presentation, app feedback, the waiting list and withdrawing from a night
+(`DemocracyNightScreen`, `AppFeedbackScreen`, `WaitingListScreen` and `WithdrawFromNightScreen` among them). `NightViewer` finds
 who is asking, by account or by the name the browser remembers.
 The minute worker deletes app feedback 365 days after it was given.
 
-With #45, not built yet, two more, each with one sign-in check:
+Two more each make one sign-in check:
 
 - **The page frame**, the header, menus and theme around every page: `GET /api/me/club` (`IClubApi.GetMyClubAsync`, a
   `MyClubView`) gives the club as the caller sees it: `clubName` and `theme` for anyone, and for a signed-in member also
@@ -129,7 +126,7 @@ With #45, not built yet, two more, each with one sign-in check:
 | Who | What they get |
 | --- | --- |
 | A visitor who is not signed in | The welcome text with its facts |
-| A member | How many nights are open now; the current night, whether or not they are coming, with how many are, their picks, games offered and table; the last night's date and number of tables (`IGameNightQueries.GetLastNightAsync`, `ISeatingQueries.CountPublishedTablesAsync`); their BGG username |
+| A member | How many nights are open now; the current night, whether or not they are coming, with how many are, their picks, games offered and table, and when tables are out by, or that its phase stays open until an organiser closes it; the last night's date and number of tables (`IGameNightQueries.GetLastNightAsync`, `ISeatingQueries.CountPublishedTablesAsync`); their BGG username |
 | An organiser | How many have picked, whether tables are published, and how many members there are and how many are new |
 | A system admin | Whether email is on, how many system admins there are and the backup schedule |
 
@@ -138,32 +135,28 @@ doesn't allow. The welcome text is read only for someone not signed in; a visito
 gets the page's own text and no club data. How many are new is counted by the rule the Members page uses
 (`IManagePlacementRules.GetNewcomersAsync`). A Home page is 2 API calls in all. For a visitor who is not signed in and
 whose browser remembers a club link, Home first asks whether that link is current (`GetMyNameAsync`): if it is, they go
-straight to the club and Home's own content is not asked for; if it is not, Home makes 3 calls. The parity list exempts
-both operations from a tool: the assistant has each of these facts from its own tool, and the theme is only how the
+straight to the club and Home's own content is not asked for; if it is not, Home makes 3 calls. The parity list names
+`GetHomeAsync` with `get_welcome_content` for the visitor's part. It exempts the member, organiser and system admin parts,
+and the page frame, from a tool: the assistant has each of these facts from its own tool, and the theme is only how the
 web pages look.
 
-Lists share one paging contract (FR-101-6), on the audit trail, past nights, series, the nights list and the
+Lists share one paging contract, on the audit trail, past nights, series, the nights list and the
 Collection and their MCP tools: optional `search`, `filter`, `page` (from 1) and `pageSize` (25 or 50; anything
 else is refused), and the answer's `total` (`matching` on the Collection). A page past the end gives the last page. With none of them an operation
-answers as it did before. Exports are not paged.
+gives its whole list, except where its system's page says otherwise. Exports are not paged.
 
 The club link's host call passes Selection who acts and how: the person signed in, or the chosen name when nobody
 is, through the club link. The club import nominates on the Import channel as the organiser who ran it, and the
 sample and sheet seeds as the app (System), so every nomination is audited with its channel.
 
-The composed screens and the seeds name a night's phases by Democracy's phase ids (`Democracy.HostCall`,
-`Democracy.Voting`), never their own strings; Night control checks a phase name against the night's phase list
-from Selection (#114). The API client's screen views still compare the ids as strings, as the client may reference
-only Contracts and the SharedKernel.
-
-With #115, not built yet, in place of the paragraph above:
+How the hosts name phases, modes and strategies:
 
 - The composed screens and the seeds never name a phase. They find the phase they need by its purpose
   (`PhasePurpose.HostCall` or `PhasePurpose.Voting`), as the night's mode declares it. The screens use the purpose on each
   phase from `ISelectionQueries.GetPhasesAsync`; the seeds use the phase list (`GetPhaseListAsync`, then
   `ModePhase.WithPurpose`).
 - Only a mode names its phases. Selection's Contracts keep the ids only to read events stored with a phase's number. Night
-  control checks a phase name against the night's phase list from Selection (#114).
+  control checks a phase name against the night's phase list from Selection.
 - Each phase the API and MCP give out carries its purpose, when the night's mode names that phase, so the screens and the
   API client find a phase by purpose too, and `list_strategies` gives each mode's phases with theirs.
 - A selection mode's own screens on shared pages (Democracy's Sheet view and view line) are registered with their mode in

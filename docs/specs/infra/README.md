@@ -5,7 +5,7 @@
 Code: `infra/`, with `Setup-Environment.ps1` and `Build.ps1` in the repository root. Steps for a club are in
 [docs/environment-setup.md](../../environment-setup.md) and the [self-hosting guide](../../guides/self-hosting.md).
 
-## What it owns today
+## What it owns
 
 Everything that creates and updates a deployment: one club's Azure resources and its Auth0 tenant settings.
 

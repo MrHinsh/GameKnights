@@ -13,7 +13,7 @@ You always have the final say. The app proposes; you decide. Every change you ma
 - **Reset link** if it leaks. The old link, and every browser that remembered it, stop working. Share the new one.
 - **Add a name-only member** for someone who has not opened the link yet.
 - **Merge** a name-only member into their account once they sign in, so their history follows them. A member can
-  also do this themselves the first time they sign in; you see a line on Organise and can **Undo merge**.
+  also do this themselves the first time they sign in; you see a line on Organise. You can **Undo merge** either way.
 - **Make someone an organiser**, or step down. They need an account. The club always has an organiser, and once it
   has two it keeps at least two.
 - **Mark someone new**, or not new. The app also counts people as new for their first few nights (three by
@@ -70,7 +70,7 @@ sooner one; run the later one from **Night control**.
 
 People are told when offering and picking open, and get any reminders you set before picking closes.
 
-You can help anyone at any time: sign them up or offer a game for them. Today these are done
+You can help anyone at any time: sign them up or offer a game for them. These are done
 through an AI assistant connected to your account, not from a screen.
 
 ## Building tables
@@ -80,7 +80,7 @@ Open **Build tables** once picking has closed.
 **What you see**
 
 - **Games by points**: every offered game with its points from the picks. Points are a guide; they choose nothing.
-- **Who wants this** for any game: who picked it, at what rank, whether they need a teach (in the app today; being removed with #137), and whether they are seated. People on any
+- **Who wants this** for any game: who picked it, at what rank, and whether they are seated. People on any
   game come last: they can fill a seat and add no points. Anyone who marked the game **Not for me** is left out.
 - **Not seated**: everyone signed up without a seat, with what they picked, **Any game** or **No picks**. Late sign-ups appear
   here. For someone on any game it names the best table with room, and one tap seats them there (if they said light, medium or heavy, the best table of that weight, or the closest, and it says when it isn't a match); with a table focused, one tap seats them at that table. A game someone marked **Not for me** is last in their list of tables; you can still seat them there.
@@ -104,7 +104,7 @@ discard; it never replaces your tables without you.
 - Set how many games run.
 - Seat, move or unseat anyone: drag on a desktop, or use "Seat X at…".
 - Add a table, swap a table's game, remove a table, or clear all.
-- Set a table's tutorial link, and its teaching (in the app today; being removed with #137).
+- Set a table's tutorial link.
 - **Undo** and **Redo**.
 - **Checks** lists problems and suggestions, each with a fix. It suggests a look when a newcomer is at a heavy game, or a table has fewer people than you
   prefer.
@@ -124,6 +124,12 @@ and it is still open, publishing closes it.
 Changes after publishing stay a draft until you publish again. Only the people it seats, whose
 table or game changed, or who lost their seat are told.
 
+**Spare seats**
+
+Once tables are out, Organise says how many spare seats there are and who has no seat. Press **Open the spare seats** and
+choose how the people going first get theirs: **They choose first**, or you seat them yourself. Then everyone can take what is left, first come first
+served. The spare seats close when the night starts, or when you press **Close the spare seats**.
+
 ## Policies: who sits where
 
 **Policies** (`/organiser/policies`) are rules that apply however you build the tables.
@@ -133,8 +139,6 @@ table or game changed, or who lost their seat are told.
 | Keep-apart pairs | Two people you list are never seated together by the app. Only organisers see the pairs |
 | Newcomers off heavy games | Keeps a newcomer off a heavy game (BGG weight 3.0 or more by default) where the app can, unless they picked it, or chose any game and said heavy |
 | Prefer tables of at least N | Prefers tables with at least the number of players you set, the host included. Off until you turn it on |
-| Newcomers at teaching tables (in the app today; being removed with #137) | Prefers seating a newcomer where the host is willing to teach |
-| Players who need a teach at teaching tables (in the app today; being removed with #137) | Prefers seating someone who said "Needs a teach" where the host is willing to teach |
 
 Turn each on or off, order them, and set the weight limit (1 to 5). Policies is one page with a Club, Series and This night
 selector: a series or a single night can have its own list, and Series and Night control open it at their scope.

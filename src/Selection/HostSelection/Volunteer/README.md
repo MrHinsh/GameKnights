@@ -2,9 +2,7 @@
 
 > **If you are editing a design, you MUST read [the design canvas rules](../../../../docs/design-canvas/README.md#reconcile) first.** No design is ever edited without a full reconcile of every page the change touches: one uniform design, with no contradictions, no duplicates and no inconsistencies.
 
-Shown to people as "Open host call" since 2026-12-10 (task T219). The code, folder and the strategy's API name are still `Volunteer`; whether they are renamed is open (NM-27).
-
-Decided 2026-12-10: this strategy is renamed **Open host call** at every layer (task T219; plan.md, NM-27): this folder moves to `src/Selection/HostSelection/OpenHostCall/`, its projects to `GameKnights.Selection.HostSelection.OpenHostCall` and `.Razor`, its classes follow, the strategy id is `open-host-call` in the API and MCP, and a data migration renames stored nights holding `Volunteer`. Also decided 2026-12-10: adding your name and clicking "Host games" makes you a host, and then you pick games, so host selection and game offering stay two stages; the phases (Host call, then Voting) are declared by the selection mode, not by this strategy (NM-21, task T102). Nominating a game signs the host up for the night (task T216).
+The code, the folder and the strategy's API name are `Volunteer`. Nominating a game makes a person a host and signs them up for the night. The phases (Host call, then Voting) are declared by the selection mode, not by this strategy.
 
 ## Why it exists
 
@@ -31,29 +29,28 @@ From `VolunteerSettings`:
 
 | Setting | What it changes | Default |
 | --- | --- | --- |
-| None | `VolunteerSettings` has no settings yet | — |
+| None | `VolunteerSettings` has no settings | — |
 
 ## Journeys
 
 ### Organiser
 
-- Add a host after the host call → the Night page (`/n/{link}/nights/{nightId}`), with "Host games" (decided 2026-12-10; there is no separate page), allowed for organisers at any time.
+- Add a host after the host call → the Night page (`/n/{link}/nights/{nightId}`), with "Host games", allowed for organisers at any time.
 - Add a host by assistant → `nominate_for_member`.
 
 ### Host
 
-- Nominate games to host → the Night page (`/n/{link}/nights/{nightId}`), with "Host games" (decided 2026-12-10; there is no separate page), signed in or with no account from the club's link, searching BGG by name or link.
-- Be reminded that nominations are open → the "nominations open" email.
+- Nominate games to host → the Night page (`/n/{link}/nights/{nightId}`), with "Host games", signed in or with no account from the club's link, searching BGG by name or link.
+- Be reminded that offering is open → the "offering opens" email.
 
 ### Attendee
 
-- Nominate games for any upcoming night, which is what makes a person a host (there is no "offer to host" step in Democracy, decided 2026-12-09) → the Night page (`/n/{link}/nights/{nightId}`), with "Host games" (decided 2026-12-10; there is no separate page), on the club's link. Works without an account; the browser remembers the name given on the link.
+- Nominate games for any upcoming night, which is what makes a person a host (there is no "offer to host" step in Democracy) → the Night page (`/n/{link}/nights/{nightId}`), with "Host games", on the club's link. Works without an account; the browser remembers the name given on the link.
 
 ## Technical
 
 - **Extension point interface:** `IHostSelectionPolicy` in `GameKnights.Selection.Contracts`. `MayHost` refuses people the club doesn't know as members (`members-only`: an account that hasn't joined; name-only members count as members) and, for anyone but an organiser, a closed host call (`host-call-closed`).
 - **Phases:** Host call: opens when the game night opens and closes on the club's host-call deadline.
-- **Messages:** declares "nominations open" (`NominationsOpen`) for the phase it runs (in Democracy, the host call), with its wording, its "Nominate games" link and its row on My messages (`Messages`, #114). Notifications sends it.
+- **Messages:** declares "offering opens" (`NominationsOpen`) for the phase it runs (in Democracy, the host call), with its wording, its "Nominate games" link and its row on My messages (`Messages`). Notifications sends it.
 - **Data:** none of its own. Nominations are Selection's data.
 - **Projects:** `GameKnights.Selection.HostSelection.Volunteer` (core) and `GameKnights.Selection.HostSelection.Volunteer.Razor` (`/host-call` and `/n/{link}/nights/{nightId}/host`, which only open the night's page with "Host games" shown). No `.Mcp` project.
-- **Status:** built.

@@ -4,27 +4,27 @@
 
 Code: `src/GameNights/` ([README](../../../src/GameNights/README.md)). Behaviour: [behaviour.md](behaviour.md).
 
-## What it owns today
+## What it owns
 
 Game nights and the series they come from, each night's registrations, the phase schedule (when each phase opens
 and closes, counted back from the night), and the read of past nights. It also holds the club link's
 pages, though the link itself is Membership's and the phases are Selection's. It owns the club's phase schedule
-(`ClubPhaseSchedule`, #117). A night stores only the table building strategy and selection mode an organiser chose;
+(`ClubPhaseSchedule`). A night stores only the table building strategy and selection mode an organiser chose;
 Seating fixes the night's strategy when it opens and reads it, and every open night, through `IGameNightQueries`
 (`GetOpenAsync` lists open nights whatever their date, for upgrade steps; no operation or tool uses it;
-`GetOpenOrRestorableAsync` adds every cancelled night dated today or later, one-off or series, for Seating to fix
-before the club's defaults change; with #115, not built yet, for Selection and Seating to fix, each with its id and its own
+`GetOpenOrRestorableAsync` adds every cancelled night dated today or later, one-off or series, for Selection and Seating to fix
+before the club's defaults change, each with its id and its own
 selection mode and table building). The night
-operations' answers show the night's mode and strategy as before: the host fills them from Selection and Seating.
+operations' answers show the night's mode and strategy: the host fills them from Selection and Seating.
 
-A full night has a waiting list (#113; the screens call it the Reserves List): `WaitingListEntry` (NightId, PersonId, AskedAt, Channel: how they asked, kept for the registration they get, and
+A full night has a waiting list (the screens call it the Reserves List): `WaitingListEntry` (NightId, PersonId, AskedAt, Channel: how they asked, kept for the registration they get, and
 Sequence: their place in the order the list keeps), owned by the night, with
 `WaitForPlace`, `LeaveWaitingList` and `GiveFreePlaces` on `GameNight`; `Capacity` stays the attendee limit, with no new
 column. `WaitingListChanged` says who went on the list or came off it (`Change`: `Joined`, `Left`) and, for someone who came off it, why (`Reason`: `Stopped`, `TakenOff`, `GotPlace`; none on joining); it audits all but `GotPlace`, whose audit is the registration. `GameNight.NoPlaceFor` is the one rule for who can
 take a place themself; signing up asks it, and Selection asks it through `INightPlaces` before it takes a nomination
-(`night-full`; or, when the night has room that is kept for the waiting list, `already-waiting` for someone on it and `people-waiting` for anyone else; #113, FR-008). `HostRegistrationRefused` is raised when the last place went before a nominating host was signed up, with the refusal's code as its `Reason`.
+(`night-full`; or, when the night has room that is kept for the waiting list, `already-waiting` for someone on it and `people-waiting` for anyone else). `HostRegistrationRefused` is raised when the last place went before a nominating host was signed up, with the refusal's code as its `Reason`.
 
-Not here: guests, check-in and the Going, Maybe, Can't make it answer are not built (Feature issues #11 and #12).
+Not here: guests, check-in and the Going, Maybe, Can't make it answer.
 
 ## Screens
 
@@ -51,7 +51,7 @@ Operations are under `/api`; the checked list is `tests/Architecture/ParityTests
 | Register, withdraw (anyone withdrawing themself while hosting, an organiser included: 409 `hosting`; never for an organiser withdrawing someone else) | registration operations | `register_for_night`, `withdraw_from_night` |
 | Wait for a place on a full night | `PUT /api/nights/{nightId}/wait` | `wait_for_place` |
 | Join by name through the club link | join and register by name | none (name-only members have no account) |
-| Find my name to join: club names starting like what is typed (board 17d) | `GET /api/n/{link}/people/suggest?q=` (2 letters or more, at most 5, each with the date they last came, 20 calls a minute per link and caller) | `suggest_names` |
+| Find my name to join: club names starting like what is typed | `GET /api/n/{link}/people/suggest?q=` (2 letters or more, at most 5, each with the date they last came, 20 calls a minute per link and caller) | `suggest_names` |
 | Past nights; Past night | `GET /api/past-nights` with the paging contract (`search`, `filter`, `year`, `page`, `pageSize`, `total`); past-night read | `list_past_nights` (same parameters), `get_past_night` |
 | The night at a glance (during voting: how many have picked) | `GET /api/night-control`, Organise read | `get_organiser_dashboard`, `get_night_control` |
 | See, create, edit, end a series | `GET /api/series` (optional paging contract: `search`, `filter` all, running or ended, `page`, `pageSize`; then `items` and `total`), `POST /api/series`, `PUT /api/series/{id}`, `POST /api/series/{id}/end` | `list_series`, `create_series`, `edit_series`, `end_series` |
@@ -69,8 +69,6 @@ Operations are under `/api`; the checked list is `tests/Architecture/ParityTests
 `end_series`, `cancel_night`, `close_phase` and `sign_up_for_member` need `confirm`.
 
 ### What the queries give
-
-With #45, not built yet:
 
 - A night read through `IGameNightQueries` comes without its people or how many there are. `CountRegistrationsAsync` gives
   how many are coming to a night, which Home shows; a reader that has who is coming counts from that.

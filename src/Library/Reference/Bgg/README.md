@@ -8,9 +8,9 @@ Hosts and players need a game's name, picture, player count and expansions witho
 
 ## What it allows
 
-- Hosts find a game by name or BGG link when they nominate it. A game that isn't on BGG can be nominated too (FR-012d, T232): the host enters a name, players and playing time, with weight, link and picture optional; it has no BGG id, so the BGG refresh skips it (NM-28, decided 2026-12-10).
+- Hosts find a game by name or BGG link when they nominate it. A game that isn't on BGG can be nominated too: the host enters a name, players and playing time, with weight, link, picture and game types optional; it has no BGG id.
 - Hosts see a game's expansions and BGG's player range.
-- Members see game details on the Night page and My picks. A game's types show on My picks and Collection, and on the Night page they are a filter; they are read from the subdomain ranks of the BGG thing (`stats=1`, ranks with `type="family"`) (FR-013, T248).
+- Members see game details on the Night page and My picks. A game's types show on My picks and Collection, and on the Night page they are a filter; they are read from the subdomain ranks of the BGG thing (`stats=1`, ranks with `type="family"`).
 
 ## How it works
 
@@ -43,12 +43,12 @@ From configuration (the `Bgg` section):
 
 ### Host
 
-- Find a game by name or BGG link → the Night page (`/n/{link}/nights/{nightId}`), with "Host games" (decided 2026-12-10; there is no separate page).
+- Find a game by name or BGG link → the Night page (`/n/{link}/nights/{nightId}`), with "Host games".
 
 ### Attendee
 
 - See game details → the Night page (`/n/{link}/nights/{nightId}`). Works without an account.
-- Find a game to nominate by name or BGG link → the Night page (`/n/{link}/nights/{nightId}`), with "Host games" (decided 2026-12-10; there is no separate page), from the club's link. Works without an account.
+- Find a game to nominate by name or BGG link → the Night page (`/n/{link}/nights/{nightId}`), with "Host games", from the club's link. Works without an account.
 
 ## Technical
 
@@ -57,4 +57,3 @@ From configuration (the `Bgg` section):
 - **Messages:** none.
 - **Data:** none of its own; the game cache is Library's data.
 - **Projects:** `GameKnights.Games.Reference.Bgg` (core). No `.Razor` or `.Mcp` project.
-- **Status:** built.

@@ -4,17 +4,17 @@
 
 Code: `src/Membership/` ([README](../../../src/Membership/README.md)). Behaviour: [behaviour.md](behaviour.md).
 
-## What it owns today
+## What it owns
 
 The club's details, settings and theme; the club's defaults for new nights (the selection mode, phase schedule,
-table building default, points per rank and newcomer nights are Selection's, GameNights' and Seating's since #117;
+table building default, points per rank and newcomer nights are Selection's, GameNights' and Seating's;
 Membership keeps a copy no other module reads); Home's content; members
 and their roles; system admins; the organisers' newcomer marks; the club link; the audit trail; and backups. The
 Import, Export and System admins pages live here; the import and export themselves are composed in the API across
 systems.
 
 Not here: suspending or removing a member, leaving the club, marking yourself away, and a member's own data export
-or deletion (Feature issues #3 and #29).
+or deletion.
 
 ## Screens
 
@@ -40,7 +40,7 @@ or deletion (Feature issues #3 and #29).
 | Merge a name-only member into an account | merge | `merge_name_only_member` |
 | Make someone an organiser; step down | role operations | `make_organiser`, `step_down_organiser` |
 | Mark someone new or not new | `PUT /api/members/{personId}/new` | `mark_newcomer` (in Seating's tools) |
-| See and change the club's defaults, including the phase schedule (with #137, not built yet: required, with a tables out by time) | `GET`, `PUT /api/club/defaults` | `get_club_defaults`, `set_club_defaults` |
+| See and change the club's defaults, including the phase schedule (required, with a tables out by time) | `GET`, `PUT /api/club/defaults` | `get_club_defaults`, `set_club_defaults` |
 | Read and edit Home's content | `GET`, `PUT /api/club/welcome` | `get_welcome_content`, `set_welcome_content` |
 | See the audit trail | `GET /api/audit` | `get_audit_log` |
 | Choose the club's theme | `GET /api/club/themes`, `PUT /api/club/theme` | `get_club_themes`, `set_club_theme` |
@@ -51,7 +51,7 @@ or deletion (Feature issues #3 and #29).
 | Set the backup schedule | `GET`, `PUT /api/admin/backups/schedule` | `get_backup_schedule`, `set_backup_schedule` |
 | See, add and remove system admins | `GET /api/admin/system-admins`, `PUT`, `DELETE …/{personId}` | `list_system_admins`, `add_system_admin`, `remove_system_admin` |
 
-With #45, not built yet: `GetRolesAsync` gives each person's role and whether they are a system admin, for one person or
+`GetRolesAsync` gives each person's role and whether they are a system admin, for one person or
 many, from the one membership row; the sign-in check reads both with it. `CountSystemAdminsAsync` counts the system
 admins. The welcome answer gives the current night's date (`currentNightDate`, from the port `IClubCurrentNight`) only when
 asked (`includeCurrentNight`), as `get_welcome_content` does. The audit trail gives the kinds, nights and people to filter
@@ -63,7 +63,7 @@ Tools that change things for someone else need `confirm`. System admin operation
 
 ## Extension points
 
-| Point | Built | Folder |
+| Point | Strategies | Folder |
 | --- | --- | --- |
 | Backups | Azure Blob; a local folder when no blob storage is set | `src/Membership/Backups/` |
 

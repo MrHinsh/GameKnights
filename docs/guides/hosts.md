@@ -8,7 +8,7 @@ the [members' guide](members.md) first for how to get in.
 While the host call is open:
 
 1. Open the night from the club link.
-2. Press **Host games**. Host games opens on the page above Who's coming: **Find a game**, with its filters, and
+2. Press **Offer a game**. Host games opens on the page above Who's coming: **Find a game**, with its filters, and
    your nominations, with the other hosts' games still in view. Once you host, the button reads **Hosting · n ✓**;
    **Close** folds it.
 3. Find your game by name, or paste its BoardGameGeek (BGG) link. Each result shows how many members want to play
@@ -37,12 +37,6 @@ For each game you offer you can:
 - **Set the players.** It starts with BGG's range; set your own fewest and most if you want.
 - **Add expansions** you will bring.
 - **Add a tutorial link**, such as a how-to-play video. It must start with `https://`.
-- **Say how it is learned** (in the app today; being removed with #137, which leaves only the tutorial link):
-  - **Watch a video** (the default): players learn it beforehand.
-  - **Willing to teach**: you will teach it at the table.
-  - **Must watch a video**: you will not teach it.
-
-  This is a suggestion to players. The app does not enforce it.
 - **Withdraw it** if you can no longer bring it. Your other games keep their places.
 
 While you have a game on a night, you can't take yourself off that night: withdraw your games first, or ask an
@@ -54,10 +48,6 @@ After voting closes, only an organiser can change a game's players or expansions
 
 Hosts pick games too. Your picks start as your own games, the preferred one first and then in the order of their numbers. You can change them like anyone else.
 
-## Seeing interest
-
-On your games you can see how many voters said they need a teach. You see the number, not the names. (In the app today; being removed with #137.)
-
 ## Your table
 
 You are seated at your own table when your game runs. The organiser decides which games run, using everyone's
@@ -65,10 +55,7 @@ picks, and publishes the tables. If none of your games runs, you are seated like
 
 When the tables are published, your table shows its players by their "Your name".
 
-**Table teach.** You can turn table teach on or off for your own table. It tells the organiser's seating rules
-whether to prefer seating people who need a teach with you. (In the app today; being removed with #137.)
-
 ## With an AI assistant
 
 If you have an account and have connected an AI assistant, it can search for games, nominate and withdraw them,
-and set players, expansions, teaching (in the app today; being removed with #137) and the tutorial link for you.
+and set players, expansions and the tutorial link for you.

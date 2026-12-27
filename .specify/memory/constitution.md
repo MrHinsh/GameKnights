@@ -170,8 +170,8 @@ MIT licensed, with no fees or ads. Each club pays its own hosting and uses its o
 
 ## Governance
 
-- This constitution overrides other practice in this repository. `docs/specs/` describes the built
-  product and must agree with it.
+- This constitution overrides other practice in this repository. `docs/specs/` describes the
+  approved product, and the code must agree with it.
 - Changing a principle needs the organisers' agreement and a new ratification date.
 - Versioning follows semantic versioning: MAJOR for removed or redefined principles or
   governance, MINOR for new principles or sections, PATCH for wording fixes.

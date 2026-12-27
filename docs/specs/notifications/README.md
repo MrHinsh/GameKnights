@@ -5,21 +5,22 @@
 Code: `src/Notifications/` ([README](../../../src/Notifications/README.md)). Behaviour:
 [behaviour.md](behaviour.md).
 
-## What it owns today
+## What it owns
 
-Messages, each account holder's choices of which messages they get and how (email, browser notification or both),
+Messages, each person's choices of which messages they get and how (email, browser notification or both; a name-only
+participant has browser notifications only),
 browser push subscriptions, and the club's email setup. It handles other systems' domain events and is called by
-none. It reads the club's phase schedule from GameNights (`IGameNightQueries.GetClubPhaseScheduleAsync`, #117), not
+none. It reads the club's phase schedule from GameNights (`IGameNightQueries.GetClubPhaseScheduleAsync`), not
 from Membership.
 
-Not here: the "closes soon" reminder times (with #137, not built yet: set in Club settings), organiser messages to the
-club, and messages for day-of changes (Feature issues #13 and #14).
+Not here: the "closes soon" reminder times (set in Club settings), organiser messages to the
+club, and messages for day-of changes.
 
 ## Screens
 
 | Page | Route | Who |
 | --- | --- | --- |
-| Notifications | `/me/notifications` (`/me/emails` and `/me/channels` redirect here) | Signed-in members; with #137, not built yet, name-only participants too |
+| Notifications | `/me/notifications` (`/me/emails` and `/me/channels` redirect here) | Signed-in members and name-only participants |
 | Email | `/admin/email` | System admins |
 
 The organisers' ready-to-paste WhatsApp reminder is on Organise, composed in the API.
@@ -37,7 +38,7 @@ The organisers' ready-to-paste WhatsApp reminder is on Organise, composed in the
 
 ## Extension points
 
-| Point | Built | Folder |
+| Point | Strategies | Folder |
 | --- | --- | --- |
 | Notification channels | Email, Web Push | `src/Notifications/Channels/` |
 
