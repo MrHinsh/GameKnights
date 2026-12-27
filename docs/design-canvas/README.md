@@ -141,7 +141,7 @@ by side. Build tables and Stats each keep their page drawing in one script (`sea
 
 | Board | File | Approval |
 |---|---|---|
-| Members: search first | `Members.dc.html` | Approved 2026-12-10; search-first layout approved by Martin 2026-12-16; the whole board (design request 38, #137) approved 2026-12-26; undoing an organiser's merge (design request 39, #137) approved 2026-12-27, NEW (the parts tagged on it only) |
+| Members: search first | `Members.dc.html` | Approved 2026-12-10; search-first layout approved by Martin 2026-12-16; the whole board (design request 38, #137) approved 2026-12-26; undoing an organiser's merge (design request 39, #137) approved 2026-12-27; the words for undoing a merge, and no button where it can't be undone, approved 2026-12-27, NEW (the parts tagged on it only) |
 | Audit trail | `AuditTrail.dc.html` | Approved 2026-12-10; the whole board (design request 38, #137) approved 2026-12-26, NEW (the parts tagged on it only) |
 | Import | `AdminImport.dc.html` | Approved 2026-12-10; the whole board (design request 38, #137) approved 2026-12-26, NEW (the parts tagged on it only) |
 | Export | `AdminExport.dc.html` | Approved 2026-12-10; the whole board (design request 38, #137) approved 2026-12-26; the time in the example file name (design request 39, #137) approved 2026-12-27, NEW (the parts tagged on it only) |

@@ -17,7 +17,7 @@ What the system does today; anything marked "With #137, not built yet" or "With 
 | Night cancelled | An organiser cancels a night |
 | Night moved | An organiser moves a night |
 | Role changed | Another organiser makes someone an organiser or steps them down |
-| Name claimed | To organisers, when a member says which name on the list is theirs |
+| Name claimed | To organisers, when a member says which name on the list is theirs. With #137, not built yet, the email says: "If that's wrong, press "Undo merge of Ellis" on their row in Members. Ellis gets back what came with the name, and anything changed since stays as it is.", with the claimed name in place of Ellis |
 
 - The phase messages (nominations open, voting open, the three "closes soon" reminders) are worded by the stage
   strategy that runs the phase and sent for the night's strategies; Notifications keeps no phase list. The others

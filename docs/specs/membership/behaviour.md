@@ -13,7 +13,7 @@ What the system does today. Role, audit and data-safety rules are in [rules.md](
 
 - The organiser's list of members with accounts and name-only members.
 - Add a name-only member; merge a name-only member into an account; undo a member's own claim ("Undo merge"). With #137, not built yet:
-  an organiser's merge can be undone too; the button names the person ("Undo merge of Eve"), with one for each name merged into the account.
+  an organiser's merge can be undone too; the button names the person ("Undo merge of Eve"), with one for each name merged into the account that can be undone. A name merged before the app kept a record of what moved can't be undone, so it has no button. It asks first, and says that what came with the name comes back and anything changed since stays as it is.
 - With #137, not built yet: Members opens on search, with Accounts and Name-only as tabs on a phone and side by side on a desktop, chips that filter
   (New, and Matches for a name-only member who matches an account) and paging. Today it has none of these. A name-only member matches an account with the same full name, or the same first name and surname
   initial; Membership decides it, and the API and MCP tool return it. On a phone the page opens on Name-only. Each list shows 25 on a phone and 50 on a
