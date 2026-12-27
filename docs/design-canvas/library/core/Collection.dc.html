@@ -20,7 +20,7 @@ const cards = D.collectionCards.map(c => ({ name: c[0], players: c[1], time: c[2
 const sort = '<button type="button" class="gk-chip" data-gk-open="sort">By name ▾</button>' + GK.newTag(), sortOv = () => GK.sortSheet('By name');
 /* The filtered example: Game type Family or Strategy · Complexity Medium (2–3) · Mechanisms Tile Placement. */
 const F = { type: ['Family', 'Strategy'], weight: ['Medium (2–3)'], mech: ['Tile Placement'] };
-const match = c => c.types.some(t => F.type.includes(t)) && F.weight.some(w => w.startsWith(c.weight + ' ')) && F.mech.every(m => c.mech.includes(m));
+const match = c => c.types.some(t => F.type.includes(t)) && F.weight.some(w => w.startsWith(c.weight + ' ')) && F.mech.some(m => c.mech.includes(m));
 const filtered = cards.filter(match);
 const bgg = n => `<a href="https://boardgamegeek.com/geeksearch.php?action=search&objecttype=boardgame&q=${encodeURIComponent(n)}" target="_blank" rel="noopener noreferrer" aria-label="View ${n} on BGG">View on BGG</a>`;
 const facts = c => `<div class="gk-line">${c.addedBy ? '<span class="gk-pill gk-dark">Not on BGG</span>' : ''}<span class="gk-pill">${c.players} players</span><span class="gk-pill">${c.time}</span><span class="gk-pill">${c.cx == null ? 'Not rated' : 'Complexity ' + c.cx.toFixed(1)}</span></div><div class="gk-line" aria-label="Game type">${c.types.map(t => `<span class="gk-pill gk-c2">${t}</span>`).join('')}</div>`;

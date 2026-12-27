@@ -15,7 +15,9 @@
 {
 const D = GK.D, A = D.audit;
 const others = D.nameOnly.filter(n => !D.nameOnlyMatching.includes(n));
-const E = A.entries.concat(others.map((n, i) => [A.signupDays[Math.floor(i / 2)] + ' Dec 2026, ' + (i % 2 ? '19:' : '21:') + String(10 + i * 4).padStart(2, '0'), 'Someone on the club link', 'Club link', 'Club link change', A.nameOnlySignup.replace('{name}', n)]));
+const signups = others.map((n, i) => [A.signupDays[Math.floor(i / 2)] + ' Dec 2026, ' + (i % 2 ? '19:' : '21:') + String(10 + i * 4).padStart(2, '0'), 'Someone on the club link', 'Club link', 'Club link change', A.nameOnlySignup.replace('{name}', n)]);
+/* Newest first: the backup of 11 December comes after that day's two sign-ups. */
+const E = A.entries.slice(0, -1).concat(signups.slice(0, 2), A.entries.slice(-1), signups.slice(2));
 const chips = ['All'].concat(A.kinds);
 const intro = GK.helpCard('Audit trail', GK.D.help.auditTrail);
 const nights = [...new Set(A.entries.map(e => (e[4].match(/\w+day \d+ \w+ \d{4}/) || [])[0]).filter(Boolean))];
@@ -25,16 +27,16 @@ const filters = `<div class="gk-line" role="group" aria-label="Filters" style="a
 const tagChips = html => html.replace('<div class="gk-chips gk-scrollx">', '<div class="gk-chips gk-scrollx" style="align-items:center">' + GK.newTag().replace('gk-new"', 'gk-new" style="margin:0"'));
 const auto = e => e[2] === 'Automatic' ? ' ' + GK.newTag() : '';
 const rows = (list, openFirst) => list.map((e, i) => ({ title: e[4], sub: e[1] + ' · ' + e[0] + auto(e), open: openFirst && i === 0,
-  detail: `<div class="gk-stack" style="gap:4px"><span><b>Who:</b> ${e[1]}</span><span><b>How:</b> ${e[2]}</span><span><b>Kind:</b> ${e[3]}</span><span><b>When:</b> ${e[0]}</span></div>` }));
+  detail: `<div class="gk-stack" style="gap:4px"><span><b>Who:</b> ${e[1]}</span><span><b>How:</b> ${e[2]}</span>${e[3] ? `<span><b>Kind:</b> ${e[3]}</span>` : ''}<span><b>When:</b> ${e[0]}</span></div>` }));
 const phone = (chip, open, openFirst) => { const l = chip === 'All' ? E : E.filter(e => e[3] === chip);
   return GK.phone({ who: 'robin', tab: 'Organise', organiseCurrent: 'Audit trail', open,
     body: `${GK.backToParent('Audit trail')}<h1 class="gk-h1">Audit trail</h1>${intro}${filters}${tagChips(GK.compactList({ phone: 1, search: 'Search people and changes', chips, chip, total: l.length, rows: rows(l, openFirst) }))}` }); };
-const table = tagChips(`<span class="gk-input gk-ph">Search people and changes</span><div class="gk-chips gk-scrollx">${chips.map((c, i) => `<button type="button" class="gk-chip" aria-pressed="${i === 0}">${c}</button>`).join('')}</div><span class="gk-cl-count">Showing ${E.length} of ${E.length}</span><table class="gk-table"><thead><tr><th style="width:170px">When</th><th style="width:170px">Who</th><th>How</th><th>Kind</th><th>What</th></tr></thead><tbody>${E.map(e => `<tr><td>${e[0]}</td><td>${e[1]}</td><td>${GK.statusPill(e[2], 'muted')}${auto(e)}</td><td>${e[3]}</td><td>${e[4]}</td></tr>`).join('')}</tbody></table>`);
+const table = tagChips(`<span class="gk-input gk-ph">Search people and changes</span><div class="gk-chips gk-scrollx">${chips.map((c, i) => `<button type="button" class="gk-chip" aria-pressed="${i === 0}">${c}</button>`).join('')}</div><span class="gk-cl-count">Showing ${E.length} of ${E.length}</span><table class="gk-table"><thead><tr><th style="width:170px">When</th><th style="width:170px">Who</th><th>How</th><th>Kind</th><th>What</th></tr></thead><tbody>${E.map(e => `<tr><td>${e[0]}</td><td>${e[1]}</td><td>${GK.statusPill(e[2], 'muted')}${auto(e)}</td><td>${e[3] || '–'}</td><td>${e[4]}</td></tr>`).join('')}</tbody></table>`);
 const desk = GK.desktop({ who: 'robin', current: 'Organise', side: 'organise', sideCurrent: 'Audit trail', body: `${GK.backToParent('Audit trail')}<h1 class="gk-h1">Audit trail</h1>${intro}${filters}<div class="gk-card">${table}</div>` });
 GK.board({ help: 'auditTrail',
   page: 'Audit trail',
   title: 'Audit trail',
-  intro: 'Filters by night, person and dates, then the compact list on a phone (search, kind chips, a count, rows that open in place); a table on desktop. All 19 entries fit one page, so there is no Show more.',
+  intro: 'Filters by night, person and dates, then the compact list on a phone (search, kind chips, a count, rows that open in place); a table on desktop. A change of no kind ' + GK.newTag() + ', such as published tables or a backup, is under All only: its row on desktop has a dash under Kind, and on a phone it has no Kind line. The example shows some of a club\'s changes, and they fit one page, so there is no Show more.',
   rows: [
     { label: 'Phone', frames: [
       { label: 'Phone · All', html: phone('All') },

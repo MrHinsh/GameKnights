@@ -24,7 +24,7 @@ const remind = ([n, unit], i) => `<div class="gk-line"><input class="gk-input" i
 const reminders = `<fieldset class="gk-fgroup"><legend>Remind people before picking closes</legend><p class="gk-muted gk-small" style="margin:0 0 8px">Up to 3, each at a different time after picking opens. A change is for nights set up after it.</p><div class="gk-stack">${D.reminders.map(remind).join('')}<div><button type="button" class="gk-btn gk-on">Add a reminder</button></div></div></fieldset>`;
 const link = (t, i, all) => `<div class="gk-line"><input class="gk-input" aria-label="Link text" value="${t}" style="flex:1 1 200px"><input class="gk-input" aria-label="Link address" value="" placeholder="https://" style="flex:2 1 280px"><button type="button" class="gk-btn" aria-label="Up: ${t}"${i ? '' : ' disabled style="opacity:.5"'}>Up</button><button type="button" class="gk-btn" aria-label="Down: ${t}"${i < all.length - 1 ? '' : ' disabled style="opacity:.5"'}>Down</button><button type="button" class="gk-link" style="color:var(--no)" aria-label="Remove: ${t}">Remove</button></div>`;
 const body = `${GK.backToParent('Club settings')}<div><h1 class="gk-h1">Club settings</h1></div>
-${GK.helpCard('Club settings', 'These are the starting values for every new game night. A series or a single night can change any of them; changing a default here doesn\'t touch nights already set up.')}
+${GK.helpCard('Club settings', GK.D.help.clubSettings)}
 <section class="gk-card"><h2 class="gk-h2">The club</h2>
 <div class="gk-line" style="align-items:flex-end">${f('Club name', inp(c.name))}${f('Venue', inp(c.venueFull))}</div>
 <div class="gk-line" style="align-items:flex-end">${f('Usual night', '<select class="gk-select"><option>Monday</option></select>')}${f('Starts', inp('18:30'), 120)}${f('Ends', inp('22:30'), 120)}</div>
@@ -43,7 +43,7 @@ ${GK.helpCard('Club settings', 'These are the starting values for every new game
 GK.board({
   page: 'Club settings',
   title: 'Club settings',
-  intro: 'Reminders before picking closes ' + GK.newTag() + ': "Add a reminder" goes once there are three. Two at the same time can\'t be saved: "You already have a reminder at that time." Nor can one before picking opens: "A reminder has to come after picking opens." If one night\'s times are changed so that a reminder would come before picking opens, that reminder isn\'t sent.',
+  intro: 'Reminders before picking closes ' + GK.newTag() + ': "Add a reminder" goes once there are three. Two at the same time can\'t be saved: "You already have a reminder at that time." Nor can one before picking opens: "A reminder has to come after picking opens." If one night\'s times are changed so that a reminder would come before picking opens, that reminder isn\'t sent.<br>The four times ' + GK.newTag() + ' must be in order. One out of order can\'t be saved, and the reason shows under it: "Picking has to open after offering opens." "Picking has to close after it opens." "Tables have to be out after picking closes." A night that starts before "Tables out by" has its start time instead.',
   rows: [{ frames: [{ label: 'Phone · organiser Robin · Club settings', html: GK.phone({ who: 'robin', tab: 'Organise', organiseCurrent: 'Club settings', saveBar: true, tall: true, body }) }, { label: 'Desktop · organiser Robin (one Save for the defaults and Home\'s text together)', html: GK.desktop({ who: 'robin', current: 'Organise', side: 'organise', sideCurrent: 'Club settings', saveBar: true, body }) }] }]
 });
 }

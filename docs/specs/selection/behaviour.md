@@ -155,7 +155,7 @@ same sign-ups, picks and nominations.
   It is chosen on Sheet view, as "Any Game (No Preference)", or with `anyGame` on the picks API and `set_my_picks`, and replaces
   their picks, OK marks and teach answers (built today; #137 removes them); their "Not for me" marks stay. Sent with a filled place or an OK mark it is refused
   `any-game-with-picks`. Picking a game or marking one OK replaces it, and the earlier picks do not come back. No remembered OK mark is offered beside it. It counts as having picked and adds no points.
-- Any game, how heavy (approved, not built yet, #113). Choosing any game on Sheet view saves at once with no preference; the popup stays open as "Your 1st
+- Any game, how heavy. Choosing any game on Sheet view saves at once with no preference; the popup stays open as "Your 1st
   choice" and asks "How heavy?": No preference, Light or closest, Medium or closest, Heavy or closest. Each saves at once and nobody has
   to answer. The cell, the Night page and My picks then say "Any Game (Light)", "Any Game (Medium)" or "Any Game (Heavy)". What it means
   for a seat is in [rules.md](../rules.md). While on any game, a game chosen from a cell goes into that

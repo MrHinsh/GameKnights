@@ -52,27 +52,26 @@ Words are used as in the [lexicon](lexicon.md).
 ## Phases
 
 Every night, in every selection mode (Ranked choice included), runs the same four steps: the host call, voting, table
-building and publishing. With #137, not built yet: screens call the steps "Offering games", "Picking games", "Building
+building and publishing. Screens call the steps "Offering games", "Picking games", "Building
 tables" and "Tables out". The host call and voting are the night's phases; every selection mode declares them, in that order
-(`ISelectionMode.Phases`: `HostCall`, then `Voting`). With #115, not built yet: a mode declares one for each purpose, a
+(`ISelectionMode.Phases`: `HostCall`, then `Voting`). A mode declares one for each purpose, a
 rule or screen that needs the host call or voting finds it by its purpose, and a phase's id is the mode's own. Table building and publishing are Seating's steps, not
 phases. A phase operation takes only a name in the night's list, in any case, or the phase's position in that list
 ("0", "1"); any other is refused ("phase-not-found"). (`Selection/Domain/Phases/Phase.cs`,
 `Selection/Modes/Democracy/`.)
 
-- **A phase opens and closes on the phase schedule, or by hand.** Each time in the schedule is optional and none is set
-  to start with. With no opening time, the host call opens when the night opens and voting opens when the host call
-  closes; with no closing time, a phase stays open until an organiser closes it. The worker opens and closes each phase
-  that has a time.
-- **With #137, not built yet: the phase schedule is required.** The club's starts as: the host call opens 13 days before
-  the night at 09:00; voting opens, and the host call closes, 5 days before at 20:00; voting closes the day before at
-  20:00; tables out by 17:00 on the day. The club sets it once (Club settings); an organiser can change one night's
-  times (Night control).
-- **"Tables out by".** With #137, not built yet: a time shown to members (club default, changeable per night). If tables
+- **A phase opens and closes on the phase schedule, or by hand.** The schedule is required. The club's starts as: the host call opens 13
+  days before the night at 09:00; voting opens, and the host call closes, 5 days before at 20:00; voting closes the day before at 20:00;
+  tables out by 17:00 on the day. The club sets it once (Club settings); an organiser can change one night's times still to come (Night
+  control). The times must be in order: the host call opens, voting opens, voting closes, tables out by, the night. The worker opens and
+  closes each phase on its time.
+- **A closing time that has already passed** when a night is made or moved is not applied: the phase stays open until an organiser closes it
+  or gives it a time.
+- **"Tables out by".** A time shown to members (club default, changeable per night). If tables
   are not published by then, organisers get a reminder. It closes nothing.
-- **An organiser can** open a phase, close it now, give it a new close and reopen a closed one (Night control). A new
-  close must be in the future and after the phase opens. With #137, not built yet: closing the current phase now is on
-  Organise, which asks first, and Night control changes one night's times.
+- **An organiser can** close the current phase now (Organise, which asks first), and change one night's times or reopen a closed phase
+  (Night control). A new close must be in the future and after the phase opens. An assistant can also open a phase early (`open_phase`); no
+  screen has a button for it.
 - **Closing a phase early opens the next one at once** (closing the host call opens voting), overriding its
   scheduled open.
 - **Closing a phase that has not opened** opens and closes it at once.
@@ -80,19 +79,16 @@ phases. A phase operation takes only a name in the night's list, in any case, or
   Nobody is told that it has closed. A reopened phase is not announced again.
 - **"Closes soon" reminders.** A phase's close may carry up to three reminders, each a number of
   minutes before the close. None is sent unless set. Only voting's reminders send a message. Each is sent once;
-  reminders that fall due together go as one. Moving the close clears what was sent. Today each is from
-  1 minute to 7 days before the close. With #137, not built yet: the club's reminders are set in Club settings, for nights set up
+  reminders that fall due together go as one. Moving the close clears what was sent. The club's reminders are set in Club settings, for nights set up
   afterwards. Each is at a different time, after voting opens and before it closes, with no 7-day limit. If one night's times
   change so that a reminder would come before voting opens, it isn't sent.
-- **Tables can be built at any time**, and picks can still change while voting is open. Publishing closes any phase that
-  is still open or has not opened yet. After publishing, phase changes are refused ("tables-published").
-- **With #137, not built yet: tables are built after voting.** Build tables opens for a night only once voting has
-  closed; before that, building and publishing are refused ("voting-open"). Publishing closes no phase, since both have
-  already closed.
-- **Phase changes are audited** when an organiser makes them or publishing closes a phase. With #137, not built yet:
-  scheduled changes are audited too, with who "The schedule" and how "Automatic".
-- **Series open their own nights.** The next night of an active series opens once the series has no open night
-  from today on. Running the worker twice opens nothing more.
+- **Tables are built after voting.** Build tables opens for a night only once voting has closed; before that, building and publishing are
+  refused ("voting-open"). Publishing locks the night's phases, and closes the host call if an organiser reopened it. After publishing, phase
+  changes are refused ("tables-published").
+- **Phase changes are audited** when an organiser makes them or publishing closes a phase.
+  Scheduled changes are audited too, with who "The schedule" and how "Automatic".
+- **Series open their own nights.** The next night of an active series opens when its host call is due, even while an earlier night
+  is open. Running the worker twice opens nothing more.
 
 ## Hosting and nominations
 
@@ -132,7 +128,7 @@ phases. A phase operation takes only a name in the night's list, in any case, or
   as having chosen. Borda and STV seat these people after everyone with picks, wherever there is room, but
   never at a game they marked "Not for me". They can fill a table that is short of players. Sending both is refused
   (`any-game-with-picks`). (#113.)
-- **Any game, how heavy** (approved, not built yet, #113). Someone on any game may also say light, medium or heavy; if they don't, they have no
+- **Any game, how heavy.** Someone on any game may also say light, medium or heavy; if they don't, they have no
   preference. Light and medium are those [weight bands](lexicon.md); heavy is heavy or very heavy. When they are given a seat it is at a table of
   that weight with room. If none has room, it is at the closest by weight; of two equally close, the lighter. Closeness is measured from the edge
   of the weight they asked for, with weights rounded to one decimal as screens show them. A game with no weight comes last. Where
@@ -156,7 +152,8 @@ These hold under every table building strategy and for changes by hand.
 - **A host runs one game.** Ticking a second game for the same host is refused ("one-game-per-host"). When a
   strategy chooses between a host's nominations, their preferred one runs if it can.
 - **One seat each.** Seating a person who sits elsewhere moves them.
-- **No table exceeds its maximum** ("table-full"). An organiser can change a table's fewest and most players.
+- **No strategy takes a table over its maximum.** An organiser can, by hand, and Checks shows it. An organiser can change a table's fewest
+  and most players.
 - **Only registered people are seated.** Through the assistant, seating someone not signed up signs them up in the
   same step.
 - **The organiser decides how many games run.** A strategy proposes a number; the organiser sets or changes it (at
@@ -170,8 +167,8 @@ These hold under every table building strategy and for changes by hand.
   changes stay a draft until published again. With #139, not built yet: a spare seat
   someone takes or leaves themself shows at once.
 - **Who is told.** The first publish tells everyone seated. A later publish tells only the people it seats, whose
-  table or game changed, or who lost their seat. Someone who had no seat before and still has none is told nothing.
-  With #137, not built yet: anyone coming who is left without a seat is told an organiser is sorting it out.
+  table or game changed, or who lost their seat. Anyone coming who is left without a seat is told once
+  that an organiser is sorting it out; publishing again doesn't repeat it unless they have had a seat since and lost it.
 - **With #139, not built yet: people can take a spare seat themselves** once tables are out and an organiser has opened the spare seats. The
   organiser either lets the people going first choose, or seats them, and then opens the rest to everyone, first come
   first served. Going first are the people with no seat, and those who aren't hosting, made picks and have none of them
@@ -209,9 +206,9 @@ Rules about where a person may or should sit, applied on top of whichever strate
 | Rule | Kind | What it does |
 | --- | --- | --- |
 | Keep-apart pairs | Hard | Two people organisers have paired are not seated at the same table; blocked when the other person sits at or hosts the table |
-| Newcomers off heavy games | Hard | A newcomer is not seated at a game at or above the weight limit (BGG weight, default 3.0) unless they ranked it, or, with #113, not built yet, are on any game and said heavy. A game with no weight is not blocked |
+| Newcomers off heavy games | Soft | Avoids seating a newcomer at a game at or above the weight limit (BGG weight, default 3.0) where it can, unless they ranked it or are on any game and said heavy. A game with no weight is not avoided |
 | Newcomers at teaching tables (#137 removes it) | Soft | Prefers a newcomer at a table whose host is willing to teach, unless the newcomer answered for that game |
-| Prefer tables of at least N (with #137, not built yet) | Soft | Optional, off unless the club turns it on. Prefers tables of at least N players, N set by the club, the host counted once |
+| Prefer tables of at least N | Soft | Optional, off unless the club turns it on. Prefers tables of at least N players, the host counted once. N is 4 until the club sets it; a series or a night can set its own |
 | Players who need a teach at teaching tables (#137 removes it) | Soft | Prefers someone who said "Needs a teach" for a game at a table of that game whose host is willing to teach |
 
 - **Hard and soft.** A hard rule keeps a strategy from a seat: Borda tries the person's next choice; under STV the

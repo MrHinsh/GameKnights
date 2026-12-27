@@ -50,7 +50,7 @@ What the system does today; anything marked "(#149, not built yet)" is approved 
 
 Each game carries BGG's types: Strategy, Thematic, Wargames, Family, Party, Abstract, Customizable and Children's
 Games, or "Unclassified" when BGG gives none. A game not on BGG takes its host's choice. Collection and My picks show
-them, and the shared finder filters by them.
+them, and the shared finder filters by them. Several chosen in one filter, such as two game types or two mechanisms, show games with any of them.
 
 ## The game card and finder
 

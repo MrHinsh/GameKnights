@@ -50,7 +50,7 @@ seeing each other's profiles (Feature issues #2 and #29).
 | Page | Route | Who |
 | --- | --- | --- |
 | My account | `/me` (in the Web host) | Signed-in members |
-| AI assistant | `/me/ai-assistant` (in the Web host) | Signed-in members; shown locked, "Login required", otherwise |
+| AI assistant | `/me/ai-assistant` (in the Web host) | Signed-in members; anyone else goes straight to Sign in |
 | Claim my name | A card over the Night page (a bottom sheet on a phone) | Signed-in people, once |
 
 People has no `.Razor` project of its own; its operations are in screens composed in the API.

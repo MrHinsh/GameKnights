@@ -25,7 +25,7 @@ function card(n, s) {
   const now = n.id === '2026-12-28';
   const pills = GK.phasePill(n).replace('class=', 'style="white-space:normal" class=') + GK.newTag() + `<span class="gk-pill">${count} coming</span>` + (full ? GK.fullPill(n) : '');
   /* "Pick your games" only while picking is open (step 1), as on the Night page. */
-  const main = coming ? GK.comingPill() + (n.step === 1 ? `<a class="gk-btn gk-primary" href="${GK.href('My picks')}">Pick your games →</a>` : '') : full ? GK.reservesButton() : `<button type="button" class="gk-btn gk-primary"${s.visitor ? ' data-gk-open="join"' : ''}>I'm coming</button>`;
+  const main = coming ? GK.comingPill() + (n.step === 1 ? `<a class="gk-btn gk-primary" href="${GK.href('My picks')}">Pick your games</a>` : '') : full ? GK.reservesButton() : `<button type="button" class="gk-btn gk-primary"${s.visitor ? ' data-gk-open="join"' : ''}>I'm coming</button>`;
   return `<article class="gk-card" style="${now ? 'box-shadow:0 0 0 3px var(--accent)' : ''}">${now ? `<p class="gk-eyebrow">${s.phone ? 'Open now · ' : ''}Next night</p>` : ''}<h3 class="gk-h2" style="font-size:${s.phone ? 22 : 30}px">${title}</h3><span class="gk-muted">${venue}</span><div class="gk-line">${pills}</div><div class="gk-line">${main}<a class="gk-btn" href="${GK.href('Night page')}">Open this night</a></div></article>`;
 }
 const help = GK.helpCard('Nights', D.help.nights);
@@ -40,9 +40,10 @@ GK.board({
   rows: [
     `<section class="gk-card" style="max-width:1500px"><p class="gk-eyebrow-b">How the page behaves</p><ol class="gk-stack" style="margin:0;padding-left:20px;gap:6px">
       <li>The current or next night comes first, then the rest by date. With exactly one night open, Nights skips this list and opens that night's ${GK.a('Night page')}.</li>
-      <li>"I'm coming" on a card signs you up; the card then shows the green "You're coming ✓" with "Can't come?" beside it, and you stay on Nights. While picking is open it also has "Pick your games →", or "Edit my picks" once you have three ${GK.newTag()}. With no name in this browser, "I'm coming" first opens the ${GK.a('Join name')} sheet; Nights has no "Join the club" card.</li>
+      <li>"I'm coming" on a card signs you up; the card then shows the green "You're coming ✓" with "Can't come?" beside it, and you stay on Nights. While picking is open it also has "Pick your games", or "Edit my picks" once you have three ${GK.newTag()}. With no name in this browser, "I'm coming" first opens the ${GK.a('Join name')} sheet; Nights has no "Join the club" card.</li>
       <li>"Can't come?" opens that night's page with its withdraw sheet; on Sheet view, tap your own name.</li>
-      <li>A full night shows "+ Join the reserves". A reserve gets the next place that frees up until picking closes; after that, an organiser signs a reserve up; someone already coming sees "You're coming ✓". A reserve's card says "You're on the Reserves List", with "Open this night".</li>
+      <li>A step with no closing time says so ${GK.newTag()}: "Picking games · open until an organiser closes it".</li>
+    <li>A full night shows "+ Join the reserves". A reserve gets the next place that frees up until picking closes; after that, an organiser signs a reserve up; someone already coming sees "You're coming ✓". A reserve's card says "You're on the Reserves List", with "Open this night".</li>
       <li>The first pill names the night's step ${GK.newTag()}, in the words every page uses: Offering games, Picking games, Building tables, Tables out.</li>
       <li>A cancelled night keeps its date, times and venue, with the pill "Cancelled" and no buttons. With no nights at all: "No game nights coming up yet."</li>
       <li>When no night is open, the page shows the next scheduled night at the top with a line saying when it opens, and every scheduled night under it, by date.</li>

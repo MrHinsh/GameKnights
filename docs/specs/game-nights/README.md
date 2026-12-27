@@ -53,21 +53,20 @@ Operations are under `/api`; the checked list is `tests/Architecture/ParityTests
 | Join by name through the club link | join and register by name | none (name-only members have no account) |
 | Find my name to join: club names starting like what is typed (board 17d) | `GET /api/n/{link}/people/suggest?q=` (2 letters or more, at most 5, each with the date they last came, 20 calls a minute per link and caller) | `suggest_names` |
 | Past nights; Past night | `GET /api/past-nights` with the paging contract (`search`, `filter`, `year`, `page`, `pageSize`, `total`); past-night read | `list_past_nights` (same parameters), `get_past_night` |
-| The night at a glance (during voting: how many have picked; with #137, not built yet: who hasn't) | `GET /api/night-control`, Organise read | `get_organiser_dashboard`, `get_night_control` |
+| The night at a glance (during voting: how many have picked) | `GET /api/night-control`, Organise read | `get_organiser_dashboard`, `get_night_control` |
 | See, create, edit, end a series | `GET /api/series` (optional paging contract: `search`, `filter` all, running or ended, `page`, `pageSize`; then `items` and `total`), `POST /api/series`, `PUT /api/series/{id}`, `POST /api/series/{id}/end` | `list_series`, `create_series`, `edit_series`, `end_series` |
 | Skip or unskip a date | `POST /api/series/{id}/skipped`, `DELETE /api/series/{id}/skipped/{date}` | `skip_date`, `unskip_date` |
 | Create a one-off night | `POST /api/game-nights` | `create_one_off_night` |
-| Close the current phase now (Night control, at once; opens the next at once. With #137, not built yet: from Organise, which asks first) | `POST /api/game-nights/{id}/phases/{kind}/close` | `close_phase` |
-| Give an open phase a new close, or keep it open until closed by hand (Night control) | `POST /api/game-nights/{id}/phases/{kind}/extend` | `extend_phase` |
-| With #137, not built yet: change one night's times: each phase's open and close, and tables out by (Night control). Today an organiser extends a phase, or opens and closes it by hand | `PUT /api/game-nights/{id}/schedule` | `set_night_schedule` |
+| Close the current phase now (Organise, which asks first; opens the next at once). Without `confirm` it changes nothing and answers with what the question shows: for offering, how many games and hosts; for picking, how many have picked and who hasn't | `POST /api/game-nights/{id}/phases/{kind}/close` | `close_phase` |
+| Change one night's times: each phase's open and close, and tables out by (Night control) | `PUT /api/game-nights/{id}/phase-schedule` | `set_night_phase_schedule` |
 | Reopen a closed phase (Night control) | `POST /api/game-nights/{id}/phases/{kind}/reopen` | `reopen_phase` |
-| Open a phase now (Night control) | `POST /api/game-nights/{id}/phases/{kind}/open` | `open_phase` |
+| Open a phase now (no screen) | `POST /api/game-nights/{id}/phases/{kind}/open` | `open_phase` |
 | Move or cancel a night | `POST /api/game-nights/{id}/move`, `/cancel` | `move_night`, `cancel_night` |
 | Change an open night's venue, end time or limits | `PUT /api/game-nights/{id}/settings` | `change_night` (no screen) |
 | Sign a member up or off, set their picks (`picks`: ranked games only) | `PUT /api/game-nights/{id}/registrations/{personId}`, `PUT …/ballots/{personId}` | `sign_up_for_member` (no screen) |
 | Export registrations as CSV | `GET /api/game-nights/{id}/exports/registrations.csv` | `export_registrations_csv` |
 
-`end_series`, `cancel_night` and `sign_up_for_member` need `confirm`.
+`end_series`, `cancel_night`, `close_phase` and `sign_up_for_member` need `confirm`.
 
 ### What the queries give
 

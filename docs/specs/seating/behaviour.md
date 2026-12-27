@@ -7,8 +7,7 @@ are in its README under `src/Seating/TableBuilding/` and `src/Seating/PlacementR
 
 One workspace for the organiser, at `/organiser/build-tables`.
 
-- It opens for a night at any time. While voting is open the picks can still change.
-- With #137, not built yet: it opens for a night only once voting has closed. Before that it says when picking closes, and every building
+- It opens for a night only once voting has closed. Before that it says when picking closes, and every building
   or publishing operation is refused ("voting-open").
 - It opens on the current night. The date in the header switches between the open nights.
 - The header counts people seated, tables against the limit and first choices, says draft or published, and has
@@ -23,8 +22,8 @@ One workspace for the organiser, at `/organiser/build-tables`.
   Someone who will play any game adds no points. Borda and STV seat them after everyone with picks: first to bring a table short of
   players up to its fewest, before it is dropped, then wherever there is room; never at a game they marked "Not for me", and
   the hard rules hold for them too. By hand proposes nothing for them. Someone who said light, medium or heavy is seated by
-  [rules.md](../rules.md), "Any game, how heavy", which comes before filling a short table (approved, not built yet, #113). It goes by each
-  game's weight, which comes from Library. With #113, not built yet, Seating reads weights with `GetWeightsAsync` when a strategy
+  [rules.md](../rules.md), "Any game, how heavy", which comes before filling a short table. It goes by each
+  game's weight, which comes from Library. Seating reads weights with `GetWeightsAsync` when a strategy
   other than By hand runs and someone on any game said how heavy, and for Newcomers off heavy games when that rule is on.
 - **Methods.** By hand, Borda and STV. Build tables opens on the night's own method, fixed when the night opened;
   if the night has none, or names one the club doesn't offer, it opens on By hand. The club's default method is
@@ -45,20 +44,21 @@ One workspace for the organiser, at `/organiser/build-tables`.
 - **Swapping a game.** With #137, not built yet: the list holds every game not running, those that can be chosen first; a game whose host already runs a
   table is off, with the reason. The new game's host takes the first seat and the old host stays as a player.
 - **Checks.** Problems and suggestions, each with its fix: anyone not seated, a table below its minimum, a broken
-  hard rule, an unmet preference. With #137, not built yet: no suggestion is about teaching, and every item can be tapped: it opens "Seat at…"
+  hard rule, an unmet preference. Suggestions include a newcomer at a heavy game (unless they ranked it or asked for heavy) and
+  a table with fewer people than "Prefer tables of at least N" asks for, each while its policy is on. Every item can be tapped: it opens "Seat at…"
   for a person, or goes to the table.
 - **Not seated.** Everyone registered and not seated, with what they voted for, "Any game" or "No picks". Late sign-ups
   appear here. Someone on any game is shown with the best table, the first with room that they didn't mark "Not for me", and can be
   seated there in one tap; with no such table it says so. With a table focused, one tap seats them there instead. For them, "Other table…" lists the games they marked "Not for me" last; the organiser
   can still seat them there, and their badge then says "Not for me"; at any other table it says "any game". "No picks" is
   only for someone who chose nothing.
-- **Not seated, how heavy** (approved, not built yet, #113). Someone who said light is "Any light game" and their badge says "any light game"; the same for
+- **Not seated, how heavy.** Someone who said light is "Any light game" and their badge says "any light game"; the same for
   medium and heavy. Their best table shows its weight: "Best: Luthier (heavy, has room)". When no table of that weight has room it
   says so: "No light table has room. Closest: Rebirth (medium, has room)". "Other table…" lists the tables with room, closest first,
   each with its weight, or "no complexity".
 - **In the API and `get_build_tables`** each person not seated, each person seated and each person who wants a game has
   `anyGame` and `no` (the ids of the games they marked "Not for me"); a table and an offered game have the `gameId` those
-  name. `anyGame` false with nothing ranked or OK means no picks. How heavy they said is returned too, as `preferredComplexity` (approved, not built yet, #113).
+  name. `anyGame` false with nothing ranked or OK means no picks. How heavy they said is returned too, as `preferredComplexity`.
 - **History.** Every build of the night: the first auto build, each use of a method, clearing and each restore.
   Restoring one makes it the draft and adds an entry; after publishing it waits for a re-publish.
   Each entry shows its time, method, tables, people seated, problems and who made it. With #137, not built yet: it also shows first choices.
@@ -73,15 +73,14 @@ One workspace for the organiser, at `/organiser/build-tables`.
 
 - Publish counts the problems and asks for confirmation first, listing them and reading "Publish anyway". Problems warn and
   never block. Publish is off, with the reason, when there is nothing to publish; the API refuses it with no tables ("no-tables").
-  Afterwards a banner names who was told, and who the app can't reach. With #137, not built yet: publishing while voting is open is refused ("voting-open").
+  Afterwards a banner names who was told, and who the app can't reach.
 - Normally an organiser seats everyone before publishing, by swapping a game, adding a table or asking someone to
-  host at the last minute. Today someone left without a seat is one of the problems listed, and is sent nothing unless a later publish took a seat they had.
-- With #137, not built yet: if anyone coming is still not seated, Publish names them ("3 people have no seat yet: …")
+  host at the last minute.
+- If anyone coming is still not seated, Publish names them ("3 people have no seat yet: …")
   and reads "Publish anyway"; they are sent "No table yet", and their Night page says an organiser is sorting it out.
-- Publishing makes the tables visible to members, on pages already open too, closes a phase that is still open or
-  hasn't opened yet, locks the night's phases, and tells people: everyone seated the first time, then only those it seats,
-  those whose table or game changed and those who lost their seat. With #137, not built yet: both phases have already
-  closed, so it closes none.
+- Publishing makes the tables visible to members, on pages already open too, locks the night's phases (closing the host call
+  if an organiser reopened it), and tells people: everyone seated the first time, then only those it seats,
+  those whose table or game changed and those who lost their seat.
 - The organiser's changes after publishing stay a draft until Publish is clicked again. With #139, not built yet: seats
   people take themselves need no publishing (see "Spare seats").
 - Building tables is recorded in the audit trail with the strategy and, for STV, the seed of its draw.
@@ -122,10 +121,10 @@ With #139, not built yet (design request 23). Who may take a seat is in [rules.m
 
 - The Policies page groups the rules by feature: Keep apart, Newcomers and Teaching (Teaching, and the Newcomers at teaching tables policy, are built today; #137 removes them). Keep apart always shows;
   Newcomers shows once the club counts newcomer nights or someone is marked new; any policy that is on shows.
-- On a series' or a night's policies, each policy that differs says "Changed", with the default's value, and has its own Reset. With #137, not
-  built yet: Prefer tables of at least N, a preference the club can turn on, with N its own number; and the three levels are one selector on the page.
+- On a series' or a night's policies, each policy that differs says "Changed", with the default's value, and has its own Reset. Prefer
+  tables of at least N is a preference the club can turn on, with N its own number. The three levels are one selector on the page.
 - Organisers turn each policy on or off, order them and change their settings (the heavy-game weight limit, from 1 to 5; anything else is refused `settings-invalid`).
-- A trail at the top, Club → Series → Nights (or This night), shows which level the page is for and links to the others. Series lists a Policies link for each series; Night control has "Night policies".
+- The selector, Club → Series → This night, shows which level the page is for and changes it; the back link returns to Organise. Series lists a Policies link for each series; Night control has "Night policies".
 - "Manage pairs" expands in place to add and remove keep-apart pairs; pairs save at once.
 - A series or a night can have its own list at its own address, or follow the level above. When a night opens it
   takes its series' (else the club's) list as it is then, with each policy's settings, as its own: a later club or
@@ -154,7 +153,7 @@ screen for them.
 
 - Print the night shows the published tables and everyone registered with their picks, with a print stylesheet
   that leaves out the top bar and buttons. Someone on any game shows "Any game" in place of picks, or "Any Game (Light)",
-  "Any Game (Medium)" or "Any Game (Heavy)" where they said how heavy (approved, not built yet, #113).
+  "Any Game (Medium)" or "Any Game (Heavy)" where they said how heavy.
 - The tables CSV has one row per player.
 
 ## Import

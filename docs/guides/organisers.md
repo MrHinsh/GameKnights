@@ -28,9 +28,9 @@ optional **Participant limit**, an optional table limit, the phase schedule, how
 how many first nights someone counts as new, Home's text and links, the Democracy **Default view** (Sheet view or
 the Night page) and whether members see the view switch. Nights already open keep what they opened with.
 
-With a Participant limit, a full night takes a **Reserves List**. While the host call or voting is open, raise or remove the
+With a Participant limit, a full night takes a **Reserves List**. While offering or picking is open, raise or remove the
 limit, or take someone off the night, and the first reserves are signed up at once. At any other time they stay on the list, in
-order, and free places are kept for them: sign one up yourself, or open or reopen the host call or voting (or put back a skipped
+order, and free places are kept for them: sign one up yourself, or reopen offering or picking (or put back a skipped
 date while one is open) and they get the places at once. Lower the limit and everyone already in stays. You can always sign anyone up past the limit, a
 host included, and take someone else who is hosting off a night. Taking anyone off removes their picks for that night; a host's
 games stay on offer until you withdraw them, but no longer count as the host's picks. To leave a night you are hosting yourself, withdraw your games first
@@ -42,8 +42,8 @@ something, shows how many changes are unsaved, and has **Save** and **Cancel**. 
 
 **Series** and **Night control**:
 
-- **A series** repeats: every week, every few weeks, or monthly on a weekday such as the second Monday. Give it a
-  name, day, times, venue and first night. Its next night opens by itself each time.
+- **A series** repeats: every week, every other week, or monthly on a weekday such as the second Monday. Give it a
+  name, day, times, venue and first night. Its next night opens by itself when offering is due.
 - **Skip a date**, with a reason if you like ("Christmas week"), or put it back.
 - **End a series** when it stops.
 - **New night**, from Night control or Series, makes a single night outside any series. Its **Participant limit** starts
@@ -53,27 +53,20 @@ something, shows how many changes are unsaved, and has **Save** and **Cancel**. 
 ## Running the week
 
 Every night runs four steps: **Offering games**, when hosts offer games; **Picking games**, when
-people pick; **Building tables**; and **Tables out**. (The app takes these names with #137, not built yet. Today it says "Host call"
-or "Nominations open" for offering games, and "Voting open" for picking games.)
+people pick; **Building tables**; and **Tables out**.
 
-Today each step stays open until you close it in **Night control**, unless you give it a day and time in **Club settings** or
-on a series. When offering closes, picking opens. You can build tables at any time, and publishing them closes
-picking.
+Each step opens and closes on the club's schedule, set once in **Club settings**: offering opens 13 days before at 09:00, picking opens
+5 days before at 20:00, picking closes the day before at 20:00, and tables are out by 17:00 on the day. If tables aren't out by then,
+you get a reminder. If a closing time has already passed when you make or move a night, that step stays open until you close it or set a
+time.
 
-With #137, not built yet: each step opens and closes on the club's schedule, set once in **Club settings**: offering opens 13
-days before at 09:00, picking opens 5 days before at 20:00, picking closes the day before at 20:00,
-and tables are out by 17:00 on the day. If tables aren't out by then, you get a reminder.
+**Organise** looks the same on a phone and a desktop. It shows the current night's card first: where the
+night stands, with one button for the next step, "Close offering now and open picking", "Close picking now" (both ask first; closing
+picking also says who hasn't picked), "Build tables" or "Copy for WhatsApp". It also gives you a ready-made **WhatsApp reminder** to copy, with the club link. Any names
+claimed come below it.
 
-**Organise** looks the same on a phone and a desktop. It shows any names claimed, then the current night's card with
-its phase, "{n} coming · {x} of {n} have picked · {g} games offered", and **Build tables** and **Night control**.
-Below it is a summary of the ready-made WhatsApp reminder, with the club link; press **Copy reminder for WhatsApp**.
-
-With #137, not built yet: **Organise** shows where the night stands, with one button for the next step: "Close offering now
-and open picking", "Close picking now" (it asks first and says who hasn't picked), "Build tables" and
-"Copy for WhatsApp". It also gives you a ready-made **WhatsApp reminder** to copy, with the club link.
-
-In **Night control** you can close a step now, give it more time, open it early or reopen it. (With #137, not built yet: you can
-change one night's times there.)
+In **Night control** you can change one night's times still to come, or reopen a step. When two nights are open, **Organise** shows the
+sooner one; run the later one from **Night control**.
 
 People are told when offering and picking open, and get any reminders you set before picking closes.
 
@@ -82,7 +75,7 @@ through an AI assistant connected to your account, not from a screen.
 
 ## Building tables
 
-Open **Build tables** once picking has closed. (It opens earlier too, but picks can still change until then.)
+Open **Build tables** once picking has closed.
 
 **What you see**
 
@@ -90,7 +83,7 @@ Open **Build tables** once picking has closed. (It opens earlier too, but picks 
 - **Who wants this** for any game: who picked it, at what rank, whether they need a teach (in the app today; being removed with #137), and whether they are seated. People on any
   game come last: they can fill a seat and add no points. Anyone who marked the game **Not for me** is left out.
 - **Not seated**: everyone signed up without a seat, with what they picked, **Any game** or **No picks**. Late sign-ups appear
-  here. For someone on any game it names the best table with room, and one tap seats them there (coming: if they said light, medium or heavy, the best table of that weight, or the closest, and it says when it isn't a match); with a table focused, one tap seats them at that table. A game someone marked **Not for me** is last in their list of tables; you can still seat them there.
+  here. For someone on any game it names the best table with room, and one tap seats them there (if they said light, medium or heavy, the best table of that weight, or the closest, and it says when it isn't a match); with a table focused, one tap seats them at that table. A game someone marked **Not for me** is last in their list of tables; you can still seat them there.
 
 **Ways to build**
 
@@ -113,10 +106,11 @@ discard; it never replaces your tables without you.
 - Add a table, swap a table's game, remove a table, or clear all.
 - Set a table's tutorial link, and its teaching (in the app today; being removed with #137).
 - **Undo** and **Redo**.
-- **Checks** lists problems and suggestions, each with a fix.
+- **Checks** lists problems and suggestions, each with a fix. It suggests a look when a newcomer is at a heavy game, or a table has fewer people than you
+  prefer.
 - **History** keeps every build. Restore an earlier one if you need to.
 
-Rules the app keeps: a host sits at their own table and runs one game; no table goes over its maximum; a table
+Rules the app keeps: a host sits at their own table and runs one game; the app never fills a table over its maximum (you can, by hand); a table
 limit caps the number of games, never the players at a table.
 
 **Publishing**
@@ -124,8 +118,8 @@ limit caps the number of games, never the players at a table.
 Press **Publish**. The app counts any problems (someone unseated, a table below its minimum) and asks you to
 confirm. Problems warn you; they never stop you.
 
-Publishing shows the tables to everyone, and tells people their table. If offering or picking
-is still open or hasn't opened yet, publishing closes it.
+Publishing shows the tables to everyone, and tells people their table. If you reopened offering
+and it is still open, publishing closes it.
 
 Changes after publishing stay a draft until you publish again. Only the people it seats, whose
 table or game changed, or who lost their seat are told.
@@ -137,7 +131,8 @@ table or game changed, or who lost their seat are told.
 | Policy | What it does |
 | --- | --- |
 | Keep-apart pairs | Two people you list are never seated together by the app. Only organisers see the pairs |
-| Newcomers off heavy games | A newcomer is not seated at a heavy game (BGG weight 3.0 or more by default) unless they picked it (coming: or chose any game and said heavy) |
+| Newcomers off heavy games | Keeps a newcomer off a heavy game (BGG weight 3.0 or more by default) where the app can, unless they picked it, or chose any game and said heavy |
+| Prefer tables of at least N | Prefers tables with at least the number of players you set, the host included. Off until you turn it on |
 | Newcomers at teaching tables (in the app today; being removed with #137) | Prefers seating a newcomer where the host is willing to teach |
 | Players who need a teach at teaching tables (in the app today; being removed with #137) | Prefers seating someone who said "Needs a teach" where the host is willing to teach |
 
@@ -155,7 +150,7 @@ can run from these if the app is unavailable.
 ## Looking back
 
 - **Audit trail**: who did what, when and how, newest first, a page at a time. Filter by night, person, kind and
-  date.
+  date. Some changes, such as a backup or published tables, show only under **All**.
 - **Past nights** and **Stats**: see the [members' guide](members.md).
 
 ## With an AI assistant

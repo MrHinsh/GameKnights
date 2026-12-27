@@ -32,15 +32,13 @@ The club's defaults for new nights, on `/organiser/club`. Nights already open ke
 - Venue, usual weekday, start and end time (the weekday and start time are optional and only starting values for a
   new series or one-off night).
 - An optional table limit and an optional attendee limit; none by default.
-- The phase schedule: when each phase opens and closes, a weekday and time each, all optional; none by default, so each phase
-  stays open until an organiser closes it.
-- With #137, not built yet: the phase schedule is required: when each phase opens and closes and the tables out by time (default: host call
+- The phase schedule, required: when each phase opens and closes and the tables out by time (default: host call
   opens 13 days before at 09:00; voting opens 5 days before at 20:00; voting closes the day before at 20:00; tables
   out by 17:00 on the day). Up to three reminders before voting closes are set with it.
 - The selection mode, the table building strategy Build tables opens with, and the points per rank. These, the phase
   schedule and the newcomer nights are held by Selection, Seating and GameNights (#117); Club settings checks every
   value before writing any, writes each owner, then keeps Membership's copy up to date.
-- With #115, not built yet: each selection mode in the club defaults answer carries its phases in order, each with its id and
+- Each selection mode in the club defaults answer carries its phases in order, each with its id and
   purpose (`modePhases`: `kind`, `purpose`).
 - How many first nights someone counts as new (default 3).
 - The club night presentation (`nightPresentation`, `whole-night` or `guided`; the page says Default view) and whether
@@ -71,7 +69,9 @@ The club's defaults for new nights, on `/organiser/club`. Nights already open ke
   end giving the last.
 - Changes to a night's waiting list (the Reserves List on the screens) are audited (`WaitingListChanged`, #113): the page says after the person's name whether
   they joined it, left it, or were added or taken off by an organiser.
-- With #137, not built yet: a phase opened or closed by the worker on its time is recorded with who "The schedule" and how "Automatic".
+- Each change has one of five kinds, or none; one with none, such as a backup, publishing or an import, shows only under
+  All, with a dash for its kind on a desktop and no Kind line on a phone.
+- A phase opened or closed by the worker on its time is recorded with who "The schedule" and how "Automatic".
 - Hosting is audited: nominations (`Nominated`, or `NominatedForMember` for an organiser acting for a member),
   preferred marks (`NominationPreferred`), changes and withdrawals, each with the channel it was made through.
 - Every domain event is saved with where the change came from. Keep-apart details are restricted, and through the
@@ -93,8 +93,9 @@ contrast, checked by a test. Each theme has an accent colour for text on the dar
 
 ## Import
 
-- `/admin/import`: a real-names warning, choose the file, check what will be imported (the file's nights, people
-  and counts), then Import or Cancel. With #137, not built yet: after importing, the page shows only the result, in place of the steps.
+- `/admin/import`: a warning, choose the file, check what will be imported (the file's nights, people
+  and counts), then Import or Cancel. After importing, the page shows only the result, in place of the steps. The
+  warning says to import only your own club's history, that the file holds people's names, that everyone in it is added to Members and that members can see who played.
 - A dry run comes first. The import only adds: name-only members for names nobody has, BGG usernames for members
   who have none, games, the file's series and one-off nights, past nights as closed nights with their tables,
   nominations and ballots, and the file's night with name-only people's nominations, registrations and ballots.
@@ -112,9 +113,10 @@ contrast, checked by a test. Each theme has an accent colour for text on the dar
 ## Export
 
 `/admin/export`: says what the file holds and downloads one JSON file in the import file's shape, with a format
-version and the time it was made, named `<club>-YYYY-MM-DD-HHmmssZ.json`. It includes the app feedback people
+version and the time it was made, named `<club>-YYYY-MM-DD-HHmmssZ.json`. The counts shown equal the file's, and every open night is in it. The
+page says the file holds people's names, their email addresses and app feedback. It includes the app feedback people
 gave and the club's two settings for how Democracy nights open (an import changes neither), and carries each nomination's number,
-each choice in its own place and any game (#113; format 3), with how heavy where they said so (approved, not built yet, #113). Each download is audited.
+each choice in its own place and any game, with how heavy where they said so. The format is version 4. Each download is audited.
 The file does not carry a night's waiting list, so a club moved by export and import loses who was waiting; a backup keeps it (#113).
 
 ## Backups

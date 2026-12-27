@@ -62,9 +62,9 @@ window.GKD = (function () {
     nameOnlyMatches: 2,
     /* publishedTables is the sum of the Past nights list's tables: 177 in 2026 + 12 in 2025. */
     importFile: { people: 48, pastNights: 27, gamesOffered: 326, publishedTables: 189 },
-    export: { people: 58, accounts: 46, nameOnly: 12, nights: 27, series: 3, gamesOffered: 326 },
+    export: { people: 58, accounts: 46, nameOnly: 12, nights: 28, series: 3, gamesOffered: 367 },
     collectionGames: 2730, collectionFiltered: '31 of 2,730 games',
-    auditEntries: 19,
+    auditEntries: 21,
     pastNights: 27
   };
 
@@ -74,11 +74,11 @@ window.GKD = (function () {
   const nameOnlyExample = 'Kim';
   /* Approved help notes, drawn with the shell's one Help card in every frame of their board. */
   const help = {
-    clubSettings: "These are the starting values for every new game night. A series or a single night can change any of them; changing a default here doesn't touch nights already set up.",
+    clubSettings: "Every new game night starts from these. A series can have its own venue, start and end times and policies, and a single night can change any of them. Changing a default here doesn't touch nights already set up.",
     newNight: "A single night that isn't part of a series. It shows up on the club link like any other night.",
-    series: "A series sets up nights that repeat. Each night takes the club defaults unless you change them here. Skip a date and that night is never created.",
+    series: "A series sets up nights that repeat. Its nights run on the club's schedule. Skip a date and that night is never created.",
     aiAssistant: "An AI assistant can do what you can do here, for you: sign up for a night, offer games, pick games. It acts as you, and only as you.",
-    collection: "Built by syncing members' BGG collections; games not on BGG come from hosts, labelled \"Not on BGG\", with no BGG link. Expansions are not listed as games. A chip with choices shows them. A game matches any game type chosen and every other filter. A game not on BGG has the game types its host set.",
+    collection: "Built by syncing members' BGG collections; games not on BGG come from hosts, labelled \"Not on BGG\", with no BGG link. Expansions are not listed as games. A chip with choices shows them. Choose several in one filter to see games with any of them. A game not on BGG has the game types its host set.",
     sheetView: 'This is the club\'s sign-up sheet for this night. Tap "+ Attending this week" and give your name once; this browser remembers you. Then tap your own 1st, 2nd and 3rd Choice to pick from this week\'s games, and "Also happy to play" to tick any others you\'d play. Hosting? Tap "Host games" to add up to 3 games. Everything saves as you go. Can\'t come? Tap your own name. Tables appear in the Tables column once they\'re published.',
     nightPage: "This is the club's page for this night. Tap I'm coming and give your name once; this browser remembers you. Pick your 1st, 2nd and 3rd games, offer to host one if you like, and come back when the tables are published to see where you're sitting. You don't need an account.",
     nights: "Every coming night of the club. Tap I'm coming to sign up, or open a night to pick your games and see who's coming. You don't need an account.",
@@ -94,12 +94,12 @@ window.GKD = (function () {
     notifications: "Tick Email, Browser or both for each notification and press Save. Browser notifications come only to the phones and computers where you pressed Enable notifications. The reminder times are the club's. You can change this at any time.",
     buildTables: "Build the night's tables here. Use How to build, or tick games in Games by points and seat people yourself: click a name to pick a table, focus a table to seat from Not seated with one click, or drag names on a computer. Checks lists problems with a fix; History keeps every build so you can restore one. Members see nothing until you publish, and nothing blocks publishing.",
     policies: "Policies say who should or shouldn't sit where when tables are built. A hard policy must not be broken; a soft one is a preference, and an earlier soft policy outweighs a later one. Every series and night starts with the club's; pick Series or This night above to change them there.",
-    auditTrail: "Every change through the club link, every change made for someone else and every organiser override, step change and settings change is kept here, with who did it, how and when.",
+    auditTrail: "Every change is kept here, with who did it, how and when. The chips show one kind of change at a time. Some changes, such as a backup or published tables, show only under All.",
     members: "Everyone in the club. Share the club link in the group chat so people can join; reset it only if it leaks, as the old link then stops working. Merge a name-only member into their account when they sign up. A member's name and emails are theirs to change, on their own account. \"Make organiser\" gives someone with an account the organiser's pages. \"New\" marks someone new to the club: everyone is new for their first game nights (the number is on Club settings), and \"Mark new\" or \"Not new\" overrides that; Build tables and the newcomer policy use it.",
     theme: "The theme sets the club's logo, colours and fonts on every page and email. The layout stays the same.",
     email: "The club sends email from its own mail account. Turn it on, then send yourself a test.",
-    import: "Import loads the club's past nights, people, games and tables from the club import file, made by the club-import tool. It is the same import the site runs when it is built. Importing only adds what is missing: accounts, roles, the club link, the club's settings and everything already here stay as they are, and importing the same file again adds nothing.",
-    export: "Export gives you the whole club's data as one JSON file, in the same shape as the club import file. A night's registrations and tables as CSV or on paper are on that night's pages in Organise.",
+    import: "Import loads your club's history, its past nights, people, games and tables, from one JSON file. Importing only adds what is missing: accounts, roles, the club link, the club's settings and everything already here stay as they are, and importing the same file again adds nothing.",
+    export: "Export gives you the whole club's data as one JSON file, in the same shape as the club import file. A night's registrations and tables as CSV or on paper are in Night control.",
     backups: "Backups are copies of all the club's data, kept in the club's storage. They are taken on the schedule below, and you can take one now.",
     systemAdmins: "System admins can use these Admin pages. Pick them from the club's members who have an account. There is always at least one.",
     stats: "Members see this page. Club shows what the club has played, offered and picked; My stats shows your own nights, and only you see it; My collection shows the games you own on BGG, and only you see it. Pick a year or All time. The stats are worked out again shortly after tables are published, a night is imported or cancelled, or people are merged, and \"Updated\" says when. A table's players are its host and the people seated, the host counted once."
@@ -407,7 +407,9 @@ window.GKD = (function () {
   build.methods = [['By hand', 'You seat everyone yourself; nothing is placed for you.'], ['Points (Borda)', 'Each pick scores points by rank; people are seated round by round, first choices first.'], ['Runoff (STV)', 'Games with too few picks drop out and the people who picked them move to their next choice, until every table is full.']];
   /* This night's policies: the one set of names on Policies, captured when the night opened. */
   const policyNames = { keepApart: 'Apply keep-apart pairs', newcomersHeavy: 'Keep newcomers off heavy games (weight 3.0 or more, unless they ranked it or asked for heavy)', size: 'Prefer tables of at least' };
-  build.policies = { note: 'Captured when this night opened. Change them on Policies.', list: [policyNames.keepApart + ' (hard)', policyNames.newcomersHeavy, policyNames.size + ' 3'] };
+  /* This night's own numbers: a heavy game is this weight or more, and the fewest players a table should have. */
+  build.heavyFrom = 3.0; build.fewest = 3;
+  build.policies = { note: 'Captured when this night opened. Change them on Policies.', list: [policyNames.keepApart + ' (hard)', policyNames.newcomersHeavy, policyNames.size + ' ' + build.fewest] };
   build.policyNames = policyNames;
 
   /* Collection. */
@@ -432,7 +434,7 @@ window.GKD = (function () {
     list: [['Tue 22 Dec 2026, 03:00', 'Scheduled', '2.3 MB'], ['Tue 15 Dec 2026, 03:00', 'Scheduled', '2.2 MB'], ['Fri 11 Dec 2026, 16:22', 'Taken by Martin', '2.1 MB'], ['Tue 8 Dec 2026, 03:00', 'Scheduled', '2.1 MB'], ['Tue 1 Dec 2026, 03:00', 'Scheduled', '2.0 MB'], ['Tue 24 Nov 2026, 03:00', 'Scheduled', '1.9 MB']]
   };
   /* Import and Export files. */
-  const files = { importFile: 'ssbg-scenario-anonymised.json · 1.8 MB', exportFile: 'south-side-board-games-2026-12-24-190000Z.json' };
+  const files = { importFile: 'club-history.json · 1.8 MB', exportFile: 'south-side-board-games-2026-12-24-190000Z.json' };
   /* The canvas's "today": Thursday 24 December 2026, after the last audit entry; the export file is named for it. */
 
   /* Stats: the Democracy view, last 4 weeks (organisers only). */
@@ -492,12 +494,12 @@ window.GKD = (function () {
   aiPrompts.general = 'What\'s on at the next club night, and am I signed up?';
   aiPrompts.server = '[site]/mcp';
 
-  /* Audit trail: 19 entries, the 9 named entries (newest first) then the 10 name-only sign-ups. */
+  /* Audit trail: 21 entries, the 11 named entries and the 10 name-only sign-ups, newest first: the backup comes after the two sign-ups of Fri 11 Dec. An entry with no kind is under All only. */
   const audit = {
-    total: 19,
+    total: 21,
     nameOnlySignup: 'Signed up {name} (name only) for Monday 14 December 2026',
     kinds: ['Club link change', 'Done for someone else', 'Organiser override', 'Step change', 'Settings change'],
-    /* The 9 named entries, newest first: [when, who, how, kind, what]. The 10 name-only sign-ups follow them. */
+    /* The 11 named entries, newest first: [when, who, how, kind, what]. The 10 name-only sign-ups follow the first 10; the backup comes after the two of Fri 11 Dec. */
     entries: [
       ['Thu 24 Dec 2026, 19:20', 'Robin', 'Website', 'Settings change', 'Changed the participant limit of Thursday 31 December 2026 to 16'],
       ['Wed 23 Dec 2026, 20:00', 'The schedule', 'Automatic', 'Step change', 'Offering closed for Monday 28 December 2026; picking opened'],
@@ -505,9 +507,11 @@ window.GKD = (function () {
       ['Thu 17 Dec 2026, 09:40', 'Robin', 'Website', 'Done for someone else', 'For Priya K.: signed up for Monday 28 December 2026'],
       ['Wed 16 Dec 2026, 21:14', 'Someone on the club link', 'Club link', 'Club link change', 'Signed up Olivia for Monday 28 December 2026'],
       ['Tue 15 Dec 2026, 09:00', 'The schedule', 'Automatic', 'Step change', 'Offering opened for Monday 28 December 2026'],
+      ['Mon 14 Dec 2026, 21:12', 'Robin', 'Website', '', 'Published 10 tables for Monday 14 December 2026'],
       ['Mon 14 Dec 2026, 21:05', 'Robin', 'AI assistant', 'Organiser override', 'Seated Sam at Galactic Cruise (Table 4), Monday 14 December 2026'],
       ['Sun 13 Dec 2026, 20:00', 'The schedule', 'Automatic', 'Step change', 'Picking closed for Monday 14 December 2026'],
-      ['Sun 13 Dec 2026, 12:02', 'Robin', 'Website', 'Settings change', 'Changed points to 1st 3 · 2nd 2 · 3rd 1 · OK 0.5']
+      ['Sun 13 Dec 2026, 12:02', 'Robin', 'Website', 'Settings change', 'Changed points to 1st 3 · 2nd 2 · 3rd 1 · OK 0.5'],
+      ['Fri 11 Dec 2026, 16:22', 'Martin', 'Website', '', 'Took a backup']
     ],
     /* The day each of the 10 other name-only members signed up for 14 Dec (two a day, newest first). */
     signupDays: ['Fri 11', 'Thu 10', 'Wed 9', 'Tue 8', 'Mon 7']

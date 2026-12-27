@@ -28,13 +28,14 @@
 {
 const D = GK.D, n = D.night('2026-12-28'), C = D.counts;
 /* Tiles the site doesn't have yet. */
-const NEW = ['Tables', 'Collection', 'Stats', 'Export'];
+const NEW = ['Tables', 'Collection', 'Stats', 'Import', 'Export'];
 const tile = (page, desc, status, cls) => `<li><a class="hm-tile${cls ? ' ' + cls : ''}" href="${GK.href(page)}"><span class="hm-t">${page}${NEW.includes(page) ? GK.newTag() : ''}</span>${desc ? `<span class="gk-small">${desc}</span>` : ''}${status ? `<span class="hm-s">${status}</span>` : ''}</a></li>`;
-const next = phone => `<section class="gk-stack" style="gap:${phone ? 10 : 14}px"><p class="gk-eyebrow">Next game night</p><h1 class="gk-h1" style="font-size:${phone ? 34 : 64}px;line-height:1">${n.day} ${n.date}</h1><p class="gk-muted" style="margin:0;font-size:${phone ? 14 : 18}px">${n.coming} coming · picking closes Sun 27 Dec, 20:00 · tables out Mon 28 Dec, 17:00 ${GK.newTag()}</p><a class="gk-btn gk-primary" href="${GK.href('Night page')}" style="align-self:${phone ? 'stretch' : 'flex-start'};min-height:52px;font-size:18px">See who's coming and pick games</a></section>`;
+/* out: tables are out and Sam has no table. */
+const next = (phone, out) => `<section class="gk-stack" style="gap:${phone ? 10 : 14}px"><p class="gk-eyebrow">Next night</p><h1 class="gk-h1" style="font-size:${phone ? 34 : 64}px;line-height:1">${n.day} ${n.date}</h1><p class="gk-muted" style="margin:0;font-size:${phone ? 14 : 18}px">${n.coming} coming · ${out ? 'tables are out' : 'picking closes Sun 27 Dec, 20:00 · tables out Mon 28 Dec, 17:00'} ${GK.newTag()}</p>${out ? `<p style="margin:0;font-size:${phone ? 16 : 20}px"><strong>You don't have a table yet.</strong> An organiser is sorting it out; you'll get a message when you do.</p>` : ''}<a class="gk-btn gk-primary" href="${GK.href(out ? 'Tables' : 'Night page')}" style="align-self:${phone ? 'stretch' : 'flex-start'};min-height:52px;font-size:18px">${out ? 'See all tables' : 'See who\'s coming and pick games'}</a></section>`;
 const yours = (phone, picks) => [
   tile('Nights', phone ? '' : 'Every scheduled night, the current one first.', '2 open now'),
-  tile('My picks', phone ? '' : 'Rank the games you want to play on Monday.', picks, 'hm-hi'),
-  tile('Tables', phone ? '' : 'Which table and game you\'re on.', 'Out when published'),
+  picks == null ? '' : tile('My picks', phone ? '' : 'Rank the games you want to play on Monday.', picks, 'hm-hi'),
+  tile('Tables', phone ? '' : 'Which table and game you\'re on.', picks == null ? 'No table yet' : 'Out when published'),
   tile('Past nights', phone ? '' : 'Every past night with its tables and who played what.', D.pastNights.home),
   tile('Collection', phone ? '' : 'The club\'s games and who owns them.', D.collection.total),
   tile('Stats', phone ? '' : 'What the club plays, and what you play.', phone ? 'Club, and you' : ''),
@@ -54,19 +55,24 @@ ${tile('Audit trail', 'Every change, who made it and when.')}</ul></section>
 <section class="gk-stack"><h2 class="gk-h1" style="font-size:24px">Admin</h2><p class="gk-muted" style="margin:0">For system admins only.</p><ul class="hm-grid">
 ${tile('Theme', 'The club\'s colours and logo.')}
 ${tile('Email', 'The email sender, and whether email is on.', D.emailSetup.on ? 'Email is on' : 'Email is off')}
-${tile('Import', 'Load the club\'s sheet history.')}
+${tile('Import', 'Load the club\'s past nights.')}
 ${tile('Export', 'Export the club\'s data.')}
 ${tile('Backups', 'Scheduled backups and restore.', `${D.backups.schedule.often} on ${D.backups.schedule.on} · kept ${D.backups.schedule.keep} days`)}
 ${tile('System admins', 'Who can run the site.', C.systemAdmins + ' system admins')}</ul></section>
 <p class="gk-muted" style="margin:0">To sign up and pick games, you can also use the club link the organisers share in WhatsApp.</p>`;
+/* Sam, a member, with no table once tables are out. */
+const outDesk = `<div class="gk-line" style="gap:40px;flex-wrap:nowrap"><span class="gk-mark" style="width:160px;height:160px;border-radius:32px;font-size:64px" role="img" aria-label="${D.club.name}">${D.club.mark}</span><div style="flex:1">${next(0, true)}</div></div>
+<section class="gk-stack"><h2 class="gk-h1" style="font-size:24px">Your pages</h2><ul class="hm-grid">${yours(0, null)}</ul></section>`;
+const outPhone = next(1, true) + `<h2 class="gk-h2" style="font-size:20px">Your pages</h2><ul class="hm-grid">${yours(1, null)}</ul>`;
 const phone = next(1) + `<h2 class="gk-h2" style="font-size:20px">Your pages</h2><ul class="hm-grid">${yours(1, '3 of 3 picked')}</ul>`;
 GK.board({ help: 'homeIn',
   page: 'Home',
   title: 'Home (signed in)',
-  intro: 'Your home: the next night, then Your pages for every member, Organise for organisers and Admin for system admins. Sections a person may not use are hidden, not disabled. My picks shows only while picking is open. Notifications and AI assistant are inside My account, not tiles.',
+  intro: 'Your home: the next night, then Your pages for every member, Organise for organisers and Admin for system admins. Sections a person may not use are hidden, not disabled. My picks shows only while picking is open. Notifications and AI assistant are inside My account, not tiles. While picking has no closing time, the line says "picking is open until an organiser closes it" ' + GK.newTag() + '.',
   rows: [
     { frames: [{ label: 'Desktop · system admin Martin (also an organiser) · Home', html: GK.desktop({ who: 'martin', body: desk }) }] },
-    { frames: [{ label: 'Phone · member Sam · Home', html: GK.phone({ who: 'sam', body: phone }) }] }
+    { frames: [{ label: 'Phone · member Sam · Home', html: GK.phone({ who: 'sam', body: phone }) }] },
+    { label: 'Tables are out, and Sam has no table yet ' + GK.newTag(), frames: [{ label: 'Phone · member Sam · Home', html: GK.phone({ who: 'sam', body: outPhone }) }, { label: 'Desktop · member Sam · Home', html: GK.desktop({ who: 'sam', body: outDesk }) }] }
   ]
 });
 }

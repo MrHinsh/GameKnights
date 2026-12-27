@@ -24,7 +24,7 @@ with other systems are in [rules.md](../rules.md).
 - `list_upcoming_nights` and `GET /api/me/nights` take optional `search` (name, venue or date), `filter` (`all` or
   `coming`), `page` and `pageSize` (25 or 50); with any of them the answer carries `total`, `page` and `pageSize`,
   and a page past the end gives the last. `list_upcoming_nights` gives each night's current phase as `phase`, `phaseState`
-  and, with #115, not built yet, `phasePurpose` (HostCall or Voting).
+  and `phasePurpose` (HostCall or Voting).
 - Everyone on the night (who's coming, who picked what) shows by their "Your name", exactly as stored. A hint under the name box suggests a first name or nickname.
 - **The attendee cookie.** Opening the link sets a first-party cookie (HttpOnly, SameSite=Lax, protected, one year,
   renewed on each visit) holding the link and, once given, the name-only member's id. A later visit to the home
@@ -42,13 +42,14 @@ with other systems are in [rules.md](../rules.md).
   "Host games". "I'm coming" signs up (a browser with no name gives it in the Join name sheet first); once coming
   it reads "You're coming ✓" with "Can't come?", and "Pick your games →" opens My picks. "Can't come?" opens the one
   sheet of that name (`LeavePopup`) with "Withdraw from this night"; while anyone is on the Reserves List it says "Your place
-  is kept for the reserves." Sheet view opens the same sheet from your own name. A reserve leaves the Reserves List in it too,
+  is kept for the reserves." Once tables are out it says "Your seat is freed for someone else. You can come back, but
+  not always to the same seat." or, with people on the Reserves List, "Your seat is freed, and your place is kept for the reserves." Sheet view opens the same sheet from your own name. A reserve leaves the Reserves List in it too,
   from "Leave the Reserves List" here or their own name there (#113). On a full night, or while anyone is on the Reserves List, someone
   not coming reads "Join the reserves and you get the next place that frees up." while the host call or voting is open. Nobody with a game on the night can withdraw themself: the sheet tells them to withdraw their games first or ask an
   organiser, or, once offering closes, only to ask an organiser (the last part: With #137, not built yet).
 - Who's coming comes first: on a phone the first of two tabs, "Who's coming (n)" and "Games offered (n)"; on
   desktop the left column, with Games offered on the right. It lists everyone registered, "Hosting" marked, with
-  their picks in order or "No picks yet" (a host's own games until they pick; "Any Game (No Preference)" for someone on any game, #113, or "Any Game (Light)" and so on where they said how heavy, approved, not built yet, #113); the viewer's row is first and highlighted, with "Edit my picks" (with #137, not built yet: only while picking is open, and in the hero too; and once offering closes, a host's own row has "Your games", which opens Host games in place, to read). "Find a
+  their picks in order or "No picks yet" (a host's own games until they pick; "Any Game (No Preference)" for someone on any game, or "Any Game (Light)" and so on where they said how heavy); the viewer's row is first and highlighted, with "Edit my picks" (only while picking is open, and in the hero too; and once offering closes, a host's own row has "Your games", which opens Host games in place, to read). "Find a
   person or game" searches people and the games in anyone's picks. Lists show 25 on a phone and 50 on a desktop, with "Showing 25 of 42" and "Show more". Anyone with the
   link sees it before saying they are coming.
 - Games offered: each game's card with its host and details, how many picked it 1st, 2nd and 3rd, and "who (n)",
@@ -70,18 +71,19 @@ with other systems are in [rules.md](../rules.md).
 - **The estimate.** Until tables are out the hero says "13 tables of about 3", only with enough people coming for tables of two or more, and
   not on a full night. It promises nobody a seat. With #137, not built yet: it starts "Estimate:".
 - There is no breadcrumb. Each person changes only their own picks.
-- **The four steps and your table.** With #137, not built yet; today the hero shows the current phase, and your table is in
-  the published tables:
+- **The four steps and your table.**
   - The hero shows the night's step ("Step N of 4": Offering games, Picking games, Building tables, Tables out), one line
     for the person looking and at most one main button. "I'm coming" signs up; once coming it reads "You're coming ✓"
     with "Can't come?" beside it, which opens "Withdraw from this night".
-  - While picking, someone coming with 3 picks, or on any game (#113), sees "You're done", their picks or "Any Game (No Preference)" (or "Any Game (Light)" and so on where they said how heavy: approved, not built yet, #113), and when tables are out. My picks shows
+  - While picking, someone coming with 3 picks, or on any game, sees "You're done", their picks or "Any Game (No Preference)" (or "Any Game (Light)" and so on where they said how heavy), and when tables are out. My picks shows
     a "You're done" status card the moment the 3rd pick is made.
   - Once tables are out, the hero says where you sit: your table, its game, the host and who's with you. With no seat
     it says an organiser is sorting it out and you'll get a message, until the spare seats open to you; once seated, "You have a seat now". If your
-    table's game is swapped it names the new game and the old one; moved to another table, it says where you were. With #137, not built yet: these messages stay until the night ends.
-  - The hero, with its main button, is the first thing under the header on every Night page.
-- **Once picking has closed.** With #139, not built yet: someone not coming still has "I'm coming", and is told an organiser finds
+    table's game is swapped it names the new game and the old one; moved to another table, it says where you were. These messages stay until the night ends, and Home says the same to someone with no table.
+  - The hero, with its main button, is at the top of every Night page: under the header, the line for the view and, for a browser with no name, the line for signing in.
+- **My picks once picking has closed.** A page left open says picking has closed, its buttons go off and a tap
+  saves nothing and says so. It says how many picks are in; someone not coming has "I'm coming" there, or "+ Join the reserves" on a full night or while anyone is on the Reserves List.
+- **Once picking has closed.** Someone not coming still has "I'm coming", and is told an organiser finds
   them a seat. While anyone is on the Reserves List it is "+ Join the reserves" instead; on a full night the hero says
   an organiser can give them a place if one frees up.
 - **Spare seats.** With #139, not built yet: when a person can take one, the hero has "Choose a seat" if they have no table, or "See
@@ -90,14 +92,14 @@ with other systems are in [rules.md](../rules.md).
 
 ## Series
 
-- A series repeats every 1 to 8 weeks on a weekday, or monthly on a weekday (first to fourth, or last).
-- It has a name, times, a first and optional last night, a venue, an optional attendee limit, and its own phase
-  schedule or the club's.
+- A series repeats every 1 to 8 weeks on a weekday, or monthly on a weekday (first to fourth, or last). The Series screen offers
+  every week, every other week and monthly; any other number of weeks is set through the API or the assistant.
+- It has a name, times, a first and optional last night, a venue, and an optional attendee limit. Its nights run on the club's phase schedule.
 - It may also have its own selection mode, table building strategy and table limit, from those the club offers;
   empty means the club's. They are set through the API or the `edit_series` tool. The Series screen does not show
   them, and saving a series there keeps them as they are.
-- Creating a series opens its next night at once. After that the minute worker opens the next night once the
-  series has no open night from today on.
+- The minute worker opens a series' next night when its host call is due, even while an earlier night is open. A new series whose next
+  host call is already due opens that night at once.
 - A date can be skipped, with an optional reason shown beside it, and put back.
 - Ending a series needs confirmation. Its open nights after today are cancelled when nobody has signed up or is on the waiting
   list; a night with anyone on either is kept, and an organiser can cancel it.
@@ -110,7 +112,7 @@ with other systems are in [rules.md](../rules.md).
 
 ## New night
 
-New night (`/organiser/nights/new`) makes a single night outside any series. It uses the club's times, venue, limit and phase schedule unless told otherwise.
+New night (`/organiser/nights/new`) makes a single night outside any series. It uses the club's times, venue and limit unless told otherwise, and always the club's phase schedule; its times are changed in Night control.
 Its Participant limit starts as the club's; emptied, the night has no limit (0 in the API and `create_one_off_night`, where leaving `capacity` out takes the club's). While the club's settings can't be read, it says why and Create night can't be pressed.
 
 ## A night's table building strategy
@@ -128,9 +130,7 @@ Its Participant limit starts as the club's; emptied, the night has no limit (0 i
 - `/organiser/nights` lists the upcoming nights, skipped series dates among them.
 - For one night it shows the host call, then voting, each open, closed or not open yet, with its counts, which follow
   sign-ups, picks and phase changes while the page is open.
-- The organiser closes an open phase now (the next opens at once) or gives it a new close, opens one that hasn't opened,
-  reopens a closed one, and moves or cancels the night.
-- With #137, not built yet: the organiser changes this night's times (each phase's open and close, and tables out by), reopens a closed
+- The organiser changes this night's times (each phase's open and close, and tables out by), reopens a closed
   phase, and moves or cancels the night. Closing the current phase now is on Organise, not here. The nights are the shared compact list.
 - After moving or cancelling there is a message for the WhatsApp group. With #137, not built yet: that message has a Copy button, and moving or
   cancelling asks first, saying how many are coming and that those with an account are told, as they chose on Notifications.
@@ -140,31 +140,31 @@ Its Participant limit starts as the club's; emptied, the night has no limit (0 i
 
 ## Organise
 
-- Organise shows any names claimed, until dismissed, then the current night's card: its phase, how many are coming and have picked, the
-  games offered, Build tables and Night control, and the WhatsApp reminder to copy. Phases are closed in Night control.
-- With #137, not built yet: during a phase, Organise offers to close it now. It asks first; for voting the "Close picking now?" sheet shows
-  how many have picked and who hasn't, from the organiser dashboard (`get_organiser_dashboard`). Closing a phase
-  early opens the next at once. Names claimed come below the current night's card, not above it, and say the merge has happened.
-- `/organiser/nights?night=<id>` opens Night control on that night; Organise's Night control button uses it.
+- Organise shows the soonest night's card: its step, how many are coming and have picked, the games offered, one main button for the next
+  step, and the WhatsApp reminder to copy.
+- During a phase, Organise offers to close it now. It asks first; for voting the "Close picking now?" sheet shows
+  how many have picked and who hasn't, read when the question opens; an assistant gets it from `close_phase`. Closing a phase
+  early opens the next at once. Names claimed come below the card, until dismissed, and say the merge has happened.
+- `/organiser/nights?night=<id>` opens Night control on that night; Organise's "Change the times" link uses it.
 
 ## Phase schedule
 
-- Says when each phase opens and closes: a weekday and time each, the last one before the night starts. Each is optional and
-  starts empty: a phase with no open starts when the night opens (host call) or when the one before it closes (voting), and
-  one with no close stays open until an organiser closes it. The club's is set in Club settings; a series may have its own.
-- With #115, not built yet: GameNights keeps no list of phases. A series' schedule may name only the phases its selection
-  mode declares, or the club's mode's when the series has none of its own. Series and Club settings show a row for each
-  phase of the selection mode chosen, from the club defaults answer (`modePhases`).
-- A phase with a time opens or closes on it. With #137, not built yet: the worker records each change in the audit trail as "The schedule",
-  "Automatic".
-- With #137, not built yet: it says when each phase opens and closes, and the tables out by time, counted back from the night. The club's is
-  required, set once in Club settings, and starts as: host call opens 13 days before at 09:00; voting opens and the
-  host call closes 5 days before at 20:00; voting closes the day before at 20:00; tables out by 17:00 on the day.
-  A series may have its own; an organiser can change one night's times in Night control. Every phase opens and closes on it.
-- With #137, not built yet: tables out by is shown to members on the Night page and Home. If tables are not published by then, organisers
+- Says when each phase opens and closes, and the tables out by time, counted back from the night. It is required, set once in Club settings
+  for every series and night, and starts as: host call opens 13 days before at 09:00; voting opens and the host call closes 5 days
+  before at 20:00; voting closes the day before at 20:00; tables out by 17:00 on the day.
+- GameNights keeps no list of phases: a schedule may name only the phases the selection mode declares. Club settings shows a row for each
+  phase of the club's selection mode, from the club defaults answer (`modePhases`).
+- Every phase opens and closes on its time. The worker records each change in the audit trail as "The schedule", "Automatic".
+- An organiser can change one night's times still to come in Night control: when offering and picking open, when picking closes, and tables
+  out by. Times must be in order (offering opens, picking opens, picking closes, tables out by, the night), and one that isn't is refused,
+  with the reason under it.
+- A closing time that has already passed when a night is made or moved is not applied. The phase stays open until an organiser closes it or
+  gives it a time, and Nights, Night page, Home, Organise and Night control say so.
+- Two nights can be open at once. Organise's card is for the soonest night; a
+  later one is run from Night control.
+- Tables out by is shown to members on the Night page and Home. If tables are not published by then, organisers
   get a reminder.
-- A close can carry up to three "closes soon" reminders. Today they are set only through the API and MCP tools.
-  With #137, not built yet: Club settings, Schedule sets up to three before voting closes, each a number of minutes, hours or
+- A close can carry up to three "closes soon" reminders. Club settings, Schedule sets up to three before voting closes, each a number of minutes, hours or
   days before, at different times and after voting opens. A change is for nights set up after it. The rules are in [rules.md](../rules.md).
 
 ## Registrations
@@ -191,8 +191,8 @@ Its Participant limit starts as the club's; emptied, the night has no limit (0 i
   did it and how; someone on the waiting list who gets a place is there once, as registered. Coming off the list has a reason: `Stopped` (they
   left it themselves), `TakenOff` (an organiser took them off) or `GotPlace` (a place is theirs, an organiser's sign-up included, and they get the message); joining has none.
 - Withdrawing, by any route, removes the person's choices for that night: picks, OK and "Not for me" marks, teach answers (built today; #137 removes them) and
-  any game. Someone who comes back while voting is open chooses again; after it closes they come back with no choices. A seat
-  at a table already published is not changed. How: [Selection, Voting](../selection/behaviour.md#voting).
+  any game. Someone who comes back while voting is open chooses again; after it closes they come back with no choices. Once
+  tables are out, their published seat is freed. How: [Selection, Voting](../selection/behaviour.md#voting).
 - Requests that arrive together take turns, each seeing what the one before it saved: the last place goes to one person, nobody is
   on the waiting list twice, every freed place is given, and a game nominated while its host withdraws leaves either the host
   coming or no game nominated.
@@ -221,4 +221,4 @@ Its Participant limit starts as the club's; emptied, the night has no limit (0 i
 
 The registrations CSV lists everyone registered for a night with when and how each signed up, and their picks, each in the
 column of the place it holds (a 3rd choice alone is under 3rd), or "Yes" under Any game. Where they said how heavy, that
-column says "Any Game (Light)", "Any Game (Medium)" or "Any Game (Heavy)" instead of "Yes" (approved, not built yet, #113).
+column says "Any Game (Light)", "Any Game (Medium)" or "Any Game (Heavy)" instead of "Yes".
