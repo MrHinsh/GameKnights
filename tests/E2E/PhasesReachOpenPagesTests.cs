@@ -13,7 +13,7 @@ using Microsoft.Playwright;
 namespace GameKnights.Tests.E2E;
 
 /// <summary>
-/// Pages left open follow the night's phases without a reload (#113): Sheet view and the popup open on it, the Night page and
+/// Pages left open follow the night's phases without a reload (#113): Sheet view and the sheet open on it, the Night page and
 /// Nights, when an organiser opens or closes a phase, when its scheduled time comes, and when the tables are published.
 /// </summary>
 [Collection(OwnNightsAppCollection.Name)]
@@ -87,23 +87,23 @@ public class PhasesReachOpenPagesTests(RunningApp app)
         await Assertions.Expect(pill).ToContainTextAsync("Nominations open");
         await Assertions.Expect(card).ToContainTextAsync("Nominations open");
 
-        // The 1st Choice popup, opened before picking is, says why nothing can be chosen.
+        // The 1st Choice sheet, opened before picking is, says why nothing can be chosen.
         await sheet.Locator("[data-mine=true]").GetByRole(AriaRole.Button, new() { NameRegex = new("^1st Choice") }).ClickAsync();
-        var popup = sheet.GetByRole(AriaRole.Dialog, new() { Name = "Your 1st choice" });
-        await Assertions.Expect(popup.Locator("[data-read-only]")).ToBeVisibleAsync();
-        var choose = popup.GetByRole(AriaRole.Button, new() { Name = $"Choose {games[0].Name} as your 1st choice" });
+        var dialog = sheet.GetByRole(AriaRole.Dialog, new() { Name = "Your 1st choice" });
+        await Assertions.Expect(dialog.Locator("[data-read-only]")).ToBeVisibleAsync();
+        var choose = dialog.GetByRole(AriaRole.Button, new() { Name = $"Choose {games[0].Name} as your 1st choice" });
         await Assertions.Expect(choose).ToBeDisabledAsync();
 
         // An organiser closes nominations, which opens voting.
         await DoneAsync((sp, organiser) => sp.GetRequiredService<IControlPhases>().CloseAsync(night, "HostCall", organiser, Ct));
-        await Assertions.Expect(popup.Locator("[data-read-only]")).ToHaveCountAsync(0);
+        await Assertions.Expect(dialog.Locator("[data-read-only]")).ToHaveCountAsync(0);
         await Assertions.Expect(choose).ToBeEnabledAsync();
         await Assertions.Expect(pill).ToContainTextAsync("Voting open");
         await Assertions.Expect(card).ToContainTextAsync("Voting open");
 
         // Closed by hand.
         await DoneAsync((sp, organiser) => sp.GetRequiredService<IControlPhases>().CloseAsync(night, "Voting", organiser, Ct));
-        await Assertions.Expect(popup.Locator("[data-read-only]")).ToBeVisibleAsync();
+        await Assertions.Expect(dialog.Locator("[data-read-only]")).ToBeVisibleAsync();
         await Assertions.Expect(pill).ToContainTextAsync("Voting closed");
         await Assertions.Expect(card).Not.ToContainTextAsync("Voting open");
 
@@ -115,7 +115,7 @@ public class PhasesReachOpenPagesTests(RunningApp app)
         await Assertions.Expect(card).ToContainTextAsync("Voting open");
         var left = until - DateTimeOffset.UtcNow;
         await Task.Delay(left > TimeSpan.Zero ? left : TimeSpan.Zero, Ct);
-        await Assertions.Expect(popup.Locator("[data-read-only]")).ToBeVisibleAsync();
+        await Assertions.Expect(dialog.Locator("[data-read-only]")).ToBeVisibleAsync();
         await Assertions.Expect(pill).ToContainTextAsync("Voting closed");
         await Assertions.Expect(card).Not.ToContainTextAsync("Voting open");
 
@@ -125,7 +125,7 @@ public class PhasesReachOpenPagesTests(RunningApp app)
         await DoneAsync((sp, organiser) => sp.GetRequiredService<IRankOfferedGames>().CastAsync(night, me, [games[0].Id], [], [], organiser, Channel.SignedIn, Ct));
         await DoneAsync((sp, organiser) => sp.GetRequiredService<IArrangeSeating>().BuildAsync(night, "Borda", null, organiser, Ct));
         await DoneAsync((sp, organiser) => sp.GetRequiredService<IArrangeSeating>().PublishAsync(night, organiser, Ct));
-        await Assertions.Expect(popup.Locator("[data-read-only]")).ToHaveTextAsync("The tables are published, so picks are closed.");
+        await Assertions.Expect(dialog.Locator("[data-read-only]")).ToHaveTextAsync("The tables are published, so picks are closed.");
         await Assertions.Expect(pill).ToHaveTextAsync("Tables published");
         await Assertions.Expect(card).Not.ToContainTextAsync("Voting open");
 

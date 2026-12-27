@@ -5,8 +5,8 @@
 @implements IDisposable
 @* Sheet view (#113; docs/design-canvas/selection/modes/democracy/SheetView.dc.html): a Democracy night laid out as
    the club's sign-up sheet. Four columns in order (Nominations, Voting, Tables, Useful links), every card seven rows,
-   a bare hero and the help note. You fill in only your own cards: tapping one of your cells opens that cell's modal sheet,
-   and every choice saves at once; once its phase closes the modal sheet is read only and says why. Everyone else's cards are read only. The sheet scrolls sideways inside itself,
+   a bare hero and the help note. You fill in only your own cards: tapping one of your cells opens that cell's own sheet,
+   and every choice saves at once; once its phase closes the cell's sheet is read only and says why. Everyone else's cards are read only. The sheet scrolls sideways inside itself,
    never the page. *@
 
 @* Live once the page is interactive and its cards are in: before that a tap does nothing. *@
@@ -47,7 +47,7 @@ else
         <p class="sv-me" data-me-line><span>Signed in as <b>@name</b>@Place(viewer)</span></p>
     }
 
-    @* A choice that could not be saved says so in its own modal sheet, which covers this. *@
+    @* A choice that could not be saved says so in its own sheet, which covers this. *@
     @if ((Error ?? LoadError) is { } problem && OnTop?.Kind is not (SheetKind.Choice or SheetKind.Happy or SheetKind.Leave))
     {
         <p class="problem" role="alert">@problem</p>
@@ -77,7 +77,7 @@ else
                             @* An empty cell past the most the club lets a host bring now takes no game. *@
                             @if (mine && (game is not null || at <= Data.MaxNominationsPerHost))
                             {
-                                @* Once nominations close the cell loses its marker, and its modal sheet is read only and says why. *@
+                                @* Once nominations close the cell loses its marker, and its sheet is read only and says why. *@
                                 <button type="button" class="sv-r @(CanHostNow ? "sv-ed sv-srch" : "sv-ro") @(CanHostNow && game is null ? "sv-empty" : null)" aria-haspopup="dialog" @onclick="() => OpenSheet(SheetKind.Host, at)"><span>Game @at:</span><span>@(game?.Game.Name ?? (CanHostNow ? "Find a game…" : ""))</span></button>
                             }
                             else
@@ -126,7 +126,7 @@ else
                             var pick = p.AnyGame && s == 0 ? AnyGameWords.InPlaceOfPicks(p.PreferredComplexity) : p.Ranks.ElementAtOrDefault(s)?.Name;
                             @if (mine && s < Data.MaxRanks)
                             {
-                                @* Once voting closes the cell loses its ▾, and its modal sheet is read only and says why. *@
+                                @* Once voting closes the cell loses its ▾, and its sheet is read only and says why. *@
                                 <button type="button" class="sv-r @(edit ? "sv-ed" : "sv-ro") @(edit && pick is null ? "sv-empty" : null)" aria-haspopup="dialog" @onclick="() => OpenSheet(SheetKind.Choice, slot)">
                                     <span>@ChoiceSheet.Ordinal(s) Choice:</span><span>@(pick ?? (edit ? "Choose…" : ""))</span>
                                 </button>
@@ -305,7 +305,7 @@ else
     private sealed record Open(SheetKind Kind, int Slot);
 
     private DemocracyNight? Data;
-    /// <summary>The modal sheet open over Sheet view; null when none is.</summary>
+    /// <summary>The sheet open over Sheet view; null when none is.</summary>
     private Open? OnTop;
     private Guid? Remembered;
     private int ShownCount = PageSize;
@@ -460,7 +460,7 @@ else
         var r = await Api.WithdrawAsync(Link, NightId, Who!.Value);
         if (r.Ok)
         {
-            // Sheet view is read first, so the modal sheet and the name it was opened from go together, and focus goes on from there.
+            // Sheet view is read first, so the open sheet and the name it was opened from go together, and focus goes on from there.
             await Reload();
             OnTop = null;
             SavedAt = null;
@@ -598,7 +598,7 @@ else
 
     /// <summary>
     /// "Any Game (No Preference)" (FR-021): replaces every pick and tick, and keeps the "Not for me" marks. It is the 1st Choice
-    /// from whichever cell it was chosen, so the modal sheet stays open as that one, to ask how heavy.
+    /// from whichever cell it was chosen, so the cell's sheet stays open as that one, to ask how heavy.
     /// </summary>
     private async Task ChooseAnyGame()
     {

@@ -30,7 +30,7 @@ same sign-ups, picks and nominations.
 - **Sheet view** lays the night out like the club's sign-up sheet (its Google Sheet): Nominations (each host's games), Voting
   (every Participant's card with their 1st to 3rd Choice and "Also happy to play"), Tables (filled once published)
   and Useful links. "+ Attending this week" signs you up; with no name on this browser, Join name comes first. Your
-  own cards open popups to pick; everyone else's are read-only. It is read in one call (`GET
+  own cards open sheets to pick; everyone else's are read-only. It is read in one call (`GET
   /api/nights/{nightId}/democracy`, `get_democracy_night`), and refuses the same nights as the Night page: a past night, or one
   that isn't a Democracy night, is 404 `night-not-found`. The answer's `refusals` holds the code a change would be refused with (`sign-in-or-name-required` for a visitor nobody knows yet), or null when the caller may make it now. For a nomination null does not cover the most games per host: at that limit one with no number is refused `nomination-limit`, and one with a number in use replaces that game. Useful links holds the
   club link, with Copy, and the games members want to play, with how to update your own list on BoardGameGeek; the games
@@ -51,13 +51,13 @@ same sign-ups, picks and nominations.
   game the club lets a host bring (1 to 10), and for any higher number a host's game already holds. See "A host's games by number".
 - **From your own name** you withdraw from the night, which removes your choices for it (see Voting), or leave the Reserves List; a host is told why they can't. The API and
   the assistant do the same with the existing withdraw (`withdraw_from_night`), refused `hosting` for a host.
-- **A closed phase** leaves your cells open to look at: the ▾ goes, and each popup is read only and says why. Your own name keeps
-  its ▾. Before picking opens, your Choice cells look as they will then, and their popups say it isn't open.
+- **A closed phase** leaves your cells open to look at: the ▾ goes, and each sheet is read only and says why. Your own name keeps
+  its ▾. Before picking opens, your Choice cells look as they will then, and their sheets say it isn't open.
 - **When picking isn't open**, a
-  Choice or "Also happy to play" popup says why. Before it opens: "Picking isn't open yet. It opens Saturday 26 December at 20:00.", with
+  Choice or "Also happy to play" sheet says why. Before it opens: "Picking isn't open yet. It opens Saturday 26 December at 20:00.", with
   the night's own date and time, or only the first sentence if none is set. After it closes: "Picking has closed." With no
   other game to tick, "Also happy to play" says "No other games to tick."
-- **A popup keeps the keyboard.** Escape closes it after a choice as before one; a choice brings its top, with the game chosen,
+- **A sheet keeps the keyboard.** Escape closes it after a choice as before one; a choice brings its top, with the game chosen,
   into view; and closing it gives focus back to the cell it was opened from (or to your own card, when that cell is new).
 - **The sheet opens at your own card** when it knows who you are, and once you give your name or sign up.
 - **"Host games"** opens the shared game finder alone; the game goes into the lowest free cell (Game 1), which is then the one open. A
@@ -150,7 +150,7 @@ same sign-ups, picks and nominations.
   It is chosen on Sheet view, as "Any Game (No Preference)", or with `anyGame` on the picks API and `set_my_picks`, and replaces
   their picks, OK marks and teach answers (built today; #137 removes them); their "Not for me" marks stay. Sent with a filled place or an OK mark it is refused
   `any-game-with-picks`. Picking a game or marking one OK replaces it, and the earlier picks do not come back. No remembered OK mark is offered beside it. It counts as having picked and adds no points.
-- Any game, how heavy (#113). Choosing any game on Sheet view saves at once with no preference; the popup stays open as "Your 1st
+- Any game, how heavy (#113). Choosing any game on Sheet view saves at once with no preference; the sheet stays open as "Your 1st
   choice" and asks "How heavy?": No preference, Light or closest, Medium or closest, Heavy or closest. Each saves at once and nobody has
   to answer. The cell, the Night page and My picks then say "Any Game (Light)", "Any Game (Medium)" or "Any Game (Heavy)". What it means
   for a seat is in [rules.md](../rules.md). While on any game, a game chosen from a cell goes into that
@@ -164,7 +164,7 @@ same sign-ups, picks and nominations.
   remembered marks are not changed, so "OK from last time" may be offered to them again, and is on no ballot until they tap it.
 - A game its host withdraws leaves its own place on a ballot empty and moves nothing else. A ballot whose games have all gone is
   not any game.
-- An offered game's card, on the Night page and in Sheet view's popups, ends its details with "Tutorial ↗" when its host added a
+- An offered game's card, on the Night page and in the sheets Sheet view opens, ends its details with "Tutorial ↗" when its host added a
   link; it opens in a new tab. It is that host's own link for the night: none shows when they gave none.
 - Someone on any game shows "Any Game (No Preference)" (or "Any Game (Light)" and so on, as above) in place of picks on the Night page, never "No picks yet", and Home's tile
   for their picks says "Change until picking closes", never "0 of 3 picked".
@@ -187,16 +187,16 @@ same sign-ups, picks and nominations.
   strategies declaring one message kind stop the app at start-up.
 - Live vote counts reach open pages through the live-updates port. The pages then read the night again, so changes to the
   games offered, who is coming, the waiting list, a phase, a night cancelled, put back, moved or changed (its venue, end or limits) and the published tables show without a reload on
-  Sheet view (the popup open on it included), the Night page, My picks and Nights. An open page also reads again when a phase's scheduled
+  Sheet view (the sheet open on it included), the Night page, My picks and Nights. An open page also reads again when a phase's scheduled
   time comes, so it changes at that moment, not when the minute worker next runs.
 - With #45, not built yet, in place of the entry above, Selection sends three live topics (`SelectionLiveTopics`):
   `RankedCounts`, `BallotSaved` and `NightOutOfDate`:
-  - A saved pick shows on every open page without a reload (`BallotSaved`): the Night page, Sheet view (the popup open on
+  - A saved pick shows on every open page without a reload (`BallotSaved`): the Night page, Sheet view (the sheet open on
     it included) and My picks put it into the night they have, and Night control takes how many have picked (`picked`). It
     carries who, their places, their OK and Not for me marks, any game and how heavy (`preferredComplexity`), when it was saved, the ranked counts
     and how many have picked; never teach answers. It goes to pages inside the app only. Each person on the first three
     has `ballotUpdatedAt`, empty for a host's default ballot, so a page ignores a message older than the ballot it holds.
-    The Night page reads that host's points again only while Host games is showing; Sheet view, its popup included, reads
+    The Night page reads that host's points again only while Host games is showing; Sheet view, its open sheet included, reads
     nothing after a pick by someone it has.
   - A message that arrives while a page is loading is applied after the load. One about a person the page doesn't have
     makes it read the night.

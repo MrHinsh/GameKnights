@@ -180,10 +180,10 @@ public class SheetOwnCardsTests(RunningApp app)
         await dialog.GetByLabel("Game name or BoardGameGeek link").PressAsync("Enter");
     }
 
-    /// <summary>#113: before picking has ever opened, your popups say so, hosts still offering or not; never that it is closed. A host whose games are the only ones is told there are no others.</summary>
+    /// <summary>#113: before picking has ever opened, your sheets say so, hosts still offering or not; never that it is closed. A host whose games are the only ones is told there are no others.</summary>
     [Theory]
     [MemberData(nameof(Sizes))]
-    public async Task Before_picking_opens_your_popups_say_it_is_not_open_yet(int width, int height)
+    public async Task Before_picking_opens_your_sheets_say_it_is_not_open_yet(int width, int height)
     {
         var night = await NightAsync();
         var (me, name) = await NameAsync();
@@ -242,17 +242,17 @@ public class SheetOwnCardsTests(RunningApp app)
 
         // Tapping Game 2 opens that one only: its game with Clear, then the finder, which does not refuse a full host here.
         await Cell(card, "Game 2").ClickAsync();
-        var popup = Dialog(page, "Game 2");
-        await Assertions.Expect(popup.GetByRole(AriaRole.Heading, new() { Level = 3 })).ToHaveTextAsync(["Chosen", "Choose another", "Find a game"]);
-        await Assertions.Expect(popup.Locator(".np-game")).ToHaveCountAsync(1);
-        await Assertions.Expect(popup.Locator(".np-game")).ToContainTextAsync(b.Name);
-        await Assertions.Expect(popup.Locator(".np-game")).ToContainTextAsync("Host " + name);
-        await Assertions.Expect(popup.GetByText("You host 3 of 3")).ToHaveCountAsync(0);
+        var dialog = Dialog(page, "Game 2");
+        await Assertions.Expect(dialog.GetByRole(AriaRole.Heading, new() { Level = 3 })).ToHaveTextAsync(["Chosen", "Choose another", "Find a game"]);
+        await Assertions.Expect(dialog.Locator(".np-game")).ToHaveCountAsync(1);
+        await Assertions.Expect(dialog.Locator(".np-game")).ToContainTextAsync(b.Name);
+        await Assertions.Expect(dialog.Locator(".np-game")).ToContainTextAsync("Host " + name);
+        await Assertions.Expect(dialog.GetByText("You host 3 of 3")).ToHaveCountAsync(0);
 
         // A game already offered is refused, and Game 2 stays as it was.
-        await SearchAsync(popup, a.Name);
-        await popup.GetByRole(AriaRole.Button, new() { Name = "Nominate " + a.Name, Exact = true }).ClickAsync();
-        await Assertions.Expect(popup.GetByRole(AriaRole.Alert)).ToBeVisibleAsync();
+        await SearchAsync(dialog, a.Name);
+        await dialog.GetByRole(AriaRole.Button, new() { Name = "Nominate " + a.Name, Exact = true }).ClickAsync();
+        await Assertions.Expect(dialog.GetByRole(AriaRole.Alert)).ToBeVisibleAsync();
         await ShowsAsync(card, a.Name, b.Name, c.Name);
         await GoAsync(page, night);
         await ShowsAsync(card, a.Name, b.Name, c.Name);
@@ -261,19 +261,19 @@ public class SheetOwnCardsTests(RunningApp app)
         await Cell(card, "Game 2").ClickAsync();
 
         // Another game replaces it, there.
-        await SearchAsync(popup, "Carcassonne");
-        await popup.GetByRole(AriaRole.Button, new() { Name = "Nominate Carcassonne", Exact = true }).ClickAsync();
-        await Assertions.Expect(popup.Locator(".np-game")).ToContainTextAsync("Carcassonne");
-        await CloseAsync(popup);
+        await SearchAsync(dialog, "Carcassonne");
+        await dialog.GetByRole(AriaRole.Button, new() { Name = "Nominate Carcassonne", Exact = true }).ClickAsync();
+        await Assertions.Expect(dialog.Locator(".np-game")).ToContainTextAsync("Carcassonne");
+        await CloseAsync(dialog);
         await ShowsAsync(card, a.Name, "Carcassonne", c.Name);
         await Assertions.Expect(card.GetByText("Saved", new() { Exact = true })).ToBeVisibleAsync();
 
         // Clearing Game 1 withdraws it and leaves Games 2 and 3 where they are, for everyone, after a reload.
         await Cell(card, "Game 1").ClickAsync();
-        popup = Dialog(page, "Game 1");
-        await popup.GetByRole(AriaRole.Button, new() { Name = "Clear", Exact = true }).ClickAsync();
-        await Assertions.Expect(popup).ToContainTextAsync("Nothing chosen yet.");
-        await CloseAsync(popup);
+        dialog = Dialog(page, "Game 1");
+        await dialog.GetByRole(AriaRole.Button, new() { Name = "Clear", Exact = true }).ClickAsync();
+        await Assertions.Expect(dialog).ToContainTextAsync("Nothing chosen yet.");
+        await CloseAsync(dialog);
         await GoAsync(page, night);
         await ShowsAsync(card, FindAGame, "Carcassonne", c.Name);
         await GoAsync(other, night);
@@ -291,23 +291,23 @@ public class SheetOwnCardsTests(RunningApp app)
         await RegisterAsync(night, me);
         var page = await OpenAsync(night, width, height, me);
         await page.GetByRole(AriaRole.Button, new() { Name = "Host games" }).ClickAsync();
-        var popup = Dialog(page, "Host games");
-        await Assertions.Expect(popup.GetByRole(AriaRole.Heading, new() { Level = 3 })).ToHaveTextAsync(["Find a game"]);
-        await Assertions.Expect(popup.GetByText("You haven't nominated anything yet.")).ToHaveCountAsync(0);
-        await SearchAsync(popup, "Carcassonne");
-        await popup.GetByRole(AriaRole.Button, new() { Name = "Nominate Carcassonne", Exact = true }).ClickAsync();
+        var dialog = Dialog(page, "Host games");
+        await Assertions.Expect(dialog.GetByRole(AriaRole.Heading, new() { Level = 3 })).ToHaveTextAsync(["Find a game"]);
+        await Assertions.Expect(dialog.GetByText("You haven't nominated anything yet.")).ToHaveCountAsync(0);
+        await SearchAsync(dialog, "Carcassonne");
+        await dialog.GetByRole(AriaRole.Button, new() { Name = "Nominate Carcassonne", Exact = true }).ClickAsync();
         await Assertions.Expect(Dialog(page, "Game 1").Locator(".np-game")).ToContainTextAsync("Carcassonne");
         await CloseAsync(Dialog(page, "Game 1"));
         await ShowsAsync(HostCard(page, name), "Carcassonne", FindAGame, FindAGame);
     }
 
     /// <summary>
-    /// The popup shows what was just chosen (its title and "Chosen" are at its top), so a second tap never swaps the game unseen;
+    /// The sheet shows what was just chosen (its title and "Chosen" are at its top), so a second tap never swaps the game unseen;
     /// after each choice Escape still closes it, and focus goes back to the cell it was opened from.
     /// </summary>
     [Theory]
     [MemberData(nameof(Sizes))]
-    public async Task A_choice_shows_at_the_popups_top_and_Escape_gives_focus_back_to_the_cell(int width, int height)
+    public async Task A_choice_shows_at_the_sheets_top_and_Escape_gives_focus_back_to_the_cell(int width, int height)
     {
         static Task FocusedAsync(ILocator cell) => Assertions.Expect(cell).ToBeFocusedAsync();
         static Task TopAsync(ILocator dialog) => Assertions.Expect(dialog.GetByRole(AriaRole.Heading, new() { Level = 2 })).ToBeInViewportAsync(new() { Ratio = 1 });
@@ -401,18 +401,18 @@ public class SheetOwnCardsTests(RunningApp app)
         var page = await OpenAsync(night, width, height, me);
         var card = page.Locator("[data-mine=true]");
         await Cell(card, "2nd Choice").ClickAsync();
-        var popup = Dialog(page, "Your 2nd choice");
+        var dialog = Dialog(page, "Your 2nd choice");
         // First in the list, in every Choice cell, with the words the board gives it.
-        var first = popup.Locator(".np-cols .np-game").First;
+        var first = dialog.Locator(".np-cols .np-game").First;
         await Assertions.Expect(first.Locator("strong")).ToHaveTextAsync(AnyGame);
         await Assertions.Expect(first).ToContainTextAsync("Seat me at any game. You can then say light, medium or heavy. This replaces all your picks and ticks.");
         await first.GetByRole(AriaRole.Button, new() { Name = "Choose " + AnyGame }).ClickAsync();
-        // It is the 1st Choice from whichever cell it was chosen, and the popup says so; no longer in the list to choose.
-        await Assertions.Expect(popup).ToHaveCountAsync(0);
-        popup = Dialog(page, "Your 1st choice");
-        await Assertions.Expect(popup.GetByRole(AriaRole.Button, new() { Name = "1st ✓" })).ToBeVisibleAsync();
-        await Assertions.Expect(popup.GetByRole(AriaRole.Button, new() { Name = "Choose " + AnyGame })).ToHaveCountAsync(0);
-        await CloseAsync(popup);
+        // It is the 1st Choice from whichever cell it was chosen, and the sheet says so; no longer in the list to choose.
+        await Assertions.Expect(dialog).ToHaveCountAsync(0);
+        dialog = Dialog(page, "Your 1st choice");
+        await Assertions.Expect(dialog.GetByRole(AriaRole.Button, new() { Name = "1st ✓" })).ToBeVisibleAsync();
+        await Assertions.Expect(dialog.GetByRole(AriaRole.Button, new() { Name = "Choose " + AnyGame })).ToHaveCountAsync(0);
+        await CloseAsync(dialog);
 
         // It shows as the 1st Choice, with every other cell empty, on everyone's sheet.
         await GoAsync(page, night);
@@ -433,10 +433,10 @@ public class SheetOwnCardsTests(RunningApp app)
 
         // A game chosen later replaces it, in the cell it was chosen in.
         await Cell(card, "3rd Choice").ClickAsync();
-        popup = Dialog(page, "Your 3rd choice");
-        await popup.GetByRole(AriaRole.Button, new() { Name = $"Choose {night.Games[1].Name} as your 3rd choice" }).ClickAsync();
-        await Assertions.Expect(popup.GetByRole(AriaRole.Button, new() { Name = "3rd ✓" })).ToBeVisibleAsync();
-        await CloseAsync(popup);
+        dialog = Dialog(page, "Your 3rd choice");
+        await dialog.GetByRole(AriaRole.Button, new() { Name = $"Choose {night.Games[1].Name} as your 3rd choice" }).ClickAsync();
+        await Assertions.Expect(dialog.GetByRole(AriaRole.Button, new() { Name = "3rd ✓" })).ToBeVisibleAsync();
+        await CloseAsync(dialog);
         await GoAsync(page, night);
         await ShowsAsync(card, Choose, Choose, night.Games[1].Name);
         await GoAsync(other, night);
@@ -444,15 +444,15 @@ public class SheetOwnCardsTests(RunningApp app)
 
         // Chosen again, Clear in the 1st takes it back.
         await Cell(card, "1st Choice").ClickAsync();
-        popup = Dialog(page, "Your 1st choice");
-        await popup.GetByRole(AriaRole.Button, new() { Name = "Choose " + AnyGame }).ClickAsync();
-        await Assertions.Expect(popup.GetByRole(AriaRole.Button, new() { Name = "1st ✓" })).ToBeVisibleAsync();
-        await popup.GetByRole(AriaRole.Button, new() { Name = "Clear", Exact = true }).ClickAsync();
-        await Assertions.Expect(popup).ToContainTextAsync("Nothing chosen yet.");
+        dialog = Dialog(page, "Your 1st choice");
+        await dialog.GetByRole(AriaRole.Button, new() { Name = "Choose " + AnyGame }).ClickAsync();
+        await Assertions.Expect(dialog.GetByRole(AriaRole.Button, new() { Name = "1st ✓" })).ToBeVisibleAsync();
+        await dialog.GetByRole(AriaRole.Button, new() { Name = "Clear", Exact = true }).ClickAsync();
+        await Assertions.Expect(dialog).ToContainTextAsync("Nothing chosen yet.");
         Assert.False((await BallotAsync(night, me))!.AnyGame);
-        await popup.GetByRole(AriaRole.Button, new() { Name = "Choose " + AnyGame }).ClickAsync();
-        await Assertions.Expect(popup.GetByRole(AriaRole.Button, new() { Name = "1st ✓" })).ToBeVisibleAsync();
-        await CloseAsync(popup);
+        await dialog.GetByRole(AriaRole.Button, new() { Name = "Choose " + AnyGame }).ClickAsync();
+        await Assertions.Expect(dialog.GetByRole(AriaRole.Button, new() { Name = "1st ✓" })).ToBeVisibleAsync();
+        await CloseAsync(dialog);
 
         // Withdrawing from the night clears it: coming back starts with nothing chosen.
         await Cell(card, "Participant").ClickAsync();
@@ -464,7 +464,7 @@ public class SheetOwnCardsTests(RunningApp app)
     }
 
     /// <summary>
-    /// FR-027 (SheetView.dc.html, Phone 11): once any game is chosen the popup asks how heavy, with focus there; each answer saves
+    /// FR-027 (SheetView.dc.html, Phone 11): once any game is chosen the sheet asks how heavy, with focus there; each answer saves
     /// at once, shows in the cell on every sheet, the Night page and My picks, and goes when any game is taken back.
     /// </summary>
     [Theory]
@@ -486,14 +486,14 @@ public class SheetOwnCardsTests(RunningApp app)
         await Assertions.Expect(page.GetByText("How heavy?")).ToHaveCountAsync(0);
         await Dialog(page, "Your 3rd choice").GetByRole(AriaRole.Button, new() { Name = "Choose " + AnyGame }).ClickAsync();
 
-        var popup = Dialog(page, "Your 1st choice");
-        var how = popup.GetByRole(AriaRole.Group, new() { Name = "How heavy?" });
+        var dialog = Dialog(page, "Your 1st choice");
+        var how = dialog.GetByRole(AriaRole.Group, new() { Name = "How heavy?" });
         ILocator Answer(string words) => how.GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^" + words) });
-        await Assertions.Expect(popup).ToContainTextAsync("You are seated after the people with picks.");
+        await Assertions.Expect(dialog).ToContainTextAsync("You are seated after the people with picks.");
         await Assertions.Expect(how.GetByRole(AriaRole.Button)).ToHaveTextAsync(["No preference ✓", "Light or closest", "Medium or closest", "Heavy or closest"]);
         await Assertions.Expect(Answer("No preference")).ToBeFocusedAsync();
 
-        // By keyboard, then by tap; each is saved with the popup still open.
+        // By keyboard, then by tap; each is saved with the sheet still open.
         await page.Keyboard.PressAsync("Tab");
         await page.Keyboard.PressAsync("Enter");
         await Assertions.Expect(how.Locator("[aria-pressed=true]")).ToHaveTextAsync(["Light or closest ✓"]);
@@ -508,7 +508,7 @@ public class SheetOwnCardsTests(RunningApp app)
         }
 
         await MyPagesTests.NoSideScrollAsync(page);
-        await CloseAsync(popup);
+        await CloseAsync(dialog);
 
         // Everyone's sheet, the Night page and My picks.
         await GoAsync(page, night);
@@ -532,9 +532,9 @@ public class SheetOwnCardsTests(RunningApp app)
         await Assertions.Expect(card.Locator(".sv-r").Nth(1).Locator("span").Last).ToHaveTextAsync(AnyGame);
         await Answer("Light").ClickAsync();
         await Assertions.Expect(how.Locator("[aria-pressed=true]")).ToHaveTextAsync(["Light or closest ✓"]);
-        await popup.GetByRole(AriaRole.Button, new() { Name = "Clear", Exact = true }).ClickAsync();
-        await Assertions.Expect(popup).ToContainTextAsync("Nothing chosen yet.");
-        await popup.GetByRole(AriaRole.Button, new() { Name = "Choose " + AnyGame }).ClickAsync();
+        await dialog.GetByRole(AriaRole.Button, new() { Name = "Clear", Exact = true }).ClickAsync();
+        await Assertions.Expect(dialog).ToContainTextAsync("Nothing chosen yet.");
+        await dialog.GetByRole(AriaRole.Button, new() { Name = "Choose " + AnyGame }).ClickAsync();
         await Assertions.Expect(how.Locator("[aria-pressed=true]")).ToHaveTextAsync(["No preference ✓"]);
         Assert.Null((await BallotAsync(night, me))!.PreferredComplexity);
     }
@@ -553,16 +553,16 @@ public class SheetOwnCardsTests(RunningApp app)
         var card = page.Locator("[data-mine=true]");
         await ShowsAsync(card, night.Games[0].Name, Choose, Choose);
         await Cell(card, "Participant").ClickAsync();
-        var popup = Dialog(page, "Can't come?");
-        await Assertions.Expect(popup).ToContainTextAsync($"You're coming to {night.Date:dddd d MMMM}.");
-        await Assertions.Expect(popup).ToContainTextAsync("Your picks are removed with you. You can say you're coming again while the night is open.");
+        var dialog = Dialog(page, "Can't come?");
+        await Assertions.Expect(dialog).ToContainTextAsync($"You're coming to {night.Date:dddd d MMMM}.");
+        await Assertions.Expect(dialog).ToContainTextAsync("Your picks are removed with you. You can say you're coming again while the night is open.");
         // Nothing goes until it is pressed.
-        await CloseAsync(popup);
+        await CloseAsync(dialog);
         await Assertions.Expect(card).ToContainTextAsync(name);
 
         await Cell(card, "Participant").ClickAsync();
-        await popup.GetByRole(AriaRole.Button, new() { Name = "Withdraw from this night" }).ClickAsync();
-        await Assertions.Expect(popup).ToHaveCountAsync(0);
+        await dialog.GetByRole(AriaRole.Button, new() { Name = "Withdraw from this night" }).ClickAsync();
+        await Assertions.Expect(dialog).ToHaveCountAsync(0);
         await Assertions.Expect(card).ToHaveCountAsync(0);
         await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "+ Attending this week" })).ToBeVisibleAsync();
         Assert.DoesNotContain(await UseAsync(sp => sp.GetRequiredService<IGameNightQueries>().GetRegistrationsAsync(night.Id, Ct)), r => r.PersonId == me);
@@ -599,11 +599,11 @@ public class SheetOwnCardsTests(RunningApp app)
         var list = page.Locator("[data-reserves]");
         await Assertions.Expect(list).ToHaveClassAsync(new Regex("sv-mine"));
         await Cell(list, "Reserve 1").ClickAsync();
-        var popup = Dialog(page, "Can't come?");
-        await Assertions.Expect(popup).ToContainTextAsync($"You're 1st on the Reserves List for {night.Date:dddd d MMMM}.");
-        await Assertions.Expect(popup).ToContainTextAsync("You can join it again while the night is open.");
-        await popup.GetByRole(AriaRole.Button, new() { Name = "Leave the Reserves List" }).ClickAsync();
-        await Assertions.Expect(popup).ToHaveCountAsync(0);
+        var dialog = Dialog(page, "Can't come?");
+        await Assertions.Expect(dialog).ToContainTextAsync($"You're 1st on the Reserves List for {night.Date:dddd d MMMM}.");
+        await Assertions.Expect(dialog).ToContainTextAsync("You can join it again while the night is open.");
+        await dialog.GetByRole(AriaRole.Button, new() { Name = "Leave the Reserves List" }).ClickAsync();
+        await Assertions.Expect(dialog).ToHaveCountAsync(0);
         await Assertions.Expect(list).Not.ToContainTextAsync(name);
         await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "+ Join the reserves" })).ToBeVisibleAsync();
         Assert.Empty(await UseAsync(sp => sp.GetRequiredService<IGameNightQueries>().GetWaitingListAsync(night.Id, Ct)));
@@ -624,10 +624,10 @@ public class SheetOwnCardsTests(RunningApp app)
         await OfferAsync(night, me, night.Games[0].Id);
         var page = await OpenAsync(night, width, height, me);
         await Cell(page.Locator("[data-mine=true]"), "Participant").ClickAsync();
-        var popup = Dialog(page, "Can't come?");
-        await Assertions.Expect(popup).ToContainTextAsync("You're hosting on this night. Withdraw your games first, or ask an organiser.");
-        await Assertions.Expect(popup.GetByRole(AriaRole.Button)).ToHaveTextAsync(["Close"]);
-        await CloseAsync(popup);
+        var dialog = Dialog(page, "Can't come?");
+        await Assertions.Expect(dialog).ToContainTextAsync("You're hosting on this night. Withdraw your games first, or ask an organiser.");
+        await Assertions.Expect(dialog.GetByRole(AriaRole.Button)).ToHaveTextAsync(["Close"]);
+        await CloseAsync(dialog);
 
         // Still coming and still hosting, after a reload and for everyone else.
         await GoAsync(page, night);
@@ -673,10 +673,10 @@ public class SheetOwnCardsTests(RunningApp app)
         await GoAsync(page, night);
         var card = page.Locator("[data-mine=true]");
         await Cell(card, "1st Choice").ClickAsync();
-        var popup = Dialog(page, "Your 1st choice");
-        await popup.GetByRole(AriaRole.Button, new() { Name = "Clear", Exact = true }).ClickAsync();
-        await Assertions.Expect(popup).ToContainTextAsync("Nothing chosen yet.");
-        await CloseAsync(popup);
+        var dialog = Dialog(page, "Your 1st choice");
+        await dialog.GetByRole(AriaRole.Button, new() { Name = "Clear", Exact = true }).ClickAsync();
+        await Assertions.Expect(dialog).ToContainTextAsync("Nothing chosen yet.");
+        await CloseAsync(dialog);
         await ShowsAsync(card, Choose, a.Name, c.Name);
         await GoAsync(page, night);
         await ShowsAsync(card, Choose, a.Name, c.Name);
@@ -1193,7 +1193,7 @@ public class SheetOwnCardsTests(RunningApp app)
             await ShowsAsync(own, night.Games[0].Name, "", night.Games[1].Name);
             await Assertions.Expect(own.GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^Game 2:") })).ToHaveCountAsync(0);
 
-            // Its popup only clears it: another game there would be refused.
+            // Its sheet only clears it: another game there would be refused.
             await Cell(own, "Game 1:").ClickAsync();
             var first = Dialog(lowered, "Game 1");
             await Assertions.Expect(first.GetByRole(AriaRole.Heading, new() { Name = "Choose another" })).ToBeVisibleAsync();

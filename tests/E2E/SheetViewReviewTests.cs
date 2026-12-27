@@ -13,7 +13,7 @@ namespace GameKnights.Tests.E2E;
 
 /// <summary>
 /// Sheet view as its board draws it and as FR-005, FR-007, FR-008 and the spec's edge cases say (#113): the view
-/// line keeps the view and says when it can't, a closed phase's cells open a read-only popup, a name given on the way in
+/// line keeps the view and says when it can't, a closed phase's cells open a read-only sheet, a name given on the way in
 /// is known on the sheet, and the columns, cards and hero match SheetView.dc.html.
 /// </summary>
 [Collection(AppCollection.Name)]
@@ -212,7 +212,7 @@ public class SheetViewReviewTests(RunningApp app)
 
     [Theory]
     [MemberData(nameof(Sizes))]
-    public async Task Once_voting_and_nominations_close_your_cells_open_read_only_popups_that_say_why(int width, int height)
+    public async Task Once_voting_and_nominations_close_your_cells_open_read_only_sheets_that_say_why(int width, int height)
     {
         var organiser = await OrganiserAsync();
         var page = await PageAsync(width, height);
@@ -234,14 +234,14 @@ public class SheetViewReviewTests(RunningApp app)
             foreach (var (cell, title) in new[] { ("^2nd Choice", "Your 2nd choice"), ("^Also happy to play", "Also happy to play") })
             {
                 await mine.GetByRole(AriaRole.Button, new() { NameRegex = new Regex(cell) }).ClickAsync();
-                var popup = page.GetByRole(AriaRole.Dialog, new() { Name = title });
-                await Assertions.Expect(popup.Locator("[data-read-only]")).ToHaveTextAsync("Picking has closed.");
-                foreach (var act in await popup.GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^(Choose |Clear|OK)") }).AllAsync())
+                var dialog = page.GetByRole(AriaRole.Dialog, new() { Name = title });
+                await Assertions.Expect(dialog.Locator("[data-read-only]")).ToHaveTextAsync("Picking has closed.");
+                foreach (var act in await dialog.GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^(Choose |Clear|OK)") }).AllAsync())
                 {
                     await Assertions.Expect(act).ToBeDisabledAsync();
                 }
 
-                await popup.GetByRole(AriaRole.Button, new() { Name = "Close" }).ClickAsync();
+                await dialog.GetByRole(AriaRole.Button, new() { Name = "Close" }).ClickAsync();
             }
 
             await page.Locator("[data-card=host].sv-mine button").First.ClickAsync();

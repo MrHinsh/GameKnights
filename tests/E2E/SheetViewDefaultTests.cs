@@ -305,7 +305,7 @@ public class SheetViewDefaultTests(RunningApp app)
         await Assertions.Expect(page.Locator(".sv-host")).ToContainTextAsync(night.Games[5].Name);
         await Assertions.Expect(Alert(dialog)).ToHaveTextAsync("Voting has closed for this game night.");
 
-        // Closing the popup keeps it in view; the next thing they do clears it.
+        // Closing the sheet keeps it in view; the next thing they do clears it.
         await dialog.GetByRole(AriaRole.Button, new() { Name = "Close" }).ClickAsync();
         await Assertions.Expect(page.GetByRole(AriaRole.Alert)).ToHaveTextAsync("Voting has closed for this game night.");
         await page.Locator("[data-mine=true]").GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^2nd Choice") }).ClickAsync();

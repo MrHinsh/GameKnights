@@ -40,7 +40,7 @@ with other systems are in [rules.md](../rules.md).
 - The hero holds the date, "{time} · {venue} · {n} coming · {tables}", the current phase, and "I'm coming" with
   "Host games". "I'm coming" signs up (a browser with no name gives it in the Join name sheet first); once coming
   it reads "You're coming ✓" with "Can't come?", and "Pick your games →" opens My picks. "Can't come?" opens the one
-  sheet of that name (`LeavePopup`) with "Withdraw from this night"; while anyone is on the Reserves List it says "Your place
+  sheet of that name with "Withdraw from this night"; while anyone is on the Reserves List it says "Your place
   is kept for the reserves." Sheet view opens the same sheet from your own name. A reserve leaves the Reserves List in it too,
   from "Leave the Reserves List" here or their own name there (#113). On a full night, or while anyone is on the Reserves List, someone
   not coming reads "Join the reserves and you get the next place that frees up." while the host call or voting is open. Nobody with a game on the night can withdraw themself: the sheet tells them to withdraw their games first or ask an

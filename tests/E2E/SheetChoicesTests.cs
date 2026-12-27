@@ -157,7 +157,7 @@ public class SheetChoicesTests(RunningApp app)
         var first = page.GetByRole(AriaRole.Dialog, new() { Name = "Your 1st choice" });
         await first.GetByRole(AriaRole.Button, new() { Name = "Clear" }).ClickAsync();
         await Assertions.Expect(first).ToContainTextAsync("Nothing chosen yet.");
-        // The popup greys the other choices by their own places.
+        // The sheet greys the other choices by their own places.
         await Assertions.Expect(first.Locator(".np-game").Filter(new() { HasText = b })).ToContainTextAsync("Your 2nd");
         await Assertions.Expect(first.Locator(".np-game").Filter(new() { HasText = c })).ToContainTextAsync("Your 3rd");
         await first.GetByRole(AriaRole.Button, new() { Name = "Close" }).ClickAsync();

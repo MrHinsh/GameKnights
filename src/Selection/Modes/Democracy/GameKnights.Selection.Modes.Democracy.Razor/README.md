@@ -1,14 +1,14 @@
 # GameKnights.Selection.Modes.Democracy.Razor
 
 The Democracy mode's own screens (#113): Sheet view, the Night page laid out as the club's sign-up sheet, with the
-modal sheets its cells open, the view line ("Sheet view | Night page") and the switch-back question. Board:
+sheets its cells open, the view line ("Sheet view | Night page") and the switch-back question. Board:
 `docs/design-canvas/selection/modes/democracy/SheetView.dc.html`.
 
 - `SheetView.razor`: the sheet, shown inside the Night page through the `ScreenAreas.NightView` area.
 - `ViewLine.razor`: "Democracy night · view  Sheet view | Night page" on Sheet view, the Night page and My picks (the
   `ScreenAreas.NightViewSwitch` area), hidden when the club turns the view switch off. Choosing keeps the view for a
   known person; a visitor's choice lasts for the visit.
-- `Sheets/`: what the cells open (`ChoiceSheet`, `HappySheet`, `HostGamesSheet`, `JoinSheet`), each in the shared modal sheet
+- `Sheets/`: what the cells open (`ChoiceSheet`, `HappySheet`, `HostGamesSheet`, `JoinSheet`), each in the shared sheet
   (`SheetDialog` in `GameKnights.Screens`), and `SwitchBackSheet`, "How can we make the app better?", asked by the view line before switching back
   to Sheet view ("Just switch" sends nothing; a failed send, or a view that can't be kept, says so, keeps the text and
   does not switch). `NominatedGame` is Library's `GameCard` with a nomination's details and its host's

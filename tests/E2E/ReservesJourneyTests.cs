@@ -450,9 +450,9 @@ public class ReservesOwnNightTests(RunningApp app)
         var other = await SheetAsync(night, phone, null);
 
         await page.Locator("[data-card=participant][data-mine=true]").GetByRole(AriaRole.Button, new() { NameRegex = new System.Text.RegularExpressions.Regex("^Participant") }).ClickAsync();
-        var popup = page.GetByRole(AriaRole.Dialog, new() { Name = "Can't come?", Exact = true });
-        await Assertions.Expect(popup).ToContainTextAsync("You're hosting on this night. Withdraw your games first, or ask an organiser.");
-        await Assertions.Expect(popup.GetByRole(AriaRole.Button, new() { Name = "Withdraw from this night" })).ToHaveCountAsync(0);
+        var dialog = page.GetByRole(AriaRole.Dialog, new() { Name = "Can't come?", Exact = true });
+        await Assertions.Expect(dialog).ToContainTextAsync("You're hosting on this night. Withdraw your games first, or ask an organiser.");
+        await Assertions.Expect(dialog.GetByRole(AriaRole.Button, new() { Name = "Withdraw from this night" })).ToHaveCountAsync(0);
         var refused = await page.APIRequest.DeleteAsync($"{app.BaseUrl}/api{app.ClubLinkPath}/nights/{night.Value}/registrations/{host.Id.Value}");
         Assert.Equal(409, refused.Status);
         Assert.Contains("\"hosting\"", await refused.TextAsync(), StringComparison.Ordinal);

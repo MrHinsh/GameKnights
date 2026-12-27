@@ -132,7 +132,7 @@ public class SheetKeepsUpTests(RunningApp app) : IClassFixture<RunningApp>
         await Assertions.Expect(page.Locator("[data-sheet-live=true]")).ToBeAttachedAsync();
         await Assertions.Expect(page.Locator("[data-me-line]")).ToContainTextAsync("Alex Organiser");
 
-        // Alex's own cards open popups; no card of anyone else has anything to press.
+        // Alex's own cards open sheets; no card of anyone else has anything to press.
         Assert.True(await page.Locator("[data-card].sv-mine button").CountAsync() > 0);
         foreach (var kind in new[] { "participant", "host" })
         {

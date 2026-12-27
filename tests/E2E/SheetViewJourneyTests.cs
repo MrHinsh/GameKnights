@@ -4,7 +4,7 @@ namespace GameKnights.Tests.E2E;
 
 /// <summary>
 /// Sheet view (#113) to the board SheetView.dc.html, on a phone (390x844) and a desktop (1280x800):
-/// four columns in order, seven-row cards, "Participant" on screen, a popup only from your own cells, no free text on
+/// four columns in order, seven-row cards, "Participant" on screen, a sheet only from your own cells, no free text on
 /// the sheet, and no sideways scroll of the page: only the sheet scrolls.
 /// </summary>
 [Collection(AppCollection.Name)]
@@ -21,7 +21,7 @@ public class SheetViewJourneyTests(RunningApp app)
     private static async Task CountTapsAsync(IPage page) => await page.EvaluateAsync(
         "() => { window.gkTaps = 0; document.addEventListener('click', e => { if (e.isTrusted && e.detail > 0) window.gkTaps++; }, true); }");
 
-    /// <summary>SC-002: one tap on the cell and one choice in its popup. The count goes into the test's output.</summary>
+    /// <summary>SC-002: one tap on the cell and one choice in its sheet. The count goes into the test's output.</summary>
     private static async Task TwoTapsAsync(IPage page, string action, int width)
     {
         var taps = await page.EvaluateAsync<int>("() => { const n = window.gkTaps; window.gkTaps = 0; return n; }");
@@ -71,7 +71,7 @@ public class SheetViewJourneyTests(RunningApp app)
 
     [Theory]
     [MemberData(nameof(Sizes))]
-    public async Task A_visitor_opens_no_popup_from_other_peoples_cards(int width, int height)
+    public async Task A_visitor_opens_no_sheet_from_other_peoples_cards(int width, int height)
     {
         var page = await PageAsync(width, height);
         await OpenAsync(page);

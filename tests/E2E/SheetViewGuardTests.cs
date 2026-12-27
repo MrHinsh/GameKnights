@@ -22,9 +22,9 @@ public sealed class SheetDefaultAppCollection : ICollectionFixture<SheetDefaultA
 }
 
 /// <summary>
-/// Sheet view and each of its popups under the same guards as every page, at 320, 390 and 1280 px, on a club whose
+/// Sheet view and each of its sheets under the same guards as every page, at 320, 390 and 1280 px, on a club whose
 /// Default view is Sheet view: axe finds no WCAG 2.2 AA violation in either theme (AccessibilityTests), and the page
-/// and the popup never scroll sideways, are never empty and stay within the phone budget (ResponsiveGuardTests).
+/// and the sheet never scroll sideways, are never empty and stay within the phone budget (ResponsiveGuardTests).
 /// </summary>
 [Collection(SheetDefaultAppCollection.Name)]
 [Trait("Category", "E2E")]
@@ -113,7 +113,7 @@ public class SheetViewGuardTests(SheetDefaultApp app)
     [Theory]
     [Trait("Category", "E2E")]
     [MemberData(nameof(Pages))]
-    public async Task Sheet_view_and_its_popups_pass_the_axe_and_responsive_guards(string state, int width)
+    public async Task Sheet_view_and_its_sheets_pass_the_axe_and_responsive_guards(string state, int width)
     {
         var closed = state.EndsWith("closed", StringComparison.Ordinal);
         var known = state is not ("visitor" or "Join name");
@@ -165,7 +165,7 @@ public class SheetViewGuardTests(SheetDefaultApp app)
             var (scroll, client) = (await dialog.EvaluateAsync<int>("d => d.scrollWidth"), await dialog.EvaluateAsync<int>("d => d.clientWidth"));
             if (scroll > client)
             {
-                problems.Add($"wide popup: {scroll}px in {client}px");
+                problems.Add($"wide sheet: {scroll}px in {client}px");
             }
         }
 
