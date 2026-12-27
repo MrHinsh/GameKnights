@@ -72,7 +72,7 @@
     private const string AnyGameDetails = "Seat me at any game. You can then say light, medium or heavy. This replaces all your picks and ticks.";
 
     private static readonly (string? Complexity, string Label)[] Complexities =
-        [(null, "No preference"), ("Light", "Light or closest"), ("Medium", "Medium or closest"), ("Heavy", "Heavy or closest")];
+        [(null, "No preference"), .. Enum.GetValues<GameKnights.Selection.Contracts.PreferredComplexity>().Select(c => ((string?)c.ToString(), $"{c} or closest"))];
 
     [Parameter] public int Slot { get; set; }
     /// <summary>They will play any game, in place of picks (FR-021).</summary>

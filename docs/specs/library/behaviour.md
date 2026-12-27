@@ -10,7 +10,8 @@ What the system does today.
   other games are added at the end when it answers. If it doesn't answer, the club's games stay, with "Try again", which asks
   BGG only. A pasted link to a game the club knows shows at once. A link to an expansion or accessory is refused, as it can't
   be offered as a game.
-- A BGG game is stale after 7 days and is refreshed in the background by the minute worker.
+- A BGG game is stale after 7 days and is refreshed in the background by the minute worker. With #149, not built yet: it is
+  loaded once and kept.
 - All BGG calls go through one lease, so only one worker calls BGG at a time. BGG's "try again" answer is retried.
 - A game not on BGG has a name, players and playing time, with weight, link, picture and game types optional. Its
   card on the Night page looks like any other, with a plain placeholder without a picture; Collection labels it "Not on

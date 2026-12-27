@@ -62,7 +62,6 @@ public sealed record OfferedGameFinder(
             && (!HidePicked || myPicks is null || !myPicks.Contains(g.Game.Id)));
     }
 
-
     public bool AnyFilter => Complexity is { Count: > 0 } || GameTypes is { Count: > 0 } || Hosts is { Count: > 0 } || Mechanisms is { Count: > 0 } || AnyListFilter;
 
     /// <summary>The games that match, in the chosen order; <paramref name="myPicks"/> is the viewer's own ranked picks, for "Hide what I've picked".</summary>
