@@ -76,7 +76,7 @@ Operations are under `/api`; the checked list is `tests/Architecture/ParityTests
   The answers to creating, moving, changing, cancelling and putting back a night, and their tools' answers, don't give how
   many are coming.
 - A member reads the current night's id and date with `GET /api/game-nights/current` (`GetCurrentNightAsync`, a
-  `CurrentNightView`: `gameNightId`, `date`); every Build tables tool except `get_build_tables`, and `/host-call`, use it.
+  `CurrentNightView`: `gameNightId`, `date`), and anyone else is refused with `members-only`; every Build tables tool except `get_build_tables`, and `/host-call`, use it.
 - `GET /api/me/nights/next` (`GetMyNextNightAsync`, a `MyNextNightView`: `gameNightId`, `date`) gives the next night the
   caller is registered for, else the current night, from `GetNextNightOfAsync`; `where_am_i_sitting` uses it.
 - With no night coming up, a read that is about the current night alone is refused with `night-not-found`: these two,

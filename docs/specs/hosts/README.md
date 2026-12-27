@@ -118,8 +118,8 @@ The minute worker deletes app feedback 365 days after it was given.
 Two more each make one sign-in check:
 
 - **The page frame**, the header, menus and theme around every page: `GET /api/me/club` (`IClubApi.GetMyClubAsync`, a
-  `MyClubView`) gives the club as the caller sees it: `clubName` and `theme` for anyone, and for a signed-in member also
-  `clubLink` and `name`, their Your name. `App` asks for it once and hands it to the layout and to Home, which are drawn
+  `MyClubView`) gives the club as the caller sees it: `clubName` and `theme` for anyone, `name`, their Your name, for
+  anyone signed in, and `clubLink` for a club member. `App` asks for it once and hands it to the layout and to Home, which are drawn
   in the same request. Stats takes the club's name and the viewer's from it too.
 - **Home's own content**: `GET /api/home` (`IClubApi.GetHomeAsync`, a `HomeView`) gives exactly what Home shows:
 
