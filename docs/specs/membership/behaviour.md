@@ -113,7 +113,7 @@ contrast, checked by a test. Each theme has an accent colour for text on the dar
 ## Export
 
 `/admin/export`: says what the file holds and downloads one JSON file in the import file's shape, with a format
-version and the time it was made, named `<club>-YYYY-MM-DD-HHmmssZ.json`. The counts shown equal the file's, and every open night is in it. The
+version and the time it was made, named `<club>-YYYY-MM-DD-HHmmssZ.json`. The counts shown equal the file's, and every open night is in it. It holds every running series and leaves out ended ones, whether or not the system admin is an organiser. The
 page says the file holds people's names, their email addresses and app feedback. It includes the app feedback people
 gave and the club's two settings for how Democracy nights open (an import changes neither), and carries each nomination's number,
 each choice in its own place and any game, with how heavy where they said so. The format is version 4; a file in an older format has none. Each download is audited.
