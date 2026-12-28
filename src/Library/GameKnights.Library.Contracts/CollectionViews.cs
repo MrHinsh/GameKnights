@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using GameKnights.SharedKernel;
 
 namespace GameKnights.Library.Contracts;
@@ -66,12 +67,14 @@ public sealed record ClubWantToPlayView(IReadOnlyList<WantToPlayGameView> Games,
             p.Total, p.Page, p.PageSize);
 }
 
-/// <summary>A member's own BGG want-to-play list (board 22 v2), and how their collection sync stands.</summary>
-public sealed record MyWantToPlayView(string? BggUsername, IReadOnlyList<string> Games, string? SyncState, DateTimeOffset? LastSyncedAt, string? Problem)
+/// <summary>A member's own BGG want-to-play list (board 22 v2), its games left out unless asked for, and how their collection sync stands.</summary>
+public sealed record MyWantToPlayView(
+    string? BggUsername, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<string>? Games,
+    string? SyncState, DateTimeOffset? LastSyncedAt, string? Problem)
 {
     public string? BggListUrl => BggUsername is { Length: > 0 } u ? $"https://boardgamegeek.com/collection/user/{Uri.EscapeDataString(u)}?wanttoplay=1" : null;
 
-    public static MyWantToPlayView From(CollectionSyncDto? sync, IReadOnlyList<string> games) =>
+    public static MyWantToPlayView From(CollectionSyncDto? sync, IReadOnlyList<string>? games) =>
         new(sync?.BggUsername, games, sync?.State, sync?.LastSyncedAt, sync?.Problem);
 
     /// <summary>
@@ -83,7 +86,7 @@ public sealed record MyWantToPlayView(string? BggUsername, IReadOnlyList<string>
     public MyWantToPlayView ShownTo(string? ownBggUsername) =>
         string.IsNullOrWhiteSpace(ownBggUsername) ? this with { BggUsername = null } :
         string.Equals(BggUsername, ownBggUsername.Trim(), StringComparison.OrdinalIgnoreCase) ? this :
-        new(ownBggUsername.Trim(), [], "Queued", null, null);
+        new(ownBggUsername.Trim(), Games is null ? null : [], "Queued", null, null);
 }
 
 /// <summary>Turns a PersonId-carrying owner filter into the query the port takes.</summary>

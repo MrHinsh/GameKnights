@@ -62,6 +62,20 @@ public sealed class WantToPlayApiTests(ApiApp app) : IClassFixture<ApiApp>
     }
 
     [Fact]
+    [Covers("GET", "/api/me/want-to-play")]
+    public async Task My_own_list_has_its_games_only_when_asked_for_and_the_tool_always_asks()
+    {
+        await RecordAsync();
+        var plain = await app.Member.Get("/api/me/want-to-play").Ok();
+        Assert.False(plain.TryGetProperty("games", out _));
+        Assert.True(plain.TryGetProperty("syncState", out _));
+
+        var asked = await app.Member.Get("/api/me/want-to-play?includeGames=true").Ok<MyWantToPlayView>();
+        Assert.Equal(asked.Games, (await CollectionTools.GetMyWantToPlay(ToolApi.For(app.Member), Ct)).Games);
+        Assert.NotNull(asked.Games);
+    }
+
+    [Fact]
     [Covers("GET", "/api/collection")]
     [Covers("GET", "/api/want-to-play")]
     public async Task Members_and_everyone_with_the_current_club_link_read_both_lists()

@@ -52,11 +52,12 @@ public static class LibraryApi
         api.MapGet("/want-to-play", async (string? link, string? search, int? page, int? pageSize, IClubCollection collection, ICollectionAccess access, CancellationToken ct) =>
             Http.From(await GetClubWantToPlayAsync(collection, access, link, search, page, pageSize, ct)));
 
-        api.MapGet("/me/want-to-play", async (IClubCollection collection, ISyncMemberCollections sync, ICurrentMember current, IMyAccount account, CancellationToken ct) =>
-            Http.From(await GetMyWantToPlayAsync(collection, sync, current, account, ct)));
+        // Both give the list's games only when includeGames asks.
+        api.MapGet("/me/want-to-play", async (bool? includeGames, IClubCollection collection, ISyncMemberCollections sync, ICurrentMember current, IMyAccount account, CancellationToken ct) =>
+            Http.From(await GetMyWantToPlayAsync(collection, sync, current, account, includeGames == true, ct)));
 
-        api.MapPost("/me/bgg-collection/sync", async (IClubCollection collection, ISyncMemberCollections sync, ICurrentMember current, IMyAccount account, CancellationToken ct) =>
-            Http.From(await SyncMyCollectionAsync(collection, sync, current, account, ct)));
+        api.MapPost("/me/bgg-collection/sync", async (bool? includeGames, IClubCollection collection, ISyncMemberCollections sync, ICurrentMember current, IMyAccount account, CancellationToken ct) =>
+            Http.From(await SyncMyCollectionAsync(collection, sync, current, account, includeGames == true, ct)));
 
         return app;
     }
@@ -92,18 +93,18 @@ public static class LibraryApi
             : ApiResult<ClubWantToPlayView>.Fail(WrongPageSize);
     }
 
-    private static async Task<ApiResult<MyWantToPlayView>> GetMyWantToPlayAsync(IClubCollection collection, ISyncMemberCollections sync, ICurrentMember current, IMyAccount account, CancellationToken ct)
+    private static async Task<ApiResult<MyWantToPlayView>> GetMyWantToPlayAsync(IClubCollection collection, ISyncMemberCollections sync, ICurrentMember current, IMyAccount account, bool includeGames, CancellationToken ct)
     {
         if (await current.GetPersonIdAsync() is not { } me)
         {
             return MembersOnly<MyWantToPlayView>("Sign in to see your want-to-play list.");
         }
 
-        return ApiResult<MyWantToPlayView>.Success(MyWantToPlayView.From(await sync.GetStatusAsync(me, ct), await collection.WantToPlayOfAsync(me, ct))
+        return ApiResult<MyWantToPlayView>.Success(MyWantToPlayView.From(await sync.GetStatusAsync(me, ct), includeGames ? await collection.WantToPlayOfAsync(me, ct) : null)
             .ShownTo((await account.GetAsync(me, ct))?.BggUsername));
     }
 
-    private static async Task<ApiResult<MyWantToPlayView>> SyncMyCollectionAsync(IClubCollection collection, ISyncMemberCollections sync, ICurrentMember current, IMyAccount account, CancellationToken ct)
+    private static async Task<ApiResult<MyWantToPlayView>> SyncMyCollectionAsync(IClubCollection collection, ISyncMemberCollections sync, ICurrentMember current, IMyAccount account, bool includeGames, CancellationToken ct)
     {
         if (await current.GetPersonIdAsync() is not { } me)
         {
@@ -112,7 +113,7 @@ public static class LibraryApi
 
         var queued = await sync.RequestAsync(me, ct);
         return queued.IsSuccess
-            ? ApiResult<MyWantToPlayView>.Success(MyWantToPlayView.From(queued.Value, await collection.WantToPlayOfAsync(me, ct))
+            ? ApiResult<MyWantToPlayView>.Success(MyWantToPlayView.From(queued.Value, includeGames ? await collection.WantToPlayOfAsync(me, ct) : null)
                 .ShownTo((await account.GetAsync(me, ct))?.BggUsername))
             : ApiResult<MyWantToPlayView>.Fail(queued.Refusal!);
     }

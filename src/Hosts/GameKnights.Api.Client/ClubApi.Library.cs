@@ -27,11 +27,11 @@ public partial interface IClubApi
     /// </summary>
     Task<ApiResult<ClubWantToPlayView>> GetClubWantToPlayAsync(string? link = null, string? search = null, int page = 1, int? pageSize = null, CancellationToken ct = default);
 
-    /// <summary>The signed-in member's own BGG want-to-play list, and how their collection sync stands.</summary>
-    Task<ApiResult<MyWantToPlayView>> GetMyWantToPlayAsync(CancellationToken ct = default);
+    /// <summary>How the signed-in member's collection sync stands, with the games on their own BGG want-to-play list when asked for.</summary>
+    Task<ApiResult<MyWantToPlayView>> GetMyWantToPlayAsync(bool includeGames = false, CancellationToken ct = default);
 
     /// <summary>Ask for the signed-in member's BGG collection to be read again (queued, not run while they wait).</summary>
-    Task<ApiResult<MyWantToPlayView>> SyncMyBggCollectionAsync(CancellationToken ct = default);
+    Task<ApiResult<MyWantToPlayView>> SyncMyBggCollectionAsync(bool includeGames = false, CancellationToken ct = default);
 }
 
 public sealed partial class HttpClubApi
@@ -79,9 +79,9 @@ public sealed partial class HttpClubApi
         SendAsync<ClubWantToPlayView>(HttpMethod.Get, "api/want-to-play" + Query(
             ("link", link), ("search", search), ("page", page.ToString(CultureInfo.InvariantCulture)), ("pageSize", pageSize?.ToString(CultureInfo.InvariantCulture))), null, ct);
 
-    public Task<ApiResult<MyWantToPlayView>> GetMyWantToPlayAsync(CancellationToken ct = default) =>
-        SendAsync<MyWantToPlayView>(HttpMethod.Get, "api/me/want-to-play", null, ct);
+    public Task<ApiResult<MyWantToPlayView>> GetMyWantToPlayAsync(bool includeGames = false, CancellationToken ct = default) =>
+        SendAsync<MyWantToPlayView>(HttpMethod.Get, "api/me/want-to-play" + Query(("includeGames", includeGames ? "true" : null)), null, ct);
 
-    public Task<ApiResult<MyWantToPlayView>> SyncMyBggCollectionAsync(CancellationToken ct = default) =>
-        SendAsync<MyWantToPlayView>(HttpMethod.Post, "api/me/bgg-collection/sync", null, ct);
+    public Task<ApiResult<MyWantToPlayView>> SyncMyBggCollectionAsync(bool includeGames = false, CancellationToken ct = default) =>
+        SendAsync<MyWantToPlayView>(HttpMethod.Post, "api/me/bgg-collection/sync" + Query(("includeGames", includeGames ? "true" : null)), null, ct);
 }

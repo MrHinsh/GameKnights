@@ -49,9 +49,9 @@ public sealed class CollectionTools
 
     [McpServerTool(Name = "get_my_want_to_play", ReadOnly = true, Idempotent = true)]
     [Description("Your own BoardGameGeek want-to-play list, read from BGG by the BGG username on your account, and when it was last read. Change the list on BGG; it is read again about once a day, or ask with sync_my_bgg_collection. Empty when you have no BGG username.")]
-    public static async Task<MyWantToPlayView> GetMyWantToPlay(IClubApi api, CancellationToken ct) => Answer.From(await api.GetMyWantToPlayAsync(ct));
+    public static async Task<MyWantToPlayView> GetMyWantToPlay(IClubApi api, CancellationToken ct) => Answer.From(await api.GetMyWantToPlayAsync(includeGames: true, ct));
 
     [McpServerTool(Name = "sync_my_bgg_collection", Idempotent = true)]
     [Description("Ask for your BoardGameGeek collection (the games you own and your want-to-play list) to be read again. It is queued and read within a few minutes, at BGG's pace; it is not read while you wait. Needs a BGG username on your account (set_my_account).")]
-    public static async Task<MyWantToPlayView> SyncMyBggCollection(IClubApi api, CancellationToken ct) => Answer.From(await api.SyncMyBggCollectionAsync(ct));
+    public static async Task<MyWantToPlayView> SyncMyBggCollection(IClubApi api, CancellationToken ct) => Answer.From(await api.SyncMyBggCollectionAsync(includeGames: true, ct));
 }

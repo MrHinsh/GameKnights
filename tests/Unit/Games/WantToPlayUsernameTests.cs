@@ -44,7 +44,8 @@ public class WantToPlayUsernameTests
         var shown = new MyWantToPlayView("fake-user-3", ["Azul"], "Failed", DateTimeOffset.UnixEpoch, "Why it failed").ShownTo("fake-user-4");
 
         Assert.Equal(("fake-user-4", "Queued"), (shown.BggUsername, shown.SyncState));
-        Assert.Empty(shown.Games);
+        Assert.Empty(shown.Games!);
+        Assert.Null(MyWantToPlayView.From(null, null).ShownTo("fake-user-4").Games); // Not asked for, so still left out.
         Assert.Null(shown.LastSyncedAt);
         Assert.Null(shown.Problem);
     }

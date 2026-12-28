@@ -143,6 +143,20 @@ public sealed class MemberCollectionRepository(GamesDbContext db, RequestReads? 
     public Task<MemberCollection?> GetAsync(PersonId person, CancellationToken ct) =>
         _reads.OnceAsync(this, person, () => db.MemberCollections.Include(c => c.Entries).FirstOrDefaultAsync(c => c.PersonId == person, ct));
 
+    public async Task<CollectionSyncDto?> GetStatusAsync(PersonId person, CancellationToken ct) =>
+        await db.MemberCollections.AsNoTracking().Where(c => c.PersonId == person)
+            .Select(c => new
+            {
+                c.BggUsername, c.State, c.LastSyncedAt, c.Problem,
+                Owned = db.CollectionEntries.Count(e => e.PersonId == person && e.Owned),
+                Wanted = db.CollectionEntries.Count(e => e.PersonId == person && e.WantToPlay),
+            }).FirstOrDefaultAsync(ct) is { } c
+            ? new CollectionSyncDto(c.BggUsername, c.State.ToString(), c.LastSyncedAt, c.Problem, c.Owned, c.Wanted)
+            : null;
+
+    public async Task<IReadOnlyList<string>> GetWantedNamesAsync(PersonId person, CancellationToken ct) =>
+        await db.CollectionEntries.Where(e => e.PersonId == person && e.WantToPlay).Select(e => e.Name).ToListAsync(ct);
+
     public async Task<IReadOnlyList<MemberCollection>> GetDueAsync(DateTimeOffset now, int take, CancellationToken ct)
     {
         // SQLite cannot order or compare DateTimeOffset in SQL, so the times are read first, one small row for each linked

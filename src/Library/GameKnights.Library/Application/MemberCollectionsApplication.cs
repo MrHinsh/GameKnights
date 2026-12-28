@@ -22,6 +22,10 @@ public interface IMemberCollectionRepository
     /// the store, with the owners and mechanisms the whole collection has for the filters.
     /// </summary>
     Task<CollectionSlice> FindAsync(CollectionSearch q, CancellationToken ct);
+    /// <summary>How a member's collection sync stands, their games counted in the store; null when they have none.</summary>
+    Task<CollectionSyncDto?> GetStatusAsync(PersonId person, CancellationToken ct);
+    /// <summary>The names of the games on a member's want-to-play list, in no order.</summary>
+    Task<IReadOnlyList<string>> GetWantedNamesAsync(PersonId person, CancellationToken ct);
     /// <summary>
     /// One page of the games on members' want-to-play lists whose name holds <paramref name="name"/> (all with none), the
     /// most wanted first and then by name, counted and ordered in the store.
@@ -142,8 +146,7 @@ public sealed class SyncMemberCollections(
         return Result<CollectionSyncDto>.Ok(mine.ToDto());
     }
 
-    public async Task<CollectionSyncDto?> GetStatusAsync(PersonId person, CancellationToken ct) =>
-        (await collections.GetAsync(person, ct))?.ToDto();
+    public Task<CollectionSyncDto?> GetStatusAsync(PersonId person, CancellationToken ct) => collections.GetStatusAsync(person, ct);
 
     public async Task<int> RunDueAsync(int batch, CancellationToken ct)
     {
@@ -371,7 +374,7 @@ public sealed class ClubCollection(IMemberCollectionRepository collections, IGam
     private static int SkipTo(int page, int size) => (int)Math.Min(int.MaxValue, ((long)page - 1) * size);
 
     public async Task<IReadOnlyList<string>> WantToPlayOfAsync(PersonId person, CancellationToken ct) =>
-        (await collections.GetAsync(person, ct))?.Entries.Where(e => e.WantToPlay).Select(e => e.Name).Order(StringComparer.OrdinalIgnoreCase).ToList() ?? [];
+        [.. (await collections.GetWantedNamesAsync(person, ct)).Order(StringComparer.OrdinalIgnoreCase)];
 
     public async Task<MembersCollectionsDto> GetMembersCollectionsAsync(CancellationToken ct)
     {

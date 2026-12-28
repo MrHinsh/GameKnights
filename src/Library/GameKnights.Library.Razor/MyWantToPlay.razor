@@ -14,17 +14,17 @@
     }
     else
     {
-        @if (View.Games.Count > 0)
+        @if (View.Games is { Count: > 0 } games)
         {
             <ul class="wtp-list">
-                @foreach (var game in View.Games.Take(Shown))
+                @foreach (var game in games.Take(Shown))
                 {
                     <li>@game</li>
                 }
             </ul>
-            @if (View.Games.Count > Shown)
+            @if (games.Count > Shown)
             {
-                <p class="me-hint">and @(View.Games.Count - Shown) more.</p>
+                <p class="me-hint">and @(games.Count - Shown) more.</p>
             }
         }
         else if (View.SyncState == "Queued" && View.LastSyncedAt is null)
@@ -59,7 +59,7 @@
         if (_shownFor != BggUsername)
         {
             _shownFor = BggUsername;
-            if (await Api.GetMyWantToPlayAsync() is { Ok: true, Value: { } view })
+            if (await Api.GetMyWantToPlayAsync(includeGames: true) is { Ok: true, Value: { } view })
             {
                 View = view;
             }

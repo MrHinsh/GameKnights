@@ -64,6 +64,11 @@ public class MemberCollectionSyncTests
             Task.FromResult<IReadOnlyList<PersonId>>([.. All.SelectMany(c => c.Entries).Where(e => e.Owned).Select(e => e.PersonId)
                 .Concat((Games?.All ?? []).Where(g => g.BggId is null).Select(g => g.AddedBy).OfType<PersonId>()).Distinct()]);
 
+        public async Task<CollectionSyncDto?> GetStatusAsync(PersonId person, CancellationToken ct) => (await GetAsync(person, ct))?.ToDto();
+
+        public async Task<IReadOnlyList<string>> GetWantedNamesAsync(PersonId person, CancellationToken ct) =>
+            [.. (await GetAsync(person, ct))?.Entries.Where(e => e.WantToPlay).Select(e => e.Name) ?? []];
+
         public Task<CollectionSlice> FindAsync(CollectionSearch q, CancellationToken ct)
         {
             var entries = All.SelectMany(c => c.Entries).ToList();
