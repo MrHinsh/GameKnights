@@ -40,7 +40,7 @@
         <p class="problem" role="alert">@Error</p>
     }
 
-    @if (Club is null || Me is null)
+    @if (Club is null || (Tab == "me" && Me is null))
     {
         @if (Error is null)
         {
@@ -53,7 +53,7 @@
     }
     else
     {
-        <p class="me-hint st-updated">Updated @Updated(Tab == "club" ? Club.UpdatedAt : Tab == "me" ? Me.UpdatedAt : Collection?.UpdatedAt ?? Club.UpdatedAt)</p>
+        <p class="me-hint st-updated">Updated @Updated(Tab == "club" ? Club.UpdatedAt : Tab == "me" ? Me!.UpdatedAt : Collection?.UpdatedAt ?? Club.UpdatedAt)</p>
         @if (Tab == "club")
         {
             var c = Club;
@@ -197,7 +197,7 @@
         }
         else if (Tab == "me")
         {
-            var m = Me;
+            var m = Me!;
             <div id="panel-me" role="tabpanel" aria-labelledby="tab-me" class="st-panel">
                 <p class="me-hint">Signed in as @MyName. Only you see this tab.</p>
                 <div class="st-nums">
@@ -401,7 +401,7 @@
 
 @code {
     // Every tab names its panel (aria-controls); a panel not shown is kept on the page, hidden, so the id exists.
-    private bool PanelShown(string tab) => Club is not null && Me is not null && Club.Ready && Tab == tab && (tab != "col" || Collection is not null);
+    private bool PanelShown(string tab) => Club is { Ready: true } && Tab == tab && (tab != "me" || Me is not null) && (tab != "col" || Collection is not null);
 
     private static readonly System.Globalization.CultureInfo En = System.Globalization.CultureInfo.GetCultureInfo("en-GB");
     private static readonly string[] Months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -435,37 +435,69 @@
             MyName = me.Name;
         }
 
-        Tab = TabQuery is "me" or "col" ? TabQuery : "club";
-        await Load(string.IsNullOrWhiteSpace(YearQuery) ? null : YearQuery);
+        Tab = ChosenTab = TabQuery is "me" or "col" ? TabQuery : "club";
+        ChosenYear = string.IsNullOrWhiteSpace(YearQuery) ? null : YearQuery;
+        await Load();
     }
 
-    private async Task Load(string? year)
+    // The tab and year last chosen, and the year the club's stats shown were asked for. What is shown stays until the answers are in.
+    private string ChosenTab = "club";
+    private string? ChosenYear;
+    private string? ClubYear;
+    private int Asked;
+
+    /// <summary>Loads the tab and year last chosen: a tab's stats are read when it is first shown for a year, and kept until the year changes.</summary>
+    private async Task Load()
     {
-        var club = await Api.GetClubStatsAsync(year);
-        if (!club.Ok)
+        var ask = ++Asked;
+        var (tab, year) = (ChosenTab, ChosenYear);
+        var (club, mine, collection) = ClubYear == year ? (Club, Me, Collection) : (null, null, null);
+        string? error = null;
+        if (club is null)
         {
-            Error = club.Message;
+            var r = await Api.GetClubStatsAsync(year);
+            (club, error) = (r.Value, r.Ok ? null : r.Message);
+        }
+
+        // Me and My collection read the same period the club's stats settled on.
+        if (club is not null && tab == "me" && mine is null)
+        {
+            var r = await Api.GetMyStatsAsync(club.Period);
+            (mine, error) = (r.Value, r.Ok ? null : r.Message);
+        }
+        else if (club is not null && tab == "col" && collection is null)
+        {
+            var r = await Api.GetMyCollectionStatsAsync(club.Period);
+            (collection, error) = (r.Value, r.Ok ? null : r.Message);
+        }
+
+        if (ask != Asked)
+        {
+            return; // Another tab or year was chosen meanwhile; its load shows both.
+        }
+
+        Error = error;
+        if (club is null)
+        {
             return;
         }
 
-        // Me reads the same period the club's stats settled on.
-        var me = await Api.GetMyStatsAsync(club.Value!.Period);
-        var col = await Api.GetMyCollectionStatsAsync(club.Value!.Period);
-        Error = !me.Ok ? me.Message : !col.Ok ? col.Message : null;
-        Club = club.Value;
-        Me = me.Ok ? me.Value : Me;
-        Collection = col.Ok ? col.Value : Collection;
+        (Club, Me, Collection, ClubYear, Tab) = (club, mine, collection, year, tab);
         Period = Club.Period;
         Years = Club.Years;
         Status = $"Showing {Whose} for {PeriodName}.";
     }
 
-    private Task ChangeYear(ChangeEventArgs e) => Load(e.Value as string);
-
-    private void Show(string tab)
+    private Task ChangeYear(ChangeEventArgs e)
     {
-        Tab = tab;
-        Status = $"Showing {Whose} for {PeriodName}.";
+        ChosenYear = e.Value as string;
+        return Load();
+    }
+
+    private Task Show(string tab)
+    {
+        ChosenTab = tab;
+        return Load();
     }
 
     private static int Pct(int value, int max) => max <= 0 ? 0 : (int)Math.Round(100.0 * value / max);

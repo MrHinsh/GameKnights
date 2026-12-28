@@ -43,6 +43,8 @@ public sealed class StatsApp : IAsyncLifetime, ISharedBrowser
     public MyCollectionStatsView Collection { get; private set; } = null!;
     public IReadOnlyList<string> OwnedPlayed { get; private set; } = [];
     public const string ShelfOnly = "Shelf Only Game";
+    /// <summary>Counts what the pages ask the API for.</summary>
+    public HeldAnswers Answers { get; } = new();
     public IServiceProvider Services => _factory.Services;
     public IPlaywright Playwright { get; private set; } = null!;
     public IBrowser Browser { get; private set; } = null!;
@@ -56,7 +58,8 @@ public sealed class StatsApp : IAsyncLifetime, ISharedBrowser
             .UseSetting("Workers:Enabled", "false")
             .UseSetting("Bgg:UseRecordedStub", "true")
             .UseSetting("Seed:Club", "Sheet")
-            .UseSetting("Seed:SheetFile", Path.Combine(AppContext.BaseDirectory, "assets", "senario-democracy-01.json")));
+            .UseSetting("Seed:SheetFile", Path.Combine(AppContext.BaseDirectory, "assets", "senario-democracy-01.json"))
+            .ConfigureServices(s => s.AddSingleton<IStartupFilter>(Answers)));
         _factory.UseKestrel(0);
         _factory.StartServer();
         BaseUrl = _factory.ClientOptions.BaseAddress.ToString().TrimEnd('/');
@@ -500,6 +503,52 @@ public class StatsPageTests(StatsApp app)
         await Assertions.Expect(page.Locator(".st-spark polyline")).ToBeAttachedAsync();
         await MyPagesTests.NoSideScrollAsync(page);
         await MyPagesTests.Shot(page, phone ? "stats-me-375.png" : "stats-me-1280.png");
+    }
+
+    [Fact]
+    public async Task A_tab_is_loaded_when_it_is_first_chosen_and_again_only_for_another_year()
+    {
+        const string Club = "/api/stats/club", Mine = "/api/stats/me", Collection = "/api/stats/my-collection";
+        (int Club, int Mine, int Collection) Asked() => (app.Answers.Asked(Club), app.Answers.Asked(Mine), app.Answers.Asked(Collection));
+        async Task Choose(IPage on, string tab)
+        {
+            await on.GetByRole(AriaRole.Tab, new() { Name = tab, Exact = true }).ClickAsync();
+            await Assertions.Expect(on.GetByRole(AriaRole.Tab, new() { Name = tab, Exact = true })).ToHaveAttributeAsync("aria-selected", "true");
+        }
+
+        var before = Asked();
+        var page = await SignInAsync("/stats", phone: true);
+        await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
+        await Assertions.Expect(page.GetByText($"Tables run, in {app.Year}.")).ToBeVisibleAsync();
+        var opened = Asked();
+        Assert.True(opened.Club > before.Club);
+        Assert.Equal((before.Mine, before.Collection), (opened.Mine, opened.Collection));
+
+        await Choose(page, "Me");
+        await Assertions.Expect(page.GetByText($"Signed in as {app.Organiser}. Only you see this tab.")).ToBeVisibleAsync();
+        await Choose(page, "My collection");
+        await Choose(page, "Club");
+        await Choose(page, "Me");
+        Assert.Equal((opened.Club, opened.Mine + 1, opened.Collection + 1), Asked());
+
+        // Another year loads the club's stats and the tab shown, for that year.
+        await page.GetByLabel("Year").SelectOptionAsync("all");
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Your weight · All time", Exact = true })).ToBeVisibleAsync();
+        Assert.Equal((opened.Club + 1, opened.Mine + 2, opened.Collection + 1), Asked());
+    }
+
+    [Fact]
+    public async Task Past_nights_fills_its_first_page_from_the_call_that_gives_its_years()
+    {
+        const string Path = "/api/past-nights";
+        var before = app.Answers.Asked(Path);
+        var page = await SignInAsync("/past-nights", phone: true);
+        await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "2025", Exact = true })).ToBeVisibleAsync();
+        await Assertions.Expect(page.Locator(".compact-list-count")).ToContainTextAsync("Showing ");
+
+        // Once for the page as first sent, and once when it goes live.
+        Assert.Equal(2, app.Answers.Asked(Path) - before);
     }
 
     [Theory]

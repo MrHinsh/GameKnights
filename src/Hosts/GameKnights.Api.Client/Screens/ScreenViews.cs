@@ -140,7 +140,11 @@ public sealed record AttendeeNightsView(
     int? Page = null,
     int? PageSize = null);
 
-/// <summary>One upcoming game night on the link's list; RegisteredIds says who is coming (names show on its page); TablesPublished says its tables can be seen.</summary>
+/// <summary>
+/// One upcoming game night on a list of them; RegisteredIds says who is coming (names show on its page). The club link's
+/// list gives WaitingList. The signed-in member's gives HostIds and TablesPublished, which says its tables can be seen.
+/// What a list doesn't give is null.
+/// </summary>
 public sealed record AttendeeNightView(
     Guid GameNightId,
     DateOnly Date,
@@ -151,7 +155,7 @@ public sealed record AttendeeNightView(
     int Registered,
     IReadOnlyList<PhaseView> Phases,
     IReadOnlyList<Guid> RegisteredIds,
-    bool TablesPublished = false,
+    bool? TablesPublished = null,
     string? Name = null,
     IReadOnlyList<Guid>? HostIds = null,
     bool Cancelled = false,
@@ -162,9 +166,10 @@ public sealed record AttendeeNightView(
 
     /// <summary>
     /// Places are kept for the waiting list (FR-008): the night is full, or anyone is on the list (after voting closes a
-    /// freed place is kept for them). Then "+ Join the reserves" replaces "I'm coming".
+    /// freed place is kept for them). Then "+ Join the reserves" replaces "I'm coming". Null when the night has room and
+    /// the list doesn't give who is waiting.
     /// </summary>
-    public bool MustWaitForPlace => Full || (WaitingList?.Count ?? 0) > 0;
+    public bool? MustWaitForPlace => Full ? true : WaitingList is { } waiting ? waiting.Count > 0 : null;
 
     /// <summary>The phase open now (the later one when two are, as the Night page says), else the next to open, else the last (board 17: one phase per night).</summary>
     public PhaseView? CurrentPhase =>

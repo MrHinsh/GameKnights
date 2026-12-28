@@ -5,7 +5,7 @@ namespace GameKnights.Api.Client.Screens;
 /// <summary>
 /// Past nights (board 20 v2, M111, T235): every game night before today, newest first, with its tables as published
 /// (game, host and who was seated, by "Your name"), a page at a time. A search (a game, a host or a player) and a
-/// year narrow the list; Years are the years that have past nights, newest first, for the year filter.
+/// year narrow the list; Years are the years that have past nights, newest first, for the year filter, and null unless asked for.
 /// </summary>
 public sealed record PastNightsView(IReadOnlyList<PastNightView> Nights, int Matching, int Page, int PageSize, bool Older, IReadOnlyList<int>? Years = null)
 {

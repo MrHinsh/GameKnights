@@ -373,7 +373,7 @@
             Hosting = call.Mine.Count;
         }
 
-        if (night.TablesPublished && await Api.GetMyTableAsync(night.GameNightId) is { Ok: true, Value: { } table })
+        if (night.TablesPublished == true && await Api.GetMyTableAsync(night.GameNightId) is { Ok: true, Value: { } table })
         {
             TableStatus = table.Table is { } t ? $"Table {t.TableNo}: {t.GameName}" : "Tables are out";
         }
@@ -388,7 +388,7 @@
             BuildStatus = d.TablesPublished ? "Tables published" : Next?.VotingOpen == true ?"Voting still open: drafts only" : null;
         }
 
-        if (Next is { } n && Close(n, "Voting") is { } closes && n.VotingOpen && !n.TablesPublished)
+        if (Next is { } n && Close(n, "Voting") is { } closes && n.VotingOpen && n.TablesPublished != true)
         {
             VotingCloses = $"Voting closes {closes}";
         }
@@ -410,7 +410,7 @@
     private static string? PhaseLine(AttendeeNightView n)
     {
         // Published tables close every phase, so they come first, whatever a phase still says.
-        if (n.TablesPublished)
+        if (n.TablesPublished == true)
         {
             return "tables are out";
         }

@@ -21,6 +21,7 @@ public sealed class MeScreen(
     IMembershipQueries membership,
     IClubLink clubLink,
     IGameNightQueries nights,
+    ISelectionQueries selection,
     ISeatingQueries seating,
     SeatingScreen seatingScreen,
     OpenLinkScreen openLink,
@@ -40,33 +41,32 @@ public sealed class MeScreen(
             mine is null ? null : SignInOf(mine), mine is null ? null : NotificationsEmailOf(mine)));
     }
 
-    public Task<ApiResult<AttendeeNightsView>> GetNightsAsync(CancellationToken ct) =>
-        AsMeAsync((link, _) => openLink.GetNightsAsync(link, ct), ct);
-
     /// <summary>
     /// The nights list through the shared paging contract (FR-101-6, FR-309-2): search matches a night's name, venue or
     /// date; filter is "all" or "coming" (nights the caller is coming to); pageSize 25 or 50, a page past the end the
-    /// last. With none of them, every night as before.
+    /// last. With none of them, every night as before. The nights' own details, and for "coming" who is coming, choose the
+    /// nights; the rest is read only for the nights given.
     /// </summary>
     public async Task<ApiResult<AttendeeNightsView>> GetNightsAsync(string? search, string? filter, int? page, int? pageSize, CancellationToken ct)
     {
-        var all = await GetNightsAsync(ct);
-        search = string.IsNullOrWhiteSpace(search) ? null : search.Trim();
-        filter = string.IsNullOrWhiteSpace(filter) ? null : filter.Trim().ToLowerInvariant();
-        if (!all.Ok || (search is null && filter is null && page is null && pageSize is null))
+        if (await AccountAsync(ct) is not { } me)
         {
-            return all;
+            return MembersOnly<AttendeeNightsView>();
         }
 
+        search = string.IsNullOrWhiteSpace(search) ? null : search.Trim();
+        filter = string.IsNullOrWhiteSpace(filter) ? null : filter.Trim().ToLowerInvariant();
+        var narrowed = search is not null || filter is not null || page is not null || pageSize is not null;
         if (filter is not (null or "all" or "coming"))
         {
             return ApiResult<AttendeeNightsView>.Fail("filter-invalid", "Filter is all or coming.");
         }
 
-        var view = all.Value!;
         var en = System.Globalization.CultureInfo.GetCultureInfo("en-GB");
-        var rows = view.Nights
-            .Where(n => filter != "coming" || (view.SignedInAs is { } me && n.RegisteredIds.Contains(me)))
+        var upcoming = await nights.GetUpcomingAsync(ct);
+        var coming = filter == "coming" ? await nights.GetRegistrationsAsync(upcoming.Select(n => n.Id).ToList(), ct) : null;
+        var rows = upcoming
+            .Where(n => coming is null || coming[n.Id].Any(r => r.PersonId == me.Id))
             .Where(n => search is null
                 || (n.Name ?? "").Contains(search, StringComparison.CurrentCultureIgnoreCase)
                 || n.Venue.Contains(search, StringComparison.CurrentCultureIgnoreCase)
@@ -79,7 +79,20 @@ public sealed class MeScreen(
         }
 
         var p = paged.Value!;
-        return ApiResult<AttendeeNightsView>.Success(view with { Nights = p.Items, Total = p.Total, Page = p.Page, PageSize = p.PageSize });
+        var ids = p.Items.Select(n => n.Id).ToList();
+        var phases = await selection.GetPhasesAsync(ids, ct);
+        var registrations = coming ?? await nights.GetRegistrationsAsync(ids, ct);
+        var offered = await selection.GetOfferedGamesAsync(ids, ct);
+        var withTables = await seating.GetNightsWithPublishedTablesAsync(ids, ct);
+        var list = p.Items.Select(n => OpenLinkScreen.ToView(n, phases[n.Id], registrations[n.Id]) with
+        {
+            TablesPublished = withTables.Contains(n.Id),
+            HostIds = offered[n.Id].SelectMany(o => o.Hosts.Select(h => h.Host.Value)).Distinct().ToList(),
+        }).ToList();
+        var club = (await membership.GetClubSettingsAsync(ct)).Name;
+        return ApiResult<AttendeeNightsView>.Success(narrowed
+            ? new AttendeeNightsView(club, list, me.Id.Value, null, p.Total, p.Page, p.PageSize)
+            : new AttendeeNightsView(club, list, me.Id.Value));
     }
 
     public Task<ApiResult<OpenLinkView>> GetNightAsync(Guid night, CancellationToken ct) =>

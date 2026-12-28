@@ -102,7 +102,7 @@ public sealed class NightTools
 
     private static NightSummary Summary(AttendeeNightView n, Guid? me) => new(
         n.GameNightId, n.Date, n.StartTime, n.ClosingTime, n.Venue, n.Capacity, n.Registered,
-        me is { } id && n.RegisteredIds.Contains(id), n.HostCallOpen, n.VotingOpen, n.TablesPublished,
+        me is { } id && n.RegisteredIds.Contains(id), n.HostCallOpen, n.VotingOpen, n.TablesPublished == true,
         n.Name, n.CurrentPhase?.Kind, n.CurrentPhase?.State, n.CurrentPhase?.ClosesAt, n.OpensAt,
         me is { } host && (n.HostIds?.Contains(host) ?? false), n.Cancelled);
 }

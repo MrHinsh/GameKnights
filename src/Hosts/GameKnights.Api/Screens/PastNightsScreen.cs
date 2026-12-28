@@ -29,9 +29,10 @@ public sealed class PastNightsScreen(
     /// <summary>
     /// Past nights through the shared paging contract (FR-101-6): page and pageSize (25 or 50; a page past the end gives
     /// the last), with none asked for every matching night. Filter is the page's chip: "all", a year, or "cancelled".
+    /// The years that have past nights are given only when <paramref name="includeYears"/> asks.
     /// </summary>
     public async Task<ApiResult<PastNightsView>> GetAsync(string? game, string? person, int? page, string? search, int? year, CancellationToken ct,
-        int? pageSize = null, string? filter = null)
+        int? pageSize = null, string? filter = null, bool includeYears = false)
     {
         if (!await IsMemberAsync(ct))
         {
@@ -67,7 +68,7 @@ public sealed class PastNightsScreen(
         // database gives the one page, and only its nights' tables are read.
         var matching = game is not null || person is not null || search is not null;
         var (found, years) = await nights.FindPastAsync(
-            year, cancelledOnly, clash ? 1 : matching ? null : page, clash ? Paging.DefaultPageSize : matching ? null : pageSize, includeYears: true, ct);
+            year, cancelledOnly, clash ? 1 : matching ? null : page, clash ? Paging.DefaultPageSize : matching ? null : pageSize, includeYears, ct);
         if (clash)
         {
             // A year and a filter that name different years match no night; the chips still get every year.

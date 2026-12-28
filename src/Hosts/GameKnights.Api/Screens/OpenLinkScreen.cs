@@ -50,9 +50,6 @@ public sealed class OpenLinkScreen(
     /// Every upcoming game night, of every series and one-offs. No list of names (FR-314-2): joining finds a name
     /// through <see cref="NameSuggestScreen"/>; <paramref name="you"/> gives back the viewer's own name alone.
     /// </summary>
-    public Task<ApiResult<AttendeeNightsView>> GetNightsAsync(string link, CancellationToken ct) => GetNightsAsync(link, null, ct);
-
-    /// <summary>Every upcoming game night, and the viewer's own name when <paramref name="you"/> names them.</summary>
     public async Task<ApiResult<AttendeeNightsView>> GetNightsAsync(string link, Guid? you, CancellationToken ct)
     {
         var access = await ResolveLinkAsync(link, ct);
@@ -66,18 +63,11 @@ public sealed class OpenLinkScreen(
         var ids = upcoming.Select(n => n.Id).ToList();
         var phases = await selection.GetPhasesAsync(ids, ct);
         var registrations = await nights.GetRegistrationsAsync(ids, ct);
-        var withTables = await seating.GetNightsWithPublishedTablesAsync(ids, ct);
-        var offered = await selection.GetOfferedGamesAsync(ids, ct);
         var waiting = await nights.GetWaitingListAsync(ids, ct);
-        var list = upcoming.Select(n => new AttendeeNightView(
-            n.Id.Value, n.Date, n.StartTime, n.ClosingTime, n.Venue, n.Capacity, n.Registered,
-            phases[n.Id].Select(p => new PhaseView(p.Kind.ToString(), p.OpensAt, p.ClosesAt, p.State.ToString())).ToList(),
-            registrations[n.Id].Select(r => r.PersonId.Value).ToList(),
-            withTables.Contains(n.Id),
-            n.Name,
-            offered[n.Id].SelectMany(o => o.Hosts.Select(h => h.Host.Value)).Distinct().ToList(),
-            n.Status == GameNightStatusDto.Cancelled,
-            waiting[n.Id].Select(r => r.PersonId.Value).ToList())).ToList();
+        var list = upcoming.Select(n => ToView(n, phases[n.Id], registrations[n.Id]) with
+        {
+            WaitingList = waiting[n.Id].Select(r => r.PersonId.Value).ToList(),
+        }).ToList();
 
         // The name only for this browser's own remembered attendee (or the signed-in member): an id alone
         // never looks up someone else's name (FR-314-2).
@@ -88,6 +78,14 @@ public sealed class OpenLinkScreen(
             await SignedInAccountAsync(ct),
             asker is null ? null : ToView(asker)));
     }
+
+    /// <summary>What both lists of upcoming nights give of a night: its own details, its phases and who is coming.</summary>
+    internal static AttendeeNightView ToView(GameNightDto n, IReadOnlyList<PhaseDto> phases, IReadOnlyList<RegistrationDto> coming) => new(
+        n.Id.Value, n.Date, n.StartTime, n.ClosingTime, n.Venue, n.Capacity, coming.Count,
+        phases.Select(p => new PhaseView(p.Kind.ToString(), p.OpensAt, p.ClosesAt, p.State.ToString())).ToList(),
+        coming.Select(r => r.PersonId.Value).ToList(),
+        Name: n.Name,
+        Cancelled: n.Status == GameNightStatusDto.Cancelled);
 
     /// <summary>Join through the link as a name-only member, without registering for a night.</summary>
     public async Task<ApiResult<PersonView>> AddNameAsync(string link, string name, CancellationToken ct)

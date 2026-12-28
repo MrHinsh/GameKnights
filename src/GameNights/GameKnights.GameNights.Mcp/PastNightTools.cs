@@ -22,7 +22,7 @@ public sealed class PastNightTools
         [Description("A year, for example 2026; empty for every year.")] int? year = null,
         [Description("Nights per page, 25 or 50; anything else is refused.")] int? pageSize = null,
         [Description("The page's chip: all, a year (as 2026) or cancelled.")] string? filter = null,
-        CancellationToken ct = default) => Answer.From(await api.GetPastNightsAsync(game, person, page, search, year, pageSize, filter, ct));
+        CancellationToken ct = default) => Answer.From(await api.GetPastNightsAsync(game, person, page, search, year, pageSize, filter, includeYears: true, ct));
 
     [McpServerTool(Name = "get_past_night", ReadOnly = true, Idempotent = true)]
     [Description("One past game night by its date: its venue and times, its published tables (game, host, the other players by their \"Your name\" and how many played, the host counted once), every game its hosts offered with whether it ran or got no table, who came, and the dates of the previous and next nights that were not cancelled. For members and organisers.")]
