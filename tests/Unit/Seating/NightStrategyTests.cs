@@ -108,7 +108,8 @@ public class NightStrategyTests
             _all.Add(plan);
             return plan;
         }
-        public Task<IReadOnlyList<TablesBuild>> GetBuildsAsync(GameNightId night, CancellationToken ct) => Task.FromResult<IReadOnlyList<TablesBuild>>([]);
+        public Task<IReadOnlyList<TablesBuildDto>> GetBuildsAsync(GameNightId night, CancellationToken ct) => Task.FromResult<IReadOnlyList<TablesBuildDto>>([]);
+        public Task<TablesBuild?> GetBuildAsync(GameNightId night, Guid build, CancellationToken ct) => Task.FromResult<TablesBuild?>(null);
         public void AddBuild(TablesBuild build) { }
         public Task SaveAsync(CancellationToken ct) => Task.CompletedTask;
     }

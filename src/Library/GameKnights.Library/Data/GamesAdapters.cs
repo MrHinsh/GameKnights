@@ -147,13 +147,8 @@ public sealed class MemberCollectionRepository(GamesDbContext db, RequestReads? 
 
     public async Task<CollectionSyncDto?> GetStatusAsync(PersonId person, CancellationToken ct) =>
         await db.MemberCollections.AsNoTracking().Where(c => c.PersonId == person)
-            .Select(c => new
-            {
-                c.BggUsername, c.State, c.LastSyncedAt, c.Problem,
-                Owned = db.CollectionEntries.Count(e => e.PersonId == person && e.Owned),
-                Wanted = db.CollectionEntries.Count(e => e.PersonId == person && e.WantToPlay),
-            }).FirstOrDefaultAsync(ct) is { } c
-            ? new CollectionSyncDto(c.BggUsername, c.State.ToString(), c.LastSyncedAt, c.Problem, c.Owned, c.Wanted)
+            .Select(c => new { c.BggUsername, c.State, c.LastSyncedAt, c.Problem }).FirstOrDefaultAsync(ct) is { } c
+            ? new CollectionSyncDto(c.BggUsername, c.State.ToString(), c.LastSyncedAt, c.Problem)
             : null;
 
     public async Task<IReadOnlyList<string>> GetWantedNamesAsync(PersonId person, CancellationToken ct) =>

@@ -18,7 +18,7 @@ public interface IMemberCollectionImport
 
 /// <summary>Where a member's collection sync stands.</summary>
 public sealed record CollectionSyncDto(
-    string? BggUsername, string State, DateTimeOffset? LastSyncedAt, string? Problem, int Owned, int WantToPlay);
+    string? BggUsername, string State, DateTimeOffset? LastSyncedAt, string? Problem);
 
 /// <summary>
 /// Driving port: keep members' BGG collections (owned and want to play) in the library. A sync is a queued

@@ -162,11 +162,10 @@ public sealed class SeatingRepository(SeatingDbContext db, RequestReads? reads =
     private IQueryable<SeatingPlan> Published(IReadOnlyCollection<GameNightId> nights) =>
         db.Plans.AsNoTracking().Where(p => EF.Parameter(nights.ToList()).Contains(p.GameNightId) && EF.Property<List<Table>?>(p, "_published") != null);
 
-    public async Task<IReadOnlyDictionary<GameNightId, IReadOnlyList<Table>>> GetPublishedAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct) =>
-        nights.Count == 0
-            ? new Dictionary<GameNightId, IReadOnlyList<Table>>()
-            : (await Published(nights).Select(p => new { p.GameNightId, Tables = EF.Property<List<Table>?>(p, "_published") }).ToListAsync(ct))
-                .Where(p => p.Tables is not null).ToDictionary(p => p.GameNightId, p => (IReadOnlyList<Table>)p.Tables!);
+    public Task<IReadOnlyDictionary<GameNightId, IReadOnlyList<Table>>> GetPublishedAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct) =>
+        _reads.ForEachAsync<GameNightId, IReadOnlyList<Table>>(this, nights, async ids =>
+            (await Published(ids).Select(p => new { p.GameNightId, Tables = EF.Property<List<Table>?>(p, "_published") }).ToListAsync(ct))
+                .Where(p => p.Tables is not null).ToDictionary(p => p.GameNightId, p => (IReadOnlyList<Table>)p.Tables!));
 
     public Task<PointsPerRank?> GetPointsAsync(GameNightId night, CancellationToken ct) =>
         _reads.OnceAsync(this, night, () => db.Plans.AsNoTracking().Where(p => p.GameNightId == night).Select(p => p.Points).FirstOrDefaultAsync(ct));
@@ -204,12 +203,20 @@ public sealed class SeatingRepository(SeatingDbContext db, RequestReads? reads =
         }
     }
 
-    public async Task<IReadOnlyList<TablesBuild>> GetBuildsAsync(GameNightId night, CancellationToken ct)
-    {
-        // Loaded and tracked, so a build added in this request but not saved yet is read back too.
-        await db.Builds.Where(b => b.NightId == night).LoadAsync(ct);
-        return db.Builds.Local.Where(b => b.NightId == night).OrderBy(b => b.At).ToList();
-    }
+    /// <summary>A History entry as it is counted in the database: the draft is one JSON column, so its tables are counted there.</summary>
+    private sealed record BuildRow(Guid Id, DateTimeOffset At, Guid By, string Method, int SeatedCount, int ProblemCount, int Tables, Guid? RestoredFrom);
+
+    public async Task<IReadOnlyList<TablesBuildDto>> GetBuildsAsync(GameNightId night, CancellationToken ct) =>
+        // SQLite cannot order by DateTimeOffset in SQL.
+        (await db.Database.SqlQuery<BuildRow>($"""
+            SELECT "Id", "At", "By", "Method", "SeatedCount", "ProblemCount", COALESCE(json_array_length(NULLIF("Draft", '')), 0) AS "Tables", "RestoredFrom"
+            FROM "seating_TablesBuild" WHERE "NightId" = {night.Value}
+            """).ToListAsync(ct))
+            .OrderByDescending(b => b.At)
+            .Select(b => new TablesBuildDto(b.Id, b.At, new PersonId(b.By), b.Method, b.SeatedCount, b.ProblemCount, b.Tables, b.RestoredFrom)).ToList();
+
+    public Task<TablesBuild?> GetBuildAsync(GameNightId night, Guid build, CancellationToken ct) =>
+        db.Builds.FirstOrDefaultAsync(b => b.Id == build && b.NightId == night, ct);
 
     public void AddBuild(TablesBuild build) => db.Builds.Add(build);
 

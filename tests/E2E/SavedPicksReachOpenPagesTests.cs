@@ -54,7 +54,7 @@ public class SavedPicksReachOpenPagesTests(RunningApp app) : IClassFixture<Runni
         }
 
         await SettledAsync();
-        var asked = app.Answers.AskedInAll;
+        var asked = app.Answers.AskedOfEach;
         var game = await PickAsync(voter);
         await DeliveredAsync();
 
@@ -72,7 +72,7 @@ public class SavedPicksReachOpenPagesTests(RunningApp app) : IClassFixture<Runni
         }
 
         await Task.Delay(1000, Ct);
-        Assert.Equal(asked, app.Answers.AskedInAll);
+        Assert.Equal([], app.Answers.AskedOfEach.Where(a => a.Value != asked.GetValueOrDefault(a.Key)).Select(a => a.Key));
     }
 
     /// <summary>The answer on its way was worked out before the pick: the pick, heard meanwhile, goes into it.</summary>
@@ -166,6 +166,8 @@ public class SavedPicksReachOpenPagesTests(RunningApp app) : IClassFixture<Runni
 
         Assert.Equal(night, app.Answers.Asked(Night));
         Assert.True(app.Answers.AskedInAll == all + 1, $"Asked {app.Answers.AskedInAll - all} times; {hostCall} once is right.");
+        // Left, so it reads nothing more: the tests after this one count what is read for their own picks.
+        await page.GotoAsync("about:blank");
     }
 
     /// <summary>The Night page draws Sheet view again whenever it changes itself: the sheet has its own night, and does not read it for that.</summary>

@@ -26,6 +26,7 @@ public sealed class ClubExportScreen(
     IRecordClubExport record,
     IPeopleQueries people,
     IGameNightQueries nights,
+    IScheduleNights scheduling,
     ISeatingQueries seating,
     IGameQueries games,
     IListClubGames library,
@@ -72,7 +73,7 @@ public sealed class ClubExportScreen(
             return ApiResult<(string, string)>.Fail("not-system-admin", "Only system admins can export the club's data.");
         }
 
-        var (file, name) = await BuildAsync(ct);
+        var (file, name) = await BuildAsync(me, ct);
         var recorded = await record.RecordAsync(me, name, ct);
         return recorded.IsSuccess
             ? ApiResult<(string, string)>.Success((name, ToJson(file)))
@@ -91,7 +92,7 @@ public sealed class ClubExportScreen(
     /// published tables, the series, the one-off nights to come, and, in current, one night's nominations, registrations
     /// and ballots.
     /// </summary>
-    public async Task<(ClubFile File, string Name)> BuildAsync(CancellationToken ct)
+    public async Task<(ClubFile File, string Name)> BuildAsync(PersonId me, CancellationToken ct)
     {
         var s = await membership.GetClubSettingsAsync(ct);
         // The mode is Selection's and the points Seating's (#117); the rest Membership's.
@@ -135,8 +136,8 @@ public sealed class ClubExportScreen(
             h.Night.StartTime, h.Night.ClosingTime, h.Night.Venue,
             PastNominations(h.Offered, Name, Bgg), PastBallots(h.Ballots, Name, Bgg))).ToArray();
 
-        // Read as data, not through the organisers' list: a system admin who is no organiser exports the series too.
-        var seriesData = (await nights.GetAllSeriesAsync(ct)).Select(x => new SeriesData(x.Name, x.Weekday, x.StartTime, x.ClosingTime, x.Venue)).ToArray();
+        var series = await scheduling.ListSeriesAsync(me, ct);
+        var seriesData = (series.Value ?? []).Select(x => new SeriesData(x.Name, x.Weekday, x.StartTime, x.ClosingTime, x.Venue)).ToArray();
         var oneOffs = (await nights.GetUpcomingAsync(ct)).Where(n => n.SeriesId is null && n.Status != GameNightStatusDto.Cancelled)
             .Select(n => new OneOffData(n.Date, n.Name, n.StartTime, n.ClosingTime, n.Venue)).ToArray();
 

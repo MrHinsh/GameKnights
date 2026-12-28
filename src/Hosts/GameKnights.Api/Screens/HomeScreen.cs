@@ -1,6 +1,5 @@
 using GameKnights.Api.Auth;
 using GameKnights.GameNights.Contracts;
-using GameKnights.Membership.Api;
 using GameKnights.Membership.Contracts;
 using GameKnights.Notifications.Contracts;
 using GameKnights.People.Contracts;
@@ -34,7 +33,7 @@ public sealed class HomeScreen(
         if (await current.GetPersonIdAsync() is not { } me)
         {
             return ApiResult<HomeView>.Success(new HomeView(
-                Welcome: await MembershipApi.WelcomeAsync(await membership.GetClubSettingsAsync(ct), includeCurrentNight: true, currentNight, ct)));
+                Welcome: await WelcomeContent.WelcomeAsync(await membership.GetClubSettingsAsync(ct), includeCurrentNight: true, currentNight, ct)));
         }
 
         if (await membership.GetRoleAsync(me, ct) is not { } role || await people.GetAsync(me, ct) is not { Kind: PersonKindDto.Account })

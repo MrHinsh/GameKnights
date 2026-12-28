@@ -46,6 +46,9 @@ public sealed class HeldAnswers : IStartupFilter
     /// <summary>How many times the API has been asked for anything with GET.</summary>
     public int AskedInAll => _asked.Where(a => a.Key.StartsWith("/api/", StringComparison.Ordinal)).Sum(a => a.Value);
 
+    /// <summary>Each of the API's paths asked for with GET so far, and how many times.</summary>
+    public IReadOnlyDictionary<string, int> AskedOfEach => _asked.Where(a => a.Key.StartsWith("/api/", StringComparison.Ordinal)).ToDictionary(a => a.Key, a => a.Value);
+
     public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next) => app =>
     {
         app.Use(async (context, rest) =>

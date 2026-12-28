@@ -458,7 +458,7 @@ public sealed class ClubImport(
             return byDay;
         }
 
-        var existing = (await scheduling.ListSeriesAsync(organiser, ct)).Value ?? [];
+        var existing = await nights.GetAllSeriesAsync(ct);
         foreach (var s in wanted)
         {
             if (existing.FirstOrDefault(e => string.Equals(e.Name, s.Name.Trim(), StringComparison.OrdinalIgnoreCase)) is { } kept)

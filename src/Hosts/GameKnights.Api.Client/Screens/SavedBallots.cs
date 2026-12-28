@@ -33,13 +33,16 @@ public static class SavedBallots
             PreferredComplexity = ballot.PreferredComplexity,
             BallotUpdatedAt = ballot.BallotUpdatedAt,
         }).ToList();
+        var picks = people.Select(p => ((string?)p.Name, p.Places ?? p.Picks)).ToList();
         return night with
         {
             Participants = people,
             // Counted from the ballots the page now shows, not taken from the message: messages can come out of order.
-            OfferedGames = night.OfferedGames?.Select(g => WhoPicked(people, g.Game.Id) is var pickedBy
-                ? g with { PickedBy = pickedBy, RankedCount = pickedBy.Count }
-                : g).ToList(),
+            OfferedGames = night.OfferedGames?.Select(g =>
+            {
+                var (rankedCount, pickedBy) = WhoPicked(picks, g.Game.Id);
+                return g with { PickedBy = pickedBy, RankedCount = rankedCount };
+            }).ToList(),
         };
     }
 
@@ -95,9 +98,16 @@ public static class SavedBallots
     /// <summary>A host's default ballot was never saved, so it has no time and any saved one is newer.</summary>
     private static bool IsNewer(DateTimeOffset savedAt, DateTimeOffset? held) => held is not { } at || savedAt > at;
 
-    private static List<PickerView> WhoPicked(IReadOnlyList<ParticipantView> people, Guid game) => people
-        .Where(p => p.Picks.Contains(game))
-        .Select(p => new PickerView(p.Name, (p.Places ?? p.Picks).ToList().IndexOf(game) + 1))
-        .OrderBy(p => p.Position).ThenBy(p => p.Name)
-        .ToList();
+    /// <summary>
+    /// How many people ranked a game, and who, by place and then name. <paramref name="picks"/> holds each person's name and
+    /// their choices, each in its own place; someone with no name to show is counted and not listed.
+    /// </summary>
+    public static (int RankedCount, IReadOnlyList<PickerView> PickedBy) WhoPicked(IReadOnlyList<(string? Name, IReadOnlyList<Guid> Places)> picks, Guid game)
+    {
+        var ranked = picks.Where(p => p.Places.Contains(game)).ToList();
+        return (ranked.Count, ranked.Where(p => p.Name is not null)
+            .Select(p => new PickerView(p.Name!, p.Places.ToList().IndexOf(game) + 1))
+            .OrderBy(p => p.Position).ThenBy(p => p.Name)
+            .ToList());
+    }
 }

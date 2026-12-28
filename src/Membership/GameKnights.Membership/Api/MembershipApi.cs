@@ -42,7 +42,7 @@ public static class MembershipApi
         // The public welcome (FR-001e, boards 23 and 23b): anyone may read it; organisers edit it in Club settings.
         // A visitor sees no nights, only the current night's date (T246), given when asked for.
         api.MapGet("/club/welcome", async (bool? includeCurrentNight, IMembershipQueries membership, IClubCurrentNight currentNight, CancellationToken ct) =>
-            Results.Ok(await WelcomeAsync(await membership.GetClubSettingsAsync(ct), includeCurrentNight == true, currentNight, ct)));
+            Results.Ok(await WelcomeContent.WelcomeAsync(await membership.GetClubSettingsAsync(ct), includeCurrentNight == true, currentNight, ct)));
 
         api.MapPut("/club/welcome", async (
             WelcomeContentInput body, bool? includeCurrentNight, IChangeClubSettings change, IMembershipQueries membership, ICurrentMember current, IClubCurrentNight currentNight, CancellationToken ct) =>
@@ -100,16 +100,9 @@ public static class MembershipApi
         var links = body.Links ?? [];
         var done = await change.ChangeAsync(new ClubSettingsChange(WelcomeMarkdown: body.Markdown ?? "", WelcomeLinks: links, Cost: body.Cost, MapLink: body.MapLink), me, ct);
         return done.IsSuccess
-            ? ApiResult<WelcomeView>.Success(await WelcomeAsync(done.Value!, includeCurrentNight, currentNight, ct))
+            ? ApiResult<WelcomeView>.Success(await WelcomeContent.WelcomeAsync(done.Value!, includeCurrentNight, currentNight, ct))
             : ApiResult<WelcomeView>.Fail(done.Refusal!);
     }
-
-    /// <summary>The public welcome from the club's settings; Home gives a visitor the same one.</summary>
-    public static async Task<WelcomeView> WelcomeAsync(ClubSettingsDto s, bool includeCurrentNight, IClubCurrentNight currentNight, CancellationToken ct) => new(
-        string.IsNullOrWhiteSpace(s.Name) ? "Game night" : s.Name, s.Venue, s.MeetingDay, s.StartTime, s.ClosingTime,
-        string.IsNullOrWhiteSpace(s.WelcomeMarkdown) ? WelcomeContent.DefaultMarkdown : s.WelcomeMarkdown,
-        s.WelcomeLinks ?? [], IsDefault: string.IsNullOrWhiteSpace(s.WelcomeMarkdown), Cost: s.Cost ?? "", MapLink: s.MapLink ?? "",
-        CurrentNightDate: includeCurrentNight ? await currentNight.GetCurrentNightDateAsync(ct) : null);
 
     private static ClubLookView View(ClubSettingsDto s) => new(
         string.IsNullOrWhiteSpace(s.Name) ? "Game night" : s.Name,

@@ -93,11 +93,10 @@ public sealed class OpenLinkScreen(
         }
 
         var details = target.Value!;
-        var published = await seating.GetPublishedAsync([details.Id], ct);
-        var shown = (await seatingScreen.PublishedTablesAsync(published, ct)).GetValueOrDefault(details.Id);
+        var shown = await seatingScreen.PublishedTablesAsync(details.Id, ct);
         // By who they are, not by name: a name typed before it was claimed gives the account it went to.
         var mine = shown is not null && await AskerAsync(you, ct) is { } asker
-            ? published[details.Id].FirstOrDefault(t => t.Host == asker.Id || t.Seats.Contains(asker.Id))
+            ? await seating.GetTableOfAsync(details.Id, asker.Id, ct)
             : null;
         return ApiResult<NightTablesView>.Success(new NightTablesView(
             details.Date, details.StartTime, details.Venue, shown, mine is null ? null : shown!.First(t => t.TableNo == mine.TableNo)));
@@ -290,20 +289,18 @@ public sealed class OpenLinkScreen(
         IReadOnlyCollection<BallotDto> ballots, IReadOnlyDictionary<PersonId, PersonSummary> names)
     {
         var First = ShownNames(names);
+        var picks = ballots.Select(b => (
+            Name: names.ContainsKey(b.PersonId) ? First(b.PersonId) : null, Places: (IReadOnlyList<Guid>)(b.Places ?? b.Ranks).Select(g => g.Value).ToList())).ToList();
         return offered
             .Where(o => gameDetails.ContainsKey(o.GameId))
             .Select(o =>
             {
                 var g = gameDetails[o.GameId];
-                var pickedBy = ballots
-                    .Where(b => b.Ranks.Contains(o.GameId) && names.ContainsKey(b.PersonId))
-                    .Select(b => new PickerView(First(b.PersonId), (b.Places ?? b.Ranks).ToList().IndexOf(o.GameId) + 1))
-                    .OrderBy(p => p.Position).ThenBy(p => p.Name)
-                    .ToList();
+                var (rankedCount, pickedBy) = SavedBallots.WhoPicked(picks, o.GameId.Value);
                 return new OfferedGameView(
                     ToView(g),
                     o.Hosts.Select(h => First(h.Host) is var n && n != "?" ? n : "a host").ToList(),
-                    ballots.Count(b => b.Ranks.Contains(o.GameId)),
+                    rankedCount,
                     games.FitsTheNight(g, settings.TeachAllowanceMinutes ?? 0, willingToTeach: o.Hosts.Any(h => h.Teaching == TeachingChoice.WillingToTeach), details.StartTime, details.ClosingTime),
                     pickedBy,
                     // The host's expansions and player range (FR-037); several hosts: all their expansions, the widest range.

@@ -34,6 +34,13 @@ public static class WelcomeContent
         Sign up and say which games you'd like to play, 1st, 2nd and 3rd. The games with the most points get tables, and you're seated at the one you wanted most where there's room.
         """;
 
+    /// <summary>The public welcome from the club's settings, the same wherever it is given; the current night's date only when asked for.</summary>
+    public static async Task<WelcomeView> WelcomeAsync(ClubSettingsDto s, bool includeCurrentNight, IClubCurrentNight currentNight, CancellationToken ct) => new(
+        string.IsNullOrWhiteSpace(s.Name) ? "Game night" : s.Name, s.Venue, s.MeetingDay, s.StartTime, s.ClosingTime,
+        string.IsNullOrWhiteSpace(s.WelcomeMarkdown) ? DefaultMarkdown : s.WelcomeMarkdown,
+        s.WelcomeLinks ?? [], IsDefault: string.IsNullOrWhiteSpace(s.WelcomeMarkdown), Cost: s.Cost ?? "", MapLink: s.MapLink ?? "",
+        CurrentNightDate: includeCurrentNight ? await currentNight.GetCurrentNightDateAsync(ct) : null);
+
     /// <summary>Why the content can't be saved, or null when it can.</summary>
     public static string? Problem(string? markdown, IReadOnlyList<WelcomeLink>? links)
     {

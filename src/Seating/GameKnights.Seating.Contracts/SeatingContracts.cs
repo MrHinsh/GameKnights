@@ -133,9 +133,9 @@ public interface IArrangeSeating
     Task<Result<SeatingDto>> RestoreBuildAsync(GameNightId night, Guid buildId, PersonId organiser, CancellationToken ct);
 }
 
-/// <summary>One History entry on Build tables (data-model.md TablesBuild): when, by whom, how, seated and problems, and the draft.</summary>
+/// <summary>One History entry on Build tables (data-model.md TablesBuild): when, by whom, how, and how many are seated, tables and problems. Not its draft.</summary>
 public sealed record TablesBuildDto(
-    Guid Id, DateTimeOffset At, PersonId By, string Method, int SeatedCount, int ProblemCount, IReadOnlyList<TableDto> Draft, Guid? RestoredFrom);
+    Guid Id, DateTimeOffset At, PersonId By, string Method, int SeatedCount, int ProblemCount, int Tables, Guid? RestoredFrom);
 
 /// <summary>An organiser restored an earlier build of the draft from History (T280).</summary>
 public sealed record TablesBuildRestored(GameNightId GameNightId, Guid BuildId, Guid RestoredFrom, PersonId? Actor) : DomainEvent, IAuditableEvent

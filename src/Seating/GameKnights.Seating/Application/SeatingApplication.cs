@@ -27,8 +27,10 @@ public interface ISeatingRepository
     /// both get the one plan that was saved.
     /// </summary>
     Task<SeatingPlan> GetOrStartAsync(GameNightId night, CancellationToken ct);
-    /// <summary>The night's History entries, oldest first.</summary>
-    Task<IReadOnlyList<TablesBuild>> GetBuildsAsync(GameNightId night, CancellationToken ct);
+    /// <summary>The night's saved History entries, newest first, their tables counted in the database and no draft read.</summary>
+    Task<IReadOnlyList<TablesBuildDto>> GetBuildsAsync(GameNightId night, CancellationToken ct);
+    /// <summary>One of the night's saved History entries, with its draft; null when it is not this night's.</summary>
+    Task<TablesBuild?> GetBuildAsync(GameNightId night, Guid build, CancellationToken ct);
     void AddBuild(TablesBuild build);
     IOutbox Outbox { get; }
     Task SaveAsync(CancellationToken ct);
@@ -468,16 +470,13 @@ public sealed class ArrangeSeating(
         }
 
         await repo.SaveAsync(ct);
-        return Result<IReadOnlyList<TablesBuildDto>>.Ok((await repo.GetBuildsAsync(night, ct))
-            .OrderByDescending(b => b.At)
-            .Select(b => new TablesBuildDto(b.Id, b.At, b.By, b.Method, b.SeatedCount, b.ProblemCount, b.Draft, b.RestoredFrom))
-            .ToList());
+        return Result<IReadOnlyList<TablesBuildDto>>.Ok(await repo.GetBuildsAsync(night, ct));
     }
 
     public Task<Result<SeatingDto>> RestoreBuildAsync(GameNightId night, Guid buildId, PersonId organiser, CancellationToken ct) =>
         ChangeAsync(night, organiser, async (plan, _) =>
         {
-            if ((await repo.GetBuildsAsync(night, ct)).FirstOrDefault(b => b.Id == buildId) is not { } earlier)
+            if (await repo.GetBuildAsync(night, buildId, ct) is not { } earlier)
             {
                 return Refuse.NotFound("build-not-found", "That build isn't in this night's History.");
             }

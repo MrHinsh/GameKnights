@@ -28,7 +28,8 @@
             {
                 var id = g.Game.Id;
                 var rank = Ranks.IndexOf(id);
-                <li class="@($"np-game mp-game{(No.Contains(id) ? " mp-no" : "")}")" id="@($"game-{id:N}")">
+                @* Keyed: a live update can put the games in another order, and a tap on its way then still means the game it was made on. *@
+                <li @key="id" class="@($"np-game mp-game{(No.Contains(id) ? " mp-no" : "")}")" id="@($"game-{id:N}")">
                     @if (!string.IsNullOrEmpty(g.Game.ImageUrl))
                     {
                         <img class="np-art" src="@g.Game.ImageUrl" alt="" loading="lazy" />

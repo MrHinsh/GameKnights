@@ -520,7 +520,9 @@ public class PlacementOverrideTests
             return plan;
         }
         public List<TablesBuild> Builds { get; } = [];
-        public Task<IReadOnlyList<TablesBuild>> GetBuildsAsync(GameNightId night, CancellationToken ct) => Task.FromResult<IReadOnlyList<TablesBuild>>(Builds.Where(b => b.NightId == night).OrderBy(b => b.At).ToList());
+        public Task<IReadOnlyList<TablesBuildDto>> GetBuildsAsync(GameNightId night, CancellationToken ct) => Task.FromResult<IReadOnlyList<TablesBuildDto>>(Builds.Where(b => b.NightId == night).OrderByDescending(b => b.At)
+            .Select(b => new TablesBuildDto(b.Id, b.At, b.By, b.Method, b.SeatedCount, b.ProblemCount, b.Draft.Count, b.RestoredFrom)).ToList());
+        public Task<TablesBuild?> GetBuildAsync(GameNightId night, Guid build, CancellationToken ct) => Task.FromResult(Builds.FirstOrDefault(b => b.Id == build && b.NightId == night));
         public void AddBuild(TablesBuild build) => Builds.Add(build);
         public Task SaveAsync(CancellationToken ct) => Task.CompletedTask;
     }

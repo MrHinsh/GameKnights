@@ -47,9 +47,6 @@ public sealed class Ballot
     /// </summary>
     public bool AnyGame { get; private set; }
 
-    /// <summary>Whether the voter has chosen: picks, or any game. What "have picked" counts.</summary>
-    public bool HasChosen => AnyGame || Ranks.Count > 0;
-
     /// <summary>How heavy a game someone on any game would like (FR-027); null for no preference, and for everyone with picks.</summary>
     public PreferredComplexity? PreferredComplexity { get; private set; }
     public Channel Channel { get; private set; }

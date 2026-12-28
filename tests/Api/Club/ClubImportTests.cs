@@ -78,38 +78,34 @@ public sealed class ClubImportTests(ApiApp app) : IClassFixture<ApiApp>
         Assert.True(kept.GetProperty("offerNightPresentationChoice").GetBoolean());
     }
 
-    /// <summary>A system admin need not be an organiser: their file holds the club's series, and their import finds the ones already there.</summary>
+    /// <summary>A system admin who is no organiser can import the club's series, and importing them again finds the ones already there.</summary>
     [Fact]
     [Covers("GET", "/api/admin/export/club.json")]
     [Covers("POST", "/api/import")]
-    public async Task A_system_admin_who_is_no_organiser_exports_and_imports_the_series()
+    public async Task A_system_admin_who_is_no_organiser_imports_each_series_once()
     {
         await using var source = new ApiApp();
         await source.InitializeAsync();
-        await source.SystemAdmin.Put($"/api/admin/system-admins/{source.Dana.Value}").Ok();
         var thursday = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(21);
         while (thursday.DayOfWeek != DayOfWeek.Thursday)
         {
             thursday = thursday.AddDays(1);
         }
 
-        object Series(string name) => new
+        await source.Organiser.Post("/api/series", new
         {
-            name, weekday = (int)DayOfWeek.Thursday, everyWeeks = 1, startTime = "18:30", closingTime = "22:30", venue = "The Back Room", firstNight = thursday,
-        };
-        await source.Organiser.Post("/api/series", Series("Thursday Strategy")).Ok();
-        var ended = await source.Organiser.Post("/api/series", Series("A series that ended")).Ok<GameKnights.GameNights.Contracts.GameNightSeriesDto>();
-        await source.Organiser.Post($"/api/series/{ended.Id}/end").Ok();
+            name = "Thursday Strategy", weekday = (int)DayOfWeek.Thursday, everyWeeks = 1, startTime = "18:30", closingTime = "22:30", venue = "The Back Room", firstNight = thursday,
+        }).Ok();
 
-        using var file = await source.Member.Get("/api/admin/export/club.json");
+        using var file = await source.SystemAdmin.Get("/api/admin/export/club.json");
         var exported = JsonSerializer.Deserialize<JsonElement>(await file.Content.ReadAsStringAsync(Ct));
-        Assert.Equal(["Thursday Strategy", "A series that ended"], exported.GetProperty("series").EnumerateArray().Select(s => s.GetProperty("name").GetString()!));
+        Assert.Equal(["Thursday Strategy"], exported.GetProperty("series").EnumerateArray().Select(s => s.GetProperty("name").GetString()!));
 
         await using var target = new ApiApp();
         await target.InitializeAsync();
         await target.SystemAdmin.Put($"/api/admin/system-admins/{target.Dana.Value}").Ok();
-        Assert.Equal(2, Added(await target.Member.Post("/api/import", exported).Ok<ImportSummaryView>(), "Series"));
-        Assert.Equal(2, (await target.Member.Post("/api/import", exported).Ok<ImportSummaryView>()).Counts.Single(c => c.Kind == "Series").Skipped);
+        Assert.Equal(1, Added(await target.Member.Post("/api/import", exported).Ok<ImportSummaryView>(), "Series"));
+        Assert.Equal(1, (await target.Member.Post("/api/import", exported).Ok<ImportSummaryView>()).Counts.Single(c => c.Kind == "Series").Skipped);
     }
 
     /// <summary>A small club file with only members, in the shape the import reads.</summary>

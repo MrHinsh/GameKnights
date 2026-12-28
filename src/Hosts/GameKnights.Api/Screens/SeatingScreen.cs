@@ -368,7 +368,7 @@ public sealed class SeatingScreen(
             ? "Restored"
             : strategies.FirstOrDefault(s => s.Name == b.Method) is { } s ? s.PlainName ?? s.DisplayName : b.Method;
         return ApiResult<IReadOnlyList<TablesBuildView>>.Success(builds.Select(b => new TablesBuildView(
-            b.Id, b.At, names.TryGetValue(b.By, out var p) ? p.DisplayName : "someone", Method(b), b.SeatedCount, b.Draft.Count, b.ProblemCount, b.RestoredFrom)).ToList());
+            b.Id, b.At, names.TryGetValue(b.By, out var p) ? p.DisplayName : "someone", Method(b), b.SeatedCount, b.Tables, b.ProblemCount, b.RestoredFrom)).ToList());
     }
 
     /// <summary>Restore an earlier build from History: it becomes the draft; after publishing, it only leaves changes to publish.</summary>

@@ -185,7 +185,7 @@ public sealed class MemberCollection
     }
 
     public CollectionSyncDto ToDto() =>
-        new(BggUsername, State.ToString(), LastSyncedAt, Problem, _entries.Count(e => e.Owned), _entries.Count(e => e.WantToPlay));
+        new(BggUsername, State.ToString(), LastSyncedAt, Problem);
 }
 
 /// <summary>A member's collection as a merge record keeps it.</summary>

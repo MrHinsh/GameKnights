@@ -213,7 +213,8 @@ public class MemberCollectionSyncTests
 
         Assert.Equal(1, await w.Sync.RunDueAsync(5, Ct));
         var status = (await w.Sync.GetStatusAsync(Bella, Ct))!;
-        Assert.Equal(("Synced", 1, 1), (status.State, status.Owned, status.WantToPlay));
+        Assert.Equal("Synced", status.State);
+        Assert.Equal([(Acquire.Id, true, false), (Catan.Id, false, true)], w.Collections.All.Single().Entries.Select(e => (e.BggId, e.Owned, e.WantToPlay)).Order());
         Assert.Equal([Acquire.Id, Catan.Id], w.Games.All.Select(g => g.BggId!.Value).Order());
 
         // Not due again until the nightly re-read.
@@ -245,7 +246,7 @@ public class MemberCollectionSyncTests
         var status = (await w.Sync.GetStatusAsync(Callum, Ct))!;
         Assert.Equal("Failed", status.State);
         Assert.NotNull(status.Problem);
-        Assert.Equal(1, status.Owned);
+        Assert.Equal([Bohnanza.Id], w.Collections.All.Single().Entries.Where(e => e.Owned).Select(e => e.BggId));
     }
 
     [Fact]
@@ -713,7 +714,8 @@ public class MemberCollectionSyncTests
 
         // A clash: the account keeps its own; the other is kept in the record, and the undo brings it back.
         await move.HandleAsync(new PeopleMerged(Bella, Callum, Callum, GameKnights.SharedKernel.Events.Channel.SignedIn), Ct);
-        Assert.Equal(("callum", 1), ((await w.Sync.GetStatusAsync(Callum, Ct))!.BggUsername, (await w.Sync.GetStatusAsync(Callum, Ct))!.Owned));
+        Assert.Equal("callum", (await w.Sync.GetStatusAsync(Callum, Ct))!.BggUsername);
+        Assert.Single(w.Collections.All.Single(c => c.PersonId == Callum).Entries, e => e.Owned);
         Assert.Contains("Acquire", records.All.Last().Payload, StringComparison.Ordinal);
         await undo.HandleAsync(new NameClaimUndone(Callum, Bella, Daisy), Ct);
         Assert.Equal("bella", (await w.Sync.GetStatusAsync(Bella, Ct))!.BggUsername);

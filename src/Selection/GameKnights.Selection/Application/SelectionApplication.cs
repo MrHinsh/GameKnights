@@ -981,12 +981,15 @@ public sealed class SelectionQueries(
     public async Task<IReadOnlyList<RankedCount>> GetRankedCountsAsync(GameNightId night, CancellationToken ct)
     {
         var (nominations, ballots) = (await CountingAsync([night], ct))[night];
-        return nominations.Where(n => !n.Withdrawn).Select(n => n.GameId).Distinct()
-            .Select(g => new RankedCount(g.Value, ballots.Count(b => b.Ranks.Contains(g)))).ToList();
+        return CountRanked(nominations.Where(n => !n.Withdrawn).Select(n => n.GameId).Distinct(), ballots.Select(b => b.Ranks).ToList());
     }
 
+    /// <summary>How many of the ballots that count rank each game.</summary>
+    internal static IReadOnlyList<RankedCount> CountRanked(IEnumerable<GameId> offered, IReadOnlyList<IReadOnlyList<GameId>> ranks) =>
+        offered.Select(g => new RankedCount(g.Value, ranks.Count(r => r.Contains(g)))).ToList();
+
     public async Task<IReadOnlyList<PersonId>> GetPeopleWhoHaveChosenAsync(GameNightId night, CancellationToken ct) =>
-        (await CountingAsync([night], ct))[night].Ballots.Where(b => b.HasChosen).Select(b => b.PersonId).ToList();
+        (await GetBallotsAsync(night, ct)).Where(b => b.HasChosen).Select(b => b.PersonId).ToList();
 
     public async Task<BallotDto?> GetBallotAsync(GameNightId night, PersonId person, CancellationToken ct)
     {

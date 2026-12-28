@@ -292,6 +292,16 @@ public class SheetChoicesTests(RunningApp app)
         await page.GotoAsync($"{app.BaseUrl}{app.ClubLinkPath}/nights/{night.Id.Value}/picks/{night.Person.Value}");
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
         ILocator Button(string name) => page.GetByRole(AriaRole.Button, new() { Name = name, Exact = true });
+        var second = await page.Locator($"#game-{b:N}").ElementHandleAsync();
+
+        // The games are listed most picked first, so a saved pick puts them in another order. Each game keeps its own element
+        // then: a tap already on its way to the server is for the game it was made on, not the one that took its place.
+        async Task ReorderedAsync(string first)
+        {
+            await UseAsync(sp => sp.GetRequiredService<OutboxDispatcher>().DispatchPendingAsync(Ct));
+            await Assertions.Expect(page.GetByRole(AriaRole.List, new() { Name = "Games to pick from" }).GetByRole(AriaRole.Listitem).First).ToContainTextAsync(first);
+            Assert.Equal($"game-{b:N}", await second.GetAttributeAsync("id"));
+        }
 
         // The page shows nothing picked; the other tab has a 1st and an OK. A pick here is the next one.
         await InAnotherTabAsync(night, [a], ok: [d]);
@@ -308,6 +318,7 @@ public class SheetChoicesTests(RunningApp app)
         await Button($"Remove: {names[0]}").ClickAsync();
         await Assertions.Expect(Button($"Picked 2nd: {names[2]}")).ToBeVisibleAsync();
         Assert.Equal([b, c], (await BallotAsync(night)).Ranks.Select(g => g.Value));
+        await ReorderedAsync(names[1]);
 
         // "Any game" chosen elsewhere stays when a game is marked Not for me here, and a pick here replaces it.
         await InAnotherTabAsync(night, [], anyGame: true);
@@ -316,6 +327,7 @@ public class SheetChoicesTests(RunningApp app)
         ballot = await BallotAsync(night);
         Assert.True(ballot.AnyGame);
         Assert.Equal([d], ballot.No.Select(g => g.Value));
+        await ReorderedAsync(names[0]);
         await Button($"Pick: {names[1]}").ClickAsync();
         await Assertions.Expect(Button($"Picked 1st: {names[1]}")).ToBeVisibleAsync();
         await Assertions.Expect(page.Locator(".sr-status")).ToHaveTextAsync("Saved");
