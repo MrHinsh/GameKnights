@@ -15,7 +15,7 @@ public enum PlacementRuleKind
 
 /// <summary>What a placement rule reads beyond the ballots, its settings and its own data. Seating reads only what the night's rules need.</summary>
 [Flags]
-public enum PlacementNeeds
+public enum PlacementRuleNeeds
 {
     None = 0,
     Weights = 1,
@@ -94,7 +94,7 @@ public interface IPlacementRule : IOption
     PolicyFeature Feature { get; }
 
     /// <summary>Whether the rule goes by games' weights or by who is new. What it leaves out may be empty when it checks a seat.</summary>
-    PlacementNeeds Needs { get; }
+    PlacementRuleNeeds Needs { get; }
 
     /// <summary>Plain-language help for the organiser's admin page.</summary>
     string Help { get; }

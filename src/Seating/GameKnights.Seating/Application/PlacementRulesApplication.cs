@@ -304,7 +304,7 @@ public sealed class ManagePlacementRules(
 
     public async Task<IReadOnlyList<GameId>> GamesWithNoWeightAsync(GameNightId night, CancellationToken ct)
     {
-        if (!Choices(PolicyLevels.Night(await repo.GetAllAsync(ct), night)).Any(c => c.On && registry.Get(c.Name).Needs.HasFlag(PlacementNeeds.Weights)))
+        if (!Choices(PolicyLevels.Night(await repo.GetAllAsync(ct), night)).Any(c => c.On && registry.Get(c.Name).Needs.HasFlag(PlacementRuleNeeds.Weights)))
         {
             return [];
         }
@@ -347,9 +347,9 @@ public sealed class ManagePlacementRules(
             return NoPlacementRules.Instance;
         }
 
-        bool Needed(PlacementNeeds need) => on.Any(r => r.Needs.HasFlag(need));
-        var weights = Needed(PlacementNeeds.Weights) ? await gameWeights.GetAsync(offered.Select(o => o.GameId), ct) : new Dictionary<GameId, decimal>();
-        IReadOnlyList<PersonId> newcomers = Needed(PlacementNeeds.Newcomers) ? await NewcomersForAsync(night, stored, ct) : [];
+        bool Needed(PlacementRuleNeeds need) => on.Any(r => r.Needs.HasFlag(need));
+        var weights = Needed(PlacementRuleNeeds.Weights) ? await gameWeights.GetAsync(offered.Select(o => o.GameId), ct) : new Dictionary<GameId, decimal>();
+        IReadOnlyList<PersonId> newcomers = Needed(PlacementRuleNeeds.Newcomers) ? await NewcomersForAsync(night, stored, ct) : [];
         var teaching = offered.SelectMany(o => o.Hosts.Select(h => (o.GameId, h.Host, h.Teaching))).ToList();
         var snapshot = new PlacementSnapshot(
             newcomers.ToHashSet(),

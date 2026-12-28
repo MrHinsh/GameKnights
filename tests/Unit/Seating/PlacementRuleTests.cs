@@ -53,11 +53,11 @@ public class PlacementRuleTests
             foreach (var teaches in new[] { true, false })
             {
                 var everything = Snapshot([Ann], voted, data: Pair(Ann, Ben), rule: name);
-                var needed = rule.Needs.HasFlag(PlacementNeeds.Newcomers) ? everything : everything with { Newcomers = new HashSet<PersonId>() };
+                var needed = rule.Needs.HasFlag(PlacementRuleNeeds.Newcomers) ? everything : everything with { Newcomers = new HashSet<PersonId>() };
                 var table = new PlacementTable(Heavy, Host1, 3.4m, teaches, [Ben]);
 
                 var answer = rule.Check(Ann, table, everything);
-                Assert.Equal(answer, rule.Check(Ann, rule.Needs.HasFlag(PlacementNeeds.Weights) ? table : table with { Weight = 0 }, needed));
+                Assert.Equal(answer, rule.Check(Ann, rule.Needs.HasFlag(PlacementRuleNeeds.Weights) ? table : table with { Weight = 0 }, needed));
                 said.Add(answer.Verdict);
             }
         }

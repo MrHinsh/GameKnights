@@ -26,7 +26,7 @@ public sealed class NeedsATeachAtTeachingTables : IPlacementRule
 
     public PlacementRuleKind Kind => PlacementRuleKind.Soft;
 
-    public PlacementNeeds Needs => PlacementNeeds.None;
+    public PlacementRuleNeeds Needs => PlacementRuleNeeds.None;
 
     public string Help =>
         "When there is a choice, people who said Needs a teach for a game are seated where its host said Willing to teach. A preference only.";
