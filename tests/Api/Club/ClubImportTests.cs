@@ -116,18 +116,36 @@ public sealed class ClubImportTests(ApiApp app) : IClassFixture<ApiApp>
     /// Every running series and no ended one, for a system admin who is no organiser, with the counts to match; a night of an
     /// ended series that someone is still coming to goes with it on its own, and nothing imported brings the series back.
     /// </summary>
-    [Fact]
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
     [Covers("GET", "/api/admin/export/")]
     [Covers("GET", "/api/admin/export/club.json")]
     [Covers("POST", "/api/import")]
-    public async Task The_export_holds_every_running_series_and_no_ended_one()
+    public async Task The_export_holds_every_running_series_and_no_ended_one(bool itIsTheCurrentNight)
     {
         await using var source = new ApiApp();
         await source.InitializeAsync();
-        await SeriesAsync("Running One", 10);
-        await SeriesAsync("Running Two", 11);
-        var ended = await SeriesAsync("Ended", 12);
-        var kept = await SeriesAsync("Ended With A Guest", 13);
+        // Four days in a row clear of the sample club's own nights, which the other club has too.
+        int from;
+        using (var scope = source.Services.CreateScope())
+        {
+            var taken = (await scope.ServiceProvider.GetRequiredService<IGameNightQueries>().GetUpcomingAsync(Ct)).Select(n => n.Date).ToHashSet();
+            from = Enumerable.Range(10, 30).First(d => Enumerable.Range(d, 4).All(on => !taken.Contains(DateOnly.FromDateTime(DateTime.UtcNow).AddDays(on))));
+        }
+
+        if (itIsTheCurrentNight)
+        {
+            foreach (var night in new[] { source.Night, source.NextNight })
+            {
+                await source.Organiser.Post($"/api/game-nights/{night.Value}/cancel", new { }).Ok();
+            }
+        }
+
+        await SeriesAsync("Running One", from);
+        await SeriesAsync("Running Two", from + 1);
+        var ended = await SeriesAsync("Ended", from + 2);
+        var kept = await SeriesAsync("Ended With A Guest", from + 3);
         DateOnly keptOn;
         using (var scope = source.Services.CreateScope())
         {
@@ -146,15 +164,24 @@ public sealed class ClubImportTests(ApiApp app) : IClassFixture<ApiApp>
         JsonElement[] Held(string part) => exported.TryGetProperty(part, out var list) ? [.. list.EnumerateArray()] : [];
         Assert.Equal(["Running One", "Running Two"], Held("series").Select(s => s.GetProperty("name").GetString()!).Order());
         Assert.Contains(Held("oneOffs"), n => n.GetProperty("date").GetString() == keptOn.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+        Assert.Equal(itIsTheCurrentNight, exported.GetProperty("current").GetProperty("date").GetString() == keptOn.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
         Assert.Equal((Held("series").Length, Held("history").Length + Held("oneOffs").Length), (summary.Series, summary.Nights));
 
         await using var target = new ApiApp();
         await target.InitializeAsync();
-        await target.SystemAdmin.Post("/api/import", exported).Ok<ImportSummaryView>();
+        var said = await target.SystemAdmin.Post("/api/import?dryRun=true", exported).Ok<ImportSummaryView>();
+        var done = await target.SystemAdmin.Post("/api/import", exported).Ok<ImportSummaryView>();
+        foreach (var kind in new[] { "Series", "This week's night", "One-off nights" })
+        {
+            Assert.Equal(done.Counts.SingleOrDefault(c => c.Kind == kind), said.Counts.SingleOrDefault(c => c.Kind == kind));
+        }
+
         using var there = target.Services.CreateScope();
         var nights = there.ServiceProvider.GetRequiredService<IGameNightQueries>();
         Assert.Equal(["Running One", "Running Two"], (await nights.GetAllSeriesAsync(Ct)).Select(s => s.Name).Where(n => n.StartsWith("Running", StringComparison.Ordinal) || n.StartsWith("Ended", StringComparison.Ordinal)).Order());
-        Assert.Null(Assert.Single(await nights.GetUpcomingAsync(Ct), n => n.Date == keptOn).SeriesId);
+        // Made once, and as it was, whichever part of the file brought it.
+        var made = Assert.Single(await nights.GetUpcomingAsync(Ct), n => n.Date == keptOn);
+        Assert.Equal((null, "Ended With A Guest", "The Back Room", new TimeOnly(18, 30), new TimeOnly(22, 30)), (made.SeriesId, made.Name, made.Venue, made.StartTime, made.ClosingTime));
 
         async Task<Guid> SeriesAsync(string name, int inDays)
         {
