@@ -40,7 +40,7 @@ public static class NightPresentationName
     };
 }
 
-/// <summary>Set how Democracy nights are presented to me (#113, <c>PUT /api/me/night-presentation</c>): <c>{ "nightPresentation": "whole-night" | "guided" }</c>.</summary>
+/// <summary>How Democracy nights are presented to me (#113), as <c>PUT /api/me/night-presentation</c> takes it and <c>GET</c> gives it: <c>{ "nightPresentation": "whole-night" | "guided" }</c>.</summary>
 public sealed record NightPresentationRequest(NightPresentation NightPresentation);
 
 /// <summary>

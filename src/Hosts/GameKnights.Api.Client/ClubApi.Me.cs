@@ -30,6 +30,8 @@ public partial interface IClubApi
     /// (leaves out the signed-in caller's own ranked picks). OfferedTotal is how many the night offers.
     /// </summary>
     Task<ApiResult<OpenLinkView>> GetMyNightAsync(Guid nightId, OfferedGameListFilter filter, NightParts? parts = null, CancellationToken ct = default);
+    /// <summary>A night's offered games alone, by the same filters as the night, and a search of their names, hosts and who picked them.</summary>
+    Task<ApiResult<OfferedGamesView>> GetOfferedGamesAsync(Guid nightId, OfferedGameListFilter? filter = null, string? search = null, CancellationToken ct = default);
     Task<ApiResult<PersonView>> RegisterMeAsync(Guid nightId, CancellationToken ct = default);
     Task<ApiResult<bool>> WithdrawMeAsync(Guid nightId, CancellationToken ct = default);
     /// <summary>My picks on a night; with <c>includeRemembered</c>, also my last OK or Not for me on its games I have not marked.</summary>
@@ -62,11 +64,14 @@ public sealed partial class HttpClubApi
     public Task<ApiResult<OpenLinkView>> GetMyNightAsync(Guid nightId, NightParts? parts = null, CancellationToken ct = default) =>
         GetMyNightAsync(nightId, new OfferedGameListFilter(), parts, ct);
 
-    public Task<ApiResult<OpenLinkView>> GetMyNightAsync(Guid nightId, OfferedGameListFilter filter, NightParts? parts = null, CancellationToken ct = default)
-    {
-        var (filters, asked) = (filter.Query(), Query(Of(parts)));
-        return SendAsync<OpenLinkView>(HttpMethod.Get, $"api/me/nights/{nightId}{filters}{(filters.Length > 0 && asked.Length > 0 ? "&" + asked[1..] : asked)}", null, ct);
-    }
+    public Task<ApiResult<OpenLinkView>> GetMyNightAsync(Guid nightId, OfferedGameListFilter filter, NightParts? parts = null, CancellationToken ct = default) =>
+        SendAsync<OpenLinkView>(HttpMethod.Get, $"api/me/nights/{nightId}{Joined(filter.Query(), Query(Of(parts)))}", null, ct);
+
+    public Task<ApiResult<OfferedGamesView>> GetOfferedGamesAsync(Guid nightId, OfferedGameListFilter? filter = null, string? search = null, CancellationToken ct = default) =>
+        SendAsync<OfferedGamesView>(HttpMethod.Get, $"api/me/nights/{nightId}/offered-games{Joined(filter?.Query() ?? "", Query(("search", search)))}", null, ct);
+
+    /// <summary>Two query strings as one.</summary>
+    private static string Joined(string first, string second) => first.Length > 0 && second.Length > 0 ? $"{first}&{second[1..]}" : first + second;
 
     public Task<ApiResult<PersonView>> RegisterMeAsync(Guid nightId, CancellationToken ct = default) =>
         SendAsync<PersonView>(HttpMethod.Put, $"api/me/nights/{nightId}/registration", null, ct);

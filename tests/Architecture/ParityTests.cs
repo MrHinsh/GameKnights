@@ -53,7 +53,7 @@ public class ParityTests
         new("People", "Organiser: undo a member's claim, putting everything back as it was (M109)", ["UndoMemberMergeAsync"], Members, ["undo_member_merge"]),
 
         // GameNights
-        new("GameNights", "See the upcoming nights", ["GetAttendeeNightsAsync", "GetMyNightsAsync"], LinkPage, ["list_upcoming_nights"]),
+        new("GameNights", "See the upcoming nights", ["GetAttendeeNightsAsync", "GetMyNameAsync", "GetMyNightsAsync"], LinkPage, ["list_upcoming_nights"]),
         new("GameNights", "See past nights, newest first, searched by game, host or player and by year, older nights a page at a time", ["GetPastNightsAsync"], "/past-nights", ["list_past_nights"]),
         new("GameNights", "Search, filter and page past nights: 25 or 50 a page, with the total (T035, FR-309-2)", ["GetPastNightsAsync"], "/past-nights", ["list_past_nights"]),
         new("GameNights", "Open a past night: its tables, the games offered (ran or no table), who came, and the nights either side", ["GetPastNightAsync"], "/past-nights/{Date}", ["get_past_night"]),
@@ -64,7 +64,7 @@ public class ParityTests
         new("Library", "See my own BGG want-to-play list (board 22 v2)", ["GetMyWantToPlayAsync"], "/me", ["get_my_want_to_play"]),
         new("Library", "Ask for my BGG collection to be read again", ["SyncMyBggCollectionAsync"], null, ["sync_my_bgg_collection"],
             NoScreenBecause: "No approved board has a refresh button: on the screens a member's BGG collection is read when they save their BGG username on My account, and again about a day after the last read."),
-        new("GameNights", "Open one night", ["GetNightAsync", "GetMyNightAsync"], NightPage, ["get_night"]),
+        new("GameNights", "Open one night", ["GetNightAsync", "GetMyNameAsync", "GetMyNightAsync"], NightPage, ["get_night"]),
         new("GameNights", "Register for a night", ["RegisterExistingAsync", "RegisterMeAsync"], NightPage, ["register_for_night"]),
         new("GameNights", "Withdraw from a night", ["WithdrawAsync", "WithdrawMeAsync"], NightPage, ["withdraw_from_night"]),
         // #113: the waiting list on a full night (both presentations and Nights), and the 409 hosting refusal.
@@ -92,21 +92,21 @@ public class ParityTests
         new("GameNights", "Organiser: cancel a night", ["CancelNightAsync"], "/organiser/nights", ["cancel_night"]),
 
         // Selection
-        new("Selection", "See the games offered", ["GetMyNightAsync", "GetNightAsync"], NightPage, ["list_offered_games"]),
+        new("Selection", "See the games offered", ["GetOfferedGamesAsync", "GetNightAsync"], NightPage, ["list_offered_games"]),
         new("Selection", "See my picks", ["GetBallotAsync", "GetMyBallotAsync"], NightPage, ["get_my_picks"]),
         new("Selection", "Set my picks, and only mine: nobody changes anyone else's (FR-305-9)", ["SaveBallotAsync", "SaveMyBallotAsync"], PicksPage, ["set_my_picks"]),
-        new("Selection", "Rank on a Democracy night: Pick, OK and Not for me on each game, order or free my places (FR-101-11, board 1d)", ["GetBallotAsync", "SaveBallotAsync", "GetMyBallotAsync", "SaveMyBallotAsync"], PicksPage, ["get_my_picks", "set_my_picks"]),
+        new("Selection", "Rank on a Democracy night: Pick, OK and Not for me on each game, order or free my places (FR-101-11, board 1d)", ["GetMyNameAsync", "GetBallotAsync", "SaveBallotAsync", "GetMyBallotAsync", "SaveMyBallotAsync"], PicksPage, ["get_my_picks", "set_my_picks"]),
         new("Selection", "See my last OK or Not for me on a game carried to a later night, \"OK from last time\" (FR-101-12, board 1d D)", ["GetBallotAsync", "GetMyBallotAsync"], PicksPage, ["get_my_picks"]),
         new("Selection", "Say which games on my picks I need taught or already know", ["GetBallotAsync", "GetMyBallotAsync", "SaveBallotAsync", "SaveMyBallotAsync"], PicksPage, ["set_teach_answers"]),
-        new("Selection", "Search, filter and sort the games offered", ["GetNightAsync", "GetMyNightAsync"], NightPage, ["list_offered_games"]),
-        new("Selection", "Search, filter and sort the games while picking", ["GetNightAsync", "GetMyNightAsync"], PicksPage, ["list_offered_games"]),
+        new("Selection", "Search, filter and sort the games offered", ["GetNightAsync", "GetOfferedGamesAsync"], NightPage, ["list_offered_games"]),
+        new("Selection", "Search, filter and sort the games while picking", ["GetNightAsync", "GetOfferedGamesAsync"], PicksPage, ["list_offered_games"]),
         // Game type (T248, boards 32 and 32b): each game's type chips, and the shared finder's "Game type" filter.
-        new("Selection", "See each game's types, or Unclassified (T248)", ["GetNightAsync", "GetMyNightAsync"], PicksPage, ["list_offered_games"]),
-        new("Selection", "Filter the games offered by game type (T248)", ["GetNightAsync", "GetMyNightAsync"], NightPage, ["list_offered_games"]),
-        new("Selection", "Filter the games by game type while picking (T248)", ["GetNightAsync", "GetMyNightAsync"], PicksPage, ["list_offered_games"]),
+        new("Selection", "See each game's types, or Unclassified (T248)", ["GetNightAsync", "GetOfferedGamesAsync"], PicksPage, ["list_offered_games"]),
+        new("Selection", "Filter the games offered by game type (T248)", ["GetNightAsync", "GetOfferedGamesAsync"], NightPage, ["list_offered_games"]),
+        new("Selection", "Filter the games by game type while picking (T248)", ["GetNightAsync", "GetOfferedGamesAsync"], PicksPage, ["list_offered_games"]),
         // FR-312-2 (T038): players, playing time, teaching and "hide what I've picked" on the offered games.
-        new("Selection", "Filter the games offered by players and playing time (FR-312-2)", ["GetNightAsync", "GetMyNightAsync"], NightPage, ["list_offered_games"]),
-        new("Selection", "Filter the games while picking by players, playing time and teaching, and hide what I've picked (FR-312-2)", ["GetNightAsync", "GetMyNightAsync"], PicksPage, ["list_offered_games"]),
+        new("Selection", "Filter the games offered by players and playing time (FR-312-2)", ["GetNightAsync", "GetOfferedGamesAsync"], NightPage, ["list_offered_games"]),
+        new("Selection", "Filter the games while picking by players, playing time and teaching, and hide what I've picked (FR-312-2)", ["GetNightAsync", "GetOfferedGamesAsync"], PicksPage, ["list_offered_games"]),
         new("Selection", "When hosting, filter the games found by game type (T248)", ["SearchGamesAsync"], HostCall, ["search_games"]),
         new("Selection", "Give a game not on BGG its game types when adding or changing it (T248)", ["NominateAsync", "EditGameAsync"], HostCall, ["nominate_game", "edit_game"]),
         new("Library", "Filter the club's Collection by game type (T248)", ["GetCollectionAsync"], "/collection", ["get_collection"]),
@@ -128,7 +128,7 @@ public class ParityTests
         new("Selection", "See the whole of a Democracy night at once", ["GetDemocracyNightAsync"], NightPage, ["get_democracy_night"]),
         new("Selection", "Say I will play any game, in place of picks", ["SaveBallotAsync", "SaveMyBallotAsync"], NightPage, ["set_my_picks"]),
         new("Selection", "Put a game at Game 1, 2 or 3, in place of the one there", ["NominateAsync"], NightPage, ["nominate_game"]),
-        new("People", "Choose how Democracy nights are presented to me", ["SetMyNightPresentationAsync"], "/me", ["set_my_night_presentation"]),
+        new("People", "Choose how Democracy nights are presented to me", ["GetMyNightPresentationAsync", "SetMyNightPresentationAsync"], "/me", ["set_my_night_presentation"]),
         // #113: the question is asked on the Night page (and its Host games part) and on My picks, by the view line.
         new("People", "Give feedback about the app when choosing the whole night again", ["GiveAppFeedbackAsync", "SetMyNightPresentationAsync"], NightPage, ["give_app_feedback"]),
         new("People", "System admin: read the feedback about the app", ["ListAppFeedbackAsync"], null, ["list_app_feedback"],
@@ -144,7 +144,7 @@ public class ParityTests
             NightPage, [], NoToolBecause: NameOnly),
 
         // Seating
-        new("Seating", "See where I am sitting", ["GetMyNextNightAsync", "GetMyTableAsync", "GetNightAsync"], TablesPage, ["where_am_i_sitting"]),
+        new("Seating", "See where I am sitting", ["GetMyNextNightAsync", "GetMyTableAsync", "GetNightTablesAsync"], TablesPage, ["where_am_i_sitting"]),
         new("Seating", "Organiser: turn the club's policies on or off and order them", ["GetPoliciesAsync", "SetPoliciesAsync"], "/organiser/policies", ["get_policies", "set_policies"]),
         new("Seating", "Organiser: change a policy's settings", ["SetPlacementRuleSettingsAsync"], "/organiser/policies", ["set_placement_rule_settings"]),
         new("Seating", "Organiser: keep two people apart", ["AddKeepApartPairAsync", "RemoveKeepApartPairAsync"], "/organiser/policies", ["add_keep_apart_pair", "remove_keep_apart_pair"]),

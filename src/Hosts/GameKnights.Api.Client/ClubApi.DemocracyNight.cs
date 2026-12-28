@@ -17,6 +17,8 @@ public partial interface IClubApi
     /// The refusals, and how the night is presented, come only when asked for.
     /// </summary>
     Task<ApiResult<DemocracyNight>> GetDemocracyNightAsync(Guid nightId, string? link = null, bool? includeRefusals = null, bool? includeNightPresentation = null, CancellationToken ct = default);
+    /// <summary>How Democracy nights are presented to me: as I chose, else as the club does; refused <c>sign-in-or-name-required</c> with no known person.</summary>
+    Task<ApiResult<NightPresentationRequest>> GetMyNightPresentationAsync(CancellationToken ct = default);
     /// <summary>Set how Democracy nights are presented to me; refused <c>presentation-unknown</c>, or <c>sign-in-or-name-required</c> with no known person.</summary>
     Task<ApiResult<bool>> SetMyNightPresentationAsync(NightPresentation nightPresentation, CancellationToken ct = default);
     /// <summary>Give feedback about the app (at most 1000 characters, <c>answer-too-long</c>); the server adds who and when.</summary>
@@ -32,6 +34,9 @@ public sealed partial class HttpClubApi
     public Task<ApiResult<DemocracyNight>> GetDemocracyNightAsync(Guid nightId, string? link = null, bool? includeRefusals = null, bool? includeNightPresentation = null, CancellationToken ct = default) =>
         SendAsync<DemocracyNight>(HttpMethod.Get, $"api/nights/{nightId}/democracy" + Query(
             ("link", link), ("includeRefusals", Asked(includeRefusals)), ("includeNightPresentation", Asked(includeNightPresentation))), null, ct);
+
+    public Task<ApiResult<NightPresentationRequest>> GetMyNightPresentationAsync(CancellationToken ct = default) =>
+        SendAsync<NightPresentationRequest>(HttpMethod.Get, "api/me/night-presentation", null, ct);
 
     public Task<ApiResult<bool>> SetMyNightPresentationAsync(NightPresentation nightPresentation, CancellationToken ct = default) =>
         SendAsync<bool>(HttpMethod.Put, "api/me/night-presentation", new NightPresentationRequest(nightPresentation), ct);

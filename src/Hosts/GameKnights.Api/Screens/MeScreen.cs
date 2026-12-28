@@ -117,14 +117,9 @@ public sealed class MeScreen(
     /// </summary>
     public async Task<ApiResult<OpenLinkView>> GetNightAsync(Guid night, OfferedGameListFilter filter, NightParts parts, CancellationToken ct)
     {
-        if (!string.IsNullOrWhiteSpace(filter.PlayTime) && OfferedGameFinder.PlayTimeMinutes(filter.PlayTime) is null)
+        if (Problem(filter) is { } problem)
         {
-            return ApiResult<OpenLinkView>.Fail("invalid-filter", "playTime is short, medium or long.");
-        }
-
-        if (filter.Players is < 1)
-        {
-            return ApiResult<OpenLinkView>.Fail("invalid-filter", "players is a number of players, 1 or more.");
+            return ApiResult<OpenLinkView>.Fail("invalid-filter", problem);
         }
 
         var result = await AsMeAsync((link, _) => openLink.GetAsync(link, night, parts, ct), ct);
@@ -137,6 +132,22 @@ public sealed class MeScreen(
         var shown = filter.Finder.ApplyListFilters(view.OfferedGames, mine ?? []).ToList();
         return ApiResult<OpenLinkView>.Success(view with { OfferedGames = shown, OfferedTotal = view.OfferedGames.Count });
     }
+
+    /// <summary>A night's offered games alone, by the same filters as the night, and a search of their names, hosts and who picked them.</summary>
+    public async Task<ApiResult<OfferedGamesView>> GetOfferedGamesAsync(Guid night, OfferedGameListFilter filter, string? search, CancellationToken ct)
+    {
+        if (Problem(filter) is { } problem)
+        {
+            return ApiResult<OfferedGamesView>.Fail("invalid-filter", problem);
+        }
+
+        return await AccountAsync(ct) is { } me ? await openLink.GetOfferedGamesAsync(me.Id, night, filter, search, ct) : MembersOnly<OfferedGamesView>();
+    }
+
+    private static string? Problem(OfferedGameListFilter filter) =>
+        !string.IsNullOrWhiteSpace(filter.PlayTime) && OfferedGameFinder.PlayTimeMinutes(filter.PlayTime) is null ? "playTime is short, medium or long."
+        : filter.Players is < 1 ? "players is a number of players, 1 or more."
+        : null;
 
     public Task<ApiResult<PersonView>> RegisterAsync(Guid night, CancellationToken ct) =>
         AsMeAsync((link, me) => openLink.RegisterExistingAsync(link, night, me.Id.Value, ct), ct);

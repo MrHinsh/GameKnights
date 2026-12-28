@@ -27,7 +27,11 @@ public sealed record PublicTableView(int TableNo, string GameName, string HostNa
 /// <summary>The publish review (FR-025): who was told, who is unseated, short tables and each seat that breaks a hard rule ("Ann at Brass: Keep-apart pairs").</summary>
 public sealed record PublishView(bool First, IReadOnlyList<string> Told, IReadOnlyList<string> Unseated, IReadOnlyList<int> TablesBelowMinimum, IReadOnlyList<string>? Breaks = null);
 
-public sealed record PublicTablesView(string ClubName, DateOnly Date, TimeOnly StartTime, string Venue, IReadOnlyList<PublicTableView> Tables);
+/// <summary>
+/// A night's tables as the club link shows them (FR-026): <c>Tables</c> is null until they are published. <c>Table</c> is the one the
+/// viewer hosts or sits at, found by who they are; null when they aren't at one, or aren't known.
+/// </summary>
+public sealed record NightTablesView(DateOnly Date, TimeOnly StartTime, string Venue, IReadOnlyList<PublicTableView>? Tables, PublicTableView? Table);
 
 /// <summary>A table building strategy offered on the Build tables screen.</summary>
 public sealed record StrategyView(string Name, string DisplayName, string HowItWorks, string? PlainName = null, string? Plainly = null, string? Disallowed = null);

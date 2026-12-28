@@ -110,7 +110,7 @@ public class LateAnswerTests(RunningApp app) : IClassFixture<RunningApp>
             Assert.True((await scope.ServiceProvider.GetRequiredService<IClubLink>().ResetAsync(organiser, Ct)).IsSuccess);
         }
 
-        var late = app.Answers.Next($"/api/n/{link}/nights");
+        var late = app.Answers.Next($"/api/n/{link}/my-name");
         await ComingAsync(await NameAsync("After the reset"));
         await late.WorkedOut;
         await Task.Delay(1000, Ct);

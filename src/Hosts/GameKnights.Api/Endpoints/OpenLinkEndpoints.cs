@@ -34,7 +34,11 @@ public static class OpenLinkEndpoints
         g.MapGet("/games/search", async (string link, string q, string[]? gameTypes, string? sort, OpenLinkScreen s, CancellationToken ct) =>
             Http.From(await s.SearchGamesAsync(link, q, gameTypes, sort, ct)));
 
+        g.MapGet("/my-name", async (string link, Guid? you, OpenLinkScreen s, CancellationToken ct) => Http.From(await s.GetMyNameAsync(link, you, ct)));
+
         var n = g.MapGroup("/nights/{nightId:guid}");
+
+        n.MapGet("/tables", async (string link, Guid nightId, Guid? you, OpenLinkScreen s, CancellationToken ct) => Http.From(await s.GetTablesAsync(link, nightId, you, ct)));
 
         n.MapGet("/", async (string link, Guid nightId, [AsParameters] NightParts parts, OpenLinkScreen s, CancellationToken ct) => Http.From(await s.GetAsync(link, nightId, parts, ct)));
 

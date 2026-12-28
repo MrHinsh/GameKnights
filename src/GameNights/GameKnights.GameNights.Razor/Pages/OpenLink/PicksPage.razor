@@ -169,7 +169,7 @@
     protected override async Task OnParametersSetAsync()
     {
         if (RememberedPerson is null && Pass.Read() is { PersonId: { } remembered } pass
-            && (pass.Link == Link || (await Api.GetAttendeeNightsAsync(pass.Link)).Ok))
+            && (pass.Link == Link || (await Api.GetMyNameAsync(pass.Link)).Ok))
         {
             RememberedPerson = remembered;
         }
@@ -190,7 +190,7 @@
         // and the first save signs them up.
         // The night names only who is coming; anyone else is looked up alone (no list of names: FR-314-2).
         // Only this browser's remembered attendee or the signed-in member signs up here: any other id in the address
-        // is refused before any sign-up, as GET /nights?you= refuses to name it.
+        // is refused before any sign-up, as GET /my-name?you= refuses to name it.
         if (View is not null && Who is null && !IsThisBrowser())
         {
             Error = NotYours;
@@ -199,7 +199,7 @@
         }
         if (View is not null && Who is null && (View.SignedInAs == PersonId
             ? new PersonView(PersonId, "You", true)
-            : (await Api.GetAttendeeNightsAsync(Link, PersonId)).Value?.You) is { } person)
+            : (await Api.GetMyNameAsync(Link, PersonId)).Value?.Person) is { } person)
         {
             Who = new ParticipantView(person.Id, person.Name, person.HasAccount, [], []);
             SignsUp = true;

@@ -169,7 +169,7 @@ else
             SignedIn = account;
         }
         if (Me is null && Pass.Read() is { PersonId: { } remembered } pass
-            && (pass.Link == Link || (await Api.GetAttendeeNightsAsync(pass.Link)).Ok))
+            && (pass.Link == Link || (await Api.GetMyNameAsync(pass.Link)).Ok))
         {
             // The club has one link: a remembered token still current is this same link, whatever its signature.
             Me = remembered;

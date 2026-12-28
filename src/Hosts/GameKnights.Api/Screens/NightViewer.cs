@@ -11,7 +11,7 @@ namespace GameKnights.Api.Screens;
 /// a screen's call (<see cref="MemberAsking"/>). Their own choice comes first, else the club's.
 /// No unsealed person id is ever taken from the request.
 /// </summary>
-public sealed class NightViewer(ICurrentMember current, MemberAsking asking, IClubLink clubLink, IPeopleQueries people, INightPresentations presentations)
+public sealed class NightViewer(ICurrentMember current, MemberAsking asking, IClubLink clubLink, IPeopleQueries people, INightPresentations presentations, IMembershipQueries membership)
 {
     public const string SignInOrNameRequired = "sign-in-or-name-required";
 
@@ -35,6 +35,12 @@ public sealed class NightViewer(ICurrentMember current, MemberAsking asking, ICl
     /// <summary>How a Democracy night is presented to this person: as they chose, else as the club does.</summary>
     public async Task<NightPresentation> PresentationForAsync(PersonId? person, ClubSettingsDto settings, CancellationToken ct) =>
         person is { } p && await presentations.GetAsync(p, ct) is { } own ? own : settings.NightPresentation;
+
+    /// <summary>How Democracy nights are presented to the caller, by the check <see cref="SetMineAsync"/> makes. With no known person: sign-in-or-name-required.</summary>
+    public async Task<ApiResult<NightPresentationRequest>> GetMineAsync(CancellationToken ct) =>
+        await CallerAsync(ct) is { } me
+            ? ApiResult<NightPresentationRequest>.Success(new NightPresentationRequest(await PresentationForAsync(me, await membership.GetClubSettingsAsync(ct), ct)))
+            : ApiResult<NightPresentationRequest>.Fail(SignInOrNameRequired, "Give your name through the club link, or sign in, to keep your view.");
 
     /// <summary>Set how Democracy nights are presented to the caller. With no known person: sign-in-or-name-required.</summary>
     public async Task<ApiResult<bool>> SetMineAsync(string? name, CancellationToken ct)

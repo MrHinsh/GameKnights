@@ -18,6 +18,13 @@ public sealed record OfferedGameView(
     string? Teaching = null, string? TutorialLink = null, bool HostsFirstChoice = false,
     IReadOnlyList<NightNomination>? Nominations = null);
 
+/// <summary>
+/// A night's offered games alone, by name, after any filter and search; OfferedTotal is how many the night offers without
+/// them. MaxRanks, ShowOkMarks and ShowNoMarks say what picks the night takes.
+/// </summary>
+public sealed record OfferedGamesView(
+    Guid GameNightId, DateOnly Date, bool VotingOpen, int MaxRanks, bool ShowOkMarks, bool ShowNoMarks, int OfferedTotal, IReadOnlyList<OfferedGameView> OfferedGames);
+
 /// <summary>One host's nomination of an offered game: who hosts it and which of their games it is, by its number (#113, FR-019).</summary>
 public sealed record NightNomination(Guid NominationId, string HostName, int Number);
 
@@ -162,6 +169,9 @@ public sealed record AttendeeNightsView(
     int? Total = null,
     int? Page = null,
     int? PageSize = null);
+
+/// <summary>The viewer's own name on the club link: only the signed-in person's, or the one this browser remembers; empty for anyone else.</summary>
+public sealed record MyNameView(PersonView? Person);
 
 /// <summary>
 /// One upcoming game night on a list of them; RegisteredIds says who is coming (names show on its page). The club link's

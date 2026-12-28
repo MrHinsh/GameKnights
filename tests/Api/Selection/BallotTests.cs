@@ -641,6 +641,44 @@ public sealed class OfferedGameFilterTests(ApiApp app) : IClassFixture<ApiApp>
         await app.Anonymous.Get($"{Night}?players=4").Forbidden();
     }
 
+    /// <summary>The offered games' own read gives the games the night does, for the same filters, and a search by name, host or who picked them.</summary>
+    [Fact]
+    [Covers("GET", "/api/me/nights/{id:guid}/offered-games")]
+    public async Task The_offered_games_alone_are_the_nights_own_with_its_filters_and_a_search()
+    {
+        var ellis = app.As(app.Ellis);
+        static string Json(object value) => JsonSerializer.Serialize(value);
+        var night = await ellis.Get($"{Night}?includeShownMarks=true").Ok<OpenLinkView>();
+        var games = await ellis.Get($"{Night}/offered-games").Ok<OfferedGamesView>();
+        Assert.Equal(Json(night.OfferedGames), Json(games.OfferedGames));
+        Assert.Equal(
+            (night.GameNightId, night.Date, night.VotingOpen, night.MaxRanks, night.ShowOkMarks, night.ShowNoMarks, night.OfferedGames.Count),
+            (games.GameNightId, games.Date, games.VotingOpen, games.MaxRanks, (bool?)games.ShowOkMarks, (bool?)games.ShowNoMarks, games.OfferedTotal));
+
+        foreach (var filter in new[] { "players=4", "playTime=medium", "teaching=true", "hidePicked=true" })
+        {
+            var (whole, alone) = (await ellis.Get($"{Night}?{filter}").Ok<OpenLinkView>(), await ellis.Get($"{Night}/offered-games?{filter}").Ok<OfferedGamesView>());
+            Assert.Equal(Json(whole.OfferedGames), Json(alone.OfferedGames));
+            Assert.Equal(whole.OfferedTotal, alone.OfferedTotal);
+        }
+
+        async Task<IReadOnlyList<Guid>> FoundAsync(string text) =>
+            [.. (await ellis.Get($"{Night}/offered-games?search={Uri.EscapeDataString(text)}").Ok<OfferedGamesView>()).OfferedGames.Select(g => g.Game.Id)];
+        var picked = night.OfferedGames.First(g => g.PickedBy.Count > 0);
+        foreach (var text in new[] { picked.Game.Name, picked.HostNames[0], picked.PickedBy[0].Name })
+        {
+            Assert.Equal(new OfferedGameFinder(text, Sort: OfferedGameFinder.ByName).Apply(night.OfferedGames).Select(g => g.Game.Id).Order(), (await FoundAsync(text)).Order());
+            Assert.Contains(picked.Game.Id, await FoundAsync(text));
+        }
+
+        Assert.Empty(await FoundAsync("no game is called this"));
+
+        await ellis.Get($"{Night}/offered-games?playTime=forever").Refused(HttpStatusCode.BadRequest, "invalid-filter");
+        await ellis.Get($"{Night}/offered-games?players=0").Refused(HttpStatusCode.BadRequest, "invalid-filter");
+        await ellis.Get($"/api/me/nights/{Guid.NewGuid()}/offered-games").Refused(HttpStatusCode.NotFound, "night-not-found");
+        await app.Anonymous.Get($"{Night}/offered-games").Forbidden();
+    }
+
     [Fact]
     public async Task Hide_what_I_have_picked_leaves_out_only_the_callers_own_picks()
     {

@@ -26,7 +26,7 @@ else
         <h1 class="display">@View.Date.ToString("dddd d MMMM")</h1>
         <p class="where">@View.StartTime.ToString("HH:mm") · @View.Venue</p>
     </header>
-    @if (Mine(tables) is { } mine)
+    @if (View.Table is { } mine)
     {
         <section class="your-table" aria-labelledby="yours">
             <p id="yours" class="eyebrow">You're at</p>
@@ -52,7 +52,7 @@ else
 
     // Kept from the server render: without it the live render starts again at "Loading…", and the tables a person
     // is already reading disappear until the night is fetched a second time.
-    [PersistentState] public OpenLinkView? View { get; set; }
+    [PersistentState] public NightTablesView? View { get; set; }
     private string? Error;
 
     protected override async Task OnInitializedAsync()
@@ -71,15 +71,8 @@ else
             return;
         }
 
-        var r = await Api.GetNightAsync(Link, NightId, new NightParts(IncludeTables: true));
+        var r = await Api.GetNightTablesAsync(Link, NightId, Me);
         View = r.Value;
         Error = r.Ok ? null : r.Message;
-    }
-
-    /// <summary>The viewer's own table, by their name at a table they registered for (FR-026; #42).</summary>
-    private PublicTableView? Mine(IReadOnlyList<PublicTableView> tables)
-    {
-        var me = View?.Participants.FirstOrDefault(p => p.Id == Me);
-        return me is null ? null : tables.FirstOrDefault(t => t.Names.Contains(me.Name) || t.HostName == me.Name);
     }
 }

@@ -21,6 +21,10 @@ public partial interface IClubApi
 
     /// <summary>Every upcoming game night the link opens; with <paramref name="you"/>, that person's own name too when it is this browser's remembered name or the signed-in member (no list of names: FR-314-2).</summary>
     Task<ApiResult<AttendeeNightsView>> GetAttendeeNightsAsync(string link, Guid? you = null, CancellationToken ct = default);
+    /// <summary>Whether the club link is current (<c>link-invalid</c> when it isn't), and the viewer's own name by the same check as <see cref="GetAttendeeNightsAsync"/>.</summary>
+    Task<ApiResult<MyNameView>> GetMyNameAsync(string link, Guid? you = null, CancellationToken ct = default);
+    /// <summary>A night's published tables, and the table the viewer is at when <paramref name="you"/> is this browser's remembered name or the signed-in member.</summary>
+    Task<ApiResult<NightTablesView>> GetNightTablesAsync(string link, Guid nightId, Guid? you = null, CancellationToken ct = default);
     /// <summary>Club names starting like what is typed, for joining with one name field (FR-314-1): at least 2 letters, at most 5.</summary>
     Task<ApiResult<IReadOnlyList<NameSuggestion>>> SuggestNamesAsync(string link, string typed, CancellationToken ct = default);
     /// <summary>Join through the link as a name-only member (a new name, or an existing one returned as is).</summary>

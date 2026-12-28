@@ -16,6 +16,7 @@ public static class MeEndpoints
         api.MapGet("/account", async (MeScreen s, CancellationToken ct) => Http.From(await s.GetAccountAsync(ct)));
         api.MapPut("/account", async (MyAccountChange body, MeScreen s, CancellationToken ct) => Http.From(await s.SaveAccountAsync(body, ct)));
         // #113: how Democracy nights are presented to me; a name-only member is known by the club-link cookie (no person id is sent).
+        api.MapGet("/night-presentation", async (NightViewer v, CancellationToken ct) => Http.From(await v.GetMineAsync(ct)));
         api.MapPut("/night-presentation", async (NightPresentationBody body, NightViewer v, CancellationToken ct) => DemocracyNightEndpoints.NoContent(await v.SetMineAsync(body.NightPresentation, ct)));
         api.MapPut("/notifications-email", async (NotificationsEmailChange body, MeScreen s, CancellationToken ct) => Http.From(await s.SetNotificationsEmailAsync(body, ct)));
         // FR-101-6: search, filter (all or coming), page and pageSize, all optional; with none, every night as before.
@@ -25,6 +26,8 @@ public static class MeEndpoints
         // FR-312-2: the offered games' list filters, all optional; with none every offered game comes back. The parts are given only when asked for.
         api.MapGet("/nights/{id:guid}", async (Guid id, int? players, string? playTime, bool? teaching, bool? hidePicked, [AsParameters] NightParts parts, MeScreen s, CancellationToken ct) =>
             Http.From(await s.GetNightAsync(id, new OfferedGameListFilter(players, playTime, teaching, hidePicked), parts, ct)));
+        api.MapGet("/nights/{id:guid}/offered-games", async (Guid id, int? players, string? playTime, bool? teaching, bool? hidePicked, string? search, MeScreen s, CancellationToken ct) =>
+            Http.From(await s.GetOfferedGamesAsync(id, new OfferedGameListFilter(players, playTime, teaching, hidePicked), search, ct)));
         api.MapPut("/nights/{id:guid}/registration", async (Guid id, MeScreen s, CancellationToken ct) => Http.From(await s.RegisterAsync(id, ct)));
         api.MapDelete("/nights/{id:guid}/registration", async (Guid id, MeScreen s, CancellationToken ct) => Http.From(await s.WithdrawAsync(id, ct)));
         api.MapGet("/nights/{id:guid}/ballot", async (Guid id, bool? includeRemembered, MeScreen s, CancellationToken ct) =>

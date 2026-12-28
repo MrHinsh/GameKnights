@@ -48,16 +48,16 @@ public sealed class GameChoiceTools
         [Description("Optional: true leaves out the games you have already picked (your own picks only).")] bool? hidePicked = null,
         CancellationToken ct = default)
     {
-        // Players, playing time, teaching and "hide what I've picked" are applied by the API (FR-312-2).
-        var night = Answer.From(await api.GetMyNightAsync(gameNightId, new OfferedGameListFilter(players, playTime, teaching, hidePicked), new NightParts(IncludeShownMarks: true), ct));
-        // The same search, filters and sort as the game night page and the vote screen (FR-018a).
-        var finder = new OfferedGameFinder(search, complexity, hosts, mechanisms, sort ?? OfferedGameFinder.MostWanted, gameTypes);
+        // Players, playing time, teaching, "hide what I've picked" (FR-312-2) and the search are applied by the API.
+        var night = Answer.From(await api.GetOfferedGamesAsync(gameNightId, new OfferedGameListFilter(players, playTime, teaching, hidePicked), search, ct));
+        // The same filters and sort as the game night page and the vote screen (FR-018a).
+        var finder = new OfferedGameFinder(null, complexity, hosts, mechanisms, sort ?? OfferedGameFinder.MostWanted, gameTypes);
         var shown = finder.Apply(night.OfferedGames);
-        return new OfferedGames(night.GameNightId, night.Date, night.VotingOpen, night.MaxRanks, night.ShowOkMarks == true,
-            OfferedGameFinder.Shown(shown.Count, night.OfferedTotal ?? night.OfferedGames.Count), shown.Select(o => new OfferedGame(
+        return new OfferedGames(night.GameNightId, night.Date, night.VotingOpen, night.MaxRanks, night.ShowOkMarks,
+            OfferedGameFinder.Shown(shown.Count, night.OfferedTotal), shown.Select(o => new OfferedGame(
             o.Game.Id, o.Game.Name, o.Game.BggId, o.MinPlayers ?? o.Game.MinPlayers, o.MaxPlayers ?? o.Game.MaxPlayers,
             o.Game.PlayingTimeMinutes, o.Game.Weight, o.HostNames, o.RankedCount, o.FitsTheNight, o.Expansions ?? [],
-            WeightBands.Of(o.Game.Weight), o.Game.Mechanisms ?? [], o.Game.Description, o.Game.BggUrl, o.Game.GameTypes ?? [])).ToList(), night.ShowNoMarks == true);
+            WeightBands.Of(o.Game.Weight), o.Game.Mechanisms ?? [], o.Game.Description, o.Game.BggUrl, o.Game.GameTypes ?? [])).ToList(), night.ShowNoMarks);
     }
 
     [McpServerTool(Name = "search_games", ReadOnly = true, Idempotent = true)]

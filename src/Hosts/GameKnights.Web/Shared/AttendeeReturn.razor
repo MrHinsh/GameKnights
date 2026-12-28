@@ -26,8 +26,7 @@
 
         if (Pass.Read() is { } pass)
         {
-            var nights = await Api.GetAttendeeNightsAsync(pass.Link);
-            if (nights.Ok)
+            if ((await Api.GetMyNameAsync(pass.Link)).Ok)
             {
                 Navigation.NavigateTo("/n/" + Uri.EscapeDataString(pass.Link));
                 return;

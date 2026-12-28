@@ -67,6 +67,31 @@ public sealed class NightPresentationApiTests(ApiApp app) : IClassFixture<ApiApp
         await app.Anonymous.Put("/api/me/night-presentation", new { nightPresentation = "whole-night" }).Refused(HttpStatusCode.Unauthorized, "sign-in-or-name-required");
     }
 
+    /// <summary>The check the PUT makes: someone signed in, or the name the club-link cookie remembers; their own choice, else the club's.</summary>
+    [Fact]
+    [Covers("GET", "/api/me/night-presentation")]
+    public async Task How_nights_are_presented_to_me_is_my_own_choice_else_the_clubs_and_nobodys_with_no_name()
+    {
+        const string mine = "/api/me/night-presentation";
+        var browser = await app.AttendeeAsAsync(app.NameOnly.Values.Last());
+        try
+        {
+            await SetClubAsync("guided", showSwitch: true);
+            Assert.Equal("guided", View(await browser.Get(mine).Ok()));
+            Assert.Equal("guided", View(await app.Host.Get(mine).Ok()));
+
+            await browser.Put(mine, new { nightPresentation = "whole-night" }).NoContent();
+            Assert.Equal("whole-night", View(await browser.Get(mine).Ok()));
+            Assert.Equal("guided", View(await app.Host.Get(mine).Ok()));
+
+            await app.Anonymous.Get(mine).Refused(HttpStatusCode.Unauthorized, "sign-in-or-name-required");
+        }
+        finally
+        {
+            await SetClubAsync("whole-night", showSwitch: true);
+        }
+    }
+
     /// <summary>An unknown Default view is refused by its own code, whatever it is, and changes nothing; anyone else is refused as ever.</summary>
     [Fact]
     [Covers("PUT", "/api/club/defaults")]

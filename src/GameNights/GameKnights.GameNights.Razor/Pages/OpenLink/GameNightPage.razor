@@ -668,7 +668,7 @@ else
             // The filters and sort are remembered in this browser (FR-101-3); the search text is not.
             Finder = await RememberedChoice.ReadAsync(JS, FiltersKey, new OfferedGameFinder());
             if (SignedIn is null && Me is not null && ViewQuery is null
-                && NightPresentationName.Parse(await JS.InvokeAsync<string?>("gkNightPresentation", NightId)) is { } own)
+                && NightPresentationName.Parse(await JS.InvokeAsync<string?>("gkNightPresentation")) is { } own)
             {
                 RememberedPresentation = own;
             }
@@ -737,7 +737,7 @@ else
             SignedIn = account;
         }
         if (Me is null && Pass.Read() is { PersonId: { } remembered } pass
-            && (pass.Link == Link || (await Api.GetAttendeeNightsAsync(pass.Link)).Ok))
+            && (pass.Link == Link || (await Api.GetMyNameAsync(pass.Link)).Ok))
         {
             // The club has one link: a remembered token still current is this same link, whatever its signature.
             Me = remembered;
@@ -767,7 +767,7 @@ else
         }
         else if (MyName is null || gone)
         {
-            var you = (await Api.GetAttendeeNightsAsync(Link, me)).Value?.You;
+            var you = (await Api.GetMyNameAsync(Link, me)).Value?.Person;
             (MyName, Account) = (you?.Name ?? MyName, you is not null && you.Id != me ? you.Id : null);
         }
         // Never left on the loading skeleton: a night that can't be shown (gone, past, or any refusal) says so.

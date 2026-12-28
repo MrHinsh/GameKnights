@@ -66,15 +66,49 @@ public sealed class OpenLinkScreen(
             WaitingList = waiting[n.Id].Select(r => r.PersonId.Value).ToList(),
         }).ToList();
 
-        // The name only for this browser's own remembered attendee (or the signed-in member): an id alone
-        // never looks up someone else's name (FR-314-2).
-        var asker = you is { } id && await asking.IsAsync(new PersonId(id)) ? await people.GetAsync(new PersonId(id), ct) : null;
+        var asker = await AskerAsync(you, ct);
         return ApiResult<AttendeeNightsView>.Success(new AttendeeNightsView(
             settings.Name,
             list,
             await SignedInAccountAsync(ct),
             asker is null ? null : ToView(asker)));
     }
+
+    /// <summary>Whether the link is current, and the viewer's own name alone.</summary>
+    public async Task<ApiResult<MyNameView>> GetMyNameAsync(string link, Guid? you, CancellationToken ct)
+    {
+        var access = await ResolveLinkAsync(link, ct);
+        return access.IsSuccess
+            ? ApiResult<MyNameView>.Success(new MyNameView(await AskerAsync(you, ct) is { } asker ? ToView(asker) : null))
+            : Fail<MyNameView>(access.Refusal!);
+    }
+
+    /// <summary>A night's published tables, with the one the viewer hosts or sits at.</summary>
+    public async Task<ApiResult<NightTablesView>> GetTablesAsync(string link, Guid night, Guid? you, CancellationToken ct)
+    {
+        var target = await ResolveNightAsync(link, night, ct);
+        if (!target.IsSuccess)
+        {
+            return Fail<NightTablesView>(target.Refusal!);
+        }
+
+        var details = target.Value!;
+        var published = await seating.GetPublishedAsync([details.Id], ct);
+        var shown = (await seatingScreen.PublishedTablesAsync(published, ct)).GetValueOrDefault(details.Id);
+        // By who they are, not by name: a name typed before it was claimed gives the account it went to.
+        var mine = shown is not null && await AskerAsync(you, ct) is { } asker
+            ? published[details.Id].FirstOrDefault(t => t.Host == asker.Id || t.Seats.Contains(asker.Id))
+            : null;
+        return ApiResult<NightTablesView>.Success(new NightTablesView(
+            details.Date, details.StartTime, details.Venue, shown, mine is null ? null : shown!.First(t => t.TableNo == mine.TableNo)));
+    }
+
+    /// <summary>
+    /// The person an id names, only when it is this browser's own remembered attendee or the signed-in member: an id
+    /// alone never looks up someone else's name (FR-314-2).
+    /// </summary>
+    private async Task<PersonSummary?> AskerAsync(Guid? you, CancellationToken ct) =>
+        you is { } id && await asking.IsAsync(new PersonId(id)) ? await people.GetAsync(new PersonId(id), ct) : null;
 
     /// <summary>What both lists of upcoming nights give of a night: its own details, its phases and who is coming.</summary>
     internal static AttendeeNightView ToView(GameNightDto n, IReadOnlyList<PhaseDto> phases, IReadOnlyList<RegistrationDto> coming) => new(
@@ -136,36 +170,7 @@ public sealed class OpenLinkScreen(
             })
             .ToList();
 
-        var offeredViews = offered
-            .Where(o => gameDetails.ContainsKey(o.GameId))
-            .Select(o =>
-            {
-                var g = gameDetails[o.GameId];
-                var pickedBy = ballots.Values
-                    .Where(b => b.Ranks.Contains(o.GameId) && names.ContainsKey(b.PersonId))
-                    .Select(b => new PickerView(First(b.PersonId), (b.Places ?? b.Ranks).ToList().IndexOf(o.GameId) + 1))
-                    .OrderBy(p => p.Position).ThenBy(p => p.Name)
-                    .ToList();
-                return new OfferedGameView(
-                    ToView(g),
-                    o.Hosts.Select(h => First(h.Host) is var n && n != "?" ? n : "a host").ToList(),
-                    ballots.Values.Count(b => b.Ranks.Contains(o.GameId)),
-                    games.FitsTheNight(g, settings.TeachAllowanceMinutes ?? 0, willingToTeach: o.Hosts.Any(h => h.Teaching == TeachingChoice.WillingToTeach), details.StartTime, details.ClosingTime),
-                    pickedBy,
-                    // The host's expansions and player range (FR-037); several hosts: all their expansions, the widest range.
-                    o.Hosts.SelectMany(h => h.Expansions).Select(e => e.Name).Distinct(StringComparer.OrdinalIgnoreCase).ToList(),
-                    o.Hosts.Count == 0 ? null : o.Hosts.Min(h => h.MinPlayers),
-                    o.Hosts.Count == 0 ? null : o.Hosts.Max(h => h.MaxPlayers),
-                    // How it is learned (FR-012b): willing to teach when any host is; the first tutorial link given (FR-012a).
-                    (o.Hosts.Any(h => h.Teaching == TeachingChoice.WillingToTeach) ? TeachingChoice.WillingToTeach : o.Hosts.Select(h => h.Teaching).FirstOrDefault()).Words(),
-                    o.Hosts.Select(h => h.TutorialLink).FirstOrDefault(l => l is not null),
-                    // A host's first choice is the one most likely to run (board 1).
-                    o.Hosts.Any(h => h.Preferred),
-                    o.Hosts.Select(h => new NightNomination(h.NominationId, First(h.Host) is var n && n != "?" ? n : "a host", h.Number)).ToList());
-            })
-            .OrderBy(o => o.Game.Name)
-            .ToList();
-
+        var offeredViews = OfferedViews(details, settings, offered, gameDetails, ballots.Values, names);
         var nightSettings = await selection.GetNightSettingsAsync(nightId, ct);
         var strategy = parts.IncludeShownMarks == true ? await seating.GetNightTableBuildingAsync(nightId, ct) : null;
         return ApiResult<OpenLinkView>.Success(new OpenLinkView(
@@ -199,6 +204,74 @@ public sealed class OpenLinkScreen(
             OfferNightPresentationChoice: settings.OfferNightPresentationChoice,
             // The night's selection mode: Democracy nights rank with Pick, OK and Not for me (board 1d, FR-101-11).
             Mode: nightSettings.Mode));
+    }
+
+    /// <summary>
+    /// A night's offered games alone, narrowed by the game-list filters (FR-312-2) and the shared search, for the signed-in
+    /// person; "hide what I've picked" leaves out only their own ranked picks.
+    /// </summary>
+    public async Task<ApiResult<OfferedGamesView>> GetOfferedGamesAsync(PersonId me, Guid night, OfferedGameListFilter filter, string? search, CancellationToken ct)
+    {
+        var target = await ComingNightAsync(nights, new GameNightId(night), ct);
+        if (!target.IsSuccess)
+        {
+            return Fail<OfferedGamesView>(target.Refusal!);
+        }
+
+        var details = target.Value!;
+        var offered = await selection.GetOfferedGamesAsync(details.Id, ct);
+        var ballots = await selection.GetBallotsAsync(details.Id, ct);
+        var names = await people.GetManyAsync(
+            offered.SelectMany(o => o.Hosts.Select(h => h.Host)).Concat(ballots.Where(b => b.Ranks.Count > 0).Select(b => b.PersonId)), ct);
+        var all = OfferedViews(
+            details, await membership.GetClubSettingsAsync(ct), offered, await games.GetManyAsync(offered.Select(o => o.GameId), ct), ballots, names);
+        var mine = ballots.FirstOrDefault(b => b.PersonId == me)?.Ranks.Select(g => g.Value).ToList();
+        var shown = (filter.Finder with { Search = search, Sort = OfferedGameFinder.ByName }).Apply(all, mine);
+        var phases = await selection.GetPhasesAsync(details.Id, ct);
+        var strategy = await seating.GetNightTableBuildingAsync(details.Id, ct);
+        return ApiResult<OfferedGamesView>.Success(new OfferedGamesView(
+            details.Id.Value, details.Date,
+            phases.Any(p => p.Kind.ToString() == "Voting" && p.State.ToString() == "Open"),
+            (await selection.GetNightSettingsAsync(details.Id, ct)).MaxRanks,
+            Uses(strategy, s => s.UsesOkMarks), Uses(strategy, s => s.UsesNoMarks),
+            all.Count, shown));
+    }
+
+    /// <summary>The offered games by name, each with its hosts by "Your name", who picked it and whether it fits the night.</summary>
+    private List<OfferedGameView> OfferedViews(
+        GameNightDto details, ClubSettingsDto settings, IReadOnlyList<OfferedGameDto> offered, IReadOnlyDictionary<GameId, GameDto> gameDetails,
+        IReadOnlyCollection<BallotDto> ballots, IReadOnlyDictionary<PersonId, PersonSummary> names)
+    {
+        var First = ShownNames(names);
+        return offered
+            .Where(o => gameDetails.ContainsKey(o.GameId))
+            .Select(o =>
+            {
+                var g = gameDetails[o.GameId];
+                var pickedBy = ballots
+                    .Where(b => b.Ranks.Contains(o.GameId) && names.ContainsKey(b.PersonId))
+                    .Select(b => new PickerView(First(b.PersonId), (b.Places ?? b.Ranks).ToList().IndexOf(o.GameId) + 1))
+                    .OrderBy(p => p.Position).ThenBy(p => p.Name)
+                    .ToList();
+                return new OfferedGameView(
+                    ToView(g),
+                    o.Hosts.Select(h => First(h.Host) is var n && n != "?" ? n : "a host").ToList(),
+                    ballots.Count(b => b.Ranks.Contains(o.GameId)),
+                    games.FitsTheNight(g, settings.TeachAllowanceMinutes ?? 0, willingToTeach: o.Hosts.Any(h => h.Teaching == TeachingChoice.WillingToTeach), details.StartTime, details.ClosingTime),
+                    pickedBy,
+                    // The host's expansions and player range (FR-037); several hosts: all their expansions, the widest range.
+                    o.Hosts.SelectMany(h => h.Expansions).Select(e => e.Name).Distinct(StringComparer.OrdinalIgnoreCase).ToList(),
+                    o.Hosts.Count == 0 ? null : o.Hosts.Min(h => h.MinPlayers),
+                    o.Hosts.Count == 0 ? null : o.Hosts.Max(h => h.MaxPlayers),
+                    // How it is learned (FR-012b): willing to teach when any host is; the first tutorial link given (FR-012a).
+                    (o.Hosts.Any(h => h.Teaching == TeachingChoice.WillingToTeach) ? TeachingChoice.WillingToTeach : o.Hosts.Select(h => h.Teaching).FirstOrDefault()).Words(),
+                    o.Hosts.Select(h => h.TutorialLink).FirstOrDefault(l => l is not null),
+                    // A host's first choice is the one most likely to run (board 1).
+                    o.Hosts.Any(h => h.Preferred),
+                    o.Hosts.Select(h => new NightNomination(h.NominationId, First(h.Host) is var n && n != "?" ? n : "a host", h.Number)).ToList());
+            })
+            .OrderBy(o => o.Game.Name)
+            .ToList();
     }
 
     /// <summary>The waiting list (#113), in join order, whether the caller is on it, and whether they may join it.</summary>
