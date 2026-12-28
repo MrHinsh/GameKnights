@@ -148,11 +148,14 @@ public sealed class SeatingDbContext(DbContextOptions<SeatingDbContext> options)
     }
 }
 
-public sealed class SeatingRepository(SeatingDbContext db) : ISeatingRepository
+public sealed class SeatingRepository(SeatingDbContext db, RequestReads? reads = null) : ISeatingRepository
 {
+    private readonly RequestReads _reads = reads ?? new();
+
     public IOutbox Outbox => db;
 
-    public Task<SeatingPlan?> GetAsync(GameNightId night, CancellationToken ct) => db.Plans.FirstOrDefaultAsync(p => p.GameNightId == night, ct);
+    public Task<SeatingPlan?> GetAsync(GameNightId night, CancellationToken ct) =>
+        _reads.OnceAsync(this, night, () => db.Plans.FirstOrDefaultAsync(p => p.GameNightId == night, ct));
 
     public async Task<IReadOnlyList<SeatingPlan>> GetAllAsync(CancellationToken ct) => await db.Plans.ToListAsync(ct);
 
@@ -211,19 +214,28 @@ public sealed class SeatingRepository(SeatingDbContext db) : ISeatingRepository
 }
 
 /// <summary>Placement rule data: one row per key (FR-043).</summary>
-public sealed class PlacementSettingsRepository(SeatingDbContext db, IServiceScopeFactory? scopes = null) : IPlacementSettingsRepository
+public sealed class PlacementSettingsRepository(SeatingDbContext db, IServiceScopeFactory? scopes = null, RequestReads? reads = null) : IPlacementSettingsRepository
 {
+    private readonly RequestReads _reads = reads ?? new();
+
     public IOutbox Outbox => db;
+
+    /// <summary>Loaded and tracked, so changes not saved yet are read back (Local leaves out removed rows).</summary>
+    private Task<bool> LoadAsync(CancellationToken ct) => _reads.OnceAsync(this, null, async () =>
+    {
+        await db.PlacementSettings.LoadAsync(ct);
+        return true;
+    });
 
     public async Task<IReadOnlyDictionary<string, string>> GetAllAsync(CancellationToken ct)
     {
-        // Loaded and tracked, so changes not saved yet are read back (Local leaves out removed rows).
-        await db.PlacementSettings.LoadAsync(ct);
+        await LoadAsync(ct);
         return db.PlacementSettings.Local.ToDictionary(s => s.Key, s => s.Value);
     }
+
     public async Task<string> AddOnceAsync(string key, string value, CancellationToken ct)
     {
-        await db.PlacementSettings.LoadAsync(ct);
+        await LoadAsync(ct);
         if (db.PlacementSettings.Local.FirstOrDefault(s => s.Key == key) is { } tracked)
         {
             return tracked.Value;
@@ -259,7 +271,7 @@ public sealed class PlacementSettingsRepository(SeatingDbContext db, IServiceSco
 
     public async Task SetAsync(string key, string? value, CancellationToken ct)
     {
-        await db.PlacementSettings.LoadAsync(ct);
+        await LoadAsync(ct);
         var row = db.PlacementSettings.Local.FirstOrDefault(s => s.Key == key);
         if (value is null)
         {
@@ -324,7 +336,7 @@ public static class SeatingModule
         services.AddScoped<SeatingOptions>();
         services.AddScoped<ISeatingQueries, SeatingQueries>();
         services.AddScoped<IArrangeSeating, ArrangeSeating>();
-        services.AddScoped<IPlacementSettingsRepository>(sp => new PlacementSettingsRepository(sp.GetRequiredService<SeatingDbContext>(), sp.GetRequiredService<IServiceScopeFactory>()));
+        services.AddScoped<IPlacementSettingsRepository>(sp => new PlacementSettingsRepository(sp.GetRequiredService<SeatingDbContext>(), sp.GetRequiredService<IServiceScopeFactory>(), sp.GetService<RequestReads>()));
         services.AddScoped<OfferedGameWeights>();
         services.AddScoped<ManagePlacementRules>();
         services.AddScoped<IManagePlacementRules>(sp => sp.GetRequiredService<ManagePlacementRules>());

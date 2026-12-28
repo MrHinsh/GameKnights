@@ -125,6 +125,7 @@ public abstract class OutboxDbContextBase : DbContext, IOutbox
             await using (turn.ConfigureAwait(false))
             {
                 StartAgainFrom(added, raised);
+                RequestReads.EmptyCurrent();
                 var before = CurrentTurn.Value;
                 var mine = new Turn(this);
                 CurrentTurn.Value = mine;
@@ -145,6 +146,8 @@ public abstract class OutboxDbContextBase : DbContext, IOutbox
                 {
                     mine.IsOver = true;
                     CurrentTurn.Value = before;
+                    // What was read during the turn may be untracked, or forgotten with a change that was refused.
+                    RequestReads.EmptyCurrent();
                 }
             }
         }).ConfigureAwait(false);
@@ -194,6 +197,13 @@ public abstract class OutboxDbContextBase : DbContext, IOutbox
         return held is null || !IsReadInAnothersTurn || Entry(held).State == EntityState.Added ? held : null;
     }
 
+    /// <summary>Forgets every row this context loaded, and what the request read: none of them can be changed and saved any more.</summary>
+    public void ForgetLoaded()
+    {
+        ChangeTracker.Clear();
+        RequestReads.EmptyCurrent();
+    }
+
     private void StartAgainFrom(IEnumerable<object> added, IEnumerable<IDomainEvent> raised)
     {
         ChangeTracker.Clear();
@@ -228,7 +238,20 @@ public abstract class OutboxDbContextBase : DbContext, IOutbox
         }
 
         _pending.Clear();
-        return await base.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+        var stored = -1;
+        try
+        {
+            stored = await base.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+            return stored;
+        }
+        finally
+        {
+            // With nothing to store nothing is out of date; a save that failed may be answered by reading again.
+            if (stored != 0)
+            {
+                RequestReads.EmptyCurrent();
+            }
+        }
     }
 }
 

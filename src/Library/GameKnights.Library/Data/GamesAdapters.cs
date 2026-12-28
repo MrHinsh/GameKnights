@@ -87,16 +87,18 @@ public sealed class GamesDbContext(DbContextOptions<GamesDbContext> options) : O
     }
 }
 
-public sealed class GameRepository(GamesDbContext db) : IGameRepository
+public sealed class GameRepository(GamesDbContext db, RequestReads? reads = null) : IGameRepository
 {
+    private readonly RequestReads _reads = reads ?? new();
+
     public IOutbox Outbox => db;
 
-    public Task<Game?> GetAsync(GameId id, CancellationToken ct) => db.Games.FirstOrDefaultAsync(g => g.Id == id, ct);
+    public async Task<Game?> GetAsync(GameId id, CancellationToken ct) => await GetManyAsync([id], ct) is [var game] ? game : null;
 
     public Task<Game?> FindByBggIdAsync(int bggId, CancellationToken ct) => db.Games.FirstOrDefaultAsync(g => g.BggId == bggId, ct);
 
-    public async Task<IReadOnlyList<Game>> GetManyAsync(IReadOnlyCollection<GameId> ids, CancellationToken ct) =>
-        await db.Games.Where(g => ids.Contains(g.Id)).ToListAsync(ct);
+    public Task<IReadOnlyList<Game>> GetManyAsync(IReadOnlyCollection<GameId> ids, CancellationToken ct) =>
+        _reads.RowsAsync(this, ids, missing => db.Games.Where(g => missing.Contains(g.Id)).ToListAsync(ct), g => g.Id);
 
     public async Task<IReadOnlyDictionary<GameId, decimal>> GetWeightsAsync(IReadOnlyCollection<GameId> ids, CancellationToken ct) =>
         await db.Games.Where(g => ids.Contains(g.Id)).Select(g => new { g.Id, g.Weight }).ToDictionaryAsync(g => g.Id, g => g.Weight, ct);
@@ -129,10 +131,12 @@ public sealed class GameRepository(GamesDbContext db) : IGameRepository
 }
 
 /// <summary>Members' BGG collections: one row per member with a BGG username, one entry per game owned or wanted.</summary>
-public sealed class MemberCollectionRepository(GamesDbContext db) : IMemberCollectionRepository
+public sealed class MemberCollectionRepository(GamesDbContext db, RequestReads? reads = null) : IMemberCollectionRepository
 {
+    private readonly RequestReads _reads = reads ?? new();
+
     public Task<MemberCollection?> GetAsync(PersonId person, CancellationToken ct) =>
-        db.MemberCollections.Include(c => c.Entries).FirstOrDefaultAsync(c => c.PersonId == person, ct);
+        _reads.OnceAsync(this, person, () => db.MemberCollections.Include(c => c.Entries).FirstOrDefaultAsync(c => c.PersonId == person, ct));
 
     public async Task<IReadOnlyList<MemberCollection>> GetDueAsync(DateTimeOffset now, int take, CancellationToken ct)
     {
@@ -247,7 +251,7 @@ public sealed class MemberCollectionRepository(GamesDbContext db) : IMemberColle
         }
 
         var total = await all.CountAsync(ct);
-        var matching = await rows.CountAsync(ct);
+        var matching = ReferenceEquals(rows, all) ? total : await rows.CountAsync(ct);
         // Most wanted: members wanting to play it, most first; by host: its first owner (or whoever added it) in the
         // order given, everyone by name; then by name, case ignored (SQLite compares in binary unless told; SQL
         // Server's collation already ignores case).

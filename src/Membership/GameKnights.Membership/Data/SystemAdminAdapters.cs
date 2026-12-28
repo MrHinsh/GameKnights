@@ -8,19 +8,19 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace GameKnights.Membership.Data;
 
-public sealed class SystemAdminStore(MembershipDbContext db) : ISystemAdminStore
+public sealed class SystemAdminStore(MembershipDbContext db, IMembershipRepository memberships) : ISystemAdminStore
 {
     public async Task<IReadOnlyList<ClubMembership>> GetSystemAdminsAsync(CancellationToken ct) =>
         await db.Memberships.Where(m => m.IsSystemAdmin).ToListAsync(ct);
 
     public Task<ClubMembership?> GetMembershipAsync(PersonId person, CancellationToken ct) =>
-        db.Memberships.FirstOrDefaultAsync(m => m.PersonId == person, ct);
+        memberships.GetMembershipAsync(person, ct);
 
     public IOutbox Outbox => db;
 
     public Task SaveAsync(CancellationToken ct) => db.SaveChangesAsync(ct);
 
-    public void ForgetLoaded() => db.ChangeTracker.Clear();
+    public void ForgetLoaded() => db.ForgetLoaded();
 
     /// <summary>One write transaction (SQLite takes the write lock at its start): a second removal waits, then sees the first.</summary>
     public Task<bool> SaveKeepingASystemAdminAsync(CancellationToken ct) =>
@@ -32,7 +32,7 @@ public sealed class SystemAdminStore(MembershipDbContext db) : ISystemAdminStore
             if (await db.Memberships.CountAsync(m => m.IsSystemAdmin, ct) == 0)
             {
                 await tx.RollbackAsync(ct);
-                db.ChangeTracker.Clear();
+                db.ForgetLoaded();
                 return false;
             }
 

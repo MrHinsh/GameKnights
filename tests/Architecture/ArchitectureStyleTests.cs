@@ -40,6 +40,26 @@ public class ArchitectureStyleTests
 
     public static TheoryData<string> CapabilityNames() => [.. Capabilities];
 
+    // ---- Hexagonal: what a request has read ----
+
+    /// <summary>
+    /// #45: only adapters (the Data folders) read through RequestReads, so no screen or use case knows of it, and only the
+    /// API's requests turn it on, so background work and the club import read what is stored.
+    /// </summary>
+    [Fact]
+    public void Hexagonal_only_repositories_use_the_requests_reads_and_only_API_requests_turn_them_on()
+    {
+        var uses = Directory.GetFiles(Src, "*.*", SearchOption.AllDirectories)
+            .Where(f => f.EndsWith(".cs", StringComparison.Ordinal) || f.EndsWith(".razor", StringComparison.Ordinal))
+            .Select(f => Path.GetRelativePath(Src, f).Replace('\\', '/'))
+            .Where(f => !f.Contains("/obj/", StringComparison.Ordinal) && !f.Contains("/bin/", StringComparison.Ordinal))
+            .Where(f => File.ReadAllText(Path.Combine(Src, f)).Contains("RequestReads", StringComparison.Ordinal))
+            .Where(f => !f.Contains("/Data/", StringComparison.Ordinal))
+            .Order(StringComparer.Ordinal).ToList();
+        Assert.Equal(["Hosts/GameKnights.Host/Persistence/Database.cs", "Hosts/GameKnights.Host/RequestOrigin.cs"], uses);
+        Assert.DoesNotContain(".Begin()", File.ReadAllText(Path.Combine(Src, uses[0])), StringComparison.Ordinal);
+    }
+
     // ---- Screaming Architecture ----
 
     [Fact]

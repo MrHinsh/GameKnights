@@ -84,11 +84,13 @@ public sealed class PeopleDbContext(DbContextOptions<PeopleDbContext> options) :
     }
 }
 
-public sealed class PeopleRepository(PeopleDbContext db) : IPeopleRepository
+public sealed class PeopleRepository(PeopleDbContext db, RequestReads? reads = null) : IPeopleRepository
 {
+    private readonly RequestReads _reads = reads ?? new();
+
     public IOutbox Outbox => db;
 
-    public Task<Person?> GetAsync(PersonId id, CancellationToken ct) => db.People.FirstOrDefaultAsync(p => p.Id == id, ct);
+    public async Task<Person?> GetAsync(PersonId id, CancellationToken ct) => await GetManyAsync([id], ct) is [var person] ? person : null;
 
     public Task<Person?> FindByNormalizedNameAsync(string normalizedName, CancellationToken ct) =>
         // Merged name-only members keep their row and name, and the unique index counts them: so does this.
@@ -102,14 +104,14 @@ public sealed class PeopleRepository(PeopleDbContext db) : IPeopleRepository
     public Task<Person?> FindByEmailAsync(string email, CancellationToken ct) =>
         db.People.FirstOrDefaultAsync(p => p.Email == email.Trim(), ct);
 
-    public async Task<IReadOnlyList<Person>> GetManyAsync(IReadOnlyCollection<PersonId> ids, CancellationToken ct) =>
-        await db.People.Where(p => ids.Contains(p.Id)).ToListAsync(ct);
+    public Task<IReadOnlyList<Person>> GetManyAsync(IReadOnlyCollection<PersonId> ids, CancellationToken ct) =>
+        _reads.RowsAsync(this, ids, missing => db.People.Where(p => missing.Contains(p.Id)).ToListAsync(ct), p => p.Id);
 
     public async Task<IReadOnlyList<Person>> GetNameOnlyAsync(CancellationToken ct) =>
         await db.People.Where(p => p.Kind == PersonKind.NameOnly).ToListAsync(ct);
 
-    public async Task<IReadOnlyList<Person>> GetAccountsAsync(CancellationToken ct) =>
-        await db.People.Where(p => p.Kind == PersonKind.Account).ToListAsync(ct);
+    public Task<IReadOnlyList<Person>> GetAccountsAsync(CancellationToken ct) =>
+        _reads.OnceAsync<IReadOnlyList<Person>>(this, null, async () => await db.People.Where(p => p.Kind == PersonKind.Account).ToListAsync(ct));
 
     public Task<int> CountPeopleAsync(CancellationToken ct) =>
         db.People.CountAsync(p => p.Kind == PersonKind.Account || p.MergedInto == null, ct);
@@ -144,7 +146,7 @@ public sealed class PeopleRepository(PeopleDbContext db) : IPeopleRepository
             {
                 if (await db.People.AsNoTracking().AnyAsync(p => p.NormalizedName == person.NormalizedName && p.Id != person.Id, ct))
                 {
-                    db.ChangeTracker.Clear();
+                    db.ForgetLoaded();
                     return false;
                 }
             }
