@@ -40,8 +40,8 @@ const people = s => SPARE[s.spare] ? [['You · ' + SPARE[s.spare][0], s.spare ==
 /* The padlock after everyone with an account; "You · Sam" keeps its "You". */
 const nameOf = p => p[3] ? 'You · ' + GK.lock(p[0].replace('You · ', '')) : GK.lock(p[0]);
 const picksOf = p => GK.rankPills(p[2]) || '<span class="gk-muted gk-small">No picks yet</span>';
-/* Only until picking closes. */
-const edit = s => s.step >= 2 ? '' : `<a class="gk-link gk-small" href="${GK.href('My picks')}" style="margin-left:auto;display:inline-flex;align-items:center;min-height:44px">Edit my picks</a>`;
+/* Only while picking is open, the step a frame shows unless it names another. */
+const edit = s => (s.step ?? 1) !== 1 ? '' : `<a class="gk-link gk-small" href="${GK.href('My picks')}" style="margin-left:auto;display:inline-flex;align-items:center;min-height:44px">Edit my picks</a>`;
 /* Once offering closes, a host opens their games from their own row, to read. */
 const mine = s => s.spare === 'host' && s.step !== 0 ? `<a class="gk-link gk-small gk-tap" href="${GK.href('Host games')}" style="padding:7px 0">Your games</a>${GK.newTag()}` : '';
 const whoPhone = s => `<span class="gk-input gk-ph">Find a person or game</span><ul class="gk-games">${people(s).map(p => `<li class="gk-card" style="${p[3] ? 'box-shadow:0 0 0 2px var(--accent)' : ''}"><span class="gk-line"><b>${nameOf(p)}</b>${p[1] ? '<span class="gk-tag">Hosting</span>' : ''}${p[3] ? edit(s) : ''}</span>${p[3] && mine(s) ? '<span class="gk-line">' + mine(s) + '</span>' : ''}<span class="gk-chips">${picksOf(p)}</span></li>`).join('')}</ul>${showAll(comingN(s), 0)}`;
