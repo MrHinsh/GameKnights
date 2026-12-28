@@ -67,6 +67,7 @@ public sealed class SchedulingTests(ApiApp app) : IClassFixture<ApiApp>
         var policies = await app.Organiser.Get($"/api/series/{created.Id}/policies").Ok<PlacementRulesView>();
         Assert.Equal("series", policies.Scope);
         Assert.Equal(created.Id, policies.ScopeId);
+        Assert.Equal(("Thursday Heavy Games", null), (policies.SeriesName, policies.NightDate));
         var keepApart = await app.Organiser.Put($"/api/series/{created.Id}/policies", new PlacementRulesInput([new("KeepApart", true)])).Ok<PlacementRulesView>();
         Assert.True(keepApart.Rules.Single(r => r.Name == "KeepApart").On);
 

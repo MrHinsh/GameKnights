@@ -18,7 +18,7 @@ namespace GameKnights.Api.Screens;
 /// The club export (FR-053, T194; board 28): the whole club's data as one JSON file in the shape of
 /// contracts/club-import.md, so the import reads what the export writes. The club's settings, everyone by
 /// name, every game in its library, each past night with its published tables, its series, its one-off nights
-/// to come and the active night's nominations, registrations and ballots. System admins only, organisers or not (NM-38); each download is audited.
+/// to come and, in current, one night's nominations, registrations and ballots. System admins only, organisers or not (NM-38); each download is audited.
 /// </summary>
 public sealed class ClubExportScreen(
     CurrentMember current,
@@ -89,7 +89,7 @@ public sealed class ClubExportScreen(
     /// <summary>
     /// The whole club as the import reads it (FR-053): settings as they are (an unset meeting day or start time stays
     /// unset), everyone, every game in the library whether played or not, each past night with its own times and
-    /// published tables, the series, the one-off nights to come, and the active night's nominations, registrations
+    /// published tables, the series, the one-off nights to come, and, in current, one night's nominations, registrations
     /// and ballots.
     /// </summary>
     public async Task<(ClubFile File, string Name)> BuildAsync(PersonId me, CancellationToken ct)
@@ -154,7 +154,7 @@ public sealed class ClubExportScreen(
     }
 
     /// <summary>
-    /// The active night: the soonest upcoming night with nominations, ballots or registrations, else the next not
+    /// The night the file's current field holds: the soonest upcoming night with nominations, ballots or registrations, else the next not
     /// closed or cancelled (an empty one-off before the weekly night must not leave the week's entries out). Who
     /// nominated what (the preferred game first), everyone registered, and each ballot by BGG id. Null when there is none.
     /// </summary>

@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using GameKnights.People.Contracts;
 
 namespace GameKnights.Seating.Contracts;
@@ -98,18 +99,26 @@ public sealed record PlacementRuleView(
 public sealed record KeepApartPairView(Guid Id, PersonView PersonA, PersonView PersonB);
 
 /// <summary>
-/// The Placement rules page (/organiser/policies): the club's rules in order, or one night's when
-/// <see cref="GameNightId"/> is set and <see cref="NightHasOwnRules"/> says whether it overrides the club's;
-/// the Keep-apart pairs, the people marked new and everyone to choose from.
+/// The Policies page (/organiser/policies): the club's rules in order, a series' (with its name) or one night's (with its
+/// date). The Keep-apart pairs, the people marked new and everyone to choose from are left out unless asked for
+/// (<see cref="PlacementRulesParts"/>), so nobody reads "not given" as "none".
 /// </summary>
 public sealed record PlacementRulesView(
     IReadOnlyList<PlacementRuleView> Rules,
-    IReadOnlyList<KeepApartPairView> Pairs,
-    IReadOnlyList<PersonView> Newcomers,
-    IReadOnlyList<PersonView> People,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<KeepApartPairView>? Pairs = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<PersonView>? Newcomers = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<PersonView>? People = null,
     Guid? GameNightId = null,
     string Scope = "club",
-    Guid? ScopeId = null);
+    Guid? ScopeId = null,
+    string? SeriesName = null,
+    DateOnly? NightDate = null);
+
+/// <summary>What to give with the placement rules: the Keep-apart pairs, everyone to choose from, the people marked new.</summary>
+public sealed record PlacementRulesParts(bool IncludePairs = false, bool IncludePeople = false, bool IncludeNewcomers = false)
+{
+    public static PlacementRulesParts All { get; } = new(true, true, true);
+}
 
 /// <summary>Body of PUT placement-rules: the rules in order, each on or off.</summary>
 public sealed record PlacementRulesInput(IReadOnlyList<PlacementRuleChoice> Rules);

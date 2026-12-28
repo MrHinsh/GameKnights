@@ -76,6 +76,9 @@ public interface IGameNightQueries
     /// <summary>How many series the club has, ended ones included.</summary>
     Task<int> CountSeriesAsync(CancellationToken ct);
 
+    /// <summary>The series' name; null when there is no such series.</summary>
+    Task<string?> GetSeriesNameAsync(Guid series, CancellationToken ct);
+
     /// <summary>Who is coming to the night, first to sign up first.</summary>
     Task<IReadOnlyList<RegistrationDto>> GetRegistrationsAsync(GameNightId id, CancellationToken ct);
 

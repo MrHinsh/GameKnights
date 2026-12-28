@@ -183,6 +183,9 @@ public sealed class GameNightRepository(GameNightsDbContext db, RequestReads? re
 
     public Task<int> CountSeriesAsync(CancellationToken ct) => db.Series.CountAsync(ct);
 
+    public Task<string?> GetSeriesNameAsync(Guid series, CancellationToken ct) =>
+        db.Series.Where(s => s.Id == series).Select(s => (string?)s.Name).FirstOrDefaultAsync(ct);
+
     public Task<IReadOnlyDictionary<GameNightId, IReadOnlyList<Registration>>> GetRegistrationsAsync(IReadOnlyCollection<GameNightId> ids, CancellationToken ct) =>
         _reads.ForEachAsync<GameNightId, IReadOnlyList<Registration>>(this, ids, async missing =>
             (await db.GameNights.AsNoTracking().Where(n => EF.Parameter(missing.ToList()).Contains(n.Id))

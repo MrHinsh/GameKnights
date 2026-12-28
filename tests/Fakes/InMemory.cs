@@ -138,6 +138,7 @@ public sealed class InMemoryGameNights : IGameNightRepository
     public Task<int> CountNightsAsync(DateOnly today, CancellationToken ct) =>
         Task.FromResult(Held(today).Count() + All.Count(n => n.Date >= today && n.SeriesId is null && n.Status == GameNightStatus.Open));
     public Task<int> CountSeriesAsync(CancellationToken ct) => Task.FromResult(Series.Count);
+    public Task<string?> GetSeriesNameAsync(Guid series, CancellationToken ct) => Task.FromResult(Series.FirstOrDefault(s => s.Id == series)?.Name);
     public Task<IReadOnlyDictionary<GameNightId, IReadOnlyList<Registration>>> GetRegistrationsAsync(IReadOnlyCollection<GameNightId> ids, CancellationToken ct) =>
         Task.FromResult<IReadOnlyDictionary<GameNightId, IReadOnlyList<Registration>>>(
             All.Where(n => ids.Contains(n.Id)).ToDictionary(n => n.Id, n => (IReadOnlyList<Registration>)n.Active.ToList()));

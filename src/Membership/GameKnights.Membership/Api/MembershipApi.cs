@@ -40,12 +40,13 @@ public static class MembershipApi
                 : Http.From(await SetThemeAsync(change, current, body.Theme, ct)));
 
         // The public welcome (FR-001e, boards 23 and 23b): anyone may read it; organisers edit it in Club settings.
-        // A visitor sees no nights, only the next scheduled night's date (T246).
-        api.MapGet("/club/welcome", async (IMembershipQueries membership, IClubCurrentNight next, CancellationToken ct) =>
-            Results.Ok(Welcome(await membership.GetClubSettingsAsync(ct)) with { NextNight = await next.GetCurrentNightDateAsync(ct) }));
+        // A visitor sees no nights, only the current night's date (T246), given when asked for.
+        api.MapGet("/club/welcome", async (bool? includeCurrentNight, IMembershipQueries membership, IClubCurrentNight currentNight, CancellationToken ct) =>
+            Results.Ok(await WelcomeAsync(await membership.GetClubSettingsAsync(ct), includeCurrentNight == true, currentNight, ct)));
 
-        api.MapPut("/club/welcome", async (WelcomeContentInput body, IChangeClubSettings change, IMembershipQueries membership, ICurrentMember current, IClubCurrentNight next, CancellationToken ct) =>
-            Http.From(await SetWelcomeAsync(change, membership, current, next, body, ct)));
+        api.MapPut("/club/welcome", async (
+            WelcomeContentInput body, bool? includeCurrentNight, IChangeClubSettings change, IMembershipQueries membership, ICurrentMember current, IClubCurrentNight currentNight, CancellationToken ct) =>
+            Http.From(await SetWelcomeAsync(change, membership, current, currentNight, body, includeCurrentNight == true, ct)));
 
         // The club defaults (/club/defaults) are a screen in GameKnights.Api: they offer Selection's and Seating's options.
         return app;
@@ -83,7 +84,8 @@ public static class MembershipApi
     }
 
     private static async Task<ApiResult<WelcomeView>> SetWelcomeAsync(
-        IChangeClubSettings change, IMembershipQueries membership, ICurrentMember current, IClubCurrentNight next, WelcomeContentInput body, CancellationToken ct)
+        IChangeClubSettings change, IMembershipQueries membership, ICurrentMember current, IClubCurrentNight currentNight,
+        WelcomeContentInput body, bool includeCurrentNight, CancellationToken ct)
     {
         if (await current.GetPersonIdAsync() is not { } me)
         {
@@ -98,14 +100,15 @@ public static class MembershipApi
         var links = body.Links ?? [];
         var done = await change.ChangeAsync(new ClubSettingsChange(WelcomeMarkdown: body.Markdown ?? "", WelcomeLinks: links, Cost: body.Cost, MapLink: body.MapLink), me, ct);
         return done.IsSuccess
-            ? ApiResult<WelcomeView>.Success(Welcome(done.Value!) with { NextNight = await next.GetCurrentNightDateAsync(ct) })
+            ? ApiResult<WelcomeView>.Success(await WelcomeAsync(done.Value!, includeCurrentNight, currentNight, ct))
             : ApiResult<WelcomeView>.Fail(done.Refusal!);
     }
 
-    private static WelcomeView Welcome(ClubSettingsDto s) => new(
+    private static async Task<WelcomeView> WelcomeAsync(ClubSettingsDto s, bool includeCurrentNight, IClubCurrentNight currentNight, CancellationToken ct) => new(
         string.IsNullOrWhiteSpace(s.Name) ? "Game night" : s.Name, s.Venue, s.MeetingDay, s.StartTime, s.ClosingTime,
         string.IsNullOrWhiteSpace(s.WelcomeMarkdown) ? WelcomeContent.DefaultMarkdown : s.WelcomeMarkdown,
-        s.WelcomeLinks ?? [], IsDefault: string.IsNullOrWhiteSpace(s.WelcomeMarkdown), Cost: s.Cost ?? "", MapLink: s.MapLink ?? "");
+        s.WelcomeLinks ?? [], IsDefault: string.IsNullOrWhiteSpace(s.WelcomeMarkdown), Cost: s.Cost ?? "", MapLink: s.MapLink ?? "",
+        CurrentNightDate: includeCurrentNight ? await currentNight.GetCurrentNightDateAsync(ct) : null);
 
     private static ClubLookView View(ClubSettingsDto s) => new(
         string.IsNullOrWhiteSpace(s.Name) ? "Game night" : s.Name,

@@ -18,7 +18,7 @@ namespace GameKnights.Api.Screens;
 /// (ignoring case, spacing and accents) against everyone, account holders and merged names included; anyone
 /// else becomes a name-only member.
 /// Past nights are written straight as closed nights with their tables, so nobody is told and no phase
-/// opens. This week's night gets the nominations, registrations and ballots of name-only people only.
+/// opens. The night in the file's current field gets the nominations, registrations and ballots of name-only people only.
 /// Every addition is audited with the Import channel and the organiser who ran it. A dry run reads the
 /// same way and changes nothing.
 /// </summary>
@@ -82,7 +82,7 @@ public sealed class ClubImport(
     /// <summary>Feedback about the app (#113), by the giver's name; written by the export, not read by the import.</summary>
     public sealed record AppFeedbackData(string Person, string Question, string Moment, string Answer, bool MayContact, DateTimeOffset GivenAt);
 
-    /// <summary>A weekly series; the file's past nights and this week's night on its weekday are its nights.</summary>
+    /// <summary>A weekly series; the file's past nights and the night in its current field, when on its weekday, are its nights.</summary>
     public sealed record SeriesData(string Name, DayOfWeek Weekday, TimeOnly Start, TimeOnly Close, string? Venue);
 
     /// <summary>A one-off night outside any series.</summary>
@@ -151,7 +151,7 @@ public sealed class ClubImport(
     public sealed record TableData(string? Game, int? BggId, string? Host, string[]? Players);
 
     /// <summary>
-    /// The active night: its hosts' nominations, ballots and everyone registered. Date and Start, when given, say which
+    /// The file's own night, in its current field: its hosts' nominations, ballots and everyone registered. Date and Start, when given, say which
     /// night it is; otherwise it is the next on the club's meeting day, at the club's start time.
     /// </summary>
     public sealed record CurrentData(
@@ -374,11 +374,11 @@ public sealed class ClubImport(
         await ImportPastSelectionAsync(file, today, organiser, dry, Who, games, T, warnings, ct);
         await SettleAsync(dry, ct);
 
-        Guid? currentId = null;
-        DateOnly? currentDate = null;
+        Guid? fileNightId = null;
+        DateOnly? fileNightDate = null;
         if (file.Current is { } week)
         {
-            (currentId, currentDate) = await ImportCurrentAsync(week, club, settings, today, organiser, dry, Who, IsNameOnly, games, seriesByDay, T, warnings, ct);
+            (fileNightId, fileNightDate) = await ImportCurrentAsync(week, club, settings, today, organiser, dry, Who, IsNameOnly, games, seriesByDay, T, warnings, ct);
         }
 
         await ImportOneOffsAsync(file, today, organiser, dry, T, warnings, ct);
@@ -386,7 +386,7 @@ public sealed class ClubImport(
 
         var order = new[] { "Members", "BGG usernames", "Games", "Series", "Past nights", "Past tables", "Past nominations", "Past ballots", "This week's night", "One-off nights", "Nominations", "Registrations", "Ballots" };
         var counts = order.Where(tallies.ContainsKey).Select(k => new ImportCountView(k, tallies[k].Added, tallies[k].Skipped)).ToList();
-        return ApiResult<ImportSummaryView>.Success(new ImportSummaryView(dry, counts, warnings, currentId, currentDate));
+        return ApiResult<ImportSummaryView>.Success(new ImportSummaryView(dry, counts, warnings, fileNightId, fileNightDate));
     }
 
     private async Task SettleAsync(bool dry, CancellationToken ct)

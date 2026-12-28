@@ -73,7 +73,7 @@ else
                     }
                     @if (r.Name == "KeepApart" && Scope == "club")
                     {
-                        <button class="pol-ghost" aria-expanded="@(ShowPairs ? "true" : "false")" @onclick="() => ShowPairs = !ShowPairs">Manage pairs (@View.Pairs.Count)</button>
+                        <button class="pol-ghost" aria-expanded="@(ShowPairs ? "true" : "false")" @onclick="() => ShowPairs = !ShowPairs">Manage pairs (@Pairs.Count)</button>
                     }
                     @if (Scope == "club" && r.Kind == "Soft")
                     {
@@ -105,12 +105,12 @@ else
                 @if (r.Name == "KeepApart" && Scope == "club" && ShowPairs)
                 {
                     <div class="pol-pairs" aria-label="Keep-apart pairs">
-                        @if (View.Pairs.Count == 0)
+                        @if (Pairs.Count == 0)
                         {
                             <p class="note">No pairs yet.</p>
                         }
                         <ul class="people" aria-label="Pairs">
-                            @foreach (var p in View.Pairs)
+                            @foreach (var p in Pairs)
                             {
                                 <li class="row spread">
                                     <span>@p.PersonA.Name and @p.PersonB.Name</span>
@@ -122,7 +122,7 @@ else
                             <label for="paira" class="sr-only">First person</label>
                             <select id="paira" @bind="PairA">
                                 <option value="">Choose someone…</option>
-                                @foreach (var p in View.People)
+                                @foreach (var p in People)
                                 {
                                     <option value="@p.Id">@p.Name</option>
                                 }
@@ -130,7 +130,7 @@ else
                             <label for="pairb" class="sr-only">Second person</label>
                             <select id="pairb" @bind="PairB">
                                 <option value="">Choose someone…</option>
-                                @foreach (var p in View.People)
+                                @foreach (var p in People)
                                 {
                                     <option value="@p.Id">@p.Name</option>
                                 }
@@ -200,6 +200,11 @@ else
     ];
 
     private PlacementRulesView? View;
+
+    private IReadOnlyList<KeepApartPairView> Pairs => View?.Pairs ?? [];
+
+    private IReadOnlyList<PersonView> People => View?.People ?? [];
+
     private List<Edit>? Edits;
     private string? Error;
     private string? Status;
@@ -222,8 +227,12 @@ else
 
     protected override async Task OnInitializedAsync()
     {
-        Name = await NameAsync();
-        Show(await Api.GetPoliciesAsync(Scope, Id), null);
+        // Only the club's page has the pairs and the people to choose from.
+        var r = await Api.GetPoliciesAsync(Scope, Id, new PlacementRulesParts(IncludePairs: Scope == "club", IncludePeople: Scope == "club"));
+        Name = Scope == "series"
+            ? r.Value?.SeriesName ?? "Series"
+            : r.Value?.NightDate?.ToString("dddd d MMMM", System.Globalization.CultureInfo.GetCultureInfo("en-GB")) ?? "Night";
+        Show(r, null);
     }
 
     protected override void OnAfterRender(bool firstRender)
@@ -233,21 +242,6 @@ else
             Live = true;
             StateHasChanged();
         }
-    }
-
-    private async Task<string> NameAsync()
-    {
-        if (SeriesId is { } s && await Api.GetSeriesAsync() is { Ok: true } all)
-        {
-            return all.Value!.FirstOrDefault(x => x.Id == s)?.Name ?? "Series";
-        }
-
-        if (NightId is { } n && await Api.GetNightControlAsync(n) is { Ok: true } night)
-        {
-            return night.Value!.Night?.Date.ToString("dddd d MMMM", System.Globalization.CultureInfo.GetCultureInfo("en-GB")) ?? "Night";
-        }
-
-        return "";
     }
 
     private PlacementRuleView Rule(string name) => View!.Rules.First(r => r.Name == name);
@@ -348,10 +342,12 @@ else
         return failed;
     }
 
-    private Task AddPair() => Run(() => Api.AddKeepApartPairAsync(PairA!.Value, PairB!.Value), "Pair kept apart.", keepEdits: true);
+    private Task AddPair() => Run(() => Api.AddKeepApartPairAsync(PairA!.Value, PairB!.Value, JustPairs), "Pair kept apart.", keepEdits: true);
+
+    private static readonly PlacementRulesParts JustPairs = new(IncludePairs: true);
 
     private Task RemovePair(KeepApartPairView p) =>
-        Run(() => Api.RemoveKeepApartPairAsync(p.Id), $"{p.PersonA.Name} and {p.PersonB.Name} no longer kept apart.", keepEdits: true);
+        Run(() => Api.RemoveKeepApartPairAsync(p.Id, JustPairs), $"{p.PersonA.Name} and {p.PersonB.Name} no longer kept apart.", keepEdits: true);
 
     private async Task Run(Func<Task<ApiResult<PlacementRulesView>>> action, string done, bool keepEdits = false)
     {
@@ -364,7 +360,7 @@ else
             {
                 // Pairs save at once; the policies being edited stay as they are until saved.
                 var edits = Edits;
-                Show(await Api.GetPoliciesAsync(Scope, Id), done);
+                Show(r, done);
                 Edits = edits;
             }
             else
@@ -393,7 +389,8 @@ else
 
     private void Reset(PlacementRulesView view, string? done)
     {
-        View = view;
+        // A change answers without the parts it leaves as they were: keep the ones the page has.
+        View = view with { Pairs = view.Pairs ?? View?.Pairs, People = view.People ?? View?.People };
         Status = done;
         Edits = view.Rules.Select((x, i) => new Edit { Name = x.Name, On = x.On, Settings = x.Settings, Weight = WeightOf(x.Settings), WasOn = x.On, WasWeight = WeightOf(x.Settings), WasAt = i }).ToList();
     }

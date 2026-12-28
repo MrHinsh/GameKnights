@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace GameKnights.Membership.Contracts;
 
 /// <summary>
@@ -15,12 +17,14 @@ public sealed record ClubLookView(string ClubName, string Theme, IReadOnlyList<s
 /// venue (from Club defaults), and the welcome text (markdown) and links organisers edit in Club settings.
 /// Markdown is the club's own text, or the starting text when none is saved (IsDefault).
 /// Cost (board 23's "Free" fact) and MapLink (its Map link) are empty when the club hasn't set them.
-/// NextNight is the date of the next scheduled night, the only thing a visitor sees of the nights (T246).
+/// CurrentNightDate is the date of the current night, the only thing a visitor sees of the nights (T246); it is left out
+/// unless asked for (includeCurrentNight), and when no night is coming up.
 /// </summary>
 public sealed record WelcomeView(
     string ClubName, string Venue, DayOfWeek? MeetingDay, TimeOnly? StartTime, TimeOnly ClosingTime,
     string Markdown, IReadOnlyList<WelcomeLink> Links, bool IsDefault = false,
-    string Cost = "", string MapLink = "", DateOnly? NextNight = null);
+    string Cost = "", string MapLink = "",
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DateOnly? CurrentNightDate = null);
 
 /// <summary>
 /// What an organiser saves for the welcome page: its text, as markdown, its links in order, and the club's

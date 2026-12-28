@@ -39,6 +39,8 @@ public interface IGameNightRepository
     /// <summary>How many nights were held before today, with the open one-off nights from today on.</summary>
     Task<int> CountNightsAsync(DateOnly today, CancellationToken ct);
     Task<int> CountSeriesAsync(CancellationToken ct);
+    /// <summary>The series' name; null when there is no such series.</summary>
+    Task<string?> GetSeriesNameAsync(Guid series, CancellationToken ct);
     /// <summary>Who is coming to each night, as signed up; a night with nobody is left out.</summary>
     Task<IReadOnlyDictionary<GameNightId, IReadOnlyList<Registration>>> GetRegistrationsAsync(IReadOnlyCollection<GameNightId> ids, CancellationToken ct);
     /// <summary>Whether the person is coming to the night.</summary>
@@ -367,6 +369,8 @@ public sealed class GameNightQueries(IGameNightRepository nights, IMembershipQue
     public async Task<int> CountNightsAsync(CancellationToken ct) => await nights.CountNightsAsync(await TodayAsync(ct), ct);
 
     public Task<int> CountSeriesAsync(CancellationToken ct) => nights.CountSeriesAsync(ct);
+
+    public Task<string?> GetSeriesNameAsync(Guid series, CancellationToken ct) => nights.GetSeriesNameAsync(series, ct);
 
     private async Task<DateOnly> TodayAsync(CancellationToken ct) => ClubClock.Today(await membership.GetClubSettingsAsync(ct), clock.GetUtcNow());
 

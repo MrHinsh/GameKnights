@@ -149,8 +149,8 @@
                 {
                     <div class="wl-lead">@((MarkupString)Intro)</div>
                 }
-                @* Visitors see no nights: only the next scheduled night's date, with no link (T246). *@
-                @if (Welcome?.NextNight is { } next)
+                @* Visitors see no nights: only the current night's date, with no link (T246). *@
+                @if (Welcome?.CurrentNightDate is { } next)
                 {
                     <p class="wl-next">Next night: @next.ToString("dddd d MMMM", En)</p>
                 }
@@ -256,7 +256,7 @@
     {
         ClubName = (await Api.GetClubLookAsync()).ClubName;
         var user = Auth is null ? null : (await Auth).User;
-        if (user?.Identity?.IsAuthenticated != true && await Api.GetWelcomeAsync() is { Ok: true, Value: { } welcome })
+        if (user?.Identity?.IsAuthenticated != true && await Api.GetWelcomeAsync(includeCurrentNight: true) is { Ok: true, Value: { } welcome })
         {
             ShowWelcome(welcome);
         }

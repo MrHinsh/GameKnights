@@ -74,6 +74,6 @@ public class ClubExportRoundTripTests
             Assert.True(check.Value.Counts.Single(c => c.Kind == kind).Skipped > 0, $"{kind}: nothing found");
         }
 
-        Assert.Equal(current.Date, check.Value.CurrentNightDate);
+        Assert.Equal(current.Date, check.Value.FileNightDate);
     }
 }

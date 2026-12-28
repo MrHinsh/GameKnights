@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text;
+using System.Text.Json;
 using GameKnights.Seating.Contracts;
 
 namespace GameKnights.Tests.Api.Seating;
@@ -55,15 +56,15 @@ public sealed class PlacementRulesTests(ApiApp app) : IClassFixture<ApiApp>
     public async Task An_organiser_keeps_two_people_apart_and_no_one_else_sees_it()
     {
         var gus = app.NameOnly["Gus"].Value;
-        var added = await app.Organiser.Post("/api/seating/placement-rules/KeepApart/pairs", new KeepApartPairInput(app.Ellis.Value, gus)).Ok<PlacementRulesView>();
-        var pair = Assert.Single(added.Pairs, p => p.PersonA.Id == app.Ellis.Value && p.PersonB.Id == gus);
+        var added = await app.Organiser.Post("/api/seating/placement-rules/KeepApart/pairs?includePairs=true", new KeepApartPairInput(app.Ellis.Value, gus)).Ok<PlacementRulesView>();
+        var pair = Assert.Single(added.Pairs!, p => p.PersonA.Id == app.Ellis.Value && p.PersonB.Id == gus);
 
         // 409 when it exists or names one person twice (contract).
         await app.Organiser.Post("/api/seating/placement-rules/KeepApart/pairs", new KeepApartPairInput(app.Ellis.Value, gus)).Refused(HttpStatusCode.Conflict, "pair-exists");
         await app.Organiser.Post("/api/seating/placement-rules/KeepApart/pairs", new KeepApartPairInput(gus, gus)).Refused(HttpStatusCode.Conflict, "same-person");
 
         var listed = await app.Organiser.Get("/api/seating/placement-rules/KeepApart/pairs").Ok<PlacementRulesView>();
-        Assert.Contains(listed.Pairs, p => p.Id == pair.Id);
+        Assert.Contains(listed.Pairs!, p => p.Id == pair.Id);
 
         // Keep-apart pairs are for organisers only: members, hosts and anyone else are refused, and never told who.
         foreach (var who in new[] { app.Member, app.Host, app.Anonymous })
@@ -74,9 +75,38 @@ public sealed class PlacementRulesTests(ApiApp app) : IClassFixture<ApiApp>
             await who.Delete($"/api/seating/placement-rules/KeepApart/pairs/{pair.Id}").Forbidden();
         }
 
-        var removed = await app.Organiser.Delete($"/api/seating/placement-rules/KeepApart/pairs/{pair.Id}").Ok<PlacementRulesView>();
-        Assert.DoesNotContain(removed.Pairs, p => p.Id == pair.Id);
+        var removed = await app.Organiser.Delete($"/api/seating/placement-rules/KeepApart/pairs/{pair.Id}?includePairs=true").Ok<PlacementRulesView>();
+        Assert.DoesNotContain(removed.Pairs!, p => p.Id == pair.Id);
         await app.Organiser.Delete($"/api/seating/placement-rules/KeepApart/pairs/{pair.Id}").Refused(HttpStatusCode.NotFound, "pair-not-found");
+    }
+
+    /// <summary>#45: the pairs, the people and the newcomers are left out unless asked for, never given as none.</summary>
+    [Fact]
+    public async Task The_pairs_the_people_and_the_newcomers_are_given_only_when_asked_for()
+    {
+        string[] parts = ["pairs", "people", "newcomers"];
+        void Gives(JsonElement answer, params string[] given)
+        {
+            Assert.True(answer.GetProperty("rules").GetArrayLength() > 0);
+            Assert.Equal(given, parts.Where(p => answer.TryGetProperty(p, out _)));
+        }
+
+        foreach (var path in new[] { "/api/seating/placement-rules", $"{N}/seating/placement-rules", $"{N}/policies" })
+        {
+            Gives(await app.Organiser.Get(path).Ok(), []);
+            Gives(await app.Organiser.Get($"{path}?includePairs=true").Ok(), "pairs");
+            Gives(await app.Organiser.Get($"{path}?includePeople=true").Ok(), "people");
+            Gives(await app.Organiser.Get($"{path}?includeNewcomers=true").Ok(), "newcomers");
+            Gives(await app.Organiser.Get($"{path}?includePairs=true&includePeople=true&includeNewcomers=true").Ok(), parts);
+            Gives(await app.Organiser.Get($"{path}?includePairs=false").Ok(), []);
+        }
+
+        // A change answers the same way. The pairs' own address always gives them.
+        var policies = await app.Organiser.Get($"{N}/policies").Ok<PlacementRulesView>();
+        var same = new PlacementRulesInput([.. policies.Rules.Select(r => new PlacementRuleChoice(r.Name, r.On))]);
+        Gives(await app.Organiser.Put($"{N}/policies", same).Ok(), []);
+        Gives(await app.Organiser.Put($"{N}/policies?includePeople=true", same).Ok(), "people");
+        Gives(await app.Organiser.Get("/api/seating/placement-rules/KeepApart/pairs").Ok(), "pairs");
     }
 
     [Fact]
@@ -96,6 +126,8 @@ public sealed class PlacementRulesTests(ApiApp app) : IClassFixture<ApiApp>
         var policies = await app.Organiser.Get($"{N}/policies").Ok<PlacementRulesView>();
         Assert.Equal("night", policies.Scope);
         Assert.Equal(app.Night.Value, policies.ScopeId);
+        var date = (await app.Organiser.Get("/api/game-nights/current").Ok<GameKnights.Api.Client.Screens.CurrentNightView>()).Date;
+        Assert.Equal((date, null), (policies.NightDate, policies.SeriesName));
         Assert.True(policies.Rules.Single(r => r.Name == "NeedsATeachAtTeachingTables").On);
         var set = await app.Organiser.Put($"{N}/policies", new PlacementRulesInput([new("KeepApart", true)])).Ok<PlacementRulesView>();
         Assert.True(set.Rules.Single(r => r.Name == "KeepApart").On);
@@ -119,10 +151,10 @@ public sealed class PlacementRulesTests(ApiApp app) : IClassFixture<ApiApp>
     public async Task An_organiser_marks_someone_new_and_unmarks_them()
     {
         var indy = app.NameOnly["Indy"].Value;
-        var marked = await app.Organiser.Put($"/api/members/{indy}/new", new NewcomerInput(true)).Ok<PlacementRulesView>();
-        Assert.Contains(marked.Newcomers, p => p.Id == indy);
-        var unmarked = await app.Organiser.Put($"/api/members/{indy}/new", new NewcomerInput(false)).Ok<PlacementRulesView>();
-        Assert.DoesNotContain(unmarked.Newcomers, p => p.Id == indy);
+        var marked = await app.Organiser.Put($"/api/members/{indy}/new?includeNewcomers=true", new NewcomerInput(true)).Ok<PlacementRulesView>();
+        Assert.Contains(marked.Newcomers!, p => p.Id == indy && p.Name == "Indy");
+        var unmarked = await app.Organiser.Put($"/api/members/{indy}/new?includeNewcomers=true", new NewcomerInput(false)).Ok<PlacementRulesView>();
+        Assert.DoesNotContain(unmarked.Newcomers!, p => p.Id == indy);
 
         await app.Member.Put($"/api/members/{indy}/new", new NewcomerInput(true)).Forbidden();
         await app.Anonymous.Put($"/api/members/{indy}/new", new NewcomerInput(true)).Forbidden();
