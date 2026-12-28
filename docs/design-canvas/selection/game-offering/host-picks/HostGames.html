@@ -52,6 +52,7 @@ GK.board({
       <li>"Not on BGG? Add it yourself" opens this form under it, with the name from the search box. "Cancel" closes it.</li>
       <li>A game you added has "Change details" on its card in Your games, above "Points so far". It opens the same form filled in, with "Save details" for "Add and offer".</li>
       <li>"Add an expansion…" lists the game's expansions, then "Another (type its name)". Each one added shows under it, and ✕ removes it.</li>
+      <li><b>The order of the games</b> ${GK.newTag()}: The list keeps the order it had when you opened the page. Points and who picked each game still update as people pick. It sorts again when you change the sort, search or filters, or open the page again. A game offered while the page is open goes at the end.</li>
       <li>Each game has one "Save" ${GK.newTag()}, for its players, expansion and tutorial link together.</li></ul>${ownForm}</div></section>`,
     `<section class="gk-card" style="max-width:1500px"><p class="gk-eyebrow-b">Find a game: the club's games first ${GK.newTag()}</p><p class="gk-muted gk-small" style="margin:0">The same wherever the finder is used, here and on ${GK.a('Sheet view')}.</p><ul class="gk-stack" style="margin:0;padding-left:20px;gap:6px">
       <li><b>One line above the games</b> says how many were found and how BoardGameGeek is getting on. It keeps its space, so the games under it don't move when it changes.</li>
