@@ -95,7 +95,7 @@ by side. Build tables and Stats each keep their page drawing in one script (`sea
 
 | Board | File | Approval |
 |---|---|---|
-| Host games: a page part of the Night page | `HostGames.html` | Approved by Martin 2026-12-17; the lines shown when you can't offer a game (design request 21) approved 2026-12-22, and the line about places kept for reserves removed 2026-12-23; the club's games first in Find a game, then BoardGameGeek's (design request 36), approved 2026-12-26; the whole board (design request 38, #137) approved 2026-12-26; opening from "Your games" once offering has closed (design request 39, #137) approved 2026-12-27; the games list keeping its order while the page is open (#45) approved 2026-12-28, NEW (the parts tagged on it only) |
+| Host games: a page part of the Night page | `HostGames.html` | Approved by Martin 2026-12-17; the lines shown when you can't offer a game (design request 21) approved 2026-12-22, and the line about places kept for reserves removed 2026-12-23; the club's games first in Find a game, then BoardGameGeek's (design request 36), approved 2026-12-26; the whole board (design request 38, #137) approved 2026-12-26; opening from "Your games" once offering has closed (design request 39, #137) approved 2026-12-27; the games list keeping its order while the page is open (#45) approved 2026-12-28; the line under a tutorial link (#113) approved 2026-12-28, NEW (the parts tagged on it only) |
 
 ### Extension · Selection › Participant choice › Ranked choice — `selection/participant-choice/ranked-choice/`
 
