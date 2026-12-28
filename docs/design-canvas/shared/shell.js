@@ -285,11 +285,11 @@ window.GK = (function () {
   }
   const joinSheet = (state, open) => sheet('join', 'Join name', joinBody(state), '', open);
 
-  /* Filter sheet. groups: [[legend, [values], [values on]]]; count: 'Show n games' */
+  /* Filter sheet. groups: [[legend, [values], [values on]]]; count: 'Show n games'. o.wait: 'loading' or 'failed', while the count isn't known: the button says 'Show games' and can still be pressed. */
   const chipGroup = (legend, vals, on) => `<fieldset class="gk-fgroup"><legend>${legend}</legend><div class="gk-chips">${vals.map(v => `<button type="button" class="gk-chip" aria-pressed="${(on || []).includes(v)}">${v}</button>`).join('')}</div></fieldset>`;
   function filterSheet(o) {
     const body = o.groups.map(g => chipGroup(g[0], g[1], g[2])).join('') + (o.more ? `<details><summary>More filters</summary>${o.more.map(g => chipGroup(g[0], g[1], g[2])).join('')}</details>` : '');
-    return `<div class="gk-ov" data-gk-k="${o.k || 'fs'}"${o.open ? '' : ' hidden'}><div class="gk-scrim"><div class="gk-sheet" role="dialog" aria-label="Filters"><div class="gk-sheet-head"><strong>Filters</strong><button type="button" class="gk-link">Clear</button></div>${body}<div class="gk-sheet-foot"><button type="button" class="gk-btn" data-gk-close>Cancel</button><button type="button" class="gk-btn gk-primary" data-gk-close style="flex:1">${o.count}</button></div></div></div></div>`;
+    return `<div class="gk-ov" data-gk-k="${o.k || 'fs'}"${o.open ? '' : ' hidden'}><div class="gk-scrim"><div class="gk-sheet" role="dialog" aria-label="Filters"><div class="gk-sheet-head"><strong>Filters</strong><button type="button" class="gk-link">Clear</button></div>${body}<div class="gk-sheet-foot"><button type="button" class="gk-btn" data-gk-close>Cancel</button><button type="button" class="gk-btn gk-primary" data-gk-close style="flex:1${o.wait === 'failed' ? ';flex-direction:column;gap:0;line-height:1.25' : ''}">${o.wait === 'loading' ? 'Show games <span class="gk-spin" aria-hidden="true"></span>' : o.wait === 'failed' ? '<span>Show games</span><span style="font-size:12px;font-weight:500">The count didn\'t load</span>' : o.count}</button></div></div></div></div>`;
   }
   /* The filters in use, each a removable chip ("4+ ✕", "Up to 60 min ✕"), under the search on a list. */
   const activeChips = list => list.length ? `<div class="gk-chips" aria-label="Filters in use">${list.map(v => `<button type="button" class="gk-chip" aria-pressed="true" aria-label="Remove ${esc(v)}">${v} ✕</button>`).join('')}</div>` : '';

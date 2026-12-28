@@ -39,7 +39,8 @@ each handler marked `IMessagesPeople` is recorded as having handled them, so nob
   a bar within a tenth of a second of a tap, with the old page kept until the new one is up; the heading first, then grey
   shapes with a line saying what is loading; "Try again" when a page or its content fails or takes over 30 seconds; and a
   spinner in the button pressed, which is never offered again while the first try may still finish. The messages are said to
-  a screen reader; the bar, shapes and spinner are not.
+  a screen reader; the bar, shapes and spinner are not. The button on a phone's Filters sheet can be pressed while its
+  count loads, as the board `FilterSheet.dc.html` draws it.
 - **Hidden, not disabled.** People without a role do not see its links.
 - **Footer on every page:** "Powered by BGG", linking to boardgamegeek.com, "Built with GameKnights", linking to
   the repository, "Feedback and issues on GitHub", linking to the project's GitHub Discussions in a new tab with a
