@@ -71,6 +71,11 @@ public interface IMembershipQueries
     Task<ClubSettingsDto> GetClubSettingsAsync(CancellationToken ct);
     /// <summary>The person's role, or null if they are not an active member.</summary>
     Task<RoleDto?> GetRoleAsync(PersonId person, CancellationToken ct);
+    /// <summary>
+    /// The role of each of these people and whether they are a system admin (FR-050), in one query; anyone who is not
+    /// an active member is left out.
+    /// </summary>
+    Task<IReadOnlyDictionary<PersonId, (RoleDto Role, bool IsSystemAdmin)>> GetRolesAsync(IReadOnlyCollection<PersonId> people, CancellationToken ct);
     Task<IReadOnlyList<PersonId>> GetOrganisersAsync(CancellationToken ct);
     /// <summary>True when the person is a system admin (FR-050): they run the System admin area.</summary>
     Task<bool> IsSystemAdminAsync(PersonId person, CancellationToken ct);

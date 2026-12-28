@@ -36,20 +36,12 @@ public sealed class SystemAdminsScreen(CurrentMember current, IManageSystemAdmin
 
         var ids = done.Value!.ToHashSet();
         var names = await people.GetManyAsync(ids, ct);
-        var list = new List<SystemAdminView>();
-        foreach (var id in ids)
-        {
-            list.Add(new SystemAdminView(id.Value, names.TryGetValue(id, out var p) ? p.DisplayName : "Someone", await people.GetEmailAsync(id, ct), id == me));
-        }
+        var emails = await people.GetEmailsAsync(ids, ct);
+        var list = ids.Select(id => new SystemAdminView(id.Value, names.TryGetValue(id, out var p) ? p.DisplayName : "Someone", emails.GetValueOrDefault(id), id == me));
 
-        var candidates = new List<SystemAdminCandidateView>();
-        foreach (var a in await people.GetAccountsAsync(ct))
-        {
-            if (!ids.Contains(a.Id) && await membership.GetRoleAsync(a.Id, ct) is not null)
-            {
-                candidates.Add(new SystemAdminCandidateView(a.Id.Value, a.DisplayName));
-            }
-        }
+        var others = (await people.GetAccountsAsync(ct)).Where(a => !ids.Contains(a.Id)).ToList();
+        var members = await membership.GetRolesAsync([.. others.Select(a => a.Id)], ct);
+        var candidates = others.Where(a => members.ContainsKey(a.Id)).Select(a => new SystemAdminCandidateView(a.Id.Value, a.DisplayName));
 
         return ApiResult<SystemAdminsView>.Success(new SystemAdminsView(
             [.. list.OrderByDescending(a => a.You).ThenBy(a => a.Name, StringComparer.OrdinalIgnoreCase)],

@@ -91,6 +91,9 @@ public sealed class MembershipRepository(MembershipDbContext db) : IMembershipRe
     public Task<ClubMembership?> GetMembershipAsync(PersonId person, CancellationToken ct) =>
         db.Memberships.FirstOrDefaultAsync(m => m.PersonId == person, ct);
 
+    public async Task<IReadOnlyList<ClubMembership>> GetMembershipsAsync(IReadOnlyCollection<PersonId> people, CancellationToken ct) =>
+        await db.Memberships.Where(m => people.Contains(m.PersonId)).ToListAsync(ct);
+
     public async Task<IReadOnlyList<ClubMembership>> GetActiveOrganisersAsync(CancellationToken ct) =>
         await db.Memberships.Where(m => m.Role == Role.Organiser).ToListAsync(ct);
 

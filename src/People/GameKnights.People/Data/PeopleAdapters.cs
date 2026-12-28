@@ -94,11 +94,10 @@ public sealed class PeopleRepository(PeopleDbContext db) : IPeopleRepository
         // Merged name-only members keep their row and name, and the unique index counts them: so does this.
         db.People.FirstOrDefaultAsync(p => p.NormalizedName == normalizedName, ct);
 
-    public async Task<Person?> FindByIdentityAsync(string provider, string subject, CancellationToken ct)
-    {
-        var all = await db.People.Where(p => p.Kind == PersonKind.Account).ToListAsync(ct);
-        return all.FirstOrDefault(p => p.Identities.Any(i => i.Provider == provider && i.Subject == subject));
-    }
+    /// <summary>Starts from the unique index on the sign-in, so only the person it belongs to is read.</summary>
+    public Task<Person?> FindByIdentityAsync(string provider, string subject, CancellationToken ct) =>
+        db.People.SelectMany(p => p.Identities.Where(i => i.Provider == provider && i.Subject == subject), (p, _) => p)
+            .FirstOrDefaultAsync(p => p.Kind == PersonKind.Account, ct);
 
     public Task<Person?> FindByEmailAsync(string email, CancellationToken ct) =>
         db.People.FirstOrDefaultAsync(p => p.Email == email.Trim(), ct);

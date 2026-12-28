@@ -133,6 +133,8 @@ public class MemberCollectionSyncTests
         public Task<IReadOnlyList<PersonSummary>> GetAccountsAsync(CancellationToken ct) => Task.FromResult<IReadOnlyList<PersonSummary>>([]);
         public Task<string?> GetEmailAsync(PersonId id, CancellationToken ct) => Task.FromResult<string?>(null);
         public Task<string?> GetNotificationsEmailAsync(PersonId id, CancellationToken ct) => Task.FromResult<string?>(null);
+        public Task<IReadOnlyDictionary<PersonId, string>> GetEmailsAsync(IEnumerable<PersonId> ids, CancellationToken ct) => Task.FromResult<IReadOnlyDictionary<PersonId, string>>(new Dictionary<PersonId, string>());
+        public Task<IReadOnlyDictionary<PersonId, string>> GetNotificationsEmailsAsync(IEnumerable<PersonId> ids, CancellationToken ct) => Task.FromResult<IReadOnlyDictionary<PersonId, string>>(new Dictionary<PersonId, string>());
         public Task<PersonSummary?> GetBySignInAsync(string provider, string subject, CancellationToken ct) => Task.FromResult<PersonSummary?>(null);
         public Task<IReadOnlyList<MergedName>> GetMergedNamesAsync(CancellationToken ct) => Task.FromResult<IReadOnlyList<MergedName>>([]);
     }

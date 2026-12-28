@@ -76,9 +76,11 @@ public sealed class TellOrganisersNameClaimed(
         var club = (await membership.GetClubSettingsAsync(ct)).Name;
         var member = (await people.GetAsync(e.Account, ct))?.DisplayName ?? "A member";
         var (subject, body) = NameClaimText.For(club, member, e.Name, links.Channels());
-        foreach (var organiser in MessageRules.Recipients(MessageKind.NameClaimed, organisers, prefs))
+        var to = MessageRules.Recipients(MessageKind.NameClaimed, organisers, prefs);
+        var emails = await people.GetNotificationsEmailsAsync(to, ct);
+        foreach (var organiser in to)
         {
-            if (!await repo.WasSentAsync(e.EventId, organiser, ct) && await people.GetNotificationsEmailAsync(organiser, ct) is { Length: > 0 } email)
+            if (emails.TryGetValue(organiser, out var email) && email.Length > 0 && !await repo.WasSentAsync(e.EventId, organiser, ct))
             {
                 repo.Add(Message.Queue(e.EventId, organiser, MessageKind.NameClaimed, default, email, subject, body, "", clock.GetUtcNow()));
             }

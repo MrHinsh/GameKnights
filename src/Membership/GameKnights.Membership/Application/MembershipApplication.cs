@@ -11,6 +11,7 @@ public interface IMembershipRepository
 {
     Task<ClubSettings> GetSettingsAsync(CancellationToken ct);
     Task<ClubMembership?> GetMembershipAsync(PersonId person, CancellationToken ct);
+    Task<IReadOnlyList<ClubMembership>> GetMembershipsAsync(IReadOnlyCollection<PersonId> people, CancellationToken ct);
     Task<IReadOnlyList<ClubMembership>> GetActiveOrganisersAsync(CancellationToken ct);
     /// <summary>Every membership with a newcomer mark (FR-022b).</summary>
     Task<IReadOnlyList<ClubMembership>> GetNewcomerMarkedAsync(CancellationToken ct);
@@ -146,14 +147,15 @@ public sealed class MembershipQueries(IMembershipRepository repo, ImportRun? imp
 {
     public async Task<ClubSettingsDto> GetClubSettingsAsync(CancellationToken ct) => (await repo.GetSettingsAsync(ct)).ToDto();
 
-    public async Task<RoleDto?> GetRoleAsync(PersonId person, CancellationToken ct)
-    {
-        var m = await repo.GetMembershipAsync(person, ct);
-        return m is not null && import?.Importer == person ? RoleDto.Organiser : m?.Role.ToDto();
-    }
+    public async Task<RoleDto?> GetRoleAsync(PersonId person, CancellationToken ct) =>
+        (await GetRolesAsync([person], ct)).TryGetValue(person, out var r) ? r.Role : null;
 
     public async Task<bool> IsSystemAdminAsync(PersonId person, CancellationToken ct) =>
-        (await repo.GetMembershipAsync(person, ct))?.IsSystemAdmin == true;
+        (await GetRolesAsync([person], ct)).TryGetValue(person, out var r) && r.IsSystemAdmin;
+
+    public async Task<IReadOnlyDictionary<PersonId, (RoleDto Role, bool IsSystemAdmin)>> GetRolesAsync(IReadOnlyCollection<PersonId> people, CancellationToken ct) =>
+        (await repo.GetMembershipsAsync(people, ct)).ToDictionary(
+            m => m.PersonId, m => (import?.Importer == m.PersonId ? RoleDto.Organiser : m.Role.ToDto(), m.IsSystemAdmin));
 
     public async Task<IReadOnlyList<PersonId>> GetOrganisersAsync(CancellationToken ct) =>
         (await repo.GetActiveOrganisersAsync(ct)).Select(m => m.PersonId).ToList();

@@ -514,9 +514,15 @@ public sealed class PeopleQueries(IPeopleRepository people) : IPeopleQueries
     public async Task<IReadOnlyList<PersonSummary>> GetNameOnlyMembersAsync(CancellationToken ct) =>
         (await people.GetNameOnlyAsync(ct)).Where(p => p.MergedInto is null).OrderBy(p => p.DisplayName).Select(p => p.ToSummary()).ToList();
 
-    public async Task<string?> GetEmailAsync(PersonId id, CancellationToken ct) => (await people.GetAsync(id, ct))?.Email;
+    public async Task<string?> GetEmailAsync(PersonId id, CancellationToken ct) => (await GetEmailsAsync([id], ct)).GetValueOrDefault(id);
 
-    public async Task<string?> GetNotificationsEmailAsync(PersonId id, CancellationToken ct) => (await people.GetAsync(id, ct))?.NotificationsEmail;
+    public async Task<IReadOnlyDictionary<PersonId, string>> GetEmailsAsync(IEnumerable<PersonId> ids, CancellationToken ct) =>
+        (await people.GetManyAsync(ids.Distinct().ToList(), ct)).Where(p => p.Email is not null).ToDictionary(p => p.Id, p => p.Email!);
+
+    public async Task<string?> GetNotificationsEmailAsync(PersonId id, CancellationToken ct) => (await GetNotificationsEmailsAsync([id], ct)).GetValueOrDefault(id);
+
+    public async Task<IReadOnlyDictionary<PersonId, string>> GetNotificationsEmailsAsync(IEnumerable<PersonId> ids, CancellationToken ct) =>
+        (await people.GetManyAsync(ids.Distinct().ToList(), ct)).Where(p => p.NotificationsEmail is not null).ToDictionary(p => p.Id, p => p.NotificationsEmail!);
 
     public async Task<PersonSummary?> GetBySignInAsync(string provider, string subject, CancellationToken ct) =>
         (await people.FindByIdentityAsync(provider, subject, ct))?.ToSummary();

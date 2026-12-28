@@ -37,17 +37,15 @@ public sealed class MembersScreen(
         var current = await nights.GetCurrentAsync(ct);
         var isNew = (await placement.GetNewcomersAsync(current?.Id, ct)).ToHashSet();
         var claimed = (await claims.ListAsync(ct, includeDismissed: true)).ToDictionary(c => c.Account, c => c.Name);
-        var roles = new List<MemberView>();
-        foreach (var a in await people.GetAccountsAsync(ct))
-        {
-            var role = await membership.GetRoleAsync(a.Id, ct);
-            roles.Add(new MemberView(a.Id.Value, a.DisplayName, true, role?.ToString(), isNew.Contains(a.Id), claimed.GetValueOrDefault(a.Id)));
-        }
+        var accounts = await people.GetAccountsAsync(ct);
+        var roles = await membership.GetRolesAsync([.. accounts.Select(a => a.Id)], ct);
+        var withAccount = accounts.Select(a => new MemberView(
+            a.Id.Value, a.DisplayName, true, roles.TryGetValue(a.Id, out var r) ? r.Role.ToString() : null, isNew.Contains(a.Id), claimed.GetValueOrDefault(a.Id))).ToList();
 
         var nameOnly = (await people.GetNameOnlyMembersAsync(ct)).Select(p => new MemberView(p.Id.Value, p.DisplayName, false, "Member", isNew.Contains(p.Id))).ToList();
         return ApiResult<MembersView>.Success(new MembersView(
             Path(link.Value!),
-            roles,
+            withAccount,
             nameOnly));
     }
 

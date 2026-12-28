@@ -76,6 +76,7 @@ public class NightStrategyTests
         public Task<RoleDto?> GetRoleAsync(PersonId person, CancellationToken ct) => Inner.GetRoleAsync(person, ct);
         public Task<IReadOnlyList<PersonId>> GetOrganisersAsync(CancellationToken ct) => Inner.GetOrganisersAsync(ct);
         public Task<bool> IsSystemAdminAsync(PersonId person, CancellationToken ct) => Inner.IsSystemAdminAsync(person, ct);
+        public Task<IReadOnlyDictionary<PersonId, (RoleDto Role, bool IsSystemAdmin)>> GetRolesAsync(IReadOnlyCollection<PersonId> people, CancellationToken ct) => Inner.GetRolesAsync(people, ct);
         public Task<IReadOnlyList<AuditEntryDto>> GetAuditTrailAsync(int take, CancellationToken ct) => Inner.GetAuditTrailAsync(take, ct);
         public Task<AuditPageDto> FindAuditAsync(AuditFilter filter, CancellationToken ct) => Inner.FindAuditAsync(filter, ct);
         public Task<IReadOnlyCollection<string>> FindAuditIdsAsync(AuditFilter filter, CancellationToken ct) => Inner.FindAuditIdsAsync(filter, ct);

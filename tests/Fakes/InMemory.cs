@@ -59,6 +59,10 @@ public sealed class InMemoryPeople : IPeopleRepository, IPeopleQueries
         Task.FromResult<IReadOnlyList<PersonSummary>>(All.Where(p => p.Kind == PersonKind.NameOnly).Select(Summary).ToList());
     public Task<string?> GetEmailAsync(PersonId id, CancellationToken ct) => Task.FromResult(All.FirstOrDefault(p => p.Id == id)?.Email);
     public Task<string?> GetNotificationsEmailAsync(PersonId id, CancellationToken ct) => Task.FromResult(All.FirstOrDefault(p => p.Id == id)?.NotificationsEmail);
+    public Task<IReadOnlyDictionary<PersonId, string>> GetEmailsAsync(IEnumerable<PersonId> ids, CancellationToken ct) =>
+        Task.FromResult<IReadOnlyDictionary<PersonId, string>>(All.Where(p => ids.Contains(p.Id) && p.Email is not null).ToDictionary(p => p.Id, p => p.Email!));
+    public Task<IReadOnlyDictionary<PersonId, string>> GetNotificationsEmailsAsync(IEnumerable<PersonId> ids, CancellationToken ct) =>
+        Task.FromResult<IReadOnlyDictionary<PersonId, string>>(All.Where(p => ids.Contains(p.Id) && p.NotificationsEmail is not null).ToDictionary(p => p.Id, p => p.NotificationsEmail!));
 
     public async Task<PersonSummary?> GetBySignInAsync(string provider, string subject, CancellationToken ct) =>
         await FindByIdentityAsync(provider, subject, ct) is { } p ? Summary(p) : null;
@@ -142,6 +146,9 @@ public sealed class FakeMembership : IMembershipQueries, IMarkNewcomers
         Task.FromResult<IReadOnlyList<PersonId>>(Roles.Where(r => r.Value == RoleDto.Organiser).Select(r => r.Key).ToList());
     public HashSet<PersonId> SystemAdmins { get; } = [];
     public Task<bool> IsSystemAdminAsync(PersonId person, CancellationToken ct) => Task.FromResult(SystemAdmins.Contains(person));
+    public Task<IReadOnlyDictionary<PersonId, (RoleDto Role, bool IsSystemAdmin)>> GetRolesAsync(IReadOnlyCollection<PersonId> people, CancellationToken ct) =>
+        Task.FromResult<IReadOnlyDictionary<PersonId, (RoleDto Role, bool IsSystemAdmin)>>(
+            Roles.Where(r => people.Contains(r.Key)).ToDictionary(r => r.Key, r => (r.Value, SystemAdmins.Contains(r.Key))));
     public Task<IReadOnlyList<AuditEntryDto>> GetAuditTrailAsync(int take, CancellationToken ct) =>
         Task.FromResult<IReadOnlyList<AuditEntryDto>>([]);
     public Task<AuditPageDto> FindAuditAsync(AuditFilter filter, CancellationToken ct) =>
