@@ -84,6 +84,7 @@ public sealed class ManyNightsInOneQueryTests(ClubApp app) : IClassFixture<ClubA
         foreach (var id in five)
         {
             Assert.Equivalent(await nights.GetRegistrationsAsync(id, Ct), registrations[id], strict: true);
+            Assert.Equal(registrations[id].Count, await nights.CountRegistrationsAsync(id, Ct));
             Assert.Equivalent(await nights.GetWaitingListAsync(id, Ct), waiting[id], strict: true);
             Assert.Equivalent(await nights.GetWithdrawalsOnTheirWayAsync(id, Ct), withdrawals[id], strict: true);
             Assert.Equivalent(await selection.GetPhasesAsync(id, Ct), phases[id], strict: true);

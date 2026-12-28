@@ -13,6 +13,8 @@ public partial interface IClubApi
 {
     /// <summary>Who is signed in, and their role in the club.</summary>
     Task<ApiResult<MeView>> GetMeAsync(CancellationToken ct = default);
+    /// <summary>The club as the caller sees it, for the frame around every page; anyone may ask.</summary>
+    Task<ApiResult<MyClubView>> GetMyClubAsync(CancellationToken ct = default);
     /// <summary>Every upcoming night, and which ones the signed-in person is coming to (SignedInAs is in RegisteredIds).</summary>
     Task<ApiResult<AttendeeNightsView>> GetMyNightsAsync(CancellationToken ct = default);
     /// <summary>
@@ -51,6 +53,9 @@ public sealed partial class HttpClubApi
 {
     public Task<ApiResult<MeView>> GetMeAsync(CancellationToken ct = default) =>
         SendAsync<MeView>(HttpMethod.Get, "api/me", null, ct);
+
+    public Task<ApiResult<MyClubView>> GetMyClubAsync(CancellationToken ct = default) =>
+        SendAsync<MyClubView>(HttpMethod.Get, "api/me/club", null, ct);
 
     public Task<ApiResult<AttendeeNightsView>> GetMyNightsAsync(CancellationToken ct = default) =>
         SendAsync<AttendeeNightsView>(HttpMethod.Get, "api/me/nights", null, ct);

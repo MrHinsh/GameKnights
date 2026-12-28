@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using GameKnights.People.Contracts;
 using GameKnights.Seating.Contracts;
 
@@ -8,6 +9,15 @@ namespace GameKnights.Api.Client.Screens;
 
 /// <summary>Who is signed in: their person id, name and role in the club (Member or Organiser; null if not yet a member), and whether they are a system admin (FR-050).</summary>
 public sealed record MeView(Guid Id, string Name, string? Role, bool SystemAdmin = false, SignInView? SignIn = null, NotificationsEmailView? NotificationsEmail = null);
+
+/// <summary>
+/// The club as the caller sees it, for the frame around every page: its name and theme for anyone, their Your name for anyone
+/// signed in with an account, and the club link's path for a club member. What they may not have is left out of the answer.
+/// </summary>
+public sealed record MyClubView(
+    string ClubName, string Theme,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Name = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? ClubLink = null);
 
 /// <summary>How the person signs in, read only (FR-027b): the provider ("Google") and the name or email shown ("Signed in with Google as …"). Never changed on the site.</summary>
 public sealed record SignInView(string Provider, string Display);

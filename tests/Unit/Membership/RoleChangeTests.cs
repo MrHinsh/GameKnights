@@ -132,6 +132,7 @@ internal sealed class InMemoryMemberships : IMembershipRepository
         Task.FromResult<IReadOnlyList<ClubMembership>>(All.Where(m => people.Contains(m.PersonId)).ToList());
     public Task<IReadOnlyList<ClubMembership>> GetActiveOrganisersAsync(CancellationToken ct) =>
         Task.FromResult<IReadOnlyList<ClubMembership>>(All.Where(m => m is { Role: Role.Organiser }).ToList());
+    public Task<int> CountSystemAdminsAsync(CancellationToken ct) => Task.FromResult(All.Count(m => m.IsSystemAdmin));
     public Task<IReadOnlyList<ClubMembership>> GetNewcomerMarkedAsync(CancellationToken ct) =>
         Task.FromResult<IReadOnlyList<ClubMembership>>(All.Where(m => m.NewcomerMark is not null).ToList());
     public void Add(ClubMembership membership) => All.Add(membership);

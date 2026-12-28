@@ -98,6 +98,8 @@ public sealed class MembershipRepository(MembershipDbContext db, RequestReads? r
     public async Task<IReadOnlyList<ClubMembership>> GetActiveOrganisersAsync(CancellationToken ct) =>
         await db.Memberships.Where(m => m.Role == Role.Organiser).ToListAsync(ct);
 
+    public Task<int> CountSystemAdminsAsync(CancellationToken ct) => db.Memberships.CountAsync(m => m.IsSystemAdmin, ct);
+
     public async Task<IReadOnlyList<ClubMembership>> GetNewcomerMarkedAsync(CancellationToken ct) =>
         await db.Memberships.Where(m => m.NewcomerMark != null).ToListAsync(ct);
 

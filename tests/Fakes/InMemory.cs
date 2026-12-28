@@ -142,6 +142,8 @@ public sealed class InMemoryGameNights : IGameNightRepository
     public Task<IReadOnlyDictionary<GameNightId, IReadOnlyList<Registration>>> GetRegistrationsAsync(IReadOnlyCollection<GameNightId> ids, CancellationToken ct) =>
         Task.FromResult<IReadOnlyDictionary<GameNightId, IReadOnlyList<Registration>>>(
             All.Where(n => ids.Contains(n.Id)).ToDictionary(n => n.Id, n => (IReadOnlyList<Registration>)n.Active.ToList()));
+    public Task<int> CountRegistrationsAsync(GameNightId id, CancellationToken ct) =>
+        Task.FromResult(All.Where(n => n.Id == id).Sum(n => n.Active.Count()));
     public Task<bool> IsRegisteredAsync(GameNightId id, PersonId person, CancellationToken ct) =>
         Task.FromResult(All.Any(n => n.Id == id && n.Active.Any(r => r.PersonId == person)));
     public Task<IReadOnlyDictionary<GameNightId, IReadOnlyList<WaitingListEntry>>> GetWaitingListAsync(IReadOnlyCollection<GameNightId> ids, CancellationToken ct) =>
@@ -215,6 +217,7 @@ public sealed class FakeMembership : IMembershipQueries, IMarkNewcomers
     public Task<IReadOnlyList<PersonId>> GetOrganisersAsync(CancellationToken ct) =>
         Task.FromResult<IReadOnlyList<PersonId>>(Roles.Where(r => r.Value == RoleDto.Organiser).Select(r => r.Key).ToList());
     public HashSet<PersonId> SystemAdmins { get; } = [];
+    public Task<int> CountSystemAdminsAsync(CancellationToken ct) => Task.FromResult(SystemAdmins.Count);
     public Task<bool> IsSystemAdminAsync(PersonId person, CancellationToken ct) => Task.FromResult(SystemAdmins.Contains(person));
     public Task<IReadOnlyDictionary<PersonId, (RoleDto Role, bool IsSystemAdmin)>> GetRolesAsync(IReadOnlyCollection<PersonId> people, CancellationToken ct) =>
         Task.FromResult<IReadOnlyDictionary<PersonId, (RoleDto Role, bool IsSystemAdmin)>>(

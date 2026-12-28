@@ -85,6 +85,9 @@ public interface IGameNightQueries
     /// <summary>The same for each of these nights, in one query; every night asked for is in the answer.</summary>
     Task<IReadOnlyDictionary<GameNightId, IReadOnlyList<RegistrationDto>>> GetRegistrationsAsync(IReadOnlyCollection<GameNightId> ids, CancellationToken ct);
 
+    /// <summary>How many people are coming to the night.</summary>
+    Task<int> CountRegistrationsAsync(GameNightId id, CancellationToken ct);
+
     /// <summary>Whether this one person is coming to the night.</summary>
     Task<bool> IsRegisteredAsync(GameNightId id, PersonId person, CancellationToken ct);
 

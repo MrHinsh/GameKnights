@@ -43,6 +43,8 @@ public interface IGameNightRepository
     Task<string?> GetSeriesNameAsync(Guid series, CancellationToken ct);
     /// <summary>Who is coming to each night, as signed up; a night with nobody is left out.</summary>
     Task<IReadOnlyDictionary<GameNightId, IReadOnlyList<Registration>>> GetRegistrationsAsync(IReadOnlyCollection<GameNightId> ids, CancellationToken ct);
+    /// <summary>How many people are coming to the night.</summary>
+    Task<int> CountRegistrationsAsync(GameNightId id, CancellationToken ct);
     /// <summary>Whether the person is coming to the night.</summary>
     Task<bool> IsRegisteredAsync(GameNightId id, PersonId person, CancellationToken ct);
     /// <summary>Who is waiting for each night, in no order; a night with nobody is left out.</summary>
@@ -383,6 +385,8 @@ public sealed class GameNightQueries(IGameNightRepository nights, IMembershipQue
         return ids.Distinct().ToDictionary(id => id, id => (IReadOnlyList<RegistrationDto>)
             found.GetValueOrDefault(id, []).OrderBy(r => r.RegisteredAt).Select(r => r.ToDto()).ToList());
     }
+
+    public Task<int> CountRegistrationsAsync(GameNightId id, CancellationToken ct) => nights.CountRegistrationsAsync(id, ct);
 
     public Task<bool> IsRegisteredAsync(GameNightId id, PersonId person, CancellationToken ct) => nights.IsRegisteredAsync(id, person, ct);
 

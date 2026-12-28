@@ -13,6 +13,8 @@ public static class MeEndpoints
         var api = app.MapGroup("/api/me").WithTags("Members").DisableAntiforgery();
 
         api.MapGet("/", async (MeScreen s, CancellationToken ct) => Http.From(await s.GetAsync(ct)));
+        // The frame around every page: anyone may ask, and each gets what their role allows.
+        api.MapGet("/club", async (MeScreen s, CancellationToken ct) => Http.From(await s.GetClubAsync(ct)));
         api.MapGet("/account", async (MeScreen s, CancellationToken ct) => Http.From(await s.GetAccountAsync(ct)));
         api.MapPut("/account", async (MyAccountChange body, MeScreen s, CancellationToken ct) => Http.From(await s.SaveAccountAsync(body, ct)));
         // #113: how Democracy nights are presented to me; a name-only member is known by the club-link cookie (no person id is sent).

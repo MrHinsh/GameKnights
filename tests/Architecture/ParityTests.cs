@@ -183,6 +183,8 @@ public class ParityTests
             NoToolBecause: "A print stylesheet is web-only; an assistant gets the same lists as CSV text (export_registrations_csv, export_tables_csv)."),
 
         // Membership
+        new("Membership", "See the club's name and look, my own name and the way to Nights around every page", ["GetMyClubAsync"], "/", [],
+            NoToolBecause: "An assistant has the club's name from get_welcome_content, the link from get_my_club_link and the person's name from who_am_i; the look is only how web pages are drawn."),
         new("Membership", "Organiser: see and copy the club link", ["GetClubLinkAsync"], Members, ["get_club_link"]),
         new("Membership", "Open Nights: the club's current link, current night first", ["GetMyClubLinkAsync", "GetAttendeeNightsAsync"], LinkPage, ["get_my_club_link", "list_upcoming_nights"]),
         new("Membership", "Organiser: reset the club link", ["ResetClubLinkAsync"], Members, ["reset_club_link"]),

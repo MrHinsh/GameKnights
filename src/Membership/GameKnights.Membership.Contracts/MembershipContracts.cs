@@ -80,6 +80,8 @@ public interface IMembershipQueries
     /// </summary>
     Task<IReadOnlyDictionary<PersonId, (RoleDto Role, bool IsSystemAdmin)>> GetRolesAsync(IReadOnlyCollection<PersonId> people, CancellationToken ct);
     Task<IReadOnlyList<PersonId>> GetOrganisersAsync(CancellationToken ct);
+    /// <summary>How many system admins the club has.</summary>
+    Task<int> CountSystemAdminsAsync(CancellationToken ct);
     /// <summary>True when the person is a system admin (FR-050): they run the System admin area.</summary>
     Task<bool> IsSystemAdminAsync(PersonId person, CancellationToken ct);
     /// <summary>Audit trail, newest first (organisers only; the API checks the role).</summary>

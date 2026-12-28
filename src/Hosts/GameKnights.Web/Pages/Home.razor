@@ -228,6 +228,7 @@
     private static readonly CultureInfo En = CultureInfo.GetCultureInfo("en-GB");
 
     [CascadingParameter] private Task<AuthenticationState>? Auth { get; set; }
+    [CascadingParameter] private Task<MyClubView> Club { get; set; } = default!;
     [SupplyParameterFromQuery(Name = "joined")] private int? JoinedFlag { get; set; }
 
     private bool Joined => JoinedFlag == 1;
@@ -254,7 +255,8 @@
 
     protected override async Task OnInitializedAsync()
     {
-        ClubName = (await Api.GetClubLookAsync()).ClubName;
+        var club = await Club;
+        ClubName = club.ClubName;
         var user = Auth is null ? null : (await Auth).User;
         if (user?.Identity?.IsAuthenticated != true && await Api.GetWelcomeAsync(includeCurrentNight: true) is { Ok: true, Value: { } welcome })
         {
@@ -267,10 +269,7 @@
         }
 
         // The same club link the header's Nights uses (MainLayout); nothing more is opened from here.
-        if (await Api.GetMyClubLinkAsync() is { Ok: true, Value: { } link })
-        {
-            NightsHref = link.Link;
-        }
+        NightsHref = club.ClubLink ?? NightsHref;
 
         if (await Api.GetMyNightsAsync() is { Ok: true, Value: { } nights })
         {

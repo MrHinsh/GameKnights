@@ -13,6 +13,8 @@ public interface IMembershipRepository
     Task<ClubMembership?> GetMembershipAsync(PersonId person, CancellationToken ct);
     Task<IReadOnlyList<ClubMembership>> GetMembershipsAsync(IReadOnlyCollection<PersonId> people, CancellationToken ct);
     Task<IReadOnlyList<ClubMembership>> GetActiveOrganisersAsync(CancellationToken ct);
+    /// <summary>How many system admins the club has.</summary>
+    Task<int> CountSystemAdminsAsync(CancellationToken ct);
     /// <summary>Every membership with a newcomer mark (FR-022b).</summary>
     Task<IReadOnlyList<ClubMembership>> GetNewcomerMarkedAsync(CancellationToken ct);
     void Add(ClubMembership membership);
@@ -149,6 +151,8 @@ public sealed class MembershipQueries(IMembershipRepository repo, ImportRun? imp
 
     public async Task<RoleDto?> GetRoleAsync(PersonId person, CancellationToken ct) =>
         (await GetRolesAsync([person], ct)).TryGetValue(person, out var r) ? r.Role : null;
+
+    public Task<int> CountSystemAdminsAsync(CancellationToken ct) => repo.CountSystemAdminsAsync(ct);
 
     public async Task<bool> IsSystemAdminAsync(PersonId person, CancellationToken ct) =>
         (await GetRolesAsync([person], ct)).TryGetValue(person, out var r) && r.IsSystemAdmin;

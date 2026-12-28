@@ -12,7 +12,7 @@
     <HeadOutlet />
 </head>
 <body>
-    <Routes />
+    <CascadingValue Value="Club" IsFixed="true"><Routes /></CascadingValue>
     @* Replaces Blazor's default reconnect box: a slim themed banner, shown only after a couple of seconds
        without the live connection. Because an element with this id exists, Blazor (.NET 10) builds no box of
        its own; it only adds components-reconnect-show / -retrying / -failed / -rejected / -paused /
@@ -38,7 +38,17 @@
 </html>
 
 @code {
-    private ClubLookView? Look;
+    private MyClubView? Look;
 
-    protected override async Task OnInitializedAsync() => Look = await Api.GetClubLookAsync();
+    /// <summary>The club as the caller sees it, asked for once a request and handed to the layout and the pages drawn with it.</summary>
+    private Task<MyClubView> Club = default!;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Club = ReadAsync();
+        Look = await Club;
+    }
+
+    private async Task<MyClubView> ReadAsync() =>
+        await Api.GetMyClubAsync() is { Value: { } club } ? club : throw new HttpRequestException("The API did not return the club.");
 }

@@ -429,10 +429,9 @@
 
     protected override async Task OnInitializedAsync()
     {
-        ClubName = (await Api.GetClubLookAsync()).ClubName;
-        if (await Api.GetMeAsync() is { Ok: true, Value: { } me })
+        if (await Api.GetMyClubAsync() is { Ok: true, Value: { } club })
         {
-            MyName = me.Name;
+            (ClubName, MyName) = (club.ClubName, club.Name ?? "");
         }
 
         Tab = ChosenTab = TabQuery is "me" or "col" ? TabQuery : "club";

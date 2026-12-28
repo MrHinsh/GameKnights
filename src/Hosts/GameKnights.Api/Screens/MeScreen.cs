@@ -41,6 +41,19 @@ public sealed class MeScreen(
             mine is null ? null : SignInOf(mine), mine is null ? null : NotificationsEmailOf(mine)));
     }
 
+    /// <summary>The club's name and theme for anyone, Your name for anyone signed in with an account, and the club link for a member.</summary>
+    public async Task<ApiResult<MyClubView>> GetClubAsync(CancellationToken ct)
+    {
+        var settings = await membership.GetClubSettingsAsync(ct);
+        var me = await AccountAsync(ct);
+        var isMember = me is not null && await membership.GetRoleAsync(me.Id, ct) is not null;
+        return ApiResult<MyClubView>.Success(new MyClubView(
+            string.IsNullOrWhiteSpace(settings.Name) ? "Game night" : settings.Name,
+            settings.Theme.ToString().ToLowerInvariant(),
+            me?.DisplayName,
+            isMember ? "/n/" + Uri.EscapeDataString(await clubLink.GetTokenAsync(ct)) : null));
+    }
+
     /// <summary>
     /// The nights list through the shared paging contract (FR-101-6, FR-309-2): search matches a night's name, venue or
     /// date; filter is "all" or "coming" (nights the caller is coming to); pageSize 25 or 50, a page past the end the
