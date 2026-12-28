@@ -27,6 +27,6 @@ public sealed class ClubAccess(ICurrentMember current, IMembershipQueries member
 
         return signedIn is null
             ? Refuse.Forbidden(NightViewer.SignInOrNameRequired, "This is for the club's members. Use the club link an organiser shared, or sign in.")
-            : Refuse.Forbidden("members-only", "You're signed in but not a club member yet. Open the club link an organiser shared to join.");
+            : Refuse.Forbidden("members-only", "You're signed in but not a club member yet. Sign out, open the club link an organiser shared, then press Sign in there to join.");
     }
 }

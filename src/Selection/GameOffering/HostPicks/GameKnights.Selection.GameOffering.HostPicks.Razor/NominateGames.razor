@@ -82,7 +82,7 @@
                         @* Not disabled while the text is unchanged: the field's change reaches the server only on blur. *@
                         <button type="button" class="hg-btn" disabled="@Busy" aria-label="Save link" @onclick="() => SaveTutorial(n, edit)">Save</button>
                     </div>
-                    <span class="hg-muted hg-small">@(string.IsNullOrEmpty(n.TutorialLink) ? "No tutorial video yet." : "Tutorial video from last time. Change it if there's a better one.")</span>
+                    <span class="hg-muted hg-small">@(string.IsNullOrEmpty(n.TutorialLink) ? "No tutorial video yet." : "Tutorial video added. Change it if there's a better one.")</span>
                     @if (!n.Game.OnBgg && n.Game.AddedBy == PersonId)
                     {
                         @* Its host changes a game they added that is not on BGG (FR-012d). *@

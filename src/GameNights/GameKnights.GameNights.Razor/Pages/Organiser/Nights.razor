@@ -32,7 +32,7 @@
 {
     <section class="panel" aria-labelledby="noticehead">
         <h2 id="noticehead">Tell the WhatsApp group</h2>
-        <label for="noticetext" class="note">Everyone registered has been emailed. Paste this into the club's WhatsApp group too.</label>
+        <label for="noticetext" class="note">Everyone registered with an account has been told. Paste this into the club's WhatsApp group too.</label>
         <textarea id="noticetext" readonly rows="3">@Notice</textarea>
         <div class="row"><button class="link" @onclick="() => Notice = null">Done</button></div>
     </section>
@@ -250,6 +250,11 @@ else
         _watch?.Dispose();
         _watched = View?.Night?.Id;
         _watch = _watched is { } night ? Api.WatchRankedCounts(night, changed => Update()) : null;
+        if (View?.Night is { Phases.Count: 0 })
+        {
+            // A new night whose phases may have been set up between reading it and watching it: read once more.
+            Update();
+        }
     }
 
     private void Update() => _ = InvokeAsync(() => _answers.UpdateAsync(async () =>

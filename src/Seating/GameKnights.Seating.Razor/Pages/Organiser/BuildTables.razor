@@ -121,16 +121,18 @@ else
                     }
                     @foreach (var g in build.Games.Where(g => !OnlyRunning || g.Runs))
                     {
-                        var blocked = !g.Runs && atLimit;
+                        // A host runs one table (BuildTables.js), so their other games can't be ticked while it runs.
+                        var cannotRun = g.Runs ? null : atLimit ? $"limit of {limit} tables reached"
+                            : RunsATable(g.Host) ? $"{g.Host.Name} already runs a table" : null;
                         var open = OpenGame == g.OfferId;
                         <div class="bw-gitem" @key="g.OfferId">
                             <div class="bw-gt">
-                                <input type="checkbox" checked="@g.Runs" aria-label="@($"Run {g.GameName}")" disabled="@(Busy || blocked)"
-                                       aria-describedby="@(blocked ? $"limit-{g.OfferId}" : null)" @onchange="e => ToggleRuns(g, e.Value is true)" />
+                                <input type="checkbox" checked="@(Ticking is { } t && t.Offer == g.OfferId ? t.Runs : g.Runs)" aria-label="@($"Run {g.GameName}")" disabled="@(Busy || cannotRun is not null)"
+                                       aria-describedby="@(cannotRun is null ? null : $"cannot-run-{g.OfferId}")" @onchange="e => ToggleRuns(g, e.Value is true)" />
                                 <button class="bw-gn" aria-expanded="@(open ? "true" : "false")" @onclick="() => OpenGame = open ? null : g.OfferId">@g.GameName</button>
                                 <span class="bw-pts">@Pts(g.Points)</span>
                             </div>
-                            <p class="bw-muted bw-small bw-indent">@g.Host.Name · @g.First.Count @("first choices")@if (blocked) {<text> · </text><span id="@($"limit-{g.OfferId}")" class="bw-warn" data-why>Not available: limit of @limit tables reached</span>}</p>
+                            <p class="bw-muted bw-small bw-indent">@g.Host.Name · @g.First.Count @("first choices")@if (cannotRun is not null) {<text> · </text><span id="@($"cannot-run-{g.OfferId}")" class="bw-warn" data-why>Not available: @cannotRun</span>}</p>
                             @if (open)
                             {
                                 <p class="bw-voters bw-small">1st: @Names(g.First)<br />2nd: @Names(g.Second)<br />3rd: @Names(g.Third)<br />OK: @Names(g.Ok)</p>
@@ -501,7 +503,7 @@ else
                             var notRunning = build.Games.Where(g => !g.Runs).OrderByDescending(g => g.Points).ToList();
                             foreach (var g in notRunning)
                             {
-                                <button disabled="@Busy" @onclick="() => AddTable(g)"><span>@g.GameName <span class="bw-muted bw-small">@g.Host.Name</span></span><span class="bw-pts">@Pts(g.Points)</span></button>
+                                <button disabled="@(Busy || RunsATable(g.Host))" @onclick="() => AddTable(g)"><span>@g.GameName <span class="bw-muted bw-small">@g.Host.Name</span>@if (RunsATable(g.Host)) {<br /><span class="bw-muted bw-small" data-why>Not available: @g.Host.Name already runs a table.</span>}</span><span class="bw-pts">@Pts(g.Points)</span></button>
                             }
                             if (notRunning.Count == 0)
                             {
@@ -984,8 +986,33 @@ else
         Status = done;
     }
 
-    /// <summary>Ticking a game adds its table and focuses it; unticking drops it.</summary>
+    /// <summary>A host runs one table a night, so none of their other games can run beside it.</summary>
+    private bool RunsATable(PersonView host) => View!.Tables.Any(t => t.Host.Id == host.Id);
+
+    /// <summary>The box just ticked or unticked, as the browser shows it, until the change is answered.</summary>
+    private (Guid Offer, bool Runs)? Ticking;
+
+    /// <summary>
+    /// Ticking a game adds its table and focuses it; unticking drops it. Refused, the box goes back to what runs, and the tables
+    /// are read again, so the game says in its place why it can't run.
+    /// </summary>
     private async Task ToggleRuns(OfferPointsView game, bool runs)
+    {
+        Ticking = (game.OfferId, runs);
+        Busy = true;
+        // Drawn as ticked first: only a box drawn that way is drawn back.
+        await Task.Yield();
+        await ChangeRuns(game, runs);
+        Ticking = null;
+        Busy = false;
+        if (Error is not null && await Api.GetSeatingAsync(View!.GameNightId) is { Ok: true, Value: { } now })
+        {
+            View = now;
+            Announce();
+        }
+    }
+
+    private async Task ChangeRuns(OfferPointsView game, bool runs)
     {
         if (runs)
         {

@@ -85,6 +85,18 @@ public class PublishRankedCountsTests
         Assert.Equal([Night, Night, Night], live.Published.Select(p => p.Night));
     }
 
+    /// <summary>#113: a new night's phases are set up after it is made, so the page already open on it hears when they are.</summary>
+    [Fact]
+    public async Task A_night_opened_reaches_its_watchers()
+    {
+        var live = new RecordingLiveVotes();
+        var hears = Assert.IsAssignableFrom<IDomainEventHandler<GameNightOpened>>(new PublishRankedCounts(new StubQueries(), live));
+
+        await hears.HandleAsync(new GameNightOpened(Night, new(2026, 1, 5), new(19, 0), new(23, 0), "Hall", null, null), TestContext.Current.CancellationToken);
+
+        Assert.Equal(Night, Assert.Single(live.Published).Night);
+    }
+
     /// <summary>#113: an open page follows a phase as it opens or closes, by hand and on schedule, a night being cancelled, and a game made preferred.</summary>
     [Fact]
     public async Task A_phase_opening_or_closing_and_a_preferred_game_reach_the_nights_watchers()

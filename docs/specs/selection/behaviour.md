@@ -203,7 +203,7 @@ same sign-ups, picks and nominations.
   - Ranked counts go to `/hubs/votes` after a ballot changes, a game is offered or withdrawn, or who is coming changes,
     and after nothing else.
   - Any other change makes those pages and Nights read the night again (`NightOutOfDate`): a withdrawal that removes a
-    ballot, the games offered, who is coming, the waiting list, a phase, a night cancelled, put back, moved or changed (its
+    ballot, the games offered, who is coming, the waiting list, a phase, a night made, cancelled, put back, moved or changed (its
     venue, end or limits) and the published tables. An open page also reads again when a phase's scheduled time comes, so it changes
     at that moment, not when the minute worker next runs.
   - Sheet view reads its night when it opens, when the night or the viewer changes, after the viewer's own change other than

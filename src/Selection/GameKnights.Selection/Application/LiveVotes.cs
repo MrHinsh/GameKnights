@@ -19,15 +19,20 @@ public interface ILiveVotes
 /// <summary>
 /// After votes, the offered games or who is coming change, publish the new ranked counts: a host's own games count only while they are coming (FR-022).
 /// The pages that show a night read it again when the counts come, so a change to the waiting list, to a phase or to the published
-/// tables, and a night cancelled, put back, moved or changed (its venue, end or limits), send them as well, though they change no count (#113).
+/// tables, and a night made, cancelled, put back, moved or changed (its venue, end or limits), send them as well, though they change no count (#113).
 /// </summary>
 public sealed class PublishRankedCounts(ISelectionQueries queries, ILiveVotes live)
     : IDomainEventHandler<VotesChanged>, IDomainEventHandler<GamesOffered>, IDomainEventHandler<NominationWithdrawn>,
       IDomainEventHandler<NominationChanged>, IDomainEventHandler<RegistrationChanged>, IDomainEventHandler<WaitingListChanged>,
       IDomainEventHandler<TablesPublished>, IDomainEventHandler<NominationPreferred>, IDomainEventHandler<PhaseChanged>,
       IDomainEventHandler<PhaseOpened>, IDomainEventHandler<PhaseClosed>, IDomainEventHandler<GameNightCancelled>,
-      IDomainEventHandler<GameNightRestored>, IDomainEventHandler<GameNightMoved>, IDomainEventHandler<GameNightChanged>
+      IDomainEventHandler<GameNightRestored>, IDomainEventHandler<GameNightMoved>, IDomainEventHandler<GameNightChanged>,
+      IDomainEventHandler<GameNightOpened>
 {
+    /// <summary>A new night: its phases are set up by an earlier handler of the same event, so a page already open on it reads them now.</summary>
+    public Task HandleAsync(GameNightOpened domainEvent, CancellationToken cancellationToken) =>
+        PublishAsync(domainEvent.GameNightId, cancellationToken);
+
     public Task HandleAsync(GameNightRestored domainEvent, CancellationToken cancellationToken) =>
         PublishAsync(domainEvent.GameNightId, cancellationToken);
 

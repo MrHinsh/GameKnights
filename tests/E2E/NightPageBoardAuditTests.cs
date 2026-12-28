@@ -152,10 +152,7 @@ public class NightPageBoardAuditTests(RunningApp app)
         var (page, board) = await OpenAsync(width, height, "selection/game-offering/host-picks/HostGames.html");
         await page.GotoAsync(app.BaseUrl + path);
         await Live(page);
-        await JoinStep.AddNameAndPickAsync(page, $"Hostaudit{width}");
-        await page.WaitForURLAsync(new Regex("/picks/"));
-        await page.GotoAsync(app.BaseUrl + path);
-        await Live(page);
+        await JoinStep.AddNameAsync(page, $"Hostaudit{width}");
         await page.GetByRole(AriaRole.Button, new() { Name = "Host games" }).ClickAsync();
         await page.GetByLabel("Game name or BoardGameGeek link").FillAsync("Cascadia");
         await page.GetByLabel("Game name or BoardGameGeek link").PressAsync("Enter");

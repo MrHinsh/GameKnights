@@ -86,6 +86,18 @@ public class PhasesReachOpenPagesTests(RunningApp app)
         var card = list.Locator("article.nl-card").Filter(new() { HasText = date.ToString("dddd d MMMM yyyy") });
         await Assertions.Expect(pill).ToContainTextAsync("Nominations open");
         await Assertions.Expect(card).ToContainTextAsync("Nominations open");
+        // "Pick your games" is offered only while picking is open (NightsList.dc.html, NightPage.html).
+        var pickOnNight = guided.Locator(".np-hero").GetByRole(AriaRole.Link, new() { Name = "Pick your games →" });
+        var pickOnNights = card.GetByRole(AriaRole.Link, new() { NameRegex = new("^Pick your games: ") });
+        var editMine = guided.GetByRole(AriaRole.Link, new() { Name = "Edit my picks" });
+        async Task PickingIsAsync(bool open)
+        {
+            await Assertions.Expect(pickOnNight).ToHaveCountAsync(open ? 1 : 0);
+            await Assertions.Expect(pickOnNights).ToHaveCountAsync(open ? 1 : 0);
+            await Assertions.Expect(editMine).ToHaveCountAsync(open ? 1 : 0);
+        }
+
+        await PickingIsAsync(false);
 
         // The 1st Choice sheet, opened before picking is, says why nothing can be chosen.
         await sheet.Locator("[data-mine=true]").GetByRole(AriaRole.Button, new() { NameRegex = new("^1st Choice") }).ClickAsync();
@@ -100,12 +112,15 @@ public class PhasesReachOpenPagesTests(RunningApp app)
         await Assertions.Expect(choose).ToBeEnabledAsync();
         await Assertions.Expect(pill).ToContainTextAsync("Voting open");
         await Assertions.Expect(card).ToContainTextAsync("Voting open");
+        await PickingIsAsync(true);
 
         // Closed by hand.
         await DoneAsync((sp, organiser) => sp.GetRequiredService<IControlPhases>().CloseAsync(night, "Voting", organiser, Ct));
         await Assertions.Expect(dialog.Locator("[data-read-only]")).ToBeVisibleAsync();
         await Assertions.Expect(pill).ToContainTextAsync("Voting closed");
         await Assertions.Expect(card).Not.ToContainTextAsync("Voting open");
+        await PickingIsAsync(false);
+        await Assertions.Expect(card.Locator("[data-coming]")).ToBeVisibleAsync();
 
         // Reopened until a time: that close is announced to nobody, and still shows when it comes.
         var until = DateTimeOffset.UtcNow.AddSeconds(8);
@@ -215,6 +230,7 @@ public class PhasesReachOpenPagesTests(RunningApp app)
     public async Task A_merged_persons_browser_says_they_are_coming()
     {
         var (night, me, _, _, _) = await NightAsync();
+        await DoneAsync((sp, organiser) => sp.GetRequiredService<IControlPhases>().CloseAsync(night, "HostCall", organiser, Ct));
         var (account, date) = await UseAsync(async (sp, _) => (
             (await sp.GetRequiredService<IPeopleQueries>().GetAccountsAsync(Ct)).Single(p => p.DisplayName == "Dana Player"),
             (await sp.GetRequiredService<IGameNightQueries>().GetAsync(night, Ct))!.Date));

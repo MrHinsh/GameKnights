@@ -107,6 +107,8 @@ services.AddScoped<IDomainEventHandler<GameKnights.GameNights.Contracts.GameNigh
 services.AddScoped<IDomainEventHandler<GameKnights.GameNights.Contracts.GameNightRestored>>(sp => sp.GetRequiredService<PublishRankedCounts>());
 services.AddScoped<IDomainEventHandler<GameKnights.GameNights.Contracts.GameNightMoved>>(sp => sp.GetRequiredService<PublishRankedCounts>());
 services.AddScoped<IDomainEventHandler<GameKnights.GameNights.Contracts.GameNightChanged>>(sp => sp.GetRequiredService<PublishRankedCounts>());
+// After Selection's own handlers of the same event, which set up the new night's phases: handlers run in the order they are registered.
+services.AddScoped<IDomainEventHandler<GameKnights.GameNights.Contracts.GameNightOpened>>(sp => sp.GetRequiredService<PublishRankedCounts>());
 // Email from configuration is for development only (smtp4dev under Aspire); a deployment's email
 // comes only from the club's own account, set up in the app.
 var emailFromConfig = builder.Environment.IsDevelopment();

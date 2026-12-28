@@ -145,8 +145,10 @@ public class SchedulingJourneyTests(FreshApp app)
         // The Night page itself: a Democracy night opens in Sheet view by default (#113).
         await attendee.GotoAsync(app.BaseUrl + app.ClubLinkPath() + "/nights/" + night.Value + "?view=guided");
         await Assertions.Expect(attendee.Locator("[data-live=true]")).ToBeAttachedAsync();
-        await JoinStep.AddNameAndPickAsync(attendee, "Quinn");
-        await Assertions.Expect(attendee.GetByRole(AriaRole.Heading, new() { Level = 1, NameRegex = new System.Text.RegularExpressions.Regex("^My picks") })).ToBeVisibleAsync();
+        await JoinStep.AddNameAsync(attendee, "Quinn");
+        // Hosts are still offering games: there is nothing to pick yet.
+        var pick = attendee.Locator(".np-hero").GetByRole(AriaRole.Link, new() { Name = "Pick your games →" });
+        await Assertions.Expect(pick).ToHaveCountAsync(0);
 
         // The organiser closes the host call by hand: voting opens.
         await organiser.GetByRole(AriaRole.Button, new() { Name = "Close now: host call" }).ClickAsync();
@@ -154,7 +156,9 @@ public class SchedulingJourneyTests(FreshApp app)
         // The board's words, never the code name ("HostCall closed.").
         await Assertions.Expect(organiser.Locator(".sr-status")).ToHaveTextAsync("Host call closed.");
 
-        await attendee.ReloadAsync();
+        // The open page offers it as soon as picking opens.
+        await pick.ClickAsync();
+        await Assertions.Expect(attendee.GetByRole(AriaRole.Heading, new() { Level = 1, NameRegex = new System.Text.RegularExpressions.Regex("^My picks") })).ToBeVisibleAsync();
         await Assertions.Expect(attendee.Locator("[data-live=true]")).ToBeAttachedAsync();
         var edit = attendee.GetByRole(AriaRole.Button, new() { Name = "Edit Quinn's picks" });
         // Wait until the picks area has rendered (either the edit button or the ballot) before choosing.

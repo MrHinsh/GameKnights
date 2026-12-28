@@ -4,6 +4,7 @@
 @inject IClubApi Api
 @inject NavigationManager Nav
 @inject IJSRuntime JS
+@implements IDisposable
 
 <PageTitle>Members</PageTitle>
 
@@ -210,9 +211,39 @@ else
             return;
         }
 
-        // Each module puts its part back as it handles the undo; the list shows the name again once People has.
         Show(await Api.GetMembersAsync(), $"{a.ClaimedName} is back as they were.");
+        _ = FollowUndo();
     }
+
+    private bool _closed;
+
+    /// <summary>
+    /// Each module puts its part back as it handles the undo, moments after the answer: an account that joined the club by the
+    /// claim is then no longer a member. The list is read again until it changes, for five seconds at most.
+    /// </summary>
+    private async Task FollowUndo()
+    {
+        for (var tries = 0; tries < 10 && !_closed; tries++)
+        {
+            await Task.Delay(500);
+            // A change made meanwhile shows its own answer.
+            if (_closed || Busy || await Api.GetMembersAsync() is not { Ok: true, Value: { } now } || _closed || Busy)
+            {
+                continue;
+            }
+
+            if (View is { } shown && now.Accounts.SequenceEqual(shown.Accounts) && now.NameOnly.SequenceEqual(shown.NameOnly))
+            {
+                continue;
+            }
+
+            View = now;
+            StateHasChanged();
+            return;
+        }
+    }
+
+    public void Dispose() => _closed = true;
 
     private async Task Merge(MemberView p, MemberView into)
     {

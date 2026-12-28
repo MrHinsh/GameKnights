@@ -82,7 +82,11 @@ else
                 <div class="np-line np-acts">
                     @if (me is not null)
                     {
-                        <a class="np-btn np-second" href="@PicksHref(me.Id)">Pick your games →</a>
+                        @* Only while picking is open (NightPage.html, NightsList.dc.html). *@
+                        @if (View.VotingOpen)
+                        {
+                            <a class="np-btn np-second" href="@PicksHref(me.Id)">Pick your games →</a>
+                        }
                     }
                     else if (View.CallerIsWaiting)
                     {
@@ -195,7 +199,7 @@ else
                         @foreach (var p in ShownPeople)
                         {
                             <tr class="@(IsViewer(p) ? "np-me" : null)">
-                                <td><b>@ShownName(p)</b>@Padlock(p)@if (p.Hosting) {<text> </text><span class="np-tag">Hosting</span>}@if (IsViewer(p) && actions) {<br /><a class="np-link np-small" href="@PicksHref(p.Id)">Edit my picks</a>}</td>
+                                <td><b>@ShownName(p)</b>@Padlock(p)@if (p.Hosting) {<text> </text><span class="np-tag">Hosting</span>}@if (IsViewer(p) && actions && View.VotingOpen) {<br /><a class="np-link np-small" href="@PicksHref(p.Id)">Edit my picks</a>}</td>
                                 <td><span class="np-chips">@RankPills(p)</span></td>
                             </tr>
                         }
@@ -205,7 +209,7 @@ else
                     @foreach (var p in ShownPeople)
                     {
                         <li class="@(IsViewer(p) ? "np-person np-me" : "np-person")">
-                            <span class="np-line"><b>@ShownName(p)</b>@Padlock(p)@if (p.Hosting) {<span class="np-tag">Hosting</span>}@if (IsViewer(p) && actions) {<a class="np-link np-small np-end" href="@PicksHref(p.Id)">Edit my picks</a>}</span>
+                            <span class="np-line"><b>@ShownName(p)</b>@Padlock(p)@if (p.Hosting) {<span class="np-tag">Hosting</span>}@if (IsViewer(p) && actions && View.VotingOpen) {<a class="np-link np-small np-end" href="@PicksHref(p.Id)">Edit my picks</a>}</span>
                             <span class="np-chips">@RankPills(p)</span>
                         </li>
                     }

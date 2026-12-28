@@ -28,7 +28,8 @@
     [Parameter] public EventCallback OnClose { get; set; }
     /// <summary>
     /// Name only: the name is picked or added and returned, never signed up for the night. "+ Join the reserves" uses it
-    /// (the night is full, #113), and so does the switch-back question (a visitor names themself to send feedback).
+    /// (the night is full, #113), and so do nominating a game (a host is signed up by their first game) and the switch-back
+    /// question (a visitor names themself to send feedback).
     /// </summary>
     [Parameter] public bool NameOnly { get; set; }
     /// <summary>The person has given their name, and is now coming unless <see cref="NameOnly"/>: whoever opened this remembers them on this browser.</summary>
