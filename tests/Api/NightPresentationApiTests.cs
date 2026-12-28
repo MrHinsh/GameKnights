@@ -11,9 +11,9 @@ namespace GameKnights.Tests.Api;
 /// </summary>
 public sealed class NightPresentationApiTests(ApiApp app) : IClassFixture<ApiApp>
 {
-    private string Sheet => $"/api/nights/{app.Night.Value}/democracy";
+    private string Sheet => $"/api/nights/{app.Night.Value}/democracy?includeNightPresentation=true";
 
-    private string OpenLink => $"/api/n/{Uri.EscapeDataString(app.ClubLink)}/nights/{app.Night.Value}";
+    private string OpenLink => $"/api/n/{Uri.EscapeDataString(app.ClubLink)}/nights/{app.Night.Value}?includeNightPresentation=true";
 
     private static string View(JsonElement sheet) => sheet.GetProperty("nightPresentation").GetString()!;
 
@@ -115,7 +115,7 @@ public sealed class NightPresentationApiTests(ApiApp app) : IClassFixture<ApiApp
             Assert.Equal("guided", View(await browser.Get(Sheet).Ok()));
 
             // A browser with no cookie opens the night in the club's Default view.
-            Assert.Equal("whole-night", View(await app.NewClient().Get($"{Sheet}?link={Uri.EscapeDataString(app.ClubLink)}").Ok()));
+            Assert.Equal("whole-night", View(await app.NewClient().Get($"{Sheet}&link={Uri.EscapeDataString(app.ClubLink)}").Ok()));
         }
         finally
         {

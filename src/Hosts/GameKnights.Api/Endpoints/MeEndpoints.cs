@@ -22,9 +22,9 @@ public static class MeEndpoints
         api.MapGet("/nights", async (string? search, string? filter, int? page, int? pageSize, MeScreen s, CancellationToken ct) =>
             Http.From(await s.GetNightsAsync(search, filter, page, pageSize, ct)));
         api.MapGet("/nights/next", async (MeScreen s, CancellationToken ct) => Http.From(await s.GetNextNightAsync(ct)));
-        // FR-312-2: the offered games' list filters, all optional; with none the night comes back as before.
-        api.MapGet("/nights/{id:guid}", async (Guid id, int? players, string? playTime, bool? teaching, bool? hidePicked, MeScreen s, CancellationToken ct) =>
-            Http.From(await s.GetNightAsync(id, new OfferedGameListFilter(players, playTime, teaching, hidePicked), ct)));
+        // FR-312-2: the offered games' list filters, all optional; with none every offered game comes back. The parts are given only when asked for.
+        api.MapGet("/nights/{id:guid}", async (Guid id, int? players, string? playTime, bool? teaching, bool? hidePicked, [AsParameters] NightParts parts, MeScreen s, CancellationToken ct) =>
+            Http.From(await s.GetNightAsync(id, new OfferedGameListFilter(players, playTime, teaching, hidePicked), parts, ct)));
         api.MapPut("/nights/{id:guid}/registration", async (Guid id, MeScreen s, CancellationToken ct) => Http.From(await s.RegisterAsync(id, ct)));
         api.MapDelete("/nights/{id:guid}/registration", async (Guid id, MeScreen s, CancellationToken ct) => Http.From(await s.WithdrawAsync(id, ct)));
         api.MapGet("/nights/{id:guid}/ballot", async (Guid id, bool? includeRemembered, MeScreen s, CancellationToken ct) =>

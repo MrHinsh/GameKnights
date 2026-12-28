@@ -111,14 +111,11 @@ public sealed class MeScreen(
 
     private static ApiResult<T> NoNightComingUp<T>() => ApiResult<T>.Fail("night-not-found", "There is no game night coming up.");
 
-    public Task<ApiResult<OpenLinkView>> GetNightAsync(Guid night, CancellationToken ct) =>
-        AsMeAsync((link, _) => openLink.GetAsync(link, night, ct), ct);
-
     /// <summary>
     /// The night with its offered games narrowed by the game-list filters (FR-312-2), the same rules as the Night page and
     /// My picks; "hide what I've picked" leaves out the signed-in caller's own ranked picks only.
     /// </summary>
-    public async Task<ApiResult<OpenLinkView>> GetNightAsync(Guid night, OfferedGameListFilter filter, CancellationToken ct)
+    public async Task<ApiResult<OpenLinkView>> GetNightAsync(Guid night, OfferedGameListFilter filter, NightParts parts, CancellationToken ct)
     {
         if (!string.IsNullOrWhiteSpace(filter.PlayTime) && OfferedGameFinder.PlayTimeMinutes(filter.PlayTime) is null)
         {
@@ -130,7 +127,7 @@ public sealed class MeScreen(
             return ApiResult<OpenLinkView>.Fail("invalid-filter", "players is a number of players, 1 or more.");
         }
 
-        var result = await GetNightAsync(night, ct);
+        var result = await AsMeAsync((link, _) => openLink.GetAsync(link, night, parts, ct), ct);
         if (!result.Ok || result.Value is not { } view || !filter.Any)
         {
             return result;

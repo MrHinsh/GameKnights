@@ -84,13 +84,13 @@ else
                     {
                         <a class="np-btn np-second" href="@PicksHref(me.Id)">Pick your games →</a>
                     }
-                    else if (View.CallerIsWaiting)
+                    else if (View.CallerIsWaiting == true)
                     {
                         @* #113: on the Reserves List; a reserve gets the next place that frees up until voting closes (NightPage.html). *@
                         <p class="np-note" data-reserve>@ScreenWords.OnTheReservesList(NoPhaseGivesPlaces)</p>
                         <button type="button" class="np-btn" disabled="@(Busy || !Live)" @onclick="OpenLeave">Leave the Reserves List</button>
                     }
-                    else if (View.CallerMayWait)
+                    else if (View.CallerMayWait == true)
                     {
                         @* A full night, or anyone on the Reserves List (FR-008): "+ Join the reserves" instead of "I'm coming" (#113). *@
                         <button type="button" class="np-btn np-primary" disabled="@(Busy || !Live)" @onclick="StartJoiningReserves">+ Join the reserves</button>
@@ -159,8 +159,8 @@ else
                 @if (NoPlaceToHost)
                 {
                     @* Hosts count towards the limit (FR-008): they can join the reserves instead. *@
-                    <p class="np-flat" data-no-place>@ScreenWords.NoPlaceToOffer(View.CallerIsWaiting, full)</p>
-                    @if (!View.CallerIsWaiting)
+                    <p class="np-flat" data-no-place>@ScreenWords.NoPlaceToOffer(View.CallerIsWaiting == true, full)</p>
+                    @if (View.CallerIsWaiting != true)
                     {
                         <div class="np-line"><button type="button" class="np-btn np-primary" disabled="@(Busy || !Live)" @onclick="StartJoiningReserves">+ Join the reserves</button></div>
                     }
@@ -306,7 +306,7 @@ else
         </div>
     }
 
-    @if (Open == ChangeSheet && (me is not null || View.CallerIsWaiting))
+    @if (Open == ChangeSheet && (me is not null || View.CallerIsWaiting == true))
     {
         @* The one "Can't come?" sheet (shell.js leaveSheet), as on Sheet view: a host is told what to do first, and a reserve leaves the Reserves List. *@
         <LeavePopup Date="View.Date" Hosting="me?.Hosting == true" ReservePlace="@ScreenWords.ReservePlace((View.WaitingList ?? []).Select(r => r.Id), Who)" PlaceIsKept="View.WaitingList is { Count: > 0 }" Busy="Busy" Error="@Error"
@@ -441,6 +441,9 @@ else
     /// <summary>Nothing while the page has no night to show: a night that has just gone is refused here before the sheet is taken away.</summary>
     private RenderFragment SheetHero(DemocracyNightFacts night) => @<text>@if (View is { } v) {<NightHero Bare="true" View="v with { Registered = night.Registered, Capacity = night.Capacity, Cancelled = night.Cancelled }" />}</text>;
 
+    /// <summary>What this page shows of a night beyond the games and who's coming: the reserves, whether tables are out, and the view it opens in.</summary>
+    private static readonly NightParts Parts = new(IncludeWaitingList: true, IncludeTables: true, IncludeNightPresentation: true);
+
     private OpenLinkView? View;
     private HostCallView? HostCall;
     private readonly NewestAnswer _nights = new();
@@ -517,13 +520,13 @@ else
         {
             return "Tables are out.";
         }
-        if (View.CallerMayWait && MeAsParticipant is null && View.Phases.Any(p => p.State == "Open"))
+        if (View.CallerMayWait == true && MeAsParticipant is null && View.Phases.Any(p => p.State == "Open"))
         {
             return ScreenWords.JoinTheReserves;
         }
         return !VotingClosed ? null
-            : View.CallerIsWaiting || MeAsParticipant is not null ? "Voting has closed."
-            : View.CallerMayWait ? "Voting has closed. Join the reserves, and an organiser can give you a place if one frees up."
+            : View.CallerIsWaiting == true || MeAsParticipant is not null ? "Voting has closed."
+            : View.CallerMayWait == true ? "Voting has closed. Join the reserves, and an organiser can give you a place if one frees up."
             : "Voting has closed. You can still sign up; you'll come with no picks and be fitted in at a table.";
     }
 
@@ -744,7 +747,7 @@ else
         Me ??= Session.PersonId;
 
         var (asked, askedAt) = (_nights.Ask(), Clock.GetUtcNow());
-        var r = await Api.GetNightAsync(Link, NightId);
+        var r = await Api.GetNightAsync(Link, NightId, Parts);
         if (!_nights.Take(asked))
         {
             return;
@@ -828,7 +831,7 @@ else
             HostCall = v;
             // The night's games offered and its hosts change with the host's nominations.
             var asked = _nights.Ask();
-            var night = (await Api.GetNightAsync(Link, NightId)).Value;
+            var night = (await Api.GetNightAsync(Link, NightId, Parts)).Value;
             if (_nights.Take(asked))
             {
                 View = night ?? View;
@@ -1002,7 +1005,7 @@ else
     /// <summary>"Withdraw from this night" and "Leave the Reserves List" in the "Can't come?" sheet: the viewer takes their own name off this night.</summary>
     private async Task NotComing() => await Run(async () =>
     {
-        var wasReserve = View!.CallerIsWaiting;
+        var wasReserve = View!.CallerIsWaiting == true;
         var r = await Api.WithdrawAsync(Link, NightId, Who!.Value);
         if (r.Ok)
         {

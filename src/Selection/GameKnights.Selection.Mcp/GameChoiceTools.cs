@@ -49,15 +49,15 @@ public sealed class GameChoiceTools
         CancellationToken ct = default)
     {
         // Players, playing time, teaching and "hide what I've picked" are applied by the API (FR-312-2).
-        var night = Answer.From(await api.GetMyNightAsync(gameNightId, new OfferedGameListFilter(players, playTime, teaching, hidePicked), ct));
+        var night = Answer.From(await api.GetMyNightAsync(gameNightId, new OfferedGameListFilter(players, playTime, teaching, hidePicked), new NightParts(IncludeShownMarks: true), ct));
         // The same search, filters and sort as the game night page and the vote screen (FR-018a).
         var finder = new OfferedGameFinder(search, complexity, hosts, mechanisms, sort ?? OfferedGameFinder.MostWanted, gameTypes);
         var shown = finder.Apply(night.OfferedGames);
-        return new OfferedGames(night.GameNightId, night.Date, night.VotingOpen, night.MaxRanks, night.ShowOkMarks,
+        return new OfferedGames(night.GameNightId, night.Date, night.VotingOpen, night.MaxRanks, night.ShowOkMarks == true,
             OfferedGameFinder.Shown(shown.Count, night.OfferedTotal ?? night.OfferedGames.Count), shown.Select(o => new OfferedGame(
             o.Game.Id, o.Game.Name, o.Game.BggId, o.MinPlayers ?? o.Game.MinPlayers, o.MaxPlayers ?? o.Game.MaxPlayers,
             o.Game.PlayingTimeMinutes, o.Game.Weight, o.HostNames, o.RankedCount, o.FitsTheNight, o.Expansions ?? [],
-            WeightBands.Of(o.Game.Weight), o.Game.Mechanisms ?? [], o.Game.Description, o.Game.BggUrl, o.Game.GameTypes ?? [])).ToList(), night.ShowNoMarks);
+            WeightBands.Of(o.Game.Weight), o.Game.Mechanisms ?? [], o.Game.Description, o.Game.BggUrl, o.Game.GameTypes ?? [])).ToList(), night.ShowNoMarks == true);
     }
 
     [McpServerTool(Name = "search_games", ReadOnly = true, Idempotent = true)]
@@ -213,7 +213,7 @@ public sealed class GameChoiceTools
 
     private static async Task<MyPicks> NamedAsync(IClubApi api, Guid night, BallotView ballot, CancellationToken ct)
     {
-        var view = (await api.GetMyNightAsync(night, ct)).Value;
+        var view = (await api.GetMyNightAsync(night, ct: ct)).Value;
         var offered = view?.OfferedGames ?? [];
         string Name(Guid id) => offered.FirstOrDefault(o => o.Game.Id == id)?.Game.Name ?? id.ToString();
         var places = view?.MaxRanks ?? ballot.Ranks.Count;

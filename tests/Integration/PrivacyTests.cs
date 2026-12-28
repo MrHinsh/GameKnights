@@ -57,7 +57,7 @@ public class PrivacyTests(PrivacyApp app) : IClassFixture<PrivacyApp>
         }
 
         await app.DeliverAsync();
-        var json = await http.GetStringAsync(app.NightPath, Ct);
+        var json = await http.GetStringAsync(app.WholeNightPath, Ct);
         using var doc = JsonDocument.Parse(json);
         var root = doc.RootElement;
 
@@ -135,7 +135,7 @@ public class PublishedTablesPrivacyTests(PrivacyApp app) : IClassFixture<Privacy
         }
 
         await app.DeliverAsync();
-        var json = await anonymous.GetStringAsync(app.NightPath, Ct);
+        var json = await anonymous.GetStringAsync(app.WholeNightPath, Ct);
         Assert.Contains("Casey", json, StringComparison.Ordinal);
         using (var scope = app.Services.CreateScope())
         {

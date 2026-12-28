@@ -18,7 +18,7 @@ public static class NightPresentationChoice
     /// True when the night opens whole: a Democracy night, and this visit's ?view= if it names a presentation, else the
     /// one this browser remembers, else the night's own (the person's, else the club's).
     /// </summary>
-    public static bool OpensWholeNight(string? mode, string? asked, NightPresentation? remembered, NightPresentation effective) =>
+    public static bool OpensWholeNight(string? mode, string? asked, NightPresentation? remembered, NightPresentation? effective) =>
         IsDemocracy(mode)
         && (NightPresentationName.Parse(asked) ?? remembered ?? effective) == NightPresentation.WholeNight;
 }

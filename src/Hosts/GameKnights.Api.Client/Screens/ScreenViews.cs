@@ -32,6 +32,19 @@ public sealed record ParticipantView(
     bool PicksAreDefault = false, bool Hosting = false, IReadOnlyList<Guid>? No = null, IReadOnlyList<Guid>? Places = null, bool AnyGame = false,
     string? PreferredComplexity = null);
 
+/// <summary>
+/// The parts of a night given only when asked for: the waiting list, with whether the caller is on it and may join it; the
+/// published tables; which marks the night takes; and how Democracy nights are presented to the caller.
+/// </summary>
+public sealed record NightParts(bool? IncludeWaitingList = null, bool? IncludeTables = null, bool? IncludeShownMarks = null, bool? IncludeNightPresentation = null)
+{
+    public static NightParts All { get; } = new(true, true, true, true);
+}
+
+/// <summary>
+/// One night in full. The parts in <see cref="NightParts"/> are left out of the answer unless asked for. Tables are left out
+/// too while none are published.
+/// </summary>
 public sealed record OpenLinkView(
     Guid GameNightId,
     string ClubName,
@@ -47,16 +60,16 @@ public sealed record OpenLinkView(
     int MaxRanks,
     IReadOnlyList<ParticipantView> Participants,
     Guid? SignedInAs,
-    IReadOnlyList<PublicTableView>? Tables = null,
-    bool ShowOkMarks = true,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<PublicTableView>? Tables = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? ShowOkMarks = null,
     string? Name = null,
     int? TableCount = null,
     bool Cancelled = false,
-    bool ShowNoMarks = true,
-    IReadOnlyList<PersonView>? WaitingList = null,
-    bool CallerIsWaiting = false,
-    bool CallerMayWait = false,
-    NightPresentation NightPresentation = NightPresentation.WholeNight,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? ShowNoMarks = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<PersonView>? WaitingList = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? CallerIsWaiting = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? CallerMayWait = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] NightPresentation? NightPresentation = null,
     bool OfferNightPresentationChoice = true,
     string Mode = "Democracy",
     int? OfferedTotal = null)

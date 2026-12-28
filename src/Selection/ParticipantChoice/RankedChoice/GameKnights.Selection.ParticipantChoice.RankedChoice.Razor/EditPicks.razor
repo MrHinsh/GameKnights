@@ -66,12 +66,12 @@
                                 <button type="button" class="@(on ? "np-btn np-primary" : "np-btn")" aria-pressed="@(on ? "true" : "false")" disabled="@Closed" aria-label="@($"{Ordinal(place + 1)}: {g.Game.Name}")" @onclick="() => Place(id, place)">@Ordinal(place + 1)@(on ? " ✓" : "")</button>
                             }
                         }
-                        @if (View.ShowOkMarks)
+                        @if (TakesOk)
                         {
                             <button type="button" class="@(Ok.Contains(id) ? "np-btn np-on" : "np-btn")" aria-pressed="@(Ok.Contains(id) ? "true" : "false")" disabled="@Closed" aria-label="@($"OK: {g.Game.Name}")" @onclick="() => MarkOk(id)">OK@(Ok.Contains(id) ? " ✓" : "")</button>
                         }
                         @* A night that starts as STV shows OK but hides the no mark (FR-016b, T297). *@
-                        @if (View.ShowOkMarks && View.ShowNoMarks)
+                        @if (TakesNo)
                         {
                             <button type="button" class="@(No.Contains(id) ? "np-btn np-on" : "np-btn")" aria-pressed="@(No.Contains(id) ? "true" : "false")" disabled="@Closed" aria-label="@($"Not for me: {g.Game.Name}")" @onclick="() => MarkNo(id)">Not for me@(No.Contains(id) ? " ✓" : "")</button>
                         }
@@ -149,7 +149,12 @@
     </div>
 }
 @code {
+    /// <summary>The night, read with the marks it shows (<see cref="NightParts.IncludeShownMarks"/>).</summary>
     [Parameter, EditorRequired] public OpenLinkView View { get; set; } = default!;
+
+    private bool TakesOk => View.ShowOkMarks == true;
+
+    private bool TakesNo => TakesOk && View.ShowNoMarks == true;
 
     /// <summary>The participant whose picks are being edited.</summary>
     [Parameter, EditorRequired] public ParticipantView Who { get; set; } = default!;
@@ -260,7 +265,7 @@
             _taps.Clear();
             _tapped = false;
             // The saved teach answers are private to the voter and organisers, so they come from the ballot itself.
-            if ((await ReadAsync(includeRemembered: View.ShowOkMarks)).Ballot is { } ballot && _editing?.Id == Who.Id)
+            if ((await ReadAsync(includeRemembered: TakesOk)).Ballot is { } ballot && _editing?.Id == Who.Id)
             {
                 // A tap made meanwhile reads the ballot itself, and later than this.
                 if (!_tapped)
@@ -268,7 +273,7 @@
                     Ballot = AsItIs(ballot);
                 }
 
-                Last = View.ShowOkMarks ? ballot.RememberedOk ?? [] : [];
+                Last = TakesOk ? ballot.RememberedOk ?? [] : [];
                 _saved = (_tapped ? _saved.Ballot : Ballot, Last);
             }
         }
@@ -287,8 +292,8 @@
     private BallotInput Allowed(BallotInput ballot) => ballot with
     {
         Ranks = RankPlaces.Trim(ballot.Ranks.Take(View.MaxRanks).ToList()),
-        Ok = View.ShowOkMarks ? ballot.Ok : [],
-        No = View.ShowOkMarks && View.ShowNoMarks ? ballot.No : [],
+        Ok = TakesOk ? ballot.Ok : [],
+        No = TakesNo ? ballot.No : [],
     };
 
     /// <summary>The club link when the page is on it (/n/{link}/…); null when signed in.</summary>

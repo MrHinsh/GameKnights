@@ -32,8 +32,14 @@ public sealed partial class HttpClubApi(HttpClient http, IApiIdentity identity, 
     public Task<ApiResult<PersonView>> JoinByNameAsync(string link, string name, CancellationToken ct = default) =>
         SendAsync<PersonView>(HttpMethod.Post, $"api/n/{Seg(link)}/people", new { name }, ct);
 
-    public Task<ApiResult<OpenLinkView>> GetNightAsync(string link, Guid nightId, CancellationToken ct = default) =>
-        SendAsync<OpenLinkView>(HttpMethod.Get, $"api/n/{Seg(link)}/nights/{nightId}", null, ct);
+    public Task<ApiResult<OpenLinkView>> GetNightAsync(string link, Guid nightId, NightParts? parts = null, CancellationToken ct = default) =>
+        SendAsync<OpenLinkView>(HttpMethod.Get, $"api/n/{Seg(link)}/nights/{nightId}{Query(Of(parts))}", null, ct);
+
+    private static (string Key, string? Value)[] Of(NightParts? parts) =>
+    [
+        ("includeWaitingList", Asked(parts?.IncludeWaitingList)), ("includeTables", Asked(parts?.IncludeTables)),
+        ("includeShownMarks", Asked(parts?.IncludeShownMarks)), ("includeNightPresentation", Asked(parts?.IncludeNightPresentation)),
+    ];
 
     public Task<ApiResult<PersonView>> RegisterNewNameAsync(string link, Guid nightId, string name, CancellationToken ct = default) =>
         SendAsync<PersonView>(HttpMethod.Post, $"api/n/{Seg(link)}/nights/{nightId}/registrations", new { name }, ct);

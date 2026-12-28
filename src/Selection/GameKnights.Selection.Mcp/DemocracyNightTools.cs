@@ -18,5 +18,5 @@ public sealed class DemocracyNightTools
         IClubApi api,
         [Description("The night's gameNightId.")] Guid gameNightId,
         CancellationToken ct) =>
-        Answer.From(await api.GetDemocracyNightAsync(gameNightId, null, ct));
+        Answer.From(await api.GetDemocracyNightAsync(gameNightId, includeRefusals: true, includeNightPresentation: true, ct: ct));
 }

@@ -71,7 +71,7 @@ else
             return;
         }
 
-        var r = await Api.GetNightAsync(Link, NightId);
+        var r = await Api.GetNightAsync(Link, NightId, new NightParts(IncludeTables: true));
         View = r.Value;
         Error = r.Ok ? null : r.Message;
     }

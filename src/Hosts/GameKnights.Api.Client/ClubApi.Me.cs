@@ -22,14 +22,14 @@ public partial interface IClubApi
     Task<ApiResult<AttendeeNightsView>> GetMyNightsAsync(string? search, string? filter, int? page, int? pageSize, CancellationToken ct = default);
     /// <summary>The next night the signed-in person is coming to, or else the current night: its id and date.</summary>
     Task<ApiResult<MyNextNightView>> GetMyNextNightAsync(CancellationToken ct = default);
-    /// <summary>One night in full: offered games, who is coming and their picks, published tables.</summary>
-    Task<ApiResult<OpenLinkView>> GetMyNightAsync(Guid nightId, CancellationToken ct = default);
+    /// <summary>One night in full: offered games, who is coming and their picks, and the parts asked for.</summary>
+    Task<ApiResult<OpenLinkView>> GetMyNightAsync(Guid nightId, NightParts? parts = null, CancellationToken ct = default);
     /// <summary>
     /// One night with its offered games filtered (FR-312-2): <c>players</c> (a game for at least that many), <c>playTime</c>
     /// (short, medium or long: up to 30, 60 or 120 minutes), <c>teaching</c> (true: a host teaches it) and <c>hidePicked</c>
     /// (leaves out the signed-in caller's own ranked picks). OfferedTotal is how many the night offers.
     /// </summary>
-    Task<ApiResult<OpenLinkView>> GetMyNightAsync(Guid nightId, OfferedGameListFilter filter, CancellationToken ct = default);
+    Task<ApiResult<OpenLinkView>> GetMyNightAsync(Guid nightId, OfferedGameListFilter filter, NightParts? parts = null, CancellationToken ct = default);
     Task<ApiResult<PersonView>> RegisterMeAsync(Guid nightId, CancellationToken ct = default);
     Task<ApiResult<bool>> WithdrawMeAsync(Guid nightId, CancellationToken ct = default);
     /// <summary>My picks on a night; with <c>includeRemembered</c>, also my last OK or Not for me on its games I have not marked.</summary>
@@ -59,11 +59,14 @@ public sealed partial class HttpClubApi
     public Task<ApiResult<MyNextNightView>> GetMyNextNightAsync(CancellationToken ct = default) =>
         SendAsync<MyNextNightView>(HttpMethod.Get, "api/me/nights/next", null, ct);
 
-    public Task<ApiResult<OpenLinkView>> GetMyNightAsync(Guid nightId, CancellationToken ct = default) =>
-        SendAsync<OpenLinkView>(HttpMethod.Get, $"api/me/nights/{nightId}", null, ct);
+    public Task<ApiResult<OpenLinkView>> GetMyNightAsync(Guid nightId, NightParts? parts = null, CancellationToken ct = default) =>
+        GetMyNightAsync(nightId, new OfferedGameListFilter(), parts, ct);
 
-    public Task<ApiResult<OpenLinkView>> GetMyNightAsync(Guid nightId, OfferedGameListFilter filter, CancellationToken ct = default) =>
-        SendAsync<OpenLinkView>(HttpMethod.Get, $"api/me/nights/{nightId}{filter.Query()}", null, ct);
+    public Task<ApiResult<OpenLinkView>> GetMyNightAsync(Guid nightId, OfferedGameListFilter filter, NightParts? parts = null, CancellationToken ct = default)
+    {
+        var (filters, asked) = (filter.Query(), Query(Of(parts)));
+        return SendAsync<OpenLinkView>(HttpMethod.Get, $"api/me/nights/{nightId}{filters}{(filters.Length > 0 && asked.Length > 0 ? "&" + asked[1..] : asked)}", null, ct);
+    }
 
     public Task<ApiResult<PersonView>> RegisterMeAsync(Guid nightId, CancellationToken ct = default) =>
         SendAsync<PersonView>(HttpMethod.Put, $"api/me/nights/{nightId}/registration", null, ct);

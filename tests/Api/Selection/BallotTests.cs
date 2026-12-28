@@ -99,7 +99,7 @@ public sealed class BallotTests(ApiApp app) : IClassFixture<ApiApp>
         var ct = TestContext.Current.CancellationToken;
         var azul = await app.GameAsync("Azul");
         var api = ToolApi.For(app.Member);
-        Assert.Equal("Democracy", (await api.GetMyNightAsync(app.Night.Value, ct)).Value!.Mode);
+        Assert.Equal("Democracy", (await api.GetMyNightAsync(app.Night.Value, ct: ct)).Value!.Mode);
 
         var saved = await GameKnights.Selection.Mcp.GameChoiceTools.SetMyPicks(api, app.Night.Value, [Guid.Empty, Guid.Empty, azul], null, null, ct: ct);
 
@@ -142,7 +142,7 @@ public sealed class BallotTests(ApiApp app) : IClassFixture<ApiApp>
         var card = (await ToolApi.For(app.Organiser).GetDemocracyNightAsync(app.Night.Value, ct: ct)).Value!.Participants.Single(p => p.Id == app.Ellis.Value);
         Assert.True(card.AnyGame);
         Assert.All(card.Ranks, g => Assert.Null(g));
-        var person = (await ToolApi.For(app.Organiser).GetMyNightAsync(app.Night.Value, ct)).Value!.Participants.Single(p => p.Id == app.Ellis.Value);
+        var person = (await ToolApi.For(app.Organiser).GetMyNightAsync(app.Night.Value, ct: ct)).Value!.Participants.Single(p => p.Id == app.Ellis.Value);
         Assert.True(person.AnyGame);
         // It is in the audit trail.
         var audited = (await app.Organiser.Get($"/api/audit?person={app.Ellis.Value}&kind=VotesChanged").Ok()).GetProperty("entries")[0].GetProperty("after").GetString()!;
@@ -192,7 +192,7 @@ public sealed class BallotTests(ApiApp app) : IClassFixture<ApiApp>
             async Task<string?> Everywhere(bool anyGame)
             {
                 var card = (await asked.GetDemocracyNightAsync(app.Night.Value, ct: ct)).Value!.Participants.Single(p => p.Id == who);
-                var person = (await asked.GetMyNightAsync(app.Night.Value, ct)).Value!.Participants.Single(p => p.Id == who);
+                var person = (await asked.GetMyNightAsync(app.Night.Value, ct: ct)).Value!.Participants.Single(p => p.Id == who);
                 Assert.Equal((anyGame, anyGame), (card.AnyGame, person.AnyGame));
                 Assert.Equal(card.PreferredComplexity, person.PreferredComplexity);
                 return card.PreferredComplexity;
@@ -691,7 +691,7 @@ public sealed class BallotOfAnotherModeTests : IAsyncLifetime
         await _app.Organiser.Post($"{url}/phases/HostCall/close", new { }).Ok();
 
         var dana = ToolApi.For(_app.Member);
-        var page = (await dana.GetMyNightAsync(night, Ct)).Value!;
+        var page = (await dana.GetMyNightAsync(night, ct: Ct)).Value!;
         Assert.Equal((AnotherMode.Called, true), (page.Mode, page.VotingOpen));
         await _app.Member.Get($"/api/nights/{night}/democracy").Refused(HttpStatusCode.NotFound, "night-not-found");
         var game = Assert.Single(page.OfferedGames).Game.Id;

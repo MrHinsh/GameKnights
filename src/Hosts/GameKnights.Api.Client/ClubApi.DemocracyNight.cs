@@ -14,8 +14,9 @@ public partial interface IClubApi
     /// <summary>
     /// The whole night in one read: everyone's choices, the caller's marked <c>IsCaller</c>. A visitor with no
     /// name yet passes the club <paramref name="link"/>, as on the Night page; a signed-in or remembered person needs none.
+    /// The refusals, and how the night is presented, come only when asked for.
     /// </summary>
-    Task<ApiResult<DemocracyNight>> GetDemocracyNightAsync(Guid nightId, string? link = null, CancellationToken ct = default);
+    Task<ApiResult<DemocracyNight>> GetDemocracyNightAsync(Guid nightId, string? link = null, bool? includeRefusals = null, bool? includeNightPresentation = null, CancellationToken ct = default);
     /// <summary>Set how Democracy nights are presented to me; refused <c>presentation-unknown</c>, or <c>sign-in-or-name-required</c> with no known person.</summary>
     Task<ApiResult<bool>> SetMyNightPresentationAsync(NightPresentation nightPresentation, CancellationToken ct = default);
     /// <summary>Give feedback about the app (at most 1000 characters, <c>answer-too-long</c>); the server adds who and when.</summary>
@@ -28,8 +29,9 @@ public partial interface IClubApi
 
 public sealed partial class HttpClubApi
 {
-    public Task<ApiResult<DemocracyNight>> GetDemocracyNightAsync(Guid nightId, string? link = null, CancellationToken ct = default) =>
-        SendAsync<DemocracyNight>(HttpMethod.Get, $"api/nights/{nightId}/democracy{(string.IsNullOrWhiteSpace(link) ? "" : "?link=" + Uri.EscapeDataString(link))}", null, ct);
+    public Task<ApiResult<DemocracyNight>> GetDemocracyNightAsync(Guid nightId, string? link = null, bool? includeRefusals = null, bool? includeNightPresentation = null, CancellationToken ct = default) =>
+        SendAsync<DemocracyNight>(HttpMethod.Get, $"api/nights/{nightId}/democracy" + Query(
+            ("link", link), ("includeRefusals", Asked(includeRefusals)), ("includeNightPresentation", Asked(includeNightPresentation))), null, ct);
 
     public Task<ApiResult<bool>> SetMyNightPresentationAsync(NightPresentation nightPresentation, CancellationToken ct = default) =>
         SendAsync<bool>(HttpMethod.Put, "api/me/night-presentation", new NightPresentationRequest(nightPresentation), ct);

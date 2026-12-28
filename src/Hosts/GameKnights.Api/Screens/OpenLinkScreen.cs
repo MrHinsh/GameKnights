@@ -97,7 +97,8 @@ public sealed class OpenLinkScreen(
         return added.IsSuccess ? ApiResult<PersonView>.Success(ToView(added.Value!)) : Fail<PersonView>(added.Refusal!);
     }
 
-    public async Task<ApiResult<OpenLinkView>> GetAsync(string link, Guid night, CancellationToken ct)
+    /// <summary>One night in full, with the parts asked for (<see cref="NightParts"/>) and no others read.</summary>
+    public async Task<ApiResult<OpenLinkView>> GetAsync(string link, Guid night, NightParts parts, CancellationToken ct)
     {
         var target = await ResolveNightAsync(link, night, ct);
         if (!target.IsSuccess)
@@ -114,14 +115,8 @@ public sealed class OpenLinkScreen(
         var registrations = await nights.GetRegistrationsAsync(nightId, ct);
         var hostIds = offered.SelectMany(o => o.Hosts.Select(h => h.Host));
         var names = await people.GetManyAsync(registrations.Select(r => r.PersonId).Concat(hostIds), ct);
-        // The waiting list (#113), in join order, and what the caller may do on a full night.
-        var waitingList = await nights.GetWaitingListAsync(nightId, ct);
-        var waitingNames = await people.GetManyAsync(waitingList.Select(r => r.PersonId), ct);
-        var caller = await viewer.CallerAsync(ct);
-        var callerIsWaiting = caller is { } c && waitingList.Any(r => r.PersonId == c);
-        var full = details.Capacity is { } limit && registrations.Count >= limit;
-        // Places are kept for the people waiting while anyone is on the list (FR-008), full or not.
-        var callerMayWait = (full || waitingList.Count > 0) && details.Status == GameNightStatusDto.Open && !callerIsWaiting && (caller is null || registrations.All(r => r.PersonId != caller));
+        var caller = parts.IncludeWaitingList == true || parts.IncludeNightPresentation == true ? await viewer.CallerAsync(ct) : null;
+        var waiting = parts.IncludeWaitingList == true ? await WaitingAsync(details, registrations, caller, ct) : default;
 
         // Votes are open, as on the sign-up sheet (FR-018, FR-032): everyone sees everyone's picks, by their "Your name".
         var ballots = (await selection.GetBallotsAsync(nightId, ct)).ToDictionary(b => b.PersonId);
@@ -172,7 +167,7 @@ public sealed class OpenLinkScreen(
             .ToList();
 
         var nightSettings = await selection.GetNightSettingsAsync(nightId, ct);
-        var strategy = await seating.GetNightTableBuildingAsync(nightId, ct);
+        var strategy = parts.IncludeShownMarks == true ? await seating.GetNightTableBuildingAsync(nightId, ct) : null;
         return ApiResult<OpenLinkView>.Success(new OpenLinkView(
             nightId.Value,
             settings.Name,
@@ -189,21 +184,34 @@ public sealed class OpenLinkScreen(
             nightSettings.MaxRanks,
             participants,
             await SignedInAccountAsync(ct),
-            await seatingScreen.PublishedTablesAsync(nightId, ct),
+            parts.IncludeTables == true ? await seatingScreen.PublishedTablesAsync(nightId, ct) : null,
             // A night that starts as STV, the strategy Seating fixed when it opened (#117, FR-006), shows the OK mark and hides the no mark (FR-016b, T297).
-            ShowOkMarks: Uses(strategy, s => s.UsesOkMarks),
+            ShowOkMarks: parts.IncludeShownMarks == true ? Uses(strategy, s => s.UsesOkMarks) : null,
             Name: details.Name,
             TableCount: details.Tables,
             Cancelled: details.Status == GameNightStatusDto.Cancelled,
-            ShowNoMarks: Uses(strategy, s => s.UsesNoMarks),
-            // #113: the waiting list, and how a Democracy night is presented: as the caller chose, else as the club does.
-            WaitingList: waitingList.Where(r => waitingNames.ContainsKey(r.PersonId)).Select(r => ToView(waitingNames[r.PersonId])).ToList(),
-            CallerIsWaiting: callerIsWaiting,
-            CallerMayWait: callerMayWait,
-            NightPresentation: await viewer.PresentationForAsync(caller, settings, ct),
+            ShowNoMarks: parts.IncludeShownMarks == true ? Uses(strategy, s => s.UsesNoMarks) : null,
+            WaitingList: waiting.List,
+            CallerIsWaiting: waiting.CallerIsWaiting,
+            CallerMayWait: waiting.CallerMayWait,
+            // How a Democracy night is presented (#113): as the caller chose, else as the club does.
+            NightPresentation: parts.IncludeNightPresentation == true ? await viewer.PresentationForAsync(caller, settings, ct) : null,
             OfferNightPresentationChoice: settings.OfferNightPresentationChoice,
             // The night's selection mode: Democracy nights rank with Pick, OK and Not for me (board 1d, FR-101-11).
             Mode: nightSettings.Mode));
+    }
+
+    /// <summary>The waiting list (#113), in join order, whether the caller is on it, and whether they may join it.</summary>
+    private async Task<(IReadOnlyList<PersonView>? List, bool? CallerIsWaiting, bool? CallerMayWait)> WaitingAsync(
+        GameNightDto night, IReadOnlyList<RegistrationDto> registrations, PersonId? caller, CancellationToken ct)
+    {
+        var list = await nights.GetWaitingListAsync(night.Id, ct);
+        var names = await people.GetManyAsync(list.Select(r => r.PersonId), ct);
+        var isWaiting = caller is { } c && list.Any(r => r.PersonId == c);
+        var full = night.Capacity is { } limit && registrations.Count >= limit;
+        // Places are kept for the people waiting while anyone is on the list (FR-008), full or not.
+        var mayWait = (full || list.Count > 0) && night.Status == GameNightStatusDto.Open && !isWaiting && (caller is null || registrations.All(r => r.PersonId != caller));
+        return (list.Where(r => names.ContainsKey(r.PersonId)).Select(r => ToView(names[r.PersonId])).ToList(), isWaiting, mayWait);
     }
 
     /// <summary>Whether the night's table building strategy reads a kind of mark; an unknown or unset one reads them all.</summary>

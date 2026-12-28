@@ -42,7 +42,7 @@ public sealed class NightTools
         [Description("Optional: only the people whose name, or one of whose picks, contains this text.")] string? peopleSearch = null,
         CancellationToken ct = default)
     {
-        var night = Answer.From(await api.GetMyNightAsync(gameNightId, ct));
+        var night = Answer.From(await api.GetMyNightAsync(gameNightId, NightParts.All, ct));
         var text = peopleSearch?.Trim() ?? "";
         string Name(Guid g) => night.OfferedGames.FirstOrDefault(o => o.Game.Id == g)?.Game.Name ?? "";
         return night with

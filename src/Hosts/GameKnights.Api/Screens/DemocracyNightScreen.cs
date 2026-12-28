@@ -36,7 +36,7 @@ public sealed class DemocracyNightScreen(
 {
     public const string SignInOrNameRequired = NightViewer.SignInOrNameRequired;
 
-    public async Task<ApiResult<DemocracyNight>> GetAsync(Guid night, string? link, CancellationToken ct)
+    public async Task<ApiResult<DemocracyNight>> GetAsync(Guid night, string? link, bool includeRefusals, bool includeNightPresentation, CancellationToken ct)
     {
         var me = await viewer.CallerAsync(ct);
         if (me is null)
@@ -116,7 +116,7 @@ public sealed class DemocracyNightScreen(
         var tables = await seatingScreen.PublishedTablesAsync(nightId, ct);
         var votingOpen = !cancelled && tables is null && phases.Any(p => p.Kind == Democracy.Voting && p.State == PhaseStateDto.Open);
         var hostCallOpen = !cancelled && tables is null && phases.Any(p => p.Kind == Democracy.HostCall && p.State == PhaseStateDto.Open);
-        var refusals = await RefusalsAsync(nightId, me, ct);
+        var refusals = includeRefusals ? await RefusalsAsync(nightId, me, ct) : null;
 
         return ApiResult<DemocracyNight>.Success(new DemocracyNight(
             new DemocracyNightFacts(nightId.Value, settings.Name, details.Name, details.Date, details.StartTime, details.ClosingTime, details.Venue,
@@ -125,7 +125,7 @@ public sealed class DemocracyNightScreen(
             waitingList,
             hosts,
             tables,
-            await viewer.PresentationForAsync(me, settings, ct),
+            includeNightPresentation ? await viewer.PresentationForAsync(me, settings, ct) : null,
             settings.OfferNightPresentationChoice,
             // Not opened yet: its Host call has not started (FR-055d), as the Night page's NotOpenYet; nobody signs up.
             phases.Any(p => p.Kind == Democracy.HostCall && p.State != PhaseStateDto.Pending),

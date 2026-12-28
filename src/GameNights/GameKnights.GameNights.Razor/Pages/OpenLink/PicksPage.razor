@@ -89,6 +89,9 @@
     [Parameter] public Guid NightId { get; set; }
     [Parameter] public Guid PersonId { get; set; }
 
+    /// <summary>What this page shows of a night beyond the games and who's coming: the marks it takes.</summary>
+    private static readonly NightParts Parts = new(IncludeShownMarks: true);
+
     private OpenLinkView? View;
 
     private Dictionary<string, object?> ViewLineParameters => new()
@@ -172,7 +175,7 @@
         }
 
         var (asked, askedAt) = (_nights.Ask(), Clock.GetUtcNow());
-        var r = await Api.GetNightAsync(Link, NightId);
+        var r = await Api.GetNightAsync(Link, NightId, Parts);
         if (!_nights.Take(asked))
         {
             return;
@@ -240,7 +243,7 @@
     private void Update() => _ = InvokeAsync(() => _nights.UpdateAsync(async () =>
     {
         var (asked, askedAt) = (_nights.Ask(), Clock.GetUtcNow());
-        var night = (await Api.GetNightAsync(Link, NightId)).Value;
+        var night = (await Api.GetNightAsync(Link, NightId, Parts)).Value;
         if (_nights.Take(asked) && night is not null)
         {
             View = night;

@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using GameKnights.Library.Contracts;
 using GameKnights.People.Contracts;
 using GameKnights.Seating.Contracts;
@@ -11,7 +12,7 @@ namespace GameKnights.Api.Client.Screens;
 /// <summary>
 /// The whole of a Democracy night: the night, everyone coming with what they chose (to everyone, with <c>IsCaller</c> on the
 /// caller's own), the waiting list, the hosts and their nominations, the published tables (or none yet), how the night is
-/// presented, and what the caller may do now.
+/// presented, and what the caller may do now. How it is presented, and the refusals, are left out of the answer unless asked for.
 /// </summary>
 /// <param name="NightPresentation">As the caller chose, else as the club does.</param>
 /// <param name="NightOpened">False while the night is not open for sign-up yet (its Host call has not started, FR-055d).</param>
@@ -27,12 +28,12 @@ public sealed record DemocracyNight(
     IReadOnlyList<PersonView> WaitingList,
     IReadOnlyList<DemocracyNightHost> Hosts,
     IReadOnlyList<PublicTableView>? Tables,
-    NightPresentation NightPresentation,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] NightPresentation? NightPresentation,
     bool OfferNightPresentationChoice,
     bool NightOpened,
     bool VotingOpen,
     bool HostCallOpen,
-    DemocracyNightRefusals Refusals,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DemocracyNightRefusals? Refusals,
     Guid? CallerId = null,
     int MaxRanks = 3,
     int MaxNominationsPerHost = 3)
