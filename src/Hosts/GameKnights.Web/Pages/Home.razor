@@ -381,11 +381,11 @@
 
     private async Task OrganiserStatusAsync()
     {
-        if (await Api.GetDashboardAsync() is { Ok: true, Value: { } d })
+        if (await Api.GetDashboardAsync(includeTablesPublished: true) is { Ok: true, Value: { } d })
         {
             PickedStatus = $"{d.Picked} of {d.Registered} have picked";
             // The page works while voting is open, so the tile says what is true then (UX-0005).
-            BuildStatus = d.TablesPublished ? "Tables published" : Next?.VotingOpen == true ?"Voting still open: drafts only" : null;
+            BuildStatus = d.TablesPublished == true ? "Tables published" : Next?.VotingOpen == true ?"Voting still open: drafts only" : null;
         }
 
         if (Next is { } n && Close(n, "Voting") is { } closes && n.VotingOpen && n.TablesPublished != true)

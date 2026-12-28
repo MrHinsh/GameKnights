@@ -44,6 +44,20 @@ public sealed class PagingContractTests(ApiApp app) : IClassFixture<ApiApp>
         Assert.Equal(0, none.GetProperty("total").GetInt32());
 
         await app.Organiser.Get("/api/audit?pageSize=10").Refused(HttpStatusCode.BadRequest, "page-size");
+
+        // The choices to filter by are left out unless asked for, on any page.
+        foreach (var choice in (string[])["kinds", "nights", "people"])
+        {
+            Assert.False(first.TryGetProperty(choice, out _));
+        }
+
+        foreach (var page in (int[])[1, 9999])
+        {
+            var asked = await app.Organiser.Get($"/api/audit?page={page}&pageSize=25&includeChoices=true").Ok();
+            Assert.Contains(kind, asked.GetProperty("kinds").EnumerateArray().Select(k => k.GetString()));
+            Assert.True(asked.GetProperty("nights").GetArrayLength() > 0);
+            Assert.True(asked.GetProperty("people").GetArrayLength() > 0);
+        }
     }
 
     [Fact]

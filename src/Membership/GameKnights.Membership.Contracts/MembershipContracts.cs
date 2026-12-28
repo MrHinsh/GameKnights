@@ -61,10 +61,13 @@ public sealed record AuditEntryDto(DateTimeOffset At, PersonId? Actor, Channel C
 public sealed record AuditFilter(
     string? SubjectPrefix, PersonId? Person, string? Action, DateTimeOffset? From, DateTimeOffset? To, int Skip, int Take,
     string? Search = null, IReadOnlyCollection<string>? SearchIds = null, bool SearchRestricted = false,
-    string? SearchZone = null, bool SearchClubLink = false, bool SearchTheApp = false);
+    string? SearchZone = null, bool SearchClubLink = false, bool SearchTheApp = false, bool IncludeActions = false);
 
-/// <summary>One page of the audit trail, the number of entries that match, and every kind of action recorded.</summary>
-public sealed record AuditPageDto(IReadOnlyList<AuditEntryDto> Entries, int Total, IReadOnlyList<string> Actions);
+/// <summary>
+/// One page of the audit trail, the number of entries that match, and every kind of action recorded, null unless
+/// <see cref="AuditFilter.IncludeActions"/> asks for them: they are read from the whole trail.
+/// </summary>
+public sealed record AuditPageDto(IReadOnlyList<AuditEntryDto> Entries, int Total, IReadOnlyList<string>? Actions);
 
 public interface IMembershipQueries
 {

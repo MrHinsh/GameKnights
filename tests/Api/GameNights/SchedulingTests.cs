@@ -161,10 +161,18 @@ public sealed class NightControlTests(ApiApp app) : IClassFixture<ApiApp>
         var control = await app.Organiser.Get($"/api/night-control?night={app.Night.Value}").Ok<JsonElement>();
         Assert.Contains("Voting", control.GetRawText(), StringComparison.Ordinal);
 
+        // Whether tables are published is given only when asked for, here and by a phase change; how many have picked always is.
+        static bool? Published(JsonElement answer) =>
+            answer.GetProperty("night").TryGetProperty("tablesPublished", out var p) ? p.GetBoolean() : null;
+        Assert.Null(Published(control));
+        Assert.False(Published(await app.Organiser.Get($"/api/night-control?night={app.Night.Value}&includeTablesPublished=true").Ok()));
+        var picked = control.GetProperty("night").GetProperty("picked").GetInt32();
+        Assert.Contains($"{picked} of 8 have picked", control.GetRawText(), StringComparison.Ordinal);
+
         var phases = $"/api/game-nights/{app.Night.Value}/phases";
-        await app.Organiser.Post($"{phases}/Voting/close", new { until = (DateTimeOffset?)null }).Ok();
+        Assert.Null(Published(await app.Organiser.Post($"{phases}/Voting/close", new { until = (DateTimeOffset?)null }).Ok()));
         await app.Organiser.Post($"{phases}/Voting/close", new { until = (DateTimeOffset?)null }).Refused(HttpStatusCode.Conflict, "phase-closed");
-        await app.Organiser.Post($"{phases}/Voting/reopen", new { until = DateTimeOffset.UtcNow.AddDays(2) }).Ok();
+        Assert.False(Published(await app.Organiser.Post($"{phases}/Voting/reopen?includeTablesPublished=true", new { until = DateTimeOffset.UtcNow.AddDays(2) }).Ok()));
         await app.Organiser.Post($"{phases}/Voting/extend", new { until = DateTimeOffset.UtcNow.AddDays(3) }).Ok();
         await app.Organiser.Post($"{phases}/NoSuchPhase/close", new { until = (DateTimeOffset?)null }).Refused(HttpStatusCode.NotFound, "phase-not-found");
         // #114: names are the night's mode's phase ids, taken in any case or by place as always; the JSON keeps the ids.
@@ -190,9 +198,15 @@ public sealed class NightControlTests(ApiApp app) : IClassFixture<ApiApp>
         Assert.Equal(app.Night.Value, dashboard.GameNightId);
         Assert.Equal(8, dashboard.Registered);
         Assert.Equal(6, dashboard.Offered);
+        Assert.False((await app.Organiser.Get("/api/dashboard").Ok()).TryGetProperty("tablesPublished", out _));
+        Assert.False((await app.Organiser.Get("/api/dashboard?includeTablesPublished=true").Ok()).GetProperty("tablesPublished").GetBoolean());
 
         var reminder = await app.Organiser.Get($"/api/game-nights/{app.Night.Value}/reminder/whatsapp").Ok<JsonElement>();
         Assert.Contains("/n/", reminder.GetRawText(), StringComparison.Ordinal);
+        // The same text as Organise gives; the link in it is encrypted afresh each time.
+        static string WithoutLink(string text) => text[..text.IndexOf("http", StringComparison.Ordinal)];
+        Assert.Equal(WithoutLink(dashboard.WhatsAppReminder), WithoutLink(reminder.GetString()!));
+        await app.Organiser.Get($"/api/game-nights/{app.NextNight.Value}/reminder/whatsapp").Refused(HttpStatusCode.BadRequest, "not-current");
 
         await app.Member.Get("/api/dashboard").Forbidden();
         await app.Anonymous.Get("/api/dashboard").Forbidden();

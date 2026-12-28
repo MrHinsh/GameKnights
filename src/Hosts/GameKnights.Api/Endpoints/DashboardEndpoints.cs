@@ -10,7 +10,8 @@ public static class DashboardEndpoints
     {
         var api = app.MapGroup("/api").DisableAntiforgery();
 
-        api.MapGet("/dashboard", async (DashboardScreen s, CancellationToken ct) => Http.From(await s.GetAsync(ct)));
+        api.MapGet("/dashboard", async (bool? includeTablesPublished, DashboardScreen s, CancellationToken ct) =>
+            Http.From(await s.GetAsync(includeTablesPublished == true, ct)));
 
         api.MapGet("/game-nights/{id:guid}/reminder/whatsapp", async (Guid id, DashboardScreen s, CancellationToken ct) =>
             Http.From(await s.ReminderTextAsync(new GameNightId(id), ct)));

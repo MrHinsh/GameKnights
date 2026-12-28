@@ -166,7 +166,7 @@ public sealed class MembershipQueries(IMembershipRepository repo, ImportRun? imp
     public async Task<AuditPageDto> FindAuditAsync(AuditFilter filter, CancellationToken ct)
     {
         var (entries, total) = await repo.FindAuditAsync(filter with { Skip = Math.Max(0, filter.Skip), Take = Math.Clamp(filter.Take, 1, 200) }, ct);
-        return new AuditPageDto(entries.Select(ToDto).ToList(), total, await repo.GetAuditActionsAsync(ct));
+        return new AuditPageDto(entries.Select(ToDto).ToList(), total, filter.IncludeActions ? await repo.GetAuditActionsAsync(ct) : null);
     }
 
     public Task<IReadOnlyCollection<string>> FindAuditIdsAsync(AuditFilter filter, CancellationToken ct) => repo.FindAuditIdsAsync(filter, ct);

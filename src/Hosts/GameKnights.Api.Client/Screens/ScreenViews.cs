@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using GameKnights.GameNights.Contracts;
 using GameKnights.Library.Contracts;
 using GameKnights.Membership.Contracts;
@@ -121,10 +122,12 @@ public sealed record HostCallView(
 
 public sealed record StageView(string Name, string State, string? When);
 
+/// <summary>Organise: where the current night stands. TablesPublished is left out unless asked for.</summary>
 public sealed record DashboardView(
     Guid GameNightId, string ClubName, DateOnly Date, TimeOnly StartTime, string Venue,
-    IReadOnlyList<StageView> Stages, bool TablesPublished, int Registered, int? Capacity, int Offered, int Picked,
-    string WhatsAppReminder, int Hosts = 0);
+    IReadOnlyList<StageView> Stages, int Registered, int? Capacity, int Offered, int Picked,
+    string WhatsAppReminder, int Hosts = 0,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? TablesPublished = null);
 
 /// <summary>
 /// The club link as the full attendee system (docs/archive/design.md, Club link): every upcoming game night and

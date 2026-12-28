@@ -72,8 +72,9 @@ public sealed class AuditScreen(
         // Night, person, kind and a widened date range run in the database. With no date range and no search it also
         // pages; otherwise the entries left are streamed one at a time for the exact range and the search, and only the
         // page asked for is read whole.
-        var first = await membership.FindAuditAsync(Find(0, size, searchIds), ct);
-        var actions = first.Actions;
+        var asked = Math.Max(1, query.Page ?? 1);
+        var found = await membership.FindAuditAsync(
+            Find((int)Math.Min((asked - 1L) * size, int.MaxValue), size, searchIds) with { IncludeActions = query.IncludeChoices }, ct);
         int total;
         int page;
         List<AuditRowView> rows;
@@ -84,10 +85,16 @@ public sealed class AuditScreen(
         }
         else
         {
-            total = first.Total;
-            page = Paging.Clamp(query.Page ?? 1, total, size);
-            var entries = page == 1 ? first.Entries : (await membership.FindAuditAsync(Find((page - 1) * size, size, searchIds), ct)).Entries;
+            // A page past the end gives the last, read once the total says which that is.
+            total = found.Total;
+            page = Paging.Clamp(asked, total, size);
+            var entries = page == asked ? found.Entries : (await membership.FindAuditAsync(Find((page - 1) * size, size, searchIds), ct)).Entries;
             rows = await RowsAsync(entries, me, zone, query.Expand, ct);
+        }
+
+        if (!query.IncludeChoices)
+        {
+            return ApiResult<AuditView>.Success(new AuditView(rows, total, page, size));
         }
 
         var upcoming = await nights.GetUpcomingAsync(ct);
@@ -102,7 +109,7 @@ public sealed class AuditScreen(
             .OrderBy(x => x.Name, StringComparer.CurrentCulture)
             .ToList();
 
-        return ApiResult<AuditView>.Success(new AuditView(rows, total, page, size, actions, nightChoices, everyone));
+        return ApiResult<AuditView>.Success(new AuditView(rows, total, page, size, found.Actions, nightChoices, everyone));
     }
 
     /// <summary>The rows for these entries, with names for every id; a restricted entry's details only when expanded.</summary>

@@ -25,7 +25,7 @@ public sealed class NightControlScreen(
 {
     private static readonly CultureInfo En = CultureInfo.GetCultureInfo("en-GB");
 
-    public async Task<ApiResult<NightControlView>> GetAsync(Guid? nightId, CancellationToken ct)
+    public async Task<ApiResult<NightControlView>> GetAsync(Guid? nightId, bool includeTablesPublished, CancellationToken ct)
     {
         if (await OrganiserAsync(ct) is not { } me)
         {
@@ -57,12 +57,12 @@ public sealed class NightControlScreen(
 
         list = list.OrderBy(i => i.Date).ToList();
         var chosen = nightId is { } id ? upcoming.FirstOrDefault(n => n.Id.Value == id) ?? await nights.GetAsync(new GameNightId(id), ct) : (upcoming.Count > 0 ? upcoming[0] : null);
-        var detail = chosen is null ? null : await DetailAsync(chosen, zone, ct);
+        var detail = chosen is null ? null : await DetailAsync(chosen, zone, includeTablesPublished, ct);
         return ApiResult<NightControlView>.Success(new NightControlView(settings.Name, settings.TimeZone, list, detail));
     }
 
     /// <summary>Close, open, reopen or extend a phase.</summary>
-    public async Task<ApiResult<NightControlView>> ChangeAsync(Guid nightId, string kind, string action, DateTimeOffset? until, CancellationToken ct)
+    public async Task<ApiResult<NightControlView>> ChangeAsync(Guid nightId, string kind, string action, DateTimeOffset? until, bool includeTablesPublished, CancellationToken ct)
     {
         if (await current.GetPersonIdAsync() is not { } me)
         {
@@ -94,10 +94,10 @@ public sealed class NightControlScreen(
             return ApiResult<NightControlView>.Fail("phase-not-found", $"There's no phase called \"{kind}\".");
         }
 
-        return refused is null ? await GetAsync(nightId, ct) : ApiResult<NightControlView>.Fail(refused);
+        return refused is null ? await GetAsync(nightId, includeTablesPublished, ct) : ApiResult<NightControlView>.Fail(refused);
     }
 
-    private async Task<NightDetailView> DetailAsync(GameNightDto night, TimeZoneInfo zone, CancellationToken ct)
+    private async Task<NightDetailView> DetailAsync(GameNightDto night, TimeZoneInfo zone, bool includeTablesPublished, CancellationToken ct)
     {
         string Local(DateTimeOffset at) => TimeZoneInfo.ConvertTime(at, zone).ToString("dddd d MMM, HH:mm", En);
 
@@ -106,7 +106,7 @@ public sealed class NightControlScreen(
         // Only people coming count as having picked; a host's default picks count as theirs (FR-016a).
         var picked = await selection.GetPeopleWhoHaveChosenAsync(night.Id, ct);
         var registered = (await nights.GetRegistrationsAsync(night.Id, ct)).Count;
-        var published = (await seating.GetNightsWithPublishedTablesAsync([night.Id], ct)).Contains(night.Id);
+        bool? published = includeTablesPublished ? (await seating.GetNightsWithPublishedTablesAsync([night.Id], ct)).Contains(night.Id) : null;
         var hosts = offered.SelectMany(o => o.Hosts.Select(h => h.Host)).Distinct().Count();
 
         string When(PhaseStateDto state, DateTimeOffset? opens, DateTimeOffset? closes) => state switch
@@ -124,7 +124,7 @@ public sealed class NightControlScreen(
             p.Locked)).ToList();
 
         return new NightDetailView(night.Id.Value, night.Name, night.Date, night.StartTime, night.ClosingTime, night.Venue, night.Capacity,
-            registered, night.SeriesId is null, published, list);
+            registered, night.SeriesId is null, picked.Count, list, published);
     }
 
     private static string PhaseName(string kind) => kind == Democracy.HostCall ? "Host call" : Democracy.Voting;

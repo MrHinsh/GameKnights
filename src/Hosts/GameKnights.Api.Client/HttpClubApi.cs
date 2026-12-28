@@ -154,8 +154,8 @@ public sealed partial class HttpClubApi(HttpClient http, IApiIdentity identity, 
     public Task<ApiResult<MembersView>> ResetClubLinkAsync(CancellationToken ct = default) =>
         SendAsync<MembersView>(HttpMethod.Post, "api/club-link/reset", null, ct);
 
-    public Task<ApiResult<DashboardView>> GetDashboardAsync(CancellationToken ct = default) =>
-        SendAsync<DashboardView>(HttpMethod.Get, "api/dashboard", null, ct);
+    public Task<ApiResult<DashboardView>> GetDashboardAsync(bool includeTablesPublished = false, CancellationToken ct = default) =>
+        SendAsync<DashboardView>(HttpMethod.Get, "api/dashboard" + Query(("includeTablesPublished", Asked(includeTablesPublished))), null, ct);
 
     public async Task<ClubLookView> GetClubLookAsync(CancellationToken ct = default)
     {
