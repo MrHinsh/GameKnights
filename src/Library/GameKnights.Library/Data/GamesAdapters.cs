@@ -36,6 +36,8 @@ public sealed class GamesDbContext(DbContextOptions<GamesDbContext> options) : O
             e.ToTable(TableName("Game"));
             e.HasKey(g => g.Id);
             e.HasIndex(g => g.BggId).IsUnique();
+            // Gives a game's name without its row (want to play).
+            e.HasIndex(g => new { g.BggId, g.Name });
             e.Property(g => g.Name).HasMaxLength(300);
             e.Property(g => g.ImageUrl).HasMaxLength(500);
             e.Property(g => g.Link).HasMaxLength(500);
@@ -299,12 +301,16 @@ public sealed class MemberCollectionRepository(GamesDbContext db, RequestReads? 
 
     public async Task<WantToPlaySlice> FindWantedAsync(string? name, int skip, int take, CancellationToken ct)
     {
-        var wanting = db.CollectionEntries.Where(e => e.WantToPlay);
+        // Who wants each game is counted once, in one grouped read; a game with no details yet takes its name from the lists.
+        // The names are grouped by BGG id, though each id has one game, because SQLite then reads them from the index on
+        // BGG id and name; joined to the games themselves it picks the index on BGG id alone and reads every game's row.
+        var names = db.Games.Where(g => g.BggId != null).GroupBy(g => g.BggId).Select(g => new { BggId = g.Key, Name = g.Min(x => x.Name) });
         var rows =
-            from id in wanting.Select(e => e.BggId).Distinct()
-            join g in db.Games on (int?)id equals g.BggId into cached
-            from g in cached.DefaultIfEmpty()
-            select new { BggId = id, Name = g == null ? wanting.Where(e => e.BggId == id).Min(e => e.Name)! : g.Name };
+            from w in db.CollectionEntries.Where(e => e.WantToPlay).GroupBy(e => e.BggId)
+                .Select(w => new { BggId = w.Key, Wanted = w.Count(), Name = w.Min(e => e.Name)! })
+            join n in names on (int?)w.BggId equals n.BggId into cached
+            from n in cached.DefaultIfEmpty()
+            select new { w.BggId, w.Wanted, Name = n!.Name ?? w.Name };
         if (name is not null)
         {
             var pattern = Holding(name);
@@ -312,7 +318,7 @@ public sealed class MemberCollectionRepository(GamesDbContext db, RequestReads? 
         }
 
         var page = await rows
-            .OrderByDescending(r => wanting.Count(e => e.BggId == r.BggId))
+            .OrderByDescending(r => r.Wanted)
             .ThenBy(r => EF.Functions.Collate(r.Name, "NOCASE")).ThenBy(r => r.BggId)
             .Skip(skip).Take(take).Select(r => r.BggId).ToListAsync(ct);
         return new WantToPlaySlice(page, await rows.CountAsync(ct));

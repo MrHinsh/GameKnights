@@ -203,32 +203,9 @@ public sealed partial class SignInCheckTests(SignInCheckClub app) : IClassFixtur
 
         Assert.Equal(app.Accounts["Alex Organiser"], found!.Id);
         var query = Assert.Single(app.People.Queries);
-        var plan = await PlanAsync(scope.ServiceProvider.GetRequiredService<PeopleDbContext>(), query);
+        var plan = await CommandLog.PlanAsync(scope.ServiceProvider.GetRequiredService<PeopleDbContext>(), query, Ct);
         Assert.Contains(plan, l => l.Contains("IX_people_SignInIdentity_Provider_Subject", StringComparison.Ordinal));
         // "SCAN s" over the one row the subquery found is not a table; a table's own name never follows SCAN.
         Assert.DoesNotContain(plan, l => l.StartsWith("SCAN p", StringComparison.Ordinal));
-    }
-
-    private static async Task<List<string>> PlanAsync(DbContext db, CommandLog.Query query)
-    {
-        await db.Database.OpenConnectionAsync(Ct);
-        await using var command = db.Database.GetDbConnection().CreateCommand();
-        command.CommandText = "EXPLAIN QUERY PLAN " + query.Sql;
-        foreach (var (name, value) in query.Values)
-        {
-            var p = command.CreateParameter();
-            (p.ParameterName, p.Value) = (name, value);
-            command.Parameters.Add(p);
-        }
-
-        var lines = new List<string>();
-        await using var reader = await command.ExecuteReaderAsync(Ct);
-        while (await reader.ReadAsync(Ct))
-        {
-            lines.Add(reader.GetString(3));
-        }
-
-        TestContext.Current.TestOutputHelper!.WriteLine(query.Sql + "\n" + string.Join("\n", lines));
-        return lines;
     }
 }

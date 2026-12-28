@@ -136,6 +136,8 @@ namespace GameKnights.Library.Data.Migrations
                     b.HasIndex("BggId")
                         .IsUnique();
 
+                    b.HasIndex("BggId", "Name");
+
                     b.ToTable("games_Game", (string)null);
                 });
 
