@@ -10,5 +10,5 @@ namespace GameKnights.Api.Screens;
 public sealed class ClubNextNight(IGameNightQueries nights) : IClubNextNight
 {
     public async Task<DateOnly?> GetNextNightDateAsync(CancellationToken ct) =>
-        (await nights.GetUpcomingAsync(ct)).FirstOrDefault(n => n.Status != GameNightStatusDto.Cancelled)?.Date;
+        (await nights.GetCurrentAsync(ct))?.Date;
 }

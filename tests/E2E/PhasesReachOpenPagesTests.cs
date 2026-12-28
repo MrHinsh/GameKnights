@@ -188,7 +188,7 @@ public class PhasesReachOpenPagesTests(RunningApp app)
         var other = await UseAsync(async (sp, _) => (await sp.GetRequiredService<IAddNameOnlyMember>().AddAsync("Late" + Guid.NewGuid().ToString("N")[..6], null, Channel.OpenLink, Ct)).Value!.Id);
         await DoneAsync((sp, organiser) => sp.GetRequiredService<IControlPhases>().CloseAsync(night, "HostCall", organiser, Ct));
         await DoneAsync((sp, organiser) => sp.GetRequiredService<IControlPhases>().CloseAsync(night, "Voting", organiser, Ct));
-        var coming = await UseAsync(async (sp, _) => (await sp.GetRequiredService<IGameNightQueries>().GetAsync(night, Ct))!.Registered);
+        var coming = await UseAsync(async (sp, _) => (await sp.GetRequiredService<IGameNightQueries>().GetRegistrationsAsync(night, Ct)).Count);
         await DoneAsync((sp, organiser) => sp.GetRequiredService<IScheduleNights>().ChangeAsync(night, new NightChange(Capacity: coming), organiser, Ct));
         var page = await OpenAsync($"/nights/{night.Value}?view=guided", other);
         var line = page.Locator("[data-hero-line]");
@@ -265,7 +265,8 @@ public class PhasesReachOpenPagesTests(RunningApp app)
         var sheet = await OpenAsync($"/nights/{night.Value}?view=whole-night", me);
         var guided = await OpenAsync($"/nights/{night.Value}?view=guided", me);
         var list = await OpenAsync("", me);
-        var (date, coming) = await UseAsync(async (sp, _) => (await sp.GetRequiredService<IGameNightQueries>().GetAsync(night, Ct))! is var n ? (n.Date, n.Registered) : default);
+        var date = await UseAsync(async (sp, _) => (await sp.GetRequiredService<IGameNightQueries>().GetAsync(night, Ct))!.Date);
+        var coming = await UseAsync(async (sp, _) => (await sp.GetRequiredService<IGameNightQueries>().GetRegistrationsAsync(night, Ct)).Count);
         ILocator Card(DateOnly day) => list.Locator("article.nl-card").Filter(new() { HasText = day.ToString("dddd d MMMM yyyy") });
         await Assertions.Expect(Card(date)).ToBeVisibleAsync();
 

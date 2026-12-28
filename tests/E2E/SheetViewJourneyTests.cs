@@ -133,7 +133,7 @@ public class SheetViewJourneyTests(RunningApp app)
         var reserve = (await Get<GameKnights.People.Contracts.IAddNameOnlyMember>().AddAsync("Wait" + Guid.NewGuid().ToString("N")[..6], null, GameKnights.SharedKernel.Events.Channel.OpenLink, ct)).Value!.Id;
         try
         {
-            var full = await schedule.ChangeAsync(night, new GameKnights.GameNights.Contracts.NightChange(Capacity: (await nights.GetAsync(night, ct))!.Registered), organiser, ct);
+            var full = await schedule.ChangeAsync(night, new GameKnights.GameNights.Contracts.NightChange(Capacity: (await nights.GetRegistrationsAsync(night, ct)).Count), organiser, ct);
             Assert.True(full.IsSuccess, full.Refusal?.Message);
             Assert.True((await register.WaitForPlaceAsync(night, reserve, organiser, GameKnights.SharedKernel.Events.Channel.Proxy, ct)).IsSuccess);
 

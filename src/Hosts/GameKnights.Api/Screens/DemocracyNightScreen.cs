@@ -55,9 +55,9 @@ public sealed class DemocracyNightScreen(
         var nightId = new GameNightId(night);
         // The same nights as the Night page: a past night's names are never shown here.
         var coming = await OpenLinkScreen.ComingNightAsync(nights, nightId, ct);
-        if (!coming.IsSuccess || await nights.GetAsync(nightId, ct) is not { } details)
+        if (coming.Value is not { } details)
         {
-            return ApiResult<DemocracyNight>.Fail(coming.Refusal ?? Refuse.NotFound("night-not-found", "That game night isn't coming up."));
+            return ApiResult<DemocracyNight>.Fail(coming.Refusal!);
         }
 
         var nightSettings = await selection.GetNightSettingsAsync(nightId, ct);
@@ -120,7 +120,7 @@ public sealed class DemocracyNightScreen(
 
         return ApiResult<DemocracyNight>.Success(new DemocracyNight(
             new DemocracyNightFacts(nightId.Value, settings.Name, details.Name, details.Date, details.StartTime, details.ClosingTime, details.Venue,
-                details.Capacity, details.Registered, cancelled),
+                details.Capacity, registrations.Count, cancelled),
             participants,
             waitingList,
             hosts,

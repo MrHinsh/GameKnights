@@ -34,7 +34,7 @@ public sealed class WaitingListApiTests(ApiApp app) : IClassFixture<ApiApp>
             Assert.True((await sp.GetRequiredService<IRegister>().RegisterAsync(night, person.Id, app.Alex, Channel.Proxy, Ct)).IsSuccess);
             return person.Id;
         });
-        var coming = await UseAsync(async sp => (await sp.GetRequiredService<IGameNightQueries>().GetAsync(night, Ct))!.Registered);
+        var coming = await UseAsync(async sp => (await sp.GetRequiredService<IGameNightQueries>().GetRegistrationsAsync(night, Ct)).Count);
         await app.Organiser.Put($"/api/game-nights/{night.Value}/settings", new { capacity = coming }).Ok();
         return filler;
     }

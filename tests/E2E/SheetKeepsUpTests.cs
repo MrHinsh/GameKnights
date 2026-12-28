@@ -40,7 +40,7 @@ public class SheetKeepsUpTests(RunningApp app) : IClassFixture<RunningApp>
         var night = app.CurrentNight;
         await UseAsync(async (sp, organiser) =>
         {
-            var coming = (await sp.GetRequiredService<IGameNightQueries>().GetAsync(night, Ct))!.Registered;
+            var coming = (await sp.GetRequiredService<IGameNightQueries>().GetRegistrationsAsync(night, Ct)).Count;
             Assert.True((await sp.GetRequiredService<IScheduleNights>().ChangeAsync(night, new NightChange(Capacity: coming), organiser, Ct)).IsSuccess);
             return true;
         });

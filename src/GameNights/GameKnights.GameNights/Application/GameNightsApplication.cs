@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using System.Text.Json;
 using GameKnights.GameNights.Contracts;
 using GameKnights.GameNights.Domain;
@@ -12,21 +13,27 @@ namespace GameKnights.GameNights.Application;
 public interface IGameNightRepository
 {
     Task<GameNight?> GetAsync(GameNightId id, CancellationToken ct);
-    Task<GameNight?> GetCurrentAsync(DateOnly today, CancellationToken ct);
-    Task<IReadOnlyList<GameNight>> GetOpenAsync(CancellationToken ct);
+    /// <summary>The soonest open night from today on. A read that gives a <see cref="GameNightDto"/> loads the night's own details, never its people.</summary>
+    Task<GameNightDto?> GetCurrentAsync(DateOnly today, CancellationToken ct);
+    /// <summary>The night, when it is open and dated today or later; null otherwise.</summary>
+    Task<GameNightDto?> GetUpcomingNightAsync(GameNightId id, DateOnly today, CancellationToken ct);
+    /// <summary>Every open night, whatever its date, soonest first.</summary>
+    Task<IReadOnlyList<GameNightDto>> GetOpenAsync(CancellationToken ct);
+    /// <summary>Every open night from the date on, soonest first.</summary>
+    Task<IReadOnlyList<GameNightDto>> GetOpenAsync(DateOnly from, CancellationToken ct);
     /// <summary>Every night dated before the day, of any status.</summary>
-    Task<IReadOnlyList<GameNight>> GetBeforeAsync(DateOnly day, CancellationToken ct);
+    Task<IReadOnlyList<GameNightDto>> GetBeforeAsync(DateOnly day, CancellationToken ct);
     /// <summary>The nights among these ids, of any status, in one read.</summary>
-    Task<IReadOnlyList<GameNight>> GetManyAsync(IReadOnlyCollection<GameNightId> ids, CancellationToken ct);
+    Task<IReadOnlyList<GameNightDto>> GetManyAsync(IReadOnlyCollection<GameNightId> ids, CancellationToken ct);
     /// <summary>Every game night, past or coming, with a registration for the person.</summary>
     Task<IReadOnlyList<GameNight>> GetWithPersonAsync(PersonId person, CancellationToken ct);
     /// <summary>A page of the nights dated before the day, newest first; the years that have any only when asked for. Reads no other night.</summary>
-    Task<(PageSlice<GameNight> Nights, IReadOnlyList<int>? Years)> FindPastAsync(
+    Task<(PageSlice<GameNightDto> Nights, IReadOnlyList<int>? Years)> FindPastAsync(
         DateOnly before, int? year, bool cancelledOnly, int? page, int? pageSize, bool includeYears, CancellationToken ct);
     /// <summary>The night held on the date, when that is before the day, with the dates of the nights held either side; null for none.</summary>
-    Task<(GameNight Night, DateOnly? Previous, DateOnly? Next)?> GetPastNightAsync(DateOnly date, DateOnly before, CancellationToken ct);
+    Task<(GameNightDto Night, DateOnly? Previous, DateOnly? Next)?> GetPastNightAsync(DateOnly date, DateOnly before, CancellationToken ct);
     /// <summary>The last night held before the day; null for none.</summary>
-    Task<GameNight?> GetLastNightAsync(DateOnly before, CancellationToken ct);
+    Task<GameNightDto?> GetLastNightAsync(DateOnly before, CancellationToken ct);
     /// <summary>How many nights were held before today, with the open one-off nights from today on.</summary>
     Task<int> CountNightsAsync(DateOnly today, CancellationToken ct);
     Task<int> CountSeriesAsync(CancellationToken ct);
@@ -44,7 +51,7 @@ public interface IGameNightRepository
     Task<IReadOnlyDictionary<Guid, DateOnly>> GetNextOpenNightDatesAsync(DateOnly from, CancellationToken ct);
     void Add(GameNight night);
     /// <summary>Every night on a date, of any status.</summary>
-    Task<IReadOnlyList<GameNight>> GetOnDateAsync(DateOnly date, CancellationToken ct);
+    Task<IReadOnlyList<GameNightDto>> GetOnDateAsync(DateOnly date, CancellationToken ct);
     /// <summary>Every night of a series, of any status.</summary>
     Task<IReadOnlyList<GameNight>> GetOfSeriesAsync(Guid seriesId, CancellationToken ct);
     Task<IReadOnlyList<GameNightSeries>> GetSeriesAsync(CancellationToken ct);
@@ -64,12 +71,17 @@ public interface IGameNightRepository
     Task SaveAsync(CancellationToken ct);
 }
 
-internal static class GameNightMap
+public static class GameNightMap
 {
-    public static GameNightDto ToDto(this GameNight n, DateTimeOffset now) => new(
+    /// <summary>A night's own details, for a query to select: the same for a night read and one just changed.</summary>
+    public static readonly Expression<Func<GameNight, GameNightDto>> Details = n => new GameNightDto(
         n.Id, n.Date, n.StartTime, n.ClosingTime, n.Venue, n.Tables, n.Capacity,
-        n.Status switch { GameNightStatus.Cancelled => GameNightStatusDto.Cancelled, GameNightStatus.Closed => GameNightStatusDto.Closed, _ => GameNightStatusDto.Open },
-        n.Active.Count(), n.Name, n.SeriesId, SelectionMode: n.SelectionMode, TableBuilding: n.TableBuilding);
+        n.Status == GameNightStatus.Cancelled ? GameNightStatusDto.Cancelled : n.Status == GameNightStatus.Closed ? GameNightStatusDto.Closed : GameNightStatusDto.Open,
+        n.Name, n.SeriesId, null, n.SelectionMode, n.TableBuilding);
+
+    private static readonly Func<GameNight, GameNightDto> DetailsOf = Details.Compile();
+
+    public static GameNightDto ToDto(this GameNight n) => DetailsOf(n);
 
     public static RegistrationDto ToDto(this Registration r) => new(r.PersonId, r.RegisteredAt, r.Channel);
 }
@@ -118,7 +130,7 @@ public sealed class ScheduleGameNightUseCase(IGameNightRepository nights, IMembe
         var night = NightOpener.Open(nights, settings, PhaseSchedule.Parse(await ClubSchedule.TextAsync(nights, ct)), request.Date, request.StartTime,
             request.ClosingTime, request.Venue, request.Tables, request.Capacity ?? settings.Capacity, request.SeriesId, request.Name, clock.GetUtcNow());
         await nights.SaveAsync(ct);
-        return Result<GameNightDto>.Ok(night.ToDto(clock.GetUtcNow()));
+        return Result<GameNightDto>.Ok(night.ToDto());
     }
 }
 
@@ -310,80 +322,48 @@ public sealed class RegisterUseCase(IGameNightRepository nights, IPeopleQueries 
 
 public sealed class GameNightQueries(IGameNightRepository nights, IMembershipQueries membership, TimeProvider clock) : IGameNightQueries
 {
-    public async Task<GameNightDto?> GetAsync(GameNightId id, CancellationToken ct) => (await nights.GetAsync(id, ct))?.ToDto(clock.GetUtcNow());
+    public async Task<GameNightDto?> GetAsync(GameNightId id, CancellationToken ct) => await nights.GetManyAsync([id], ct) is [var night] ? night : null;
 
-    public async Task<IReadOnlyDictionary<GameNightId, GameNightDto>> GetManyAsync(IReadOnlyCollection<GameNightId> ids, CancellationToken ct)
-    {
-        if (ids.Count == 0)
-        {
-            return new Dictionary<GameNightId, GameNightDto>();
-        }
-
-        var wanted = ids.ToHashSet();
-        var now = clock.GetUtcNow();
-        return (await nights.GetManyAsync(wanted, ct)).ToDictionary(n => n.Id, n => n.ToDto(now));
-    }
+    public async Task<IReadOnlyDictionary<GameNightId, GameNightDto>> GetManyAsync(IReadOnlyCollection<GameNightId> ids, CancellationToken ct) =>
+        ids.Count == 0 ? new Dictionary<GameNightId, GameNightDto>() : (await nights.GetManyAsync(ids.ToHashSet(), ct)).ToDictionary(n => n.Id);
 
     public Task<string> GetClubPhaseScheduleAsync(CancellationToken ct) => ClubSchedule.TextAsync(nights, ct);
 
-    public async Task<GameNightDto?> GetCurrentAsync(CancellationToken ct)
-    {
-        var settings = await membership.GetClubSettingsAsync(ct);
-        var zone = TimeZoneInfo.FindSystemTimeZoneById(settings.TimeZone);
-        var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(clock.GetUtcNow(), zone).DateTime);
-        return (await nights.GetCurrentAsync(today, ct))?.ToDto(clock.GetUtcNow());
-    }
+    public async Task<GameNightDto?> GetCurrentAsync(CancellationToken ct) => await nights.GetCurrentAsync(await TodayAsync(ct), ct);
 
-    public async Task<IReadOnlyList<GameNightDto>> GetOpenAsync(CancellationToken ct) =>
-        (await nights.GetOpenAsync(ct)).OrderBy(n => n.Date).ThenBy(n => n.StartTime).Select(n => n.ToDto(clock.GetUtcNow())).ToList();
+    public async Task<GameNightDto?> GetUpcomingNightAsync(GameNightId id, CancellationToken ct) =>
+        await nights.GetUpcomingNightAsync(id, await TodayAsync(ct), ct);
+
+    public Task<IReadOnlyList<GameNightDto>> GetOpenAsync(CancellationToken ct) => nights.GetOpenAsync(ct);
 
     public async Task<IReadOnlyList<GameNightDto>> GetOpenOrRestorableAsync(CancellationToken ct)
     {
         var today = await TodayAsync(ct);
         var open = await nights.GetOpenAsync(ct);
         // Every cancelled night not yet past, one-off or series (the repository's every-night read, before no day).
-        var cancelled = (await nights.GetBeforeAsync(DateOnly.MaxValue, ct)).Where(n => n.Status == GameNightStatus.Cancelled && n.Date >= today);
-        return open.Concat(cancelled).OrderBy(n => n.Date).ThenBy(n => n.StartTime).Select(n => n.ToDto(clock.GetUtcNow())).ToList();
+        var cancelled = (await nights.GetBeforeAsync(DateOnly.MaxValue, ct)).Where(n => n.Status == GameNightStatusDto.Cancelled && n.Date >= today);
+        return open.Concat(cancelled).OrderBy(n => n.Date).ThenBy(n => n.StartTime).ToList();
     }
 
-    public async Task<IReadOnlyList<GameNightDto>> GetUpcomingAsync(CancellationToken ct)
-    {
-        var today = await TodayAsync(ct);
-        return (await nights.GetOpenAsync(ct)).Where(n => n.Date >= today).OrderBy(n => n.Date).ThenBy(n => n.StartTime).Select(n => n.ToDto(clock.GetUtcNow())).ToList();
-    }
+    public async Task<IReadOnlyList<GameNightDto>> GetUpcomingAsync(CancellationToken ct) => await nights.GetOpenAsync(await TodayAsync(ct), ct);
 
-    public async Task<IReadOnlyList<GameNightDto>> GetPastAsync(CancellationToken ct)
-    {
-        var today = await TodayAsync(ct);
-        return (await nights.GetBeforeAsync(today, ct)).OrderByDescending(n => n.Date).ThenByDescending(n => n.StartTime).Select(n => n.ToDto(clock.GetUtcNow())).ToList();
-    }
+    public async Task<IReadOnlyList<GameNightDto>> GetPastAsync(CancellationToken ct) =>
+        (await nights.GetBeforeAsync(await TodayAsync(ct), ct)).OrderByDescending(n => n.Date).ThenByDescending(n => n.StartTime).ToList();
 
     public async Task<(PageSlice<GameNightDto> Nights, IReadOnlyList<int>? Years)> FindPastAsync(
-        int? year, bool cancelledOnly, int? page, int? pageSize, bool includeYears, CancellationToken ct)
-    {
-        var (found, years) = await nights.FindPastAsync(await TodayAsync(ct), year, cancelledOnly, page, pageSize, includeYears, ct);
-        var now = clock.GetUtcNow();
-        return (new PageSlice<GameNightDto>(found.Items.Select(n => n.ToDto(now)).ToList(), found.Total, found.Page, found.PageSize), years);
-    }
+        int? year, bool cancelledOnly, int? page, int? pageSize, bool includeYears, CancellationToken ct) =>
+        await nights.FindPastAsync(await TodayAsync(ct), year, cancelledOnly, page, pageSize, includeYears, ct);
 
     public async Task<(GameNightDto Night, DateOnly? Previous, DateOnly? Next)?> GetPastNightAsync(DateOnly date, CancellationToken ct) =>
-        await nights.GetPastNightAsync(date, await TodayAsync(ct), ct) is { } found
-            ? (found.Night.ToDto(clock.GetUtcNow()), found.Previous, found.Next)
-            : null;
+        await nights.GetPastNightAsync(date, await TodayAsync(ct), ct);
 
-    public async Task<GameNightDto?> GetLastNightAsync(CancellationToken ct) =>
-        (await nights.GetLastNightAsync(await TodayAsync(ct), ct))?.ToDto(clock.GetUtcNow());
+    public async Task<GameNightDto?> GetLastNightAsync(CancellationToken ct) => await nights.GetLastNightAsync(await TodayAsync(ct), ct);
 
     public async Task<int> CountNightsAsync(CancellationToken ct) => await nights.CountNightsAsync(await TodayAsync(ct), ct);
 
     public Task<int> CountSeriesAsync(CancellationToken ct) => nights.CountSeriesAsync(ct);
 
-    private async Task<DateOnly> TodayAsync(CancellationToken ct)
-    {
-        var settings = await membership.GetClubSettingsAsync(ct);
-        var zone = TimeZoneInfo.FindSystemTimeZoneById(settings.TimeZone);
-        return DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(clock.GetUtcNow(), zone).DateTime);
-    }
+    private async Task<DateOnly> TodayAsync(CancellationToken ct) => ClubClock.Today(await membership.GetClubSettingsAsync(ct), clock.GetUtcNow());
 
     public async Task<IReadOnlyList<RegistrationDto>> GetRegistrationsAsync(GameNightId id, CancellationToken ct) =>
         (await GetRegistrationsAsync([id], ct))[id];
@@ -499,8 +479,7 @@ public sealed record NightRegistrations(Guid Night, IReadOnlyList<RegistrationSn
 /// <summary>A club's past nights, written straight as closed nights with who came (the club import).</summary>
 public sealed class RecordPastNights(IGameNightRepository nights, IMembershipQueries membership, TimeProvider clock) : IRecordPastNights
 {
-    public async Task<IReadOnlyList<GameNightDto>> GetOnDateAsync(DateOnly date, CancellationToken ct) =>
-        (await nights.GetOnDateAsync(date, ct)).Select(n => n.ToDto(clock.GetUtcNow())).ToList();
+    public Task<IReadOnlyList<GameNightDto>> GetOnDateAsync(DateOnly date, CancellationToken ct) => nights.GetOnDateAsync(date, ct);
 
     public async Task<Result<GameNightDto>> RecordAsync(PastNight past, PersonId organiser, CancellationToken ct)
     {
@@ -530,6 +509,6 @@ public sealed class RecordPastNights(IGameNightRepository nights, IMembershipQue
         nights.Add(night);
         nights.Outbox.Add(new PastNightRecorded(night.Id, night.Date, night.Active.Count(), organiser) { OccurredAt = now });
         await nights.SaveAsync(ct);
-        return Result<GameNightDto>.Ok(night.ToDto(now));
+        return Result<GameNightDto>.Ok(night.ToDto());
     }
 }

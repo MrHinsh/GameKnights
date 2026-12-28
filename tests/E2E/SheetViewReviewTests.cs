@@ -189,7 +189,7 @@ public class SheetViewReviewTests(RunningApp app)
         {
             await UseAsync(async sp =>
             {
-                var limit = (await sp.GetRequiredService<IGameNightQueries>().GetAsync(app.CurrentNight, Ct))!.Registered;
+                var limit = (await sp.GetRequiredService<IGameNightQueries>().GetRegistrationsAsync(app.CurrentNight, Ct)).Count;
                 Assert.True((await sp.GetRequiredService<IScheduleNights>().ChangeAsync(app.CurrentNight, new NightChange(Capacity: limit), organiser, Ct)).IsSuccess);
                 Assert.True((await sp.GetRequiredService<IRegister>().WaitForPlaceAsync(app.CurrentNight, person, organiser, Channel.Proxy, Ct)).IsSuccess);
                 return true;

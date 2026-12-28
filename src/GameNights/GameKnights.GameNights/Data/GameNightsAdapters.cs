@@ -101,21 +101,31 @@ public sealed class GameNightRepository(GameNightsDbContext db, RequestReads? re
             (await db.Outbox.AsNoTracking().Where(m => m.DispatchedAt == null && m.Type.StartsWith(RegistrationChangedName)).OrderBy(m => m.Id).Select(m => m.Payload).ToListAsync(ct))
                 .Select(p => JsonSerializer.Deserialize<RegistrationChanged>(p, OutboxDbContextBase.JsonOptions)!).ToList());
 
-    public async Task<GameNight?> GetAsync(GameNightId id, CancellationToken ct) => await GetManyAsync([id], ct) is [var night] ? night : null;
+    public Task<GameNight?> GetAsync(GameNightId id, CancellationToken ct) =>
+        _reads.OnceAsync(this, id, () => db.GameNights.FirstOrDefaultAsync(n => n.Id == id, ct));
 
-    public Task<GameNight?> GetCurrentAsync(DateOnly today, CancellationToken ct) =>
-        _reads.OnceAsync(this, today, () => db.GameNights.Where(n => n.Status == GameNightStatus.Open && n.Date >= today).OrderBy(n => n.Date).FirstOrDefaultAsync(ct));
+    /// <summary>The open nights from the date on, soonest first.</summary>
+    private IQueryable<GameNight> Open(DateOnly from) =>
+        db.GameNights.Where(n => n.Status == GameNightStatus.Open && n.Date >= from).OrderBy(n => n.Date).ThenBy(n => n.StartTime).ThenBy(n => n.Id);
 
-    public Task<IReadOnlyList<GameNight>> GetOpenAsync(CancellationToken ct) =>
-        _reads.OnceAsync<IReadOnlyList<GameNight>>(this, null, async () => await db.GameNights.Where(n => n.Status == GameNightStatus.Open).ToListAsync(ct));
+    public Task<GameNightDto?> GetCurrentAsync(DateOnly today, CancellationToken ct) =>
+        _reads.OnceAsync(this, today, () => Open(today).Select(GameNightMap.Details).FirstOrDefaultAsync(ct));
 
-    public async Task<IReadOnlyList<GameNight>> GetBeforeAsync(DateOnly day, CancellationToken ct) =>
-        await db.GameNights.Where(n => n.Date < day).ToListAsync(ct);
+    public Task<GameNightDto?> GetUpcomingNightAsync(GameNightId id, DateOnly today, CancellationToken ct) =>
+        _reads.OnceAsync(this, (id, today), () => Open(today).Where(n => n.Id == id).Select(GameNightMap.Details).FirstOrDefaultAsync(ct));
 
-    public Task<IReadOnlyList<GameNight>> GetManyAsync(IReadOnlyCollection<GameNightId> ids, CancellationToken ct) =>
-        _reads.RowsAsync(this, ids, missing => db.GameNights.Where(n => EF.Parameter(missing.ToList()).Contains(n.Id)).ToListAsync(ct), n => n.Id);
+    public Task<IReadOnlyList<GameNightDto>> GetOpenAsync(CancellationToken ct) => GetOpenAsync(DateOnly.MinValue, ct);
 
-    public async Task<(PageSlice<GameNight> Nights, IReadOnlyList<int>? Years)> FindPastAsync(
+    public Task<IReadOnlyList<GameNightDto>> GetOpenAsync(DateOnly from, CancellationToken ct) =>
+        _reads.OnceAsync<IReadOnlyList<GameNightDto>>(this, from, async () => await Open(from).Select(GameNightMap.Details).ToListAsync(ct));
+
+    public async Task<IReadOnlyList<GameNightDto>> GetBeforeAsync(DateOnly day, CancellationToken ct) =>
+        await db.GameNights.Where(n => n.Date < day).Select(GameNightMap.Details).ToListAsync(ct);
+
+    public Task<IReadOnlyList<GameNightDto>> GetManyAsync(IReadOnlyCollection<GameNightId> ids, CancellationToken ct) =>
+        _reads.RowsAsync(this, ids, missing => db.GameNights.Where(n => EF.Parameter(missing.ToList()).Contains(n.Id)).Select(GameNightMap.Details).ToListAsync(ct), n => n.Id);
+
+    public async Task<(PageSlice<GameNightDto> Nights, IReadOnlyList<int>? Years)> FindPastAsync(
         DateOnly before, int? year, bool cancelledOnly, int? page, int? pageSize, bool includeYears, CancellationToken ct)
     {
         var past = db.GameNights.AsNoTracking().Where(n => n.Date < before);
@@ -132,26 +142,26 @@ public sealed class GameNightRepository(GameNightsDbContext db, RequestReads? re
             past = past.Where(n => n.Status == GameNightStatus.Cancelled);
         }
 
-        var ordered = past.OrderByDescending(n => n.Date).ThenByDescending(n => n.StartTime).ThenBy(n => n.Id);
+        var ordered = past.OrderByDescending(n => n.Date).ThenByDescending(n => n.StartTime).ThenBy(n => n.Id).Select(GameNightMap.Details);
         if (page is null && pageSize is null)
         {
             var all = await ordered.ToListAsync(ct);
-            return (new PageSlice<GameNight>(all, all.Count, 1, all.Count), years);
+            return (new PageSlice<GameNightDto>(all, all.Count, 1, all.Count), years);
         }
 
         var size = pageSize ?? Paging.DefaultPageSize;
         var total = await past.CountAsync(ct);
         var at = Paging.Clamp(page ?? 1, total, size);
-        return (new PageSlice<GameNight>(await ordered.Skip((at - 1) * size).Take(size).ToListAsync(ct), total, at, size), years);
+        return (new PageSlice<GameNightDto>(await ordered.Skip((at - 1) * size).Take(size).ToListAsync(ct), total, at, size), years);
     }
 
     /// <summary>The nights held: not cancelled, dated before the day.</summary>
     private IQueryable<GameNight> Held(DateOnly before) =>
         db.GameNights.AsNoTracking().Where(n => n.Date < before && n.Status != GameNightStatus.Cancelled);
 
-    public async Task<(GameNight Night, DateOnly? Previous, DateOnly? Next)?> GetPastNightAsync(DateOnly date, DateOnly before, CancellationToken ct)
+    public async Task<(GameNightDto Night, DateOnly? Previous, DateOnly? Next)?> GetPastNightAsync(DateOnly date, DateOnly before, CancellationToken ct)
     {
-        if (await Held(before).Where(n => n.Date == date).OrderByDescending(n => n.StartTime).ThenBy(n => n.Id).FirstOrDefaultAsync(ct) is not { } night)
+        if (await Held(before).Where(n => n.Date == date).OrderByDescending(n => n.StartTime).ThenBy(n => n.Id).Select(GameNightMap.Details).FirstOrDefaultAsync(ct) is not { } night)
         {
             return null;
         }
@@ -160,8 +170,8 @@ public sealed class GameNightRepository(GameNightsDbContext db, RequestReads? re
         return (night, previous, await Held(before).Where(n => n.Date > date).MinAsync(n => (DateOnly?)n.Date, ct));
     }
 
-    public Task<GameNight?> GetLastNightAsync(DateOnly before, CancellationToken ct) =>
-        Held(before).OrderByDescending(n => n.Date).ThenByDescending(n => n.StartTime).ThenBy(n => n.Id).FirstOrDefaultAsync(ct);
+    public Task<GameNightDto?> GetLastNightAsync(DateOnly before, CancellationToken ct) =>
+        Held(before).OrderByDescending(n => n.Date).ThenByDescending(n => n.StartTime).ThenBy(n => n.Id).Select(GameNightMap.Details).FirstOrDefaultAsync(ct);
 
     public Task<int> CountNightsAsync(DateOnly today, CancellationToken ct) =>
         db.GameNights.CountAsync(n => n.Date < today ? n.Status != GameNightStatus.Cancelled : n.SeriesId == null && n.Status == GameNightStatus.Open, ct);
@@ -216,8 +226,8 @@ public sealed class GameNightRepository(GameNightsDbContext db, RequestReads? re
 
     public void Add(GameNight night) => db.GameNights.Add(night);
 
-    public async Task<IReadOnlyList<GameNight>> GetOnDateAsync(DateOnly date, CancellationToken ct) =>
-        await db.GameNights.Where(n => n.Date == date).ToListAsync(ct);
+    public async Task<IReadOnlyList<GameNightDto>> GetOnDateAsync(DateOnly date, CancellationToken ct) =>
+        await db.GameNights.Where(n => n.Date == date).Select(GameNightMap.Details).ToListAsync(ct);
 
     public async Task<IReadOnlyList<GameNight>> GetOfSeriesAsync(Guid seriesId, CancellationToken ct) =>
         await db.GameNights.Where(n => n.SeriesId == seriesId).ToListAsync(ct);

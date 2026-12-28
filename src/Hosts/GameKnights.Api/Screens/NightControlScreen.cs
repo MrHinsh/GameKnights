@@ -105,6 +105,7 @@ public sealed class NightControlScreen(
         var offered = await selection.GetOfferedGamesAsync(night.Id, ct);
         // Only people coming count as having picked; a host's default picks count as theirs (FR-016a).
         var picked = await selection.GetPeopleWhoHaveChosenAsync(night.Id, ct);
+        var registered = (await nights.GetRegistrationsAsync(night.Id, ct)).Count;
         var published = (await seating.GetNightsWithPublishedTablesAsync([night.Id], ct)).Contains(night.Id);
         var hosts = offered.SelectMany(o => o.Hosts.Select(h => h.Host)).Distinct().Count();
 
@@ -119,11 +120,11 @@ public sealed class NightControlScreen(
             p.Kind, PhaseName(p.Kind), p.State.ToString(), p.OpensAt, p.ClosesAt, When(p.State, p.OpensAt, p.ClosesAt),
             p.Kind == Democracy.HostCall
                 ? $"{hosts} {(hosts == 1 ? "host" : "hosts")} offered {offered.Count} {(offered.Count == 1 ? "game" : "games")}"
-                : $"{picked.Count} of {night.Registered} have picked",
+                : $"{picked.Count} of {registered} have picked",
             p.Locked)).ToList();
 
         return new NightDetailView(night.Id.Value, night.Name, night.Date, night.StartTime, night.ClosingTime, night.Venue, night.Capacity,
-            night.Registered, night.SeriesId is null, published, list);
+            registered, night.SeriesId is null, published, list);
     }
 
     private static string PhaseName(string kind) => kind == Democracy.HostCall ? "Host call" : Democracy.Voting;

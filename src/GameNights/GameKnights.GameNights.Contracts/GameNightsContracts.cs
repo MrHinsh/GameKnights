@@ -10,6 +10,7 @@ public enum GameNightStatusDto
     Closed,
 }
 
+/// <summary>A night's own details. Who is coming, and how many, is asked for by itself (<see cref="IGameNightQueries.GetRegistrationsAsync(GameNightId, CancellationToken)"/>).</summary>
 public sealed record GameNightDto(
     GameNightId Id,
     DateOnly Date,
@@ -19,7 +20,6 @@ public sealed record GameNightDto(
     int? Tables,
     int? Capacity,
     GameNightStatusDto Status,
-    int Registered,
     string? Name = null,
     Guid? SeriesId = null,
     string? WhatsAppNotice = null,
@@ -39,10 +39,12 @@ public interface IGameNightQueries
     Task<GameNightDto?> GetAsync(GameNightId id, CancellationToken ct);
     /// <summary>The nights among these ids, of any status, in one read; an id that is no night is left out.</summary>
     Task<IReadOnlyDictionary<GameNightId, GameNightDto>> GetManyAsync(IReadOnlyCollection<GameNightId> ids, CancellationToken ct);
-    /// <summary>The current night of the series: the next one not yet closed or cancelled.</summary>
+    /// <summary>The current night: the soonest upcoming one, of any series or a one-off.</summary>
     Task<GameNightDto?> GetCurrentAsync(CancellationToken ct);
     /// <summary>Every upcoming game night, of every series and one-offs, soonest first (the link's list).</summary>
     Task<IReadOnlyList<GameNightDto>> GetUpcomingAsync(CancellationToken ct);
+    /// <summary>The night, when it is one of the upcoming ones (<see cref="GetUpcomingAsync"/>); null for any other.</summary>
+    Task<GameNightDto?> GetUpcomingNightAsync(GameNightId id, CancellationToken ct);
     /// <summary>Every open night, whatever its date (an open night dated before today included), soonest first; for the upgrade steps (#55).</summary>
     Task<IReadOnlyList<GameNightDto>> GetOpenAsync(CancellationToken ct);
     /// <summary>

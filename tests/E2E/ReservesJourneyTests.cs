@@ -65,7 +65,7 @@ public class ReservesJourneyTests(RunningApp app)
         var name = phone ? "Rory Reserve" : "Robin Reserve";
         try
         {
-            await SetLimitAsync(await UseAsync(async sp => (await sp.GetRequiredService<IGameNightQueries>().GetAsync(Night, Ct))!.Registered));
+            await SetLimitAsync(await UseAsync(async sp => (await sp.GetRequiredService<IGameNightQueries>().GetRegistrationsAsync(Night, Ct)).Count));
 
             var page = await (await app.Browser.NewContextAsync(MyPagesTests.Size(phone))).NewPageAsync();
             await page.GotoAsync(app.BaseUrl + app.NightPath + "?view=whole-night");
@@ -135,7 +135,7 @@ public class ReservesJourneyTests(RunningApp app)
         });
         try
         {
-            await SetLimitAsync(await UseAsync(async sp => (await sp.GetRequiredService<IGameNightQueries>().GetAsync(Night, Ct))!.Registered));
+            await SetLimitAsync(await UseAsync(async sp => (await sp.GetRequiredService<IGameNightQueries>().GetRegistrationsAsync(Night, Ct)).Count));
             await UseAsync(async sp => (await sp.GetRequiredService<IRegister>().WaitForPlaceAsync(Night, reserve, organiser, Channel.Proxy, Ct)).IsSuccess);
             await UseAsync(async sp => (await sp.GetRequiredService<GameKnights.Selection.Contracts.IControlPhases>().CloseAsync(Night, "Voting", organiser, Ct)).IsSuccess);
             await UseAsync(async sp => (await sp.GetRequiredService<IRegister>().WithdrawAsync(Night, filler, organiser, Channel.Proxy, Ct)).IsSuccess);
@@ -192,7 +192,7 @@ public class ReservesJourneyTests(RunningApp app)
         });
         try
         {
-            await SetLimitAsync(await UseAsync(async sp => (await sp.GetRequiredService<IGameNightQueries>().GetAsync(Night, Ct))!.Registered));
+            await SetLimitAsync(await UseAsync(async sp => (await sp.GetRequiredService<IGameNightQueries>().GetRegistrationsAsync(Night, Ct)).Count));
             Assert.True(await UseAsync(async sp => (await sp.GetRequiredService<IRegister>().WaitForPlaceAsync(Night, reserve, organiser, Channel.Proxy, Ct)).IsSuccess));
             await UseAsync(sp => sp.GetRequiredService<GameKnights.Workers.Dispatch.OutboxDispatcher>().DispatchPendingAsync(Ct));
 
@@ -231,7 +231,7 @@ public class ReservesJourneyTests(RunningApp app)
         var name = $"Nights {Guid.NewGuid():N}"[..14];
         try
         {
-            await SetLimitAsync(Math.Max(1, await UseAsync(async sp => (await sp.GetRequiredService<IGameNightQueries>().GetAsync(Night, Ct))!.Registered)));
+            await SetLimitAsync(Math.Max(1, await UseAsync(async sp => (await sp.GetRequiredService<IGameNightQueries>().GetRegistrationsAsync(Night, Ct)).Count)));
             foreach (var again in new[] { false, true })
             {
                 var page = await (await app.Browser.NewContextAsync(MyPagesTests.Size(phone))).NewPageAsync();
@@ -278,7 +278,7 @@ public class ReservesJourneyTests(RunningApp app)
 
         try
         {
-            await SetLimitAsync(Math.Max(1, await UseAsync(async sp => (await sp.GetRequiredService<IGameNightQueries>().GetAsync(Night, Ct))!.Registered)));
+            await SetLimitAsync(Math.Max(1, await UseAsync(async sp => (await sp.GetRequiredService<IGameNightQueries>().GetRegistrationsAsync(Night, Ct)).Count)));
             await page.GotoAsync(app.BaseUrl + app.NightPath + "?view=guided");
             await Assertions.Expect(page.Locator("[data-live=true]").First).ToBeAttachedAsync();
             await page.GetByRole(AriaRole.Button, new() { Name = "+ Join the reserves" }).ClickAsync();

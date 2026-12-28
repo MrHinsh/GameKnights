@@ -122,7 +122,7 @@ public class SheetViewDefaultTests(RunningApp app)
         Assert.True(r.IsSuccess, r.Refusal?.Message);
     }
 
-    private Task<int> ComingAsync(GameNightId night) => UseAsync(async sp => (await sp.GetRequiredService<IGameNightQueries>().GetAsync(night, Ct))!.Registered);
+    private Task<int> ComingAsync(GameNightId night) => UseAsync(async sp => (await sp.GetRequiredService<IGameNightQueries>().GetRegistrationsAsync(night, Ct)).Count);
 
     private async Task<IPage> PageAsync(int width, int height, PersonId? remembered = null)
     {

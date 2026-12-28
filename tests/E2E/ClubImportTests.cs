@@ -136,7 +136,7 @@ public class ClubImportTests(ImportApp app) : IClassFixture<ImportApp>
             var sp = scope.ServiceProvider;
             var march = Assert.Single(await sp.GetRequiredService<IRecordPastNights>().GetOnDateAsync(new DateOnly(2026, 3, 2), TestContext.Current.CancellationToken));
             Assert.Equal(GameNightStatusDto.Closed, march.Status);
-            Assert.Equal(8, march.Registered);
+            Assert.Equal(8, (await sp.GetRequiredService<IGameNightQueries>().GetRegistrationsAsync(march.Id, TestContext.Current.CancellationToken)).Count);
             var tables = await sp.GetRequiredService<ISeatingQueries>().GetPublishedAsync(march.Id, TestContext.Current.CancellationToken);
             Assert.NotNull(tables);
             Assert.Equal(3, tables.Count);

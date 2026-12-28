@@ -220,7 +220,7 @@ public sealed class ScheduleNights(
         var night = NightOpener.Open(nights, settings, schedule, request.Date, start,
             request.ClosingTime ?? settings.ClosingTime, venue, settings.Tables, capacity, null, request.Name, Now, mode, tableBuilding);
         await nights.SaveAsync(ct);
-        return Result<GameNightDto>.Ok(night.ToDto(Now));
+        return Result<GameNightDto>.Ok(night.ToDto());
     }
 
     public async Task<Result<GameNightDto>> CancelAsync(GameNightId nightId, PersonId organiser, CancellationToken ct)
@@ -346,7 +346,7 @@ public sealed class ScheduleNights(
         }
 
         await nights.SaveAsync(ct);
-        return Result<GameNightDto>.Ok(night.ToDto(Now));
+        return Result<GameNightDto>.Ok(night.ToDto());
     }
 
     private async Task<Result<GameNightSeriesDto>> ChangeSeriesAsync(
