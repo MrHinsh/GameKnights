@@ -106,7 +106,8 @@ Operations are under `/api`; the checked list is `tests/Architecture/ParityTests
 - `IGameNightQueries.GetAllSeriesAsync` gives every series, ended ones included, running ones first and then by name, each as a `GameNightSeriesSummaryDto`: its id, name, weekday, start and closing times, venue, skipped dates and whether it has ended. It leaves out the next night, which takes a read of the open nights. Night control, the audit trail, the club export and the club import use it, and each checks its own caller's role. `ListSeriesAsync`, for organisers, gives the next night too.
 - `GetSeriesNameAsync` gives one series' name, `GetUpcomingNightAsync` one night if it is upcoming, `IsRegisteredAsync`
   whether one person is coming, `GetPastNightAsync` one past night by its date, with the dates either side,
-  `GetLastNightAsync` the last night held, and `CountNightsAsync` and `CountSeriesAsync` how many nights and series there are.
+  `GetLastNightAsync` the last night held, `CountSeriesAsync` how many series are running, and `CountNightsAsync`
+  how many nights the club has held, together with the open nights to come that are in no running series: the counts the club export shows.
 - `FindPastAsync` gives a page of past nights by year and cancelled only. The years that have past nights are given only
   when asked (`includeYears`): Past nights asks once, in the call that fills its first page, and `list_past_nights` always
   asks.
