@@ -267,6 +267,23 @@ public sealed class OpenLinkScreen(
             all.Count, shown));
     }
 
+    /// <summary>What can be picked on a night: how many places a ballot has, the night's mode and the offered games by name. Nobody's picks are read.</summary>
+    public async Task<ApiResult<OfferedGamesToPickView>> GetOfferedGamesToPickAsync(Guid night, CancellationToken ct)
+    {
+        var target = await ComingNightAsync(nights, new GameNightId(night), ct);
+        if (!target.IsSuccess)
+        {
+            return Fail<OfferedGamesToPickView>(target.Refusal!);
+        }
+
+        var id = target.Value!.Id;
+        var names = await games.GetNamesAsync((await selection.GetOfferedGamesAsync(id, ct)).Select(o => o.GameId), ct);
+        var settings = await selection.GetNightSettingsAsync(id, ct);
+        return ApiResult<OfferedGamesToPickView>.Success(new OfferedGamesToPickView(
+            settings.MaxRanks, settings.Mode,
+            names.Select(g => new OfferedGamesToPickView.Game(g.Key.Value, g.Value)).OrderBy(g => g.Name).ToList()));
+    }
+
     /// <summary>The offered games by name, each with its hosts by "Your name", who picked it and whether it fits the night.</summary>
     private List<OfferedGameView> OfferedViews(
         GameNightDto details, ClubSettingsDto settings, IReadOnlyList<OfferedGameDto> offered, IReadOnlyDictionary<GameId, GameDto> gameDetails,

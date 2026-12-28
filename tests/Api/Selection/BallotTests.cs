@@ -679,6 +679,25 @@ public sealed class OfferedGameFilterTests(ApiApp app) : IClassFixture<ApiApp>
         await app.Anonymous.Get($"{Night}/offered-games").Forbidden();
     }
 
+    /// <summary>What can be picked is the night's own places, mode and games by name, and holds nobody else.</summary>
+    [Fact]
+    [Covers("GET", "/api/me/nights/{id:guid}/offered-games/to-pick")]
+    public async Task What_can_be_picked_is_the_nights_places_mode_and_games_and_nothing_else()
+    {
+        var ellis = app.As(app.Ellis);
+        var night = await ellis.Get(Night).Ok<OpenLinkView>();
+        var toPick = await ellis.Get($"{Night}/offered-games/to-pick").Ok<OfferedGamesToPickView>();
+        Assert.Equal((night.MaxRanks, night.Mode), (toPick.MaxRanks, toPick.Mode));
+        Assert.Equal(night.OfferedGames!.Select(g => (g.Game.Id, g.Game.Name)), toPick.OfferedGames.Select(g => (g.Id, g.Name)));
+
+        var json = await ellis.Get($"{Night}/offered-games/to-pick").Ok<JsonElement>();
+        Assert.Equal(["maxRanks", "mode", "offeredGames"], json.EnumerateObject().Select(p => p.Name).Order());
+        Assert.All(json.GetProperty("offeredGames").EnumerateArray(), g => Assert.Equal(["id", "name"], g.EnumerateObject().Select(p => p.Name).Order()));
+
+        await ellis.Get($"/api/me/nights/{Guid.NewGuid()}/offered-games/to-pick").Refused(HttpStatusCode.NotFound, "night-not-found");
+        await app.Anonymous.Get($"{Night}/offered-games/to-pick").Forbidden();
+    }
+
     [Fact]
     public async Task Hide_what_I_have_picked_leaves_out_only_the_callers_own_picks()
     {

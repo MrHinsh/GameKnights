@@ -34,6 +34,8 @@ public partial interface IClubApi
     Task<ApiResult<OpenLinkView>> GetMyNightAsync(Guid nightId, OfferedGameListFilter filter, NightParts? parts = null, CancellationToken ct = default);
     /// <summary>A night's offered games alone, by the same filters as the night, and a search of their names, hosts and who picked them.</summary>
     Task<ApiResult<OfferedGamesView>> GetOfferedGamesAsync(Guid nightId, OfferedGameListFilter? filter = null, string? search = null, CancellationToken ct = default);
+    /// <summary>What I can pick on a night: its places, its mode and the offered games' names, without who is coming or their picks.</summary>
+    Task<ApiResult<OfferedGamesToPickView>> GetOfferedGamesToPickAsync(Guid nightId, CancellationToken ct = default);
     Task<ApiResult<PersonView>> RegisterMeAsync(Guid nightId, CancellationToken ct = default);
     Task<ApiResult<bool>> WithdrawMeAsync(Guid nightId, CancellationToken ct = default);
     /// <summary>My picks on a night; with <c>includeRemembered</c>, also my last OK or Not for me on its games I have not marked.</summary>
@@ -74,6 +76,9 @@ public sealed partial class HttpClubApi
 
     public Task<ApiResult<OfferedGamesView>> GetOfferedGamesAsync(Guid nightId, OfferedGameListFilter? filter = null, string? search = null, CancellationToken ct = default) =>
         SendAsync<OfferedGamesView>(HttpMethod.Get, $"api/me/nights/{nightId}/offered-games{Joined(filter?.Query() ?? "", Query(("search", search)))}", null, ct);
+
+    public Task<ApiResult<OfferedGamesToPickView>> GetOfferedGamesToPickAsync(Guid nightId, CancellationToken ct = default) =>
+        SendAsync<OfferedGamesToPickView>(HttpMethod.Get, $"api/me/nights/{nightId}/offered-games/to-pick", null, ct);
 
     /// <summary>Two query strings as one.</summary>
     private static string Joined(string first, string second) => first.Length > 0 && second.Length > 0 ? $"{first}&{second[1..]}" : first + second;

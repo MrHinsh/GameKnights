@@ -30,6 +30,7 @@ public static class MeEndpoints
             Http.From(await s.GetNightAsync(id, new OfferedGameListFilter(players, playTime, teaching, hidePicked), parts, ct)));
         api.MapGet("/nights/{id:guid}/offered-games", async (Guid id, int? players, string? playTime, bool? teaching, bool? hidePicked, string? search, MeScreen s, CancellationToken ct) =>
             Http.From(await s.GetOfferedGamesAsync(id, new OfferedGameListFilter(players, playTime, teaching, hidePicked), search, ct)));
+        api.MapGet("/nights/{id:guid}/offered-games/to-pick", async (Guid id, MeScreen s, CancellationToken ct) => Http.From(await s.GetOfferedGamesToPickAsync(id, ct)));
         api.MapPut("/nights/{id:guid}/registration", async (Guid id, MeScreen s, CancellationToken ct) => Http.From(await s.RegisterAsync(id, ct)));
         api.MapDelete("/nights/{id:guid}/registration", async (Guid id, MeScreen s, CancellationToken ct) => Http.From(await s.WithdrawAsync(id, ct)));
         api.MapGet("/nights/{id:guid}/ballot", async (Guid id, bool? includeRemembered, MeScreen s, CancellationToken ct) =>

@@ -25,6 +25,15 @@ public sealed record OfferedGameView(
 public sealed record OfferedGamesView(
     Guid GameNightId, DateOnly Date, bool VotingOpen, int MaxRanks, bool ShowOkMarks, bool ShowNoMarks, int OfferedTotal, IReadOnlyList<OfferedGameView> OfferedGames);
 
+/// <summary>
+/// What can be picked on a night: how many places a ballot has (MaxRanks), the night's selection mode, and the offered games
+/// by name.
+/// </summary>
+public sealed record OfferedGamesToPickView(int MaxRanks, string Mode, IReadOnlyList<OfferedGamesToPickView.Game> OfferedGames)
+{
+    public sealed record Game(Guid Id, string Name);
+}
+
 /// <summary>One host's nomination of an offered game: who hosts it and which of their games it is, by its number (#113, FR-019).</summary>
 public sealed record NightNomination(Guid NominationId, string HostName, int Number, Guid HostId);
 

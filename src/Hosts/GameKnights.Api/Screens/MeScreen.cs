@@ -157,6 +157,10 @@ public sealed class MeScreen(
         return await AccountAsync(ct) is { } me ? await openLink.GetOfferedGamesAsync(me.Id, night, filter, search, ct) : MembersOnly<OfferedGamesView>();
     }
 
+    /// <summary>What can be picked on a night: its places, its mode and the offered games' names.</summary>
+    public async Task<ApiResult<OfferedGamesToPickView>> GetOfferedGamesToPickAsync(Guid night, CancellationToken ct) =>
+        await AccountAsync(ct) is null ? MembersOnly<OfferedGamesToPickView>() : await openLink.GetOfferedGamesToPickAsync(night, ct);
+
     private static string? Problem(OfferedGameListFilter filter) =>
         !string.IsNullOrWhiteSpace(filter.PlayTime) && OfferedGameFinder.PlayTimeMinutes(filter.PlayTime) is null ? "playTime is short, medium or long."
         : filter.Players is < 1 ? "players is a number of players, 1 or more."

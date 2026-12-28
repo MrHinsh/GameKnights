@@ -213,12 +213,12 @@ public sealed class GameChoiceTools
 
     private static async Task<MyPicks> NamedAsync(IClubApi api, Guid night, BallotView ballot, CancellationToken ct)
     {
-        var view = (await api.GetMyNightAsync(night, ct: ct)).Value;
-        var offered = view?.OfferedGames ?? [];
-        string Name(Guid id) => offered.FirstOrDefault(o => o.Game.Id == id)?.Game.Name ?? id.ToString();
-        var places = view?.MaxRanks ?? ballot.Ranks.Count;
+        var toPick = (await api.GetOfferedGamesToPickAsync(night, ct)).Value;
+        var offered = toPick?.OfferedGames ?? [];
+        string Name(Guid id) => offered.FirstOrDefault(g => g.Id == id)?.Name ?? id.ToString();
+        var places = toPick?.MaxRanks ?? ballot.Ranks.Count;
         return new MyPicks(night, ballot.Ranks.Select(Name).ToList(), ballot.Ok.Select(Name).ToList(), ballot.No.Select(Name).ToList(), ballot.IsDefault, ballot,
-            view?.Mode ?? "Democracy", places, Math.Max(0, places - ballot.Ranks.Count),
+            toPick?.Mode ?? "Democracy", places, Math.Max(0, places - ballot.Ranks.Count),
             (ballot.RememberedOk ?? []).Select(Name).ToList(), (ballot.RememberedNo ?? []).Select(Name).ToList(),
             (ballot.Places ?? ballot.Ranks).Select(g => g == Guid.Empty ? null : Name(g)).ToList(), ballot.AnyGame, ballot.PreferredComplexity);
     }
