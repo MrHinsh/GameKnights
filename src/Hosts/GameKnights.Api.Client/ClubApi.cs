@@ -30,15 +30,17 @@ public partial interface IClubApi
     Task<ApiResult<PersonView>> RegisterExistingAsync(string link, Guid nightId, Guid personId, CancellationToken ct = default);
     Task<ApiResult<bool>> WithdrawAsync(string link, Guid nightId, Guid personId, CancellationToken ct = default);
     Task<ApiResult<BallotView>> SaveBallotAsync(string link, Guid nightId, Guid personId, BallotInput ballot, CancellationToken ct = default);
-    /// <summary>The host call for one night, for the person acting through the link.</summary>
-    Task<ApiResult<HostCallView>> GetHostCallAsync(string link, Guid nightId, Guid personId, CancellationToken ct = default);
+    /// <summary>
+    /// The host call for one night, for the person acting through the link. Here and on every nomination change, includePoints
+    /// asks for each game's points so far, how many need a teach for it and the club's table-teach default.
+    /// </summary>
+    Task<ApiResult<HostCallView>> GetHostCallAsync(string link, Guid nightId, Guid personId, bool includePoints = false, CancellationToken ct = default);
     Task<ApiResult<IReadOnlyList<GameSearchHitView>>> SearchGamesAsync(string link, string query, IReadOnlyCollection<string>? gameTypes = null, string? sort = null, CancellationToken ct = default);
-    Task<ApiResult<HostCallView>> NominateAsync(string link, Guid nightId, Guid personId, int bggId, bool preferred, CancellationToken ct = default);
-    Task<ApiResult<HostCallView>> WithdrawNominationAsync(string link, Guid nightId, Guid personId, Guid nominationId, CancellationToken ct = default);
-    Task<ApiResult<HostCallView>> MarkPreferredAsync(string link, Guid nightId, Guid personId, Guid nominationId, CancellationToken ct = default);
-    Task<ApiResult<HostCallView>> SetPlayersAsync(string link, Guid nightId, Guid personId, Guid nominationId, int minPlayers, int maxPlayers, CancellationToken ct = default);
-    Task<ApiResult<HostCallView>> AddExpansionAsync(string link, Guid nightId, Guid personId, Guid nominationId, int? bggId, string name, CancellationToken ct = default);
-    Task<ApiResult<HostCallView>> RemoveExpansionAsync(string link, Guid nightId, Guid personId, Guid nominationId, string name, CancellationToken ct = default);
+    Task<ApiResult<HostCallView>> WithdrawNominationAsync(string link, Guid nightId, Guid personId, Guid nominationId, bool includePoints = false, CancellationToken ct = default);
+    Task<ApiResult<HostCallView>> MarkPreferredAsync(string link, Guid nightId, Guid personId, Guid nominationId, bool includePoints = false, CancellationToken ct = default);
+    Task<ApiResult<HostCallView>> SetPlayersAsync(string link, Guid nightId, Guid personId, Guid nominationId, int minPlayers, int maxPlayers, bool includePoints = false, CancellationToken ct = default);
+    Task<ApiResult<HostCallView>> AddExpansionAsync(string link, Guid nightId, Guid personId, Guid nominationId, int? bggId, string name, bool includePoints = false, CancellationToken ct = default);
+    Task<ApiResult<HostCallView>> RemoveExpansionAsync(string link, Guid nightId, Guid personId, Guid nominationId, string name, bool includePoints = false, CancellationToken ct = default);
 
     // Organiser seating (signed-in organisers only).
 
@@ -60,17 +62,16 @@ public partial interface IClubApi
     // Host call (signed-in members).
 
     /// <summary>The current night's host call and the signed-in member's own nominations.</summary>
-    Task<ApiResult<HostCallView>> GetHostCallAsync(CancellationToken ct = default);
+    Task<ApiResult<HostCallView>> GetHostCallAsync(bool includePoints = false, CancellationToken ct = default);
     /// <summary>Search cached games, then BGG, by name or a pasted BGG link.</summary>
     Task<ApiResult<IReadOnlyList<GameSearchHitView>>> SearchGamesAsync(string query, IReadOnlyCollection<string>? gameTypes = null, string? sort = null, CancellationToken ct = default);
-    Task<ApiResult<HostCallView>> NominateAsync(Guid gameNightId, int bggId, bool preferred, CancellationToken ct = default);
-    Task<ApiResult<HostCallView>> WithdrawNominationAsync(Guid gameNightId, Guid nominationId, CancellationToken ct = default);
-    Task<ApiResult<HostCallView>> MarkPreferredAsync(Guid gameNightId, Guid nominationId, CancellationToken ct = default);
+    Task<ApiResult<HostCallView>> WithdrawNominationAsync(Guid gameNightId, Guid nominationId, bool includePoints = false, CancellationToken ct = default);
+    Task<ApiResult<HostCallView>> MarkPreferredAsync(Guid gameNightId, Guid nominationId, bool includePoints = false, CancellationToken ct = default);
     /// <summary>Set the players a nomination runs for (FR-037).</summary>
-    Task<ApiResult<HostCallView>> SetPlayersAsync(Guid gameNightId, Guid nominationId, int minPlayers, int maxPlayers, CancellationToken ct = default);
+    Task<ApiResult<HostCallView>> SetPlayersAsync(Guid gameNightId, Guid nominationId, int minPlayers, int maxPlayers, bool includePoints = false, CancellationToken ct = default);
     /// <summary>Add an expansion: one from BGG's list (bggId) or free text (bggId null).</summary>
-    Task<ApiResult<HostCallView>> AddExpansionAsync(Guid gameNightId, Guid nominationId, int? bggId, string name, CancellationToken ct = default);
-    Task<ApiResult<HostCallView>> RemoveExpansionAsync(Guid gameNightId, Guid nominationId, string name, CancellationToken ct = default);
+    Task<ApiResult<HostCallView>> AddExpansionAsync(Guid gameNightId, Guid nominationId, int? bggId, string name, bool includePoints = false, CancellationToken ct = default);
+    Task<ApiResult<HostCallView>> RemoveExpansionAsync(Guid gameNightId, Guid nominationId, string name, bool includePoints = false, CancellationToken ct = default);
 
     // Members (signed-in organisers only).
 

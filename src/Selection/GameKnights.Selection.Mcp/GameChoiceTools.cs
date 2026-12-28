@@ -72,7 +72,7 @@ public sealed class GameChoiceTools
     [McpServerTool(Name = "get_my_nominations", ReadOnly = true, Idempotent = true)]
     [Description("The current night's host call: whether it is open, how many games you may nominate, and the games you have nominated to host, by number (which of your games each is, from 1; it stays when another is withdrawn or marked preferred), with player range, expansions, how players learn it, its tutorial link, needsTeach: how many voters said they need a teach for it, never who, and points: its points so far from the ballots with the night's points per rank, shown only to its host.")]
     public static async Task<HostCallView> GetMyNominations(IClubApi api, CancellationToken ct) =>
-        Answer.From(await api.GetHostCallAsync(ct));
+        Answer.From(await api.GetHostCallAsync(includePoints: true, ct));
 
     [McpServerTool(Name = "nominate_game")]
     [Description("Nominate a game for a night (you bring it and host its table). Nominating signs you up for the night, and the game counts as one of your picks. Only while that night's host call is open, and up to the club's limit. Hosts count towards the night's limit: if you aren't coming yet, it is refused with night-full when the night has no room, else with already-waiting if you are on its waiting list or people-waiting if other people are, and nothing is saved (use wait_for_place). Your games are numbered from 1: give a number to put the game there, which withdraws the one that has it once nothing refuses the new one (replacedNominationId says which it was); left out, it takes the lowest free number and replaces nothing. A number outside 1 to the most games a host may bring is refused with nomination-number-invalid. Give one of: bggId (from search_games), gameId (a club game from search_games, such as one not on BGG added before), or name with minPlayers, maxPlayers and playingTimeMinutes for a game that is not on BoardGameGeek (weight, link, imageUrl and gameTypes optional); that game is saved in the club's games so anyone can nominate it again.")]
@@ -93,7 +93,7 @@ public sealed class GameChoiceTools
         [Description("Optional: which of your games it is, from 1; one in use is replaced.")] int? number = null,
         CancellationToken ct = default) =>
         Answer.From(await api.NominateAsync(gameNightId, new GameChoiceInput(bggId, gameId,
-            name is null ? null : new OwnGameInput(name, minPlayers ?? 0, maxPlayers ?? 0, playingTimeMinutes ?? 0, weight, link, imageUrl, gameTypes)), preferred, number, ct));
+            name is null ? null : new OwnGameInput(name, minPlayers ?? 0, maxPlayers ?? 0, playingTimeMinutes ?? 0, weight, link, imageUrl, gameTypes)), preferred, number, includePoints: true, ct));
 
     [McpServerTool(Name = "edit_game", Idempotent = true)]
     [Description("Change a game you added that is not on BoardGameGeek: its name, player range, playing time, and optional weight, link, picture and game types. Refused for a BGG game or a game someone else added. The gameId is in get_my_nominations (game.id).")]
@@ -110,7 +110,7 @@ public sealed class GameChoiceTools
         [Description("Optional: a picture's address.")] string? imageUrl = null,
         [Description("Optional: its game types, any of Strategy, Thematic, Wargames, Family, Party, Abstract, Customizable, ChildrensGames; none means Unclassified.")] string[]? gameTypes = null,
         CancellationToken ct = default) =>
-        Answer.From(await api.EditGameAsync(gameNightId, gameId, new OwnGameInput(name, minPlayers, maxPlayers, playingTimeMinutes, weight, link, imageUrl, gameTypes), ct));
+        Answer.From(await api.EditGameAsync(gameNightId, gameId, new OwnGameInput(name, minPlayers, maxPlayers, playingTimeMinutes, weight, link, imageUrl, gameTypes), includePoints: true, ct));
 
     [McpServerTool(Name = "withdraw_nomination", Destructive = true, Idempotent = true)]
     [Description("Take back one of your own nominations while the host call is open. The nominationId is in get_my_nominations.")]
@@ -118,7 +118,7 @@ public sealed class GameChoiceTools
         IClubApi api,
         [Description("The night's gameNightId.")] Guid gameNightId,
         [Description("The nominationId from get_my_nominations.")] Guid nominationId,
-        CancellationToken ct) => Answer.From(await api.WithdrawNominationAsync(gameNightId, nominationId, ct));
+        CancellationToken ct) => Answer.From(await api.WithdrawNominationAsync(gameNightId, nominationId, includePoints: true, ct));
 
     [McpServerTool(Name = "mark_preferred_nomination", Idempotent = true)]
     [Description("Mark one of your nominations as the game you would most like to run on that night. No game is preferred until you mark one, and withdrawing it leaves none preferred.")]
@@ -126,7 +126,7 @@ public sealed class GameChoiceTools
         IClubApi api,
         [Description("The night's gameNightId.")] Guid gameNightId,
         [Description("The nominationId from get_my_nominations.")] Guid nominationId,
-        CancellationToken ct) => Answer.From(await api.MarkPreferredAsync(gameNightId, nominationId, ct));
+        CancellationToken ct) => Answer.From(await api.MarkPreferredAsync(gameNightId, nominationId, includePoints: true, ct));
 
     [McpServerTool(Name = "set_nomination_players", Idempotent = true)]
     [Description("Set how many players your nominated game runs for (BoardGameGeek's range is the default, not a limit: at least one player, and the fewest no more than the most). Until voting closes; after that only an organiser can change it (refused with voting-closed).")]
@@ -136,7 +136,7 @@ public sealed class GameChoiceTools
         [Description("The nominationId from get_my_nominations.")] Guid nominationId,
         [Description("Fewest players.")] int minPlayers,
         [Description("Most players.")] int maxPlayers,
-        CancellationToken ct) => Answer.From(await api.SetPlayersAsync(gameNightId, nominationId, minPlayers, maxPlayers, ct));
+        CancellationToken ct) => Answer.From(await api.SetPlayersAsync(gameNightId, nominationId, minPlayers, maxPlayers, includePoints: true, ct));
 
     [McpServerTool(Name = "add_expansion")]
     [Description("Add an expansion you will bring to one of your nominations: one from BoardGameGeek's list for the game (its bggId, listed as Available in get_my_nominations) or a name in free text. Until voting closes; after that only an organiser can change it.")]
@@ -146,7 +146,7 @@ public sealed class GameChoiceTools
         [Description("The nominationId from get_my_nominations.")] Guid nominationId,
         [Description("The expansion's name.")] string name,
         [Description("The expansion's BoardGameGeek id, when it is one of the Available ones; omit for free text.")] int? bggId,
-        CancellationToken ct) => Answer.From(await api.AddExpansionAsync(gameNightId, nominationId, bggId, name, ct));
+        CancellationToken ct) => Answer.From(await api.AddExpansionAsync(gameNightId, nominationId, bggId, name, includePoints: true, ct));
 
     [McpServerTool(Name = "remove_expansion", Destructive = true, Idempotent = true)]
     [Description("Remove an expansion from one of your nominations, by its name. Until voting closes; after that only an organiser can change it.")]
@@ -155,7 +155,7 @@ public sealed class GameChoiceTools
         [Description("The night's gameNightId.")] Guid gameNightId,
         [Description("The nominationId from get_my_nominations.")] Guid nominationId,
         [Description("The expansion's name, as shown in get_my_nominations.")] string name,
-        CancellationToken ct) => Answer.From(await api.RemoveExpansionAsync(gameNightId, nominationId, name, ct));
+        CancellationToken ct) => Answer.From(await api.RemoveExpansionAsync(gameNightId, nominationId, name, includePoints: true, ct));
 
     [McpServerTool(Name = "set_nomination_teaching", Idempotent = true)]
     [Description("Say how players learn one of your nominated games: WatchVideo (\"Watch a video\", the default), WillingToTeach (\"Willing to teach\": you teach at the table) or MustWatchVideo (\"Must watch a video\" before coming). A suggestion only; nothing is blocked by it.")]
@@ -164,7 +164,7 @@ public sealed class GameChoiceTools
         [Description("The night's gameNightId.")] Guid gameNightId,
         [Description("The nominationId from get_my_nominations.")] Guid nominationId,
         [Description("WatchVideo, WillingToTeach or MustWatchVideo.")] string teaching,
-        CancellationToken ct) => Answer.From(await api.SetTeachingAsync(gameNightId, nominationId, teaching, ct));
+        CancellationToken ct) => Answer.From(await api.SetTeachingAsync(gameNightId, nominationId, teaching, includePoints: true, ct));
 
     [McpServerTool(Name = "set_table_teach", Idempotent = true)]
     [Description("Turn table teach on or off for your own table (one of your nominations), overriding the club's teaching policy for that table only. Organisers can set it for any table, as on Build tables' Teaching (the offerId from get_build_tables is the nominationId). Pass no value (null) to go back to the club's policy.")]
@@ -173,7 +173,7 @@ public sealed class GameChoiceTools
         [Description("The night's gameNightId.")] Guid gameNightId,
         [Description("The nominationId from get_my_nominations.")] Guid nominationId,
         [Description("true for on, false for off, null for the club's policy.")] bool? on,
-        CancellationToken ct) => Answer.From(await api.SetTableTeachAsync(gameNightId, nominationId, on, ct));
+        CancellationToken ct) => Answer.From(await api.SetTableTeachAsync(gameNightId, nominationId, on, includePoints: true, ct));
 
     [McpServerTool(Name = "set_tutorial_link", Idempotent = true)]
     [Description("Give a tutorial link (a video or rules walkthrough, starting https://) for one of your nominated games; players see it with the game and on the published tables. Organisers can set it for any table, as on Build tables' Teaching (the offerId from get_build_tables is the nominationId). Pass an empty link to remove it.")]
@@ -182,7 +182,7 @@ public sealed class GameChoiceTools
         [Description("The night's gameNightId.")] Guid gameNightId,
         [Description("The nominationId from get_my_nominations.")] Guid nominationId,
         [Description("The web address, or empty to remove it.")] string? tutorialLink,
-        CancellationToken ct) => Answer.From(await api.SetTutorialLinkAsync(gameNightId, nominationId, tutorialLink, ct));
+        CancellationToken ct) => Answer.From(await api.SetTutorialLinkAsync(gameNightId, nominationId, tutorialLink, includePoints: true, ct));
 
     [McpServerTool(Name = "get_my_picks", ReadOnly = true, Idempotent = true)]
     [Description("Your picks for a night, as the night page's \"Your ranking\" shows them: the night's mode, its places (one per rank it allows) and how many are empty, the games you ranked, in order, the ones you are OK to play and the ones not for you, and rememberedOk / rememberedNo: your last OK or Not for me on games offered with no mark tonight (\"OK from last time\"; only you see them, and they are not on your picks until you set them). rankedByPlace and ballot.places hold each pick in its own place, empty where there is none, and a pick counts as the place it holds: a 3rd alone is a 3rd. anyGame is true when you said you will play any game, in place of picks; preferredComplexity then says how heavy you would like it (Light, Medium, or Heavy, which takes in very heavy), null for no preference. If you host and have not changed them, your picks are your own nominations, preferred first and then by number (ballot.isDefault is true).")]

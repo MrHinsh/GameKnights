@@ -52,30 +52,30 @@ public static class OpenLinkEndpoints
         n.MapPut("/ballots/{personId:guid}", async (string link, Guid nightId, Guid personId, BallotInput body, OpenLinkScreen s, CancellationToken ct) =>
             Http.From(await s.SaveBallotAsync(link, nightId, personId, body, ct)));
 
-        n.MapGet("/host-call/{personId:guid}", async (string link, Guid nightId, Guid personId, OpenLinkScreen s, CancellationToken ct) =>
-            Http.From(await s.GetHostCallAsync(link, nightId, personId, ct)));
+        n.MapGet("/host-call/{personId:guid}", async (string link, Guid nightId, Guid personId, bool? includePoints, OpenLinkScreen s, CancellationToken ct) =>
+            Http.From(await s.GetHostCallAsync(link, nightId, personId, includePoints == true, ct)));
 
-        n.MapPost("/host-call/{personId:guid}/nominations", async (string link, Guid nightId, Guid personId, NominationEndpoints.NominateBody body, OpenLinkScreen s, CancellationToken ct) =>
-            Http.From(await s.NominateAsync(link, nightId, personId, body.Choice, body.Preferred, body.MinPlayers, body.MaxPlayers, body.Number, ct)));
+        n.MapPost("/host-call/{personId:guid}/nominations", async (string link, Guid nightId, Guid personId, NominationEndpoints.NominateBody body, bool? includePoints, OpenLinkScreen s, CancellationToken ct) =>
+            Http.From(await s.NominateAsync(link, nightId, personId, body.Choice, body.Preferred, body.MinPlayers, body.MaxPlayers, body.Number, includePoints == true, ct)));
 
         // Its host changes a game they added that is not on BGG (FR-012d).
-        n.MapPut("/host-call/{personId:guid}/games/{gameId:guid}", async (string link, Guid nightId, Guid personId, Guid gameId, OwnGameInput body, OpenLinkScreen s, CancellationToken ct) =>
-            Http.From(await s.EditGameAsync(link, nightId, personId, gameId, body, ct)));
+        n.MapPut("/host-call/{personId:guid}/games/{gameId:guid}", async (string link, Guid nightId, Guid personId, Guid gameId, OwnGameInput body, bool? includePoints, OpenLinkScreen s, CancellationToken ct) =>
+            Http.From(await s.EditGameAsync(link, nightId, personId, gameId, body, includePoints == true, ct)));
 
-        n.MapDelete("/host-call/{personId:guid}/nominations/{nid:guid}", async (string link, Guid nightId, Guid personId, Guid nid, OpenLinkScreen s, CancellationToken ct) =>
-            Http.From(await s.WithdrawNominationAsync(link, nightId, personId, nid, ct)));
+        n.MapDelete("/host-call/{personId:guid}/nominations/{nid:guid}", async (string link, Guid nightId, Guid personId, Guid nid, bool? includePoints, OpenLinkScreen s, CancellationToken ct) =>
+            Http.From(await s.WithdrawNominationAsync(link, nightId, personId, nid, includePoints == true, ct)));
 
-        n.MapPost("/host-call/{personId:guid}/nominations/{nid:guid}/preferred", async (string link, Guid nightId, Guid personId, Guid nid, OpenLinkScreen s, CancellationToken ct) =>
-            Http.From(await s.MarkPreferredAsync(link, nightId, personId, nid, ct)));
+        n.MapPost("/host-call/{personId:guid}/nominations/{nid:guid}/preferred", async (string link, Guid nightId, Guid personId, Guid nid, bool? includePoints, OpenLinkScreen s, CancellationToken ct) =>
+            Http.From(await s.MarkPreferredAsync(link, nightId, personId, nid, includePoints == true, ct)));
 
-        n.MapPut("/host-call/{personId:guid}/nominations/{nid:guid}/players", async (string link, Guid nightId, Guid personId, Guid nid, NominationEndpoints.PlayersBody body, OpenLinkScreen s, CancellationToken ct) =>
-            Http.From(await s.SetPlayersAsync(link, nightId, personId, nid, body.MinPlayers, body.MaxPlayers, ct)));
+        n.MapPut("/host-call/{personId:guid}/nominations/{nid:guid}/players", async (string link, Guid nightId, Guid personId, Guid nid, NominationEndpoints.PlayersBody body, bool? includePoints, OpenLinkScreen s, CancellationToken ct) =>
+            Http.From(await s.SetPlayersAsync(link, nightId, personId, nid, body.MinPlayers, body.MaxPlayers, includePoints == true, ct)));
 
-        n.MapPost("/host-call/{personId:guid}/nominations/{nid:guid}/expansions", async (string link, Guid nightId, Guid personId, Guid nid, NominationEndpoints.ExpansionBody body, OpenLinkScreen s, CancellationToken ct) =>
-            Http.From(await s.AddExpansionAsync(link, nightId, personId, nid, body.BggId, body.Name, ct)));
+        n.MapPost("/host-call/{personId:guid}/nominations/{nid:guid}/expansions", async (string link, Guid nightId, Guid personId, Guid nid, NominationEndpoints.ExpansionBody body, bool? includePoints, OpenLinkScreen s, CancellationToken ct) =>
+            Http.From(await s.AddExpansionAsync(link, nightId, personId, nid, body.BggId, body.Name, includePoints == true, ct)));
 
-        n.MapDelete("/host-call/{personId:guid}/nominations/{nid:guid}/expansions", async (string link, Guid nightId, Guid personId, Guid nid, string name, OpenLinkScreen s, CancellationToken ct) =>
-            Http.From(await s.RemoveExpansionAsync(link, nightId, personId, nid, name, ct)));
+        n.MapDelete("/host-call/{personId:guid}/nominations/{nid:guid}/expansions", async (string link, Guid nightId, Guid personId, Guid nid, string name, bool? includePoints, OpenLinkScreen s, CancellationToken ct) =>
+            Http.From(await s.RemoveExpansionAsync(link, nightId, personId, nid, name, includePoints == true, ct)));
 
         return app;
     }

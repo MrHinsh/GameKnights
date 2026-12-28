@@ -47,8 +47,12 @@ public sealed partial class HttpClubApi(HttpClient http, IApiIdentity identity, 
     public Task<ApiResult<BallotView>> SaveBallotAsync(string link, Guid nightId, Guid personId, BallotInput ballot, CancellationToken ct = default) =>
         SendAsync<BallotView>(HttpMethod.Put, $"api/n/{Seg(link)}/nights/{nightId}/ballots/{personId}", ballot, ct);
 
-    public Task<ApiResult<HostCallView>> GetHostCallAsync(string link, Guid nightId, Guid personId, CancellationToken ct = default) =>
-        SendAsync<HostCallView>(HttpMethod.Get, $"api/n/{Seg(link)}/nights/{nightId}/host-call/{personId}", null, ct);
+    /// <summary>One request on a host's nominations, by its path, with the points when asked for.</summary>
+    private Task<ApiResult<HostCallView>> HostCallAsync(HttpMethod method, string path, object? body, bool includePoints, CancellationToken ct) =>
+        SendAsync<HostCallView>(method, includePoints ? $"{path}{(path.Contains('?') ? '&' : '?')}includePoints=true" : path, body, ct);
+
+    public Task<ApiResult<HostCallView>> GetHostCallAsync(string link, Guid nightId, Guid personId, bool includePoints = false, CancellationToken ct = default) =>
+        HostCallAsync(HttpMethod.Get, $"api/n/{Seg(link)}/nights/{nightId}/host-call/{personId}", null, includePoints, ct);
 
     public Task<ApiResult<IReadOnlyList<GameSearchHitView>>> SearchGamesAsync(string link, string query, IReadOnlyCollection<string>? gameTypes = null, string? sort = null, CancellationToken ct = default) =>
         SendAsync<IReadOnlyList<GameSearchHitView>>(HttpMethod.Get, $"api/n/{Seg(link)}/games/search?q={Uri.EscapeDataString(query)}{TypesQuery(gameTypes)}{SortQuery(sort)}", null, ct);
@@ -57,23 +61,20 @@ public sealed partial class HttpClubApi(HttpClient http, IApiIdentity identity, 
     internal static string TypesQuery(IReadOnlyCollection<string>? gameTypes) =>
         string.Concat((gameTypes ?? []).Where(t => !string.IsNullOrWhiteSpace(t)).Select(t => $"&gameTypes={Uri.EscapeDataString(t)}"));
 
-    public Task<ApiResult<HostCallView>> NominateAsync(string link, Guid nightId, Guid personId, int bggId, bool preferred, CancellationToken ct = default) =>
-        SendAsync<HostCallView>(HttpMethod.Post, $"api/n/{Seg(link)}/nights/{nightId}/host-call/{personId}/nominations", new { bggId, preferred }, ct);
+    public Task<ApiResult<HostCallView>> WithdrawNominationAsync(string link, Guid nightId, Guid personId, Guid nominationId, bool includePoints = false, CancellationToken ct = default) =>
+        HostCallAsync(HttpMethod.Delete, $"api/n/{Seg(link)}/nights/{nightId}/host-call/{personId}/nominations/{nominationId}", null, includePoints, ct);
 
-    public Task<ApiResult<HostCallView>> WithdrawNominationAsync(string link, Guid nightId, Guid personId, Guid nominationId, CancellationToken ct = default) =>
-        SendAsync<HostCallView>(HttpMethod.Delete, $"api/n/{Seg(link)}/nights/{nightId}/host-call/{personId}/nominations/{nominationId}", null, ct);
+    public Task<ApiResult<HostCallView>> MarkPreferredAsync(string link, Guid nightId, Guid personId, Guid nominationId, bool includePoints = false, CancellationToken ct = default) =>
+        HostCallAsync(HttpMethod.Post, $"api/n/{Seg(link)}/nights/{nightId}/host-call/{personId}/nominations/{nominationId}/preferred", null, includePoints, ct);
 
-    public Task<ApiResult<HostCallView>> MarkPreferredAsync(string link, Guid nightId, Guid personId, Guid nominationId, CancellationToken ct = default) =>
-        SendAsync<HostCallView>(HttpMethod.Post, $"api/n/{Seg(link)}/nights/{nightId}/host-call/{personId}/nominations/{nominationId}/preferred", null, ct);
+    public Task<ApiResult<HostCallView>> SetPlayersAsync(string link, Guid nightId, Guid personId, Guid nominationId, int minPlayers, int maxPlayers, bool includePoints = false, CancellationToken ct = default) =>
+        HostCallAsync(HttpMethod.Put, $"api/n/{Seg(link)}/nights/{nightId}/host-call/{personId}/nominations/{nominationId}/players", new { minPlayers, maxPlayers }, includePoints, ct);
 
-    public Task<ApiResult<HostCallView>> SetPlayersAsync(string link, Guid nightId, Guid personId, Guid nominationId, int minPlayers, int maxPlayers, CancellationToken ct = default) =>
-        SendAsync<HostCallView>(HttpMethod.Put, $"api/n/{Seg(link)}/nights/{nightId}/host-call/{personId}/nominations/{nominationId}/players", new { minPlayers, maxPlayers }, ct);
+    public Task<ApiResult<HostCallView>> AddExpansionAsync(string link, Guid nightId, Guid personId, Guid nominationId, int? bggId, string name, bool includePoints = false, CancellationToken ct = default) =>
+        HostCallAsync(HttpMethod.Post, $"api/n/{Seg(link)}/nights/{nightId}/host-call/{personId}/nominations/{nominationId}/expansions", new { bggId, name }, includePoints, ct);
 
-    public Task<ApiResult<HostCallView>> AddExpansionAsync(string link, Guid nightId, Guid personId, Guid nominationId, int? bggId, string name, CancellationToken ct = default) =>
-        SendAsync<HostCallView>(HttpMethod.Post, $"api/n/{Seg(link)}/nights/{nightId}/host-call/{personId}/nominations/{nominationId}/expansions", new { bggId, name }, ct);
-
-    public Task<ApiResult<HostCallView>> RemoveExpansionAsync(string link, Guid nightId, Guid personId, Guid nominationId, string name, CancellationToken ct = default) =>
-        SendAsync<HostCallView>(HttpMethod.Delete, $"api/n/{Seg(link)}/nights/{nightId}/host-call/{personId}/nominations/{nominationId}/expansions?name={Uri.EscapeDataString(name)}", null, ct);
+    public Task<ApiResult<HostCallView>> RemoveExpansionAsync(string link, Guid nightId, Guid personId, Guid nominationId, string name, bool includePoints = false, CancellationToken ct = default) =>
+        HostCallAsync(HttpMethod.Delete, $"api/n/{Seg(link)}/nights/{nightId}/host-call/{personId}/nominations/{nominationId}/expansions?name={Uri.EscapeDataString(name)}", null, includePoints, ct);
 
     public IDisposable WatchRankedCounts(Guid gameNightId, Action<IReadOnlyDictionary<Guid, int>> onChange) =>
         live.Watch<IReadOnlyList<RankedCount>>(
@@ -103,8 +104,8 @@ public sealed partial class HttpClubApi(HttpClient http, IApiIdentity identity, 
     public Task<ApiResult<PublishView>> PublishTablesAsync(Guid gameNightId, CancellationToken ct = default) =>
         SendAsync<PublishView>(HttpMethod.Post, $"api/game-nights/{gameNightId}/seating/publish", null, ct);
 
-    public Task<ApiResult<HostCallView>> GetHostCallAsync(CancellationToken ct = default) =>
-        SendAsync<HostCallView>(HttpMethod.Get, "api/host-call", null, ct);
+    public Task<ApiResult<HostCallView>> GetHostCallAsync(bool includePoints = false, CancellationToken ct = default) =>
+        HostCallAsync(HttpMethod.Get, "api/host-call", null, includePoints, ct);
 
     public Task<ApiResult<IReadOnlyList<GameSearchHitView>>> SearchGamesAsync(string query, IReadOnlyCollection<string>? gameTypes = null, string? sort = null, CancellationToken ct = default) =>
         SendAsync<IReadOnlyList<GameSearchHitView>>(HttpMethod.Get, $"api/games/search?q={Uri.EscapeDataString(query)}{TypesQuery(gameTypes)}{SortQuery(sort)}", null, ct);
@@ -112,23 +113,20 @@ public sealed partial class HttpClubApi(HttpClient http, IApiIdentity identity, 
     /// <summary>The finders' order (GameSorts) as a query parameter; empty when none is chosen.</summary>
     private static string SortQuery(string? sort) => string.IsNullOrWhiteSpace(sort) ? "" : $"&sort={Uri.EscapeDataString(sort)}";
 
-    public Task<ApiResult<HostCallView>> NominateAsync(Guid gameNightId, int bggId, bool preferred, CancellationToken ct = default) =>
-        SendAsync<HostCallView>(HttpMethod.Post, $"api/game-nights/{gameNightId}/nominations", new { bggId, preferred }, ct);
+    public Task<ApiResult<HostCallView>> WithdrawNominationAsync(Guid gameNightId, Guid nominationId, bool includePoints = false, CancellationToken ct = default) =>
+        HostCallAsync(HttpMethod.Delete, $"api/game-nights/{gameNightId}/nominations/{nominationId}", null, includePoints, ct);
 
-    public Task<ApiResult<HostCallView>> WithdrawNominationAsync(Guid gameNightId, Guid nominationId, CancellationToken ct = default) =>
-        SendAsync<HostCallView>(HttpMethod.Delete, $"api/game-nights/{gameNightId}/nominations/{nominationId}", null, ct);
+    public Task<ApiResult<HostCallView>> MarkPreferredAsync(Guid gameNightId, Guid nominationId, bool includePoints = false, CancellationToken ct = default) =>
+        HostCallAsync(HttpMethod.Post, $"api/game-nights/{gameNightId}/nominations/{nominationId}/preferred", null, includePoints, ct);
 
-    public Task<ApiResult<HostCallView>> MarkPreferredAsync(Guid gameNightId, Guid nominationId, CancellationToken ct = default) =>
-        SendAsync<HostCallView>(HttpMethod.Post, $"api/game-nights/{gameNightId}/nominations/{nominationId}/preferred", null, ct);
+    public Task<ApiResult<HostCallView>> SetPlayersAsync(Guid gameNightId, Guid nominationId, int minPlayers, int maxPlayers, bool includePoints = false, CancellationToken ct = default) =>
+        HostCallAsync(HttpMethod.Put, $"api/game-nights/{gameNightId}/nominations/{nominationId}/players", new { minPlayers, maxPlayers }, includePoints, ct);
 
-    public Task<ApiResult<HostCallView>> SetPlayersAsync(Guid gameNightId, Guid nominationId, int minPlayers, int maxPlayers, CancellationToken ct = default) =>
-        SendAsync<HostCallView>(HttpMethod.Put, $"api/game-nights/{gameNightId}/nominations/{nominationId}/players", new { minPlayers, maxPlayers }, ct);
+    public Task<ApiResult<HostCallView>> AddExpansionAsync(Guid gameNightId, Guid nominationId, int? bggId, string name, bool includePoints = false, CancellationToken ct = default) =>
+        HostCallAsync(HttpMethod.Post, $"api/game-nights/{gameNightId}/nominations/{nominationId}/expansions", new { bggId, name }, includePoints, ct);
 
-    public Task<ApiResult<HostCallView>> AddExpansionAsync(Guid gameNightId, Guid nominationId, int? bggId, string name, CancellationToken ct = default) =>
-        SendAsync<HostCallView>(HttpMethod.Post, $"api/game-nights/{gameNightId}/nominations/{nominationId}/expansions", new { bggId, name }, ct);
-
-    public Task<ApiResult<HostCallView>> RemoveExpansionAsync(Guid gameNightId, Guid nominationId, string name, CancellationToken ct = default) =>
-        SendAsync<HostCallView>(HttpMethod.Delete, $"api/game-nights/{gameNightId}/nominations/{nominationId}/expansions?name={Uri.EscapeDataString(name)}", null, ct);
+    public Task<ApiResult<HostCallView>> RemoveExpansionAsync(Guid gameNightId, Guid nominationId, string name, bool includePoints = false, CancellationToken ct = default) =>
+        HostCallAsync(HttpMethod.Delete, $"api/game-nights/{gameNightId}/nominations/{nominationId}/expansions?name={Uri.EscapeDataString(name)}", null, includePoints, ct);
 
     public Task<ApiResult<MembersView>> GetMembersAsync(CancellationToken ct = default) =>
         SendAsync<MembersView>(HttpMethod.Get, "api/members", null, ct);

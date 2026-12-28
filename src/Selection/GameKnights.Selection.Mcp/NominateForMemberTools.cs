@@ -34,7 +34,7 @@ public sealed class NominateForMemberTools
         }
 
         return nominationId is { } nid
-            ? Answer.From(await api.WithdrawNominationForMemberAsync(gameNightId, personId, nid, ct))
-            : Answer.From(await api.NominateForMemberAsync(gameNightId, personId, bggId!.Value, preferred, number, ct));
+            ? Answer.From(await api.WithdrawNominationForMemberAsync(gameNightId, personId, nid, includePoints: true, ct))
+            : Answer.From(await api.NominateForMemberAsync(gameNightId, personId, bggId!.Value, preferred, number, includePoints: true, ct));
     }
 }

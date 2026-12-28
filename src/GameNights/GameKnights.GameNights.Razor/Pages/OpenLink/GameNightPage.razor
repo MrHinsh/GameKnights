@@ -446,6 +446,8 @@ else
     private readonly NewestAnswer _nights = new();
     private readonly NewestAnswer _hostCalls = new();
     private bool Hosting;
+    /// <summary>The host's games are open or being opened, so every read of them asks for the points they show.</summary>
+    private bool _showsPoints;
     private OfferedGameFinder Finder = new();
     private string PeopleSearch = "";
 
@@ -771,7 +773,7 @@ else
         if (Who is { } host && View is { Cancelled: false } v && (v.HostCallOpen || Hosting || HostCall is not null))
         {
             var askedHostCall = _hostCalls.Ask();
-            var call = (await Api.GetHostCallAsync(Link, NightId, host)).Value;
+            var call = (await Api.GetHostCallAsync(Link, NightId, host, includePoints: _showsPoints)).Value;
             if (_hostCalls.Take(askedHostCall))
             {
                 HostCall = call ?? HostCall;
@@ -841,18 +843,19 @@ else
     {
         if (Hosting)
         {
-            Hosting = false;
+            Hosting = _showsPoints = false;
             return null;
         }
 
+        _showsPoints = true;
         var asked = _hostCalls.Ask();
-        var r = await Api.GetHostCallAsync(Link, NightId, Who!.Value);
+        var r = await Api.GetHostCallAsync(Link, NightId, Who!.Value, includePoints: true);
         if (_hostCalls.Take(asked))
         {
             HostCall = r.Value;
         }
 
-        Hosting = r.Ok;
+        Hosting = _showsPoints = r.Ok;
         return r.Ok ? null : r.Message;
     });
 

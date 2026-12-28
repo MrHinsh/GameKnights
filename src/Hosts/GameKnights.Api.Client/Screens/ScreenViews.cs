@@ -90,15 +90,22 @@ public sealed record SeatingView(
 /// supports more, not a limit); Available is BGG's expansion list less those already added (FR-037). NeedsTeach is how
 /// many voters said they need a teach for the game, with no names (FR-016d, T170). Points are the game's points so far, from the
 /// ballots with the night's points per rank (FR-016c, FR-022): the host sees them for their own games only. Number is which of the
-/// host's games it is (FR-019); no other game's moves when one is withdrawn or marked preferred.
+/// host's games it is (FR-019); no other game's moves when one is withdrawn or marked preferred. NeedsTeach, Points and
+/// TableTeachByDefault are left out unless asked for (includePoints).
 /// </summary>
 public sealed record MyNominationView(
     Guid NominationId, GameView Game, bool Preferred, int MinPlayers, int MaxPlayers, bool FitsTheNight,
     IReadOnlyList<string> Expansions, IReadOnlyList<ExpansionChoiceView> Available, int AllowedMax,
-    string Teaching = "WatchVideo", string? TutorialLink = null, int NeedsTeach = 0, bool? TableTeach = null, bool TableTeachByDefault = false, decimal Points = 0, int Number = 0)
+    string Teaching = "WatchVideo", string? TutorialLink = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? NeedsTeach = null,
+    bool? TableTeach = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? TableTeachByDefault = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] decimal? Points = null,
+    int Number = 0)
 {
-    /// <summary>Whether this table gets table teach: the host's switch, else the club's policy (FR-046a, T221).</summary>
-    public bool TableTeachOn => TableTeach ?? TableTeachByDefault;
+    /// <summary>Whether this table gets table teach: the host's switch, else the club's policy (FR-046a, T221); left out when only the policy says and it wasn't asked for.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? TableTeachOn => TableTeach ?? TableTeachByDefault;
 }
 
 /// <summary>The organiser members screen: the club link (to copy or reset), accounts and name-only members.</summary>

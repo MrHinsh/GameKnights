@@ -340,9 +340,10 @@ public sealed class HostCallTests(ApiApp app) : IClassFixture<ApiApp>
     [Covers("GET", "/api/host-call")]
     public async Task A_host_sees_points_for_their_own_games_only()
     {
-        var casey = await app.Host.Get($"/api/game-nights/{app.Night.Value}/host-call").Ok<HostCallView>();
+        var casey = await app.Host.Get($"/api/game-nights/{app.Night.Value}/host-call?includePoints=true").Ok<HostCallView>();
         Assert.Equal(2, casey.Mine.Count);
         Assert.Contains(casey.Mine, m => m.Game.Name.StartsWith("CATAN", StringComparison.OrdinalIgnoreCase) && m.Points > 0);
+        Assert.All(casey.Mine, m => Assert.True(m is { NeedsTeach: not null, TableTeachByDefault: not null }));
         Assert.All(casey.Mine, m => Assert.DoesNotContain(m.Game.Name, new[] { "Pandemic", "Wingspan", "Azul", "Codenames" }));
 
         var dana = await app.Member.Get($"/api/game-nights/{app.Night.Value}/host-call").Ok<HostCallView>();
@@ -353,6 +354,65 @@ public sealed class HostCallTests(ApiApp app) : IClassFixture<ApiApp>
         Assert.Equal(app.Night.Value, current.GameNightId);
         await app.Anonymous.Get("/api/host-call").Forbidden();
         await app.Anonymous.Get($"/api/game-nights/{app.Night.Value}/host-call").Forbidden();
+    }
+
+    /// <summary>Whether every nomination in the answer gives the points so far, the teach count and the teach default; null when only some do.</summary>
+    internal static bool? GivesPoints(JsonElement answer)
+    {
+        var given = answer.GetProperty("mine").EnumerateArray()
+            .SelectMany(m => new[] { "points", "needsTeach", "tableTeachByDefault" }.Select(field => m.TryGetProperty(field, out _))).ToList();
+        Assert.NotEmpty(given);
+        return given.All(g => g) ? true : given.Any(g => g) ? null : false;
+    }
+
+    [Fact]
+    public async Task The_points_so_far_are_given_only_when_asked_for_on_a_read_and_on_every_change()
+    {
+        foreach (var read in (string[])[$"/api/game-nights/{app.Night.Value}/host-call", "/api/host-call"])
+        {
+            Assert.False(GivesPoints(await app.Host.Get(read).Ok()));
+            Assert.True(GivesPoints(await app.Host.Get($"{read}?includePoints=true").Ok()));
+        }
+
+        var ellis = app.As(app.Ellis);
+        var forEllis = $"{Next}/nominations/for/{app.Ellis.Value}";
+        var own = (string name) => new { preferred = false, notOnBgg = new { name, minPlayers = 2, maxPlayers = 5, playingTimeMinutes = 45 } };
+        Assert.False(GivesPoints(await ellis.Post($"{Next}/nominations", own("Stays put")).Ok()));
+        var added = await ellis.Post($"{Next}/nominations?includePoints=true", own("Changed about")).Ok();
+        Assert.True(GivesPoints(added));
+        var mine = added.GetProperty("mine").EnumerateArray().Single(m => m.GetProperty("game").GetProperty("name").GetString() == "Changed about");
+        var nomination = $"{Next}/nominations/{mine.GetProperty("nominationId").GetGuid()}";
+
+        (string Path, Func<string, Task<JsonElement>> Change)[] changes =
+        [
+            ($"{nomination}/preferred", p => ellis.Post(p).Ok()),
+            ($"{nomination}/players", p => ellis.Put(p, new { minPlayers = 2, maxPlayers = 3 }).Ok()),
+            ($"{nomination}/teaching", p => ellis.Put(p, new { teaching = "WillingToTeach" }).Ok()),
+            ($"{nomination}/table-teach", p => ellis.Put(p, new { on = (bool?)null }).Ok()),
+            ($"{nomination}/tutorial", p => ellis.Put(p, new { tutorialLink = "https://example.test/how" }).Ok()),
+            ($"{Next}/games/{mine.GetProperty("game").GetProperty("id").GetGuid()}", p => ellis.Put(p, new { name = "Changed about", minPlayers = 2, maxPlayers = 4, playingTimeMinutes = 45 }).Ok()),
+        ];
+        foreach (var (path, change) in changes)
+        {
+            Assert.False(GivesPoints(await change(path)));
+            Assert.True(GivesPoints(await change($"{path}?includePoints=true")));
+        }
+
+        Assert.False(GivesPoints(await ellis.Post($"{nomination}/expansions", new { name = "One" }).Ok()));
+        Assert.True(GivesPoints(await ellis.Post($"{nomination}/expansions?includePoints=true", new { name = "Two" }).Ok()));
+        Assert.False(GivesPoints(await ellis.Delete($"{nomination}/expansions?name=One").Ok()));
+        Assert.True(GivesPoints(await ellis.Delete($"{nomination}/expansions?name=Two&includePoints=true").Ok()));
+
+        Assert.True(GivesPoints(await ellis.Delete($"{nomination}?includePoints=true").Ok()));
+        var forThem = await app.Organiser.Post($"{forEllis}?includePoints=true", own("Offered for them")).Ok();
+        Assert.True(GivesPoints(forThem));
+        var offered = forThem.GetProperty("mine").EnumerateArray().Single(m => m.GetProperty("game").GetProperty("name").GetString() == "Offered for them");
+        var after = await app.Organiser.Delete($"{forEllis}/{offered.GetProperty("nominationId").GetGuid()}").Ok();
+        Assert.False(GivesPoints(after));
+
+        // The other tests here share this night: nothing stays offered.
+        var kept = after.GetProperty("mine").EnumerateArray().Single(m => m.GetProperty("game").GetProperty("name").GetString() == "Stays put");
+        await ellis.Delete($"{Next}/nominations/{kept.GetProperty("nominationId").GetGuid()}").Ok();
     }
 
     [Fact]
@@ -464,6 +524,10 @@ public sealed class LinkHostCallTests(ApiApp app) : IClassFixture<ApiApp>
         var nid = Assert.Single((await link.Post($"{Host(jo)}/nominations", new { gameId = codenames, preferred = false }).Ok<HostCallView>()).Mine).NominationId;
         var n = $"{Host(jo)}/nominations/{nid}";
         Assert.True((await link.Post($"{n}/preferred").Ok<HostCallView>()).Mine.Single().Preferred);
+        // The points so far come only when asked for, as for a signed-in host.
+        Assert.False(HostCallTests.GivesPoints(await link.Get(Host(jo)).Ok()));
+        Assert.True(HostCallTests.GivesPoints(await link.Get($"{Host(jo)}?includePoints=true").Ok()));
+        Assert.True(HostCallTests.GivesPoints(await link.Post($"{n}/preferred?includePoints=true").Ok()));
         Assert.Equal(6, (await link.Put($"{n}/players", new { minPlayers = 4, maxPlayers = 6 }).Ok<HostCallView>()).Mine.Single().MaxPlayers);
         Assert.Contains("Deep Undercover", (await link.Post($"{n}/expansions", new { name = "Deep Undercover" }).Ok<HostCallView>()).Mine.Single().Expansions);
         Assert.Empty((await link.Delete($"{n}/expansions?name=Deep%20Undercover").Ok<HostCallView>()).Mine.Single().Expansions);
