@@ -20,6 +20,26 @@ public interface IGameNightRepository
     Task<IReadOnlyList<GameNight>> GetManyAsync(IReadOnlyCollection<GameNightId> ids, CancellationToken ct);
     /// <summary>Every game night, past or coming, with a registration for the person.</summary>
     Task<IReadOnlyList<GameNight>> GetWithPersonAsync(PersonId person, CancellationToken ct);
+    /// <summary>A page of the nights dated before the day, newest first; the years that have any only when asked for. Reads no other night.</summary>
+    Task<(PageSlice<GameNight> Nights, IReadOnlyList<int>? Years)> FindPastAsync(
+        DateOnly before, int? year, bool cancelledOnly, int? page, int? pageSize, bool includeYears, CancellationToken ct);
+    /// <summary>The night held on the date, when that is before the day, with the dates of the nights held either side; null for none.</summary>
+    Task<(GameNight Night, DateOnly? Previous, DateOnly? Next)?> GetPastNightAsync(DateOnly date, DateOnly before, CancellationToken ct);
+    /// <summary>The last night held before the day; null for none.</summary>
+    Task<GameNight?> GetLastNightAsync(DateOnly before, CancellationToken ct);
+    /// <summary>How many nights were held before today, with the open one-off nights from today on.</summary>
+    Task<int> CountNightsAsync(DateOnly today, CancellationToken ct);
+    Task<int> CountSeriesAsync(CancellationToken ct);
+    /// <summary>Who is coming to each night, as signed up; a night with nobody is left out.</summary>
+    Task<IReadOnlyDictionary<GameNightId, IReadOnlyList<Registration>>> GetRegistrationsAsync(IReadOnlyCollection<GameNightId> ids, CancellationToken ct);
+    /// <summary>Who is waiting for each night, in no order; a night with nobody is left out.</summary>
+    Task<IReadOnlyDictionary<GameNightId, IReadOnlyList<WaitingListEntry>>> GetWaitingListAsync(IReadOnlyCollection<GameNightId> ids, CancellationToken ct);
+    /// <summary>For each of these people coming to a night, not cancelled, up to and including the date: how many. Someone who never came is left out.</summary>
+    Task<IReadOnlyDictionary<PersonId, int>> CountNightsRegisteredAsync(IReadOnlyCollection<PersonId> people, DateOnly upTo, CancellationToken ct);
+    /// <summary>The same nights: the date of each person's last one.</summary>
+    Task<IReadOnlyDictionary<PersonId, DateOnly>> LastNightRegisteredAsync(IReadOnlyCollection<PersonId> people, DateOnly upTo, CancellationToken ct);
+    /// <summary>Each series' earliest open night from the date on, by series; a series with none is left out.</summary>
+    Task<IReadOnlyDictionary<Guid, DateOnly>> GetNextOpenNightDatesAsync(DateOnly from, CancellationToken ct);
     void Add(GameNight night);
     /// <summary>Every night on a date, of any status.</summary>
     Task<IReadOnlyList<GameNight>> GetOnDateAsync(DateOnly date, CancellationToken ct);
@@ -330,11 +350,31 @@ public sealed class GameNightQueries(IGameNightRepository nights, IMembershipQue
         return (await nights.GetOpenAsync(ct)).Where(n => n.Date >= today).OrderBy(n => n.Date).ThenBy(n => n.StartTime).Select(n => n.ToDto(clock.GetUtcNow())).ToList();
     }
 
-public async Task<IReadOnlyList<GameNightDto>> GetPastAsync(CancellationToken ct)
+    public async Task<IReadOnlyList<GameNightDto>> GetPastAsync(CancellationToken ct)
     {
         var today = await TodayAsync(ct);
         return (await nights.GetBeforeAsync(today, ct)).OrderByDescending(n => n.Date).ThenByDescending(n => n.StartTime).Select(n => n.ToDto(clock.GetUtcNow())).ToList();
     }
+
+    public async Task<(PageSlice<GameNightDto> Nights, IReadOnlyList<int>? Years)> FindPastAsync(
+        int? year, bool cancelledOnly, int? page, int? pageSize, bool includeYears, CancellationToken ct)
+    {
+        var (found, years) = await nights.FindPastAsync(await TodayAsync(ct), year, cancelledOnly, page, pageSize, includeYears, ct);
+        var now = clock.GetUtcNow();
+        return (new PageSlice<GameNightDto>(found.Items.Select(n => n.ToDto(now)).ToList(), found.Total, found.Page, found.PageSize), years);
+    }
+
+    public async Task<(GameNightDto Night, DateOnly? Previous, DateOnly? Next)?> GetPastNightAsync(DateOnly date, CancellationToken ct) =>
+        await nights.GetPastNightAsync(date, await TodayAsync(ct), ct) is { } found
+            ? (found.Night.ToDto(clock.GetUtcNow()), found.Previous, found.Next)
+            : null;
+
+    public async Task<GameNightDto?> GetLastNightAsync(CancellationToken ct) =>
+        (await nights.GetLastNightAsync(await TodayAsync(ct), ct))?.ToDto(clock.GetUtcNow());
+
+    public async Task<int> CountNightsAsync(CancellationToken ct) => await nights.CountNightsAsync(await TodayAsync(ct), ct);
+
+    public Task<int> CountSeriesAsync(CancellationToken ct) => nights.CountSeriesAsync(ct);
 
     private async Task<DateOnly> TodayAsync(CancellationToken ct)
     {
@@ -343,54 +383,45 @@ public async Task<IReadOnlyList<GameNightDto>> GetPastAsync(CancellationToken ct
         return DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(clock.GetUtcNow(), zone).DateTime);
     }
 
-    public async Task<IReadOnlyList<RegistrationDto>> GetRegistrationsAsync(GameNightId id, CancellationToken ct)
+    public async Task<IReadOnlyList<RegistrationDto>> GetRegistrationsAsync(GameNightId id, CancellationToken ct) =>
+        (await GetRegistrationsAsync([id], ct))[id];
+
+    public async Task<IReadOnlyDictionary<GameNightId, IReadOnlyList<RegistrationDto>>> GetRegistrationsAsync(IReadOnlyCollection<GameNightId> ids, CancellationToken ct)
     {
-        var night = await nights.GetAsync(id, ct);
-        return night is null ? [] : night.Active.OrderBy(r => r.RegisteredAt).Select(r => r.ToDto()).ToList();
+        var found = await nights.GetRegistrationsAsync(ids, ct);
+        return ids.Distinct().ToDictionary(id => id, id => (IReadOnlyList<RegistrationDto>)
+            found.GetValueOrDefault(id, []).OrderBy(r => r.RegisteredAt).Select(r => r.ToDto()).ToList());
     }
 
     public async Task<IReadOnlyDictionary<PersonId, DateTimeOffset>> GetWithdrawalsOnTheirWayAsync(GameNightId id, CancellationToken ct) =>
-        (await nights.GetUndeliveredRegistrationChangesAsync(ct)).Where(e => e.GameNightId == id && !e.Registered)
-            .GroupBy(e => e.PersonId).ToDictionary(g => g.Key, g => g.Max(e => e.OccurredAt));
+        (await GetWithdrawalsOnTheirWayAsync([id], ct))[id];
 
-    public async Task<IReadOnlyList<WaitingListEntryDto>> GetWaitingListAsync(GameNightId id, CancellationToken ct)
+    public async Task<IReadOnlyDictionary<GameNightId, IReadOnlyDictionary<PersonId, DateTimeOffset>>> GetWithdrawalsOnTheirWayAsync(
+        IReadOnlyCollection<GameNightId> ids, CancellationToken ct)
     {
-        var night = await nights.GetAsync(id, ct);
-        return night is null ? [] : night.WaitingInOrder.Select(r => new WaitingListEntryDto(r.PersonId, r.AskedAt)).ToList();
+        var withdrawn = (await nights.GetUndeliveredRegistrationChangesAsync(ct)).Where(e => !e.Registered).ToLookup(e => e.GameNightId);
+        return ids.Distinct().ToDictionary(id => id, id => (IReadOnlyDictionary<PersonId, DateTimeOffset>)
+            withdrawn[id].GroupBy(e => e.PersonId).ToDictionary(g => g.Key, g => g.Max(e => e.OccurredAt)));
+    }
+
+    public async Task<IReadOnlyList<WaitingListEntryDto>> GetWaitingListAsync(GameNightId id, CancellationToken ct) =>
+        (await GetWaitingListAsync([id], ct))[id];
+
+    public async Task<IReadOnlyDictionary<GameNightId, IReadOnlyList<WaitingListEntryDto>>> GetWaitingListAsync(IReadOnlyCollection<GameNightId> ids, CancellationToken ct)
+    {
+        var found = await nights.GetWaitingListAsync(ids, ct);
+        return ids.Distinct().ToDictionary(id => id, id => (IReadOnlyList<WaitingListEntryDto>)
+            GameNight.InOrder(found.GetValueOrDefault(id, [])).Select(r => new WaitingListEntryDto(r.PersonId, r.AskedAt)).ToList());
     }
 
     public async Task<IReadOnlyDictionary<PersonId, int>> CountNightsRegisteredAsync(IReadOnlyCollection<PersonId> people, DateOnly upTo, CancellationToken ct)
     {
-        var wanted = people.ToHashSet();
-        var counts = wanted.ToDictionary(p => p, _ => 0);
-        foreach (var night in (await nights.GetBeforeAsync(upTo.AddDays(1), ct)).Where(n => n.Status != GameNightStatus.Cancelled))
-        {
-            foreach (var person in night.Active.Select(r => r.PersonId).Where(wanted.Contains).Distinct())
-            {
-                counts[person]++;
-            }
-        }
-
-        return counts;
+        var counts = await nights.CountNightsRegisteredAsync(people, upTo, ct);
+        return people.Distinct().ToDictionary(p => p, p => counts.GetValueOrDefault(p));
     }
 
-    public async Task<IReadOnlyDictionary<PersonId, DateOnly>> LastNightRegisteredAsync(IReadOnlyCollection<PersonId> people, DateOnly upTo, CancellationToken ct)
-    {
-        var wanted = people.ToHashSet();
-        var last = new Dictionary<PersonId, DateOnly>();
-        foreach (var night in (await nights.GetBeforeAsync(upTo.AddDays(1), ct)).Where(n => n.Status != GameNightStatus.Cancelled))
-        {
-            foreach (var person in night.Active.Select(r => r.PersonId).Where(wanted.Contains))
-            {
-                if (!last.TryGetValue(person, out var seen) || night.Date > seen)
-                {
-                    last[person] = night.Date;
-                }
-            }
-        }
-
-        return last;
-    }
+    public Task<IReadOnlyDictionary<PersonId, DateOnly>> LastNightRegisteredAsync(IReadOnlyCollection<PersonId> people, DateOnly upTo, CancellationToken ct) =>
+        nights.LastNightRegisteredAsync(people, upTo, ct);
 }
 
 /// <summary>When an organiser merges a name-only member, repoint their registrations, past ones included.</summary>

@@ -156,6 +156,18 @@ public sealed class SeatingRepository(SeatingDbContext db) : ISeatingRepository
 
     public async Task<IReadOnlyList<SeatingPlan>> GetAllAsync(CancellationToken ct) => await db.Plans.ToListAsync(ct);
 
+    private IQueryable<SeatingPlan> Published(IReadOnlyCollection<GameNightId> nights) =>
+        db.Plans.AsNoTracking().Where(p => EF.Parameter(nights.ToList()).Contains(p.GameNightId) && EF.Property<List<Table>?>(p, "_published") != null);
+
+    public async Task<IReadOnlyDictionary<GameNightId, IReadOnlyList<Table>>> GetPublishedAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct) =>
+        nights.Count == 0
+            ? new Dictionary<GameNightId, IReadOnlyList<Table>>()
+            : (await Published(nights).Select(p => new { p.GameNightId, Tables = EF.Property<List<Table>?>(p, "_published") }).ToListAsync(ct))
+                .Where(p => p.Tables is not null).ToDictionary(p => p.GameNightId, p => (IReadOnlyList<Table>)p.Tables!);
+
+    public async Task<IReadOnlySet<GameNightId>> GetNightsWithPublishedTablesAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct) =>
+        nights.Count == 0 ? new HashSet<GameNightId>() : (await Published(nights).Select(p => p.GameNightId).ToListAsync(ct)).ToHashSet();
+
     public void Add(SeatingPlan plan) => db.Plans.Add(plan);
 
     public async Task<SeatingPlan> GetOrStartAsync(GameNightId night, CancellationToken ct)

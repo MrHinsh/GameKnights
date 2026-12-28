@@ -120,6 +120,9 @@ public sealed class GameRepository(GamesDbContext db) : IGameRepository
     public async Task<IReadOnlyList<Game>> GetAllAsync(CancellationToken ct) =>
         await db.Games.AsNoTracking().ToListAsync(ct);
 
+    public Task<int> CountGamesAsync(CancellationToken ct) =>
+        db.Games.Where(g => g.BggId != null).Select(g => g.BggId).Distinct().CountAsync(ct);
+
     public void Add(Game game) => db.Games.Add(game);
 
     public Task SaveAsync(CancellationToken ct) => db.SaveChangesAsync(ct);
@@ -133,9 +136,14 @@ public sealed class MemberCollectionRepository(GamesDbContext db) : IMemberColle
 
     public async Task<IReadOnlyList<MemberCollection>> GetDueAsync(DateTimeOffset now, int take, CancellationToken ct)
     {
-        // SQLite cannot order or compare DateTimeOffset in SQL; the table holds one row per linked member.
-        var all = await db.MemberCollections.Include(c => c.Entries).ToListAsync(ct);
-        return all.Where(c => c.IsDue(now)).OrderBy(c => c.DueAt).Take(take).ToList();
+        // SQLite cannot order or compare DateTimeOffset in SQL, so the times are read first, one small row for each linked
+        // member, and only the collections due come with their games.
+        var due = (await db.MemberCollections.Select(c => new { c.PersonId, c.DueAt }).ToListAsync(ct))
+            .Where(c => c.DueAt <= now).OrderBy(c => c.DueAt).Take(take).Select(c => c.PersonId).ToList();
+        return due.Count == 0
+            ? []
+            : (await db.MemberCollections.Include(c => c.Entries).Where(c => EF.Parameter(due).Contains(c.PersonId)).ToListAsync(ct))
+                .Where(c => c.IsDue(now)).OrderBy(c => c.DueAt).ToList();
     }
 
     public async Task<IReadOnlyList<CollectionEntry>> GetEntriesAsync(CancellationToken ct) =>

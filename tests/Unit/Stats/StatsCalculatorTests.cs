@@ -257,6 +257,10 @@ public class StatsCalculatorTests
     private sealed class Tables(TableDto table) : ISeatingQueries
     {
         public Task<IReadOnlyList<TableDto>?> GetPublishedAsync(GameNightId night, CancellationToken ct) => Task.FromResult<IReadOnlyList<TableDto>?>([table]);
+        public Task<IReadOnlyDictionary<GameNightId, IReadOnlyList<TableDto>>> GetPublishedAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct) =>
+            EachNight.Of(nights, _ => Task.FromResult<IReadOnlyList<TableDto>>([table]));
+        public Task<IReadOnlySet<GameNightId>> GetNightsWithPublishedTablesAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct) =>
+            Task.FromResult<IReadOnlySet<GameNightId>>(nights.ToHashSet());
         public Task<PointsPerRank?> GetNightPointsAsync(GameNightId night, CancellationToken ct) => throw new NotSupportedException();
     }
 
@@ -266,6 +270,9 @@ public class StatsCalculatorTests
         public Task<IReadOnlyList<BallotDto>> GetBallotsAsync(GameNightId night, CancellationToken ct) => Task.FromResult(ballots);
 
         // Not read for the stats.
+        public Task<IReadOnlyDictionary<GameNightId, IReadOnlyList<PhaseDto>>> GetPhasesAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct) => EachNight.Of(nights, n => GetPhasesAsync(n, ct));
+        public Task<IReadOnlyDictionary<GameNightId, IReadOnlyList<OfferedGameDto>>> GetOfferedGamesAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct) => EachNight.Of(nights, n => GetOfferedGamesAsync(n, ct));
+        public Task<IReadOnlyDictionary<GameNightId, IReadOnlyList<BallotDto>>> GetBallotsAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct) => EachNight.Of(nights, n => GetBallotsAsync(n, ct));
         public Task<IReadOnlyList<PhaseDto>> GetPhasesAsync(GameNightId night, CancellationToken ct) => throw new NotSupportedException();
         public Task<BallotDto?> GetBallotAsync(GameNightId night, PersonId person, CancellationToken ct) => throw new NotSupportedException();
         public Task<SelectionClubSettings> GetNightSettingsAsync(GameNightId night, CancellationToken ct) => throw new NotSupportedException();
@@ -274,6 +281,7 @@ public class StatsCalculatorTests
 
     private sealed class Named : IGameQueries
     {
+        public Task<int> CountGamesAsync(CancellationToken ct) => throw new NotSupportedException();
         public Task<GameDto?> GetAsync(GameId id, CancellationToken ct) => throw new NotSupportedException();
         public Task<IReadOnlyDictionary<GameId, GameDto>> GetManyAsync(IEnumerable<GameId> ids, CancellationToken ct) =>
             Task.FromResult<IReadOnlyDictionary<GameId, GameDto>>(ids.ToDictionary(g => g, g => new GameDto(g, null, g == A ? "Azul" : "Brass", null, 2, 4, null, 30, 2m, 7m)));

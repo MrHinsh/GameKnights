@@ -78,20 +78,20 @@ public sealed class ReadClubHistory(
             .OrderBy(n => n.Date)
             .ToList();
 
+        var published = await seating.GetPublishedAsync(all.Select(n => n.Id).ToList(), ct);
+        var played = all.Where(n => published.TryGetValue(n.Id, out var t) && t.Count > 0).ToList();
+        var ids = played.Select(n => n.Id).ToList();
+        var registrations = await nights.GetRegistrationsAsync(ids, ct);
+        var offered = await selection.GetOfferedGamesAsync(ids, ct);
+        var ballots = await selection.GetBallotsAsync(ids, ct);
         var held = new List<HeldNight>();
-        foreach (var n in all)
+        foreach (var n in played)
         {
-            if (await seating.GetPublishedAsync(n.Id, ct) is not { Count: > 0 } tables)
-            {
-                continue;
-            }
-
-            var signedUp = (await nights.GetRegistrationsAsync(n.Id, ct)).Select(r => r.PersonId).ToList();
-            var offers = (await selection.GetOfferedGamesAsync(n.Id, ct))
-                .SelectMany(o => o.Hosts.Select(x => new Offer(o.GameId, x.Host)))
-                .ToList();
+            var tables = published[n.Id];
+            var signedUp = registrations[n.Id].Select(r => r.PersonId).ToList();
+            var offers = offered[n.Id].SelectMany(o => o.Hosts.Select(x => new Offer(o.GameId, x.Host))).ToList();
             // A host's untouched default ballot is not a vote (FR-016a), and any game is no wish for a game (#113, FR-021).
-            var votes = (await selection.GetBallotsAsync(n.Id, ct)).Where(b => !b.IsDefault && b.Ranks.Count > 0)
+            var votes = ballots[n.Id].Where(b => !b.IsDefault && b.Ranks.Count > 0)
                 .Select(b => new Vote(b.PersonId, b.Places ?? b.Ranks)).ToList();
             held.Add(new HeldNight(n.Id, n.Date, [.. tables.Select(t => new PlayedTable(t.GameId, t.Host, t.Seats))], signedUp, offers, votes));
         }

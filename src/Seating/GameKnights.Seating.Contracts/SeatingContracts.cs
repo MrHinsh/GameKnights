@@ -41,6 +41,12 @@ public interface ISeatingQueries
     /// <summary>The published tables, or null before the first Publish. Drafts are never exposed here.</summary>
     Task<IReadOnlyList<TableDto>?> GetPublishedAsync(GameNightId night, CancellationToken ct);
 
+    /// <summary>The published tables of each of these nights, in one query; a night not published yet is left out.</summary>
+    Task<IReadOnlyDictionary<GameNightId, IReadOnlyList<TableDto>>> GetPublishedAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct);
+
+    /// <summary>Which of these nights have published tables, in one query that reads no table.</summary>
+    Task<IReadOnlySet<GameNightId>> GetNightsWithPublishedTablesAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct);
+
     /// <summary>The points per rank the organiser set for this night on Build tables (FR-021a), or null to use the night's snapshot.</summary>
     Task<PointsPerRank?> GetNightPointsAsync(GameNightId night, CancellationToken ct);
 

@@ -81,10 +81,16 @@ public sealed record BallotDto(
 public interface ISelectionQueries
 {
     Task<IReadOnlyList<PhaseDto>> GetPhasesAsync(GameNightId night, CancellationToken ct);
+    /// <summary>The phases of each of these nights, with one query for each kind of data; every night asked for is in the answer.</summary>
+    Task<IReadOnlyDictionary<GameNightId, IReadOnlyList<PhaseDto>>> GetPhasesAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct);
     Task<IReadOnlyList<OfferedGameDto>> GetOfferedGamesAsync(GameNightId night, CancellationToken ct);
+    /// <summary>The offered games of each of these nights, with one query for each kind of data; every night asked for is in the answer.</summary>
+    Task<IReadOnlyDictionary<GameNightId, IReadOnlyList<OfferedGameDto>>> GetOfferedGamesAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct);
     Task<BallotDto?> GetBallotAsync(GameNightId night, PersonId person, CancellationToken ct);
     /// <summary>Every ballot. Organisers and Seating only: votes are private to the voter and organisers.</summary>
     Task<IReadOnlyList<BallotDto>> GetBallotsAsync(GameNightId night, CancellationToken ct);
+    /// <summary>The ballots of each of these nights, with one query for each kind of data; every night asked for is in the answer.</summary>
+    Task<IReadOnlyDictionary<GameNightId, IReadOnlyList<BallotDto>>> GetBallotsAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct);
 
     /// <summary>
     /// The night's settings snapshot, taken when it opened (FR-040, FR-021a; T101): how many games each person

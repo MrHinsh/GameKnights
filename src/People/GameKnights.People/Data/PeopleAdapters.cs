@@ -111,6 +111,9 @@ public sealed class PeopleRepository(PeopleDbContext db) : IPeopleRepository
     public async Task<IReadOnlyList<Person>> GetAccountsAsync(CancellationToken ct) =>
         await db.People.Where(p => p.Kind == PersonKind.Account).ToListAsync(ct);
 
+    public Task<int> CountPeopleAsync(CancellationToken ct) =>
+        db.People.CountAsync(p => p.Kind == PersonKind.Account || p.MergedInto == null, ct);
+
     public void Add(Person person) => db.People.Add(person);
 
     public Task<TestAccountLink?> GetTestLinkAsync(PersonId person, CancellationToken ct) =>

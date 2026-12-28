@@ -16,6 +16,8 @@ public interface IPeopleRepository
     Task<IReadOnlyList<Person>> GetManyAsync(IReadOnlyCollection<PersonId> ids, CancellationToken ct);
     Task<IReadOnlyList<Person>> GetNameOnlyAsync(CancellationToken ct);
     Task<IReadOnlyList<Person>> GetAccountsAsync(CancellationToken ct);
+    /// <summary>How many accounts, and name-only members not merged into one, there are.</summary>
+    Task<int> CountPeopleAsync(CancellationToken ct);
     void Add(Person person);
     Task<TestAccountLink?> GetTestLinkAsync(PersonId person, CancellationToken ct);
     /// <summary>The unlinked test account link waiting for this (normalised) email.</summary>
@@ -504,6 +506,8 @@ public sealed class PeopleQueries(IPeopleRepository people) : IPeopleQueries
 
     public async Task<IReadOnlyList<PersonSummary>> GetAccountsAsync(CancellationToken ct) =>
         (await people.GetAccountsAsync(ct)).OrderBy(p => p.DisplayName).Select(p => p.ToSummary()).ToList();
+
+    public Task<int> CountPeopleAsync(CancellationToken ct) => people.CountPeopleAsync(ct);
 
     public async Task<IReadOnlyDictionary<PersonId, PersonSummary>> GetManyAsync(IEnumerable<PersonId> ids, CancellationToken ct)
     {

@@ -48,10 +48,22 @@ public sealed class ClubExportScreen(
             return ApiResult<ClubExportSummaryView>.Fail("not-system-admin", "Only system admins can export the club's data.");
         }
 
-        var (file, name) = await BuildAsync(me, ct);
+        // What the file will hold, counted in the database; the file itself is built only when it is downloaded.
+        var club = await membership.GetClubSettingsAsync(ct);
         return ApiResult<ClubExportSummaryView>.Success(new ClubExportSummaryView(
-            name, file.Members?.Length ?? 0, (file.History?.Length ?? 0) + (file.OneOffs?.Length ?? 0), file.Series?.Length ?? 0, file.Games?.Length ?? 0));
+            FileName(club.Name, ExportedAt()), await people.CountPeopleAsync(ct), await nights.CountNightsAsync(ct), await nights.CountSeriesAsync(ct),
+            await games.CountGamesAsync(ct)));
     }
+
+    /// <summary>Now in UTC, to the second (T257): the name says when, so two exports a day never share one.</summary>
+    private DateTimeOffset ExportedAt()
+    {
+        var now = clock.GetUtcNow().UtcDateTime;
+        return new DateTimeOffset(now.Ticks - (now.Ticks % TimeSpan.TicksPerSecond), TimeSpan.Zero);
+    }
+
+    private static string FileName(string club, DateTimeOffset at) =>
+        $"{Slug(club)}-{at.UtcDateTime.ToString("yyyy-MM-dd-HHmmss", CultureInfo.InvariantCulture)}Z.json";
 
     /// <summary>The file and its name; the download is recorded in the audit trail.</summary>
     public async Task<ApiResult<(string FileName, string Json)>> ExportAsync(CancellationToken ct)
@@ -96,11 +108,15 @@ public sealed class ClubExportScreen(
 
         var known = (await library.GetAllAsync(ct)).ToDictionary(g => g.Id);
         var history = new List<(GameNightDto Night, IReadOnlyList<TableDto> Tables, IReadOnlyList<GameKnights.Selection.Contracts.OfferedGameDto> Offered, IReadOnlyList<GameKnights.Selection.Contracts.BallotDto> Ballots)>();
-        foreach (var n in (await nights.GetPastAsync(ct)).Where(n => n.Status != GameNightStatusDto.Cancelled).OrderBy(n => n.Date))
+        var held = (await nights.GetPastAsync(ct)).Where(n => n.Status != GameNightStatusDto.Cancelled).OrderBy(n => n.Date).ToList();
+        var heldIds = held.Select(n => n.Id).ToList();
+        var published = await seating.GetPublishedAsync(heldIds, ct);
+        var offeredThen = await selection.GetOfferedGamesAsync(heldIds, ct);
+        var ballotsThen = await selection.GetBallotsAsync(heldIds, ct);
+        foreach (var n in held)
         {
             // A host's untouched default ballot is not a vote (FR-016a), so only cast ballots go in the file.
-            history.Add((n, await seating.GetPublishedAsync(n.Id, ct) ?? [], await selection.GetOfferedGamesAsync(n.Id, ct),
-                [.. (await selection.GetBallotsAsync(n.Id, ct)).Where(b => !b.IsDefault)]));
+            history.Add((n, published.GetValueOrDefault(n.Id, []), offeredThen[n.Id], [.. ballotsThen[n.Id].Where(b => !b.IsDefault)]));
         }
 
         var current = await CurrentAsync(Name, known, ct);
@@ -129,14 +145,12 @@ public sealed class ClubExportScreen(
             .Select(g => new GameData(g.BggId!.Value, g.Name, g.ImageUrl, g.MinPlayers, g.MaxPlayers, g.BestPlayers, g.PlayingTimeMinutes, g.Weight, g.BggRating))
             .ToArray();
 
-        // Versioned and stamped in UTC (T257): the name says when, to the second, so two exports a day never share one.
-        var now = clock.GetUtcNow().UtcDateTime;
-        var at = new DateTimeOffset(now.Ticks - (now.Ticks % TimeSpan.TicksPerSecond), TimeSpan.Zero);
+        var at = ExportedAt();
         var file = new ClubFile(club, [.. everyone.Select(p => p.DisplayName).Order(StringComparer.OrdinalIgnoreCase)], gameData, nightData,
             current.Data, seriesData, oneOffs, FormatVersion: CurrentFormatVersion, ExportedAt: at,
             // #113: feedback about the app goes with the club's data, oldest first.
             AppFeedback: [.. (await feedback.ListAsync(null, null, ct)).OrderBy(f => f.GivenAt).Select(f => new AppFeedbackData(f.Person.DisplayName, f.Question, f.Moment, f.Answer, f.MayContact, f.GivenAt))]);
-        return (file, $"{Slug(s.Name)}-{at.UtcDateTime.ToString("yyyy-MM-dd-HHmmss", CultureInfo.InvariantCulture)}Z.json");
+        return (file, FileName(s.Name, at));
     }
 
     /// <summary>
@@ -147,31 +161,21 @@ public sealed class ClubExportScreen(
     private async Task<(CurrentData? Data, IReadOnlyList<GameId> Games)> CurrentAsync(
         Func<PersonId, string?> name, Dictionary<GameId, GameDto> known, CancellationToken ct)
     {
-        GameNightDto? night = null;
-        IReadOnlyList<GameKnights.Selection.Contracts.OfferedGameDto> offered = [];
-        IReadOnlyList<GameKnights.Selection.Contracts.BallotDto> ballots = [];
-        foreach (var n in (await nights.GetUpcomingAsync(ct)).Where(n => n.Status != GameNightStatusDto.Cancelled))
-        {
-            offered = await selection.GetOfferedGamesAsync(n.Id, ct);
-            ballots = await selection.GetBallotsAsync(n.Id, ct);
-            if (offered.Count > 0 || ballots.Count > 0 || (await nights.GetRegistrationsAsync(n.Id, ct)).Count > 0)
-            {
-                night = n;
-                break;
-            }
-        }
-
+        var upcoming = (await nights.GetUpcomingAsync(ct)).Where(n => n.Status != GameNightStatusDto.Cancelled).ToList();
+        var ofNights = upcoming.Select(n => n.Id).ToList();
+        var offeredOn = await selection.GetOfferedGamesAsync(ofNights, ct);
+        var ballotsOn = await selection.GetBallotsAsync(ofNights, ct);
+        var comingTo = await nights.GetRegistrationsAsync(ofNights, ct);
+        var night = upcoming.FirstOrDefault(n => offeredOn[n.Id].Count > 0 || ballotsOn[n.Id].Count > 0 || comingTo[n.Id].Count > 0)
+            ?? await nights.GetCurrentAsync(ct);
         if (night is null)
         {
-            if (await nights.GetCurrentAsync(ct) is not { } next)
-            {
-                return (null, []);
-            }
-
-            night = next;
-            offered = await selection.GetOfferedGamesAsync(night.Id, ct);
-            ballots = await selection.GetBallotsAsync(night.Id, ct);
+            return (null, []);
         }
+
+        var offered = offeredOn.GetValueOrDefault(night.Id) ?? await selection.GetOfferedGamesAsync(night.Id, ct);
+        var ballots = ballotsOn.GetValueOrDefault(night.Id) ?? await selection.GetBallotsAsync(night.Id, ct);
+        var coming = comingTo.GetValueOrDefault(night.Id) ?? await nights.GetRegistrationsAsync(night.Id, ct);
 
         var ids = offered.Select(o => o.GameId).Concat(ballots.SelectMany(b => b.Ranks.Concat(b.Ok))).Distinct().ToList();
         foreach (var (id, game) in await games.GetManyAsync(ids.Where(id => !known.ContainsKey(id)).ToList(), ct))
@@ -190,7 +194,7 @@ public sealed class ClubExportScreen(
             .Where(b => b.Name is not null)
             .OrderBy(b => b.Name, StringComparer.OrdinalIgnoreCase)
             .Select(b => Cast(b.Name!, b.b, BggOf)).ToArray();
-        var registered = (await nights.GetRegistrationsAsync(night.Id, ct)).Select(r => name(r.PersonId)).OfType<string>()
+        var registered = coming.Select(r => name(r.PersonId)).OfType<string>()
             .Order(StringComparer.OrdinalIgnoreCase).ToArray();
         return (new CurrentData(null, hosts, cast, night.Date, night.StartTime, registered), ids);
     }

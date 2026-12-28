@@ -131,6 +131,7 @@ public class MemberCollectionSyncTests
             Task.FromResult<IReadOnlyDictionary<PersonId, PersonSummary>>(ids.Where(_names.ContainsKey).ToDictionary(i => i, i => new PersonSummary(i, _names[i], PersonKindDto.Account)));
         public Task<IReadOnlyList<PersonSummary>> GetNameOnlyMembersAsync(CancellationToken ct) => Task.FromResult<IReadOnlyList<PersonSummary>>([]);
         public Task<IReadOnlyList<PersonSummary>> GetAccountsAsync(CancellationToken ct) => Task.FromResult<IReadOnlyList<PersonSummary>>([]);
+        public Task<int> CountPeopleAsync(CancellationToken ct) => Task.FromResult(_names.Count);
         public Task<string?> GetEmailAsync(PersonId id, CancellationToken ct) => Task.FromResult<string?>(null);
         public Task<string?> GetNotificationsEmailAsync(PersonId id, CancellationToken ct) => Task.FromResult<string?>(null);
         public Task<IReadOnlyDictionary<PersonId, string>> GetEmailsAsync(IEnumerable<PersonId> ids, CancellationToken ct) => Task.FromResult<IReadOnlyDictionary<PersonId, string>>(new Dictionary<PersonId, string>());

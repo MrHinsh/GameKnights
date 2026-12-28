@@ -27,6 +27,8 @@ public interface IGameRepository
     Task<IReadOnlyList<Game>> GetNotOnBggAsync(CancellationToken ct);
     /// <summary>Every game the club has, played or not (the club export, FR-053).</summary>
     Task<IReadOnlyList<Game>> GetAllAsync(CancellationToken ct);
+    /// <summary>How many BGG games the club has.</summary>
+    Task<int> CountGamesAsync(CancellationToken ct);
     void Add(Game game);
     IOutbox Outbox { get; }
     Task SaveAsync(CancellationToken ct);
@@ -300,6 +302,8 @@ public sealed class GameQueries(IGameRepository games) : IGameQueries
 
     public Task<IReadOnlyDictionary<GameId, decimal>> GetWeightsAsync(IEnumerable<GameId> ids, CancellationToken ct) =>
         games.GetWeightsAsync(ids.Distinct().ToList(), ct);
+
+    public Task<int> CountGamesAsync(CancellationToken ct) => games.CountGamesAsync(ct);
 
     public bool FitsTheNight(GameDto game, int teachAllowanceMinutes, bool willingToTeach, TimeOnly start, TimeOnly closing) =>
         PlayingTimeFit.Fits(game.PlayingTimeMinutes, teachAllowanceMinutes, willingToTeach, start, closing);

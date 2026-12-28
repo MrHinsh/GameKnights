@@ -18,6 +18,21 @@ public sealed class ListOutbox : IOutbox
     public void Add(IDomainEvent domainEvent) => Events.Add(domainEvent);
 }
 
+/// <summary>A fake's answer for many nights, from its answer for one.</summary>
+public static class EachNight
+{
+    public static async Task<IReadOnlyDictionary<GameNightId, T>> Of<T>(IEnumerable<GameNightId> nights, Func<GameNightId, Task<T>> read)
+    {
+        var answers = new Dictionary<GameNightId, T>();
+        foreach (var night in nights.Distinct())
+        {
+            answers[night] = await read(night);
+        }
+
+        return answers;
+    }
+}
+
 public sealed class InMemoryPeople : IPeopleRepository, IPeopleQueries
 {
     public List<Person> All { get; } = [];
@@ -36,6 +51,7 @@ public sealed class InMemoryPeople : IPeopleRepository, IPeopleQueries
         Task.FromResult<IReadOnlyList<Person>>(All.Where(p => p.Kind == PersonKind.NameOnly).ToList());
     public Task<IReadOnlyList<Person>> GetAccountsAsync(CancellationToken ct) =>
         Task.FromResult<IReadOnlyList<Person>>(All.Where(p => p.Kind == PersonKind.Account).ToList());
+    public Task<int> CountPeopleAsync(CancellationToken ct) => Task.FromResult(All.Count(p => p.Kind == PersonKind.Account || p.MergedInto is null));
     public void Add(Person person) => All.Add(person);
     public List<TestAccountLink> TestLinks { get; } = [];
     public Task<TestAccountLink?> GetTestLinkAsync(PersonId person, CancellationToken ct) => Task.FromResult(TestLinks.FirstOrDefault(l => l.PersonId == person));
@@ -94,6 +110,45 @@ public sealed class InMemoryGameNights : IGameNightRepository
         Task.FromResult<IReadOnlyList<GameNight>>(All.Where(n => n.Date < day).ToList());
     public Task<IReadOnlyList<GameNight>> GetManyAsync(IReadOnlyCollection<GameNightId> ids, CancellationToken ct) =>
         Task.FromResult<IReadOnlyList<GameNight>>(All.Where(n => ids.Contains(n.Id)).ToList());
+    private IEnumerable<GameNight> Held(DateOnly before) =>
+        All.Where(n => n.Date < before && n.Status != GameNightStatus.Cancelled).OrderByDescending(n => n.Date).ThenByDescending(n => n.StartTime);
+    public Task<(PageSlice<GameNight> Nights, IReadOnlyList<int>? Years)> FindPastAsync(
+        DateOnly before, int? year, bool cancelledOnly, int? page, int? pageSize, bool includeYears, CancellationToken ct)
+    {
+        var past = All.Where(n => n.Date < before).ToList();
+        var found = past.Where(n => (year is null || n.Date.Year == year) && (!cancelledOnly || n.Status == GameNightStatus.Cancelled))
+            .OrderByDescending(n => n.Date).ThenByDescending(n => n.StartTime).ToList();
+        IReadOnlyList<int>? years = includeYears ? past.Select(n => n.Date.Year).Distinct().OrderDescending().ToList() : null;
+        return Task.FromResult((Paging.Page(found, page, pageSize).Value!, years));
+    }
+    public Task<(GameNight Night, DateOnly? Previous, DateOnly? Next)?> GetPastNightAsync(DateOnly date, DateOnly before, CancellationToken ct)
+    {
+        var held = Held(before).ToList();
+        return Task.FromResult<(GameNight Night, DateOnly? Previous, DateOnly? Next)?>(held.FirstOrDefault(n => n.Date == date) is { } night
+            ? (night, held.Where(n => n.Date < date).Max(n => (DateOnly?)n.Date), held.Where(n => n.Date > date).Min(n => (DateOnly?)n.Date))
+            : null);
+    }
+    public Task<GameNight?> GetLastNightAsync(DateOnly before, CancellationToken ct) => Task.FromResult(Held(before).FirstOrDefault());
+    public Task<int> CountNightsAsync(DateOnly today, CancellationToken ct) =>
+        Task.FromResult(Held(today).Count() + All.Count(n => n.Date >= today && n.SeriesId is null && n.Status == GameNightStatus.Open));
+    public Task<int> CountSeriesAsync(CancellationToken ct) => Task.FromResult(Series.Count);
+    public Task<IReadOnlyDictionary<GameNightId, IReadOnlyList<Registration>>> GetRegistrationsAsync(IReadOnlyCollection<GameNightId> ids, CancellationToken ct) =>
+        Task.FromResult<IReadOnlyDictionary<GameNightId, IReadOnlyList<Registration>>>(
+            All.Where(n => ids.Contains(n.Id)).ToDictionary(n => n.Id, n => (IReadOnlyList<Registration>)n.Active.ToList()));
+    public Task<IReadOnlyDictionary<GameNightId, IReadOnlyList<WaitingListEntry>>> GetWaitingListAsync(IReadOnlyCollection<GameNightId> ids, CancellationToken ct) =>
+        Task.FromResult<IReadOnlyDictionary<GameNightId, IReadOnlyList<WaitingListEntry>>>(
+            All.Where(n => ids.Contains(n.Id)).ToDictionary(n => n.Id, n => (IReadOnlyList<WaitingListEntry>)n.WaitingList.ToList()));
+    private ILookup<PersonId, GameNight> NightsOf(IReadOnlyCollection<PersonId> people, DateOnly upTo) =>
+        All.Where(n => n.Date <= upTo && n.Status != GameNightStatus.Cancelled)
+            .SelectMany(n => n.Active.Select(r => r.PersonId).Where(people.Contains).Distinct().Select(p => (Person: p, Night: n)))
+            .ToLookup(x => x.Person, x => x.Night);
+    public Task<IReadOnlyDictionary<PersonId, int>> CountNightsRegisteredAsync(IReadOnlyCollection<PersonId> people, DateOnly upTo, CancellationToken ct) =>
+        Task.FromResult<IReadOnlyDictionary<PersonId, int>>(NightsOf(people, upTo).ToDictionary(g => g.Key, g => g.Count()));
+    public Task<IReadOnlyDictionary<PersonId, DateOnly>> LastNightRegisteredAsync(IReadOnlyCollection<PersonId> people, DateOnly upTo, CancellationToken ct) =>
+        Task.FromResult<IReadOnlyDictionary<PersonId, DateOnly>>(NightsOf(people, upTo).ToDictionary(g => g.Key, g => g.Max(n => n.Date)));
+    public Task<IReadOnlyDictionary<Guid, DateOnly>> GetNextOpenNightDatesAsync(DateOnly from, CancellationToken ct) =>
+        Task.FromResult<IReadOnlyDictionary<Guid, DateOnly>>(All.Where(n => n.SeriesId is not null && n.Status == GameNightStatus.Open && n.Date >= from)
+            .GroupBy(n => n.SeriesId!.Value).ToDictionary(g => g.Key, g => g.Min(n => n.Date)));
     public void Add(GameNight night) => All.Add(night);
     public Task<IReadOnlyList<GameNight>> GetOnDateAsync(DateOnly date, CancellationToken ct) =>
         Task.FromResult<IReadOnlyList<GameNight>>(All.Where(n => n.Date == date).ToList());

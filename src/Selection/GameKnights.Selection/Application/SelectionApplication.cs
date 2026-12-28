@@ -17,6 +17,14 @@ namespace GameKnights.Selection.Application;
 public interface ISelectionRepository
 {
     Task<IReadOnlyList<Phase>> GetPhasesAsync(GameNightId night, CancellationToken ct);
+    /// <summary>The phases of all these nights, in one query.</summary>
+    Task<IReadOnlyList<Phase>> GetPhasesAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct);
+    /// <summary>The nominations of all these nights, withdrawn ones included, in one query.</summary>
+    Task<IReadOnlyList<Nomination>> GetNominationsAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct);
+    /// <summary>The ballots of all these nights, in one query.</summary>
+    Task<IReadOnlyList<Ballot>> GetBallotsAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct);
+    /// <summary>The settings snapshots of these nights, in one query; a night with none is left out.</summary>
+    Task<IReadOnlyList<NightSettings>> GetNightSettingsAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct);
     Task<IReadOnlyList<Phase>> GetUnsettledPhasesAsync(CancellationToken ct);
     void AddPhase(Phase phase);
     Task<IReadOnlyList<Nomination>> GetNominationsAsync(GameNightId night, CancellationToken ct);
@@ -129,7 +137,25 @@ public sealed class NightSettingsSnapshot(ISelectionRepository repo, IMembership
 
     /// <summary>The night's snapshot if it has one, else what one taken now would hold; stores nothing.</summary>
     public async Task<SelectionClubSettings> PeekAsync(GameNightId night, CancellationToken ct) =>
-        (await repo.GetNightSettingsAsync(night, ct))?.ToSettings() ?? await NowAsync(night, ct);
+        (await PeekAsync([night], ct))[night];
+
+    /// <summary>The same for each of these nights. The club's settings and the nights are read only when a night has no snapshot.</summary>
+    public async Task<IReadOnlyDictionary<GameNightId, SelectionClubSettings>> PeekAsync(IReadOnlyCollection<GameNightId> wanted, CancellationToken ct)
+    {
+        var settings = (await repo.GetNightSettingsAsync(wanted, ct)).ToDictionary(s => s.GameNightId, s => s.ToSettings());
+        var without = wanted.Where(n => !settings.ContainsKey(n)).Distinct().ToList();
+        if (without.Count > 0)
+        {
+            var club = await ClubNowAsync(ct);
+            var own = await nights.GetManyAsync(without, ct);
+            foreach (var night in without)
+            {
+                settings[night] = own.GetValueOrDefault(night)?.SelectionMode is { } mode ? club with { Mode = mode } : club;
+            }
+        }
+
+        return settings;
+    }
 
     /// <summary>The club's current settings, with the night's own selection mode where it was given one.</summary>
     private async Task<SelectionClubSettings> NowAsync(GameNightId night, CancellationToken ct)
@@ -206,6 +232,10 @@ public sealed class NightPhaseList(NightSettingsSnapshot snapshots, OptionRegist
     /// </summary>
     public async Task<IReadOnlyList<ModePhase>> ForNightAsync(GameNightId night, CancellationToken ct, bool take = false) =>
         Of(take ? await snapshots.GetAsync(night, ct) : await snapshots.PeekAsync(night, ct));
+
+    /// <summary>The same for each of these nights; takes no snapshot.</summary>
+    public async Task<IReadOnlyDictionary<GameNightId, IReadOnlyList<ModePhase>>> ForNightsAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct) =>
+        (await snapshots.PeekAsync(nights, ct)).ToDictionary(n => n.Key, n => Of(n.Value));
 
     public IReadOnlyList<ModePhase> Of(SelectionClubSettings club) => Mode(club.Mode).Phases(club);
 
@@ -905,48 +935,58 @@ public sealed class AdvanceDuePhases(ISelectionRepository repo, TimeProvider clo
 }
 
 public sealed class SelectionQueries(
-    ISelectionRepository repo, TimeProvider clock, NightSettingsSnapshot snapshots, NightPhaseList phaseList, PhaseMessageOwners messages, IGameNightQueries nights) : ISelectionQueries
+    ISelectionRepository repo, TimeProvider clock, NightSettingsSnapshot snapshots, NightPhaseList phaseList, PhaseMessageOwners messages, IGameNightQueries gameNights) : ISelectionQueries
 {
     public Task<SelectionClubSettings> GetNightSettingsAsync(GameNightId night, CancellationToken ct) => snapshots.GetAsync(night, ct);
 
     public Task<string> GetClubSelectionModeAsync(CancellationToken ct) => NightSettingsSnapshot.ClubModeAsync(repo, ct);
 
-    public async Task<IReadOnlyList<PhaseDto>> GetPhasesAsync(GameNightId night, CancellationToken ct) =>
-        NightPhaseList.InOrder(await repo.GetPhasesAsync(night, ct), await phaseList.ForNightAsync(night, ct)).Select(p => p.ToDto(clock.GetUtcNow())).ToList();
+    public async Task<IReadOnlyList<PhaseDto>> GetPhasesAsync(GameNightId night, CancellationToken ct) => (await GetPhasesAsync([night], ct))[night];
+
+    public async Task<IReadOnlyDictionary<GameNightId, IReadOnlyList<PhaseDto>>> GetPhasesAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct)
+    {
+        if (nights.Count == 0)
+        {
+            return new Dictionary<GameNightId, IReadOnlyList<PhaseDto>>();
+        }
+
+        var phases = (await repo.GetPhasesAsync(nights, ct)).ToLookup(p => p.GameNightId);
+        var now = clock.GetUtcNow();
+        return (await phaseList.ForNightsAsync(nights, ct)).ToDictionary(n => n.Key, n => (IReadOnlyList<PhaseDto>)
+            NightPhaseList.InOrder(phases[n.Key], n.Value).Select(p => p.ToDto(now)).ToList());
+    }
 
     public Task<IReadOnlyList<ModePhase>> GetPhaseListAsync(GameNightId night, CancellationToken ct) => phaseList.ForNightAsync(night, ct);
 
     public async Task<IReadOnlyList<(string Phase, PhaseMessage Message)>> GetPhaseMessagesAsync(GameNightId? night, CancellationToken ct) =>
         messages.For(night is { } n ? await snapshots.GetAsync(n, ct) : await phaseList.ClubNowAsync(ct));
 
-    /// <summary>The id of the phase the night's participant choice runs.</summary>
-    private async Task<string?> ChoicePhaseAsync(GameNightId night, CancellationToken ct) =>
-        NightPhaseList.VotingPhase(await phaseList.ForNightAsync(night, ct));
+    public async Task<IReadOnlyList<OfferedGameDto>> GetOfferedGamesAsync(GameNightId night, CancellationToken ct) => (await GetOfferedGamesAsync([night], ct))[night];
 
-    public async Task<IReadOnlyList<OfferedGameDto>> GetOfferedGamesAsync(GameNightId night, CancellationToken ct)
+    public async Task<IReadOnlyDictionary<GameNightId, IReadOnlyList<OfferedGameDto>>> GetOfferedGamesAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct) =>
+        (await CountingAsync(nights, ct)).ToDictionary(n => n.Key, n => (IReadOnlyList<OfferedGameDto>)
+            OfferedGames(n.Value.Nominations.Where(x => !x.Withdrawn).ToList(), n.Value.Ballots));
+
+    private static List<OfferedGameDto> OfferedGames(IReadOnlyList<Nomination> nominations, IReadOnlyList<Ballot> ballots)
     {
-        var nominations = (await repo.GetNominationsAsync(night, ct)).Where(n => !n.Withdrawn).ToList();
         var offered = SelectionContext.Offered(nominations);
-        var ballots = await CountingAsync(night, nominations, ct);
+        var ranked = ballots.Select(b => b.EffectiveRanks(offered)).ToList();
         return nominations.GroupBy(n => n.GameId)
-            .Select(g => new OfferedGameDto(
-                g.Key,
-                g.Select(n => n.ToHostDto()).ToList(),
-                ballots.Count(b => b.EffectiveRanks(offered).Contains(g.Key))))
+            .Select(g => new OfferedGameDto(g.Key, g.Select(n => n.ToHostDto()).ToList(), ranked.Count(r => r.Contains(g.Key))))
             .ToList();
     }
 
     public async Task<BallotDto?> GetBallotAsync(GameNightId night, PersonId person, CancellationToken ct)
     {
         // A game its host withdrew leaves its own place empty, so the ballot read can be saved again as it is.
-        var nominations = await repo.GetNominationsAsync(night, ct);
-        return (await CountingAsync(night, nominations, ct)).FirstOrDefault(b => b.PersonId == person)?.ToDto(SelectionContext.Offered(nominations));
+        var (nominations, ballots) = (await CountingAsync([night], ct))[night];
+        return ballots.FirstOrDefault(b => b.PersonId == person)?.ToDto(SelectionContext.Offered(nominations));
     }
 
     public async Task<RememberedMarksDto> GetRememberedMarksAsync(GameNightId night, PersonId person, CancellationToken ct)
     {
         var offered = SelectionContext.Offered(await repo.GetNominationsAsync(night, ct)).ToHashSet();
-        var withdrawals = await nights.GetWithdrawalsOnTheirWayAsync(night, ct);
+        var withdrawals = await gameNights.GetWithdrawalsOnTheirWayAsync(night, ct);
         var ballot = await repo.GetBallotAsync(night, person, ct) is { } stored && !stored.GoesWithWithdrawal(withdrawals) ? stored : null;
         var (ok, no) = RememberedMark.Offered(await repo.GetRememberedMarksAsync(person, ct), offered, ballot?.Ranks ?? [], ballot?.Ok ?? [], ballot?.No ?? []);
         // Never offered to someone on any game (FR-021): an OK would replace it. What is remembered is not changed.
@@ -954,21 +994,39 @@ public sealed class SelectionQueries(
     }
 
     /// <summary>Every ballot that counts, hosts' defaults included (FR-016a), of the people coming (FR-022).</summary>
-    public async Task<IReadOnlyList<BallotDto>> GetBallotsAsync(GameNightId night, CancellationToken ct) =>
-        (await CountingAsync(night, await repo.GetNominationsAsync(night, ct), ct)).Select(b => b.ToDto()).ToList();
+    public async Task<IReadOnlyList<BallotDto>> GetBallotsAsync(GameNightId night, CancellationToken ct) => (await GetBallotsAsync([night], ct))[night];
+
+    public async Task<IReadOnlyDictionary<GameNightId, IReadOnlyList<BallotDto>>> GetBallotsAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct) =>
+        (await CountingAsync(nights, ct)).ToDictionary(n => n.Key, n => (IReadOnlyList<BallotDto>)n.Value.Ballots.Select(b => b.ToDto()).ToList());
 
     /// <summary>
-    /// The one place the ballots that count are worked out, for every reader. Who is coming is asked of GameNights now, so a
-    /// withdrawal counts at once, before its event has reached <see cref="RemoveChoicesOnWithdrawal"/>, and what went with it
-    /// stays gone for someone who has come back.
+    /// The one place the ballots that count are worked out, for every reader, with one query for each kind of data however many
+    /// nights are asked for; each night's nominations, withdrawn ones included, come with them. Who is coming is asked of
+    /// GameNights now, so a withdrawal counts at once, before its event has reached <see cref="RemoveChoicesOnWithdrawal"/>, and
+    /// what went with it stays gone for someone who has come back.
     /// </summary>
-    private async Task<IReadOnlyList<Ballot>> CountingAsync(GameNightId night, IReadOnlyList<Nomination> nominations, CancellationToken ct)
+    private async Task<IReadOnlyDictionary<GameNightId, (IReadOnlyList<Nomination> Nominations, IReadOnlyList<Ballot> Ballots)>> CountingAsync(
+        IReadOnlyCollection<GameNightId> wanted, CancellationToken ct)
     {
-        var withdrawals = await nights.GetWithdrawalsOnTheirWayAsync(night, ct);
-        return Ballot.WithHostDefaults(night, (await repo.GetBallotsAsync(night, ct)).Where(b => !b.GoesWithWithdrawal(withdrawals)).ToList(),
-            nominations.Where(n => !n.Withdrawn).Select(n => (n.HostPersonId, n.GameId, n.Preferred, n.Number)),
-            (await nights.GetRegistrationsAsync(night, ct)).Select(r => r.PersonId).ToHashSet(),
-            await repo.GetPhasesAsync(night, ct), await ChoicePhaseAsync(night, ct));
+        if (wanted.Count == 0)
+        {
+            return new Dictionary<GameNightId, (IReadOnlyList<Nomination>, IReadOnlyList<Ballot>)>();
+        }
+
+        var nominations = (await repo.GetNominationsAsync(wanted, ct)).ToLookup(n => n.GameNightId);
+        var withdrawals = await gameNights.GetWithdrawalsOnTheirWayAsync(wanted, ct);
+        var ballots = (await repo.GetBallotsAsync(wanted, ct)).ToLookup(b => b.GameNightId);
+        var coming = await gameNights.GetRegistrationsAsync(wanted, ct);
+        var phases = (await repo.GetPhasesAsync(wanted, ct)).ToLookup(p => p.GameNightId);
+        return (await phaseList.ForNightsAsync(wanted, ct)).ToDictionary(n => n.Key, n =>
+        {
+            var night = n.Key;
+            return ((IReadOnlyList<Nomination>)nominations[night].ToList(), Ballot.WithHostDefaults(
+                night, ballots[night].Where(b => !b.GoesWithWithdrawal(withdrawals[night])).ToList(),
+                nominations[night].Where(x => !x.Withdrawn).Select(x => (x.HostPersonId, x.GameId, x.Preferred, x.Number)),
+                coming[night].Select(r => r.PersonId).ToHashSet(),
+                phases[night], NightPhaseList.VotingPhase(n.Value)));
+        });
     }
 }
 

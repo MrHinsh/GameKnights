@@ -156,7 +156,11 @@ public sealed class SeatingScreen(
 
     /// <summary>A night's published tables as members see them through the club link: each person by "Your name", no sign-in; null until published.</summary>
     public async Task<IReadOnlyList<PublicTableView>?> PublishedTablesAsync(GameNightId nightId, CancellationToken ct) =>
-        await published.GetPublishedAsync(nightId, ct) is { } tables ? await PublicAsync(nightId, tables, ct) : null;
+        (await PublicAsync(await published.GetPublishedAsync([nightId], ct), ct)).GetValueOrDefault(nightId);
+
+    /// <summary>The same for the published tables of many nights, with one query for each kind of data.</summary>
+    public Task<IReadOnlyDictionary<GameNightId, IReadOnlyList<PublicTableView>>> PublishedTablesAsync(
+        IReadOnlyDictionary<GameNightId, IReadOnlyList<TableDto>> tables, CancellationToken ct) => PublicAsync(tables, ct);
 
     /// <summary>Where members see a night's tables: the club link, opened on that night.</summary>
     public async Task<string> TablesLinkAsync(GameNightDto night, CancellationToken ct) =>
@@ -401,13 +405,20 @@ public sealed class SeatingScreen(
             s.AdoptedStrategy ?? "ByHand", s.AdoptedProposal, s.HandChanges, met, firsts.Count,
             items.Where(i => i.IsProblem).Select(View).ToList(), items.Where(i => !i.IsProblem).Select(View).ToList());
     }
-    private async Task<IReadOnlyList<PublicTableView>> PublicAsync(GameNightId nightId, IReadOnlyList<TableDto> tables, CancellationToken ct)
+    private async Task<IReadOnlyDictionary<GameNightId, IReadOnlyList<PublicTableView>>> PublicAsync(
+        IReadOnlyDictionary<GameNightId, IReadOnlyList<TableDto>> nights, CancellationToken ct)
     {
-        var offered = await selection.GetOfferedGamesAsync(nightId, ct);
-        var tableName = TableNames(offered, await GameNamesAsync(tables.Select(t => t.GameId), ct));
-        var names = await people.GetManyAsync(tables.SelectMany(t => t.Seats.Append(t.Host)), ct);
-        var First = OpenLinkScreen.ShownNames(names);
-        return Public(tables, tableName, Learning(offered), First);
+        if (nights.Count == 0)
+        {
+            return new Dictionary<GameNightId, IReadOnlyList<PublicTableView>>();
+        }
+
+        var all = nights.Values.SelectMany(t => t).ToList();
+        var offered = await selection.GetOfferedGamesAsync(nights.Keys.ToList(), ct);
+        var gameNames = await GameNamesAsync(all.Select(t => t.GameId), ct);
+        var First = OpenLinkScreen.ShownNames(await people.GetManyAsync(all.SelectMany(t => t.Seats.Append(t.Host)), ct));
+        return nights.ToDictionary(n => n.Key, n => (IReadOnlyList<PublicTableView>)
+            Public(n.Value, TableNames(offered[n.Key], gameNames), Learning(offered[n.Key]), First));
     }
 
     private static List<PublicTableView> Public(

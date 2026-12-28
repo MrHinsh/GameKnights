@@ -213,6 +213,7 @@ public class NewcomersSplitTests
 
     private sealed class NoGames : GameKnights.Library.Contracts.IGameQueries
     {
+        public Task<int> CountGamesAsync(CancellationToken ct) => Task.FromResult(0);
         public Task<GameKnights.Library.Contracts.GameDto?> GetAsync(GameId id, CancellationToken ct) => Task.FromResult<GameKnights.Library.Contracts.GameDto?>(null);
         public Task<IReadOnlyDictionary<GameId, GameKnights.Library.Contracts.GameDto>> GetManyAsync(IEnumerable<GameId> ids, CancellationToken ct) =>
             Task.FromResult<IReadOnlyDictionary<GameId, GameKnights.Library.Contracts.GameDto>>(new Dictionary<GameId, GameKnights.Library.Contracts.GameDto>());
@@ -223,6 +224,9 @@ public class NewcomersSplitTests
 
     private sealed class NoSelection : ISelectionQueries
     {
+        public Task<IReadOnlyDictionary<GameNightId, IReadOnlyList<PhaseDto>>> GetPhasesAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct) => EachNight.Of(nights, n => GetPhasesAsync(n, ct));
+        public Task<IReadOnlyDictionary<GameNightId, IReadOnlyList<OfferedGameDto>>> GetOfferedGamesAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct) => EachNight.Of(nights, n => GetOfferedGamesAsync(n, ct));
+        public Task<IReadOnlyDictionary<GameNightId, IReadOnlyList<BallotDto>>> GetBallotsAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct) => EachNight.Of(nights, n => GetBallotsAsync(n, ct));
         public Task<IReadOnlyList<PhaseDto>> GetPhasesAsync(GameNightId night, CancellationToken ct) => Task.FromResult<IReadOnlyList<PhaseDto>>([]);
         public Task<IReadOnlyList<OfferedGameDto>> GetOfferedGamesAsync(GameNightId night, CancellationToken ct) => Task.FromResult<IReadOnlyList<OfferedGameDto>>([]);
         public Task<BallotDto?> GetBallotAsync(GameNightId night, PersonId person, CancellationToken ct) => Task.FromResult<BallotDto?>(null);

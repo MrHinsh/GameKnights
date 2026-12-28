@@ -39,10 +39,11 @@ public sealed class NightControlScreen(
         var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(clock.GetUtcNow(), zone).DateTime);
 
         var list = new List<NightListItemView>();
+        var phasesOf = await selection.GetPhasesAsync(upcoming.Select(n => n.Id).ToList(), ct);
         foreach (var n in upcoming)
         {
             // Its open phase; else the last one that has closed ("Voting closed"); "Not open yet" only before any opened.
-            var phases = await selection.GetPhasesAsync(n.Id, ct);
+            var phases = phasesOf[n.Id];
             var open = phases.FirstOrDefault(p => p.State == PhaseStateDto.Open);
             var closed = phases.Where(p => p.State == PhaseStateDto.Closed).OrderBy(p => p.Kind).LastOrDefault();
             var status = open is not null ? $"{PhaseName(open.Kind)} open" : closed is not null ? $"{PhaseName(closed.Kind)} closed" : "Not open yet";

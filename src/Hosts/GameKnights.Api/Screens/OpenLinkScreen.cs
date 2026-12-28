@@ -62,21 +62,22 @@ public sealed class OpenLinkScreen(
         }
 
         var settings = await membership.GetClubSettingsAsync(ct);
-        var list = new List<AttendeeNightView>();
-        foreach (var n in await nights.GetUpcomingAsync(ct))
-        {
-            var phases = await selection.GetPhasesAsync(n.Id, ct);
-            var registrations = await nights.GetRegistrationsAsync(n.Id, ct);
-            list.Add(new AttendeeNightView(
-                n.Id.Value, n.Date, n.StartTime, n.ClosingTime, n.Venue, n.Capacity, n.Registered,
-                phases.Select(p => new PhaseView(p.Kind.ToString(), p.OpensAt, p.ClosesAt, p.State.ToString())).ToList(),
-                registrations.Select(r => r.PersonId.Value).ToList(),
-                await seatingScreen.PublishedTablesAsync(n.Id, ct) is not null,
-                n.Name,
-                (await selection.GetOfferedGamesAsync(n.Id, ct)).SelectMany(o => o.Hosts.Select(h => h.Host.Value)).Distinct().ToList(),
-                n.Status == GameNightStatusDto.Cancelled,
-                (await nights.GetWaitingListAsync(n.Id, ct)).Select(r => r.PersonId.Value).ToList()));
-        }
+        var upcoming = await nights.GetUpcomingAsync(ct);
+        var ids = upcoming.Select(n => n.Id).ToList();
+        var phases = await selection.GetPhasesAsync(ids, ct);
+        var registrations = await nights.GetRegistrationsAsync(ids, ct);
+        var withTables = await seating.GetNightsWithPublishedTablesAsync(ids, ct);
+        var offered = await selection.GetOfferedGamesAsync(ids, ct);
+        var waiting = await nights.GetWaitingListAsync(ids, ct);
+        var list = upcoming.Select(n => new AttendeeNightView(
+            n.Id.Value, n.Date, n.StartTime, n.ClosingTime, n.Venue, n.Capacity, n.Registered,
+            phases[n.Id].Select(p => new PhaseView(p.Kind.ToString(), p.OpensAt, p.ClosesAt, p.State.ToString())).ToList(),
+            registrations[n.Id].Select(r => r.PersonId.Value).ToList(),
+            withTables.Contains(n.Id),
+            n.Name,
+            offered[n.Id].SelectMany(o => o.Hosts.Select(h => h.Host.Value)).Distinct().ToList(),
+            n.Status == GameNightStatusDto.Cancelled,
+            waiting[n.Id].Select(r => r.PersonId.Value).ToList())).ToList();
 
         // The name only for this browser's own remembered attendee (or the signed-in member): an id alone
         // never looks up someone else's name (FR-314-2).

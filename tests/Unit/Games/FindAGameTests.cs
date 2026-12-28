@@ -32,6 +32,7 @@ public class FindAGameTests
             Task.FromResult<IReadOnlyList<Game>>(All.Where(g => g.BggId is { } id && bggIds.Contains(id)).ToList());
         public Task<IReadOnlyList<Game>> GetNotOnBggAsync(CancellationToken ct) => Task.FromResult<IReadOnlyList<Game>>(All.Where(g => g.BggId is null).ToList());
         public Task<IReadOnlyList<Game>> GetAllAsync(CancellationToken ct) => Task.FromResult<IReadOnlyList<Game>>(All.ToList());
+        public Task<int> CountGamesAsync(CancellationToken ct) => Task.FromResult(All.Select(g => g.BggId).OfType<int>().Distinct().Count());
         public void Add(Game game) => All.Add(game);
         public Task SaveAsync(CancellationToken ct)
         {

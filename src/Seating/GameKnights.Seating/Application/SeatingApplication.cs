@@ -15,6 +15,10 @@ public interface ISeatingRepository
     Task<SeatingPlan?> GetAsync(GameNightId night, CancellationToken ct);
     /// <summary>Every game night's plan (one per night; a club has a few hundred at most).</summary>
     Task<IReadOnlyList<SeatingPlan>> GetAllAsync(CancellationToken ct);
+    /// <summary>The published tables alone of each of these nights, without drafts and proposals; a night not published is left out.</summary>
+    Task<IReadOnlyDictionary<GameNightId, IReadOnlyList<Table>>> GetPublishedAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct);
+    /// <summary>Which of these nights are published.</summary>
+    Task<IReadOnlySet<GameNightId>> GetNightsWithPublishedTablesAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct);
     void Add(SeatingPlan plan);
     /// <summary>
     /// The night's plan, started and saved if it has none yet. Two requests that open a night's first plan at once
@@ -664,19 +668,25 @@ public sealed class ArrangeSeating(
 }
 
 public sealed class SeatingQueries(
-    ISeatingRepository repo, IPlacementSettingsRepository settings, IGameNightQueries nights, ISelectionQueries selection) : ISeatingQueries
+    ISeatingRepository repo, IPlacementSettingsRepository settings, IGameNightQueries gameNights, ISelectionQueries selection) : ISeatingQueries
 {
     public async Task<ClubTableBuildingDefaults> GetClubTableBuildingDefaultsAsync(CancellationToken ct) =>
         TableBuildingData.Club(await settings.GetAllAsync(ct));
 
     public Task<string> GetNightTableBuildingAsync(GameNightId night, CancellationToken ct) =>
-        TableBuildingData.NightStrategyAsync(settings, nights, night, ct);
+        TableBuildingData.NightStrategyAsync(settings, gameNights, night, ct);
 
     public Task<PointsPerRank> GetNightOpeningPointsAsync(GameNightId night, CancellationToken ct) =>
         TableBuildingData.NightPointsAsync(settings, selection, night, ct);
 
     public async Task<IReadOnlyList<TableDto>?> GetPublishedAsync(GameNightId night, CancellationToken ct) =>
-        (await repo.GetAsync(night, ct))?.Published?.Select(t => t.ToDto()).ToList();
+        (await GetPublishedAsync([night], ct)).GetValueOrDefault(night);
+
+    public async Task<IReadOnlyDictionary<GameNightId, IReadOnlyList<TableDto>>> GetPublishedAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct) =>
+        (await repo.GetPublishedAsync(nights, ct)).ToDictionary(n => n.Key, n => (IReadOnlyList<TableDto>)n.Value.Select(t => t.ToDto()).ToList());
+
+    public Task<IReadOnlySet<GameNightId>> GetNightsWithPublishedTablesAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct) =>
+        repo.GetNightsWithPublishedTablesAsync(nights, ct);
 
     public async Task<PointsPerRank?> GetNightPointsAsync(GameNightId night, CancellationToken ct) =>
         (await repo.GetAsync(night, ct))?.Points;

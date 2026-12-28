@@ -94,6 +94,8 @@ public interface IPeopleQueries
     Task<IReadOnlyList<PersonSummary>> GetNameOnlyMembersAsync(CancellationToken ct);
     /// <summary>Account holders, for an organiser choosing whom to merge a name-only member into.</summary>
     Task<IReadOnlyList<PersonSummary>> GetAccountsAsync(CancellationToken ct);
+    /// <summary>How many people the club has: accounts, and name-only members not merged into one.</summary>
+    Task<int> CountPeopleAsync(CancellationToken ct);
     /// <summary>A member's sign-in email (the verified one from Auth0), kept for linking; emails go to <see cref="GetNotificationsEmailAsync"/>.</summary>
     Task<string?> GetEmailAsync(PersonId id, CancellationToken ct);
     /// <summary>The sign-in emails of these people, in one query; someone with none is left out.</summary>
