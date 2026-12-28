@@ -260,6 +260,52 @@ public class GameTypeJourneyTests(RunningApp app)
         await MyPagesTests.NoSideScrollAsync(page);
     }
 
+    /// <summary>#45: "Show n games" on Host games counts the game types ticked in the sheet, so it is how many games are then shown.</summary>
+    [Fact]
+    public async Task The_Host_games_filter_button_says_how_many_games_the_ticked_types_leave()
+    {
+        IReadOnlyList<GameNightDto> upcoming;
+        using (var scope = app.Services.CreateScope())
+        {
+            upcoming = await scope.ServiceProvider.GetRequiredService<IGameNightQueries>().GetUpcomingAsync(TestContext.Current.CancellationToken);
+        }
+
+        var path = app.ClubLinkPath + "/nights/" + upcoming[1].Id.Value; // the Host call is open on the second night
+        var page = await PageAsync(375);
+        await page.GotoAsync(app.BaseUrl + path);
+        await Live(page);
+        await JoinStep.AddNameAndPickAsync(page, "Counthost");
+        await page.GotoAsync(app.BaseUrl + path);
+        await Live(page);
+        await page.GetByRole(AriaRole.Button, new() { Name = "Host games" }).ClickAsync();
+        await page.GetByLabel("Game name or BoardGameGeek link").FillAsync("Codenames");
+        await page.GetByLabel("Game name or BoardGameGeek link").PressAsync("Enter");
+        var nominate = page.GetByRole(AriaRole.List, new() { Name = "Search results" }).GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^Nominate ") });
+        await Assertions.Expect(nominate).ToHaveCountAsync(2);
+
+        var filters = page.Locator("section[aria-labelledby=find]").GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^Filters") });
+        var sheet = page.GetByRole(AriaRole.Dialog, new() { Name = "Filters" });
+        var party = sheet.GetByRole(AriaRole.Button, new() { Name = "Party", Exact = true });
+        var show = sheet.GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^Show ") });
+
+        // Ticked: the one party game. Shown, it is the only one.
+        await filters.ClickAsync();
+        await Assertions.Expect(show).ToHaveTextAsync("Show 2 games");
+        await party.ClickAsync();
+        await Assertions.Expect(party).ToHaveAttributeAsync("aria-pressed", "true");
+        await Assertions.Expect(show).ToHaveTextAsync("Show 1 game");
+        await show.ClickAsync();
+        await Assertions.Expect(nominate).ToHaveCountAsync(1);
+
+        // Unticked: both again.
+        await filters.ClickAsync();
+        await Assertions.Expect(show).ToHaveTextAsync("Show 1 game");
+        await party.ClickAsync();
+        await Assertions.Expect(show).ToHaveTextAsync("Show 2 games");
+        await show.ClickAsync();
+        await Assertions.Expect(nominate).ToHaveCountAsync(2);
+    }
+
     [Theory]
     [MemberData(nameof(Sizes))]
     public async Task Collection_shows_type_chips_and_filters_by_game_type_and_Unclassified(int width, int height)

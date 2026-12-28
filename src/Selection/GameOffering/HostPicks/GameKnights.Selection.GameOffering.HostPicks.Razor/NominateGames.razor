@@ -295,17 +295,6 @@
     private string? Error;
     private bool Busy;
 
-    /// <summary>The games found in BoardGameGeek's order unless another is chosen; the same orders as every finder.</summary>
-    private static readonly IReadOnlyList<(string Value, string Label)> FoundSorts = [("", "Best match"), .. GameSorts.All];
-
-    private string FoundSort = "";
-
-    private async Task SetSort(string sort)
-    {
-        FoundSort = sort;
-        await SearchAgain();
-    }
-
     private async Task Search()
     {
         // Checked here, not by disabling Search: a disabled button swallowed the click (and Enter did nothing) until
@@ -320,13 +309,12 @@
         Error = null;
         try
         {
-            var sort = string.IsNullOrEmpty(FoundSort) ? null : FoundSort;
-            var r = ByLink ? await Api.SearchGamesAsync(Link!, Query ?? "", Types, sort) : await Api.SearchGamesAsync(Query ?? "", Types, sort);
+            var r = ByLink ? await Api.SearchGamesAsync(Link!, Query ?? "") : await Api.SearchGamesAsync(Query ?? "");
             Hits = r.Value;
             Error = r.Ok ? null : r.Message;
             if (r.Ok)
             {
-                await StatusChanged.InvokeAsync($"{Hits!.Count} games found.");
+                await SayHowManyFound();
             }
         }
         finally
@@ -335,11 +323,13 @@
         }
     }
 
-    /// <summary>The game types chosen for the search (T248); any of them matches. BoardGameGeek is searched with them.</summary>
-    private List<string> Types = [];
+    private Task SayHowManyFound() => StatusChanged.InvokeAsync($"{Found.Count} games found.");
 
-    // Find a game's filters (HostGames.html), the shared game-list rules: game type goes to the search; players, playing
-    // time, complexity, owner and mechanisms narrow the games found, from each game's details and its club owners.
+    /// <summary>The game types in use (T248), highlighted on each game found.</summary>
+    private IReadOnlyList<string> Types => GameTypes.NormaliseChoices(Find.GameTypes);
+
+    // Find a game's filters (HostGames.html), the shared game-list rules: all of them narrow the games found, from each
+    // game's details and its club owners. None goes to the search, so the Filters sheet can count before it is applied.
     private const string AllFilters = "all";
     private OfferedGameFinder Find = new();
     private OfferedGameFinder? FindDraft;
@@ -359,14 +349,13 @@
             return [];
         }
 
-        // Game type is already applied by the search; a hit with no details can't be judged, so it stays only with no other filter.
-        var rest = f with { GameTypes = null, Sort = OfferedGameFinder.MostWanted };
-        if (!rest.AnyFilter)
+        // A hit with no details can't be judged, so it stays only with no filter.
+        if (!f.AnyFilter)
         {
             return Hits;
         }
 
-        var keep = rest.Apply(Hits.Where(h => h.Game is not null).Select(AsOffered)).Select(o => o.Game.Id).ToHashSet();
+        var keep = f.Apply(Hits.Where(h => h.Game is not null).Select(AsOffered)).Select(o => o.Game.Id).ToHashSet();
         return Hits.Where(h => h.Game is not null && keep.Contains(h.Game.Id)).ToList();
     }
 
@@ -398,18 +387,13 @@
 
     private async Task ApplyFind()
     {
-        var typesBefore = Types;
-        if (FindDraft is { } d)
-        {
-            Find = d;
-            Types = [.. GameTypes.NormaliseChoices(d.GameTypes ?? [])];
-        }
-
+        var changed = FindDraft is { } d && d != Find;
+        Find = FindDraft ?? Find;
         FindOpen = null;
         FindDraft = null;
-        if (!typesBefore.SequenceEqual(Types))
+        if (changed && Hits is not null)
         {
-            await SearchAgain();
+            await SayHowManyFound();
         }
     }
 
@@ -423,23 +407,6 @@
             }
         </div>
     </fieldset>;
-
-    private async Task SearchAgain()
-    {
-        if (Hits is null)
-        {
-            return;
-        }
-
-        if ((Query?.Trim().Length ?? 0) >= 2)
-        {
-            await Search();
-            return;
-        }
-
-        // The box was emptied since: the games found were for another search and other types.
-        Hits = null;
-    }
 
     /// <summary>A BGG game by its id; a club game not on BGG by its game id (FR-012d).</summary>
     private Task Nominate(GameSearchHitView h) => Nominate(
