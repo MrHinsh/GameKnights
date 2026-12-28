@@ -115,7 +115,7 @@ public class NightFinderFiltersJourneyTests(RunningApp app)
 }
 /// <summary>
 /// "I'm coming" on each upcoming night of the nights list (board 17c, FR-313-1): one tap signs up through the
-/// existing operation; the card then says "You're coming ✓" with "Pick your games →", and Undo takes it back. A
+/// existing operation; the card then says "You're coming ✓", with "Pick your games →" while picking is open. A
 /// browser with no name gives its name in a sheet first.
 /// </summary>
 [Collection(AppCollection.Name)]
@@ -139,8 +139,17 @@ public class NightsListComingTests(RunningApp app)
         await Assertions.Expect(coming).ToBeVisibleAsync();
         await coming.ClickAsync();
         await Assertions.Expect(card).ToContainTextAsync("You're coming ✓");
-        await Assertions.Expect(card.GetByRole(AriaRole.Link, new() { NameRegex = new System.Text.RegularExpressions.Regex("^Pick your games: ") })).ToBeVisibleAsync();
-        await Assertions.Expect(card.GetByRole(AriaRole.Link, new() { NameRegex = new System.Text.RegularExpressions.Regex("^Pick your games: ") })).ToHaveAttributeAsync("href", new System.Text.RegularExpressions.Regex("/picks/"));
+        // "Pick your games" is offered only while picking is open (NightsList.dc.html).
+        var pick = card.GetByRole(AriaRole.Link, new() { NameRegex = new System.Text.RegularExpressions.Regex("^Pick your games: ") });
+        if ((await card.InnerTextAsync()).Contains("Voting open"))
+        {
+            await Assertions.Expect(pick).ToHaveAttributeAsync("href", new System.Text.RegularExpressions.Regex("/picks/"));
+        }
+        else
+        {
+            await Assertions.Expect(pick).ToHaveCountAsync(0);
+        }
+
         await Assertions.Expect(card.GetByRole(AriaRole.Link, new() { NameRegex = new System.Text.RegularExpressions.Regex("^Can't come\\?: ") })).ToBeVisibleAsync();
         await Assertions.Expect(card.GetByRole(AriaRole.Link, new() { NameRegex = new System.Text.RegularExpressions.Regex("^Open this night: ") })).ToBeVisibleAsync();
         await MyPagesTests.NoSideScrollAsync(page);
