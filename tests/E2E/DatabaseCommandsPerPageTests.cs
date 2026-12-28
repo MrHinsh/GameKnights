@@ -27,7 +27,7 @@ public sealed partial class DatabaseCommandsPerPageTests(ITestOutputHelper outpu
     /// <summary>The most each page takes, for each kind of person. Lower a number when a page takes less; raising one makes the page slower.</summary>
     private static readonly Dictionary<string, Dictionary<string, int>> Most = new()
     {
-        ["/"] = Anyone(22, 24, 39, 64, 75),
+        ["/"] = Anyone(22, 24, 21, 29, 31),
         ["/n/{Link}"] = Anyone(18, 20, 32, 32, 32),
         ["/n/{Link}/nights/{NightId:guid}?view=guided"] = Anyone(26, 26, 50, 50, 50),
         ["/n/{Link}/nights/{NightId:guid}?view=whole-night"] = Anyone(44, 52, 80, 80, 80),
@@ -41,7 +41,7 @@ public sealed partial class DatabaseCommandsPerPageTests(ITestOutputHelper outpu
         ["/me/notifications"] = new(SignedIn(35)) { [Named] = 5 },
         ["/me/ai-assistant"] = SignedIn(5),
         ["/organiser"] = Organisers(39),
-        ["/organiser/nights"] = Organisers(41),
+        ["/organiser/nights"] = Organisers(39),
         ["/organiser/nights/new"] = Organisers(23),
         ["/organiser/build-tables"] = Organisers(53),
         ["/organiser/nights/{NightId:guid}/print"] = Organisers(18),
@@ -51,7 +51,7 @@ public sealed partial class DatabaseCommandsPerPageTests(ITestOutputHelper outpu
         ["/organiser/series/{SeriesId:guid}/policies"] = Organisers(19),
         ["/organiser/nights/{NightId:guid}/policies"] = Organisers(19),
         ["/organiser/members"] = Organisers(37),
-        ["/organiser/audit"] = Organisers(49),
+        ["/organiser/audit"] = Organisers(46),
         ["/admin/theme"] = SystemAdmins(17),
         ["/admin/email"] = SystemAdmins(17),
         ["/admin/import"] = SystemAdmins(15),
@@ -145,7 +145,7 @@ public sealed partial class DatabaseCommandsPerPageTests(ITestOutputHelper outpu
         var series = Ok(await sp.GetRequiredService<IScheduleNights>().CreateSeriesAsync(
             new SeriesRequest("Weekly", first.DayOfWeek, 1, new TimeOnly(19, 0), new TimeOnly(23, 0), "Hall", null, first, null, null), alex, Ct)).Id;
         var link = Uri.EscapeDataString(await sp.GetRequiredService<IClubLink>().GetTokenAsync(Ct));
-        return new(link, night.Value, past.Id.Value, date, series,accounts.ToDictionary(a => a.Key, a => a.Value.Value));
+        return new(link, night.Value, past.Id.Value, date, series, accounts.ToDictionary(a => a.Key, a => a.Value.Value));
     }
 
     private static T Ok<T>(Result<T> r) => r.IsSuccess ? r.Value! : throw new InvalidOperationException(r.Refusal!.Message);
