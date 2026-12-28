@@ -76,7 +76,7 @@ public sealed partial class HttpClubApi(HttpClient http, IApiIdentity identity, 
         SendAsync<HostCallView>(HttpMethod.Delete, $"api/n/{Seg(link)}/nights/{nightId}/host-call/{personId}/nominations/{nominationId}/expansions?name={Uri.EscapeDataString(name)}", null, ct);
 
     public IDisposable WatchRankedCounts(Guid gameNightId, Action<IReadOnlyDictionary<Guid, int>> onChange) =>
-        live.Watch<IReadOnlyList<LiveRankedCount>>(
+        live.Watch<IReadOnlyList<RankedCount>>(
             SelectionLiveTopics.RankedCountsFor(gameNightId), counts => onChange(counts.ToDictionary(c => c.GameId, c => c.Count)));
 
     public Task<ApiResult<SeatingView>> GetSeatingAsync(CancellationToken ct = default) =>

@@ -158,7 +158,7 @@ public class NewcomersSplitTests
 
         _membership.Marks[_cat] = true;
         _membership.Marks[_ben] = false;
-        _rules = new ManagePlacementRules(_settings, _membership, new GameNightQueries(_nights, _membership, _clock), new NoSelection(), new OfferedGameWeights(new NoGames()),
+        _rules = new ManagePlacementRules(_settings, _membership, new GameNightQueries(_nights, _membership, _clock), new InMemorySelection(), new OfferedGameWeights(new NoGames()),
             new OptionRegistry<IPlacementRule>([new GameKnights.Seating.PlacementRules.KeepApart.KeepApart()]), _clock);
     }
 
@@ -220,18 +220,5 @@ public class NewcomersSplitTests
         public Task<IReadOnlyDictionary<GameId, decimal>> GetWeightsAsync(IEnumerable<GameId> ids, CancellationToken ct) =>
             Task.FromResult<IReadOnlyDictionary<GameId, decimal>>(new Dictionary<GameId, decimal>());
         public bool FitsTheNight(GameKnights.Library.Contracts.GameDto game, int teachAllowanceMinutes, bool willingToTeach, TimeOnly start, TimeOnly closing) => true;
-    }
-
-    private sealed class NoSelection : ISelectionQueries
-    {
-        public Task<IReadOnlyDictionary<GameNightId, IReadOnlyList<PhaseDto>>> GetPhasesAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct) => EachNight.Of(nights, n => GetPhasesAsync(n, ct));
-        public Task<IReadOnlyDictionary<GameNightId, IReadOnlyList<OfferedGameDto>>> GetOfferedGamesAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct) => EachNight.Of(nights, n => GetOfferedGamesAsync(n, ct));
-        public Task<IReadOnlyDictionary<GameNightId, IReadOnlyList<BallotDto>>> GetBallotsAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct) => EachNight.Of(nights, n => GetBallotsAsync(n, ct));
-        public Task<IReadOnlyList<PhaseDto>> GetPhasesAsync(GameNightId night, CancellationToken ct) => Task.FromResult<IReadOnlyList<PhaseDto>>([]);
-        public Task<IReadOnlyList<OfferedGameDto>> GetOfferedGamesAsync(GameNightId night, CancellationToken ct) => Task.FromResult<IReadOnlyList<OfferedGameDto>>([]);
-        public Task<BallotDto?> GetBallotAsync(GameNightId night, PersonId person, CancellationToken ct) => Task.FromResult<BallotDto?>(null);
-        public Task<IReadOnlyList<BallotDto>> GetBallotsAsync(GameNightId night, CancellationToken ct) => Task.FromResult<IReadOnlyList<BallotDto>>([]);
-        public Task<SelectionClubSettings> GetNightSettingsAsync(GameNightId night, CancellationToken ct) => Task.FromResult(new SelectionClubSettings());
-        public Task<RememberedMarksDto> GetRememberedMarksAsync(GameNightId night, PersonId person, CancellationToken ct) => Task.FromResult(new RememberedMarksDto([], []));
     }
 }

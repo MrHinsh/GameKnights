@@ -175,6 +175,9 @@ public sealed class GameNightRepository(GameNightsDbContext db, RequestReads? re
                 .OrderBy(r => r.Row).ToListAsync(ct))
             .GroupBy(r => r.Id).ToDictionary(g => g.Key, g => (IReadOnlyList<Registration>)g.Select(r => r.Registration).ToList()));
 
+    public Task<bool> IsRegisteredAsync(GameNightId id, PersonId person, CancellationToken ct) =>
+        _reads.OnceAsync(this, (id, person), () => db.GameNights.AnyAsync(n => n.Id == id && n.Registrations.Any(r => !r.Withdrawn && r.PersonId == person), ct));
+
     public Task<IReadOnlyDictionary<GameNightId, IReadOnlyList<WaitingListEntry>>> GetWaitingListAsync(IReadOnlyCollection<GameNightId> ids, CancellationToken ct) =>
         _reads.ForEachAsync<GameNightId, IReadOnlyList<WaitingListEntry>>(this, ids, async missing =>
             (await db.GameNights.AsNoTracking().Where(n => EF.Parameter(missing.ToList()).Contains(n.Id))

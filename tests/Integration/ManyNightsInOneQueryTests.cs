@@ -76,6 +76,7 @@ public sealed class ManyNightsInOneQueryTests(ClubApp app) : IClassFixture<ClubA
         var phases = await selection.GetPhasesAsync(ids, Ct);
         var offered = await selection.GetOfferedGamesAsync(ids, Ct);
         var ballots = await selection.GetBallotsAsync(ids, Ct);
+        var hosts = await selection.GetHostsAsync(ids, Ct);
         var tables = await seating.GetPublishedAsync(ids, Ct);
         var withTables = await seating.GetNightsWithPublishedTablesAsync(ids, Ct);
 
@@ -88,6 +89,19 @@ public sealed class ManyNightsInOneQueryTests(ClubApp app) : IClassFixture<ClubA
             Assert.Equivalent(await selection.GetPhasesAsync(id, Ct), phases[id], strict: true);
             Assert.Equivalent(await selection.GetOfferedGamesAsync(id, Ct), offered[id], strict: true);
             Assert.Equivalent(await selection.GetBallotsAsync(id, Ct), ballots[id], strict: true);
+
+            // What is asked for alone is what the whole night's offered games and ballots say.
+            Assert.Equal(offered[id].SelectMany(o => o.Hosts).Select(h => h.Host).ToHashSet(), hosts[id].ToHashSet());
+            Assert.Equal(await selection.GetHostsAsync(id, Ct), hosts[id]);
+            Assert.Equal(offered[id].Select(o => new RankedCount(o.GameId.Value, ballots[id].Count(b => b.Ranks.Contains(o.GameId)))), await selection.GetRankedCountsAsync(id, Ct));
+            Assert.Equal(ballots[id].Where(b => b.HasChosen).Select(b => b.PersonId), await selection.GetPeopleWhoHaveChosenAsync(id, Ct));
+            foreach (var person in (PersonId[])[first, second, left, organiser, .. hosts[id], .. ballots[id].Select(b => b.PersonId)])
+            {
+                Assert.Equal(registrations[id].Any(r => r.PersonId == person), await nights.IsRegisteredAsync(id, person, Ct));
+                // A ballot read by itself leaves out games no longer offered; none has been withdrawn here.
+                Assert.Equivalent(ballots[id].FirstOrDefault(b => b.PersonId == person), await selection.GetBallotAsync(id, person, Ct), strict: true);
+            }
+
             Assert.Equivalent(await seating.GetPublishedAsync(id, Ct), tables.GetValueOrDefault(id), strict: true);
         }
 

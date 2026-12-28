@@ -13,33 +13,23 @@ public class PublishRankedCountsTests
     private static readonly GameNightId Night = GameNightId.New();
     private static readonly GameId A = GameId.New(), B = GameId.New();
 
-    private sealed class StubQueries : ISelectionQueries
+    private static PublishRankedCounts Publishing(ILiveVotes live) => new(new InMemorySelection
     {
-        public Task<IReadOnlyList<OfferedGameDto>> GetOfferedGamesAsync(GameNightId night, CancellationToken ct) =>
-            Task.FromResult<IReadOnlyList<OfferedGameDto>>([new(A, [], 3), new(B, [], 0)]);
-
-        // Not used by the handler.
-        public Task<IReadOnlyDictionary<GameNightId, IReadOnlyList<PhaseDto>>> GetPhasesAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct) => EachNight.Of(nights, n => GetPhasesAsync(n, ct));
-        public Task<IReadOnlyDictionary<GameNightId, IReadOnlyList<OfferedGameDto>>> GetOfferedGamesAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct) => EachNight.Of(nights, n => GetOfferedGamesAsync(n, ct));
-        public Task<IReadOnlyDictionary<GameNightId, IReadOnlyList<BallotDto>>> GetBallotsAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct) => EachNight.Of(nights, n => GetBallotsAsync(n, ct));
-        public Task<IReadOnlyList<PhaseDto>> GetPhasesAsync(GameNightId night, CancellationToken ct) => throw new NotSupportedException();
-        public Task<BallotDto?> GetBallotAsync(GameNightId night, PersonId person, CancellationToken ct) => throw new NotSupportedException();
-        public Task<IReadOnlyList<BallotDto>> GetBallotsAsync(GameNightId night, CancellationToken ct) => throw new NotSupportedException();
-        public Task<SelectionClubSettings> GetNightSettingsAsync(GameNightId night, CancellationToken ct) => throw new NotSupportedException();
-        public Task<RememberedMarksDto> GetRememberedMarksAsync(GameNightId night, PersonId person, CancellationToken ct) => Task.FromResult(new RememberedMarksDto([], []));
-    }
+        Offered = [new(A, []), new(B, [])],
+        Ballots = [.. Enumerable.Range(0, 3).Select(_ => new BallotDto(PersonId.New(), [A], [], [], Channel.OpenLink, false, DateTimeOffset.UnixEpoch))],
+    }, live);
 
     [Fact]
     public async Task Saving_votes_publishes_counts_only_for_every_offered_game()
     {
         var live = new RecordingLiveVotes();
-        var handler = new PublishRankedCounts(new StubQueries(), live);
+        var handler = Publishing(live);
 
         await handler.HandleAsync(new VotesChanged(Night, PersonId.New(), null, Channel.OpenLink, "{}"), TestContext.Current.CancellationToken);
 
         var (night, counts) = Assert.Single(live.Published);
         Assert.Equal(Night, night);
-        Assert.Equal([new RankedCount(A, 3), new RankedCount(B, 0)], counts);
+        Assert.Equal([new RankedCount(A.Value, 3), new RankedCount(B.Value, 0)], counts);
     }
 
     /// <summary>FR-022: a host's own games count only while they are coming, so watchers get the counts when that changes.</summary>
@@ -49,7 +39,7 @@ public class PublishRankedCountsTests
     public async Task Signing_up_or_withdrawing_publishes_the_counts(bool registered)
     {
         var live = new RecordingLiveVotes();
-        var handler = new PublishRankedCounts(new StubQueries(), live);
+        var handler = Publishing(live);
 
         await handler.HandleAsync(new RegistrationChanged(Night, PersonId.New(), registered, null, Channel.System), TestContext.Current.CancellationToken);
 
@@ -61,7 +51,7 @@ public class PublishRankedCountsTests
     public async Task A_change_to_the_waiting_list_and_published_tables_reach_the_nights_watchers()
     {
         var live = new RecordingLiveVotes();
-        var handler = new PublishRankedCounts(new StubQueries(), live);
+        var handler = Publishing(live);
 
         await handler.HandleAsync(new WaitingListChanged(Night, PersonId.New(), WaitingListChange.Joined, null, null, Channel.OpenLink), TestContext.Current.CancellationToken);
         await handler.HandleAsync(new TablesPublished(Night, First: false, [], null), TestContext.Current.CancellationToken);
@@ -74,7 +64,7 @@ public class PublishRankedCountsTests
     public async Task A_night_moved_restored_or_changed_reaches_its_watchers()
     {
         var live = new RecordingLiveVotes();
-        var handler = new PublishRankedCounts(new StubQueries(), live);
+        var handler = Publishing(live);
         async Task HearAsync<T>(T e) where T : IDomainEvent
         {
             var hears = Assert.IsAssignableFrom<IDomainEventHandler<T>>(handler);
@@ -93,7 +83,7 @@ public class PublishRankedCountsTests
     public async Task A_phase_opening_or_closing_and_a_preferred_game_reach_the_nights_watchers()
     {
         var live = new RecordingLiveVotes();
-        var handler = new PublishRankedCounts(new StubQueries(), live);
+        var handler = Publishing(live);
         async Task HearAsync<T>(T e) where T : IDomainEvent
         {
             var hears = Assert.IsAssignableFrom<IDomainEventHandler<T>>(handler);

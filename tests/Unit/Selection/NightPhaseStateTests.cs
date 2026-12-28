@@ -1,7 +1,7 @@
 using GameKnights.GameNights.Contracts;
 using GameKnights.Membership.Contracts;
 using GameKnights.Selection.Application;
-using GameKnights.Selection.Contracts;
+using GameKnights.Selection.Domain.Phases;
 using GameKnights.SharedKernel;
 using GameKnights.Tests.Fakes;
 using Microsoft.Extensions.Time.Testing;
@@ -26,8 +26,7 @@ public class NightPhaseStateTests
         await new SetUpPhases(_repo, list).HandleAsync(new GameNightOpened(night, new DateOnly(2026, 12, 7), new TimeOnly(19, 0), new TimeOnly(23, 0), "Hall", 6, null,
             [new PhaseTimesDto("HostCall", now.AddHours(1), null)]) { OccurredAt = now }, ct);
         var control = new ControlPhases(_repo, new SelectionContext(_repo, _membership, _clock, list));
-        // Only the night's phases are asked for, so nothing else is needed.
-        var state = new NightPhaseState(new SelectionQueries(_repo, _clock, null!, list, null!, null!));
+        var state = new NightPhaseState(_repo, _clock);
 
         Assert.False(await state.IsAnyPhaseOpenAsync(night, ct));
         await control.OpenAsync(night, "HostCall", organiser, ct);
@@ -38,5 +37,17 @@ public class NightPhaseStateTests
         Assert.False(await state.IsAnyPhaseOpenAsync(night, ct));
         await control.ReopenAsync(night, "HostCall", null, organiser, ct);
         Assert.True(await state.IsAnyPhaseOpenAsync(night, ct));
+    }
+
+    [Fact]
+    public async Task A_phase_past_its_closing_time_is_not_open_though_nothing_has_closed_it()
+    {
+        var (night, now) = (GameNightId.New(), _clock.GetUtcNow());
+        _repo.AddPhase(Phase.Create(night, "Voting", now.AddHours(-1), now.AddHours(1)));
+        var state = new NightPhaseState(_repo, _clock);
+
+        Assert.True(await state.IsAnyPhaseOpenAsync(night, TestContext.Current.CancellationToken));
+        _clock.Advance(TimeSpan.FromHours(1));
+        Assert.False(await state.IsAnyPhaseOpenAsync(night, TestContext.Current.CancellationToken));
     }
 }

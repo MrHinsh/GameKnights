@@ -7,9 +7,6 @@ using GameKnights.SharedKernel.LiveUpdates;
 
 namespace GameKnights.Selection.Application;
 
-/// <summary>How many people ranked one offered game. Counts only: never who, never the order (FR-018).</summary>
-public sealed record RankedCount(GameId GameId, int Count);
-
 /// <summary>Driven port: pushes ranked counts to everyone watching a game night.</summary>
 public interface ILiveVotes
 {
@@ -73,17 +70,13 @@ public sealed class PublishRankedCounts(ISelectionQueries queries, ILiveVotes li
     public Task HandleAsync(NominationWithdrawn domainEvent, CancellationToken cancellationToken) =>
         PublishAsync(domainEvent.GameNightId, cancellationToken);
 
-    private async Task PublishAsync(GameNightId night, CancellationToken ct)
-    {
-        var offered = await queries.GetOfferedGamesAsync(night, ct);
-        await live.RankedCountsChangedAsync(night, offered.Select(o => new RankedCount(o.GameId, o.RankedCount)).ToList(), ct);
-    }
+    private async Task PublishAsync(GameNightId night, CancellationToken ct) =>
+        await live.RankedCountsChangedAsync(night, await queries.GetRankedCountsAsync(night, ct), ct);
 }
 
 /// <summary><see cref="ILiveVotes"/> over the shared live-updates port.</summary>
 public sealed class LiveVotesOverLiveUpdates(ILiveUpdates live) : ILiveVotes
 {
     public Task RankedCountsChangedAsync(GameNightId night, IReadOnlyList<RankedCount> counts, CancellationToken ct) =>
-        live.PublishAsync<IReadOnlyList<LiveRankedCount>>(
-            SelectionLiveTopics.RankedCountsFor(night.Value), counts.Select(c => new LiveRankedCount(c.GameId.Value, c.Count)).ToList(), ct);
+        live.PublishAsync(SelectionLiveTopics.RankedCountsFor(night.Value), counts, ct);
 }

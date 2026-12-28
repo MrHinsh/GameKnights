@@ -48,8 +48,8 @@ public sealed class DashboardScreen(
 
         var phases = await selection.GetPhasesAsync(night.Id, ct);
         var offered = await selection.GetOfferedGamesAsync(night.Id, ct);
-        var ballots = await selection.GetBallotsAsync(night.Id, ct);
-        var published = await seating.GetPublishedAsync(night.Id, ct) is not null;
+        var picked = await selection.GetPeopleWhoHaveChosenAsync(night.Id, ct);
+        var published = (await seating.GetNightsWithPublishedTablesAsync([night.Id], ct)).Contains(night.Id);
 
         var stages = phases.Select(p => new StageView(
             p.Kind == Democracy.HostCall ? "Host call" : Democracy.Voting,
@@ -61,7 +61,7 @@ public sealed class DashboardScreen(
         return ApiResult<DashboardView>.Success(new DashboardView(
             night.Id.Value, settings.Name, night.Date, night.StartTime, night.Venue,
             stages, published, night.Registered, night.Capacity, offered.Count,
-            ballots.Count(b => b.HasChosen), reminder,
+            picked.Count, reminder,
             offered.SelectMany(o => o.Hosts).Select(h => h.Host).Distinct().Count()));
     }
 

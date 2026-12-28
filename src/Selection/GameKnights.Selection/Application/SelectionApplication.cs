@@ -964,23 +964,50 @@ public sealed class SelectionQueries(
     public async Task<IReadOnlyList<OfferedGameDto>> GetOfferedGamesAsync(GameNightId night, CancellationToken ct) => (await GetOfferedGamesAsync([night], ct))[night];
 
     public async Task<IReadOnlyDictionary<GameNightId, IReadOnlyList<OfferedGameDto>>> GetOfferedGamesAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct) =>
-        (await CountingAsync(nights, ct)).ToDictionary(n => n.Key, n => (IReadOnlyList<OfferedGameDto>)
-            OfferedGames(n.Value.Nominations.Where(x => !x.Withdrawn).ToList(), n.Value.Ballots));
+        (await OnOfferAsync(nights, ct)).ToDictionary(n => n.Key, n => (IReadOnlyList<OfferedGameDto>)
+            n.Value.GroupBy(x => x.GameId).Select(g => new OfferedGameDto(g.Key, g.Select(x => x.ToHostDto()).ToList())).ToList());
 
-    private static List<OfferedGameDto> OfferedGames(IReadOnlyList<Nomination> nominations, IReadOnlyList<Ballot> ballots)
+    public async Task<IReadOnlyList<PersonId>> GetHostsAsync(GameNightId night, CancellationToken ct) => (await GetHostsAsync([night], ct))[night];
+
+    public async Task<IReadOnlyDictionary<GameNightId, IReadOnlyList<PersonId>>> GetHostsAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct) =>
+        (await OnOfferAsync(nights, ct)).ToDictionary(n => n.Key, n => (IReadOnlyList<PersonId>)n.Value.Select(x => x.HostPersonId).Distinct().ToList());
+
+    /// <summary>The nominations of each night that are not withdrawn; every night asked for is in the answer.</summary>
+    private async Task<IReadOnlyDictionary<GameNightId, IReadOnlyList<Nomination>>> OnOfferAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct)
     {
-        var offered = SelectionContext.Offered(nominations);
-        var ranked = ballots.Select(b => b.EffectiveRanks(offered)).ToList();
-        return nominations.GroupBy(n => n.GameId)
-            .Select(g => new OfferedGameDto(g.Key, g.Select(n => n.ToHostDto()).ToList(), ranked.Count(r => r.Contains(g.Key))))
-            .ToList();
+        var found = (await repo.GetNominationsAsync(nights, ct)).Where(n => !n.Withdrawn).ToLookup(n => n.GameNightId);
+        return nights.Distinct().ToDictionary(n => n, n => (IReadOnlyList<Nomination>)found[n].ToList());
     }
+
+    public async Task<IReadOnlyList<RankedCount>> GetRankedCountsAsync(GameNightId night, CancellationToken ct)
+    {
+        var (nominations, ballots) = (await CountingAsync([night], ct))[night];
+        return nominations.Where(n => !n.Withdrawn).Select(n => n.GameId).Distinct()
+            .Select(g => new RankedCount(g.Value, ballots.Count(b => b.Ranks.Contains(g)))).ToList();
+    }
+
+    public async Task<IReadOnlyList<PersonId>> GetPeopleWhoHaveChosenAsync(GameNightId night, CancellationToken ct) =>
+        (await CountingAsync([night], ct))[night].Ballots.Where(b => b.HasChosen).Select(b => b.PersonId).ToList();
 
     public async Task<BallotDto?> GetBallotAsync(GameNightId night, PersonId person, CancellationToken ct)
     {
+        var nominations = await repo.GetNominationsAsync(night, ct);
+        var withdrawals = await gameNights.GetWithdrawalsOnTheirWayAsync(night, ct);
+        var cast = await repo.GetBallotAsync(night, person, ct) is { } own && !own.GoesWithWithdrawal(withdrawals) ? own : null;
+        var theirs = nominations.Where(n => n.HostPersonId == person).ToList();
+        if (cast is null && theirs.All(n => n.Withdrawn))
+        {
+            return null;
+        }
+
+        // The phases say whether a host's games stand in, and whether someone who isn't coming still counts (a night brought in).
+        var coming = await gameNights.IsRegisteredAsync(night, person, ct);
+        var ballot = cast is not null && coming
+            ? cast
+            : Counting(night, cast is null ? [] : [cast], theirs, coming ? [person] : [], await repo.GetPhasesAsync(night, ct), await phaseList.ForNightAsync(night, ct))
+                is [var counted] ? counted : null;
         // A game its host withdrew leaves its own place empty, so the ballot read can be saved again as it is.
-        var (nominations, ballots) = (await CountingAsync([night], ct))[night];
-        return ballots.FirstOrDefault(b => b.PersonId == person)?.ToDto(SelectionContext.Offered(nominations));
+        return ballot?.ToDto(SelectionContext.Offered(nominations));
     }
 
     public async Task<RememberedMarksDto> GetRememberedMarksAsync(GameNightId night, PersonId person, CancellationToken ct)
@@ -1021,13 +1048,19 @@ public sealed class SelectionQueries(
         return (await phaseList.ForNightsAsync(wanted, ct)).ToDictionary(n => n.Key, n =>
         {
             var night = n.Key;
-            return ((IReadOnlyList<Nomination>)nominations[night].ToList(), Ballot.WithHostDefaults(
-                night, ballots[night].Where(b => !b.GoesWithWithdrawal(withdrawals[night])).ToList(),
-                nominations[night].Where(x => !x.Withdrawn).Select(x => (x.HostPersonId, x.GameId, x.Preferred, x.Number)),
-                coming[night].Select(r => r.PersonId).ToHashSet(),
-                phases[night], NightPhaseList.VotingPhase(n.Value)));
+            var offers = nominations[night].ToList();
+            return ((IReadOnlyList<Nomination>)offers, Counting(
+                night, ballots[night].Where(b => !b.GoesWithWithdrawal(withdrawals[night])).ToList(), offers,
+                coming[night].Select(r => r.PersonId).ToHashSet(), phases[night], n.Value));
         });
     }
+
+    private static IReadOnlyList<Ballot> Counting(
+        GameNightId night, IReadOnlyList<Ballot> cast, IReadOnlyList<Nomination> nominations, HashSet<PersonId> coming, IEnumerable<Phase> phases,
+        IReadOnlyList<ModePhase> list) =>
+        Ballot.WithHostDefaults(
+            night, cast, nominations.Where(x => !x.Withdrawn).Select(x => (x.HostPersonId, x.GameId, x.Preferred, x.Number)),
+            coming, phases, NightPhaseList.VotingPhase(list));
 }
 
 /// <summary>

@@ -157,7 +157,7 @@ public sealed class OpenLinkScreen(
                 return new OfferedGameView(
                     ToView(g),
                     o.Hosts.Select(h => First(h.Host) is var n && n != "?" ? n : "a host").ToList(),
-                    o.RankedCount,
+                    ballots.Values.Count(b => b.Ranks.Contains(o.GameId)),
                     games.FitsTheNight(g, settings.TeachAllowanceMinutes ?? 0, willingToTeach: o.Hosts.Any(h => h.Teaching == TeachingChoice.WillingToTeach), details.StartTime, details.ClosingTime),
                     pickedBy,
                     // The host's expansions and player range (FR-037); several hosts: all their expansions, the widest range.

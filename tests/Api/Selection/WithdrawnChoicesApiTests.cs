@@ -59,7 +59,7 @@ public sealed class WithdrawnChoicesApiTests(ApiApp app) : IClassFixture<ApiApp>
         await app.Organiser.Put($"/api/game-nights/{night.Value}/registrations/{person.Value}", new { registered }).Ok();
 
     private async Task<int> RankedAsync(GameNightId night, Guid game) =>
-        (await UseAsync(sp => sp.GetRequiredService<ISelectionQueries>().GetOfferedGamesAsync(night, Ct))).Single(o => o.GameId.Value == game).RankedCount;
+        (await UseAsync(sp => sp.GetRequiredService<ISelectionQueries>().GetRankedCountsAsync(night, Ct))).Single(c => c.GameId == game).Count;
 
     private static void AssertNoChoices(BallotView ballot)
     {
@@ -178,11 +178,13 @@ public sealed class WithdrawnChoicesApiTests(ApiApp app) : IClassFixture<ApiApp>
         await SetComingAsync(night, host, false);
 
         var selection = await UseAsync(async sp => (
-            Offered: await sp.GetRequiredService<ISelectionQueries>().GetOfferedGamesAsync(night, Ct),
+            Offered: await sp.GetRequiredService<ISelectionQueries>().GetRankedCountsAsync(night, Ct),
+            Chosen: await sp.GetRequiredService<ISelectionQueries>().GetPeopleWhoHaveChosenAsync(night, Ct),
             Ballots: await sp.GetRequiredService<ISelectionQueries>().GetBallotsAsync(night, Ct),
             Theirs: await sp.GetRequiredService<ISelectionQueries>().GetBallotAsync(night, host, Ct)));
         Assert.Equal(3, selection.Offered.Count);
-        Assert.All(selection.Offered, o => Assert.Equal(0, o.RankedCount));
+        Assert.All(selection.Offered, o => Assert.Equal(0, o.Count));
+        Assert.Empty(selection.Chosen);
         Assert.Empty(selection.Ballots);
         Assert.Null(selection.Theirs);
         var page = await app.Organiser.Get(NightPage(night)).Ok<OpenLinkView>();

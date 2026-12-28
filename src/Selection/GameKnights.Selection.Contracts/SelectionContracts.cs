@@ -49,8 +49,8 @@ public sealed record OfferedHostDto(
     Guid NominationId, PersonId Host, bool Preferred, int MinPlayers, int MaxPlayers, IReadOnlyList<ExpansionDto> Expansions,
     TeachingChoice Teaching = TeachingChoice.WatchVideo, string? TutorialLink = null, bool? TableTeach = null, int Number = 0, Guid? ReplacedNominationId = null);
 
-/// <summary>An offered game with the number of participants who ranked it (counts, never names).</summary>
-public sealed record OfferedGameDto(GameId GameId, IReadOnlyList<OfferedHostDto> Hosts, int RankedCount);
+/// <summary>An offered game with its hosts; how many ranked it is <see cref="ISelectionQueries.GetRankedCountsAsync"/>.</summary>
+public sealed record OfferedGameDto(GameId GameId, IReadOnlyList<OfferedHostDto> Hosts);
 
 /// <summary>A voter's answer for a game on their ballot (FR-016d); a game with no answer is unanswered.</summary>
 public enum TeachAnswer
@@ -86,6 +86,14 @@ public interface ISelectionQueries
     Task<IReadOnlyList<OfferedGameDto>> GetOfferedGamesAsync(GameNightId night, CancellationToken ct);
     /// <summary>The offered games of each of these nights, with one query for each kind of data; every night asked for is in the answer.</summary>
     Task<IReadOnlyDictionary<GameNightId, IReadOnlyList<OfferedGameDto>>> GetOfferedGamesAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct);
+    /// <summary>How many people ranked each game the night offers, 0 included (counts, never names).</summary>
+    Task<IReadOnlyList<RankedCount>> GetRankedCountsAsync(GameNightId night, CancellationToken ct);
+    /// <summary>Who hosts on the night: everyone with a game offered.</summary>
+    Task<IReadOnlyList<PersonId>> GetHostsAsync(GameNightId night, CancellationToken ct);
+    /// <summary>The hosts of each of these nights, in one query; every night asked for is in the answer.</summary>
+    Task<IReadOnlyDictionary<GameNightId, IReadOnlyList<PersonId>>> GetHostsAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct);
+    /// <summary>Who has chosen for the night: picks, a host's own games counting as theirs, or any game. "Have picked" counts them.</summary>
+    Task<IReadOnlyList<PersonId>> GetPeopleWhoHaveChosenAsync(GameNightId night, CancellationToken ct);
     Task<BallotDto?> GetBallotAsync(GameNightId night, PersonId person, CancellationToken ct);
     /// <summary>Every ballot. Organisers and Seating only: votes are private to the voter and organisers.</summary>
     Task<IReadOnlyList<BallotDto>> GetBallotsAsync(GameNightId night, CancellationToken ct);

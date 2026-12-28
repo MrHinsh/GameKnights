@@ -121,6 +121,27 @@ public sealed class WaitingListApiTests(ApiApp app) : IClassFixture<ApiApp>
         Assert.DoesNotContain(app.Casey, await UseAsync(async sp => (await sp.GetRequiredService<IGameNightQueries>().GetRegistrationsAsync(night, Ct)).Select(r => r.PersonId).ToList()));
     }
 
+    [Fact]
+    public async Task Someone_whose_games_are_all_withdrawn_is_not_hosting_and_can_withdraw()
+    {
+        var night = await UseAsync(async sp => (await sp.GetRequiredService<IScheduleNights>().CreateOneOffAsync(
+            new OneOffNightRequest(DateOnly.FromDateTime(DateTime.UtcNow).AddDays(163), new TimeOnly(19, 0), null, "Games withdrawn", null, null), app.Alex, Ct)).Value!.Id);
+        var offer = await UseAsync(async sp =>
+        {
+            var game = (await sp.GetRequiredService<ISelectionQueries>().GetOfferedGamesAsync(app.Night, Ct))[0].GameId;
+            await sp.GetRequiredService<IRegister>().RegisterAsync(night, app.Casey, app.Alex, Channel.Proxy, Ct);
+            return (await sp.GetRequiredService<INominate>().NominateForAsync(new NominateRequest(night, game, false, null, null), app.Casey, app.Alex, Channel.SignedIn, Ct)).Value!;
+        });
+        await app.Host.Delete($"/api/me/nights/{night.Value}/registration").Refused(HttpStatusCode.Conflict, "hosting");
+
+        var withdrawn = await UseAsync(sp => sp.GetRequiredService<INominate>().WithdrawAsync(night, offer.NominationId, app.Alex, Channel.SignedIn, Ct));
+        Assert.True(withdrawn.IsSuccess, withdrawn.Refusal?.Message);
+        Assert.Empty(await UseAsync(sp => sp.GetRequiredService<ISelectionQueries>().GetHostsAsync(night, Ct)));
+
+        await app.Host.Delete($"/api/me/nights/{night.Value}/registration").Ok();
+        Assert.Empty(await UseAsync(sp => sp.GetRequiredService<IGameNightQueries>().GetRegistrationsAsync(night, Ct)));
+    }
+
     /// <summary>FR-009: an organiser hosting is refused too, by every way of taking themself off; another organiser can do it.</summary>
     [Fact]
     public async Task An_organiser_cant_withdraw_themself_while_hosting_but_another_organiser_can()

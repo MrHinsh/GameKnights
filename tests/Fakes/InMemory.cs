@@ -135,6 +135,8 @@ public sealed class InMemoryGameNights : IGameNightRepository
     public Task<IReadOnlyDictionary<GameNightId, IReadOnlyList<Registration>>> GetRegistrationsAsync(IReadOnlyCollection<GameNightId> ids, CancellationToken ct) =>
         Task.FromResult<IReadOnlyDictionary<GameNightId, IReadOnlyList<Registration>>>(
             All.Where(n => ids.Contains(n.Id)).ToDictionary(n => n.Id, n => (IReadOnlyList<Registration>)n.Active.ToList()));
+    public Task<bool> IsRegisteredAsync(GameNightId id, PersonId person, CancellationToken ct) =>
+        Task.FromResult(All.Any(n => n.Id == id && n.Active.Any(r => r.PersonId == person)));
     public Task<IReadOnlyDictionary<GameNightId, IReadOnlyList<WaitingListEntry>>> GetWaitingListAsync(IReadOnlyCollection<GameNightId> ids, CancellationToken ct) =>
         Task.FromResult<IReadOnlyDictionary<GameNightId, IReadOnlyList<WaitingListEntry>>>(
             All.Where(n => ids.Contains(n.Id)).ToDictionary(n => n.Id, n => (IReadOnlyList<WaitingListEntry>)n.WaitingList.ToList()));

@@ -26,7 +26,7 @@ public class PlacementOverrideTests
 {
     private readonly InMemoryGameNights _nights = new();
     private readonly FakeMembership _membership = new();
-    private readonly FakeSelection _selection = new();
+    private readonly InMemorySelection _selection = new();
     private readonly Plans _plans = new();
     private readonly Settings _settings = new();
     private readonly Games _library = new();
@@ -53,8 +53,8 @@ public class PlacementOverrideTests
 
         _selection.Offered =
         [
-            new OfferedGameDto(_ark, [new OfferedHostDto(Guid.NewGuid(), _rachel, false, 2, 4, [])], 2),
-            new OfferedGameDto(_azul, [new OfferedHostDto(Guid.NewGuid(), _duncan, false, 2, 4, [])], 1),
+            new OfferedGameDto(_ark, [new OfferedHostDto(Guid.NewGuid(), _rachel, false, 2, 4, [])]),
+            new OfferedGameDto(_azul, [new OfferedHostDto(Guid.NewGuid(), _duncan, false, 2, 4, [])]),
         ];
         _selection.Ballots =
         [
@@ -130,8 +130,8 @@ public class PlacementOverrideTests
         Guid arkNomination = Guid.NewGuid(), azulNomination = Guid.NewGuid();
         OfferedGameDto[] Offered(bool? arkSwitch, bool? azulSwitch) =>
         [
-            new(_ark, [new OfferedHostDto(arkNomination, _rachel, false, 2, 4, [], TeachingChoice.WillingToTeach, null, arkSwitch)], 2),
-            new(_azul, [new OfferedHostDto(azulNomination, _duncan, false, 2, 4, [], TeachingChoice.WillingToTeach, null, azulSwitch)], 1),
+            new(_ark, [new OfferedHostDto(arkNomination, _rachel, false, 2, 4, [], TeachingChoice.WillingToTeach, null, arkSwitch)]),
+            new(_azul, [new OfferedHostDto(azulNomination, _duncan, false, 2, 4, [], TeachingChoice.WillingToTeach, null, azulSwitch)]),
         ];
         VoterBallot[] ballots = [new(_ann, [_ark, _azul], [], new Dictionary<GameId, bool> { [_ark] = true, [_azul] = true })];
 
@@ -509,22 +509,6 @@ public class PlacementOverrideTests
         public Task<IReadOnlyList<TablesBuild>> GetBuildsAsync(GameNightId night, CancellationToken ct) => Task.FromResult<IReadOnlyList<TablesBuild>>(Builds.Where(b => b.NightId == night).OrderBy(b => b.At).ToList());
         public void AddBuild(TablesBuild build) => Builds.Add(build);
         public Task SaveAsync(CancellationToken ct) => Task.CompletedTask;
-    }
-
-    private sealed class FakeSelection : ISelectionQueries
-    {
-        public IReadOnlyList<OfferedGameDto> Offered { get; set; } = [];
-        public IReadOnlyList<BallotDto> Ballots { get; set; } = [];
-        public Task<IReadOnlyDictionary<GameNightId, IReadOnlyList<PhaseDto>>> GetPhasesAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct) => EachNight.Of(nights, n => GetPhasesAsync(n, ct));
-        public Task<IReadOnlyDictionary<GameNightId, IReadOnlyList<OfferedGameDto>>> GetOfferedGamesAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct) => EachNight.Of(nights, n => GetOfferedGamesAsync(n, ct));
-        public Task<IReadOnlyDictionary<GameNightId, IReadOnlyList<BallotDto>>> GetBallotsAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct) => EachNight.Of(nights, n => GetBallotsAsync(n, ct));
-        public Task<IReadOnlyList<PhaseDto>> GetPhasesAsync(GameNightId night, CancellationToken ct) => Task.FromResult<IReadOnlyList<PhaseDto>>([]);
-        public Task<IReadOnlyList<OfferedGameDto>> GetOfferedGamesAsync(GameNightId night, CancellationToken ct) => Task.FromResult(Offered);
-        public Task<BallotDto?> GetBallotAsync(GameNightId night, PersonId person, CancellationToken ct) => Task.FromResult(Ballots.FirstOrDefault(b => b.PersonId == person));
-        public Task<IReadOnlyList<BallotDto>> GetBallotsAsync(GameNightId night, CancellationToken ct) => Task.FromResult(Ballots);
-        public SelectionClubSettings NightSettings { get; set; } = new();
-        public Task<SelectionClubSettings> GetNightSettingsAsync(GameNightId night, CancellationToken ct) => Task.FromResult(NightSettings);
-        public Task<RememberedMarksDto> GetRememberedMarksAsync(GameNightId night, PersonId person, CancellationToken ct) => Task.FromResult(new RememberedMarksDto([], []));
     }
 
     [Fact]

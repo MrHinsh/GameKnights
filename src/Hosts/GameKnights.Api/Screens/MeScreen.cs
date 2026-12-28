@@ -82,12 +82,12 @@ public sealed class MeScreen(
         var ids = p.Items.Select(n => n.Id).ToList();
         var phases = await selection.GetPhasesAsync(ids, ct);
         var registrations = coming ?? await nights.GetRegistrationsAsync(ids, ct);
-        var offered = await selection.GetOfferedGamesAsync(ids, ct);
+        var hosts = await selection.GetHostsAsync(ids, ct);
         var withTables = await seating.GetNightsWithPublishedTablesAsync(ids, ct);
         var list = p.Items.Select(n => OpenLinkScreen.ToView(n, phases[n.Id], registrations[n.Id]) with
         {
             TablesPublished = withTables.Contains(n.Id),
-            HostIds = offered[n.Id].SelectMany(o => o.Hosts.Select(h => h.Host.Value)).Distinct().ToList(),
+            HostIds = hosts[n.Id].Select(h => h.Value).ToList(),
         }).ToList();
         var club = (await membership.GetClubSettingsAsync(ct)).Name;
         return ApiResult<AttendeeNightsView>.Success(narrowed

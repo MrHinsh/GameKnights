@@ -78,6 +78,9 @@ public interface IGameNightQueries
     /// <summary>The same for each of these nights, in one query; every night asked for is in the answer.</summary>
     Task<IReadOnlyDictionary<GameNightId, IReadOnlyList<RegistrationDto>>> GetRegistrationsAsync(IReadOnlyCollection<GameNightId> ids, CancellationToken ct);
 
+    /// <summary>Whether this one person is coming to the night.</summary>
+    Task<bool> IsRegisteredAsync(GameNightId id, PersonId person, CancellationToken ct);
+
     /// <summary>
     /// When each person last withdrew from the night, for the withdrawals other modules have not all heard of yet
     /// (<see cref="RegistrationChanged"/> still to be delivered); empty once they have. A person who came back since is in it too:

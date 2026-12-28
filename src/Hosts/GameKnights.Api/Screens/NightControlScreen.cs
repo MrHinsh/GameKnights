@@ -75,7 +75,7 @@ public sealed class NightControlScreen(
         if (ModePhase.Find(await selection.GetPhaseListAsync(night, ct), kind) is { } phase)
         {
             // Phases lock when tables are published (FR-010); a night published before the lock existed is refused here too.
-            if (action == "reopen" && await seating.GetPublishedAsync(night, ct) is not null)
+            if (action == "reopen" && (await seating.GetNightsWithPublishedTablesAsync([night], ct)).Contains(night))
             {
                 return ApiResult<NightControlView>.Fail("tables-published", "Tables are published, so phases can't change. Change seats instead.");
             }
@@ -104,9 +104,8 @@ public sealed class NightControlScreen(
         var selectionPhases = await selection.GetPhasesAsync(night.Id, ct);
         var offered = await selection.GetOfferedGamesAsync(night.Id, ct);
         // Only people coming count as having picked; a host's default picks count as theirs (FR-016a).
-        var coming = (await nights.GetRegistrationsAsync(night.Id, ct)).Select(r => r.PersonId).ToHashSet();
-        var ballots = (await selection.GetBallotsAsync(night.Id, ct)).Where(b => coming.Contains(b.PersonId)).ToList();
-        var published = await seating.GetPublishedAsync(night.Id, ct) is not null;
+        var picked = await selection.GetPeopleWhoHaveChosenAsync(night.Id, ct);
+        var published = (await seating.GetNightsWithPublishedTablesAsync([night.Id], ct)).Contains(night.Id);
         var hosts = offered.SelectMany(o => o.Hosts.Select(h => h.Host)).Distinct().Count();
 
         string When(PhaseStateDto state, DateTimeOffset? opens, DateTimeOffset? closes) => state switch
@@ -120,7 +119,7 @@ public sealed class NightControlScreen(
             p.Kind, PhaseName(p.Kind), p.State.ToString(), p.OpensAt, p.ClosesAt, When(p.State, p.OpensAt, p.ClosesAt),
             p.Kind == Democracy.HostCall
                 ? $"{hosts} {(hosts == 1 ? "host" : "hosts")} offered {offered.Count} {(offered.Count == 1 ? "game" : "games")}"
-                : $"{ballots.Count(b => b.HasChosen)} of {night.Registered} have picked",
+                : $"{picked.Count} of {night.Registered} have picked",
             p.Locked)).ToList();
 
         return new NightDetailView(night.Id.Value, night.Name, night.Date, night.StartTime, night.ClosingTime, night.Venue, night.Capacity,

@@ -32,6 +32,8 @@ public interface IGameNightRepository
     Task<int> CountSeriesAsync(CancellationToken ct);
     /// <summary>Who is coming to each night, as signed up; a night with nobody is left out.</summary>
     Task<IReadOnlyDictionary<GameNightId, IReadOnlyList<Registration>>> GetRegistrationsAsync(IReadOnlyCollection<GameNightId> ids, CancellationToken ct);
+    /// <summary>Whether the person is coming to the night.</summary>
+    Task<bool> IsRegisteredAsync(GameNightId id, PersonId person, CancellationToken ct);
     /// <summary>Who is waiting for each night, in no order; a night with nobody is left out.</summary>
     Task<IReadOnlyDictionary<GameNightId, IReadOnlyList<WaitingListEntry>>> GetWaitingListAsync(IReadOnlyCollection<GameNightId> ids, CancellationToken ct);
     /// <summary>For each of these people coming to a night, not cancelled, up to and including the date: how many. Someone who never came is left out.</summary>
@@ -392,6 +394,8 @@ public sealed class GameNightQueries(IGameNightRepository nights, IMembershipQue
         return ids.Distinct().ToDictionary(id => id, id => (IReadOnlyList<RegistrationDto>)
             found.GetValueOrDefault(id, []).OrderBy(r => r.RegisteredAt).Select(r => r.ToDto()).ToList());
     }
+
+    public Task<bool> IsRegisteredAsync(GameNightId id, PersonId person, CancellationToken ct) => nights.IsRegisteredAsync(id, person, ct);
 
     public async Task<IReadOnlyDictionary<PersonId, DateTimeOffset>> GetWithdrawalsOnTheirWayAsync(GameNightId id, CancellationToken ct) =>
         (await GetWithdrawalsOnTheirWayAsync([id], ct))[id];

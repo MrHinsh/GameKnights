@@ -168,7 +168,7 @@ public sealed class SelectionRepository(SelectionDbContext db, RequestReads? rea
     public Task<IReadOnlyList<Ballot>> GetBallotsAsync(GameNightId night, CancellationToken ct) => GetBallotsAsync([night], ct);
 
     public Task<Ballot?> GetBallotAsync(GameNightId night, PersonId person, CancellationToken ct) =>
-        db.Ballots.FirstOrDefaultAsync(b => b.GameNightId == night && b.PersonId == person, ct);
+        _reads.OnceAsync(this, (night, person), () => db.Ballots.FirstOrDefaultAsync(b => b.GameNightId == night && b.PersonId == person, ct));
 
     public void AddBallot(Ballot ballot) => db.Ballots.Add(ballot);
 

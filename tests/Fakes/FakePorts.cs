@@ -3,6 +3,7 @@ using GameKnights.Notifications.Contracts;
 using GameKnights.People.Application;
 using GameKnights.Seating.Contracts;
 using GameKnights.Selection.Application;
+using GameKnights.Selection.Contracts;
 using GameKnights.SharedKernel;
 
 namespace GameKnights.Tests.Fakes;
