@@ -20,7 +20,7 @@ public partial interface IClubApi
     Task<ApiResult<HostCallView>> SetTutorialLinkAsync(Guid gameNightId, Guid nominationId, string? tutorialLink, bool includePoints = false, CancellationToken ct = default);
     Task<ApiResult<HostCallView>> SetTutorialLinkAsync(string link, Guid nightId, Guid personId, Guid nominationId, string? tutorialLink, bool includePoints = false, CancellationToken ct = default);
     /// <summary>One person's ballot for one night through the club link, with their teach answers (FR-016d).</summary>
-    Task<ApiResult<BallotView>> GetBallotAsync(string link, Guid nightId, Guid personId, CancellationToken ct = default);
+    Task<ApiResult<BallotView>> GetBallotAsync(string link, Guid nightId, Guid personId, bool includeRemembered = false, CancellationToken ct = default);
 }
 
 public sealed partial class HttpClubApi
@@ -43,6 +43,6 @@ public sealed partial class HttpClubApi
     public Task<ApiResult<HostCallView>> SetTutorialLinkAsync(string link, Guid nightId, Guid personId, Guid nominationId, string? tutorialLink, bool includePoints = false, CancellationToken ct = default) =>
         HostCallAsync(HttpMethod.Put, $"api/n/{Seg(link)}/nights/{nightId}/host-call/{personId}/nominations/{nominationId}/tutorial", new { tutorialLink }, includePoints, ct);
 
-    public Task<ApiResult<BallotView>> GetBallotAsync(string link, Guid nightId, Guid personId, CancellationToken ct = default) =>
-        SendAsync<BallotView>(HttpMethod.Get, $"api/n/{Seg(link)}/nights/{nightId}/ballots/{personId}", null, ct);
+    public Task<ApiResult<BallotView>> GetBallotAsync(string link, Guid nightId, Guid personId, bool includeRemembered = false, CancellationToken ct = default) =>
+        SendAsync<BallotView>(HttpMethod.Get, $"api/n/{Seg(link)}/nights/{nightId}/ballots/{personId}{Query(("includeRemembered", Asked(includeRemembered)))}", null, ct);
 }

@@ -32,7 +32,8 @@ public partial interface IClubApi
     Task<ApiResult<OpenLinkView>> GetMyNightAsync(Guid nightId, OfferedGameListFilter filter, CancellationToken ct = default);
     Task<ApiResult<PersonView>> RegisterMeAsync(Guid nightId, CancellationToken ct = default);
     Task<ApiResult<bool>> WithdrawMeAsync(Guid nightId, CancellationToken ct = default);
-    Task<ApiResult<BallotView>> GetMyBallotAsync(Guid nightId, CancellationToken ct = default);
+    /// <summary>My picks on a night; with <c>includeRemembered</c>, also my last OK or Not for me on its games I have not marked.</summary>
+    Task<ApiResult<BallotView>> GetMyBallotAsync(Guid nightId, bool includeRemembered = false, CancellationToken ct = default);
     Task<ApiResult<BallotView>> SaveMyBallotAsync(Guid nightId, BallotInput ballot, CancellationToken ct = default);
     /// <summary>Where the signed-in person sits on a night, once its tables are published.</summary>
     Task<ApiResult<MyTableView>> GetMyTableAsync(Guid nightId, CancellationToken ct = default);
@@ -70,8 +71,8 @@ public sealed partial class HttpClubApi
     public Task<ApiResult<bool>> WithdrawMeAsync(Guid nightId, CancellationToken ct = default) =>
         SendAsync<bool>(HttpMethod.Delete, $"api/me/nights/{nightId}/registration", null, ct);
 
-    public Task<ApiResult<BallotView>> GetMyBallotAsync(Guid nightId, CancellationToken ct = default) =>
-        SendAsync<BallotView>(HttpMethod.Get, $"api/me/nights/{nightId}/ballot", null, ct);
+    public Task<ApiResult<BallotView>> GetMyBallotAsync(Guid nightId, bool includeRemembered = false, CancellationToken ct = default) =>
+        SendAsync<BallotView>(HttpMethod.Get, $"api/me/nights/{nightId}/ballot{Query(("includeRemembered", Asked(includeRemembered)))}", null, ct);
 
     public Task<ApiResult<BallotView>> SaveMyBallotAsync(Guid nightId, BallotInput ballot, CancellationToken ct = default) =>
         SendAsync<BallotView>(HttpMethod.Put, $"api/me/nights/{nightId}/ballot", ballot, ct);

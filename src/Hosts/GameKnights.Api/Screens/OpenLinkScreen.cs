@@ -264,7 +264,7 @@ public sealed class OpenLinkScreen(
         return result.IsSuccess ? ApiResult<bool>.Success(true) : Fail<bool>(result.Refusal!);
     }
 
-    public async Task<ApiResult<BallotView>> GetBallotAsync(string link, Guid night, Guid personId, CancellationToken ct)
+    public async Task<ApiResult<BallotView>> GetBallotAsync(string link, Guid night, Guid personId, bool includeRemembered, CancellationToken ct)
     {
         var target = await ResolveNightAsync(link, night, ct);
         if (!target.IsSuccess)
@@ -290,7 +290,7 @@ public sealed class OpenLinkScreen(
         }
 
         // FR-101-12: the member's remembered OK and Not for me marks for games with none on this night, to them alone.
-        if (await asking.IsAsync(person.Id))
+        if (includeRemembered && await asking.IsAsync(person.Id))
         {
             var remembered = await selection.GetRememberedMarksAsync(target.Value!.Id, person.Id, ct);
             view = view with { RememberedOk = remembered.Ok.Select(g => g.Value).ToList(), RememberedNo = remembered.No.Select(g => g.Value).ToList() };

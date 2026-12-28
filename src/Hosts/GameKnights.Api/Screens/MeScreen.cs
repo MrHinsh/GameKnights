@@ -147,8 +147,8 @@ public sealed class MeScreen(
     public Task<ApiResult<bool>> WithdrawAsync(Guid night, CancellationToken ct) =>
         AsMeAsync((link, me) => openLink.WithdrawAsync(link, night, me.Id.Value, ct), ct);
 
-    public Task<ApiResult<BallotView>> GetBallotAsync(Guid night, CancellationToken ct) =>
-        AsMeAsync((link, me) => openLink.GetBallotAsync(link, night, me.Id.Value, ct), ct);
+    public Task<ApiResult<BallotView>> GetBallotAsync(Guid night, bool includeRemembered, CancellationToken ct) =>
+        AsMeAsync((link, me) => openLink.GetBallotAsync(link, night, me.Id.Value, includeRemembered, ct), ct);
 
     public Task<ApiResult<BallotView>> SaveBallotAsync(Guid night, BallotInput ballot, CancellationToken ct) =>
         AsMeAsync((link, me) => openLink.SaveBallotAsync(link, night, me.Id.Value, ballot, ct), ct);

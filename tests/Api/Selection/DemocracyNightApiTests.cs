@@ -143,7 +143,8 @@ public sealed class DemocracyNightApiTests(ApiApp app) : IClassFixture<ApiApp>
 
         // The handler's own parameters: the address and the query by name, and every field of what is sent.
         var handler = endpoint.Metadata.OfType<System.Reflection.MethodInfo>().Single();
-        var asked = handler.GetParameters().SelectMany(p => Fields(p.ParameterType, p.Name!)).ToList();
+        // includeRemembered is yes or no: it asks for the caller's own marks from other nights, and names nobody.
+        var asked = handler.GetParameters().Where(p => p.Name != "includeRemembered" || p.ParameterType != typeof(bool?)).SelectMany(p => Fields(p.ParameterType, p.Name!)).ToList();
         Assert.NotEmpty(asked);
         Assert.DoesNotContain(asked, f => f.Contains("person", StringComparison.OrdinalIgnoreCase) || f.Contains("member", StringComparison.OrdinalIgnoreCase));
     }

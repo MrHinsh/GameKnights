@@ -46,8 +46,8 @@ public static class OpenLinkEndpoints
         n.MapDelete("/registrations/{personId:guid}", async (string link, Guid nightId, Guid personId, OpenLinkScreen s, CancellationToken ct) =>
             Http.From(await s.WithdrawAsync(link, nightId, personId, ct)));
 
-        n.MapGet("/ballots/{personId:guid}", async (string link, Guid nightId, Guid personId, OpenLinkScreen s, CancellationToken ct) =>
-            Http.From(await s.GetBallotAsync(link, nightId, personId, ct)));
+        n.MapGet("/ballots/{personId:guid}", async (string link, Guid nightId, Guid personId, bool? includeRemembered, OpenLinkScreen s, CancellationToken ct) =>
+            Http.From(await s.GetBallotAsync(link, nightId, personId, includeRemembered == true, ct)));
 
         n.MapPut("/ballots/{personId:guid}", async (string link, Guid nightId, Guid personId, BallotInput body, OpenLinkScreen s, CancellationToken ct) =>
             Http.From(await s.SaveBallotAsync(link, nightId, personId, body, ct)));

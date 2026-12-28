@@ -191,7 +191,7 @@ public sealed class GameChoiceTools
         [Description("The night's gameNightId.")] Guid gameNightId,
         CancellationToken ct)
     {
-        var ballot = Answer.From(await api.GetMyBallotAsync(gameNightId, ct));
+        var ballot = Answer.From(await api.GetMyBallotAsync(gameNightId, includeRemembered: true, ct));
         return await NamedAsync(api, gameNightId, ballot, ct);
     }
 

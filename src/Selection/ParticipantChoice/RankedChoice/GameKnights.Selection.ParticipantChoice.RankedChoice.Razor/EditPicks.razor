@@ -260,7 +260,7 @@
             _taps.Clear();
             _tapped = false;
             // The saved teach answers are private to the voter and organisers, so they come from the ballot itself.
-            if ((await ReadAsync()).Ballot is { } ballot && _editing?.Id == Who.Id)
+            if ((await ReadAsync(includeRemembered: View.ShowOkMarks)).Ballot is { } ballot && _editing?.Id == Who.Id)
             {
                 // A tap made meanwhile reads the ballot itself, and later than this.
                 if (!_tapped)
@@ -275,9 +275,9 @@
     }
 
     /// <summary>The ballot as it is saved now; null when it can't be read, with why.</summary>
-    private async Task<(BallotView? Ballot, string? Problem)> ReadAsync()
+    private async Task<(BallotView? Ballot, string? Problem)> ReadAsync(bool includeRemembered = false)
     {
-        var r = Link is { } link ? await Api.GetBallotAsync(link, View.GameNightId, Who.Id) : await Api.GetMyBallotAsync(View.GameNightId);
+        var r = Link is { } link ? await Api.GetBallotAsync(link, View.GameNightId, Who.Id, includeRemembered) : await Api.GetMyBallotAsync(View.GameNightId, includeRemembered);
         return (r.Ok && r.Value?.PersonId == Who.Id ? r.Value : null, r.Message);
     }
 

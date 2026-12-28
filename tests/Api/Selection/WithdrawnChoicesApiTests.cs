@@ -105,7 +105,7 @@ public sealed class WithdrawnChoicesApiTests(ApiApp app) : IClassFixture<ApiApp>
 
         // Coming back while voting is open: they choose again. What the app remembers for later nights is unchanged, and only offered.
         await app.Member.Put($"{mine}/registration", new { }).Ok();
-        var back = await app.Member.Get($"{mine}/ballot").Ok<BallotView>();
+        var back = await app.Member.Get($"{mine}/ballot?includeRemembered=true").Ok<BallotView>();
         AssertNoChoices(back);
         Assert.Equal([games[1]], back.RememberedOk);
         Assert.Equal([games[2]], back.RememberedNo);

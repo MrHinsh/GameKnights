@@ -136,7 +136,7 @@ public sealed class BallotTests(ApiApp app) : IClassFixture<ApiApp>
         Assert.Equal([codenames], any.No);
 
         // Ellis's OK on CATAN is remembered, but never offered beside any game; everyone sees it.
-        var read = await ellis.Get(mine).Ok<BallotView>();
+        var read = await ellis.Get($"{mine}?includeRemembered=true").Ok<BallotView>();
         Assert.True(read.AnyGame);
         Assert.Empty(read.RememberedOk!);
         var card = (await ToolApi.For(app.Organiser).GetDemocracyNightAsync(app.Night.Value, ct: ct)).Value!.Participants.Single(p => p.Id == app.Ellis.Value);
@@ -571,25 +571,32 @@ public sealed class RememberedMarkTests(ApiApp app) : IClassFixture<ApiApp>
         // Marks taken off tonight: the ballot holds none, the remembered ones come back to Ellis.
         var cleared = await ellis.Put(me, new BallotInput([], [], [])).Ok<BallotView>();
         Assert.Empty(cleared.Ok);
-        var read = await ellis.Get(me).Ok<BallotView>();
+        var asked = $"{me}?includeRemembered=true";
+        var read = await ellis.Get(asked).Ok<BallotView>();
         Assert.Empty(read.Ok);
         Assert.Empty(read.No);
         Assert.Equal([azul], read.RememberedOk);
         Assert.Equal([codenames], read.RememberedNo);
 
-        // Never shown to others.
-        var other = await app.Anonymous.Get($"{Link}/ballots/{app.Ellis.Value}").Ok<BallotView>();
-        Assert.Null(other.RememberedOk);
-        Assert.Null(other.RememberedNo);
+        Assert.Equal([azul], (await ellis.Get($"{Link}/ballots/{app.Ellis.Value}?includeRemembered=true").Ok<BallotView>()).RememberedOk);
+
+        // Left out unless asked for, and never given to others, who asked or not.
+        JsonElement[] without =
+        [
+            await ellis.Get(me).Ok(),
+            await ellis.Get($"{Link}/ballots/{app.Ellis.Value}").Ok(),
+            await app.Anonymous.Get($"{Link}/ballots/{app.Ellis.Value}?includeRemembered=true").Ok(),
+        ];
+        Assert.All(without, b => Assert.False(b.TryGetProperty("rememberedOk", out _) || b.TryGetProperty("rememberedNo", out _)));
 
         // Changing a mark updates the remembered one; a game marked tonight is not offered from last time.
         await ellis.Put(me, new BallotInput([], [codenames], [])).Ok();
-        read = await ellis.Get(me).Ok<BallotView>();
+        read = await ellis.Get(asked).Ok<BallotView>();
         Assert.Equal([codenames], read.Ok);
         Assert.Equal([azul], read.RememberedOk);
         Assert.Empty(read.RememberedNo!);
         await ellis.Put(me, new BallotInput([], [], [])).Ok();
-        read = await ellis.Get(me).Ok<BallotView>();
+        read = await ellis.Get(asked).Ok<BallotView>();
         Assert.Equal(new[] { azul, codenames }.Order(), read.RememberedOk!.Order());
     }
 }
