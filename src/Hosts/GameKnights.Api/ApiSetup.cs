@@ -104,6 +104,7 @@ public static class ApiSetup
         services.AddScoped<DashboardScreen>();
         services.AddScoped<NightControlScreen>();
         services.AddScoped<MeScreen>();
+        services.AddScoped<HomeScreen>();
         services.AddScoped<ClaimNameScreen>();
         services.AddScoped<PastNightsScreen>();
         services.AddScoped<ExportsScreen>();
@@ -159,6 +160,7 @@ public static class ApiSetup
         app.MapDashboardEndpoints();
         app.MapNightControlEndpoints();
         app.MapMeEndpoints();
+        app.MapHomeEndpoints();
         app.MapDemocracyNightEndpoints();
         app.MapAppFeedbackEndpoints();
         app.MapWaitingListEndpoints();

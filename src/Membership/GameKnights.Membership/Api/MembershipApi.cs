@@ -104,7 +104,8 @@ public static class MembershipApi
             : ApiResult<WelcomeView>.Fail(done.Refusal!);
     }
 
-    private static async Task<WelcomeView> WelcomeAsync(ClubSettingsDto s, bool includeCurrentNight, IClubCurrentNight currentNight, CancellationToken ct) => new(
+    /// <summary>The public welcome from the club's settings; Home gives a visitor the same one.</summary>
+    public static async Task<WelcomeView> WelcomeAsync(ClubSettingsDto s, bool includeCurrentNight, IClubCurrentNight currentNight, CancellationToken ct) => new(
         string.IsNullOrWhiteSpace(s.Name) ? "Game night" : s.Name, s.Venue, s.MeetingDay, s.StartTime, s.ClosingTime,
         string.IsNullOrWhiteSpace(s.WelcomeMarkdown) ? WelcomeContent.DefaultMarkdown : s.WelcomeMarkdown,
         s.WelcomeLinks ?? [], IsDefault: string.IsNullOrWhiteSpace(s.WelcomeMarkdown), Cost: s.Cost ?? "", MapLink: s.MapLink ?? "",

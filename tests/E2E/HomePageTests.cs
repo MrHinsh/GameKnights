@@ -96,6 +96,53 @@ public sealed class HomePageTests(OwnClubApp app) : IClassFixture<OwnClubApp>
         await SaysAsync(dana, ["No game night is scheduled yet.", .. danas]);
     }
 
+    [Fact]
+    public async Task Home_asks_once_for_the_frame_and_once_for_its_content_and_first_whether_a_remembered_link_is_current()
+    {
+        PersonId alex = default, dana = default;
+        await UseAsync(async sp =>
+        {
+            var accounts = await sp.GetRequiredService<IPeopleQueries>().GetAccountsAsync(Ct);
+            (alex, dana) = (accounts.Single(p => p.DisplayName == "Alex Organiser").Id, accounts.Single(p => p.DisplayName == "Dana Player").Id);
+        });
+        Assert.Equal(2, await CallsAsync(alex, null));
+        Assert.Equal(2, await CallsAsync(dana, null));
+        Assert.Equal(2, await CallsAsync(null, null));
+
+        var link = "";
+        await UseAsync(async sp =>
+        {
+            var clubLink = sp.GetRequiredService<GameKnights.Membership.Contracts.IClubLink>();
+            link = await clubLink.GetTokenAsync(Ct);
+        });
+        Assert.Equal(3, await CallsAsync(null, link));
+    }
+
+    /// <summary>How many calls to the app's own API the server's first drawing of Home makes, as the page reports; for a browser that came through the link before it was reset, when given one.</summary>
+    private async Task<int> CallsAsync(PersonId? who, string? link)
+    {
+        using var handler = new HttpClientHandler { CookieContainer = new CookieContainer(), AllowAutoRedirect = false };
+        using var http = new HttpClient(handler) { BaseAddress = new Uri(app.BaseUrl) };
+        if (who is { } person)
+        {
+            using var signedIn = await http.PostAsync(new Uri($"/dev/sign-in/{person.Value}", UriKind.Relative), null, Ct);
+        }
+
+        if (link is not null)
+        {
+            using var through = await http.GetAsync(new Uri($"/n/{Uri.EscapeDataString(link)}", UriKind.Relative), Ct);
+            await UseAsync(async sp =>
+            {
+                var alex = (await sp.GetRequiredService<IPeopleQueries>().GetAccountsAsync(Ct)).Single(p => p.DisplayName == "Alex Organiser").Id;
+                Ok(await sp.GetRequiredService<GameKnights.Membership.Contracts.IClubLink>().ResetAsync(alex, Ct));
+            });
+        }
+
+        using var home = await http.GetAsync(new Uri("/", UriKind.Relative), Ct);
+        Assert.Equal(HttpStatusCode.OK, home.StatusCode);
+        return int.Parse(Regex.Match(string.Join(",", home.Headers.GetValues("Server-Timing")), @"desc=""(\d+) calls""").Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture);
+    }
+
     private async Task SaysAsync(PersonId who, string[] expected) => Assert.Equal(expected, Said(await HomeAsync(who)));
 
     private async Task<string> TableAsync(GameNightId night, PersonId who)

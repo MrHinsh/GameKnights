@@ -162,6 +162,10 @@ public sealed class SeatingScreen(
     public Task<IReadOnlyDictionary<GameNightId, IReadOnlyList<PublicTableView>>> PublishedTablesAsync(
         IReadOnlyDictionary<GameNightId, IReadOnlyList<TableDto>> tables, CancellationToken ct) => PublicAsync(tables, ct);
 
+    /// <summary>One table's game as its members see it: "Game + Expansion".</summary>
+    public async Task<string> GameNameAsync(GameNightId night, TableDto table, CancellationToken ct) =>
+        TableNames(await selection.GetOfferedGamesAsync(night, ct), await GameNamesAsync([table.GameId], ct))(table.GameId, table.Host);
+
     /// <summary>Where members see a night's tables: the club link, opened on that night.</summary>
     public async Task<string> TablesLinkAsync(GameNightDto night, CancellationToken ct) =>
         $"/n/{Uri.EscapeDataString(await clubLink.GetTokenAsync(ct))}/nights/{night.Id.Value}";

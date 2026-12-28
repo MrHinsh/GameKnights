@@ -235,7 +235,7 @@
 
     private string ClubName = "Game night";
     private bool Loaded;
-    private AttendeeNightView? Next;
+    private HomeCurrentNightView? Next;
     private int OpenNow;
     private string NightsHref = "/";
     private string? NightHref;
@@ -258,69 +258,43 @@
         var club = await Club;
         ClubName = club.ClubName;
         var user = Auth is null ? null : (await Auth).User;
-        if (user?.Identity?.IsAuthenticated != true && await Api.GetWelcomeAsync(includeCurrentNight: true) is { Ok: true, Value: { } welcome })
-        {
-            ShowWelcome(welcome);
-        }
+        // The same club link the header's Nights uses (MainLayout); nothing more is opened from here.
+        NightsHref = club.ClubLink ?? NightsHref;
 
-        if (user?.IsInRole("Member") != true)
+        // Someone signed in who has not joined is told how to, in the page's own words.
+        if (user?.Identity?.IsAuthenticated == true && !user.IsInRole("Member"))
         {
             return;
         }
 
-        // The same club link the header's Nights uses (MainLayout); nothing more is opened from here.
-        NightsHref = club.ClubLink ?? NightsHref;
-
-        if (await Api.GetMyNightsAsync() is { Ok: true, Value: { } nights })
+        if (await Api.GetHomeAsync() is not { Ok: true, Value: { } home })
         {
-            OpenNow = nights.Nights.Count(n => n.VotingOpen || n.HostCallOpen);
-            Next = nights.Nights.FirstOrDefault();
-            if (Next is { } n && NightsHref != "/")
-            {
-                NightHref = $"{NightsHref}/nights/{n.GameNightId}";
-                if (nights.SignedInAs is { } me && n.VotingOpen)
-                {
-                    PicksHref = $"{NightHref}/picks/{me}";
-                }
-            }
+            return;
         }
 
-        if (Next is { } night)
+        if (home.Welcome is { } welcome)
         {
-            await NightStatusAsync(night);
+            ShowWelcome(welcome);
         }
 
-        if (await Api.GetPastNightsAsync() is { Ok: true, Value: { Nights: [var last, ..] } })
+        if (home.ForMember is { } member)
         {
-            LastNight = $"Last: {last.Date.ToString("ddd d MMMM", En)}" + (last.Tables.Count > 0 ? $", {last.Tables.Count} {(last.Tables.Count == 1 ? "table" : "tables")}" : "");
+            ShowMember(member);
+            Loaded = true;
         }
 
-        if (await Api.GetMyAccountAsync() is { Ok: true, Value: { } account })
+        if (home.ForOrganiser is { } organiser)
         {
-            AccountStatus = account.BggUsername is null ? "BGG username not set" : $"BGG username: {account.BggUsername}";
+            ShowOrganiser(organiser);
         }
 
-        if (user.IsInRole("Organiser"))
+        if (home.ForSystemAdmin is { } admin)
         {
-            await OrganiserStatusAsync();
-        }
-
-        if (user.IsInRole("SystemAdmin") && await Api.GetEmailSetupAsync() is { Ok: true, Value: { } email })
-        {
-            EmailStatus = email.On ? "Email is on" : "Email is off";
-        }
-
-        if (user.IsInRole("SystemAdmin") && await Api.GetSystemAdminsAsync() is { Ok: true, Value: { } admins })
-        {
-            AdminsStatus = admins.Admins.Count == 1 ? "1 system admin" : $"{admins.Admins.Count} system admins";
-        }
-
-        if (user.IsInRole("SystemAdmin") && await Api.GetBackupScheduleAsync() is { Ok: true, Value: { } backups })
-        {
+            var backups = admin.BackupSchedule;
+            EmailStatus = admin.EmailOn ? "Email is on" : "Email is off";
+            AdminsStatus = admin.SystemAdminCount == 1 ? "1 system admin" : $"{admin.SystemAdminCount} system admins";
             BackupsStatus = (backups.Frequency == "Weekly" ? $"Weekly on {backups.Day}" : "Daily") + $" · kept {backups.KeepDays} days";
         }
-
-        Loaded = true;
     }
 
     // The public welcome (boards 23 and 23b): the opening text, the sections (the first is How to join; one
@@ -356,74 +330,83 @@
         }
     }
 
-    private async Task NightStatusAsync(AttendeeNightView night)
+    private void ShowMember(MemberHomeView member)
     {
-        if (PicksHref is not null && await Api.GetMyNightAsync(night.GameNightId) is { Ok: true, Value: { } full })
+        OpenNow = member.NightsWithOpenPhase;
+        AccountStatus = member.BggUsername is null ? "BGG username not set" : $"BGG username: {member.BggUsername}";
+        if (member.LastNight is { } last)
         {
-            var mine = full.Participants?.FirstOrDefault(p => p.Id == full.SignedInAs);
+            LastNight = $"Last: {last.Date.ToString("ddd d MMMM", En)}"
+                + (last.PublishedTableCount > 0 ? $", {last.PublishedTableCount} {(last.PublishedTableCount == 1 ? "table" : "tables")}" : "");
+        }
+
+        Next = member.CurrentNight;
+        if (Next is not { } night)
+        {
+            return;
+        }
+
+        NightHref = NightsHref == "/" ? null : $"{NightsHref}/nights/{night.GameNightId}";
+        if (NightHref is not null && Open(night, "Voting") is not null)
+        {
             var closes = Close(night, "Voting");
+            PicksHref = $"{NightHref}/picks/{member.PersonId}";
             // Someone on any game has chosen (#113), so never "0 of 3 picked": the board's other line for this tile.
-            PicksStatus = mine?.AnyGame == true ? "Change until picking closes"
-                : $"{mine?.Picks.Count ?? 0} of {full.MaxRanks} picked" + (closes is null ? "" : $" · change until {closes}");
+            PicksStatus = night.AnyGame == true ? "Change until picking closes"
+                : $"{night.PickCount} of {night.MaxRanks} picked" + (closes is null ? "" : $" · change until {closes}");
         }
 
-        if (night.HostCallOpen && await Api.GetHostCallAsync() is { Ok: true, Value: { } call } && call.GameNightId == night.GameNightId)
+        Hosting = night.NominationCount ?? 0;
+        if (night.TablesPublished)
         {
-            Hosting = call.Mine.Count;
-        }
-
-        if (night.TablesPublished == true && await Api.GetMyTableAsync(night.GameNightId) is { Ok: true, Value: { } table })
-        {
-            TableStatus = table.Table is { } t ? $"Table {t.TableNo}: {t.GameName}" : "Tables are out";
+            TableStatus = night.Table is { } t ? $"Table {t.TableNo}: {t.GameName}" : "Tables are out";
         }
     }
 
-    private async Task OrganiserStatusAsync()
+    private void ShowOrganiser(OrganiserHomeView organiser)
     {
-        if (await Api.GetDashboardAsync(includeTablesPublished: true) is { Ok: true, Value: { } d })
+        MembersStatus = $"{organiser.MemberCount} {(organiser.MemberCount == 1 ? "member" : "members")}"
+            + (organiser.NewcomerCount > 0 ? $" · {organiser.NewcomerCount} new" : "");
+        if (Next is not { } night)
         {
-            PickedStatus = $"{d.Picked} of {d.Registered} have picked";
-            // The page works while voting is open, so the tile says what is true then (UX-0005).
-            BuildStatus = d.TablesPublished == true ? "Tables published" : Next?.VotingOpen == true ?"Voting still open: drafts only" : null;
+            return;
         }
 
-        if (Next is { } n && Close(n, "Voting") is { } closes && n.VotingOpen && n.TablesPublished != true)
+        PickedStatus = $"{organiser.Picked} of {night.Registered} have picked";
+        // The page works while voting is open, so the tile says what is true then (UX-0005).
+        BuildStatus = night.TablesPublished ? "Tables published" : Open(night, "Voting") is not null ? "Voting still open: drafts only" : null;
+        if (!night.TablesPublished && Close(night, "Voting") is { } closes)
         {
             VotingCloses = $"Voting closes {closes}";
         }
-
-        if (await Api.GetMembersAsync() is { Ok: true, Value: { } m })
-        {
-            var count = m.Accounts.Count + m.NameOnly.Count;
-            var fresh = m.Accounts.Count(a => a.IsNew) + m.NameOnly.Count(a => a.IsNew);
-            MembersStatus = $"{count} {(count == 1 ? "member" : "members")}" + (fresh > 0 ? $" · {fresh} new" : "");
-        }
     }
 
-    private static string? Close(AttendeeNightView n, string kind) =>
-        n.Phases.FirstOrDefault(p => p.Kind == kind && p.State == "Open")?.ClosesAt is { } c ? c.ToLocalTime().ToString("ddd HH:mm", En) : null;
+    private static PhaseView? Open(HomeCurrentNightView n, string kind) => n.Phases.FirstOrDefault(p => p.Kind == kind && p.State == "Open");
 
-    private static string Places(AttendeeNightView n) =>
+    private static string? Close(HomeCurrentNightView n, string kind) =>
+        Open(n, kind)?.ClosesAt is { } c ? c.ToLocalTime().ToString("ddd HH:mm", En) : null;
+
+    private static string Places(HomeCurrentNightView n) =>
         n.Capacity is { } cap ? $"{n.Registered} of {cap} places taken" : $"{n.Registered} coming";
 
-    private static string? PhaseLine(AttendeeNightView n)
+    private static string? PhaseLine(HomeCurrentNightView n)
     {
         // Published tables close every phase, so they come first, whatever a phase still says.
-        if (n.TablesPublished == true)
+        if (n.TablesPublished)
         {
             return "tables are out";
         }
 
-        if (n.VotingOpen)
+        if (Open(n, "Voting") is { } voting)
         {
-            return n.Phases.First(p => p.Kind == "Voting" && p.State == "Open").ClosesAt is { } c
+            return voting.ClosesAt is { } c
                 ? $"sign-up & voting open until {c.ToLocalTime().ToString("dddd HH:mm", En)}"
                 : "sign-up & voting open until an organiser closes it";
         }
 
-        if (n.HostCallOpen)
+        if (Open(n, "HostCall") is { } hostCall)
         {
-            return n.Phases.First(p => p.Kind == "HostCall" && p.State == "Open").ClosesAt is { } c
+            return hostCall.ClosesAt is { } c
                 ? $"hosts can offer games until {c.ToLocalTime().ToString("dddd HH:mm", En)}"
                 : "hosts can offer games until an organiser closes it";
         }
