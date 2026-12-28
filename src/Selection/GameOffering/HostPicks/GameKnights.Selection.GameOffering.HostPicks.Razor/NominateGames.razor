@@ -24,7 +24,7 @@
         {
             var edit = EditFor(n);
             var ro = !View.CanNominate;
-            <li class="@(n.Preferred ? "hg-card hg-pref" : "hg-card")">
+            <li @key="n.NominationId" class="@(n.Preferred ? "hg-card hg-pref" : "hg-card")">
                 <div class="hg-line">
                     @if (!string.IsNullOrEmpty(n.Game.ImageUrl))
                     {

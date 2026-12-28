@@ -28,7 +28,7 @@
             {
                 var id = g.Game.Id;
                 var rank = Ranks.IndexOf(id);
-                @* Keyed: a live update can put the games in another order, and a tap on its way then still means the game it was made on. *@
+                @* Keyed: a game can leave the list while a tap is on its way, which then still means the game it was made on. *@
                 <li @key="id" class="@($"np-game mp-game{(No.Contains(id) ? " mp-no" : "")}")" id="@($"game-{id:N}")">
                     @if (!string.IsNullOrEmpty(g.Game.ImageUrl))
                     {

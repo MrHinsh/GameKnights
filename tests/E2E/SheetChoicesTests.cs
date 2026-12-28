@@ -292,16 +292,6 @@ public class SheetChoicesTests(RunningApp app)
         await page.GotoAsync($"{app.BaseUrl}{app.ClubLinkPath}/nights/{night.Id.Value}/picks/{night.Person.Value}");
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
         ILocator Button(string name) => page.GetByRole(AriaRole.Button, new() { Name = name, Exact = true });
-        var second = await page.Locator($"#game-{b:N}").ElementHandleAsync();
-
-        // The games are listed most picked first, so a saved pick puts them in another order. Each game keeps its own element
-        // then: a tap already on its way to the server is for the game it was made on, not the one that took its place.
-        async Task ReorderedAsync(string first)
-        {
-            await UseAsync(sp => sp.GetRequiredService<OutboxDispatcher>().DispatchPendingAsync(Ct));
-            await Assertions.Expect(page.GetByRole(AriaRole.List, new() { Name = "Games to pick from" }).GetByRole(AriaRole.Listitem).First).ToContainTextAsync(first);
-            Assert.Equal($"game-{b:N}", await second.GetAttributeAsync("id"));
-        }
 
         // The page shows nothing picked; the other tab has a 1st and an OK. A pick here is the next one.
         await InAnotherTabAsync(night, [a], ok: [d]);
@@ -318,7 +308,6 @@ public class SheetChoicesTests(RunningApp app)
         await Button($"Remove: {names[0]}").ClickAsync();
         await Assertions.Expect(Button($"Picked 2nd: {names[2]}")).ToBeVisibleAsync();
         Assert.Equal([b, c], (await BallotAsync(night)).Ranks.Select(g => g.Value));
-        await ReorderedAsync(names[1]);
 
         // "Any game" chosen elsewhere stays when a game is marked Not for me here, and a pick here replaces it.
         await InAnotherTabAsync(night, [], anyGame: true);
@@ -327,7 +316,6 @@ public class SheetChoicesTests(RunningApp app)
         ballot = await BallotAsync(night);
         Assert.True(ballot.AnyGame);
         Assert.Equal([d], ballot.No.Select(g => g.Value));
-        await ReorderedAsync(names[0]);
         await Button($"Pick: {names[1]}").ClickAsync();
         await Assertions.Expect(Button($"Picked 1st: {names[1]}")).ToBeVisibleAsync();
         await Assertions.Expect(page.Locator(".sr-status")).ToHaveTextAsync("Saved");
@@ -341,6 +329,43 @@ public class SheetChoicesTests(RunningApp app)
         ballot = await BallotAsync(night);
         Assert.Equal([b, a], ballot.Ranks.Select(g => g.Value));
         Assert.Equal([(b, TeachAnswer.KnowsGame)], ballot.Teach!.Select(t => (t.Key.Value, t.Value)));
+    }
+
+    /// <summary>A pick made elsewhere shows on the open page, and no game moves for it: a tap never lands on another game. They sort again when the search changes, or the page is opened again.</summary>
+    [Theory]
+    [InlineData("/picks/", 375, 812)]
+    [InlineData("/picks/", 1280, 800)]
+    [InlineData("?view=guided", 1280, 800)]
+    public async Task The_games_keep_their_order_as_people_pick(string path, int width, int height)
+    {
+        var night = await NightAsync();
+        var id = await IdsAsync(night);
+        var last = night.Games.Select(g => g.Name).Last();
+        var page = await OpenAsync(night, width, height, asThem: true);
+        var address = $"{app.BaseUrl}{app.ClubLinkPath}/nights/{night.Id.Value}{path}{(path == "/picks/" ? night.Person.Value : "")}";
+        await page.GotoAsync(address);
+        await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
+        var cards = page.Locator("li[id^=game-]");
+        var card = $"game-{id[last]:N}";
+        await Assertions.Expect(cards.Last).ToHaveAttributeAsync("id", card);
+        var before = await OrderAsync();
+        Assert.Equal(night.Games.Count, before.Length);
+
+        await UseAsync(async sp => (await sp.GetRequiredService<IRankOfferedGames>().CastAsync(night.Id, night.Person, [new GameId(id[last])], [], [], null, Channel.OpenLink, Ct)).IsSuccess);
+        await UseAsync(sp => sp.GetRequiredService<OutboxDispatcher>().DispatchPendingAsync(Ct));
+        await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = $"Who picked {last}", Exact = true })).ToHaveTextAsync("who (2)");
+        Assert.Equal(before, await OrderAsync());
+
+        // The search that finds them all still sorts them again.
+        await page.Locator("#gn-search").FillAsync("organiser");
+        await Assertions.Expect(cards.First).ToHaveAttributeAsync("id", card);
+        await Assertions.Expect(cards).ToHaveCountAsync(before.Length);
+
+        await page.GotoAsync(address);
+        await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
+        await Assertions.Expect(cards.First).ToHaveAttributeAsync("id", card);
+
+        Task<string[]> OrderAsync() => cards.EvaluateAllAsync<string[]>("cards => cards.map(c => c.id)");
     }
 
     [Theory]

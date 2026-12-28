@@ -137,7 +137,8 @@
     private string BackHref => Saved && Who is not null ? $"{NightHref}?saved={Uri.EscapeDataString(Who.Name)}" : NightHref;
 
     private IReadOnlyList<OfferedGameView> Offered => View?.OfferedGames ?? [];
-    private IReadOnlyList<OfferedGameView> Shown => Finder.Apply(Offered, MyRanks);
+    private readonly OfferedGameOrder _order = new();
+    private IReadOnlyList<OfferedGameView> Shown => View is { } v ? _order.Apply(v.GameNightId, Finder, Offered, MyRanks) : [];
 
     /// <summary>A phone-width screen, read once the page is interactive.</summary>
     private bool IsPhone;

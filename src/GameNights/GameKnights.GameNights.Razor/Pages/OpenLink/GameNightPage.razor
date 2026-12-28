@@ -488,7 +488,8 @@ else
     private IReadOnlyList<OfferedGameView> Offered => View?.OfferedGames ?? [];
 
     private ParticipantView? MeAsParticipant => Coming.FirstOrDefault(IsViewer);
-    private IReadOnlyList<OfferedGameView> Matching => Finder.Apply(Offered);
+    private readonly OfferedGameOrder _order = new();
+    private IReadOnlyList<OfferedGameView> Matching => View is { } v ? _order.Apply(v.GameNightId, Finder, Offered) : [];
     private IReadOnlyList<OfferedGameView> ShownGames => Matching.Take(GamePages * PageSize).ToList();
     private IReadOnlyList<ParticipantView> ShownPeople =>
         PeopleSearch.Trim().Length > 0 ? People().ToList() : People().Take(PeoplePages * PageSize).ToList();
