@@ -41,10 +41,10 @@ public static class MembershipApi
 
         // The public welcome (FR-001e, boards 23 and 23b): anyone may read it; organisers edit it in Club settings.
         // A visitor sees no nights, only the next scheduled night's date (T246).
-        api.MapGet("/club/welcome", async (IMembershipQueries membership, IClubNextNight next, CancellationToken ct) =>
-            Results.Ok(Welcome(await membership.GetClubSettingsAsync(ct)) with { NextNight = await next.GetNextNightDateAsync(ct) }));
+        api.MapGet("/club/welcome", async (IMembershipQueries membership, IClubCurrentNight next, CancellationToken ct) =>
+            Results.Ok(Welcome(await membership.GetClubSettingsAsync(ct)) with { NextNight = await next.GetCurrentNightDateAsync(ct) }));
 
-        api.MapPut("/club/welcome", async (WelcomeContentInput body, IChangeClubSettings change, IMembershipQueries membership, ICurrentMember current, IClubNextNight next, CancellationToken ct) =>
+        api.MapPut("/club/welcome", async (WelcomeContentInput body, IChangeClubSettings change, IMembershipQueries membership, ICurrentMember current, IClubCurrentNight next, CancellationToken ct) =>
             Http.From(await SetWelcomeAsync(change, membership, current, next, body, ct)));
 
         // The club defaults (/club/defaults) are a screen in GameKnights.Api: they offer Selection's and Seating's options.
@@ -83,7 +83,7 @@ public static class MembershipApi
     }
 
     private static async Task<ApiResult<WelcomeView>> SetWelcomeAsync(
-        IChangeClubSettings change, IMembershipQueries membership, ICurrentMember current, IClubNextNight next, WelcomeContentInput body, CancellationToken ct)
+        IChangeClubSettings change, IMembershipQueries membership, ICurrentMember current, IClubCurrentNight next, WelcomeContentInput body, CancellationToken ct)
     {
         if (await current.GetPersonIdAsync() is not { } me)
         {
@@ -98,7 +98,7 @@ public static class MembershipApi
         var links = body.Links ?? [];
         var done = await change.ChangeAsync(new ClubSettingsChange(WelcomeMarkdown: body.Markdown ?? "", WelcomeLinks: links, Cost: body.Cost, MapLink: body.MapLink), me, ct);
         return done.IsSuccess
-            ? ApiResult<WelcomeView>.Success(Welcome(done.Value!) with { NextNight = await next.GetNextNightDateAsync(ct) })
+            ? ApiResult<WelcomeView>.Success(Welcome(done.Value!) with { NextNight = await next.GetCurrentNightDateAsync(ct) })
             : ApiResult<WelcomeView>.Fail(done.Refusal!);
     }
 

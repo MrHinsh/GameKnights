@@ -56,5 +56,23 @@ public class OneOpenNightTests(RunningApp app) : IClassFixture<RunningApp>
         await Assertions.Expect(both.GetByRole(AriaRole.Heading, new() { Name = "Open now" })).ToBeVisibleAsync();
         await Assertions.Expect(both.GetByRole(AriaRole.List, new() { Name = "Open now" }).GetByRole(AriaRole.Article)).ToHaveCountAsync(2);
         await Assertions.Expect(both).ToHaveURLAsync(app.BaseUrl + app.ClubLinkPath);
+
+        // The old hosting address goes to the current night with Host games open, and to Nights when none is coming up.
+        var hosting = await (await app.Browser.NewContextAsync()).NewPageAsync();
+        await hosting.GotoAsync(app.BaseUrl + "/host-call");
+        await hosting.GetByRole(AriaRole.Button, new() { Name = "Alex Organiser" }).ClickAsync();
+        await Assertions.Expect(hosting).ToHaveURLAsync(new System.Text.RegularExpressions.Regex($@"/nights/{app.CurrentNight.Value}\?host=1$"));
+        using (var scope = app.Services.CreateScope())
+        {
+            var organiser = (await scope.ServiceProvider.GetRequiredService<IMembershipQueries>().GetOrganisersAsync(Ct))[0];
+            foreach (var night in await scope.ServiceProvider.GetRequiredService<IGameNightQueries>().GetUpcomingAsync(Ct))
+            {
+                Assert.True((await scope.ServiceProvider.GetRequiredService<IScheduleNights>().CancelAsync(night.Id, organiser, Ct)).IsSuccess);
+            }
+        }
+
+        // The link is written differently each time it is given, so its address is known by its shape.
+        await hosting.GotoAsync(app.BaseUrl + "/host-call");
+        await Assertions.Expect(hosting).ToHaveURLAsync(new System.Text.RegularExpressions.Regex("/n/[^/?]+$"));
     }
 }

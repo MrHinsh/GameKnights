@@ -11,6 +11,8 @@ public static class NightControlEndpoints
     {
         var api = app.MapGroup("/api").WithTags("Scheduling").DisableAntiforgery();
 
+        api.MapGet("/game-nights/current", async (MeScreen s, CancellationToken ct) => Http.From(await s.GetCurrentNightAsync(ct)));
+
         api.MapGet("/night-control", async (Guid? night, NightControlScreen s, CancellationToken ct) => Http.From(await s.GetAsync(night, ct)));
 
         api.MapPost("/game-nights/{id:guid}/phases/{kind}/{action:regex(^(close|open|reopen|extend)$)}",

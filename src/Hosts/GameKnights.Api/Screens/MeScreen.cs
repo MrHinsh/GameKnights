@@ -95,6 +95,22 @@ public sealed class MeScreen(
             : new AttendeeNightsView(club, list, me.Id.Value));
     }
 
+    /// <summary>The current night's id and date, for a member of the club.</summary>
+    public async Task<ApiResult<CurrentNightView>> GetCurrentNightAsync(CancellationToken ct) =>
+        await current.GetPersonIdAsync() is not { } me ? MembersOnly<CurrentNightView>()
+        : await membership.GetRoleAsync(me, ct) is null
+            ? ApiResult<CurrentNightView>.Fail("members-only", "You're signed in but not a club member yet. Open the club link an organiser shared to join.")
+        : await nights.GetCurrentAsync(ct) is { } night ? ApiResult<CurrentNightView>.Success(new CurrentNightView(night.Id.Value, night.Date))
+        : NoNightComingUp<CurrentNightView>();
+
+    /// <summary>The next night the person is coming to, or else the current night.</summary>
+    public async Task<ApiResult<MyNextNightView>> GetNextNightAsync(CancellationToken ct) =>
+        await AccountAsync(ct) is not { } me ? MembersOnly<MyNextNightView>()
+        : await nights.GetNextNightOfAsync(me.Id, ct) is { } night ? ApiResult<MyNextNightView>.Success(new MyNextNightView(night.Id.Value, night.Date))
+        : NoNightComingUp<MyNextNightView>();
+
+    private static ApiResult<T> NoNightComingUp<T>() => ApiResult<T>.Fail("night-not-found", "There is no game night coming up.");
+
     public Task<ApiResult<OpenLinkView>> GetNightAsync(Guid night, CancellationToken ct) =>
         AsMeAsync((link, _) => openLink.GetAsync(link, night, ct), ct);
 

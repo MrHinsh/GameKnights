@@ -193,9 +193,9 @@ public sealed record AttendeeNightView(
 }
 
 /// <summary>Current night first (T230): the one active night to open directly, or none (show the list).</summary>
-public static class CurrentNight
+public static class ActiveNights
 {
-    public static AttendeeNightView? OnlyActive(IEnumerable<AttendeeNightView> nights, DateTime localNow)
+    public static AttendeeNightView? OnlyOne(IEnumerable<AttendeeNightView> nights, DateTime localNow)
     {
         var active = nights.Where(n => n.IsActive(localNow)).Take(2).ToList();
         return active.Count == 1 ? active[0] : null;

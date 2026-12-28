@@ -45,6 +45,8 @@ public interface IGameNightQueries
     Task<IReadOnlyList<GameNightDto>> GetUpcomingAsync(CancellationToken ct);
     /// <summary>The night, when it is one of the upcoming ones (<see cref="GetUpcomingAsync"/>); null for any other.</summary>
     Task<GameNightDto?> GetUpcomingNightAsync(GameNightId id, CancellationToken ct);
+    /// <summary>The person's next night: the soonest upcoming one they are coming to, or else the current night; null when none is coming up.</summary>
+    Task<GameNightDto?> GetNextNightOfAsync(PersonId person, CancellationToken ct);
     /// <summary>Every open night, whatever its date (an open night dated before today included), soonest first; for the upgrade steps (#55).</summary>
     Task<IReadOnlyList<GameNightDto>> GetOpenAsync(CancellationToken ct);
     /// <summary>

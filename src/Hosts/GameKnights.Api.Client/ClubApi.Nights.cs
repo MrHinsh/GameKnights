@@ -22,6 +22,8 @@ public partial interface IClubApi
     /// <summary>Change an open night's venue, closing time, attendee limit or table limit (M50).</summary>
     Task<ApiResult<GameNightDto>> ChangeNightAsync(Guid nightId, NightChange change, CancellationToken ct = default);
 
+    /// <summary>Any member: the current night's id and date, for whatever works on the current night.</summary>
+    Task<ApiResult<CurrentNightView>> GetCurrentNightAsync(CancellationToken ct = default);
     /// <summary>The upcoming nights and, for one (the next when null), its phases.</summary>
     Task<ApiResult<NightControlView>> GetNightControlAsync(Guid? nightId = null, CancellationToken ct = default);
     /// <summary>Close a phase now (HostCall, Voting or Registration); the next phase opens.</summary>
@@ -73,6 +75,9 @@ public sealed partial class HttpClubApi
 
     public Task<ApiResult<GameNightDto>> ChangeNightAsync(Guid nightId, NightChange change, CancellationToken ct = default) =>
         SendAsync<GameNightDto>(HttpMethod.Put, $"api/game-nights/{nightId}/settings", change, ct);
+
+    public Task<ApiResult<CurrentNightView>> GetCurrentNightAsync(CancellationToken ct = default) =>
+        SendAsync<CurrentNightView>(HttpMethod.Get, "api/game-nights/current", null, ct);
 
     public Task<ApiResult<NightControlView>> GetNightControlAsync(Guid? nightId = null, CancellationToken ct = default) =>
         SendAsync<NightControlView>(HttpMethod.Get, nightId is { } id ? $"api/night-control?night={id}" : "api/night-control", null, ct);

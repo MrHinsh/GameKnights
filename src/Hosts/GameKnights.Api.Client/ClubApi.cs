@@ -53,8 +53,8 @@ public partial interface IClubApi
     Task<ApiResult<SeatingView>> SeatAsync(Guid gameNightId, Guid personId, int tableNo, CancellationToken ct = default);
     Task<ApiResult<SeatingView>> UnseatAsync(Guid gameNightId, Guid personId, CancellationToken ct = default);
 
-    /// <summary>Organisers: change a draft table's host and its fewest and most players.</summary>
-    Task<ApiResult<SeatingView>> SetTableAsync(Guid gameNightId, int tableNo, Guid hostId, int minPlayers, int maxPlayers, CancellationToken ct = default);
+    /// <summary>Organisers: change a draft table's host (null: its host stays) and its fewest and most players.</summary>
+    Task<ApiResult<SeatingView>> SetTableAsync(Guid gameNightId, int tableNo, Guid? hostId, int minPlayers, int maxPlayers, CancellationToken ct = default);
     Task<ApiResult<PublishView>> PublishTablesAsync(Guid gameNightId, CancellationToken ct = default);
 
     // Host call (signed-in members).

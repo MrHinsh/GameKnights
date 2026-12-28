@@ -39,7 +39,7 @@ public sealed class DashboardScreen(
 
         if (await nights.GetCurrentAsync(ct) is not { } night)
         {
-            return ApiResult<DashboardView>.Fail("no-game-night", "There's no game night scheduled.");
+            return ApiResult<DashboardView>.Fail("night-not-found", "There's no game night scheduled.");
         }
 
         var settings = await membership.GetClubSettingsAsync(ct);

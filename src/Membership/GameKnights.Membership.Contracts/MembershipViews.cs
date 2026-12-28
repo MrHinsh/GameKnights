@@ -28,10 +28,10 @@ public sealed record WelcomeView(
 /// </summary>
 public sealed record WelcomeContentInput(string Markdown, IReadOnlyList<WelcomeLink> Links, string? Cost = null, string? MapLink = null);
 
-/// <summary>The date of the club's next scheduled night, not cancelled, or null when none is scheduled.</summary>
-public interface IClubNextNight
+/// <summary>The date of the club's current night, or null when none is coming up.</summary>
+public interface IClubCurrentNight
 {
-    Task<DateOnly?> GetNextNightDateAsync(CancellationToken ct);
+    Task<DateOnly?> GetCurrentNightDateAsync(CancellationToken ct);
 }
 
 /// <summary>

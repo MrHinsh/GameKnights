@@ -21,6 +21,7 @@ public static class MeEndpoints
         // FR-101-6: search, filter (all or coming), page and pageSize, all optional; with none, every night as before.
         api.MapGet("/nights", async (string? search, string? filter, int? page, int? pageSize, MeScreen s, CancellationToken ct) =>
             Http.From(await s.GetNightsAsync(search, filter, page, pageSize, ct)));
+        api.MapGet("/nights/next", async (MeScreen s, CancellationToken ct) => Http.From(await s.GetNextNightAsync(ct)));
         // FR-312-2: the offered games' list filters, all optional; with none the night comes back as before.
         api.MapGet("/nights/{id:guid}", async (Guid id, int? players, string? playTime, bool? teaching, bool? hidePicked, MeScreen s, CancellationToken ct) =>
             Http.From(await s.GetNightAsync(id, new OfferedGameListFilter(players, playTime, teaching, hidePicked), ct)));

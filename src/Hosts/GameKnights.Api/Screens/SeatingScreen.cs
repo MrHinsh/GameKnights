@@ -97,7 +97,7 @@ public sealed class SeatingScreen(
     public Task<ApiResult<SeatingView>> UnseatAsync(GameNightId night, PersonId person, CancellationToken ct) =>
         ChangeAsync(organiser => seating.UnseatAsync(night, person, organiser, ct), ct);
 
-    public Task<ApiResult<SeatingView>> OverrideTableAsync(GameNightId night, int tableNo, PersonId host, int min, int max, CancellationToken ct) =>
+    public Task<ApiResult<SeatingView>> OverrideTableAsync(GameNightId night, int tableNo, PersonId? host, int min, int max, CancellationToken ct) =>
         ChangeAsync(organiser => seating.OverrideTableAsync(night, tableNo, host, min, max, organiser, ct), ct);
 
     public async Task<ApiResult<PublishView>> PublishAsync(GameNightId night, CancellationToken ct)

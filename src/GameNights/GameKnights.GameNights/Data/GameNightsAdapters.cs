@@ -114,6 +114,11 @@ public sealed class GameNightRepository(GameNightsDbContext db, RequestReads? re
     public Task<GameNightDto?> GetUpcomingNightAsync(GameNightId id, DateOnly today, CancellationToken ct) =>
         _reads.OnceAsync(this, (id, today), () => Open(today).Where(n => n.Id == id).Select(GameNightMap.Details).FirstOrDefaultAsync(ct));
 
+    public Task<GameNightDto?> GetNextNightOfAsync(PersonId person, DateOnly today, CancellationToken ct) =>
+        db.GameNights.Where(n => n.Status == GameNightStatus.Open && n.Date >= today)
+            .OrderByDescending(n => n.Registrations.Any(r => !r.Withdrawn && r.PersonId == person)).ThenBy(n => n.Date).ThenBy(n => n.StartTime).ThenBy(n => n.Id)
+            .Select(GameNightMap.Details).FirstOrDefaultAsync(ct);
+
     public Task<IReadOnlyList<GameNightDto>> GetOpenAsync(CancellationToken ct) => GetOpenAsync(DateOnly.MinValue, ct);
 
     public Task<IReadOnlyList<GameNightDto>> GetOpenAsync(DateOnly from, CancellationToken ct) =>

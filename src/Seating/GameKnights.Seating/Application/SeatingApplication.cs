@@ -104,13 +104,13 @@ public sealed class ArrangeSeating(
             return Task.FromResult(refused);
         }, ct);
 
-    public Task<Result<SeatingDto>> OverrideTableAsync(GameNightId night, int tableNo, PersonId host, int minPlayers, int maxPlayers, PersonId organiser, CancellationToken ct) =>
+    public Task<Result<SeatingDto>> OverrideTableAsync(GameNightId night, int tableNo, PersonId? host, int minPlayers, int maxPlayers, PersonId organiser, CancellationToken ct) =>
         ChangeAsync(night, organiser, (plan, chosen) =>
         {
             var refused = plan.OverrideTable(tableNo, host, minPlayers, maxPlayers);
             if (refused is null)
             {
-                repo.Outbox.Add(new TableOverridden(night, tableNo, host, minPlayers, maxPlayers, organiser) { OccurredAt = clock.GetUtcNow() });
+                repo.Outbox.Add(new TableOverridden(night, tableNo, plan.Draft.Single(t => t.TableNo == tableNo).Host, minPlayers, maxPlayers, organiser) { OccurredAt = clock.GetUtcNow() });
             }
 
             return Task.FromResult(refused);

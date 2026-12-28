@@ -106,6 +106,8 @@ public sealed class InMemoryGameNights : IGameNightRepository
     public Task<GameNightDto?> GetCurrentAsync(DateOnly today, CancellationToken ct) => Task.FromResult(Open(today).FirstOrDefault()?.ToDto());
     public Task<GameNightDto?> GetUpcomingNightAsync(GameNightId id, DateOnly today, CancellationToken ct) =>
         Task.FromResult(Open(today).FirstOrDefault(n => n.Id == id)?.ToDto());
+    public Task<GameNightDto?> GetNextNightOfAsync(PersonId person, DateOnly today, CancellationToken ct) =>
+        Task.FromResult((Open(today).FirstOrDefault(n => n.Active.Any(r => r.PersonId == person)) ?? Open(today).FirstOrDefault())?.ToDto());
     public Task<IReadOnlyList<GameNightDto>> GetOpenAsync(CancellationToken ct) => GetOpenAsync(DateOnly.MinValue, ct);
     public Task<IReadOnlyList<GameNightDto>> GetOpenAsync(DateOnly from, CancellationToken ct) => Task.FromResult<IReadOnlyList<GameNightDto>>(Details(Open(from)));
     public Task<IReadOnlyList<GameNight>> GetWithPersonAsync(PersonId person, CancellationToken ct) =>

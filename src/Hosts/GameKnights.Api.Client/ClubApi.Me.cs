@@ -20,6 +20,8 @@ public partial interface IClubApi
     /// the end gives the last), with Total, Page and PageSize set (FR-101-6).
     /// </summary>
     Task<ApiResult<AttendeeNightsView>> GetMyNightsAsync(string? search, string? filter, int? page, int? pageSize, CancellationToken ct = default);
+    /// <summary>The next night the signed-in person is coming to, or else the current night: its id and date.</summary>
+    Task<ApiResult<MyNextNightView>> GetMyNextNightAsync(CancellationToken ct = default);
     /// <summary>One night in full: offered games, who is coming and their picks, published tables.</summary>
     Task<ApiResult<OpenLinkView>> GetMyNightAsync(Guid nightId, CancellationToken ct = default);
     /// <summary>
@@ -52,6 +54,9 @@ public sealed partial class HttpClubApi
 
     public Task<ApiResult<AttendeeNightsView>> GetMyNightsAsync(string? search, string? filter, int? page, int? pageSize, CancellationToken ct = default) =>
         SendAsync<AttendeeNightsView>(HttpMethod.Get, "api/me/nights" + Paging.Query(search, filter, page, pageSize), null, ct);
+
+    public Task<ApiResult<MyNextNightView>> GetMyNextNightAsync(CancellationToken ct = default) =>
+        SendAsync<MyNextNightView>(HttpMethod.Get, "api/me/nights/next", null, ct);
 
     public Task<ApiResult<OpenLinkView>> GetMyNightAsync(Guid nightId, CancellationToken ct = default) =>
         SendAsync<OpenLinkView>(HttpMethod.Get, $"api/me/nights/{nightId}", null, ct);

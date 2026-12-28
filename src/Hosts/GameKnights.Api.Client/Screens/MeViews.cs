@@ -18,6 +18,12 @@ public sealed record NotificationsEmailView(string? Address, bool Confirmed);
 /// <summary>Set, change or clear (null or empty) the notifications email.</summary>
 public sealed record NotificationsEmailChange(string? Email);
 
+/// <summary>The current night, by id and date.</summary>
+public sealed record CurrentNightView(Guid GameNightId, DateOnly Date);
+
+/// <summary>The signed-in person's next night, by id and date: the next one they are coming to, or else the current night.</summary>
+public sealed record MyNextNightView(Guid GameNightId, DateOnly Date);
+
 /// <summary>
 /// Where the signed-in person sits on one night: nothing until its tables are published; then their table
 /// (game, host, people by "Your name"), or null when they were not seated.

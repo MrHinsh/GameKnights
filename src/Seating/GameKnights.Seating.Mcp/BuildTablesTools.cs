@@ -28,7 +28,7 @@ public sealed class BuildTablesTools
         [Description("How many games run; omit for the strategy to propose a number.")] int? gamesToRun,
         CancellationToken ct)
     {
-        var night = Answer.From(await api.GetSeatingAsync(ct));
+        var night = Answer.From(await api.GetCurrentNightAsync(ct));
         return Answer.From(await api.BuildTablesAsync(night.GameNightId, strategy, gamesToRun, ct));
     }
 
@@ -36,7 +36,7 @@ public sealed class BuildTablesTools
     [Description("Organisers only. Analyses of the current night's draft and of each kept proposal, to compare them: 'Demand vs seats' gives, for each offered game, how many ranked it 1st, 2nd, 3rd or ticked OK against the seats the draft gives it; 'Forecast tables' gives the tables the night's strategy would build on the votes so far, beside the draft. Lines marked Warning need a look. Reports only; nothing changes.")]
     public static async Task<TableAnalysesView> GetTableAnalyses(IClubApi api, CancellationToken ct)
     {
-        var night = Answer.From(await api.GetSeatingAsync(ct));
+        var night = Answer.From(await api.GetCurrentNightAsync(ct));
         return Answer.From(await api.GetTableAnalysesAsync(night.GameNightId, ct));
     }
 
@@ -48,7 +48,7 @@ public sealed class BuildTablesTools
         [Description("How many games run; omit to use the night's number, or for the strategy to propose one.")] int? gamesToRun,
         CancellationToken ct)
     {
-        var night = Answer.From(await api.GetSeatingAsync(ct));
+        var night = Answer.From(await api.GetCurrentNightAsync(ct));
         return Answer.From(await api.ProposeTablesAsync(night.GameNightId, strategy, gamesToRun, ct));
     }
 
@@ -57,7 +57,7 @@ public sealed class BuildTablesTools
     public static async Task<SeatingView> AdoptProposal(
         IClubApi api, [Description("The proposalId, from get_build_tables.")] Guid proposalId, CancellationToken ct)
     {
-        var night = Answer.From(await api.GetSeatingAsync(ct));
+        var night = Answer.From(await api.GetCurrentNightAsync(ct));
         return Answer.From(await api.AdoptProposalAsync(night.GameNightId, proposalId, ct));
     }
 
@@ -66,7 +66,7 @@ public sealed class BuildTablesTools
     public static async Task<SeatingView> SetGamesToRun(
         IClubApi api, [Description("How many games run; omit to clear.")] int? count, CancellationToken ct)
     {
-        var night = Answer.From(await api.GetSeatingAsync(ct));
+        var night = Answer.From(await api.GetCurrentNightAsync(ct));
         return Answer.From(await api.SetGamesToRunAsync(night.GameNightId, count, ct));
     }
 
@@ -75,7 +75,7 @@ public sealed class BuildTablesTools
     public static async Task<SeatingView> SetNightPoints(
         IClubApi api, decimal? first, decimal? second, decimal? third, [Description("Points for a game ticked OK.")] decimal? ok, CancellationToken ct)
     {
-        var night = Answer.From(await api.GetSeatingAsync(ct));
+        var night = Answer.From(await api.GetCurrentNightAsync(ct));
         var points = first is { } a && second is { } b && third is { } c && ok is { } o ? new PointsPerRank(a, b, c, o) : null;
         return Answer.From(await api.SetNightPointsAsync(night.GameNightId, points, ct));
     }
@@ -84,7 +84,7 @@ public sealed class BuildTablesTools
     [Description("Organisers only. Add a table to the current night's draft for an offered game (offerId from get_build_tables), with its host seated. A host runs one table; a set table limit caps the tables.")]
     public static async Task<SeatingView> AddTable(IClubApi api, Guid offerId, CancellationToken ct)
     {
-        var night = Answer.From(await api.GetSeatingAsync(ct));
+        var night = Answer.From(await api.GetCurrentNightAsync(ct));
         return Answer.From(await api.AddTableAsync(night.GameNightId, offerId, ct));
     }
 
@@ -92,7 +92,7 @@ public sealed class BuildTablesTools
     [Description("Organisers only. Drop a table from the current night's draft; its people go back to not seated.")]
     public static async Task<SeatingView> RemoveTable(IClubApi api, int tableNo, CancellationToken ct)
     {
-        var night = Answer.From(await api.GetSeatingAsync(ct));
+        var night = Answer.From(await api.GetCurrentNightAsync(ct));
         return Answer.From(await api.RemoveTableAsync(night.GameNightId, tableNo, ct));
     }
 
@@ -100,7 +100,7 @@ public sealed class BuildTablesTools
     [Description("Organisers only. Change a draft table's game to another offered game (offerId); the players stay and that game's host takes the table.")]
     public static async Task<SeatingView> SwapTableGame(IClubApi api, int tableNo, Guid offerId, CancellationToken ct)
     {
-        var night = Answer.From(await api.GetSeatingAsync(ct));
+        var night = Answer.From(await api.GetCurrentNightAsync(ct));
         return Answer.From(await api.SwapTableGameAsync(night.GameNightId, tableNo, offerId, ct));
     }
 
@@ -111,7 +111,7 @@ public sealed class BuildTablesTools
         [Description("The offerIds of every game that runs.")] Guid[] offerIds,
         CancellationToken ct)
     {
-        var night = Answer.From(await api.GetSeatingAsync(ct));
+        var night = Answer.From(await api.GetCurrentNightAsync(ct));
         return Answer.From(await api.SetGamesThatRunAsync(night.GameNightId, offerIds, ct));
     }
 
@@ -123,7 +123,7 @@ public sealed class BuildTablesTools
         [Description("The table number; omit to unseat.")] int? tableNo,
         CancellationToken ct)
     {
-        var night = Answer.From(await api.GetSeatingAsync(ct));
+        var night = Answer.From(await api.GetCurrentNightAsync(ct));
         return Answer.From(tableNo is { } t
             ? await api.SeatAsync(night.GameNightId, personId, t, ct)
             : await api.UnseatAsync(night.GameNightId, personId, ct));
@@ -134,7 +134,7 @@ public sealed class BuildTablesTools
     public static async Task<SeatingView> SeatFirstChoices(
         IClubApi api, [Description("The table number, from get_build_tables.")] int tableNo, CancellationToken ct)
     {
-        var night = Answer.From(await api.GetSeatingAsync(ct));
+        var night = Answer.From(await api.GetCurrentNightAsync(ct));
         return Answer.From(await api.SeatFirstChoicesAsync(night.GameNightId, tableNo, ct));
     }
 
@@ -148,7 +148,7 @@ public sealed class BuildTablesTools
         [Description("The most players the table seats.")] int maxPlayers,
         CancellationToken ct)
     {
-        var night = Answer.From(await api.GetSeatingAsync(ct));
+        var night = Answer.From(await api.GetCurrentNightAsync(ct));
         return Answer.From(await api.SetTableAsync(night.GameNightId, tableNo, hostId, minPlayers, maxPlayers, ct));
     }
 
@@ -161,17 +161,15 @@ public sealed class BuildTablesTools
         [Description("The most players the table seats.")] int maxPlayers,
         CancellationToken ct)
     {
-        var night = Answer.From(await api.GetSeatingAsync(ct));
-        var table = night.Tables.FirstOrDefault(t => t.TableNo == tableNo)
-            ?? throw new McpException($"There's no table {tableNo} in the draft; get_build_tables lists them.");
-        return Answer.From(await api.SetTableAsync(night.GameNightId, tableNo, table.Host.Id, minPlayers, maxPlayers, ct));
+        var night = Answer.From(await api.GetCurrentNightAsync(ct));
+        return Answer.From(await api.SetTableAsync(night.GameNightId, tableNo, null, minPlayers, maxPlayers, ct));
     }
 
     [McpServerTool(Name = "list_tables_builds", ReadOnly = true, Idempotent = true)]
     [Description("Organisers only. Build tables' History for the current night, newest first: each build of the draft (a method run, a kept draft used, the tables cleared, or an earlier build restored) with when, who, the method, how many were seated, the tables and the problems. Every build is kept. restore_tables_build brings one back (buildId).")]
     public static async Task<IReadOnlyList<TablesBuildView>> ListTablesBuilds(IClubApi api, CancellationToken ct)
     {
-        var night = Answer.From(await api.GetSeatingAsync(ct));
+        var night = Answer.From(await api.GetCurrentNightAsync(ct));
         return Answer.From(await api.GetTablesBuildsAsync(night.GameNightId, ct));
     }
 
@@ -180,7 +178,7 @@ public sealed class BuildTablesTools
     public static async Task<SeatingView> RestoreTablesBuild(
         IClubApi api, [Description("The buildId, from list_tables_builds.")] Guid buildId, CancellationToken ct)
     {
-        var night = Answer.From(await api.GetSeatingAsync(ct));
+        var night = Answer.From(await api.GetCurrentNightAsync(ct));
         return Answer.From(await api.RestoreTablesBuildAsync(night.GameNightId, buildId, ct));
     }
 
@@ -188,7 +186,7 @@ public sealed class BuildTablesTools
     [Description("Organisers only. Publish the current night's draft tables so members see them on the club link. The first publish tells everyone seated; later ones tell only people whose seat changed. Unseated people and short tables are warnings, never a block.")]
     public static async Task<PublishView> PublishTables(IClubApi api, CancellationToken ct)
     {
-        var night = Answer.From(await api.GetSeatingAsync(ct));
+        var night = Answer.From(await api.GetCurrentNightAsync(ct));
         return Answer.From(await api.PublishTablesAsync(night.GameNightId, ct));
     }
 }

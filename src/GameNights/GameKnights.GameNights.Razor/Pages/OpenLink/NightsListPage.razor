@@ -186,7 +186,7 @@ else
         Error = r.Ok ? null : r.Message;
         Watch(askedAt);
         if (Nights is not null && !_arrived
-            && CurrentNight.OnlyActive(Nights.Nights, Clock.GetLocalNow().DateTime) is { } only)
+            && ActiveNights.OnlyOne(Nights.Nights, Clock.GetLocalNow().DateTime) is { } only)
         {
             // Current night first (T230): exactly one active night opens directly.
             _arrived = true;

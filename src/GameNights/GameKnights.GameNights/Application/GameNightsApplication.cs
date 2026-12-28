@@ -17,6 +17,8 @@ public interface IGameNightRepository
     Task<GameNightDto?> GetCurrentAsync(DateOnly today, CancellationToken ct);
     /// <summary>The night, when it is open and dated today or later; null otherwise.</summary>
     Task<GameNightDto?> GetUpcomingNightAsync(GameNightId id, DateOnly today, CancellationToken ct);
+    /// <summary>The soonest open night from today on that the person is coming to, or else the soonest of all.</summary>
+    Task<GameNightDto?> GetNextNightOfAsync(PersonId person, DateOnly today, CancellationToken ct);
     /// <summary>Every open night, whatever its date, soonest first.</summary>
     Task<IReadOnlyList<GameNightDto>> GetOpenAsync(CancellationToken ct);
     /// <summary>Every open night from the date on, soonest first.</summary>
@@ -333,6 +335,9 @@ public sealed class GameNightQueries(IGameNightRepository nights, IMembershipQue
 
     public async Task<GameNightDto?> GetUpcomingNightAsync(GameNightId id, CancellationToken ct) =>
         await nights.GetUpcomingNightAsync(id, await TodayAsync(ct), ct);
+
+    public async Task<GameNightDto?> GetNextNightOfAsync(PersonId person, CancellationToken ct) =>
+        await nights.GetNextNightOfAsync(person, await TodayAsync(ct), ct);
 
     public Task<IReadOnlyList<GameNightDto>> GetOpenAsync(CancellationToken ct) => nights.GetOpenAsync(ct);
 

@@ -93,8 +93,8 @@ public interface IArrangeSeating
     /// <summary>Seat or move a person to a table.</summary>
     Task<Result<SeatingDto>> SeatAsync(GameNightId night, PersonId person, int tableNo, PersonId organiser, CancellationToken ct);
     Task<Result<SeatingDto>> UnseatAsync(GameNightId night, PersonId person, PersonId organiser, CancellationToken ct);
-    /// <summary>Change a table's host and player limits (FR-027).</summary>
-    Task<Result<SeatingDto>> OverrideTableAsync(GameNightId night, int tableNo, PersonId host, int minPlayers, int maxPlayers, PersonId organiser, CancellationToken ct);
+    /// <summary>Change a table's host and player limits (FR-027); with no host given, its host stays.</summary>
+    Task<Result<SeatingDto>> OverrideTableAsync(GameNightId night, int tableNo, PersonId? host, int minPlayers, int maxPlayers, PersonId organiser, CancellationToken ct);
     /// <summary>Show members the draft. Warns about unseated people and short tables; never blocks.</summary>
     Task<Result<PublishResultDto>> PublishAsync(GameNightId night, PersonId organiser, CancellationToken ct);
     /// <summary>Each offered game's points and voters by place, under every strategy (FR-022), and the strategies offered.</summary>
