@@ -104,9 +104,15 @@ public sealed class GameNightRepository(GameNightsDbContext db, RequestReads? re
     public Task<GameNight?> GetAsync(GameNightId id, CancellationToken ct) =>
         _reads.OnceAsync(this, id, () => db.GameNights.FirstOrDefaultAsync(n => n.Id == id, ct));
 
-    /// <summary>The open nights from the date on, soonest first.</summary>
-    private IQueryable<GameNight> Open(DateOnly from) =>
-        db.GameNights.Where(n => n.Status == GameNightStatus.Open && n.Date >= from).OrderBy(n => n.Date).ThenBy(n => n.StartTime).ThenBy(n => n.Id);
+    /// <summary>The open nights from the date on, soonest first; with a person, the nights they are coming to before the others.</summary>
+    private IQueryable<GameNight> Open(DateOnly from, PersonId? comingFirst = null)
+    {
+        var open = db.GameNights.Where(n => n.Status == GameNightStatus.Open && n.Date >= from);
+        var byDate = comingFirst is { } person
+            ? open.OrderByDescending(n => n.Registrations.Any(r => !r.Withdrawn && r.PersonId == person)).ThenBy(n => n.Date)
+            : open.OrderBy(n => n.Date);
+        return byDate.ThenBy(n => n.StartTime).ThenBy(n => n.Id);
+    }
 
     public Task<GameNightDto?> GetCurrentAsync(DateOnly today, CancellationToken ct) =>
         _reads.OnceAsync(this, today, () => Open(today).Select(GameNightMap.Details).FirstOrDefaultAsync(ct));
@@ -115,9 +121,7 @@ public sealed class GameNightRepository(GameNightsDbContext db, RequestReads? re
         _reads.OnceAsync(this, (id, today), () => Open(today).Where(n => n.Id == id).Select(GameNightMap.Details).FirstOrDefaultAsync(ct));
 
     public Task<GameNightDto?> GetNextNightOfAsync(PersonId person, DateOnly today, CancellationToken ct) =>
-        db.GameNights.Where(n => n.Status == GameNightStatus.Open && n.Date >= today)
-            .OrderByDescending(n => n.Registrations.Any(r => !r.Withdrawn && r.PersonId == person)).ThenBy(n => n.Date).ThenBy(n => n.StartTime).ThenBy(n => n.Id)
-            .Select(GameNightMap.Details).FirstOrDefaultAsync(ct);
+        Open(today, comingFirst: person).Select(GameNightMap.Details).FirstOrDefaultAsync(ct);
 
     public Task<IReadOnlyList<GameNightDto>> GetOpenAsync(CancellationToken ct) => GetOpenAsync(DateOnly.MinValue, ct);
 
@@ -179,9 +183,9 @@ public sealed class GameNightRepository(GameNightsDbContext db, RequestReads? re
         Held(before).OrderByDescending(n => n.Date).ThenByDescending(n => n.StartTime).ThenBy(n => n.Id).Select(GameNightMap.Details).FirstOrDefaultAsync(ct);
 
     public Task<int> CountNightsAsync(DateOnly today, CancellationToken ct) =>
-        db.GameNights.CountAsync(n => n.Date < today ? n.Status != GameNightStatus.Cancelled : n.SeriesId == null && n.Status == GameNightStatus.Open, ct);
+        db.GameNights.CountAsync(n => n.Date < today ? n.Status != GameNightStatus.Cancelled : n.Status == GameNightStatus.Open && !db.Series.Any(s => s.Id == n.SeriesId && !s.Ended), ct);
 
-    public Task<int> CountSeriesAsync(CancellationToken ct) => db.Series.CountAsync(ct);
+    public Task<int> CountSeriesAsync(CancellationToken ct) => db.Series.CountAsync(s => !s.Ended, ct);
 
     public Task<string?> GetSeriesNameAsync(Guid series, CancellationToken ct) =>
         db.Series.Where(s => s.Id == series).Select(s => (string?)s.Name).FirstOrDefaultAsync(ct);

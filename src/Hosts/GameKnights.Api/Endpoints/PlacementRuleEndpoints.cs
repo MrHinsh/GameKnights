@@ -29,8 +29,7 @@ public static class PlacementRuleEndpoints
             using var reader = new StreamReader(req.Body);
             return Http.From(await s.SetSettingsAsync(rule, await reader.ReadToEndAsync(ct), q.Parts, ct));
         });
-        // This address is the pairs' own, so they are always given.
-        g.MapGet("/seating/placement-rules/KeepApart/pairs", async ([AsParameters] PartsQuery q, PlacementRulesScreen s, CancellationToken ct) => Http.From(await s.GetAsync(null, q.Parts with { IncludePairs = true }, ct)));
+        g.MapGet("/seating/placement-rules/KeepApart/pairs", async ([AsParameters] PartsQuery q, PlacementRulesScreen s, CancellationToken ct) => Http.From(await s.GetAsync(null, q.Parts, ct)));
         g.MapPost("/seating/placement-rules/KeepApart/pairs", async (KeepApartPairInput input, [AsParameters] PartsQuery q, PlacementRulesScreen s, CancellationToken ct) => Http.From(await s.AddPairAsync(input, q.Parts, ct)));
         g.MapDelete("/seating/placement-rules/KeepApart/pairs/{pairId:guid}", async (Guid pairId, [AsParameters] PartsQuery q, PlacementRulesScreen s, CancellationToken ct) => Http.From(await s.RemovePairAsync(pairId, q.Parts, ct)));
         g.MapGet("/game-nights/{id:guid}/seating/placement-rules", async (Guid id, [AsParameters] PartsQuery q, PlacementRulesScreen s, CancellationToken ct) => Http.From(await s.GetAsync(id, q.Parts, ct)));

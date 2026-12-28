@@ -17,7 +17,7 @@ namespace GameKnights.Api.Screens;
 /// <summary>
 /// The club export (FR-053, T194; board 28): the whole club's data as one JSON file in the shape of
 /// contracts/club-import.md, so the import reads what the export writes. The club's settings, everyone by
-/// name, every game in its library, each past night with its published tables, its series, its one-off nights
+/// name, every game in its library, each past night with its published tables, its running series, its other nights
 /// to come and, in current, one night's nominations, registrations and ballots. System admins only, organisers or not (NM-38); each download is audited.
 /// </summary>
 public sealed class ClubExportScreen(
@@ -26,7 +26,6 @@ public sealed class ClubExportScreen(
     IRecordClubExport record,
     IPeopleQueries people,
     IGameNightQueries nights,
-    IScheduleNights scheduling,
     ISeatingQueries seating,
     IGameQueries games,
     IListClubGames library,
@@ -73,7 +72,7 @@ public sealed class ClubExportScreen(
             return ApiResult<(string, string)>.Fail("not-system-admin", "Only system admins can export the club's data.");
         }
 
-        var (file, name) = await BuildAsync(me, ct);
+        var (file, name) = await BuildAsync(ct);
         var recorded = await record.RecordAsync(me, name, ct);
         return recorded.IsSuccess
             ? ApiResult<(string, string)>.Success((name, ToJson(file)))
@@ -89,10 +88,10 @@ public sealed class ClubExportScreen(
     /// <summary>
     /// The whole club as the import reads it (FR-053): settings as they are (an unset meeting day or start time stays
     /// unset), everyone, every game in the library whether played or not, each past night with its own times and
-    /// published tables, the series, the one-off nights to come, and, in current, one night's nominations, registrations
-    /// and ballots.
+    /// published tables, the running series, the nights to come that are in none of them, and, in current, one night's
+    /// nominations, registrations and ballots.
     /// </summary>
-    public async Task<(ClubFile File, string Name)> BuildAsync(PersonId me, CancellationToken ct)
+    public async Task<(ClubFile File, string Name)> BuildAsync(CancellationToken ct)
     {
         var s = await membership.GetClubSettingsAsync(ct);
         // The mode is Selection's and the points Seating's (#117); the rest Membership's.
@@ -136,9 +135,10 @@ public sealed class ClubExportScreen(
             h.Night.StartTime, h.Night.ClosingTime, h.Night.Venue,
             PastNominations(h.Offered, Name, Bgg), PastBallots(h.Ballots, Name, Bgg))).ToArray();
 
-        var series = await scheduling.ListSeriesAsync(me, ct);
-        var seriesData = (series.Value ?? []).Select(x => new SeriesData(x.Name, x.Weekday, x.StartTime, x.ClosingTime, x.Venue)).ToArray();
-        var oneOffs = (await nights.GetUpcomingAsync(ct)).Where(n => n.SeriesId is null && n.Status != GameNightStatusDto.Cancelled)
+        // An ended series is left out, so a night of it still to come (someone has signed up) goes in as a night of its own.
+        var running = (await nights.GetAllSeriesAsync(ct)).Where(x => !x.Ended).ToList();
+        var seriesData = running.Select(x => new SeriesData(x.Name, x.Weekday, x.StartTime, x.ClosingTime, x.Venue)).ToArray();
+        var oneOffs = (await nights.GetUpcomingAsync(ct)).Where(n => running.All(x => x.Id != n.SeriesId) && n.Status != GameNightStatusDto.Cancelled)
             .Select(n => new OneOffData(n.Date, n.Name, n.StartTime, n.ClosingTime, n.Venue)).ToArray();
 
         var gameData = known.Values.Where(g => g.BggId is not null).DistinctBy(g => g.BggId).OrderBy(g => g.Name, StringComparer.OrdinalIgnoreCase)

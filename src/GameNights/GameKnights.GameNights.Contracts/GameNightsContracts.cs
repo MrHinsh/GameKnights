@@ -70,10 +70,10 @@ public interface IGameNightQueries
     /// <summary>The last past night held (not cancelled); null when there is none.</summary>
     Task<GameNightDto?> GetLastNightAsync(CancellationToken ct);
 
-    /// <summary>How many nights the club has held, with its one-off nights to come; a series' nights to come are the series'.</summary>
+    /// <summary>How many nights the club has held, with its nights to come that are in no running series; a running series' nights to come are the series'.</summary>
     Task<int> CountNightsAsync(CancellationToken ct);
 
-    /// <summary>How many series the club has, ended ones included.</summary>
+    /// <summary>How many series the club is running; ended ones don't count.</summary>
     Task<int> CountSeriesAsync(CancellationToken ct);
 
     /// <summary>The series' name; null when there is no such series.</summary>

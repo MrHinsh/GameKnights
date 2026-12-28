@@ -118,6 +118,48 @@ public class ClaimNameJourneyTests(RunningApp app)
         await AssertNoSidewaysScroll(me);
     }
 
+    /// <summary>
+    /// The sheet reads its night again until the name's sign-ups have moved, a read that fails not counting as moved. The Night
+    /// page reads nothing for those tries: its heading once when the name is claimed and once when they are over.
+    /// </summary>
+    [Fact]
+    public async Task Claiming_a_name_in_Sheet_view_never_reads_the_whole_night()
+    {
+        var night = await NightAsync();
+        const string name = "Robinsheet";
+        const string account = "Robynsheet";
+        var robin = await (await app.Browser.NewContextAsync()).NewPageAsync();
+        await robin.GotoAsync(app.BaseUrl + NightPath(night));
+        await WaitUntilLive(robin);
+        await JoinStep.AddNameAndPickAsync(robin, name);
+        await robin.WaitForURLAsync(new Regex("/picks/"));
+
+        var me = await SignInAsync("robin-sheet@example.com", account, 1280, 900);
+        await me.GotoAsync(app.BaseUrl + NightPath(night) + "?view=whole-night");
+        await WaitUntilLive(me);
+        var mine = me.Locator(".sv-card").Filter(new() { HasText = account });
+        await Assertions.Expect(mine).ToHaveCountAsync(0);
+        await me.GetByRole(AriaRole.Dialog, new() { Name = "Are you one of these people?" }).GetByRole(AriaRole.Button, new() { Name = name, Exact = true }).ClickAsync();
+        var yes = me.GetByRole(AriaRole.Dialog, new() { Name = $"You're {name}?" }).GetByRole(AriaRole.Button, new() { Name = "Yes, that's me" });
+        await Assertions.Expect(yes).ToBeVisibleAsync();
+
+        var (whole, sheet) = (Uri.UnescapeDataString("/api" + NightPath(night)), $"/api/nights/{night.Id.Value}/democracy");
+        var (wholeBefore, sheetBefore) = (app.Answers.Asked(whole), app.Answers.Asked(sheet));
+        app.Answers.RefuseNext(sheet, "Restarting");
+        await yes.ClickAsync();
+        // Their own card always shows, once the sign-up is theirs.
+        await Assertions.Expect(mine.First).ToBeAttachedAsync(new() { Timeout = 20_000 });
+        for (var tries = 0; tries < 50 && app.Answers.Asked(whole) < wholeBefore + 2; tries++)
+        {
+            await Task.Delay(100, TestContext.Current.CancellationToken);
+        }
+
+        // Longer than the time between two tries, so one more would show.
+        await Task.Delay(1000, TestContext.Current.CancellationToken);
+        Assert.Equal(wholeBefore + 2, app.Answers.Asked(whole));
+        Assert.True(app.Answers.Asked(sheet) >= sheetBefore + 2, "The sheet was not read again after the read that failed.");
+    }
+
     [Theory]
     [InlineData(1280, 900)]
     [InlineData(375, 812)]

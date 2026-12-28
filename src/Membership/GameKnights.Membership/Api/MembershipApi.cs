@@ -20,7 +20,7 @@ public static class MembershipApi
         var api = app.MapGroup("/api").DisableAntiforgery();
 
         api.MapGet("/club/look", async (IMembershipQueries membership, CancellationToken ct) =>
-            Results.Ok(View(await membership.GetClubSettingsAsync(ct))));
+            Results.Ok(ClubLookView.From(await membership.GetClubSettingsAsync(ct))));
 
         // The theme settings screen (T099, /admin/theme): every theme the club can choose; system admins only (T192).
         api.MapGet("/club/themes", async (IMembershipQueries membership, ICurrentMember current, CancellationToken ct) =>
@@ -30,7 +30,7 @@ public static class MembershipApi
                 return Http.From(ApiResult<ThemeSettingsView>.Fail(refused));
             }
 
-            var look = View(await membership.GetClubSettingsAsync(ct));
+            var look = ClubLookView.From(await membership.GetClubSettingsAsync(ct));
             return Http.From(ApiResult<ThemeSettingsView>.Success(ClubThemes.Settings(look.ClubName, look.Theme)));
         });
 
@@ -79,7 +79,7 @@ public static class MembershipApi
 
         var done = await change.ChangeAsync(new ClubSettingsChange(Theme: chosen), me, ct);
         return done.IsSuccess
-            ? ApiResult<ClubLookView>.Success(View(done.Value!))
+            ? ApiResult<ClubLookView>.Success(ClubLookView.From(done.Value!))
             : ApiResult<ClubLookView>.Fail(done.Refusal!);
     }
 
@@ -103,9 +103,4 @@ public static class MembershipApi
             ? ApiResult<WelcomeView>.Success(await WelcomeContent.WelcomeAsync(done.Value!, includeCurrentNight, currentNight, ct))
             : ApiResult<WelcomeView>.Fail(done.Refusal!);
     }
-
-    private static ClubLookView View(ClubSettingsDto s) => new(
-        string.IsNullOrWhiteSpace(s.Name) ? "Game night" : s.Name,
-        s.Theme.ToString().ToLowerInvariant(),
-        Enum.GetNames<ClubThemeDto>().Select(n => n.ToLowerInvariant()).ToList());
 }

@@ -63,7 +63,7 @@ public sealed class PlacementRulesTests(ApiApp app) : IClassFixture<ApiApp>
         await app.Organiser.Post("/api/seating/placement-rules/KeepApart/pairs", new KeepApartPairInput(app.Ellis.Value, gus)).Refused(HttpStatusCode.Conflict, "pair-exists");
         await app.Organiser.Post("/api/seating/placement-rules/KeepApart/pairs", new KeepApartPairInput(gus, gus)).Refused(HttpStatusCode.Conflict, "same-person");
 
-        var listed = await app.Organiser.Get("/api/seating/placement-rules/KeepApart/pairs").Ok<PlacementRulesView>();
+        var listed = await app.Organiser.Get("/api/seating/placement-rules/KeepApart/pairs?includePairs=true").Ok<PlacementRulesView>();
         Assert.Contains(listed.Pairs!, p => p.Id == pair.Id);
 
         // Keep-apart pairs are for organisers only: members, hosts and anyone else are refused, and never told who.
@@ -106,7 +106,8 @@ public sealed class PlacementRulesTests(ApiApp app) : IClassFixture<ApiApp>
         var same = new PlacementRulesInput([.. policies.Rules.Select(r => new PlacementRuleChoice(r.Name, r.On))]);
         Gives(await app.Organiser.Put($"{N}/policies", same).Ok(), []);
         Gives(await app.Organiser.Put($"{N}/policies?includePeople=true", same).Ok(), "people");
-        Gives(await app.Organiser.Get("/api/seating/placement-rules/KeepApart/pairs").Ok(), "pairs");
+        Gives(await app.Organiser.Get("/api/seating/placement-rules/KeepApart/pairs?includePairs=true").Ok(), "pairs");
+        Gives(await app.Organiser.Get("/api/seating/placement-rules/KeepApart/pairs").Ok(), []);
     }
 
     [Fact]

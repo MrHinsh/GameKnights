@@ -280,6 +280,9 @@ else
     /// <summary>Raised by the Night page when the viewer changed something there that the sheet shows.</summary>
     [Parameter] public int Reads { get; set; }
 
+    /// <summary>Told after each read of the night: the <see cref="Reads"/> it was asked for with, and who is coming, or null when it failed.</summary>
+    [Parameter] public Action<int, IReadOnlyCollection<Guid>?>? OnRead { get; set; }
+
     /// <summary>Open Host games at once, for a hosting link (?host=1); once only, so closing it is final.</summary>
     [Parameter] public bool OpenHosting { get; set; }
 
@@ -433,7 +436,7 @@ else
 
     private async Task Reload()
     {
-        var (asked, askedAt) = (_nights.Ask(), Clock.GetUtcNow());
+        var (asked, askedAt, reads) = (_nights.Ask(), Clock.GetUtcNow(), Reads);
         var r = await Api.GetDemocracyNightAsync(NightId, Link);
         if (!_nights.Take(asked))
         {
@@ -444,6 +447,7 @@ else
         LoadError = r.Ok ? null : r.Message ?? "This game night can't be shown.";
         _readAt = askedAt;
         WatchTimes();
+        OnRead?.Invoke(reads, r.Value?.Participants.Select(p => p.Id).ToList());
     }
 
     private IReadOnlyList<DateTimeOffset?> _watchedTimes = [];

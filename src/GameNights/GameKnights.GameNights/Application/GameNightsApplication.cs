@@ -36,8 +36,9 @@ public interface IGameNightRepository
     Task<(GameNightDto Night, DateOnly? Previous, DateOnly? Next)?> GetPastNightAsync(DateOnly date, DateOnly before, CancellationToken ct);
     /// <summary>The last night held before the day; null for none.</summary>
     Task<GameNightDto?> GetLastNightAsync(DateOnly before, CancellationToken ct);
-    /// <summary>How many nights were held before today, with the open one-off nights from today on.</summary>
+    /// <summary>How many nights were held before today, with the open nights from today on that are in no running series.</summary>
     Task<int> CountNightsAsync(DateOnly today, CancellationToken ct);
+    /// <summary>How many series have not ended.</summary>
     Task<int> CountSeriesAsync(CancellationToken ct);
     /// <summary>The series' name; null when there is no such series.</summary>
     Task<string?> GetSeriesNameAsync(Guid series, CancellationToken ct);

@@ -26,7 +26,7 @@ public interface IMemberCollectionRepository
     Task<int> CountMatchingAsync(CollectionSearch q, CancellationToken ct);
     /// <summary>Every BGG mechanism the collection's games have, A to Z.</summary>
     Task<IReadOnlyList<string>> GetCollectionMechanismsAsync(CancellationToken ct);
-    /// <summary>How a member's collection sync stands, their games counted in the store; null when they have none.</summary>
+    /// <summary>How a member's collection sync stands; null when they have none.</summary>
     Task<CollectionSyncDto?> GetStatusAsync(PersonId person, CancellationToken ct);
     /// <summary>The names of the games on a member's want-to-play list, in no order.</summary>
     Task<IReadOnlyList<string>> GetWantedNamesAsync(PersonId person, CancellationToken ct);

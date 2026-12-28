@@ -44,12 +44,12 @@ public sealed class MeScreen(
     /// <summary>The club's name and theme for anyone, Your name for anyone signed in with an account, and the club link for a member.</summary>
     public async Task<ApiResult<MyClubView>> GetClubAsync(CancellationToken ct)
     {
-        var settings = await membership.GetClubSettingsAsync(ct);
+        var look = ClubLookView.From(await membership.GetClubSettingsAsync(ct));
         var me = await AccountAsync(ct);
         var isMember = me is not null && await membership.GetRoleAsync(me.Id, ct) is not null;
         return ApiResult<MyClubView>.Success(new MyClubView(
-            string.IsNullOrWhiteSpace(settings.Name) ? "Game night" : settings.Name,
-            settings.Theme.ToString().ToLowerInvariant(),
+            look.ClubName,
+            look.Theme,
             me?.DisplayName,
             isMember ? "/n/" + Uri.EscapeDataString(await clubLink.GetTokenAsync(ct)) : null));
     }

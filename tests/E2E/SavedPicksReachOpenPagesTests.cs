@@ -98,8 +98,7 @@ public class SavedPicksReachOpenPagesTests(RunningApp app) : IClassFixture<Runni
         var asked = app.Answers.Asked(path);
         reading.Deliver();
 
-        await ShowEveryoneAsync(page);
-        await Assertions.Expect(On(page, "Joins " + view)).ToBeVisibleAsync();
+        await ShowAsync(page, "Joins " + view);
         await Assertions.Expect(On(page, name)).ToContainTextAsync(game);
         Assert.Equal(asked, app.Answers.Asked(path));
     }
@@ -142,7 +141,7 @@ public class SavedPicksReachOpenPagesTests(RunningApp app) : IClassFixture<Runni
         var game = await PickAsync(voter);
         await DeliveredAsync();
 
-        await ShowEveryoneAsync(page);
+        await ShowAsync(page, name);
         await Assertions.Expect(On(page, name)).ToContainTextAsync(game);
         // Pages of the tests before this one stay with the server for a while, and read it too.
         Assert.True(app.Answers.Asked(path) > asked);
@@ -304,6 +303,18 @@ public class SavedPicksReachOpenPagesTests(RunningApp app) : IClassFixture<Runni
             await more.ClickAsync();
             await Assertions.Expect(page.Locator("[data-card=participant]")).Not.ToHaveCountAsync(shown);
         }
+    }
+
+    /// <summary>Brings into view someone the page is only now hearing of: with every card on show, "Show more" comes with them.</summary>
+    private static async Task ShowAsync(IPage page, string name)
+    {
+        for (var tries = 0; tries < 50 && await On(page, name).CountAsync() == 0; tries++)
+        {
+            await Task.Delay(100, Ct);
+            await ShowEveryoneAsync(page);
+        }
+
+        await Assertions.Expect(On(page, name)).ToBeVisibleAsync();
     }
 
     private async Task<PersonId> ComingAsync(string name, bool unheard = false)

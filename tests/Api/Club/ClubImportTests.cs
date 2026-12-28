@@ -1,7 +1,11 @@
+using System.Globalization;
 using System.Net;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using GameKnights.Api.Client.Screens;
+using GameKnights.GameNights.Contracts;
+using GameKnights.SharedKernel.Events;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace GameKnights.Tests.Api.Club;
 
@@ -106,6 +110,60 @@ public sealed class ClubImportTests(ApiApp app) : IClassFixture<ApiApp>
         await target.SystemAdmin.Put($"/api/admin/system-admins/{target.Dana.Value}").Ok();
         Assert.Equal(1, Added(await target.Member.Post("/api/import", exported).Ok<ImportSummaryView>(), "Series"));
         Assert.Equal(1, (await target.Member.Post("/api/import", exported).Ok<ImportSummaryView>()).Counts.Single(c => c.Kind == "Series").Skipped);
+    }
+
+    /// <summary>
+    /// Every running series and no ended one, for a system admin who is no organiser, with the counts to match; a night of an
+    /// ended series that someone is still coming to goes with it on its own, and nothing imported brings the series back.
+    /// </summary>
+    [Fact]
+    [Covers("GET", "/api/admin/export/")]
+    [Covers("GET", "/api/admin/export/club.json")]
+    [Covers("POST", "/api/import")]
+    public async Task The_export_holds_every_running_series_and_no_ended_one()
+    {
+        await using var source = new ApiApp();
+        await source.InitializeAsync();
+        await SeriesAsync("Running One", 10);
+        await SeriesAsync("Running Two", 11);
+        var ended = await SeriesAsync("Ended", 12);
+        var kept = await SeriesAsync("Ended With A Guest", 13);
+        DateOnly keptOn;
+        using (var scope = source.Services.CreateScope())
+        {
+            var night = (await scope.ServiceProvider.GetRequiredService<IGameNightQueries>().GetUpcomingAsync(Ct)).First(n => n.SeriesId == kept);
+            keptOn = night.Date;
+            Assert.True((await scope.ServiceProvider.GetRequiredService<IRegister>().RegisterAsync(night.Id, source.Dana, source.Alex, Channel.Proxy, Ct)).IsSuccess);
+        }
+
+        await source.Organiser.Post($"/api/series/{ended}/end", new { }).Ok();
+        await source.Organiser.Post($"/api/series/{kept}/end", new { }).Ok();
+        await source.SystemAdmin.Put($"/api/admin/system-admins/{source.Dana.Value}").Ok();
+
+        var summary = await source.Member.Get("/api/admin/export").Ok<ClubExportSummaryView>();
+        using var file = await source.Member.Get("/api/admin/export/club.json");
+        var exported = JsonSerializer.Deserialize<JsonElement>(await file.Content.ReadAsStringAsync(Ct));
+        JsonElement[] Held(string part) => exported.TryGetProperty(part, out var list) ? [.. list.EnumerateArray()] : [];
+        Assert.Equal(["Running One", "Running Two"], Held("series").Select(s => s.GetProperty("name").GetString()!).Order());
+        Assert.Contains(Held("oneOffs"), n => n.GetProperty("date").GetString() == keptOn.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+        Assert.Equal((Held("series").Length, Held("history").Length + Held("oneOffs").Length), (summary.Series, summary.Nights));
+
+        await using var target = new ApiApp();
+        await target.InitializeAsync();
+        await target.SystemAdmin.Post("/api/import", exported).Ok<ImportSummaryView>();
+        using var there = target.Services.CreateScope();
+        var nights = there.ServiceProvider.GetRequiredService<IGameNightQueries>();
+        Assert.Equal(["Running One", "Running Two"], (await nights.GetAllSeriesAsync(Ct)).Select(s => s.Name).Where(n => n.StartsWith("Running", StringComparison.Ordinal) || n.StartsWith("Ended", StringComparison.Ordinal)).Order());
+        Assert.Null(Assert.Single(await nights.GetUpcomingAsync(Ct), n => n.Date == keptOn).SeriesId);
+
+        async Task<Guid> SeriesAsync(string name, int inDays)
+        {
+            var first = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(inDays);
+            return (await source.Organiser.Post("/api/series", new
+            {
+                name, weekday = (int)first.DayOfWeek, everyWeeks = 1, startTime = "18:30", closingTime = "22:30", venue = "The Back Room", firstNight = first,
+            }).Ok()).GetProperty("id").GetGuid();
+        }
     }
 
     /// <summary>A small club file with only members, in the shape the import reads.</summary>

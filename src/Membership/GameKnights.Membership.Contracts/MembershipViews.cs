@@ -10,7 +10,14 @@ namespace GameKnights.Membership.Contracts;
 public sealed record MemberView(Guid Id, string Name, bool HasAccount, string? Role, bool IsNew = false, string? ClaimedName = null);
 
 /// <summary>The club's name and theme; Themes lists the ones an organiser can choose.</summary>
-public sealed record ClubLookView(string ClubName, string Theme, IReadOnlyList<string> Themes);
+public sealed record ClubLookView(string ClubName, string Theme, IReadOnlyList<string> Themes)
+{
+    /// <summary>The club as it is shown everywhere: "Game night" until it has a name, and its theme as the pages spell it.</summary>
+    public static ClubLookView From(ClubSettingsDto s) => new(
+        string.IsNullOrWhiteSpace(s.Name) ? "Game night" : s.Name,
+        s.Theme.ToString().ToLowerInvariant(),
+        Enum.GetNames<ClubThemeDto>().Select(n => n.ToLowerInvariant()).ToList());
+}
 
 /// <summary>
 /// The public welcome page (FR-001e, boards 23 and 23b): the club's name, its usual night and times and

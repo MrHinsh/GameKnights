@@ -441,6 +441,7 @@ else
         ["PickingOpens"] = View?.Phases.FirstOrDefault(p => p.Kind == "Voting")?.OpensAt,
         ["PhaseTimes"] = View?.Phases.SelectMany(p => new[] { p.OpensAt, p.ClosesAt }).ToList() ?? [],
         ["Reads"] = SheetReads,
+        ["OnRead"] = (Action<int, IReadOnlyCollection<Guid>?>)SheetWasRead,
         // ?host=1 (and the old hosting pages, which come here): the sheet opens its own Host games.
         ["OpenHosting"] = HostQuery is "1" or "true",
         // The shared hero, its facts only; the sheet's own count follows its own sign-ups.
@@ -797,14 +798,25 @@ else
     private async Task Claimed(Guid? person)
     {
         Status = person is null ? "Welcome to the club." : "That name is yours now.";
-        SheetReads++;
         await Reload();
-        // The name's sign-ups move across as each module handles the merge: look again until they show as mine.
-        for (var tries = 0; person is { } name && tries < 20 && await StillOnTheNight(name); tries++)
+        if (person is { } name)
         {
-            await Task.Delay(500);
-            SheetReads++;
-            await Reload();
+            // The name's sign-ups move across as each module handles the merge, and nothing tells a page when they have: look
+            // again until they show as mine. In Sheet view the sheet does the looking, and the heading is read again once after.
+            var inSheet = ShowSheet;
+            for (var tries = 0; tries < 20 && !_closed && await StillOnTheNight(name); tries++)
+            {
+                await Task.Delay(500);
+                if (!ShowSheet)
+                {
+                    await Reload();
+                }
+            }
+
+            if (inSheet)
+            {
+                await Reload();
+            }
         }
 
         SheetReads++;
@@ -813,9 +825,42 @@ else
     /// <summary>Raised when the viewer changed something here that Sheet view shows, so that it reads its night again.</summary>
     private int SheetReads;
 
-    /// <summary>Whether a name is still coming. In Sheet view this page holds only the heading, so it reads who is coming for this.</summary>
+    /// <summary>Whether a name is still coming. A read that failed doesn't know, so the name has not gone by it.</summary>
     private async Task<bool> StillOnTheNight(Guid name) =>
-        (ShowSheet ? (await Api.GetNightAsync(Link, NightId)).Value?.Participants ?? [] : Coming).Any(p => p.Id == name);
+        (ShowSheet ? await ReadBySheet() : View is null ? null : Coming.Select(p => p.Id).ToList()) is not { } coming || coming.Contains(name);
+
+    /// <summary>The next read by Sheet view this page waits for: at least the one <see cref="SheetReads"/> asks for.</summary>
+    private (int Reads, TaskCompletionSource<IReadOnlyCollection<Guid>?> Coming)? _sheetRead;
+
+    /// <summary>Has Sheet view read its night again, and gives who is coming by that read; null when it failed or never came.</summary>
+    private async Task<IReadOnlyCollection<Guid>?> ReadBySheet()
+    {
+        var coming = new TaskCompletionSource<IReadOnlyCollection<Guid>?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _sheetRead = (++SheetReads, coming);
+        StateHasChanged();
+        try
+        {
+            return await coming.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        }
+        catch (TimeoutException)
+        {
+            // The sheet was left while it read.
+            return null;
+        }
+        finally
+        {
+            _sheetRead = null;
+        }
+    }
+
+    /// <summary>Sheet view has read its night: who is coming, or null when it could not be read.</summary>
+    private void SheetWasRead(int reads, IReadOnlyCollection<Guid>? coming)
+    {
+        if (_sheetRead is { } waiting && reads >= waiting.Reads)
+        {
+            waiting.Coming.TrySetResult(coming);
+        }
+    }
 
     private IEnumerable<ParticipantView> People()
     {
