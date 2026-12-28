@@ -382,6 +382,18 @@ public class PlacementOverrideTests
     }
 
     [Fact]
+    public async Task Only_a_rule_that_goes_by_who_is_new_reads_the_newcomers()
+    {
+        await _rules.ChooseAsync([new("KeepApart", true)], _organiser, Ct);
+        await _rules.ForNightAsync(_night, [], Ct);
+        Assert.Equal(0, _membership.MarkReads);
+
+        await _rules.ChooseAsync([new("NewcomersOffHeavyGames", true)], _organiser, Ct);
+        await _rules.ForNightAsync(_night, [], Ct);
+        Assert.Equal(1, _membership.MarkReads);
+    }
+
+    [Fact]
     public async Task One_request_reads_the_weights_once_for_the_strategy_the_rules_and_the_games_with_no_weight()
     {
         (await _nights.GetAsync(_night, Ct))!.FillTableBuilding("Borda");

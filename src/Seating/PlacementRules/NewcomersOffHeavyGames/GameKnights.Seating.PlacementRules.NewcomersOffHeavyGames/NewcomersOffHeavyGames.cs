@@ -29,6 +29,8 @@ public sealed class NewcomersOffHeavyGames : IPlacementRule
 
     public PlacementRuleKind Kind => PlacementRuleKind.Hard;
 
+    public PlacementNeeds Needs => PlacementNeeds.Weights | PlacementNeeds.Newcomers;
+
     public string Help =>
         "Keeps people who are new to the club away from heavy games they did not choose. Set the weight limit: BoardGameGeek rates games from 1 (light) to 5 (heavy).";
 

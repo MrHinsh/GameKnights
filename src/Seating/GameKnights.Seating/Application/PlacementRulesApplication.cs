@@ -304,7 +304,7 @@ public sealed class ManagePlacementRules(
 
     public async Task<IReadOnlyList<GameId>> GamesWithNoWeightAsync(GameNightId night, CancellationToken ct)
     {
-        if (!Choices(PolicyLevels.Night(await repo.GetAllAsync(ct), night)).Any(c => c.On && c.Name == BoardCheck.HeavyGameRule))
+        if (!Choices(PolicyLevels.Night(await repo.GetAllAsync(ct), night)).Any(c => c.On && registry.Get(c.Name).Needs.HasFlag(PlacementNeeds.Weights)))
         {
             return [];
         }
@@ -347,11 +347,12 @@ public sealed class ManagePlacementRules(
             return NoPlacementRules.Instance;
         }
 
-        // Only Newcomers off heavy games goes by weight.
-        var weights = on.Any(r => r.Name == BoardCheck.HeavyGameRule) ? await gameWeights.GetAsync(offered.Select(o => o.GameId), ct) : new Dictionary<GameId, decimal>();
+        bool Needed(PlacementNeeds need) => on.Any(r => r.Needs.HasFlag(need));
+        var weights = Needed(PlacementNeeds.Weights) ? await gameWeights.GetAsync(offered.Select(o => o.GameId), ct) : new Dictionary<GameId, decimal>();
+        IReadOnlyList<PersonId> newcomers = Needed(PlacementNeeds.Newcomers) ? await NewcomersForAsync(night, stored, ct) : [];
         var teaching = offered.SelectMany(o => o.Hosts.Select(h => (o.GameId, h.Host, h.Teaching))).ToList();
         var snapshot = new PlacementSnapshot(
-            (await NewcomersForAsync(night, stored, ct)).ToHashSet(),
+            newcomers.ToHashSet(),
             ballots.GroupBy(b => b.Voter).ToDictionary(g => g.Key, g => g.First()),
             on.ToDictionary(r => r.Name, r => nightChoices.First(c => c.Name == r.Name).Settings ?? all.GetValueOrDefault(SettingsKey(r.Name))),
             on.ToDictionary(r => r.Name, r => all.GetValueOrDefault(DataKey(r.Name))));

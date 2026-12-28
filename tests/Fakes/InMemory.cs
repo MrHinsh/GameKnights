@@ -182,8 +182,14 @@ public sealed class FakeMembership : IMembershipQueries, IMarkNewcomers
     public Dictionary<PersonId, bool> Marks { get; } = [];
     public List<NewcomerMarkChanged> MarkEvents { get; } = [];
 
-    public Task<IReadOnlyDictionary<PersonId, bool>> GetNewcomerMarksAsync(CancellationToken ct) =>
-        Task.FromResult<IReadOnlyDictionary<PersonId, bool>>(new Dictionary<PersonId, bool>(Marks));
+    /// <summary>How many times the marks have been read, so a test can say who needs them.</summary>
+    public int MarkReads { get; private set; }
+
+    public Task<IReadOnlyDictionary<PersonId, bool>> GetNewcomerMarksAsync(CancellationToken ct)
+    {
+        MarkReads++;
+        return Task.FromResult<IReadOnlyDictionary<PersonId, bool>>(new Dictionary<PersonId, bool>(Marks));
+    }
 
     public Task<Result<IReadOnlyList<PersonId>>> SetAsync(PersonId person, bool isNew, PersonId organiser, CancellationToken ct)
     {

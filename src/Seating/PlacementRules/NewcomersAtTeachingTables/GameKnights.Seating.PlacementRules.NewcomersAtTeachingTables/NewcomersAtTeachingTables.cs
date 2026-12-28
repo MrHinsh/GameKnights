@@ -27,6 +27,8 @@ public sealed class NewcomersAtTeachingTables : IPlacementRule
 
     public PlacementRuleKind Kind => PlacementRuleKind.Soft;
 
+    public PlacementNeeds Needs => PlacementNeeds.Newcomers;
+
     public string Help =>
         "When there is a choice, people new to the club are seated where the host said Willing to teach. A preference only: nobody is kept off a table by it.";
 

@@ -36,6 +36,36 @@ public class PlacementRuleTests
     private static string Pair(PersonId a, PersonId b) =>
         $"{{\"pairs\":[{{\"id\":\"{Guid.NewGuid()}\",\"personA\":\"{a.Value}\",\"personB\":\"{b.Value}\"}}]}}";
 
+    public static TheoryData<string> EveryRule => new(Rules.Select(r => r.Name));
+
+    private static readonly IPlacementRule[] Rules =
+        [new KeepApart(), new NewcomersOffHeavyGames(), new NewcomersAtTeachingTables(), new NeedsATeachAtTeachingTables()];
+
+    [Theory]
+    [MemberData(nameof(EveryRule))]
+    public void A_rule_given_only_what_it_says_it_needs_answers_as_it_does_given_everything(string name)
+    {
+        var rule = Rules.Single(r => r.Name == name);
+        VoterBallot[][] ballots = [[], [new VoterBallot(Ann, [Heavy], [])], [new VoterBallot(Ann, [], [], new Dictionary<GameId, bool> { [Heavy] = true })]];
+        var said = new HashSet<PlacementVerdict>();
+        foreach (var voted in ballots)
+        {
+            foreach (var teaches in new[] { true, false })
+            {
+                var everything = Snapshot([Ann], voted, data: Pair(Ann, Ben), rule: name);
+                var needed = rule.Needs.HasFlag(PlacementNeeds.Newcomers) ? everything : everything with { Newcomers = new HashSet<PersonId>() };
+                var table = new PlacementTable(Heavy, Host1, 3.4m, teaches, [Ben]);
+
+                var answer = rule.Check(Ann, table, everything);
+                Assert.Equal(answer, rule.Check(Ann, rule.Needs.HasFlag(PlacementNeeds.Weights) ? table : table with { Weight = 0 }, needed));
+                said.Add(answer.Verdict);
+            }
+        }
+
+        // The seats tried make every rule speak, so the comparison is not of silence with silence.
+        Assert.Contains(said, v => v != PlacementVerdict.Allow);
+    }
+
     [Fact]
     public void Keep_apart_blocks_a_seat_next_to_the_other_person_and_names_no_one_in_the_neutral_reason()
     {
