@@ -500,7 +500,7 @@ else
                             </div>
                             break;
                         case MenuKind.AddTable:
-                            var notRunning = build.Games.Where(g => !g.Runs).OrderByDescending(g => g.Points).ToList();
+                            var notRunning = build.Games.Where(g => !g.Runs).OrderBy(g => RunsATable(g.Host)).ThenByDescending(g => g.Points).ToList();
                             foreach (var g in notRunning)
                             {
                                 <button disabled="@(Busy || RunsATable(g.Host))" @onclick="() => AddTable(g)"><span>@g.GameName <span class="bw-muted bw-small">@g.Host.Name</span>@if (RunsATable(g.Host)) {<br /><span class="bw-muted bw-small" data-why>Not available: @g.Host.Name already runs a table.</span>}</span><span class="bw-pts">@Pts(g.Points)</span></button>
@@ -954,6 +954,7 @@ else
 
             var again = await Api.GetSeatingAsync(View!.GameNightId);
             View = again.Value ?? View;
+            Sync();
             Status = done;
         }
         finally
@@ -981,6 +982,7 @@ else
         {
             View = r.Value;
             Announce();
+            Sync();
         }
 
         Status = done;
@@ -1009,6 +1011,7 @@ else
         {
             View = now;
             Announce();
+            Sync();
         }
     }
 
@@ -1234,6 +1237,7 @@ else
             Status = $"Published. {Published!.Told.Count} told.";
             var again = await Api.GetSeatingAsync(View.GameNightId);
             View = again.Value ?? View;
+            Sync();
         }
         finally
         {

@@ -198,48 +198,35 @@ else
     private MemberView? Confirming;
     private MemberView? UndoingClaim;
 
+    private bool _closed;
+
+    /// <summary>
+    /// Each module puts its part back as it handles the undo, moments after the answer (an account that joined the club by the
+    /// claim is then no longer a member), so the list is read once, when they have had time to: the outbox runs every half second.
+    /// </summary>
     private async Task UndoClaim(MemberView a)
     {
         Busy = true;
         Error = null;
-        var r = await Api.UndoMemberMergeAsync(a.Id);
-        Busy = false;
-        UndoingClaim = null;
-        if (!r.Ok)
+        try
         {
-            Error = r.Message;
-            return;
+            var r = await Api.UndoMemberMergeAsync(a.Id);
+            if (!r.Ok)
+            {
+                Error = r.Message;
+                return;
+            }
+
+            await Task.Delay(1500);
+            if (!_closed)
+            {
+                Show(await Api.GetMembersAsync(), $"{a.ClaimedName} is back as they were.");
+            }
         }
-
-        Show(await Api.GetMembersAsync(), $"{a.ClaimedName} is back as they were.");
-        _ = FollowUndo();
-    }
-
-    private bool _closed;
-
-    /// <summary>
-    /// Each module puts its part back as it handles the undo, moments after the answer: an account that joined the club by the
-    /// claim is then no longer a member. The list is read again until it changes, for five seconds at most.
-    /// </summary>
-    private async Task FollowUndo()
-    {
-        for (var tries = 0; tries < 10 && !_closed; tries++)
+        finally
         {
-            await Task.Delay(500);
-            // A change made meanwhile shows its own answer.
-            if (_closed || Busy || await Api.GetMembersAsync() is not { Ok: true, Value: { } now } || _closed || Busy)
-            {
-                continue;
-            }
-
-            if (View is { } shown && now.Accounts.SequenceEqual(shown.Accounts) && now.NameOnly.SequenceEqual(shown.NameOnly))
-            {
-                continue;
-            }
-
-            View = now;
-            StateHasChanged();
-            return;
+            Busy = false;
+            UndoingClaim = null;
         }
     }
 

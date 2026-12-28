@@ -13,10 +13,10 @@ public class PublishRankedCountsTests
     private static readonly GameNightId Night = GameNightId.New();
     private static readonly GameId A = GameId.New(), B = GameId.New();
 
-    private sealed class StubQueries : ISelectionQueries
+    private sealed class StubQueries(bool readable = true) : ISelectionQueries
     {
         public Task<IReadOnlyList<OfferedGameDto>> GetOfferedGamesAsync(GameNightId night, CancellationToken ct) =>
-            Task.FromResult<IReadOnlyList<OfferedGameDto>>([new(A, [], 3), new(B, [], 0)]);
+            !readable ? throw new NotSupportedException() : Task.FromResult<IReadOnlyList<OfferedGameDto>>([new(A, [], 3), new(B, [], 0)]);
 
         // Not used by the handler.
         public Task<IReadOnlyList<PhaseDto>> GetPhasesAsync(GameNightId night, CancellationToken ct) => throw new NotSupportedException();
@@ -90,11 +90,13 @@ public class PublishRankedCountsTests
     public async Task A_night_opened_reaches_its_watchers()
     {
         var live = new RecordingLiveVotes();
-        var hears = Assert.IsAssignableFrom<IDomainEventHandler<GameNightOpened>>(new PublishRankedCounts(new StubQueries(), live));
+        var hears = Assert.IsAssignableFrom<IDomainEventHandler<GameNightOpened>>(new PublishRankedCounts(new StubQueries(readable: false), live));
 
         await hears.HandleAsync(new GameNightOpened(Night, new(2026, 1, 5), new(19, 0), new(23, 0), "Hall", null, null), TestContext.Current.CancellationToken);
 
-        Assert.Equal(Night, Assert.Single(live.Published).Night);
+        var (night, counts) = Assert.Single(live.Published);
+        Assert.Equal(Night, night);
+        Assert.Empty(counts);
     }
 
     /// <summary>#113: an open page follows a phase as it opens or closes, by hand and on schedule, a night being cancelled, and a game made preferred.</summary>

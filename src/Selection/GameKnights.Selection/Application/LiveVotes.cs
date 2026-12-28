@@ -29,9 +29,12 @@ public sealed class PublishRankedCounts(ISelectionQueries queries, ILiveVotes li
       IDomainEventHandler<GameNightRestored>, IDomainEventHandler<GameNightMoved>, IDomainEventHandler<GameNightChanged>,
       IDomainEventHandler<GameNightOpened>
 {
-    /// <summary>A new night: its phases are set up by an earlier handler of the same event, so a page already open on it reads them now.</summary>
+    /// <summary>
+    /// A new night: its phases are set up by an earlier handler of the same event, so a page already open on it reads them now.
+    /// It has no games yet, so there is nothing to count.
+    /// </summary>
     public Task HandleAsync(GameNightOpened domainEvent, CancellationToken cancellationToken) =>
-        PublishAsync(domainEvent.GameNightId, cancellationToken);
+        live.RankedCountsChangedAsync(domainEvent.GameNightId, [], cancellationToken);
 
     public Task HandleAsync(GameNightRestored domainEvent, CancellationToken cancellationToken) =>
         PublishAsync(domainEvent.GameNightId, cancellationToken);

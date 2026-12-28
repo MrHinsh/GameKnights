@@ -100,6 +100,24 @@ internal sealed class LiveComponent(ServiceProvider services) : StaticHtmlRender
         return wait ? done : Task.CompletedTask;
     });
 
+    /// <summary>A page that names its own render mode is rendered here like any other component.</summary>
+    protected override IComponent ResolveComponentForRenderMode(Type componentType, int? parentComponentId, IComponentActivator componentActivator, IComponentRenderMode renderMode) =>
+        componentActivator.CreateInstance(componentType);
+
+    /// <summary>What the input with this id shows.</summary>
+    public string? Value(string id) => Attribute("id", id, "value").AttributeValue?.ToString();
+
+    /// <summary>Gives the input with this label a value, as typing or ticking would, and waits for all it does.</summary>
+    public Task ChangeAsync(string label, object value) => Dispatcher.InvokeAsync(() =>
+        DispatchEventAsync(Attribute("aria-label", label, "onchange").AttributeEventHandlerId, null, new ChangeEventArgs { Value = value }));
+
+    /// <summary>An attribute of the one input whose other attribute has this value; an empty frame when it has none.</summary>
+    private RenderTreeFrame Attribute(string by, string value, string name) => Frames(_id).SelectMany(frames => Enumerable.Range(0, frames.Length)
+            .Where(i => frames[i].FrameType == RenderTreeFrameType.Element && frames[i].ElementName == "input")
+            .Select(i => frames[(i + 1)..(i + frames[i].ElementSubtreeLength)].TakeWhile(f => f.FrameType == RenderTreeFrameType.Attribute).ToArray()))
+        .Single(a => a.Any(f => f.AttributeName == by && (string?)f.AttributeValue == value))
+        .FirstOrDefault(f => f.AttributeName == name);
+
     async ValueTask IAsyncDisposable.DisposeAsync()
     {
         await DisposeAsync();
