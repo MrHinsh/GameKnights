@@ -88,6 +88,29 @@ public class OrganiserPagesAsDrawnTests
         Assert.DoesNotContain("sign-ups and votes", page.Text());
     }
 
+    /// <summary>A new night's phases are set up just after it is made: the live page reads once more for them, the first draw on the server does not.</summary>
+    [Theory]
+    [InlineData(false, false, 1)]
+    [InlineData(true, false, 2)]
+    [InlineData(true, true, 1)]
+    public async Task A_night_is_read_again_only_on_the_live_page_and_only_with_no_phases_yet(bool live, bool phasesAlready, int expected)
+    {
+        var night = new NightDetailView(Guid.NewGuid(), null, new(2026, 1, 5), new(19, 0), new(23, 0), "Hall", null, 0, true, false, []);
+        var withPhases = night with { Phases = [new("Voting", "Voting phase", "Pending", null, null, "", "", false)] };
+        var reads = 0;
+        await using var page = await OpenAsync<Nights>(name => name switch
+        {
+            nameof(IClubApi.GetNightControlAsync) => Answer(new NightControlView("Club", "Europe/London", [new(night.Id, night.Date, "One-off", "Scheduled")], reads++ == 0 && !phasesAlready ? night : withPhases)),
+            nameof(IClubApi.WatchRankedCounts) => new MemoryStream(),
+            _ => null,
+        }, live);
+
+        await Task.Delay(2000, TestContext.Current.CancellationToken);
+
+        Assert.Equal(expected, reads);
+        Assert.Equal(live, page.Text().Contains("Voting phase"));
+    }
+
     /// <summary>Ann runs Azul and also offers Brass, the game with the most points of those not running.</summary>
     private static SeatingView Night(PointsPerRank points, int? gamesToRun)
     {
@@ -101,12 +124,12 @@ public class OrganiserPagesAsDrawnTests
 
     private static Task<ApiResult<T>> Answer<T>(T value) => Task.FromResult(ApiResult<T>.Success(value));
 
-    private static async Task<LiveComponent> OpenAsync<TPage>(Func<string, object?> answers) where TPage : IComponent
+    private static async Task<LiveComponent> OpenAsync<TPage>(Func<string, object?> answers, bool live = false) where TPage : IComponent
     {
         var api = DispatchProxy.Create<IClubApi, Club>();
         ((Club)(object)api).Answers = answers;
         var page = new LiveComponent(new ServiceCollection().AddSingleton(api).AddSingleton<NavigationManager>(new Here()).AddSingleton<IJSRuntime, NoScript>()
-            .AddSingleton(TimeProvider.System).AddSingleton<ILoggerFactory>(NullLoggerFactory.Instance).BuildServiceProvider());
+            .AddSingleton(TimeProvider.System).AddSingleton<ILoggerFactory>(NullLoggerFactory.Instance).BuildServiceProvider()) { Interactive = live };
         await page.StartAsync<TPage>([]);
         await page.SettleAsync();
         Assert.Null(page.Ended);

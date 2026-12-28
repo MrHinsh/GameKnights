@@ -250,9 +250,21 @@ else
         _watch?.Dispose();
         _watched = View?.Night?.Id;
         _watch = _watched is { } night ? Api.WatchRankedCounts(night, changed => Update()) : null;
-        if (View?.Night is { Phases.Count: 0 })
+        if (RendererInfo.IsInteractive && View?.Night is { Phases.Count: 0 } made)
         {
-            // A new night whose phases may have been set up between reading it and watching it: read once more.
+            _ = ReadPhases(made.Id);
+        }
+    }
+
+    /// <summary>
+    /// A new night's phases are set up moments after it is made, so it is read once more when they have had time to be: the
+    /// outbox runs every half second. On the live page only: the first draw on the server is over before the answer comes.
+    /// </summary>
+    private async Task ReadPhases(Guid made)
+    {
+        await Task.Delay(1500);
+        if (!_closed && _watched == made)
+        {
             Update();
         }
     }

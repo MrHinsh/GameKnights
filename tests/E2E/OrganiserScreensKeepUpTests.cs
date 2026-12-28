@@ -109,7 +109,7 @@ public class OrganiserScreensKeepUpTests(OwnClubApp app) : IClassFixture<OwnClub
         var page = await app.OrganiserAtAsync("/organiser/build-tables", "/organiser/build-tables");
         await page.SetViewportSizeAsync(width, height);
         var tray = page.GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^Not seated \\(") });
-        if (await tray.IsVisibleAsync() && await tray.GetAttributeAsync("aria-expanded") == "false")
+        if (width < 768) // On a phone the list opens from its button, which shows once the page has been drawn at that width.
         {
             await tray.ClickAsync();
         }

@@ -23,6 +23,11 @@ internal sealed class LiveComponent(ServiceProvider services) : StaticHtmlRender
 {
     private int _id;
 
+    /// <summary>Whether it is the live page, or the first draw on the server, which nobody can press anything on.</summary>
+    public bool Interactive { get; init; }
+
+    protected override RendererInfo RendererInfo => new(Interactive ? "Server" : "Static", Interactive);
+
     /// <summary>Starts it, without waiting for what it asks for.</summary>
     public Task StartAsync<TComponent>(Dictionary<string, object?> parameters) where TComponent : IComponent => Dispatcher.InvokeAsync(() =>
     {
