@@ -11,8 +11,8 @@
 <div class="mp-grid">
     <section class="np-card mp-games" aria-labelledby="mp-offered">
         <div class="np-line">
-            <h2 id="mp-offered" class="np-h2">Games offered<span class="np-phone-only np-muted np-small"> · @Visible.Count of @View.OfferedGames.Count</span></h2>
-            <span class="np-muted np-small np-desk-only">(@Visible.Count of @View.OfferedGames.Count)</span>
+            <h2 id="mp-offered" class="np-h2">Games offered<span class="np-phone-only np-muted np-small"> · @Visible.Count of @Offered.Count</span></h2>
+            <span class="np-muted np-small np-desk-only">(@Visible.Count of @Offered.Count)</span>
             @if (ShowNo || HiddenNo > 0)
             {
                 <button type="button" class="np-link mp-toggle" @onclick="() => ShowNo = !ShowNo">@(ShowNo ? "Hide Not for me" : $"Show Not for me ({HiddenNo})")</button>
@@ -138,7 +138,7 @@
 <TeachAnswers Games="Listed" PersonId="Who.Id" Answers="Teach" OnAnswer="a => Change(b => b.Answer(a.Game, a.Answer))" />
 
 @* Who picked it, a sheet on a phone (the desktop pop-over sits beside the card). *@
-@if (WhoFor is { } whoGame && View.OfferedGames.FirstOrDefault(g => g.Game.Id == whoGame) is { } picked)
+@if (WhoFor is { } whoGame && Offered.FirstOrDefault(g => g.Game.Id == whoGame) is { } picked)
 {
     <div class="np-ov np-phone-only">
         <div class="np-scrim" @onclick="() => WhoFor = null"></div>
@@ -244,7 +244,8 @@
         ? all[..all.LastIndexOf(", ", StringComparison.Ordinal)] + " and " + Ordinal(View.MaxRanks)
         : Ordinal(1);
 
-    private IReadOnlyList<OfferedGameView> Shown => Games ?? View.OfferedGames;
+    private IReadOnlyList<OfferedGameView> Offered => View.OfferedGames ?? [];
+    private IReadOnlyList<OfferedGameView> Shown => Games ?? Offered;
 
     /// <summary>The games listed: Not for me games are hidden until "Show Not for me".</summary>
     private IReadOnlyList<OfferedGameView> Visible => ShowNo ? Shown : Shown.Where(g => !No.Contains(g.Game.Id)).ToList();
@@ -286,7 +287,7 @@
         return (r.Ok && r.Value?.PersonId == Who.Id ? r.Value : null, r.Message);
     }
 
-    private BallotInput AsItIs(BallotView ballot) => Allowed(BallotChanges.From(ballot, View.OfferedGames.Select(g => g.Game.Id).ToHashSet()));
+    private BallotInput AsItIs(BallotView ballot) => Allowed(BallotChanges.From(ballot, Offered.Select(g => g.Game.Id).ToHashSet()));
 
     /// <summary>As many places, and the marks, that this night takes.</summary>
     private BallotInput Allowed(BallotInput ballot) => ballot with
@@ -309,7 +310,7 @@
     /// <summary>The games the teach answers are asked for: the picks being edited, in place order (FR-016d, MyPicks.html).</summary>
     private IReadOnlyList<OfferedGameView> Listed =>
         Ranks
-            .Select(id => View.OfferedGames.FirstOrDefault(g => g.Game.Id == id)).OfType<OfferedGameView>().ToList();
+            .Select(id => Offered.FirstOrDefault(g => g.Game.Id == id)).OfType<OfferedGameView>().ToList();
 
     /// <summary>
     /// Saved as you go. A tap shows at once and is made on the ballot as it is now, not on this page's copy, so what another tab
@@ -369,7 +370,7 @@
 
     private static string Ordinal(int n) => n switch { 1 => "1st", 2 => "2nd", 3 => "3rd", _ => $"{n}th" };
 
-    private string NameOf(Guid id) => View.OfferedGames.FirstOrDefault(g => g.Game.Id == id)?.Game.Name ?? "?";
+    private string NameOf(Guid id) => Offered.FirstOrDefault(g => g.Game.Id == id)?.Game.Name ?? "?";
 
     private static string Meta(OfferedGameView g) =>
         (g.HostNames.Count > 0 ? $"Host {string.Join(" and ", g.HostNames)} · " : "")

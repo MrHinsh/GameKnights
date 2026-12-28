@@ -245,7 +245,7 @@ public sealed class SignUpTests(ApiApp app) : IClassFixture<ApiApp>
         await app.Anonymous.Post($"{n}/registrations", new { personId = kitId }).Ok();
         await app.Anonymous.Post($"{n}/registrations", new { personId = kitId }).Refused(HttpStatusCode.Conflict, "already-registered");
         var night = await app.Anonymous.Get($"{n}/").Ok<OpenLinkView>();
-        Assert.Contains(night.RegisteredPeople, p => p.Id == kitId);
+        Assert.Contains(night.RegisteredPeople!, p => p.Id == kitId);
 
         await app.Anonymous.Delete($"{n}/registrations/{kitId}").Ok();
         // An account holder is signed up or out only by them, signed in (403 account-holder).

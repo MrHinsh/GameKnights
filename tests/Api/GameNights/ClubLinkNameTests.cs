@@ -29,8 +29,8 @@ public sealed class ClubLinkNameTests(ApiApp app) : IClassFixture<ApiApp>
         var you = await (await app.AttendeeAsAsync(new GameKnights.SharedKernel.PersonId(id))).Get($"{Link}/nights?you={id}").Ok<AttendeeNightsView>();
         Assert.Equal("Rowan T", you.You?.Name);
         Assert.Contains(await app.Anonymous.Get($"{Link}/people/suggest?q=Rowan").Ok<List<NameSuggestion>>(), p => p.Id == id && p.Name == "Rowan T");
-        Assert.Contains(night.RegisteredPeople, p => p.Id == id && p.Name == "Rowan T");
-        Assert.Contains(night.Participants, p => p.Id == id && p.Name == "Rowan T");
+        Assert.Contains(night.RegisteredPeople!, p => p.Id == id && p.Name == "Rowan T");
+        Assert.Contains(night.Participants!, p => p.Id == id && p.Name == "Rowan T");
     }
 
     [Fact]

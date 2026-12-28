@@ -48,7 +48,7 @@
 
 @if (View is not null && Open is { } filterKey && Draft is { } draft)
 {
-    var count = draft.Apply(View.OfferedGames, MyRanks).Count;
+    var count = draft.Apply(Offered, MyRanks).Count;
     <div class="np-ov">
         <div class="np-scrim" @onclick="LeaveFilter"></div>
         @if (filterKey == AllFilters)
@@ -136,7 +136,8 @@
     /// <summary>Back to the Night page, a full load so it reads the name this device now remembers (the attendee cookie).</summary>
     private string BackHref => Saved && Who is not null ? $"{NightHref}?saved={Uri.EscapeDataString(Who.Name)}" : NightHref;
 
-    private IReadOnlyList<OfferedGameView> Shown => View is null ? [] : Finder.Apply(View.OfferedGames, MyRanks);
+    private IReadOnlyList<OfferedGameView> Offered => View?.OfferedGames ?? [];
+    private IReadOnlyList<OfferedGameView> Shown => Finder.Apply(Offered, MyRanks);
 
     /// <summary>A phone-width screen, read once the page is interactive.</summary>
     private bool IsPhone;
@@ -184,7 +185,7 @@
         View = r.Value;
         Watch(askedAt);
         Error = r.Ok ? null : r.Message;
-        Who = View?.Participants.FirstOrDefault(p => p.Id == PersonId);
+        Who = View?.Participants?.FirstOrDefault(p => p.Id == PersonId);
         SignsUp = false;
         // Signing up and picking are one act (T200, row M23): a name the link knows that isn't coming yet picks here,
         // and the first save signs them up.
@@ -387,7 +388,7 @@
         </div>
     </fieldset>;
 
-    private IEnumerable<string> ChoicesFor(string key) => OfferedGameFilters.Choices(key, View!.OfferedGames);
+    private IEnumerable<string> ChoicesFor(string key) => OfferedGameFilters.Choices(key, Offered);
 
     private static string FilterLabel(string key) => OfferedGameFilters.Label(key);
 

@@ -35,6 +35,36 @@ public sealed class NightPartsApiTests(ApiApp app) : IClassFixture<ApiApp>
         Assert.Equal(["showNoMarks", "showOkMarks"], Given(await app.Member.Get($"/api/me/nights/{app.Night.Value}?players=4&includeShownMarks=true").Ok()));
     }
 
+    /// <summary>What Sheet view reads for itself, so a night opened in it leaves out.</summary>
+    private static readonly string[] LeftToSheetView = ["registered", "offeredGames", "registeredPeople", "participants", "waitingList", "callerIsWaiting", "callerMayWait"];
+
+    [Fact]
+    public async Task A_night_opened_as_the_whole_night_gives_its_heading_alone_and_opened_guided_the_night_with_its_waiting_list()
+    {
+        var night = $"/api/n/{Uri.EscapeDataString(app.ClubLink)}/nights/{app.Night.Value}";
+        var plain = await app.Member.Get(night).Ok();
+        Assert.False(plain.TryGetProperty("opensAs", out _));
+
+        var guided = await app.Member.Get($"{night}?openAs=guided").Ok();
+        Assert.Equal("guided", guided.GetProperty("opensAs").GetString());
+        Assert.All(LeftToSheetView, field => Assert.True(guided.TryGetProperty(field, out _), field));
+
+        var whole = await app.Member.Get($"{night}?openAs=whole-night").Ok();
+        Assert.Equal("whole-night", whole.GetProperty("opensAs").GetString());
+        Assert.All(LeftToSheetView, field => Assert.False(whole.TryGetProperty(field, out _), field));
+        foreach (var field in new[] { "clubName", "date", "startTime", "closingTime", "venue", "capacity", "phases", "mode", "cancelled", "tableCount" })
+        {
+            Assert.Equal(guided.GetProperty(field).GetRawText(), whole.GetProperty(field).GetRawText());
+        }
+
+        // As the caller chose, which is said without asking for it.
+        foreach (var own in new[] { "whole-night", "guided" })
+        {
+            await app.Member.Put("/api/me/night-presentation", new { nightPresentation = own }).NoContent();
+            Assert.Equal(own, (await app.Member.Get($"{night}?openAs=default").Ok()).GetProperty("opensAs").GetString());
+        }
+    }
+
     [Fact]
     public async Task The_tools_ask_for_what_they_show()
     {

@@ -26,7 +26,7 @@ public sealed record OfferedGamesView(
     Guid GameNightId, DateOnly Date, bool VotingOpen, int MaxRanks, bool ShowOkMarks, bool ShowNoMarks, int OfferedTotal, IReadOnlyList<OfferedGameView> OfferedGames);
 
 /// <summary>One host's nomination of an offered game: who hosts it and which of their games it is, by its number (#113, FR-019).</summary>
-public sealed record NightNomination(Guid NominationId, string HostName, int Number);
+public sealed record NightNomination(Guid NominationId, string HostName, int Number, Guid HostId);
 
 /// <summary>
 /// One person coming, with their picks in order (FR-018, FR-032). <c>PicksAreDefault</c>: a host's picks
@@ -51,6 +51,9 @@ public sealed record NightParts(bool? IncludeWaitingList = null, bool? IncludeTa
 /// <summary>
 /// One night in full. The parts in <see cref="NightParts"/> are left out of the answer unless asked for. Tables are left out
 /// too while none are published.
+/// <para>A night opened (<c>openAs</c>) says how it opened (<c>OpensAs</c>) and how many tables are published, null until they
+/// are. One that opens as the whole night gives its heading alone: who is coming, how many, their picks and the games offered
+/// are left out, because Sheet view reads its own.</para>
 /// </summary>
 public sealed record OpenLinkView(
     Guid GameNightId,
@@ -60,12 +63,12 @@ public sealed record OpenLinkView(
     TimeOnly ClosingTime,
     string Venue,
     int? Capacity,
-    int Registered,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? Registered,
     IReadOnlyList<PhaseView> Phases,
-    IReadOnlyList<OfferedGameView> OfferedGames,
-    IReadOnlyList<PersonView> RegisteredPeople,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<OfferedGameView>? OfferedGames,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<PersonView>? RegisteredPeople,
     int MaxRanks,
-    IReadOnlyList<ParticipantView> Participants,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<ParticipantView>? Participants,
     Guid? SignedInAs,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<PublicTableView>? Tables = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? ShowOkMarks = null,
@@ -79,7 +82,9 @@ public sealed record OpenLinkView(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] NightPresentation? NightPresentation = null,
     bool OfferNightPresentationChoice = true,
     string Mode = "Democracy",
-    int? OfferedTotal = null)
+    int? OfferedTotal = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] NightPresentation? OpensAs = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? PublishedTableCount = null)
 {
     /// <summary>Not open yet: its Host call has not started (FR-055d); the page shows it with no actions.</summary>
     public bool NotOpenYet => !Phases.Any(p => p.Kind == "HostCall" && p.State != "Pending");

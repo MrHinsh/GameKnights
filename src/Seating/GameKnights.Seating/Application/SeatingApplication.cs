@@ -690,6 +690,9 @@ public sealed class SeatingQueries(
     public Task<IReadOnlySet<GameNightId>> GetNightsWithPublishedTablesAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct) =>
         repo.GetNightsWithPublishedTablesAsync(nights, ct);
 
+    public async Task<int?> CountPublishedTablesAsync(GameNightId night, CancellationToken ct) =>
+        (await repo.GetPublishedAsync([night], ct)).GetValueOrDefault(night)?.Count;
+
     public async Task<TableDto?> GetTableOfAsync(GameNightId night, PersonId person, CancellationToken ct) =>
         (await GetPublishedAsync(night, ct))?.FirstOrDefault(t => t.Host == person || t.Seats.Contains(person));
 

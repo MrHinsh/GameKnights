@@ -261,6 +261,7 @@ public class StatsCalculatorTests
             EachNight.Of(nights, _ => Task.FromResult<IReadOnlyList<TableDto>>([table]));
         public Task<IReadOnlySet<GameNightId>> GetNightsWithPublishedTablesAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct) =>
             Task.FromResult<IReadOnlySet<GameNightId>>(nights.ToHashSet());
+        public Task<int?> CountPublishedTablesAsync(GameNightId night, CancellationToken ct) => throw new NotSupportedException();
         public Task<TableDto?> GetTableOfAsync(GameNightId night, PersonId person, CancellationToken ct) => throw new NotSupportedException();
         public Task<PointsPerRank?> GetNightPointsAsync(GameNightId night, CancellationToken ct) => throw new NotSupportedException();
     }

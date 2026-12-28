@@ -131,8 +131,11 @@ public sealed class OpenLinkScreen(
         return added.IsSuccess ? ApiResult<PersonView>.Success(ToView(added.Value!)) : Fail<PersonView>(added.Refusal!);
     }
 
-    /// <summary>One night in full, with the parts asked for (<see cref="NightParts"/>) and no others read.</summary>
-    public async Task<ApiResult<OpenLinkView>> GetAsync(string link, Guid night, NightParts parts, CancellationToken ct)
+    /// <summary>
+    /// One night in full, with the parts asked for (<see cref="NightParts"/>) and no others read. With <paramref name="openAs"/>
+    /// it opens the night: guided, with its waiting list; or as the whole night, its heading alone and nothing else read.
+    /// </summary>
+    public async Task<ApiResult<OpenLinkView>> GetAsync(string link, Guid night, NightParts parts, string? openAs, CancellationToken ct)
     {
         var target = await ResolveNightAsync(link, night, ct);
         if (!target.IsSuccess)
@@ -144,6 +147,50 @@ public sealed class OpenLinkScreen(
         var nightId = details.Id;
         var settings = await membership.GetClubSettingsAsync(ct);
         var phases = await selection.GetPhasesAsync(nightId, ct);
+        var nightSettings = await selection.GetNightSettingsAsync(nightId, ct);
+        NightPresentation? opensAs = null;
+        int? publishedTables = null;
+        if (openAs is not null)
+        {
+            // The caller's own choice, else the club's, is read only when the answer turns on it.
+            var own = NightPresentationChoice.IsDemocracy(nightSettings.Mode) && NightPresentationName.Parse(openAs) is null
+                ? await viewer.PresentationForAsync(await viewer.CallerAsync(ct), settings, ct)
+                : (NightPresentation?)null;
+            opensAs = NightPresentationChoice.OpensWholeNight(nightSettings.Mode, openAs, own) ? NightPresentation.WholeNight : NightPresentation.Guided;
+            publishedTables = await seating.CountPublishedTablesAsync(nightId, ct);
+            parts = parts with { IncludeWaitingList = opensAs == NightPresentation.Guided };
+        }
+
+        // The heading, and nothing of who is coming, their picks or the games: null, so left out of the answer.
+        var heading = new OpenLinkView(
+            nightId.Value,
+            settings.Name,
+            details.Date,
+            details.StartTime,
+            details.ClosingTime,
+            details.Venue,
+            details.Capacity,
+            Registered: null,
+            phases.Select(p => new PhaseView(p.Kind.ToString(), p.OpensAt, p.ClosesAt, p.State.ToString())).ToList(),
+            OfferedGames: null,
+            RegisteredPeople: null,
+            // The ranks the night opened with (FR-040; T101), not the club's current setting.
+            nightSettings.MaxRanks,
+            Participants: null,
+            await SignedInAccountAsync(ct),
+            Name: details.Name,
+            TableCount: details.Tables,
+            Cancelled: details.Status == GameNightStatusDto.Cancelled,
+            OfferNightPresentationChoice: settings.OfferNightPresentationChoice,
+            // The night's selection mode: Democracy nights rank with Pick, OK and Not for me (board 1d, FR-101-11).
+            Mode: nightSettings.Mode,
+            OpensAs: opensAs,
+            PublishedTableCount: publishedTables);
+        if (opensAs == NightPresentation.WholeNight)
+        {
+            return ApiResult<OpenLinkView>.Success(heading);
+        }
+
         var offered = await selection.GetOfferedGamesAsync(nightId, ct);
         var gameDetails = await games.GetManyAsync(offered.Select(o => o.GameId), ct);
         var registrations = await nights.GetRegistrationsAsync(nightId, ct);
@@ -170,40 +217,23 @@ public sealed class OpenLinkScreen(
             })
             .ToList();
 
-        var offeredViews = OfferedViews(details, settings, offered, gameDetails, ballots.Values, names);
-        var nightSettings = await selection.GetNightSettingsAsync(nightId, ct);
         var strategy = parts.IncludeShownMarks == true ? await seating.GetNightTableBuildingAsync(nightId, ct) : null;
-        return ApiResult<OpenLinkView>.Success(new OpenLinkView(
-            nightId.Value,
-            settings.Name,
-            details.Date,
-            details.StartTime,
-            details.ClosingTime,
-            details.Venue,
-            details.Capacity,
-            registrations.Count,
-            phases.Select(p => new PhaseView(p.Kind.ToString(), p.OpensAt, p.ClosesAt, p.State.ToString())).ToList(),
-            offeredViews,
-            registrations.Where(r => names.ContainsKey(r.PersonId)).Select(r => linkView(names[r.PersonId])).ToList(),
-            // The ranks the night opened with (FR-040; T101), not the club's current setting.
-            nightSettings.MaxRanks,
-            participants,
-            await SignedInAccountAsync(ct),
-            parts.IncludeTables == true ? await seatingScreen.PublishedTablesAsync(nightId, ct) : null,
+        return ApiResult<OpenLinkView>.Success(heading with
+        {
+            Registered = registrations.Count,
+            OfferedGames = OfferedViews(details, settings, offered, gameDetails, ballots.Values, names),
+            RegisteredPeople = registrations.Where(r => names.ContainsKey(r.PersonId)).Select(r => linkView(names[r.PersonId])).ToList(),
+            Participants = participants,
+            Tables = parts.IncludeTables == true ? await seatingScreen.PublishedTablesAsync(nightId, ct) : null,
             // A night that starts as STV, the strategy Seating fixed when it opened (#117, FR-006), shows the OK mark and hides the no mark (FR-016b, T297).
-            ShowOkMarks: parts.IncludeShownMarks == true ? Uses(strategy, s => s.UsesOkMarks) : null,
-            Name: details.Name,
-            TableCount: details.Tables,
-            Cancelled: details.Status == GameNightStatusDto.Cancelled,
-            ShowNoMarks: parts.IncludeShownMarks == true ? Uses(strategy, s => s.UsesNoMarks) : null,
-            WaitingList: waiting.List,
-            CallerIsWaiting: waiting.CallerIsWaiting,
-            CallerMayWait: waiting.CallerMayWait,
+            ShowOkMarks = parts.IncludeShownMarks == true ? Uses(strategy, s => s.UsesOkMarks) : null,
+            ShowNoMarks = parts.IncludeShownMarks == true ? Uses(strategy, s => s.UsesNoMarks) : null,
+            WaitingList = waiting.List,
+            CallerIsWaiting = waiting.CallerIsWaiting,
+            CallerMayWait = waiting.CallerMayWait,
             // How a Democracy night is presented (#113): as the caller chose, else as the club does.
-            NightPresentation: parts.IncludeNightPresentation == true ? await viewer.PresentationForAsync(caller, settings, ct) : null,
-            OfferNightPresentationChoice: settings.OfferNightPresentationChoice,
-            // The night's selection mode: Democracy nights rank with Pick, OK and Not for me (board 1d, FR-101-11).
-            Mode: nightSettings.Mode));
+            NightPresentation = parts.IncludeNightPresentation == true ? await viewer.PresentationForAsync(caller, settings, ct) : null,
+        });
     }
 
     /// <summary>
@@ -268,7 +298,7 @@ public sealed class OpenLinkScreen(
                     o.Hosts.Select(h => h.TutorialLink).FirstOrDefault(l => l is not null),
                     // A host's first choice is the one most likely to run (board 1).
                     o.Hosts.Any(h => h.Preferred),
-                    o.Hosts.Select(h => new NightNomination(h.NominationId, First(h.Host) is var n && n != "?" ? n : "a host", h.Number)).ToList());
+                    o.Hosts.Select(h => new NightNomination(h.NominationId, First(h.Host) is var n && n != "?" ? n : "a host", h.Number, h.Host.Value)).ToList());
             })
             .OrderBy(o => o.Game.Name)
             .ToList();

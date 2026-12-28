@@ -44,11 +44,11 @@ public sealed class NightTools
     {
         var night = Answer.From(await api.GetMyNightAsync(gameNightId, NightParts.All, ct));
         var text = peopleSearch?.Trim() ?? "";
-        string Name(Guid g) => night.OfferedGames.FirstOrDefault(o => o.Game.Id == g)?.Game.Name ?? "";
+        string Name(Guid g) => night.OfferedGames?.FirstOrDefault(o => o.Game.Id == g)?.Game.Name ?? "";
         return night with
         {
             // The same order as the game night page (FR-018): you first, then by name.
-            Participants = night.Participants
+            Participants = night.Participants?
                 .Where(p => text.Length == 0
                     || p.Name.Contains(text, StringComparison.CurrentCultureIgnoreCase)
                     || p.Picks.Any(g => Name(g).Contains(text, StringComparison.CurrentCultureIgnoreCase)))

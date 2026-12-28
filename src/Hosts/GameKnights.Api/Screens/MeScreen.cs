@@ -122,15 +122,15 @@ public sealed class MeScreen(
             return ApiResult<OpenLinkView>.Fail("invalid-filter", problem);
         }
 
-        var result = await AsMeAsync((link, _) => openLink.GetAsync(link, night, parts, ct), ct);
-        if (!result.Ok || result.Value is not { } view || !filter.Any)
+        var result = await AsMeAsync((link, _) => openLink.GetAsync(link, night, parts, openAs: null, ct), ct);
+        if (!result.Ok || result.Value is not { OfferedGames: { } offered } view || !filter.Any)
         {
             return result;
         }
 
-        var mine = view.SignedInAs is { } me ? view.Participants.FirstOrDefault(p => p.Id == me)?.Picks : null;
-        var shown = filter.Finder.ApplyListFilters(view.OfferedGames, mine ?? []).ToList();
-        return ApiResult<OpenLinkView>.Success(view with { OfferedGames = shown, OfferedTotal = view.OfferedGames.Count });
+        var mine = view.SignedInAs is { } me ? view.Participants?.FirstOrDefault(p => p.Id == me)?.Picks : null;
+        var shown = filter.Finder.ApplyListFilters(offered, mine ?? []).ToList();
+        return ApiResult<OpenLinkView>.Success(view with { OfferedGames = shown, OfferedTotal = offered.Count });
     }
 
     /// <summary>A night's offered games alone, by the same filters as the night, and a search of their names, hosts and who picked them.</summary>

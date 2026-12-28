@@ -105,8 +105,8 @@ public sealed class NominationNumberApiTests(ApiApp app) : IClassFixture<ApiApp>
             .Select(g => (g.GetProperty("game").GetProperty("name").GetString()!, g.GetProperty("number").GetInt32())).ToArray();
         Assert.Equal([("New two", 2), ("Three", 3)], games);
         var page = (await ToolApi.For(app.Organiser).GetMyNightAsync(night.Value, ct: Ct)).Value!;
-        Assert.Equal([2, 3], page.OfferedGames.SelectMany(o => o.Nominations!).Select(n => n.Number).Order().ToArray());
-        Assert.All(page.OfferedGames.SelectMany(o => o.Nominations!), n => Assert.Equal("Dana Player", n.HostName));
+        Assert.Equal([2, 3], page.OfferedGames!.SelectMany(o => o.Nominations!).Select(n => n.Number).Order().ToArray());
+        Assert.All(page.OfferedGames!.SelectMany(o => o.Nominations!), n => Assert.Equal(("Dana Player", app.Dana.Value), (n.HostName, n.HostId)));
 
         Assert.Equal([("New one", 1), ("New two", 2), ("Three", 3)], Mine(await app.Member.Post(url, Own("New one")).Ok<HostCallView>()));
     }

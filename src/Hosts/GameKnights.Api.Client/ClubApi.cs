@@ -29,7 +29,11 @@ public partial interface IClubApi
     Task<ApiResult<IReadOnlyList<NameSuggestion>>> SuggestNamesAsync(string link, string typed, CancellationToken ct = default);
     /// <summary>Join through the link as a name-only member (a new name, or an existing one returned as is).</summary>
     Task<ApiResult<PersonView>> JoinByNameAsync(string link, string name, CancellationToken ct = default);
-    Task<ApiResult<OpenLinkView>> GetNightAsync(string link, Guid nightId, NightParts? parts = null, CancellationToken ct = default);
+    /// <summary>
+    /// One night, with the parts asked for. <paramref name="openAs"/> opens it as the Night page does: "whole-night", "guided" or
+    /// "default" (the caller's own choice, else the club's); the answer says which it was.
+    /// </summary>
+    Task<ApiResult<OpenLinkView>> GetNightAsync(string link, Guid nightId, NightParts? parts = null, string? openAs = null, CancellationToken ct = default);
     Task<ApiResult<PersonView>> RegisterNewNameAsync(string link, Guid nightId, string name, CancellationToken ct = default);
     Task<ApiResult<PersonView>> RegisterExistingAsync(string link, Guid nightId, Guid personId, CancellationToken ct = default);
     Task<ApiResult<bool>> WithdrawAsync(string link, Guid nightId, Guid personId, CancellationToken ct = default);

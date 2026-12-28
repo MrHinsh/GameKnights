@@ -22,6 +22,7 @@ public sealed class NightTablesApiTests(ApiApp app) : IClassFixture<ApiApp>
         // A draft is no table yet, whoever asks.
         var draft = await app.Host.Get($"{Night}/tables?you={app.Casey.Value}").Ok<NightTablesView>();
         Assert.Equal(new NightTablesView(details.Date, details.StartTime, details.Venue, null, null), draft);
+        Assert.Null((await app.Host.Get($"{Night}/?openAs=guided").Ok<OpenLinkView>()).PublishedTableCount);
 
         await app.Organiser.Post($"/api/game-nights/{app.Night.Value}/seating/publish").Ok();
         IReadOnlyList<TableDto> published;
@@ -29,6 +30,14 @@ public sealed class NightTablesApiTests(ApiApp app) : IClassFixture<ApiApp>
         {
             published = (await scope.ServiceProvider.GetRequiredService<ISeatingQueries>().GetPublishedAsync(app.Night, ct))!;
         }
+
+        // The night says how many once it is opened, and only then.
+        foreach (var openAs in new[] { "guided", "whole-night" })
+        {
+            Assert.Equal(published.Count, (await app.Host.Get($"{Night}/?openAs={openAs}").Ok<OpenLinkView>()).PublishedTableCount);
+        }
+
+        Assert.Null((await app.Host.Get($"{Night}/").Ok<OpenLinkView>()).PublishedTableCount);
 
         TableDto? At(PersonId p) => published.FirstOrDefault(t => t.Host == p || t.Seats.Contains(p));
         var host = published[0].Host;

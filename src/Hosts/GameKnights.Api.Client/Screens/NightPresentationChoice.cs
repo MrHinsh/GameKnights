@@ -15,10 +15,10 @@ public static class NightPresentationChoice
     public static bool IsDemocracy(string? mode) => string.Equals(mode, DemocracyMode, StringComparison.Ordinal);
 
     /// <summary>
-    /// True when the night opens whole: a Democracy night, and this visit's ?view= if it names a presentation, else the
-    /// one this browser remembers, else the night's own (the person's, else the club's).
+    /// True when the night opens whole: a Democracy night, and the presentation asked for if it names one, else the night's
+    /// own (the person's, else the club's).
     /// </summary>
-    public static bool OpensWholeNight(string? mode, string? asked, NightPresentation? remembered, NightPresentation? effective) =>
+    public static bool OpensWholeNight(string? mode, string? asked, NightPresentation? effective) =>
         IsDemocracy(mode)
-        && (NightPresentationName.Parse(asked) ?? remembered ?? effective) == NightPresentation.WholeNight;
+        && (NightPresentationName.Parse(asked) ?? effective) == NightPresentation.WholeNight;
 }

@@ -40,7 +40,8 @@ public static class OpenLinkEndpoints
 
         n.MapGet("/tables", async (string link, Guid nightId, Guid? you, OpenLinkScreen s, CancellationToken ct) => Http.From(await s.GetTablesAsync(link, nightId, you, ct)));
 
-        n.MapGet("/", async (string link, Guid nightId, [AsParameters] NightParts parts, OpenLinkScreen s, CancellationToken ct) => Http.From(await s.GetAsync(link, nightId, parts, ct)));
+        n.MapGet("/", async (string link, Guid nightId, [AsParameters] NightParts parts, string? openAs, OpenLinkScreen s, CancellationToken ct) =>
+            Http.From(await s.GetAsync(link, nightId, parts, openAs, ct)));
 
         n.MapPost("/registrations", async (string link, Guid nightId, RegisterBody body, OpenLinkScreen s, CancellationToken ct) =>
             Http.From(body.PersonId is { } id

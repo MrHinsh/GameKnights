@@ -188,7 +188,7 @@ public sealed class WithdrawnChoicesApiTests(ApiApp app) : IClassFixture<ApiApp>
         Assert.Empty(selection.Ballots);
         Assert.Null(selection.Theirs);
         var page = await app.Organiser.Get(NightPage(night)).Ok<OpenLinkView>();
-        Assert.Equal(3, page.OfferedGames.Count);
+        Assert.Equal(3, page.OfferedGames!.Count);
         Assert.All(page.OfferedGames, g => Assert.Empty(g.PickedBy ?? []));
         Assert.Contains("0 of 1 have picked", (await app.Organiser.Get($"/api/night-control?night={night.Value}").Ok()).GetRawText(), StringComparison.Ordinal);
 

@@ -44,6 +44,9 @@ public interface ISeatingQueries
     /// <summary>The published tables of each of these nights, in one query; a night not published yet is left out.</summary>
     Task<IReadOnlyDictionary<GameNightId, IReadOnlyList<TableDto>>> GetPublishedAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct);
 
+    /// <summary>How many tables the night has published; null until they are.</summary>
+    Task<int?> CountPublishedTablesAsync(GameNightId night, CancellationToken ct);
+
     /// <summary>The published table this person hosts or sits at on the night; null when they are at none, or none are published.</summary>
     Task<TableDto?> GetTableOfAsync(GameNightId night, PersonId person, CancellationToken ct);
 
