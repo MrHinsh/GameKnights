@@ -217,6 +217,8 @@ public class NewcomersSplitTests
         public Task<GameKnights.Library.Contracts.GameDto?> GetAsync(GameId id, CancellationToken ct) => Task.FromResult<GameKnights.Library.Contracts.GameDto?>(null);
         public Task<IReadOnlyDictionary<GameId, GameKnights.Library.Contracts.GameDto>> GetManyAsync(IEnumerable<GameId> ids, CancellationToken ct) =>
             Task.FromResult<IReadOnlyDictionary<GameId, GameKnights.Library.Contracts.GameDto>>(new Dictionary<GameId, GameKnights.Library.Contracts.GameDto>());
+        public Task<IReadOnlyDictionary<GameId, string>> GetNamesAsync(IEnumerable<GameId> ids, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyDictionary<GameId, string>>(new Dictionary<GameId, string>());
         public Task<IReadOnlyDictionary<GameId, decimal>> GetWeightsAsync(IEnumerable<GameId> ids, CancellationToken ct) =>
             Task.FromResult<IReadOnlyDictionary<GameId, decimal>>(new Dictionary<GameId, decimal>());
         public bool FitsTheNight(GameKnights.Library.Contracts.GameDto game, int teachAllowanceMinutes, bool willingToTeach, TimeOnly start, TimeOnly closing) => true;

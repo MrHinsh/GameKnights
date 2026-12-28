@@ -168,6 +168,9 @@ public sealed class SeatingRepository(SeatingDbContext db, RequestReads? reads =
             : (await Published(nights).Select(p => new { p.GameNightId, Tables = EF.Property<List<Table>?>(p, "_published") }).ToListAsync(ct))
                 .Where(p => p.Tables is not null).ToDictionary(p => p.GameNightId, p => (IReadOnlyList<Table>)p.Tables!);
 
+    public Task<PointsPerRank?> GetPointsAsync(GameNightId night, CancellationToken ct) =>
+        _reads.OnceAsync(this, night, () => db.Plans.AsNoTracking().Where(p => p.GameNightId == night).Select(p => p.Points).FirstOrDefaultAsync(ct));
+
     public async Task<IReadOnlySet<GameNightId>> GetNightsWithPublishedTablesAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct) =>
         nights.Count == 0 ? new HashSet<GameNightId>() : (await Published(nights).Select(p => p.GameNightId).ToListAsync(ct)).ToHashSet();
 

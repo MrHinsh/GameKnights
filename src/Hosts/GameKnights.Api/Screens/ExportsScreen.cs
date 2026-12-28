@@ -51,7 +51,7 @@ public sealed class ExportsScreen(
 
         var gameIds = ballots.Values.SelectMany(b => b.Ranks.Concat(b.Ok).Concat(b.No))
             .Concat(tables?.Select(t => t.GameId) ?? []).Distinct().ToList();
-        var gameNames = (await games.GetManyAsync(gameIds, ct)).ToDictionary(kv => kv.Key, kv => kv.Value.Name);
+        var gameNames = await games.GetNamesAsync(gameIds, ct);
         var names = await people.GetManyAsync(
             registrations.Select(r => r.PersonId).Concat(tables?.SelectMany(t => t.Seats.Append(t.Host)) ?? []), ct);
 

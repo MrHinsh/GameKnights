@@ -41,6 +41,11 @@ public sealed class NightTablesApiTests(ApiApp app) : IClassFixture<ApiApp>
             Assert.Equal(shown.Tables.Single(t => t.TableNo == shown.Table!.TableNo).GameName, shown.Table!.GameName);
         }
 
+        // "Where am I sitting" gives the same table to someone signed in.
+        var mine = await app.As(host).Get($"/api/me/nights/{app.Night.Value}/table").Ok<MyTableView>();
+        Assert.Equal((true, true, At(host)!.TableNo), (mine.TablesPublished, mine.Hosting, mine.Table!.TableNo));
+        Assert.Equal(At(host)!.Seats.Count, mine.Table.Names.Count);
+
         // Someone else's id, or none, gives the same tables and no table of their own.
         foreach (var (who, you) in new[] { (app.Anonymous, $"?you={seated.Value}"), (app.As(host), $"?you={seated.Value}"), (app.Anonymous, "") })
         {

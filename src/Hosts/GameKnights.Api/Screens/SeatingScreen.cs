@@ -436,7 +436,7 @@ public sealed class SeatingScreen(
         };
 
     /// <summary>A table's game as "Game + Expansion", with the expansions its host brings (FR-037).</summary>
-    private static Func<GameId, PersonId, string> TableNames(IReadOnlyList<OfferedGameDto> offered, Dictionary<GameId, string> gameNames) =>
+    private static Func<GameId, PersonId, string> TableNames(IReadOnlyList<OfferedGameDto> offered, IReadOnlyDictionary<GameId, string> gameNames) =>
         (game, host) =>
         {
             var name = gameNames.GetValueOrDefault(game, "?");
@@ -445,8 +445,7 @@ public sealed class SeatingScreen(
             return expansions.Count == 0 ? name : $"{name} + {string.Join(" + ", expansions.Select(e => e.Name))}";
         };
 
-    private async Task<Dictionary<GameId, string>> GameNamesAsync(IEnumerable<GameId> ids, CancellationToken ct) =>
-        (await games.GetManyAsync(ids.Distinct().ToList(), ct)).ToDictionary(kv => kv.Key, kv => kv.Value.Name);
+    private Task<IReadOnlyDictionary<GameId, string>> GameNamesAsync(IEnumerable<GameId> ids, CancellationToken ct) => games.GetNamesAsync(ids, ct);
 
     private static ApiResult<T> SignInFirst<T>() => ApiResult<T>.Fail("organisers-only", "Sign in as an organiser to seat people.");
 }

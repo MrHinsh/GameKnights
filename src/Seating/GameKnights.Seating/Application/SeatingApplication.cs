@@ -17,6 +17,8 @@ public interface ISeatingRepository
     Task<IReadOnlyList<SeatingPlan>> GetAllAsync(CancellationToken ct);
     /// <summary>The published tables alone of each of these nights, without drafts and proposals; a night not published is left out.</summary>
     Task<IReadOnlyDictionary<GameNightId, IReadOnlyList<Table>>> GetPublishedAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct);
+    /// <summary>The points an organiser set for the night, without its tables and proposals; null when none are.</summary>
+    Task<PointsPerRank?> GetPointsAsync(GameNightId night, CancellationToken ct);
     /// <summary>Which of these nights are published.</summary>
     Task<IReadOnlySet<GameNightId>> GetNightsWithPublishedTablesAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct);
     void Add(SeatingPlan plan);
@@ -76,7 +78,7 @@ public sealed class ArrangeSeating(
     public Task<Result<SeatingDto>> SeatAsync(GameNightId night, PersonId person, int tableNo, PersonId organiser, CancellationToken ct) =>
         ChangeAsync(night, organiser, async (plan, chosen) =>
         {
-            if (!(await nights.GetRegistrationsAsync(night, ct)).Any(r => r.PersonId == person) && !plan.Draft.Any(t => t.Host == person))
+            if (!plan.Draft.Any(t => t.Host == person) && !await nights.IsRegisteredAsync(night, person, ct))
             {
                 return Refuse.Conflict("not-registered", "Only people registered for the game night can be seated.");
             }
@@ -688,8 +690,10 @@ public sealed class SeatingQueries(
     public Task<IReadOnlySet<GameNightId>> GetNightsWithPublishedTablesAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct) =>
         repo.GetNightsWithPublishedTablesAsync(nights, ct);
 
-    public async Task<PointsPerRank?> GetNightPointsAsync(GameNightId night, CancellationToken ct) =>
-        (await repo.GetAsync(night, ct))?.Points;
+    public async Task<TableDto?> GetTableOfAsync(GameNightId night, PersonId person, CancellationToken ct) =>
+        (await GetPublishedAsync(night, ct))?.FirstOrDefault(t => t.Host == person || t.Seats.Contains(person));
+
+    public Task<PointsPerRank?> GetNightPointsAsync(GameNightId night, CancellationToken ct) => repo.GetPointsAsync(night, ct);
 }
 
 /// <summary>

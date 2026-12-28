@@ -357,8 +357,7 @@ public sealed class RankOfferedGames(
             }
         }
 
-        var registered = (await nights.GetRegistrationsAsync(nightId, ct)).Any(r => r.PersonId == person);
-        return registered ? null : Refuse.Conflict("not-registered", "Register for the game night first, then rank games.");
+        return await nights.IsRegisteredAsync(nightId, person, ct) ? null : Refuse.Conflict("not-registered", "Register for the game night first, then rank games.");
     }
 
     private async Task<Result<BallotDto>> CastInTurnAsync(

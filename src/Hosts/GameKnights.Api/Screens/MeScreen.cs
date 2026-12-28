@@ -175,14 +175,14 @@ public sealed class MeScreen(
             return ApiResult<MyTableView>.Fail("night-not-found", "There is no game night with that id.");
         }
 
-        if (await seating.GetPublishedAsync(nightId, ct) is not { } tables)
+        if (await seating.GetTableOfAsync(nightId, me.Id, ct) is not { } mine)
         {
-            return ApiResult<MyTableView>.Success(new MyTableView(night, details.Date, false, null, false));
+            var published = (await seating.GetNightsWithPublishedTablesAsync([nightId], ct)).Contains(nightId);
+            return ApiResult<MyTableView>.Success(new MyTableView(night, details.Date, published, null, false));
         }
 
-        var mine = tables.FirstOrDefault(t => t.Host == me.Id || t.Seats.Contains(me.Id));
-        var shown = mine is null ? null : (await seatingScreen.PublishedTablesAsync(nightId, ct))?.FirstOrDefault(t => t.TableNo == mine.TableNo);
-        return ApiResult<MyTableView>.Success(new MyTableView(night, details.Date, true, shown, mine?.Host == me.Id));
+        var shown = await seatingScreen.PublishedTablesAsync(new Dictionary<GameNightId, IReadOnlyList<TableDto>> { [nightId] = [mine] }, ct);
+        return ApiResult<MyTableView>.Success(new MyTableView(night, details.Date, true, shown[nightId][0], mine.Host == me.Id));
     }
 
     /// <summary>My account (board 22): name, sign-in email and optional BoardGameGeek username.</summary>

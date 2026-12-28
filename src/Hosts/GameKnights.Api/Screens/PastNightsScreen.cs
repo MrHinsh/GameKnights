@@ -121,8 +121,7 @@ public sealed class PastNightsScreen(
         var first = OpenLinkScreen.ShownNames(names.Where(kv => cameIds.Contains(kv.Key)).ToDictionary());
         string Full(PersonId p) => names.TryGetValue(p, out var x) ? x.DisplayName.Trim() : "Unknown";
 
-        var gameNames = (await games.GetManyAsync(offered.Select(o => o.GameId).Concat(tables.Select(t => t.GameId)).Distinct().ToList(), ct))
-            .ToDictionary(kv => kv.Key, kv => kv.Value.Name);
+        var gameNames = await games.GetNamesAsync(offered.Select(o => o.GameId).Concat(tables.Select(t => t.GameId)), ct);
         var tableViews = tables.OrderBy(t => t.TableNo).Select(t => new PastNightTableView(
             t.TableNo,
             shown.GetValueOrDefault(t.TableNo) ?? gameNames.GetValueOrDefault(t.GameId, "?"),

@@ -471,6 +471,7 @@ public class PlacementOverrideTests
         public Dictionary<GameId, decimal> Weights { get; } = [];
 
         public Task<IReadOnlyDictionary<GameId, GameDto>> GetManyAsync(IEnumerable<GameId> ids, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyDictionary<GameId, string>> GetNamesAsync(IEnumerable<GameId> ids, CancellationToken ct) => throw new NotSupportedException();
 
         public Task<IReadOnlyDictionary<GameId, decimal>> GetWeightsAsync(IEnumerable<GameId> ids, CancellationToken ct)
         {
@@ -493,6 +494,7 @@ public class PlacementOverrideTests
                 _all.Where(p => nights.Contains(p.GameNightId) && p.Published is not null).ToDictionary(p => p.GameNightId, p => p.Published!));
         public Task<IReadOnlySet<GameNightId>> GetNightsWithPublishedTablesAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct) =>
             Task.FromResult<IReadOnlySet<GameNightId>>(_all.Where(p => nights.Contains(p.GameNightId) && p.Published is not null).Select(p => p.GameNightId).ToHashSet());
+        public Task<PointsPerRank?> GetPointsAsync(GameNightId night, CancellationToken ct) => Task.FromResult(_all.FirstOrDefault(p => p.GameNightId == night)?.Points);
         public void Add(SeatingPlan plan) => _all.Add(plan);
         public async Task<SeatingPlan> GetOrStartAsync(GameNightId night, CancellationToken ct)
         {

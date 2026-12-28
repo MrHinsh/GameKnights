@@ -188,9 +188,9 @@ public sealed class AuditScreen(
         var rest = ids.Where(g => !names.ContainsKey(g)).Select(g => new GameId(g)).ToList();
         if (rest.Count > 0)
         {
-            foreach (var (gameId, game) in await games.GetManyAsync(rest, ct))
+            foreach (var (gameId, name) in await games.GetNamesAsync(rest, ct))
             {
-                names[gameId.Value] = game.Name;
+                names[gameId.Value] = name;
             }
         }
 

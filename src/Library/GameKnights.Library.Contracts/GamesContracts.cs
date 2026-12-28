@@ -48,6 +48,8 @@ public interface IGameQueries
     /// known; a game Library doesn't have is left out.
     /// </summary>
     Task<IReadOnlyDictionary<GameId, decimal>> GetWeightsAsync(IEnumerable<GameId> ids, CancellationToken ct);
+    /// <summary>The name of each game asked for, and nothing else of it; a game Library doesn't have is left out.</summary>
+    Task<IReadOnlyDictionary<GameId, string>> GetNamesAsync(IEnumerable<GameId> ids, CancellationToken ct);
     /// <summary>How many BGG games the club has, played or not: those its export holds (FR-053).</summary>
     Task<int> CountGamesAsync(CancellationToken ct);
     /// <summary>Playing-time fit for a given night (warns, never blocks).</summary>

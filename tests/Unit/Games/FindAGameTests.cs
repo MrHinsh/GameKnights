@@ -25,6 +25,8 @@ public class FindAGameTests
             Task.FromResult<IReadOnlyList<Game>>(All.Where(g => ids.Contains(g.Id)).ToList());
         public Task<IReadOnlyDictionary<GameId, decimal>> GetWeightsAsync(IReadOnlyCollection<GameId> ids, CancellationToken ct) =>
             Task.FromResult<IReadOnlyDictionary<GameId, decimal>>(All.Where(g => ids.Contains(g.Id)).ToDictionary(g => g.Id, g => g.Weight));
+        public Task<IReadOnlyDictionary<GameId, string>> GetNamesAsync(IReadOnlyCollection<GameId> ids, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyDictionary<GameId, string>>(All.Where(g => ids.Contains(g.Id)).ToDictionary(g => g.Id, g => g.Name));
         public Task<IReadOnlyList<Game>> SearchByNameAsync(string text, int take, CancellationToken ct) =>
             Task.FromResult<IReadOnlyList<Game>>(All.Where(g => g.Name.Contains(text, StringComparison.OrdinalIgnoreCase)).Take(take).ToList());
         public Task<IReadOnlyList<Game>> GetStaleAsync(DateTimeOffset now, int take, CancellationToken ct) => Task.FromResult<IReadOnlyList<Game>>([]);

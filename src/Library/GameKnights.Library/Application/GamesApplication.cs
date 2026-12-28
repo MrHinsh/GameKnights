@@ -20,6 +20,8 @@ public interface IGameRepository
     Task<IReadOnlyList<Game>> GetManyAsync(IReadOnlyCollection<GameId> ids, CancellationToken ct);
     /// <summary>Each game's weight, reading only that and its id; a game the club doesn't have is left out.</summary>
     Task<IReadOnlyDictionary<GameId, decimal>> GetWeightsAsync(IReadOnlyCollection<GameId> ids, CancellationToken ct);
+    /// <summary>Each game's name, reading only that and its id; a game the club doesn't have is left out.</summary>
+    Task<IReadOnlyDictionary<GameId, string>> GetNamesAsync(IReadOnlyCollection<GameId> ids, CancellationToken ct);
     Task<IReadOnlyList<Game>> SearchByNameAsync(string text, int take, CancellationToken ct);
     Task<IReadOnlyList<Game>> GetStaleAsync(DateTimeOffset now, int take, CancellationToken ct);
     Task<IReadOnlyList<Game>> GetByBggIdsAsync(IReadOnlyCollection<int> bggIds, CancellationToken ct);
@@ -302,6 +304,9 @@ public sealed class GameQueries(IGameRepository games) : IGameQueries
 
     public Task<IReadOnlyDictionary<GameId, decimal>> GetWeightsAsync(IEnumerable<GameId> ids, CancellationToken ct) =>
         games.GetWeightsAsync(ids.Distinct().ToList(), ct);
+
+    public Task<IReadOnlyDictionary<GameId, string>> GetNamesAsync(IEnumerable<GameId> ids, CancellationToken ct) =>
+        games.GetNamesAsync(ids.Distinct().ToList(), ct);
 
     public Task<int> CountGamesAsync(CancellationToken ct) => games.CountGamesAsync(ct);
 
