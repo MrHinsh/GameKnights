@@ -213,7 +213,7 @@ public sealed class OpenLinkScreen(
                     r.PersonId.Value, First(r.PersonId), names[r.PersonId].Kind == PersonKindDto.Account,
                     b?.Ranks.Select(g => g.Value).ToList() ?? [], b?.Ok.Select(g => g.Value).ToList() ?? [],
                     b?.IsDefault ?? false, hosting.Contains(r.PersonId), b?.No.Select(g => g.Value).ToList() ?? [], b?.Places?.Select(g => g.Value).ToList(), b?.AnyGame ?? false,
-                    b?.PreferredComplexity?.ToString());
+                    b?.PreferredComplexity?.ToString(), SavedAt(b));
             })
             .ToList();
 
@@ -571,6 +571,9 @@ public sealed class OpenLinkScreen(
 
     /// <summary>A ballot's games as sent; a list left out holds none.</summary>
     internal static List<GameId> Games(IReadOnlyList<Guid>? ids) => (ids ?? []).Select(g => new GameId(g)).ToList();
+
+    /// <summary>When a ballot was saved; a host's own games standing in for them never were.</summary>
+    internal static DateTimeOffset? SavedAt(BallotDto? b) => b is { IsDefault: false } ? b.UpdatedAt : null;
 
     internal static BallotView ToView(PersonId person, BallotDto? b) =>
         new(person.Value,

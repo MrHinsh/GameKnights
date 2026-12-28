@@ -38,7 +38,7 @@ popups, the view line ("Sheet view | Night page") and the switch-back question. 
 - A full night (a limit set and reached), and one with anyone still waiting, shows the Reserves List in the Voting column and "+ Join the reserves" in
   place of "+ Attending this week"; with no name on this browser, Join name comes first (`JoinPopup` with `NameOnly`). A night not open yet (`NightOpened` is false: its Host call has not started) shows neither button.
 - A name-only member's presentation, app feedback and waiting for a place go by the browser's own call (`gkSetNightPresentation`, `gkGiveAppFeedback`,
-  `gkWaitForPlace` and `gkNightPresentation` in `App.razor`), so the club-link cookie says who it is. The screens' server-side calls carry a sign-in,
+  `gkWaitForPlace` and `gkNightPresentation` in `App.razor`; the Night page asks for the last with all else the browser holds for it, `gkNightPageHolds`), so the club-link cookie says who it is. The screens' server-side calls carry a sign-in,
   or the remembered name and its club link sealed by the web host (`ForwardedCaller`); the API trusts no unsealed name.
 - A front end: it references only the SharedKernel, Contracts, `GameKnights.Api.Client`, `GameKnights.Screens` and
   `GameKnights.Library.Razor` (the shared game card), and reaches the app through `IClubApi`.

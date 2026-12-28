@@ -439,6 +439,8 @@ else
         ["MyName"] = MyName,
         ["PickingNotOpenYet"] = View?.Phases.Any(p => p.Kind == "Voting" && p.State == "Pending") ?? false,
         ["PickingOpens"] = View?.Phases.FirstOrDefault(p => p.Kind == "Voting")?.OpensAt,
+        ["PhaseTimes"] = View?.Phases.SelectMany(p => new[] { p.OpensAt, p.ClosesAt }).ToList() ?? [],
+        ["Reads"] = SheetReads,
         // ?host=1 (and the old hosting pages, which come here): the sheet opens its own Host games.
         ["OpenHosting"] = HostQuery is "1" or "true",
         // The shared hero, its facts only; the sheet's own count follows its own sign-ups.
@@ -667,20 +669,23 @@ else
     {
         if (firstRender)
         {
+            // Only a Democracy night has two views; while the night is still being read, nobody knows yet that it isn't one.
+            var asksPresentation = SignedIn is null && Me is not null && ViewQuery is null && (View is null || IsDemocracy);
+            // All this page needs of the browser, asked once.
+            BrowserHolds held;
             try
             {
-                IsPhone = await JS.InvokeAsync<bool>("eval", "window.matchMedia('(max-width: 767px)').matches");
+                held = await JS.InvokeAsync<BrowserHolds>("gkNightPageHolds", FiltersKey, asksPresentation);
             }
             catch (JSException)
             {
-                IsPhone = false;
+                held = new(false, null, null);
             }
 
+            IsPhone = held.IsPhone;
             // The filters and sort are remembered in this browser (FR-101-3); the search text is not.
-            Finder = await RememberedChoice.ReadAsync(JS, FiltersKey, new OfferedGameFinder());
-            // Only a Democracy night has two views; while the night is still being read, nobody knows yet that it isn't one.
-            if (SignedIn is null && Me is not null && ViewQuery is null && (View is null || IsDemocracy)
-                && NightPresentationName.Parse(await JS.InvokeAsync<string?>("gkNightPresentation")) is { } own)
+            Finder = RememberedChoice.Parse(held.Filters, new OfferedGameFinder());
+            if (NightPresentationName.Parse(held.NightPresentation) is { } own)
             {
                 RememberedPresentation = own;
                 if (OpenedOtherwise)
@@ -701,8 +706,67 @@ else
         }
     }
 
+    /// <summary>What the browser holds for this page: whether it is phone wide, the filters it remembers, and, where asked for, the view a name-only member chose.</summary>
+    private sealed record BrowserHolds(bool IsPhone, string? Filters, string? NightPresentation);
+
     private IDisposable? _watch;
     private Guid? _watchedNight;
+    private ChangesWhileReading<BallotSaved>? _ballots;
+    private ChangesWhileReading<BallotSaved> Ballots => _ballots ??= new(_nights);
+
+    /// <summary>
+    /// The night is followed from before it is read, so nothing that happens in between is missed: someone's picks go into it
+    /// (FR-018), and any other change reads it again.
+    /// </summary>
+    private void Watch()
+    {
+        // Closed meanwhile: updates asked for now would never end.
+        if (_closed || _watchedNight == NightId)
+        {
+            return;
+        }
+
+        _watch?.Dispose();
+        _watchedNight = NightId;
+        Ballots.Forget();
+        _watch = Api.WatchNight(NightId, Update, Picked);
+    }
+
+    /// <summary>Someone's picks go into the night on show; it is read again only when they aren't on it yet. Sheet view hears of them itself.</summary>
+    private void Picked(BallotSaved saved) => _ = InvokeAsync(async () =>
+    {
+        Ballots.Heard(saved);
+        if (View is null || ShowSheet)
+        {
+            return;
+        }
+
+        if (View.WithBallot(saved) is not { } night)
+        {
+            Update();
+            return;
+        }
+
+        View = night;
+        StateHasChanged();
+        // A pick changes the points a host sees on their games.
+        await ReadHostGames();
+        StateHasChanged();
+    });
+
+    /// <summary>The host's own games, while Host games is open.</summary>
+    private Task ReadHostGames() => Who is { } host && _showsPoints && !ShowSheet && View is { Cancelled: false }
+        ? _hostCalls.UpdateAsync(async () =>
+        {
+            var asked = _hostCalls.Ask();
+            var call = (await Api.GetHostCallAsync(Link, NightId, host, includePoints: true)).Value;
+            if (_hostCalls.Take(asked))
+            {
+                HostCall = call ?? HostCall;
+            }
+        })
+        : Task.CompletedTask;
+
     /// <summary>The name this device remembers, when the night doesn't show it (they aren't coming yet).</summary>
     private string? MyName;
 
@@ -732,14 +796,21 @@ else
     private async Task Claimed(Guid? person)
     {
         Status = person is null ? "Welcome to the club." : "That name is yours now.";
+        SheetReads++;
         await Reload();
         // The name's sign-ups move across as each module handles the merge: look again until they show as mine.
         for (var tries = 0; person is { } name && tries < 20 && await StillOnTheNight(name); tries++)
         {
             await Task.Delay(500);
+            SheetReads++;
             await Reload();
         }
+
+        SheetReads++;
     }
+
+    /// <summary>Raised when the viewer changed something here that Sheet view shows, so that it reads its night again.</summary>
+    private int SheetReads;
 
     /// <summary>Whether a name is still coming. In Sheet view this page holds only the heading, so it reads who is coming for this.</summary>
     private async Task<bool> StillOnTheNight(Guid name) =>
@@ -772,6 +843,7 @@ else
         // A name given during this live session (to send feedback on switching view, #113): the circuit's cookie is older than it.
         Me ??= Session.PersonId;
 
+        Watch();
         var (asked, askedAt) = (_nights.Ask(), Clock.GetUtcNow());
         var openAs = OpenAs;
         var r = await Api.GetNightAsync(Link, NightId, openAs: openAs);
@@ -782,7 +854,7 @@ else
 
         // Gone from the night since it was last read: withdrawn, or merged into an account that has their place now.
         var wasComing = Coming.Any(p => p.Id == Me);
-        View = r.Value;
+        View = r.Value is { } night ? Ballots.Into(night, SavedBallots.WithBallot) : null;
         if (View is not null && openAs != OpenAs && OpenedOtherwise)
         {
             // The browser said which view it remembers while the night was being read.
@@ -807,40 +879,26 @@ else
         }
         // Never left on the loading skeleton: a night that can't be shown (gone, past, or any refusal) says so.
         Error = r.Ok && View is not null ? null : r.Message ?? "This game night can't be shown. Choose a night from the list.";
-        // The host's own games, while Host games is open.
-        if (Who is { } host && _showsPoints && !ShowSheet && View is { Cancelled: false })
-        {
-            var askedHostCall = _hostCalls.Ask();
-            var call = (await Api.GetHostCallAsync(Link, NightId, host, includePoints: true)).Value;
-            if (_hostCalls.Take(askedHostCall))
-            {
-                HostCall = call ?? HostCall;
-            }
-        }
-        // Closed while the night was being read: updates asked for now would never end.
-        if (View is not null && _watchedNight != View.GameNightId && !_closed)
-        {
-            _watch?.Dispose();
-            _watchedNight = View.GameNightId;
-            // Someone's picks or games changed: reload so everyone's picks are current (FR-018).
-            _watch = Api.WatchRankedCounts(View.GameNightId, changed => Update());
-        }
-
+        await ReadHostGames();
         if (View is not null && !_closed)
         {
-            // A phase opens or closes at its time, whenever the message that says so comes; Sheet view is drawn again with this page.
+            // A phase opens or closes at its time, whenever the message that says so comes.
             (_phases ??= new NextPhaseTime(Clock, Update)).Watch(View.Phases.SelectMany(p => new[] { p.OpensAt, p.ClosesAt }), askedAt);
         }
     }
 
-    private void Update() => _ = InvokeAsync(() => _nights.UpdateAsync(async () =>
+    private void Update() => _ = InvokeAsync(() =>
     {
-        // A refused change's message stays until the person acts again: an update is not their doing (#113).
-        var said = View is null ? null : Error;
-        await Reload();
-        Error ??= said;
-        StateHasChanged();
-    }));
+        Ballots.Forget();
+        return _nights.UpdateAsync(async () =>
+        {
+            // A refused change's message stays until the person acts again: an update is not their doing (#113).
+            var said = View is null ? null : Error;
+            await Reload();
+            Error ??= said;
+            StateHasChanged();
+        });
+    });
 
     private NextPhaseTime? _phases;
 
@@ -867,9 +925,9 @@ else
             // The night's games offered and its hosts change with the host's nominations.
             var asked = _nights.Ask();
             var night = (await Api.GetNightAsync(Link, NightId, openAs: OpenAs)).Value;
-            if (_nights.Take(asked))
+            if (_nights.Take(asked) && night is not null)
             {
-                View = night ?? View;
+                View = Ballots.Into(night, SavedBallots.WithBallot);
             }
         }),
         ["StatusChanged"] = EventCallback.Factory.Create<string>(this, s => Status = s),

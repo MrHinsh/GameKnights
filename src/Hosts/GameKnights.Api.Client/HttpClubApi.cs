@@ -15,7 +15,7 @@ namespace GameKnights.Api.Client;
 /// <summary>
 /// The typed client over the API's HTTP operations (described at /openapi/v1.json). Failures come back
 /// as the API's problem details: the "code" extension and the title become <see cref="ApiResult{T}"/>'s
-/// Code and Message. Live ranked counts arrive through the live-updates port, not HTTP.
+/// Code and Message. What changes on a night while a page is open arrives through the live-updates port, not HTTP.
 /// </summary>
 public sealed partial class HttpClubApi(HttpClient http, IApiIdentity identity, ILiveUpdates live) : IClubApi
 {
@@ -88,9 +88,18 @@ public sealed partial class HttpClubApi(HttpClient http, IApiIdentity identity, 
     public Task<ApiResult<HostCallView>> RemoveExpansionAsync(string link, Guid nightId, Guid personId, Guid nominationId, string name, bool includePoints = false, CancellationToken ct = default) =>
         HostCallAsync(HttpMethod.Delete, $"api/n/{Seg(link)}/nights/{nightId}/host-call/{personId}/nominations/{nominationId}/expansions?name={Uri.EscapeDataString(name)}", null, includePoints, ct);
 
-    public IDisposable WatchRankedCounts(Guid gameNightId, Action<IReadOnlyDictionary<Guid, int>> onChange) =>
-        live.Watch<IReadOnlyList<RankedCount>>(
-            SelectionLiveTopics.RankedCountsFor(gameNightId), counts => onChange(counts.ToDictionary(c => c.GameId, c => c.Count)));
+    public IDisposable WatchNight(Guid gameNightId, Action onOutOfDate, Action<BallotSaved>? onBallotSaved = null) => new Watches(
+        live.Watch<NightOutOfDate>(SelectionLiveTopics.NightOutOfDateFor(gameNightId), _ => onOutOfDate()),
+        onBallotSaved is null ? null : live.Watch(SelectionLiveTopics.BallotSavedFor(gameNightId), onBallotSaved));
+
+    private sealed class Watches(IDisposable night, IDisposable? ballots) : IDisposable
+    {
+        public void Dispose()
+        {
+            night.Dispose();
+            ballots?.Dispose();
+        }
+    }
 
     public Task<ApiResult<SeatingView>> GetSeatingAsync(CancellationToken ct = default) =>
         SendAsync<SeatingView>(HttpMethod.Get, "api/seating/current", null, ct);

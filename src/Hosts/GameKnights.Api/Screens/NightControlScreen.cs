@@ -119,7 +119,7 @@ public sealed class NightControlScreen(
             p.Kind, PhaseName(p.Kind), p.State.ToString(), p.OpensAt, p.ClosesAt, When(p.State, p.OpensAt, p.ClosesAt),
             p.Kind == Democracy.HostCall
                 ? $"{hosts} {(hosts == 1 ? "host" : "hosts")} offered {offered.Count} {(offered.Count == 1 ? "game" : "games")}"
-                : $"{picked.Count} of {registered} have picked",
+                : SavedBallots.PickedSummary(picked.Count, registered),
             p.Locked)).ToList();
 
         return new NightDetailView(night.Id.Value, night.Name, night.Date, night.StartTime, night.ClosingTime, night.Venue, night.Capacity,

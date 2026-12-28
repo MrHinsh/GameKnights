@@ -169,10 +169,12 @@ public class SheetChoicesTests(RunningApp app)
 
     /// <summary>
     /// The person's picks as another tab saved them, with the event that would tell this page taken away: the page still shows
-    /// what it showed, however quickly live updates come.
+    /// what it showed, however quickly live updates come. Those on their way go first: a saved ballot's message gives it as it is
+    /// when the message is sent, so one still to come would bring the other tab's change with it.
     /// </summary>
     private Task<bool> InAnotherTabAsync(Night night, IReadOnlyList<Guid> places, IReadOnlyList<Guid>? ok = null, bool? anyGame = null, PreferredComplexity? heavy = null) => UseAsync(async sp =>
     {
+        await sp.GetRequiredService<OutboxDispatcher>().DispatchPendingAsync(Ct);
         var db = sp.GetRequiredService<SelectionDbContext>();
         return await db.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
         {
@@ -196,9 +198,6 @@ public class SheetChoicesTests(RunningApp app)
     });
 
     private static ILocator Saved(IPage page) => page.Locator("[data-mine=true] .sv-saved");
-
-    /// <summary>Holds the page's next reading of the night, so the other tab's change does not reach it before the tap.</summary>
-    private HeldAnswers.Held Behind(Night night) => app.Answers.Next($"/api/nights/{night.Id.Value}/democracy");
 
     /// <summary>On paper too: each pick keeps the number of its own place, with an empty one left out, and any game is said in words.</summary>
     [Fact]
@@ -238,17 +237,18 @@ public class SheetChoicesTests(RunningApp app)
         var names = night.Games.Select(g => g.Name).ToList();
         var id = await IdsAsync(night);
         var (a, b, c, d) = (id[names[0]], id[names[1]], id[names[2]], id[names[3]]);
+        await UseAsync(sp => sp.GetRequiredService<OutboxDispatcher>().DispatchPendingAsync(Ct));
         var page = await OpenAsync(night, 1280, 800, asThem: true);
         var mine = page.Locator("[data-mine=true]");
-        HeldAnswers.Held behind;
+        // The live page has its night, so its own reading is counted already.
+        await Assertions.Expect(mine).ToBeVisibleAsync();
+        var asked = app.Answers.Asked($"/api/nights/{night.Id.Value}/democracy");
 
         // OK tapped for a game the other tab has just marked OK: it is OK, not taken off.
         await mine.GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^Also happy to play") }).ClickAsync();
         var happy = page.GetByRole(AriaRole.Dialog, new() { Name = "Also happy to play" });
-        behind = Behind(night);
         await InAnotherTabAsync(night, [a], ok: [d]);
         await happy.GetByRole(AriaRole.Button, new() { Name = $"OK: {names[3]}" }).ClickAsync();
-        behind.Deliver();
         await Assertions.Expect(Saved(page)).ToBeAttachedAsync();
         await happy.GetByRole(AriaRole.Button, new() { Name = "Close" }).ClickAsync();
         await ShowsAsync(page, night, names[0], Empty, Empty, names[3]);
@@ -256,31 +256,27 @@ public class SheetChoicesTests(RunningApp app)
         // Clear tapped on the 1st the page shows, which the other tab has changed: that new 1st stays.
         await mine.GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^1st Choice") }).ClickAsync();
         var first = page.GetByRole(AriaRole.Dialog, new() { Name = "Your 1st choice" });
-        behind = Behind(night);
         await InAnotherTabAsync(night, [b, a], ok: [d]);
         await first.GetByRole(AriaRole.Button, new() { Name = "Clear" }).ClickAsync();
-        behind.Deliver();
         await ShowsAsync(page, night, names[1], names[0], Empty, names[3]);
 
         // The same game chosen for the same cell in both: it is there, not freed.
         await first.GetByRole(AriaRole.Button, new() { Name = "Close" }).ClickAsync();
         await mine.GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^3rd Choice") }).ClickAsync();
         var third = page.GetByRole(AriaRole.Dialog, new() { Name = "Your 3rd choice" });
-        behind = Behind(night);
         await InAnotherTabAsync(night, [b, a, c], ok: [d]);
         await third.GetByRole(AriaRole.Button, new() { Name = $"Choose {names[2]} as your 3rd choice" }).ClickAsync();
-        behind.Deliver();
         await ShowsAsync(page, night, names[1], names[0], names[2], names[3]);
+        // Every tap shows from its own answer: the night was not read again for any of them.
+        Assert.Equal(asked, app.Answers.Asked($"/api/nights/{night.Id.Value}/democracy"));
 
         // Any game cleared after the other tab has replaced it with picks: the picks stay.
         await third.GetByRole(AriaRole.Button, new() { Name = "Close" }).ClickAsync();
         await InAnotherTabAsync(night, [], anyGame: true);
         await ReloadAsync(page);
         await mine.GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^1st Choice") }).ClickAsync();
-        behind = Behind(night);
         await InAnotherTabAsync(night, [c]);
         await first.GetByRole(AriaRole.Button, new() { Name = "Clear" }).ClickAsync();
-        behind.Deliver();
         await ShowsAsync(page, night, names[2], Empty, Empty, NoneTicked);
     }
 

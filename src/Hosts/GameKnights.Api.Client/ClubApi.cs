@@ -15,8 +15,11 @@ namespace GameKnights.Api.Client;
 /// </summary>
 public partial interface IClubApi
 {
-    /// <summary>Be told each game's ranked count (game id → count) whenever it changes. Dispose to stop.</summary>
-    IDisposable WatchRankedCounts(Guid gameNightId, Action<IReadOnlyDictionary<Guid, int>> onChange);
+    /// <summary>
+    /// Be told when a night changes. <paramref name="onOutOfDate"/>: read it again. <paramref name="onBallotSaved"/>: someone's
+    /// ballot, whole, so nothing is read for it; left out by a page that shows no picks. Dispose to stop.
+    /// </summary>
+    IDisposable WatchNight(Guid gameNightId, Action onOutOfDate, Action<BallotSaved>? onBallotSaved = null);
     // The club link as the full attendee system: every upcoming night, by night id (no account).
 
     /// <summary>Every upcoming game night the link opens; with <paramref name="you"/>, that person's own name too when it is this browser's remembered name or the signed-in member (no list of names: FR-314-2).</summary>

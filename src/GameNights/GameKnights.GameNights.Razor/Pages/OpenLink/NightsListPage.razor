@@ -217,7 +217,8 @@ else
 
         foreach (var night in Nights.Nights.Where(n => !_watches.ContainsKey(n.GameNightId)))
         {
-            _watches[night.GameNightId] = Api.WatchRankedCounts(night.GameNightId, changed => Update());
+            // Not of picks: the list shows none.
+            _watches[night.GameNightId] = Api.WatchNight(night.GameNightId, Update);
         }
 
         (_phases ??= new NextPhaseTime(Clock, Update)).Watch(Nights.Nights.SelectMany(n => n.Phases).SelectMany(p => new[] { p.OpensAt, p.ClosesAt }), asked);

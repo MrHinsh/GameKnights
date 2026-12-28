@@ -31,6 +31,11 @@ public sealed class SignalRLiveUpdates(IHubContext<LiveUpdatesHub> hub) : ILiveU
     public async Task PublishAsync<T>(LiveTopic topic, T message, CancellationToken ct)
     {
         await hub.Clients.Group(LiveUpdatesHub.Group(topic.Id)).SendAsync(topic.Kind, topic.Id, message, ct);
+        await PublishToPagesAsync(topic, message, ct);
+    }
+
+    public Task PublishToPagesAsync<T>(LiveTopic topic, T message, CancellationToken ct)
+    {
         List<Action<object?>> targets;
         lock (_gate)
         {
@@ -41,6 +46,8 @@ public sealed class SignalRLiveUpdates(IHubContext<LiveUpdatesHub> hub) : ILiveU
         {
             target(message);
         }
+
+        return Task.CompletedTask;
     }
 
     public IDisposable Watch<T>(LiveTopic topic, Action<T> onMessage)

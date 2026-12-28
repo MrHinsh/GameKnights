@@ -33,11 +33,12 @@ public sealed record NightNomination(Guid NominationId, string HostName, int Num
 /// are still their own nominations, not yet changed (FR-016a); <c>Hosting</c>: they offered a game. <c>Places</c> holds each
 /// pick in its own place, an all-zeros id where one is empty; <c>AnyGame</c>: they will play any game, in place of picks (FR-021), and
 /// <c>PreferredComplexity</c> how heavy ("Light", "Medium" or "Heavy"), null for no preference (FR-027).
+/// <c>BallotUpdatedAt</c>: when their ballot was saved, null when none was (a host's untouched picks included).
 /// </summary>
 public sealed record ParticipantView(
     Guid Id, string Name, bool HasAccount, IReadOnlyList<Guid> Picks, IReadOnlyList<Guid> Ok,
     bool PicksAreDefault = false, bool Hosting = false, IReadOnlyList<Guid>? No = null, IReadOnlyList<Guid>? Places = null, bool AnyGame = false,
-    string? PreferredComplexity = null);
+    string? PreferredComplexity = null, DateTimeOffset? BallotUpdatedAt = null);
 
 /// <summary>
 /// The parts of a night given only when asked for: the waiting list, with whether the caller is on it and may join it; the

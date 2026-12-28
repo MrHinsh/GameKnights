@@ -1,0 +1,362 @@
+using System.Text.RegularExpressions;
+using GameKnights.GameNights.Contracts;
+using GameKnights.People.Contracts;
+using GameKnights.Selection.Contracts;
+using GameKnights.Selection.Data;
+using GameKnights.SharedKernel;
+using GameKnights.SharedKernel.Data;
+using GameKnights.SharedKernel.Events;
+using GameKnights.Workers.Dispatch;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Playwright;
+
+namespace GameKnights.Tests.E2E;
+
+/// <summary>
+/// #45: a saved ballot reaches every page open on the night whole, so nobody looking reads the night again for it, however many
+/// are looking. Everything else that changes a night still has them read it again.
+/// </summary>
+public class SavedPicksReachOpenPagesTests(RunningApp app) : IClassFixture<RunningApp>
+{
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    private string Night => $"/api/n/{Uri.UnescapeDataString(app.ClubLinkPath[3..])}/nights/{app.CurrentNight.Value}";
+    private string Sheet => $"/api/nights/{app.CurrentNight.Value}/democracy";
+
+    private static ILocator Live(IPage page) => page.Locator("[data-sheet-live=true], [data-live=true]").First;
+
+    /// <summary>A person's row on the Night page, and their card on Sheet view.</summary>
+    private static ILocator On(IPage page, string name) => page.Locator("tr, [data-card=participant]").Filter(new() { HasText = name });
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(6)]
+    public async Task However_many_are_looking_no_page_reads_anything_for_a_pick(int looking)
+    {
+        var name = "Voter " + looking;
+        var voter = await ComingAsync(name);
+        var me = await ComingAsync("Looking " + looking);
+        await DeliveredAsync();
+        List<(string Kind, IPage Page)> pages = [];
+        for (var i = 0; i < looking; i++)
+        {
+            pages.Add(("night", await OpenAsync(app.NightPath + "?view=guided")));
+            pages.Add(("sheet", await OpenAsync(app.NightPath + "?view=whole-night")));
+            pages.Add(("picks", await OpenAsync($"{app.NightPath}/picks/{me.Value}", me)));
+            pages.Add(("nights", await OpenAsync(app.ClubLinkPath)));
+            pages.Add(("control", await OpenAsync("/organiser/nights?night=" + app.CurrentNight.Value, organiser: true)));
+        }
+
+        foreach (var (_, page) in pages.Where(p => p.Kind == "sheet"))
+        {
+            await ShowEveryoneAsync(page);
+        }
+
+        await SettledAsync();
+        var asked = app.Answers.AskedInAll;
+        var game = await PickAsync(voter);
+        await DeliveredAsync();
+
+        var picked = await PickedAsync();
+        foreach (var (kind, page) in pages)
+        {
+            if (kind is "night" or "sheet")
+            {
+                await Assertions.Expect(On(page, name)).ToContainTextAsync(game);
+            }
+            else if (kind == "control")
+            {
+                await Assertions.Expect(page.Locator(".phase-name").Filter(new() { HasText = "have picked" })).ToContainTextAsync($"{picked} of ");
+            }
+        }
+
+        await Task.Delay(1000, Ct);
+        Assert.Equal(asked, app.Answers.AskedInAll);
+    }
+
+    /// <summary>The answer on its way was worked out before the pick: the pick, heard meanwhile, goes into it.</summary>
+    [Theory]
+    [InlineData("guided")]
+    [InlineData("whole-night")]
+    public async Task A_pick_saved_while_the_page_reads_the_night_is_on_it_when_the_answer_comes(string view)
+    {
+        var name = "During " + view;
+        var voter = await ComingAsync(name);
+        await DeliveredAsync();
+        var page = await OpenAsync($"{app.NightPath}?view={view}");
+        await ShowEveryoneAsync(page);
+        await SettledAsync();
+
+        var path = view == "guided" ? Night : Sheet;
+        var reading = app.Answers.Next(path);
+        await ComingAsync("Joins " + view);
+        await DeliveredAsync();
+        await reading.WorkedOut;
+        var game = await PickAsync(voter);
+        await DeliveredAsync();
+        var asked = app.Answers.Asked(path);
+        reading.Deliver();
+
+        await ShowEveryoneAsync(page);
+        await Assertions.Expect(On(page, "Joins " + view)).ToBeVisibleAsync();
+        await Assertions.Expect(On(page, name)).ToContainTextAsync(game);
+        Assert.Equal(asked, app.Answers.Asked(path));
+    }
+
+    /// <summary>Two saves for the same person, both told of late: every page ends on the last of them.</summary>
+    [Fact]
+    public async Task Of_two_saves_for_the_same_person_every_page_ends_on_the_last()
+    {
+        var voter = await ComingAsync("Twice");
+        await DeliveredAsync();
+        IPage[] pages = [await OpenAsync(app.NightPath + "?view=guided"), await OpenAsync(app.NightPath + "?view=whole-night")];
+        await ShowEveryoneAsync(pages[1]);
+
+        var first = await PickAsync(voter, 0);
+        var last = await PickAsync(voter, 1);
+        await DeliveredAsync();
+
+        foreach (var page in pages)
+        {
+            await Assertions.Expect(On(page, "Twice")).ToContainTextAsync(last);
+            await Assertions.Expect(On(page, "Twice")).Not.ToContainTextAsync(first);
+        }
+    }
+
+    /// <summary>Someone who signed up with the page never told: it has nowhere to put their picks, so it reads the night again.</summary>
+    [Theory]
+    [InlineData("guided")]
+    [InlineData("whole-night")]
+    public async Task A_page_without_the_person_who_picked_reads_the_night_again(string view)
+    {
+        await DeliveredAsync();
+        var page = await OpenAsync($"{app.NightPath}?view={view}");
+        var name = "Unheard " + view;
+        var voter = await ComingAsync(name, unheard: true);
+        await SettledAsync();
+        await Assertions.Expect(On(page, name)).ToHaveCountAsync(0);
+
+        var path = view == "guided" ? Night : Sheet;
+        var asked = app.Answers.Asked(path);
+        var game = await PickAsync(voter);
+        await DeliveredAsync();
+
+        await ShowEveryoneAsync(page);
+        await Assertions.Expect(On(page, name)).ToContainTextAsync(game);
+        // Pages of the tests before this one stay with the server for a while, and read it too.
+        Assert.True(app.Answers.Asked(path) > asked);
+    }
+
+    /// <summary>A pick changes the points a host sees on their own games: those are read again, and the night is not.</summary>
+    [Fact]
+    public async Task While_Host_games_is_open_a_pick_reads_the_hosts_games_again_and_not_the_night()
+    {
+        var voter = await ComingAsync("Points");
+        await DeliveredAsync();
+        var page = await OpenAsync(app.NightPath + "?view=guided&host=1", organiser: true);
+        await Assertions.Expect(page.Locator("[data-points]").First).ToBeVisibleAsync();
+        await SettledAsync();
+
+        var hostCall = $"{Night}/host-call";
+        var (night, all) = (app.Answers.Asked(Night), app.Answers.AskedInAll);
+        await PickAsync(voter);
+        await DeliveredAsync();
+        await SettledAsync();
+
+        Assert.Equal(night, app.Answers.Asked(Night));
+        Assert.True(app.Answers.AskedInAll == all + 1, $"Asked {app.Answers.AskedInAll - all} times; {hostCall} once is right.");
+    }
+
+    /// <summary>The Night page draws Sheet view again whenever it changes itself: the sheet has its own night, and does not read it for that.</summary>
+    [Fact]
+    public async Task Sheet_view_reads_its_night_as_it_opens_and_not_as_the_page_around_it_is_drawn()
+    {
+        await DeliveredAsync();
+        await SettledAsync();
+        var asked = app.Answers.Asked(Sheet);
+        var page = await OpenAsync(app.NightPath + "?view=whole-night");
+        await SettledAsync();
+        // Once as the page is first drawn on the server, and once as it comes alive.
+        Assert.Equal(asked + 2, app.Answers.Asked(Sheet));
+
+        // The heading alone is read again: its page draws the sheet with it.
+        var reading = app.Answers.Next(Night);
+        await ComingAsync("Heading");
+        await DeliveredAsync();
+        await reading.WorkedOut;
+        await SettledAsync();
+        Assert.Equal(asked + 3, app.Answers.Asked(Sheet));
+        reading.Deliver();
+        await SettledAsync();
+        Assert.Equal(asked + 3, app.Answers.Asked(Sheet));
+        await Assertions.Expect(Live(page)).ToBeAttachedAsync();
+    }
+
+    [Fact]
+    public async Task The_Night_page_asks_the_browser_once_for_all_it_holds()
+    {
+        var context = await app.Browser.NewContextAsync();
+        await context.AddInitScriptAsync("""
+            window.asked = [];
+            let real;
+            Object.defineProperty(window, 'gkNightPageHolds', { set(v) { real = v; }, get() { return (...a) => { window.asked.push('holds'); return real(...a); }; } });
+            const evaluate = window.eval;
+            window.eval = code => { if (code.includes('matchMedia')) window.asked.push(code); return evaluate(code); };
+            const read = Storage.prototype.getItem;
+            window.reads = [];
+            Storage.prototype.getItem = function (key) { window.reads.push(key); return read.call(this, key); };
+            """);
+        var page = await context.NewPageAsync();
+        await page.GotoAsync(app.BaseUrl + app.NightPath + "?view=guided");
+        await Assertions.Expect(Live(page)).ToBeAttachedAsync();
+
+        // The shared list (CompactList) asks for the width it folds at itself, on every page that has one.
+        Assert.Equal(["holds"], (await page.EvaluateAsync<string[]>("window.asked")).Where(a => !a.Contains("min-width: 768px", StringComparison.Ordinal)));
+        Assert.Single(await page.EvaluateAsync<string[]>("window.reads.filter(k => k.includes('filters'))"));
+    }
+
+    /// <summary>A pick made while the connection is down is on the page when it comes back, and after Reload page when it does not.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_page_that_lost_its_connection_ends_on_the_stored_picks(bool comesBack)
+    {
+        var name = comesBack ? "Back" : "Gone";
+        var voter = await ComingAsync(name);
+        await DeliveredAsync();
+        var context = await app.Browser.NewContextAsync(new() { ViewportSize = new() { Width = 1280, Height = 800 } });
+        var page = await context.NewPageAsync();
+        var down = false;
+        List<(IWebSocketRoute Page, IWebSocketRoute Server)> open = [];
+        await page.RouteWebSocketAsync(new Regex("/_blazor"), socket =>
+        {
+            if (Volatile.Read(ref down))
+            {
+                _ = socket.CloseAsync();
+                return;
+            }
+
+            open.Add((socket, socket.ConnectToServer()));
+        });
+        // With no socket to be had it would come back over plain requests.
+        await page.RouteAsync(new Regex("/_blazor"), route => Volatile.Read(ref down) ? route.AbortAsync() : route.ContinueAsync());
+        await page.GotoAsync(app.BaseUrl + app.NightPath + "?view=guided");
+        await Assertions.Expect(Live(page)).ToBeAttachedAsync();
+        Assert.NotEmpty(open);
+
+        Volatile.Write(ref down, true);
+        foreach (var (browser, server) in open)
+        {
+            await server.CloseAsync();
+            await browser.CloseAsync();
+        }
+
+        var banner = page.Locator("#components-reconnect-modal");
+        await Assertions.Expect(banner).ToBeVisibleAsync(new() { Timeout = 15_000 });
+        var game = await PickAsync(voter);
+        await DeliveredAsync();
+        await Task.Delay(500, Ct);
+        await Assertions.Expect(On(page, name)).Not.ToContainTextAsync(game);
+
+        Volatile.Write(ref down, false);
+        if (!comesBack)
+        {
+            await page.EvalOnSelectorAsync("#components-reconnect-modal", "e => { e.className = 'reconnect components-reconnect-failed'; }");
+            await banner.Locator(".reconnect-failed").GetByRole(AriaRole.Button, new() { Name = "Reload page" }).ClickAsync();
+        }
+
+        await Assertions.Expect(On(page, name)).ToContainTextAsync(game, new() { Timeout = 30_000 });
+        await Assertions.Expect(banner).ToBeHiddenAsync();
+    }
+
+    private async Task<IPage> OpenAsync(string path, PersonId? asThem = null, bool organiser = false)
+    {
+        var page = await (await app.Browser.NewContextAsync(new() { ViewportSize = new() { Width = 1280, Height = 800 } })).NewPageAsync();
+        if (asThem is { } person)
+        {
+            await page.GotoAsync($"{app.BaseUrl}/attend/remember?link={Uri.EscapeDataString(Uri.UnescapeDataString(app.ClubLinkPath[3..]))}&person={person.Value}");
+        }
+
+        if (organiser)
+        {
+            await page.GotoAsync(app.BaseUrl + "/organiser/nights");
+            await page.GetByRole(AriaRole.Button, new() { Name = "Alex Organiser" }).ClickAsync();
+            await Assertions.Expect(Live(page)).ToBeAttachedAsync();
+            await ClaimStep.AnswerNoneAsync(page, app.BaseUrl);
+        }
+
+        await page.GotoAsync(app.BaseUrl + path);
+        await Assertions.Expect(Live(page)).ToBeAttachedAsync();
+        return page;
+    }
+
+    /// <summary>Sheet view draws six cards at a time.</summary>
+    private static async Task ShowEveryoneAsync(IPage page)
+    {
+        await Assertions.Expect(page.Locator("tr, [data-card=participant]").First).ToBeVisibleAsync();
+        var more = page.Locator("[data-sheet]").GetByRole(AriaRole.Button, new() { Name = "Show more" });
+        for (var i = 0; i < 10 && await more.CountAsync() > 0; i++)
+        {
+            var shown = await page.Locator("[data-card=participant]").CountAsync();
+            await more.ClickAsync();
+            await Assertions.Expect(page.Locator("[data-card=participant]")).Not.ToHaveCountAsync(shown);
+        }
+    }
+
+    private async Task<PersonId> ComingAsync(string name, bool unheard = false)
+    {
+        using var scope = app.Services.CreateScope();
+        var person = (await scope.ServiceProvider.GetRequiredService<IAddNameOnlyMember>().AddAsync(name, null, Channel.OpenLink, Ct)).Value!.Id;
+        if (unheard)
+        {
+            var db = scope.ServiceProvider.GetRequiredService<GameKnights.GameNights.Data.GameNightsDbContext>();
+            await db.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
+            {
+                await using var both = await db.Database.BeginTransactionAsync(Ct);
+                Assert.True((await scope.ServiceProvider.GetRequiredService<IRegister>().RegisterAsync(app.CurrentNight, person, person, Channel.OpenLink, Ct)).IsSuccess);
+                db.RemoveRange(db.ChangeTracker.Entries<OutboxMessage>().Select(e => e.Entity).ToList());
+                await db.SaveChangesAsync(Ct);
+                await both.CommitAsync(Ct);
+                return true;
+            });
+            return person;
+        }
+
+        var r = await scope.ServiceProvider.GetRequiredService<IRegister>().RegisterAsync(app.CurrentNight, person, person, Channel.OpenLink, Ct);
+        Assert.True(r.IsSuccess, r.Refusal?.Message);
+        return person;
+    }
+
+    /// <summary>Ranks one offered game, by its place in the list, and gives its name.</summary>
+    private async Task<string> PickAsync(PersonId person, int which = 0)
+    {
+        using var scope = app.Services.CreateScope();
+        var offered = (await scope.ServiceProvider.GetRequiredService<ISelectionQueries>().GetOfferedGamesAsync(app.CurrentNight, Ct)).Select(o => o.GameId).ToList();
+        var games = (await scope.ServiceProvider.GetRequiredService<GameKnights.Library.Contracts.IGameQueries>().GetManyAsync(offered, Ct)).Values.OrderBy(g => g.Name).ToList();
+        var cast = await scope.ServiceProvider.GetRequiredService<IRankOfferedGames>().CastAsync(app.CurrentNight, person, [games[which].Id], [], [], null, Channel.OpenLink, Ct);
+        Assert.True(cast.IsSuccess, cast.Refusal?.Message);
+        return games[which].Name;
+    }
+
+    private async Task<int> PickedAsync()
+    {
+        using var scope = app.Services.CreateScope();
+        return (await scope.ServiceProvider.GetRequiredService<ISelectionQueries>().GetBallotsAsync(app.CurrentNight, Ct)).Count(b => b.HasChosen);
+    }
+
+    /// <summary>Every event so far has reached the open pages.</summary>
+    private Task<int> DeliveredAsync() => app.Services.GetRequiredService<OutboxDispatcher>().DispatchPendingAsync(Ct);
+
+    /// <summary>No page has asked for anything for a second.</summary>
+    private async Task SettledAsync()
+    {
+        for (var (asked, quiet) = (-1, 0); quiet < 5;)
+        {
+            await Task.Delay(200, Ct);
+            var now = app.Answers.AskedInAll;
+            quiet = now == asked ? quiet + 1 : 0;
+            asked = now;
+        }
+    }
+}

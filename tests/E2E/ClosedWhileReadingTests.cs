@@ -104,7 +104,7 @@ public class ClosedWhileReadingTests(RunningApp app) : IClassFixture<RunningApp>
 
         protected override object? Invoke(MethodInfo? targetMethod, object?[]? args)
         {
-            if (targetMethod!.Name == nameof(IClubApi.WatchRankedCounts))
+            if (targetMethod!.Name == nameof(IClubApi.WatchNight))
             {
                 Interlocked.Increment(ref _open);
                 return new Ending(() => Interlocked.Decrement(ref _open));

@@ -24,6 +24,9 @@ public sealed class NewestAnswer
         return true;
     }
 
+    /// <summary>Something asked for has not been answered yet.</summary>
+    public bool Waiting => _shown < _asked;
+
     private bool _updating;
     private bool _again;
 

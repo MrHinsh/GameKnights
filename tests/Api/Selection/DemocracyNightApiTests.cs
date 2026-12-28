@@ -56,6 +56,24 @@ public sealed class DemocracyNightApiTests(ApiApp app) : IClassFixture<ApiApp>
         Assert.Equal("host-call-closed", sheet.GetProperty("refusals").GetProperty("nomination").GetString());
     }
 
+    /// <summary>#45: when each ballot was saved, the same on both views of a night; a host's untouched picks were never saved, so they have no time.</summary>
+    [Fact]
+    [Covers("GET", "/api/nights/{nightId:guid}/democracy")]
+    [Covers("GET", "/api/n/{link}/nights/{nightId:guid}/")]
+    public async Task Each_persons_ballot_says_when_it_was_saved_and_a_default_one_does_not()
+    {
+        var sheet = await app.Member.Get(Sheet).Ok();
+        var night = await app.Member.Get($"/api/n/{Uri.EscapeDataString(app.ClubLink)}/nights/{app.Night.Value}").Ok();
+        var people = night.GetProperty("participants").EnumerateArray().ToList();
+
+        Assert.NotEmpty(people);
+        Assert.All(people, p => Assert.Equal(p.GetProperty("ballotUpdatedAt").ToString(), Card(sheet, p.GetProperty("id").GetGuid()).GetProperty("ballotUpdatedAt").ToString()));
+        Assert.Equal(JsonValueKind.String, Card(sheet, app.Dana.Value).GetProperty("ballotUpdatedAt").ValueKind);
+        var untouched = people.Where(p => p.GetProperty("picksAreDefault").GetBoolean()).ToList();
+        Assert.NotEmpty(untouched);
+        Assert.All(untouched, p => Assert.Equal(JsonValueKind.Null, p.GetProperty("ballotUpdatedAt").ValueKind));
+    }
+
     [Fact]
     [Covers("GET", "/api/nights/{nightId:guid}/democracy")]
     public async Task A_name_only_member_is_known_by_the_club_link_cookie_with_no_person_id_sent()
