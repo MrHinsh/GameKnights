@@ -40,6 +40,19 @@ public sealed class HeldAnswers : IStartupFilter
         return held;
     }
 
+    private readonly ConcurrentQueue<Held> _saves = new();
+
+    /// <summary>
+    /// Holds the next PUT to this path on its way in: <see cref="Held.WorkedOut"/> says it has been sent, and it is worked out only
+    /// once delivered, on whatever has changed meanwhile.
+    /// </summary>
+    public Held NextSave(string path)
+    {
+        var held = new Held(path);
+        _saves.Enqueue(held);
+        return held;
+    }
+
     /// <summary>How many times this path has been asked for with GET.</summary>
     public int Asked(string path) => _asked.GetValueOrDefault(path);
 
@@ -62,6 +75,13 @@ public sealed class HeldAnswers : IStartupFilter
                     await context.Response.WriteAsJsonAsync(new { code = "not-now", title = refused.Title });
                     return;
                 }
+            }
+
+            if (HttpMethods.IsPut(context.Request.Method) && _saves.TryPeek(out var save)
+                && string.Equals(context.Request.Path.Value, save.Path, StringComparison.Ordinal) && _saves.TryDequeue(out save))
+            {
+                save.Worked.TrySetResult();
+                await save.Go.Task.WaitAsync(TimeSpan.FromSeconds(30));
             }
 
             if (!HttpMethods.IsGet(context.Request.Method) || !_waiting.TryPeek(out var held)
