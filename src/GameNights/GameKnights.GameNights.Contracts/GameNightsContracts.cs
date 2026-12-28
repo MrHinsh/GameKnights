@@ -79,6 +79,12 @@ public interface IGameNightQueries
     /// <summary>The series' name; null when there is no such series.</summary>
     Task<string?> GetSeriesNameAsync(Guid series, CancellationToken ct);
 
+    /// <summary>
+    /// Every series the club has, running ones first, then by name; ended ones included. It does not give a series' next
+    /// night: that needs the nights read too, and what asks here never shows it. <see cref="IScheduleNights.ListSeriesAsync"/> gives it.
+    /// </summary>
+    Task<IReadOnlyList<GameNightSeriesSummaryDto>> GetAllSeriesAsync(CancellationToken ct);
+
     /// <summary>Who is coming to the night, first to sign up first.</summary>
     Task<IReadOnlyList<RegistrationDto>> GetRegistrationsAsync(GameNightId id, CancellationToken ct);
 

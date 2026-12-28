@@ -59,6 +59,9 @@ public sealed class SchedulingTests(ApiApp app) : IClassFixture<ApiApp>
         var skipped = await app.Organiser.Post($"/api/series/{created.Id}/skipped", new { date = first, reason = "Hall booked" }).Ok<GameNightSeriesDto>();
         Assert.Contains(first, skipped.SkippedDates);
         Assert.Equal("Hall booked", skipped.Skips!.Single(s => s.Date == first).Reason);
+        // Night control lists the skipped date, and the audit trail names the series.
+        Assert.Contains("Thursday Heavy Games · Skipped", (await app.Organiser.Get("/api/night-control").Ok<NightControlView>()).Nights.Where(n => n.Date == first).Select(n => n.Label));
+        Assert.Contains((await app.Organiser.Get("/api/audit").Ok<AuditView>()).Entries, r => r.Subject.Contains("Series: Thursday Heavy Games", StringComparison.Ordinal));
         await app.Organiser.Post($"/api/series/{created.Id}/skipped", new { date = first.AddDays(1) }).Refused(HttpStatusCode.BadRequest, "not-a-series-date");
         var unskipped = await app.Organiser.Delete($"/api/series/{created.Id}/skipped/{first:yyyy-MM-dd}").Ok<GameNightSeriesDto>();
         Assert.DoesNotContain(first, unskipped.SkippedDates);

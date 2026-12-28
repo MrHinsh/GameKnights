@@ -374,6 +374,10 @@ public sealed class GameNightQueries(IGameNightRepository nights, IMembershipQue
 
     public Task<string?> GetSeriesNameAsync(Guid series, CancellationToken ct) => nights.GetSeriesNameAsync(series, ct);
 
+    public async Task<IReadOnlyList<GameNightSeriesSummaryDto>> GetAllSeriesAsync(CancellationToken ct) =>
+        (await nights.GetSeriesAsync(ct)).OrderBy(s => s.Ended).ThenBy(s => s.Name)
+            .Select(s => new GameNightSeriesSummaryDto(s.Id, s.Name, s.Weekday, s.StartTime, s.ClosingTime, s.Venue, s.SkippedDates, s.Ended)).ToList();
+
     private async Task<DateOnly> TodayAsync(CancellationToken ct) => ClubClock.Today(await membership.GetClubSettingsAsync(ct), clock.GetUtcNow());
 
     public async Task<IReadOnlyList<RegistrationDto>> GetRegistrationsAsync(GameNightId id, CancellationToken ct) =>

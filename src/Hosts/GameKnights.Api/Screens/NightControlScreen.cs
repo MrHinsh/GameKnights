@@ -15,7 +15,6 @@ namespace GameKnights.Api.Screens;
 /// </summary>
 public sealed class NightControlScreen(
     IGameNightQueries nights,
-    IScheduleNights schedule,
     ISelectionQueries selection,
     IControlPhases phases,
     ISeatingQueries seating,
@@ -27,7 +26,7 @@ public sealed class NightControlScreen(
 
     public async Task<ApiResult<NightControlView>> GetAsync(Guid? nightId, bool includeTablesPublished, CancellationToken ct)
     {
-        if (await OrganiserAsync(ct) is not { } me)
+        if (await OrganiserAsync(ct) is null)
         {
             return ApiResult<NightControlView>.Fail("organisers-only", "Only organisers can control game nights.");
         }
@@ -35,7 +34,7 @@ public sealed class NightControlScreen(
         var settings = await membership.GetClubSettingsAsync(ct);
         var zone = TimeZoneInfo.FindSystemTimeZoneById(settings.TimeZone);
         var upcoming = await nights.GetUpcomingAsync(ct);
-        var series = (await schedule.ListSeriesAsync(me, ct)).Value ?? [];
+        var series = await nights.GetAllSeriesAsync(ct);
         var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(clock.GetUtcNow(), zone).DateTime);
 
         var list = new List<NightListItemView>();

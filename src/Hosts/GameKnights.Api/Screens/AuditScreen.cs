@@ -19,7 +19,6 @@ public sealed class AuditScreen(
     IPeopleQueries people,
     IGameNightQueries nights,
     IGameQueries games,
-    IScheduleNights schedule,
     CurrentMember current)
 {
     private static readonly CultureInfo En = CultureInfo.GetCultureInfo("en-GB");
@@ -67,7 +66,7 @@ public sealed class AuditScreen(
 
         // A search matches what a row shows, never inside a raw id: the ids in the searched entries whose shown text
         // (named exactly as the rows name them, or the id itself where nothing names it) contains it.
-        var searchIds = search is null ? null : await ShownIdsAsync(search, Find(0, size, null) with { Search = null }, me, ct);
+        var searchIds = search is null ? null : await ShownIdsAsync(search, Find(0, size, null) with { Search = null }, ct);
 
         // Night, person, kind and a widened date range run in the database. With no date range and no search it also
         // pages; otherwise the entries left are streamed one at a time for the exact range and the search, and only the
@@ -89,7 +88,7 @@ public sealed class AuditScreen(
             total = found.Total;
             page = Paging.Clamp(asked, total, size);
             var entries = page == asked ? found.Entries : (await membership.FindAuditAsync(Find((page - 1) * size, size, searchIds), ct)).Entries;
-            rows = await RowsAsync(entries, me, zone, query.Expand, ct);
+            rows = await RowsAsync(entries, zone, query.Expand, ct);
         }
 
         if (!query.IncludeChoices)
@@ -113,9 +112,9 @@ public sealed class AuditScreen(
     }
 
     /// <summary>The rows for these entries, with names for every id; a restricted entry's details only when expanded.</summary>
-    private async Task<List<AuditRowView>> RowsAsync(IReadOnlyList<AuditEntryDto> entries, PersonId me, TimeZoneInfo zone, bool expand, CancellationToken ct)
+    private async Task<List<AuditRowView>> RowsAsync(IReadOnlyList<AuditEntryDto> entries, TimeZoneInfo zone, bool expand, CancellationToken ct)
     {
-        var names = await NamesAsync(IdsOf(entries), me, ct);
+        var names = await NamesAsync(IdsOf(entries), ct);
         string Name(string part) => Guid.TryParse(part, out var g) && names.TryGetValue(g, out var n) ? n : part;
         bool Hide(AuditEntryDto e) => e.Visibility == AuditVisibility.Restricted && !expand;
         return entries.Select(e => new AuditRowView(
@@ -149,12 +148,12 @@ public sealed class AuditScreen(
     /// The ids in the searched entries whose shown text contains the search: the name <see cref="NamesAsync"/> gives
     /// it, as the rows show it, or the id's own text where nothing names it (the row shows the id then).
     /// </summary>
-    private async Task<HashSet<string>> ShownIdsAsync(string search, AuditFilter searched, PersonId me, CancellationToken ct)
+    private async Task<HashSet<string>> ShownIdsAsync(string search, AuditFilter searched, CancellationToken ct)
     {
         // Each id as its entries hold it, so an unnamed one is searched as the very text its row shows.
         var texts = await membership.FindAuditIdsAsync(searched, ct);
         var parsed = texts.Select(t => (Text: t, Ok: Guid.TryParse(t, out var g), Id: g)).Where(x => x.Ok).ToList();
-        var names = await NamesAsync(parsed.Select(x => x.Id).ToHashSet(), me, ct);
+        var names = await NamesAsync(parsed.Select(x => x.Id).ToHashSet(), ct);
         return parsed.Where(x => (names.TryGetValue(x.Id, out var n) ? n : x.Text).Contains(search, StringComparison.CurrentCultureIgnoreCase))
             .Select(x => x.Text).ToHashSet(StringComparer.Ordinal);
     }
@@ -168,7 +167,7 @@ public sealed class AuditScreen(
             .ToHashSet();
 
     /// <summary>Names for these ids: people, then nights (any status), then series, then games; an id that is none of these has no name and shows as it is.</summary>
-    private async Task<Dictionary<Guid, string>> NamesAsync(HashSet<Guid> ids, PersonId me, CancellationToken ct)
+    private async Task<Dictionary<Guid, string>> NamesAsync(HashSet<Guid> ids, CancellationToken ct)
     {
         var names = (await people.GetManyAsync(ids.Select(g => new PersonId(g)), ct)).ToDictionary(kv => kv.Key.Value, kv => kv.Value.DisplayName);
         foreach (var (nightId, night) in await nights.GetManyAsync(ids.Where(g => !names.ContainsKey(g)).Select(g => new GameNightId(g)).ToList(), ct))
@@ -177,9 +176,9 @@ public sealed class AuditScreen(
         }
 
         // A series shows its name, never its id.
-        if (ids.Any(g => !names.ContainsKey(g)) && (await schedule.ListSeriesAsync(me, ct)).Value is { } series)
+        if (ids.Any(g => !names.ContainsKey(g)))
         {
-            foreach (var s in series.Where(s => ids.Contains(s.Id) && !names.ContainsKey(s.Id)))
+            foreach (var s in (await nights.GetAllSeriesAsync(ct)).Where(s => ids.Contains(s.Id) && !names.ContainsKey(s.Id)))
             {
                 names[s.Id] = $"Series: {s.Name}";
             }
