@@ -10,7 +10,7 @@ namespace GameKnights.Library.Mcp;
 public sealed class CollectionTools
 {
     [McpServerTool(Name = "get_collection", ReadOnly = true, Idempotent = true)]
-    [Description("The club's collection (the club library): every game in members' BoardGameGeek collections, read by each member's BGG username, and hosts' games that are not on BGG. Each game lists who owns it and who has it on their BGG want-to-play list; members with no BGG username are not counted, and expansions are not listed as games. Filter by part of the name, complexities (any of Light, Medium, Heavy, Very heavy or Not rated), owners (personIds from the answer's owners), BGG mechanisms, or game types (any of Strategy, Thematic, Wargames, Family, Party, Abstract, Customizable, ChildrensGames or Unclassified); each filter takes several values and a game matches any of them, and must match every filter given; each game carries its gameTypes (empty means Unclassified); players and playTime keep games for that many players and up to that long; 24 games a page, or pageSize 25 or 50, page counts from 1 and a page past the end gives the last; matching is how many games match; sort orders them (wanted, host or name).")]
+    [Description("The club's collection (the club library): every game in members' BoardGameGeek collections, read by each member's BGG username, and hosts' games that are not on BGG. Each game lists who owns it and who has it on their BGG want-to-play list; members with no BGG username are not counted, and expansions are not listed as games. Filter by part of the name, complexities (any of Light, Medium, Heavy, Very heavy or Not rated), owners (personIds; ask for them with includeOwners), BGG mechanisms (ask for them with includeMechanisms), or game types (any of Strategy, Thematic, Wargames, Family, Party, Abstract, Customizable, ChildrensGames or Unclassified); each filter takes several values and a game matches any of them, and must match every filter given; each game carries its gameTypes (empty means Unclassified); players and playTime keep games for that many players and up to that long; 24 games a page, or pageSize 25 or 50, page counts from 1 and a page past the end gives the last; matching is how many games match; sort orders them (wanted, host or name).")]
     public static async Task<CollectionPageView> GetCollection(
         IClubApi api,
         CancellationToken ct,
@@ -27,10 +27,12 @@ public sealed class CollectionTools
         [Description("Part of a game's name; the same as name.")] string? search = null,
         [Description("Games per page, 25 or 50; anything else is refused. Leave out for 24.")] int? pageSize = null,
         [Description("Only games for at least this many players, as 4.")] int? players = null,
-        [Description("Only games up to this long: short (30 minutes), medium (60) or long (120).")] string? playTime = null) =>
+        [Description("Only games up to this long: short (30 minutes), medium (60) or long (120).")] string? playTime = null,
+        [Description("True to be given the BGG mechanisms to filter by. Leave out when you don't need them.")] bool includeMechanisms = false,
+        [Description("True to be given the owners to filter by, with their personIds. Each game says who owns it either way.")] bool includeOwners = false) =>
         Answer.From(await api.GetCollectionAsync(
             string.IsNullOrWhiteSpace(search) ? name : search, Both(complexity, complexities), Both(owner, owners), Both(mechanism, mechanisms), page, gameTypes, sort,
-            pageSize, players, playTime, ct: ct));
+            pageSize, players, playTime, includeMechanisms: includeMechanisms, includeOwners: includeOwners, ct: ct));
 
     [McpServerTool(Name = "get_club_want_to_play", ReadOnly = true, Idempotent = true)]
     [Description("The games members want to play: every game on their BoardGameGeek want-to-play lists, games nobody owns included, most wanted first and then by name, each with who wants it (count them for how many). For club members. Members with no BGG username have no list here. 24 games a page, or pageSize 25 or 50; page counts from 1 and a page past the end gives the last; total is how many games match. Members change their own list on BGG; it is read about once a day.")]

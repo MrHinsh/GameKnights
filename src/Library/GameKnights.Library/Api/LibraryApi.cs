@@ -24,8 +24,9 @@ public static class LibraryApi
 
         // complexity, owner and mechanism repeat for several values (a game matches any); one value works as before.
         // FR-101-6, FR-312-2: search (as name), pageSize (25 or 50), players and playTime (short, medium or long), all
-        // optional; with none, the page of 24 as before. matching is how many games match.
-        api.MapGet("/collection", async (string? name, string? search, string[]? complexity, Guid[]? owner, string[]? mechanism, string[]? gameTypes, int? page, int? pageSize, string? sort, int? players, string? playTime, string? link, IClubCollection collection, ICollectionAccess access, CancellationToken ct) =>
+        // optional; with none, the page of 24 as before. matching is how many games match. The mechanisms and the owners to
+        // filter by come only when includeMechanisms and includeOwners ask.
+        api.MapGet("/collection", async (string? name, string? search, string[]? complexity, Guid[]? owner, string[]? mechanism, string[]? gameTypes, int? page, int? pageSize, string? sort, int? players, string? playTime, string? link, bool? includeMechanisms, bool? includeOwners, IClubCollection collection, ICollectionAccess access, CancellationToken ct) =>
         {
             if (await access.CheckAsync(link, ct) is { } refused)
             {
@@ -37,15 +38,27 @@ public static class LibraryApi
                 return Http.From(ApiResult<CollectionPageView>.Fail(WrongPageSize));
             }
 
-            var minutes = CollectionQuery.PlayTimeMinutes(playTime);
-            if (!string.IsNullOrWhiteSpace(playTime) && minutes is null)
+            return MinutesOf(playTime, out var minutes) is { } wrong
+                ? Http.From(ApiResult<CollectionPageView>.Fail(wrong))
+                : Http.From(ApiResult<CollectionPageView>.Success(CollectionPageView.From(await collection.GetPageAsync(
+                    CollectionQuery.Filter(string.IsNullOrWhiteSpace(search) ? name : search, complexity, owner, mechanism, page, gameTypes, sort)
+                        with { Players = players, MaxMinutes = minutes, Size = pageSize }, includeMechanisms == true, includeOwners == true, ct),
+                    ClubCollection.Complexities, WeightBands.Of)));
+        });
+
+        // How many games the same filters would show, with none of them read.
+        api.MapGet("/collection/count", async (string? name, string? search, string[]? complexity, Guid[]? owner, string[]? mechanism, string[]? gameTypes, int? players, string? playTime, string? link, IClubCollection collection, ICollectionAccess access, CancellationToken ct) =>
+        {
+            if (await access.CheckAsync(link, ct) is { } refused)
             {
-                return Http.From(ApiResult<CollectionPageView>.Fail("play-time-invalid", "Playing time is short, medium or long."));
+                return Http.From(ApiResult<CollectionCountView>.Fail(refused));
             }
 
-            return Http.From(ApiResult<CollectionPageView>.Success(CollectionPageView.From(await collection.GetPageAsync(
-                CollectionQuery.Filter(string.IsNullOrWhiteSpace(search) ? name : search, complexity, owner, mechanism, page, gameTypes, sort)
-                    with { Players = players, MaxMinutes = minutes, Size = pageSize }, ct), ClubCollection.Complexities, WeightBands.Of)));
+            return MinutesOf(playTime, out var minutes) is { } wrong
+                ? Http.From(ApiResult<CollectionCountView>.Fail(wrong))
+                : Http.From(ApiResult<CollectionCountView>.Success(new(await collection.CountMatchingAsync(
+                    CollectionQuery.Filter(string.IsNullOrWhiteSpace(search) ? name : search, complexity, owner, mechanism, page: null, gameTypes)
+                        with { Players = players, MaxMinutes = minutes }, ct))));
         });
 
         // Every game on members' BGG want-to-play lists, games nobody owns included, most wanted first and then by name.
@@ -63,6 +76,13 @@ public static class LibraryApi
     }
 
     private static readonly Refusal WrongPageSize = Refuse.Invalid("page-size", "A page is 25 or 50 rows.");
+
+    /// <summary>The most minutes a playing time allows (null for any), or why it is not one.</summary>
+    private static Refusal? MinutesOf(string? playTime, out int? minutes)
+    {
+        minutes = CollectionQuery.PlayTimeMinutes(playTime);
+        return !string.IsNullOrWhiteSpace(playTime) && minutes is null ? Refuse.Invalid("play-time-invalid", "Playing time is short, medium or long.") : null;
+    }
 
     private static ApiResult<T> MembersOnly<T>(string message) => ApiResult<T>.Fail("members-only", message);
 

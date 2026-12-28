@@ -188,23 +188,83 @@ public sealed class MemberCollectionRepository(GamesDbContext db, RequestReads? 
 
     /// <summary>
     /// The Collection's page in SQL (board 21): owned BGG games (one row per BGG id, its cached game if any) and games not
-    /// on BGG, each filtered, then together counted, ordered by name and paged.
+    /// on BGG, filtered, ordered and paged. How many there are in all is counted from the lists, with no game read.
     /// </summary>
     public async Task<CollectionSlice> FindAsync(CollectionSearch q, CancellationToken ct)
     {
         var owned = db.CollectionEntries.Where(e => e.Owned);
-        var bgg =
-            from id in owned.Select(e => e.BggId).Distinct()
-            join g in db.Games on (int?)id equals g.BggId into cached
-            from g in cached.DefaultIfEmpty()
-            select new CollectionRow
-            {
-                BggId = id,
-                GameId = (GameId?)g!.Id,
-                Name = g == null ? owned.Where(e => e.BggId == id).Min(e => e.Name)! : g.Name,
-                Weight = g == null ? 0m : g.Weight,
-                AddedBy = g!.AddedBy,
-            };
+        var rows = Matching(q);
+        // Most wanted: members wanting to play it, most first; by host: its first owner (or whoever added it) in the
+        // order given, everyone by name; then by name, case ignored (SQLite compares in binary unless told; SQL
+        // Server's collation already ignores case).
+        var wanting = db.CollectionEntries.Where(e => e.WantToPlay);
+        IOrderedQueryable<CollectionRow> ordered = q.Sort switch
+        {
+            GameSorts.MostWanted => rows.OrderByDescending(r => wanting.Count(e => (int?)e.BggId == r.BggId)),
+            GameSorts.ByHost => rows.OrderBy(HostRank(q.HostOrder ?? [], owned)),
+            _ => rows.OrderBy(r => 0),
+        };
+        ordered = ordered.ThenBy(r => EF.Functions.Collate(r.Name, "NOCASE"));
+        var page = await ordered.ThenBy(r => r.BggId).Skip(q.Skip).Take(q.Take)
+            .Select(r => new { r.BggId, r.GameId }).ToListAsync(ct);
+
+        var total = await owned.Select(e => (int?)e.BggId).Distinct()
+            .Concat(db.Games.Where(g => g.BggId == null).Select(g => g.BggId)).CountAsync(ct);
+        // A page with room left is the last one, so it says how many match by itself.
+        var last = page.Count < q.Take && (page.Count > 0 || q.Skip == 0);
+        var matching = !q.Filters ? total : last ? q.Skip + page.Count : await CountMatchingAsync(q, ct);
+        return new CollectionSlice([.. page.Select(p => new CollectionKey(p.BggId, p.BggId is null ? p.GameId : null))], total, matching);
+    }
+
+    public Task<int> CountMatchingAsync(CollectionSearch q, CancellationToken ct) => Matching(q).CountAsync(ct);
+
+    public async Task<IReadOnlyList<string>> GetCollectionMechanismsAsync(CancellationToken ct)
+    {
+        // Only that one column of the collection's games is read (SQLite has no APPLY to flatten it).
+        var mechanisms = await db.Games
+            .Where(g => g.BggId == null || db.CollectionEntries.Any(e => e.Owned && (int?)e.BggId == g.BggId))
+            .Select(g => EF.Property<List<string>>(g, "_mechanisms"))
+            .ToListAsync(ct);
+        return [.. mechanisms.SelectMany(m => m).Distinct().Order(StringComparer.OrdinalIgnoreCase)];
+    }
+
+    /// <summary>Games' names by BGG id. Each id has one game, but grouped by it SQLite reads the names from the index on BGG id and
+    /// name; joined to the games themselves it picks the index on BGG id alone and reads every game's row.</summary>
+    private IQueryable<NameByBggId> Names() =>
+        db.Games.Where(g => g.BggId != null).GroupBy(g => g.BggId).Select(g => new NameByBggId { BggId = g.Key, Name = g.Min(x => x.Name) });
+
+    /// <summary>
+    /// The games of the collection these filters leave. A game's own row is read only for a filter or an order that needs
+    /// more of it than its name.
+    /// </summary>
+    private IQueryable<CollectionRow> Matching(CollectionSearch q)
+    {
+        var owned = db.CollectionEntries.Where(e => e.Owned);
+        var lists = owned.GroupBy(e => e.BggId).Select(g => new { BggId = g.Key, Name = g.Min(e => e.Name)! });
+        var bgg = q.NeedsDetails
+            ? from l in lists
+              join g in db.Games on (int?)l.BggId equals g.BggId into cached
+              from g in cached.DefaultIfEmpty()
+              select new CollectionRow
+              {
+                  BggId = l.BggId,
+                  GameId = (GameId?)g!.Id,
+                  Name = g == null ? l.Name : g.Name,
+                  Weight = g == null ? 0m : g.Weight,
+                  AddedBy = g!.AddedBy,
+              }
+            : from l in lists
+              join n in Names() on (int?)l.BggId equals n.BggId into cached
+              from n in cached.DefaultIfEmpty()
+              // EF unions a null only when it comes from a column of its type, so both are taken from no game at all.
+              select new CollectionRow
+              {
+                  BggId = l.BggId,
+                  GameId = db.Games.Where(_ => false).Select(g => (GameId?)g.Id).FirstOrDefault(),
+                  Name = n!.Name ?? l.Name,
+                  Weight = 0m,
+                  AddedBy = db.Games.Where(_ => false).Select(g => g.AddedBy).FirstOrDefault(),
+              };
         var notOnBgg = db.Games.Where(g => g.BggId == null).Select(g => new CollectionRow
         {
             BggId = g.BggId,
@@ -213,9 +273,7 @@ public sealed class MemberCollectionRepository(GamesDbContext db, RequestReads? 
             Weight = g.Weight,
             AddedBy = g.AddedBy,
         });
-        var all = bgg.Concat(notOnBgg);
-
-        var rows = all;
+        var rows = bgg.Concat(notOnBgg);
         if (q.MatchesNothing)
         {
             rows = rows.Where(_ => false);
@@ -271,44 +329,16 @@ public sealed class MemberCollectionRepository(GamesDbContext db, RequestReads? 
                 || db.Games.Any(g => g.Id == r.GameId && EF.Property<List<string>>(g, "_gameTypes").Any(t => types.Contains(t))));
         }
 
-        var total = await all.CountAsync(ct);
-        var matching = ReferenceEquals(rows, all) ? total : await rows.CountAsync(ct);
-        // Most wanted: members wanting to play it, most first; by host: its first owner (or whoever added it) in the
-        // order given, everyone by name; then by name, case ignored (SQLite compares in binary unless told; SQL
-        // Server's collation already ignores case).
-        var wanting = db.CollectionEntries.Where(e => e.WantToPlay);
-        IOrderedQueryable<CollectionRow> ordered = q.Sort switch
-        {
-            GameSorts.MostWanted => rows.OrderByDescending(r => wanting.Count(e => (int?)e.BggId == r.BggId)),
-            GameSorts.ByHost => rows.OrderBy(HostRank(q.HostOrder ?? [], owned)),
-            _ => rows.OrderBy(r => 0),
-        };
-        ordered = ordered.ThenBy(r => EF.Functions.Collate(r.Name, "NOCASE"));
-        var page = await ordered.ThenBy(r => r.BggId).Skip(q.Skip).Take(q.Take)
-            .Select(r => new { r.BggId, r.GameId }).ToListAsync(ct);
-
-        var owners = await GetCollectionOwnersAsync(ct);
-        // The mechanism filter's choices: only that one column of the collection's games is read (SQLite has no APPLY to flatten it).
-        var mechanisms = await db.Games
-            .Where(g => (g.BggId == null) || owned.Any(e => (int?)e.BggId == g.BggId))
-            .Select(g => EF.Property<List<string>>(g, "_mechanisms"))
-            .ToListAsync(ct);
-
-        return new CollectionSlice(
-            [.. page.Select(p => new CollectionKey(p.BggId, p.GameId))], total, matching,
-            owners, [.. mechanisms.SelectMany(m => m).Distinct().Order(StringComparer.OrdinalIgnoreCase)]);
+        return rows;
     }
 
     public async Task<WantToPlaySlice> FindWantedAsync(string? name, int skip, int take, CancellationToken ct)
     {
         // Who wants each game is counted once, in one grouped read; a game with no details yet takes its name from the lists.
-        // The names are grouped by BGG id, though each id has one game, because SQLite then reads them from the index on
-        // BGG id and name; joined to the games themselves it picks the index on BGG id alone and reads every game's row.
-        var names = db.Games.Where(g => g.BggId != null).GroupBy(g => g.BggId).Select(g => new { BggId = g.Key, Name = g.Min(x => x.Name) });
         var rows =
             from w in db.CollectionEntries.Where(e => e.WantToPlay).GroupBy(e => e.BggId)
                 .Select(w => new { BggId = w.Key, Wanted = w.Count(), Name = w.Min(e => e.Name)! })
-            join n in names on (int?)w.BggId equals n.BggId into cached
+            join n in Names() on (int?)w.BggId equals n.BggId into cached
             from n in cached.DefaultIfEmpty()
             select new { w.BggId, w.Wanted, Name = n!.Name ?? w.Name };
         if (name is not null)
@@ -390,6 +420,12 @@ public sealed class MemberCollectionRepository(GamesDbContext db, RequestReads? 
 
             return place;
         }
+    }
+
+    private sealed class NameByBggId
+    {
+        public int? BggId { get; init; }
+        public string? Name { get; init; }
     }
 
     /// <summary>One row of the Collection as SQL sees it, before its details are read.</summary>

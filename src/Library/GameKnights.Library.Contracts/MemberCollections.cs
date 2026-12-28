@@ -78,9 +78,10 @@ public static class GameSorts
 /// <summary>One game in the club's collection: its details (null while BGG's are on the way), its owners and want-to-play.</summary>
 public sealed record CollectionGameDto(int? BggId, string Name, GameDto? Game, ClubInterestDto Interest, PersonSummaryName? AddedBy);
 
+/// <summary>A page of the collection. The mechanisms and the owners to filter by are null when they were not asked for.</summary>
 public sealed record CollectionPageDto(
-    IReadOnlyList<CollectionGameDto> Games, int Total, int Matching, int Page, IReadOnlyList<PersonSummaryName> Owners, IReadOnlyList<string> Mechanisms,
-    int PageSize = CollectionFilter.PageSize);
+    IReadOnlyList<CollectionGameDto> Games, int Total, int Matching, int Page, int PageSize,
+    IReadOnlyList<string>? Mechanisms, IReadOnlyList<PersonSummaryName>? Owners);
 
 /// <summary>One game on members' BGG want-to-play lists: its details (null while BGG's are on the way) and who wants it, by name.</summary>
 public sealed record WantToPlayGameDto(int BggId, string Name, GameDto? Game, IReadOnlyList<PersonSummaryName> WantToPlay);
@@ -100,7 +101,11 @@ public interface ICollectionAccess
 /// <summary>Driving port: the club's collection, built from members' BGG collections and hosts' games not on BGG.</summary>
 public interface IClubCollection
 {
-    Task<CollectionPageDto> GetPageAsync(CollectionFilter filter, CancellationToken ct);
+    /// <summary>A page of the collection, with the mechanisms and the owners to filter by only when asked for.</summary>
+    Task<CollectionPageDto> GetPageAsync(CollectionFilter filter, bool includeMechanisms, bool includeOwners, CancellationToken ct);
+
+    /// <summary>How many games these filters leave; the filter's page, size and order don't count.</summary>
+    Task<int> CountMatchingAsync(CollectionFilter filter, CancellationToken ct);
 
     /// <summary>Owners and want-to-play for each BGG id asked for (board 7's counts); ids nobody has are left out.</summary>
     Task<IReadOnlyDictionary<int, ClubInterestDto>> InterestAsync(IReadOnlyCollection<int> bggIds, CancellationToken ct);

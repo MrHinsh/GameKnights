@@ -33,7 +33,10 @@ public sealed record CollectionGameView(int? BggId, string Name, GameView? Game,
     public string? BggUrl => BggId is { } id ? $"https://boardgamegeek.com/boardgame/{id}" : null;
 }
 
-/// <summary>A page of the Collection, with its filter choices.</summary>
+/// <summary>How many games the Collection's filters would show.</summary>
+public sealed record CollectionCountView(int Matching);
+
+/// <summary>A page of the Collection. The owners and the mechanisms to filter by are left out unless asked for.</summary>
 public sealed record CollectionPageView(
     IReadOnlyList<CollectionGameView> Games,
     int Total,
@@ -41,8 +44,8 @@ public sealed record CollectionPageView(
     int Page,
     int PageSize,
     IReadOnlyList<string> Complexities,
-    IReadOnlyList<CollectionOwnerView> Owners,
-    IReadOnlyList<string> Mechanisms)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<CollectionOwnerView>? Owners = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<string>? Mechanisms = null)
 {
     public bool HasNext => Page * PageSize < Matching;
 
@@ -51,7 +54,7 @@ public sealed record CollectionPageView(
             p.Games.Select(g => new CollectionGameView(
                 g.BggId, g.Name, g.Game is { } d ? GameSearchHitView.ToView(d) : null, ClubInterestView.From(g.Interest), g.AddedBy?.Name, band(g.Game?.Weight ?? 0m))).ToList(),
             p.Total, p.Matching, p.Page, p.PageSize, complexities,
-            p.Owners.Select(o => new CollectionOwnerView(o.Id.Value, o.Name)).ToList(),
+            p.Owners?.Select(o => new CollectionOwnerView(o.Id.Value, o.Name)).ToList(),
             p.Mechanisms);
 }
 

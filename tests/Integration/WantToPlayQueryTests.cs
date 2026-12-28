@@ -1,4 +1,6 @@
 using System.Diagnostics;
+using System.Text.RegularExpressions;
+using GameKnights.Library.Application;
 using GameKnights.Library.Contracts;
 using GameKnights.Library.Data;
 using GameKnights.Library.Domain;
@@ -107,6 +109,36 @@ public sealed class WantToPlayQueryTests : IDisposable
 
         var plan = await CommandLog.PlanAsync(db, _log.Queries[0], Ct);
         Assert.Contains(plan, l => l.Contains($"USING COVERING INDEX {Index}", StringComparison.Ordinal));
+    }
+
+    /// <summary>The Collection too: a page, its total and a search by name read BGG games' names from the index alone.</summary>
+    [Theory]
+    [InlineData(null)]
+    [InlineData("game 01")]
+    public async Task The_collection_by_name_reads_no_BGG_games_row(string? name)
+    {
+        await using var db = NewContext();
+        await db.Database.MigrateAsync(Ct);
+        await SeedAsync(db);
+
+        _log.Recording = true;
+        await new MemberCollectionRepository(db).FindAsync(ClubCollection.Query(new CollectionFilter(Name: name), 0, 24), Ct);
+        _log.Recording = false;
+
+        Assert.Equal(name is null ? 2 : 3, _log.Queries.Count);
+        for (var i = 0; i < _log.Queries.Count; i++)
+        {
+            var query = _log.Queries[i];
+            var plan = await CommandLog.PlanAsync(db, query, Ct);
+            // A plan names each read of the games by its alias. Only games not on BGG, found by their missing BGG id, are read in full.
+            foreach (var alias in Regex.Matches(query.Sql, "\"games_Game\" AS \"(\\w+)\"").Select(m => m.Groups[1].Value))
+            {
+                var read = Assert.Single(plan, l => l.StartsWith($"SCAN {alias} ", StringComparison.Ordinal) || l == $"SCAN {alias}" || l.StartsWith($"SEARCH {alias} ", StringComparison.Ordinal));
+                Assert.True(read.Contains(" COVERING ", StringComparison.Ordinal) || read.EndsWith("(BggId=?)", StringComparison.Ordinal), read);
+            }
+
+            Assert.Equal(i != 1, plan.Any(l => l.Contains($"USING COVERING INDEX {Index}", StringComparison.Ordinal)));
+        }
     }
 
     [Fact]

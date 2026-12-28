@@ -235,8 +235,8 @@
         new("players", "Players", [.. OfferedGameFinder.PlayerCounts.Select(n => new FilterBarChoice(n.ToString(System.Globalization.CultureInfo.InvariantCulture), $"{n}+"))], Players is { } p ? [p] : [], false),
         new("playTime", "Playing time", [.. OfferedGameFinder.PlayTimes.Select(b => new FilterBarChoice(b, OfferedGameFinder.PlayTimeWords(b)))], PlayTime is { } t ? [t] : [], false),
         new("complexity", "Complexity", [.. (View?.Complexities ?? []).Select(c => new FilterBarChoice(c, c))], Complexities, true),
-        new("owner", "Owner", [.. (View?.Owners ?? []).Select(o => new FilterBarChoice(o.Id.ToString(), o.Name))], Owners, true, "Anyone"),
-        new("mechanism", "Mechanisms", [.. (View?.Mechanisms ?? []).Select(m => new FilterBarChoice(m, m))], Mechanisms, true),
+        new("owner", "Owner", [.. (OwnerChoices ?? []).Select(o => new FilterBarChoice(o.Id.ToString(), o.Name))], Owners, true, "Anyone"),
+        new("mechanism", "Mechanisms", [.. (MechanismChoices ?? []).Select(m => new FilterBarChoice(m, m))], Mechanisms, true),
     ];
 
     // Every filter takes several (board 32, T248 for game type): a game matches any value chosen, and every other filter.
@@ -312,8 +312,8 @@
         }
 
         var d = Draft;
-        var r = await Api.GetCollectionAsync(NullIfEmpty(Name)?.Trim(), d["complexity"], [.. d["owner"].Select(o => Guid.TryParse(o, out var g) ? g : (Guid?)null).OfType<Guid>()],
-            d[MechanismKey], 1, d["types"], Sort, players: d["players"].Count > 0 ? int.Parse(d["players"][0], System.Globalization.CultureInfo.InvariantCulture) : null,
+        var r = await Api.GetCollectionCountAsync(NullIfEmpty(Name)?.Trim(), d["complexity"], [.. d["owner"].Select(o => Guid.TryParse(o, out var g) ? g : (Guid?)null).OfType<Guid>()],
+            d[MechanismKey], d["types"], players: d["players"].Count > 0 ? int.Parse(d["players"][0], System.Globalization.CultureInfo.InvariantCulture) : null,
             playTime: d["playTime"].FirstOrDefault(), link: Link);
         if (r.Ok && ReferenceEquals(d, Draft))
         {
@@ -379,6 +379,9 @@
 
 
     private CollectionPageView? View;
+    // What the Owner and Mechanisms filters offer: asked for once, with the first page shown.
+    private IReadOnlyList<CollectionOwnerView>? OwnerChoices;
+    private IReadOnlyList<string>? MechanismChoices;
     private string? Name;
     private List<string> Complexities = [];
     private List<string> Owners = [];
@@ -387,6 +390,7 @@
     private string? Players;
     private string? PlayTime;
     private string? MyName;
+    private Task<ApiResult<MeView>>? Viewer;
     private string? Error;
     private string? Status;
 
@@ -408,13 +412,10 @@
 
     private static string IdOf(CollectionGameView g) => g.BggId is { } id ? $"co-{id}" : $"co-{g.Game?.Id:N}";
 
-    protected override async Task OnInitializedAsync()
+    protected override void OnInitialized()
     {
         Link = Pass.Read()?.Link;
-        if (await Api.GetMeAsync() is { Ok: true, Value: { } me })
-        {
-            MyName = me.Name;
-        }
+        Viewer = Api.GetMeAsync(); // Asked for beside the games, which don't wait for it.
     }
 
     protected override async Task OnParametersSetAsync()
@@ -427,11 +428,18 @@
         Players = PlayersQuery is { Length: > 0 } pq && int.TryParse(pq, System.Globalization.CultureInfo.InvariantCulture, out _) ? pq : null;
         PlayTime = PlayTimeQuery is "short" or "medium" or "long" ? PlayTimeQuery : null;
         Sort = GameSorts.Parse(SortQuery);
-        if (!LinkNamesFilters)
+        // Read before the first page is asked for, so filters remembered here don't make it load twice. There is no browser
+        // to ask while the page is first drawn on the server.
+        if (!RememberedRead && RendererInfo.IsInteractive)
         {
-            Apply(Remembered);
+            RememberedRead = true;
+            Remembered = LinkNamesFilters ? null : await GameKnights.Screens.RememberedChoice.ReadAsync<RememberedFilters?>(JS, FiltersKey, null);
         }
-        await Load(PageQuery ?? 1);
+
+        // A remembered page number belongs to the unfiltered list, so remembered filters start at the first page.
+        var remembered = !LinkNamesFilters && Apply(Remembered);
+        await Load(remembered && !Live ? 1 : PageQuery ?? 1);
+        MyName = (await Viewer!).Value?.Name;
     }
 
     /// <summary>The players filter as a number; null (no filter) when absent or not a number.</summary>
@@ -444,7 +452,10 @@
         var owners = Owners.Select(o => Guid.TryParse(o, out var g) ? g : (Guid?)null).OfType<Guid>().ToList();
         var types = Types.ToList();
         var ask = ++Asked;
-        var r = await Api.GetCollectionAsync(name, Complexities.ToList(), owners, Mechanisms.ToList(), page, types, Sort, players: PlayersCount(Players), playTime: PlayTime, link: Link);
+        var r = await Api.GetCollectionAsync(name, Complexities.ToList(), owners, Mechanisms.ToList(), page, types, Sort, players: PlayersCount(Players), playTime: PlayTime, link: Link,
+            includeMechanisms: MechanismChoices is null, includeOwners: OwnerChoices is null);
+        OwnerChoices ??= r.Value?.Owners;
+        MechanismChoices ??= r.Value?.Mechanisms;
         if (ask != Asked)
         {
             return; // A newer search has been asked for; its answer is the one to show.
@@ -468,13 +479,13 @@
                 Players is null ? null : $"Players: {Players}+",
                 PlayTime is null ? null : $"Playing time: {OfferedGameFinder.PlayTimeWords(PlayTime)}",
                 Named("Complexity", Complexities),
-                Named("Owner", [.. owners.Select(who => View!.Owners.FirstOrDefault(x => x.Id == who)?.Name).OfType<string>()]),
+                Named("Owner", [.. owners.Select(who => OwnerChoices?.FirstOrDefault(x => x.Id == who)?.Name).OfType<string>()]),
                 Named("Mechanisms", Mechanisms),
             }.Where(s => s is not null));
             ShownTypes = types;
         }
 
-        if (r.Ok && Live)
+        if (r.Ok && RememberedRead)
         {
             // The filters are remembered in this browser, per club and page (FR-101-3); the search text is not, as on the Night page.
             Remembered = new RememberedFilters(Complexities.ToList(), Owners.ToList(), Mechanisms.ToList(), types, Players, PlayTime);
@@ -528,8 +539,9 @@
         || TypesQuery is { Length: > 0 } || PlayersQuery is { Length: > 0 } || PlayTimeQuery is { Length: > 0 };
 
     private RememberedFilters? Remembered;
+    private bool RememberedRead;
 
-    /// <summary>Puts this browser's remembered filters in place (OnParametersSet may run after the first render too).</summary>
+    /// <summary>Puts this browser's remembered filters in place (OnParametersSet may run after the first render too); true when any is on.</summary>
     private bool Apply(RememberedFilters? remembered)
     {
         if (remembered is null)
@@ -544,20 +556,15 @@
         // A remembered value that isn't a number (an older or edited entry) falls back to no players filter.
         Players = PlayersCount(remembered.Players) is null ? null : remembered.Players;
         PlayTime = remembered.PlayTime;
-        return true;
+        return Complexities.Count > 0 || Owners.Count > 0 || Mechanisms.Count > 0 || Types.Count > 0 || Players is not null || PlayTime is not null;
     }
 
-    protected override async Task OnAfterRenderAsync(bool firstRender)
+    protected override void OnAfterRender(bool firstRender)
     {
-        if (firstRender)
+        // Ready to use once the first page is shown, or why there is none.
+        if (!Live && (View is not null || Error is not null))
         {
-            Remembered = LinkNamesFilters ? null : await GameKnights.Screens.RememberedChoice.ReadAsync<RememberedFilters?>(JS, FiltersKey, null);
             Live = true;
-            if (Apply(Remembered))
-            {
-                await Load(1);
-            }
-
             StateHasChanged();
         }
     }

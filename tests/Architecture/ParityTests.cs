@@ -59,7 +59,7 @@ public class ParityTests
         new("GameNights", "Open a past night: its tables, the games offered (ran or no table), who came, and the nights either side", ["GetPastNightAsync"], "/past-nights/{Date}", ["get_past_night"]),
 
         // Library
-        new("Library", "Browse the club's Collection, filtered, with each game's owners and want-to-play (board 21 v2)", ["GetCollectionAsync"], "/collection", ["get_collection"]),
+        new("Library", "Browse the club's Collection, filtered, with each game's owners and want-to-play (board 21 v2)", ["GetCollectionAsync", "GetCollectionCountAsync"], "/collection", ["get_collection"]),
         new("Library", "See every game members want to play, most wanted first, with who wants each (#113)", ["GetClubWantToPlayAsync"], NightPage, ["get_club_want_to_play"]),
         new("Library", "See my own BGG want-to-play list (board 22 v2)", ["GetMyWantToPlayAsync"], "/me", ["get_my_want_to_play"]),
         new("Library", "Ask for my BGG collection to be read again", ["SyncMyBggCollectionAsync"], null, ["sync_my_bgg_collection"],
@@ -109,8 +109,8 @@ public class ParityTests
         new("Selection", "Filter the games while picking by players, playing time and teaching, and hide what I've picked (FR-312-2)", ["GetNightAsync", "GetOfferedGamesAsync"], PicksPage, ["list_offered_games"]),
         new("Selection", "When hosting, filter the games found by game type (T248)", ["SearchGamesAsync"], HostCall, ["search_games"]),
         new("Selection", "Give a game not on BGG its game types when adding or changing it (T248)", ["NominateAsync", "EditGameAsync"], HostCall, ["nominate_game", "edit_game"]),
-        new("Library", "Filter the club's Collection by game type (T248)", ["GetCollectionAsync"], "/collection", ["get_collection"]),
-        new("Library", "Search the club's Collection, filter it by players and playing time and page it 25 or 50 at a time (T037, FR-312-2)", ["GetCollectionAsync"], "/collection", ["get_collection"]),
+        new("Library", "Filter the club's Collection by game type (T248)", ["GetCollectionAsync", "GetCollectionCountAsync"], "/collection", ["get_collection"]),
+        new("Library", "Search the club's Collection, filter it by players and playing time and page it 25 or 50 at a time (T037, FR-312-2)", ["GetCollectionAsync", "GetCollectionCountAsync"], "/collection", ["get_collection"]),
         new("GameNights", "Find a person or game in who's coming, me first and hosts marked", ["GetNightAsync", "GetMyNightAsync"], NightPage, ["get_night"]),
         new("Selection", "Find a game on BoardGameGeek", ["SearchGamesAsync"], HostCall, ["search_games"]),
         new("Selection", "When hosting, see for each game found how many members want to play it, which, and how many own it (board 7 v2)", ["SearchGamesAsync"], HostCall, ["search_games"]),

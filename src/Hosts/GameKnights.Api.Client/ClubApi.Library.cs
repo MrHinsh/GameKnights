@@ -12,13 +12,21 @@ public partial interface IClubApi
     /// mechanisms and game types each take several; a game matches any chosen within a filter, and every filter. Players
     /// (a game for at least that many) and playTime (short, medium or long) are the game list filters (FR-312-2); pageSize
     /// is 25 or 50 (24 when left out) and a page past the end gives the last (FR-101-6). Someone with no account passes the
-    /// club <paramref name="link"/> they hold; a member needs none.
+    /// club <paramref name="link"/> they hold; a member needs none. The mechanisms and the owners to filter by come only when
+    /// asked for.
     /// </summary>
     Task<ApiResult<CollectionPageView>> GetCollectionAsync(
         string? name = null, IReadOnlyCollection<string>? complexities = null, IReadOnlyCollection<Guid>? owners = null,
         IReadOnlyCollection<string>? mechanisms = null, int page = 1,
         IReadOnlyCollection<string>? gameTypes = null, string? sort = null,
-        int? pageSize = null, int? players = null, string? playTime = null, string? link = null, CancellationToken ct = default);
+        int? pageSize = null, int? players = null, string? playTime = null, string? link = null,
+        bool includeMechanisms = false, bool includeOwners = false, CancellationToken ct = default);
+
+    /// <summary>How many games the collection's filters would show, for the same people as the collection.</summary>
+    Task<ApiResult<CollectionCountView>> GetCollectionCountAsync(
+        string? name = null, IReadOnlyCollection<string>? complexities = null, IReadOnlyCollection<Guid>? owners = null,
+        IReadOnlyCollection<string>? mechanisms = null, IReadOnlyCollection<string>? gameTypes = null,
+        int? players = null, string? playTime = null, string? link = null, CancellationToken ct = default);
 
     /// <summary>
     /// A page of every game on members' BGG want-to-play lists, games nobody owns included, most wanted first and then by
@@ -40,9 +48,25 @@ public sealed partial class HttpClubApi
         string? name = null, IReadOnlyCollection<string>? complexities = null, IReadOnlyCollection<Guid>? owners = null,
         IReadOnlyCollection<string>? mechanisms = null, int page = 1,
         IReadOnlyCollection<string>? gameTypes = null, string? sort = null,
-        int? pageSize = null, int? players = null, string? playTime = null, string? link = null, CancellationToken ct = default)
+        int? pageSize = null, int? players = null, string? playTime = null, string? link = null,
+        bool includeMechanisms = false, bool includeOwners = false, CancellationToken ct = default) =>
+        SendAsync<CollectionPageView>(HttpMethod.Get, "api/collection" + Query(
+            ("page", page.ToString(CultureInfo.InvariantCulture)), ("sort", sort), ("pageSize", pageSize?.ToString(CultureInfo.InvariantCulture)),
+            ("includeMechanisms", includeMechanisms ? "true" : null), ("includeOwners", includeOwners ? "true" : null))
+            + "&" + CollectionFilters(name, complexities, owners, mechanisms, gameTypes, players, playTime, link), null, ct);
+
+    public Task<ApiResult<CollectionCountView>> GetCollectionCountAsync(
+        string? name = null, IReadOnlyCollection<string>? complexities = null, IReadOnlyCollection<Guid>? owners = null,
+        IReadOnlyCollection<string>? mechanisms = null, IReadOnlyCollection<string>? gameTypes = null,
+        int? players = null, string? playTime = null, string? link = null, CancellationToken ct = default) =>
+        SendAsync<CollectionCountView>(HttpMethod.Get, "api/collection/count?" + CollectionFilters(name, complexities, owners, mechanisms, gameTypes, players, playTime, link), null, ct);
+
+    /// <summary>The collection's filters as both of its reads take them.</summary>
+    private static string CollectionFilters(
+        string? name, IReadOnlyCollection<string>? complexities, IReadOnlyCollection<Guid>? owners, IReadOnlyCollection<string>? mechanisms,
+        IReadOnlyCollection<string>? gameTypes, int? players, string? playTime, string? link)
     {
-        var query = new List<string> { $"page={page.ToString(CultureInfo.InvariantCulture)}" };
+        var query = new List<string>();
         void Add(string key, string? value)
         {
             if (!string.IsNullOrWhiteSpace(value))
@@ -67,12 +91,10 @@ public sealed partial class HttpClubApi
             Add("mechanism", m);
         }
 
-        Add("sort", sort);
-        Add("pageSize", pageSize?.ToString(CultureInfo.InvariantCulture));
         Add("players", players?.ToString(CultureInfo.InvariantCulture));
         Add("playTime", playTime);
         Add("link", link);
-        return SendAsync<CollectionPageView>(HttpMethod.Get, "api/collection?" + string.Join('&', query) + TypesQuery(gameTypes), null, ct);
+        return string.Join('&', query) + TypesQuery(gameTypes);
     }
 
     public Task<ApiResult<ClubWantToPlayView>> GetClubWantToPlayAsync(string? link = null, string? search = null, int page = 1, int? pageSize = null, CancellationToken ct = default) =>

@@ -64,6 +64,12 @@ public class MemberCollectionSyncTests
             Task.FromResult<IReadOnlyList<PersonId>>([.. All.SelectMany(c => c.Entries).Where(e => e.Owned).Select(e => e.PersonId)
                 .Concat((Games?.All ?? []).Where(g => g.BggId is null).Select(g => g.AddedBy).OfType<PersonId>()).Distinct()]);
 
+        public async Task<int> CountMatchingAsync(CollectionSearch q, CancellationToken ct) => (await FindAsync(q, ct)).Matching;
+
+        public Task<IReadOnlyList<string>> GetCollectionMechanismsAsync(CancellationToken ct) =>
+            Task.FromResult<IReadOnlyList<string>>([.. (Games?.All ?? []).Where(g => g.BggId is null || All.SelectMany(c => c.Entries).Any(e => e.Owned && e.BggId == g.BggId))
+                .SelectMany(g => g.Mechanisms).Distinct().Order(StringComparer.OrdinalIgnoreCase)]);
+
         public async Task<CollectionSyncDto?> GetStatusAsync(PersonId person, CancellationToken ct) => (await GetAsync(person, ct))?.ToDto();
 
         public async Task<IReadOnlyList<string>> GetWantedNamesAsync(PersonId person, CancellationToken ct) =>
@@ -77,7 +83,7 @@ public class MemberCollectionSyncTests
             var rows = owned.GroupBy(e => e.BggId).Select(g =>
                 {
                     var game = games.FirstOrDefault(x => x.BggId == g.Key);
-                    return (Key: new CollectionKey(g.Key, game?.Id), Name: game?.Name ?? g.Min(e => e.Name)!, Game: game, Owners: g.Select(e => e.PersonId).ToList());
+                    return (Key: new CollectionKey(g.Key, null), Name: game?.Name ?? g.Min(e => e.Name)!, Game: game, Owners: g.Select(e => e.PersonId).ToList());
                 })
                 .Concat(games.Where(g => g.BggId is null).Select(g => (Key: new CollectionKey(null, g.Id), g.Name, Game: (Game?)g, Owners: g.AddedBy is { } a ? [a] : new List<PersonId>())))
                 .ToList();
@@ -93,8 +99,7 @@ public class MemberCollectionSyncTests
                 .ThenBy(r => q.Sort == GameSorts.ByHost ? r.Owners.Select(o => (q.HostOrder ?? []).ToList().IndexOf(o)).Where(i => i >= 0).DefaultIfEmpty(int.MaxValue).Min() : 0)
                 .ThenBy(r => r.Name, StringComparer.OrdinalIgnoreCase).ToList();
             return Task.FromResult(new CollectionSlice(
-                [.. matching.Skip(q.Skip).Take(q.Take).Select(r => r.Key)], rows.Count, matching.Count,
-                [.. rows.SelectMany(r => r.Owners).Distinct()], [.. rows.SelectMany(r => r.Game?.Mechanisms ?? []).Distinct().Order()]));
+                [.. matching.Skip(q.Skip).Take(q.Take).Select(r => r.Key)], rows.Count, matching.Count));
         }
     }
 
@@ -292,21 +297,29 @@ public class MemberCollectionSyncTests
         await w.Sync.RunDueAsync(5, Ct);
         w.Games.Add(Game.NotOnBgg(new OwnGameInput("Club-made game", 3, 6, 40), Daisy, w.Clock.Now));
 
-        var all = await w.Club.GetPageAsync(new CollectionFilter(), Ct);
+        Task<CollectionPageDto> Page(CollectionFilter filter) => w.Club.GetPageAsync(filter, includeMechanisms: false, includeOwners: false, Ct);
+
+        var all = await Page(new CollectionFilter());
+        Assert.Null(all.Owners);
+        Assert.Null(all.Mechanisms);
+        var choices = await w.Club.GetPageAsync(new CollectionFilter(Name: "bohn"), includeMechanisms: true, includeOwners: true, Ct);
+        Assert.Equal(["Bella Baker", "Callum Carter", "Daisy Dawson"], choices.Owners!.Select(o => o.Name));
+        Assert.NotNull(choices.Mechanisms);
+        Assert.Equal(1, await w.Club.CountMatchingAsync(new CollectionFilter(Name: "bohn"), Ct));
         Assert.Equal(["Acquire", "Bohnanza", "Club-made game"], all.Games.Select(g => g.Name));
         Assert.Equal(["Bella Baker", "Callum Carter"], all.Games[0].Interest.Owners.Select(o => o.Name));
         Assert.Equal("Daisy Dawson", all.Games[2].AddedBy!.Name);
         Assert.Null(all.Games[2].BggId);
 
-        var bellas = await w.Club.GetPageAsync(new CollectionFilter(Owners: [Bella]), Ct);
+        var bellas = await Page(new CollectionFilter(Owners: [Bella]));
         Assert.Equal(["Acquire"], bellas.Games.Select(g => g.Name));
         Assert.Equal(3, bellas.Total);
-        Assert.Equal(1, (await w.Club.GetPageAsync(new CollectionFilter(Name: "bohn"), Ct)).Matching);
+        Assert.Equal(1, (await Page(new CollectionFilter(Name: "bohn"))).Matching);
 
         // Several owners: a game any of them owns; with a name too, both must match.
-        Assert.Equal(["Acquire", "Bohnanza", "Club-made game"], (await w.Club.GetPageAsync(new CollectionFilter(Owners: [Bella, Callum, Daisy]), Ct)).Games.Select(g => g.Name));
-        Assert.Equal(["Bohnanza"], (await w.Club.GetPageAsync(new CollectionFilter(Name: "bohn", Owners: [Bella, Callum]), Ct)).Games.Select(g => g.Name));
-        Assert.Equal(["Club-made game"], (await w.Club.GetPageAsync(new CollectionFilter(Owners: [Daisy], Complexities: ["Light", WeightBands.NotRated]), Ct)).Games.Select(g => g.Name));
+        Assert.Equal(["Acquire", "Bohnanza", "Club-made game"], (await Page(new CollectionFilter(Owners: [Bella, Callum, Daisy]))).Games.Select(g => g.Name));
+        Assert.Equal(["Bohnanza"], (await Page(new CollectionFilter(Name: "bohn", Owners: [Bella, Callum]))).Games.Select(g => g.Name));
+        Assert.Equal(["Club-made game"], (await Page(new CollectionFilter(Owners: [Daisy], Complexities: ["Light", WeightBands.NotRated]))).Games.Select(g => g.Name));
     }
 
     [Fact]
