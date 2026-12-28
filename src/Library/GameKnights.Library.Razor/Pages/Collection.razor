@@ -248,6 +248,7 @@
     private Dictionary<string, List<string>>? Draft;
     private int? DraftCount;
     private int Asked;
+    private int Counted;
 
     private int ChosenCount => Fields.Sum(f => f.Chosen.Count);
 
@@ -311,11 +312,12 @@
             return;
         }
 
-        var d = Draft;
+        // Several choices can be made while one count is on its way: only the last one's is shown.
+        var (d, ask) = (Draft, ++Counted);
         var r = await Api.GetCollectionCountAsync(NullIfEmpty(Name)?.Trim(), d["complexity"], [.. d["owner"].Select(o => Guid.TryParse(o, out var g) ? g : (Guid?)null).OfType<Guid>()],
             d[MechanismKey], d["types"], players: d["players"].Count > 0 ? int.Parse(d["players"][0], System.Globalization.CultureInfo.InvariantCulture) : null,
             playTime: d["playTime"].FirstOrDefault(), link: Link);
-        if (r.Ok && ReferenceEquals(d, Draft))
+        if (r.Ok && ask == Counted && ReferenceEquals(d, Draft))
         {
             DraftCount = r.Value!.Matching;
         }

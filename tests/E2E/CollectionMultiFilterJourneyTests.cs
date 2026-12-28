@@ -116,4 +116,39 @@ public class CollectionMultiFilterJourneyTests(RunningApp app)
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
         await Assertions.Expect(mine).ToHaveTextAsync([$"{tag} Blair medium"]);
     }
+
+    /// <summary>#45: each tap in the Filters sheet asks for a count, and an answer that comes late never replaces a newer one.</summary>
+    [Fact]
+    public async Task A_count_that_comes_late_does_not_replace_the_count_of_the_filters_now_chosen()
+    {
+        const string tag = "Latecount";
+        var alex = await PersonAsync("Alex Organiser");
+        using (var scope = app.Services.CreateScope())
+        {
+            var find = scope.ServiceProvider.GetRequiredService<IFindAGame>();
+            await find.AddNotOnBggAsync(new OwnGameInput($"{tag} light", 2, 4, 30, Weight: 1.5m), alex, TestContext.Current.CancellationToken);
+            await find.AddNotOnBggAsync(new OwnGameInput($"{tag} heavy", 2, 4, 90, Weight: 3.5m), alex, TestContext.Current.CancellationToken);
+        }
+
+        var page = await (await app.Browser.NewContextAsync(MyPagesTests.Size(phone: true))).NewPageAsync();
+        await page.GotoAsync(app.BaseUrl + "/collection");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Dana Player" }).ClickAsync();
+        await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
+        await ClaimStep.AnswerNoneAsync(page, app.BaseUrl);
+        await page.GotoAsync(app.BaseUrl + $"/collection?name={tag}");
+        await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
+
+        // The count asked for as the sheet opens, of both games, is held until the one for Light has been shown.
+        var opening = app.Answers.Next("/api/collection/count");
+        await page.GetByRole(AriaRole.Button, new() { NameRegex = new System.Text.RegularExpressions.Regex("^Filters") }).ClickAsync();
+        await opening.WorkedOut;
+        var sheet = page.GetByRole(AriaRole.Dialog, new() { Name = "Filters" });
+        await sheet.GetByRole(AriaRole.Group, new() { Name = "Complexity", Exact = true }).GetByRole(AriaRole.Button, new() { Name = "Light", Exact = true }).ClickAsync();
+        var show = sheet.GetByRole(AriaRole.Button, new() { NameRegex = new System.Text.RegularExpressions.Regex("^Show .*games?$") });
+        await Assertions.Expect(show).ToHaveTextAsync("Show 1 game");
+
+        opening.Deliver();
+        await page.WaitForTimeoutAsync(1000);
+        await Assertions.Expect(show).ToHaveTextAsync("Show 1 game");
+    }
 }
