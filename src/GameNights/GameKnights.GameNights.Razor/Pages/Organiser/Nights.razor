@@ -249,7 +249,7 @@ else
     {
         var (asked, choice) = (_answers.Ask(), _choice);
         var r = await Api.GetNightControlAsync(_night);
-        if (choice == _choice && _answers.Take(asked))
+        if (choice == _choice && _answers.Take(asked, r.Ok))
         {
             Show(r);
         }
@@ -357,6 +357,12 @@ else
                 // Already on the night still on show: kept, an old count would go over a later answer's.
                 Ballots.Forget();
             }
+        }
+
+        if (View is null)
+        {
+            // Nothing could be read yet: the night asked for is still watched, so the next change to it is read.
+            return;
         }
 
         // The night on show: the one asked for, or, when that one was refused, the one before it.

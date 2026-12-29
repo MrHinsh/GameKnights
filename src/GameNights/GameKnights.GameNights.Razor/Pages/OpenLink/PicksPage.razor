@@ -277,8 +277,9 @@
     /// <summary>The person's own picks, saved since on another page, take the place of the ones here.</summary>
     private void TakeOwn()
     {
-        // While a save made here is on its way, what comes may be that one: its answer says when it was saved, and this is asked again.
-        if (Busy || Who is null || View?.Participants?.FirstOrDefault(p => p.Id == Who.Id) is not { BallotUpdatedAt: { } savedAt } now || savedAt <= _ownSavedAt)
+        // While taps made here are being saved, what comes may be one of them: a save's answer says when it was saved, and this is
+        // asked again once they are done.
+        if (Unsaved || Who is null || View?.Participants?.FirstOrDefault(p => p.Id == Who.Id) is not { BallotUpdatedAt: { } savedAt } now || savedAt <= _ownSavedAt)
         {
             return;
         }
@@ -334,6 +335,7 @@
     private void ShowSaving(bool unsaved)
     {
         Unsaved = unsaved;
+        TakeOwn();
         StateHasChanged();
     }
 
@@ -384,7 +386,6 @@
         var saving = Save(ballot);
         StateHasChanged();
         var ok = await saving;
-        TakeOwn();
         StateHasChanged();
         return ok;
     }

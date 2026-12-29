@@ -8,19 +8,32 @@ public sealed class NewestAnswer
 {
     private int _asked;
     private int _shown;
+    private int _failed;
+    private bool _read;
 
     /// <summary>Take a number just before asking.</summary>
     public int Ask() => ++_asked;
 
-    /// <summary>Whether to show the answer to that number: false when one asked for later already shows.</summary>
-    public bool Take(int number)
+    /// <summary>
+    /// Whether to show the answer to that number: false when one asked for later already shows. Until something has been read, a
+    /// failure (<paramref name="read"/> false) shows why, and an earlier answer still on its way takes its place when it comes:
+    /// otherwise a page would be left with nothing on it but the failure.
+    /// </summary>
+    public bool Take(int number, bool read = true)
     {
         if (number < _shown)
         {
             return false;
         }
 
-        _shown = number;
+        if (!read && !_read)
+        {
+            _failed = Math.Max(_failed, number);
+            return true;
+        }
+
+        _shown = Math.Max(number, _failed);
+        _read |= read;
         return true;
     }
 

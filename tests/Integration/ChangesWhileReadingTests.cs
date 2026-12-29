@@ -43,6 +43,26 @@ public class ChangesWhileReadingTests
     }
 
     [Fact]
+    public void Until_something_is_read_a_failure_leaves_the_place_of_an_earlier_answer_and_the_changes_heard_go_into_it()
+    {
+        var (first, second) = (_reads.Ask(), _reads.Ask());
+        _changes.Heard("+1");
+        Assert.True(_reads.Take(second, read: false));
+        Assert.True(_reads.Take(first));
+        Assert.Equal("first+1", _changes.Into("first", Put));
+        Assert.False(_reads.Waiting);
+    }
+
+    [Fact]
+    public void Once_something_is_read_a_later_failure_is_the_newest_answer()
+    {
+        _reads.Take(_reads.Ask());
+        var (late, refused) = (_reads.Ask(), _reads.Ask());
+        Assert.True(_reads.Take(refused, read: false));
+        Assert.False(_reads.Take(late));
+    }
+
+    [Fact]
     public void One_the_answer_has_no_place_for_is_left_out_and_those_before_a_new_reading_are_forgotten()
     {
         var asked = _reads.Ask();

@@ -183,6 +183,92 @@ public class SavedPicksReachOpenPagesTests(RunningApp app) : IClassFixture<Runni
         Assert.True(app.Answers.Asked(Night) > asked);
     }
 
+    /// <summary>
+    /// One person has My picks open twice. Picks and a teach answer made on one show on the other from the message alone, which
+    /// has no teach answer and reads no ballot for it; a tap on the other then keeps them all, the answer included.
+    /// </summary>
+    [Fact]
+    public async Task Picks_saved_on_one_My_picks_show_on_the_persons_other_without_a_read_and_a_tap_there_keeps_them()
+    {
+        var me = await ComingAsync("Has two pages open");
+        await DeliveredAsync();
+        var (one, other) = (await OpenAsync($"{app.NightPath}/picks/{me.Value}", me), await OpenAsync($"{app.NightPath}/picks/{me.Value}", me));
+        await SettledAsync();
+        var read = BallotReads();
+
+        await one.Locator("button[aria-label^='Pick: ']").First.ClickAsync();
+        await Assertions.Expect(Mine(one)).ToHaveCountAsync(1);
+        await SettledAsync();
+        await one.GetByRole(AriaRole.Button, new() { Name = "I need a teach" }).ClickAsync();
+        await SettledAsync();
+        await DeliveredAsync();
+        await SettledAsync();
+
+        var game = await Mine(one).InnerTextAsync();
+        await Assertions.Expect(Mine(other)).ToHaveTextAsync([game]);
+        // Each of the two taps read the ballot it was made on, and nothing else read one.
+        Assert.Equal(read + 2, BallotReads());
+
+        await other.Locator("button[aria-label^='Pick: ']").First.ClickAsync();
+        await Assertions.Expect(Mine(other)).ToHaveCountAsync(2);
+        await SettledAsync();
+        await DeliveredAsync();
+        await SettledAsync();
+        Assert.Equal(read + 3, BallotReads());
+        await Assertions.Expect(Mine(one)).ToHaveTextAsync(await Mine(other).AllInnerTextsAsync());
+        using var scope = app.Services.CreateScope();
+        var ballot = (await scope.ServiceProvider.GetRequiredService<ISelectionQueries>().GetBallotsAsync(app.CurrentNight, Ct)).Single(b => b.PersonId == me);
+        Assert.Equal(2, ballot.Ranks.Count);
+        Assert.Equal((ballot.Ranks[0], TeachAnswer.NeedsTeach), ballot.Teach!.Select(t => (t.Key, t.Value)).Single());
+    }
+
+    /// <summary>
+    /// Picks saved elsewhere while a tap here is on its way: before that tap is saved, the tap's own ballot is the last one and
+    /// stays; after it, theirs is. The times say which, whichever message comes first, and no ballot is read again.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Picks_saved_elsewhere_while_a_tap_on_My_picks_is_saved_leave_the_last_one_saved(bool beforeTheTap)
+    {
+        var me = await ComingAsync("Taps meanwhile " + beforeTheTap);
+        await DeliveredAsync();
+        var page = await OpenAsync($"{app.NightPath}/picks/{me.Value}", me);
+        await SettledAsync();
+        var path = $"{Night}/ballots/{me.Value}";
+        // The tap has read the ballot, and its save is held on its way in.
+        var tap = app.Answers.NextSave(path);
+        await page.Locator("button[aria-label^='Pick: ']").Nth(2).ClickAsync();
+        await tap.WorkedOut;
+        var read = BallotReads();
+        if (beforeTheTap)
+        {
+            await PickAsync(me);
+            await DeliveredAsync();
+            await Task.Delay(500, Ct);
+        }
+
+        tap.Deliver();
+        await SettledAsync();
+        if (!beforeTheTap)
+        {
+            await PickAsync(me);
+        }
+
+        await DeliveredAsync();
+        await SettledAsync();
+
+        using var scope = app.Services.CreateScope();
+        var sp = scope.ServiceProvider;
+        var stored = (await sp.GetRequiredService<ISelectionQueries>().GetBallotsAsync(app.CurrentNight, Ct)).Single(b => b.PersonId == me).Ranks;
+        var name = (await sp.GetRequiredService<GameKnights.Library.Contracts.IGameQueries>().GetManyAsync(stored, Ct)).Values.Single().Name;
+        await Assertions.Expect(Mine(page)).ToHaveTextAsync([name]);
+        Assert.Equal(read, BallotReads());
+    }
+
+    /// <summary>How many times anyone's ballot has been read.</summary>
+    private int BallotReads() => app.Answers.AskedOfEach.Where(a => a.Key.Contains("/ballot", StringComparison.Ordinal)).Sum(a => a.Value);
+
     /// <summary>My picks' own first read comes after a later one: the later one stays, and the page still says whose picks they are.</summary>
     [Fact]
     public async Task My_picks_whose_first_read_is_overtaken_still_opens()

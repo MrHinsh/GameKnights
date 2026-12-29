@@ -103,7 +103,7 @@ public class OrganiserPagesAsDrawnTests
             nameof(IClubApi.GetNightControlAsync) => Answer(new NightControlView("Club", "Europe/London", [new(night.Id, night.Date, "One-off", "Scheduled")], reads++ == 0 && !phasesAlready ? night : withPhases)),
             nameof(IClubApi.WatchNight) => new MemoryStream(),
             _ => null,
-        }, live);
+        }, live, "http://localhost/organiser/nights?night=" + night.Id);
 
         await Task.Delay(2000, TestContext.Current.CancellationToken);
 
@@ -124,11 +124,11 @@ public class OrganiserPagesAsDrawnTests
 
     private static Task<ApiResult<T>> Answer<T>(T value) => Task.FromResult(ApiResult<T>.Success(value));
 
-    private static async Task<LiveComponent> OpenAsync<TPage>(Func<string, object?> answers, bool live = false) where TPage : IComponent
+    private static async Task<LiveComponent> OpenAsync<TPage>(Func<string, object?> answers, bool live = false, string address = "http://localhost/organiser") where TPage : IComponent
     {
         var api = DispatchProxy.Create<IClubApi, Club>();
         ((Club)(object)api).Answers = answers;
-        var page = new LiveComponent(new ServiceCollection().AddSingleton(api).AddSingleton<NavigationManager>(new Here()).AddSingleton<IJSRuntime, NoScript>()
+        var page = new LiveComponent(new ServiceCollection().AddSingleton(api).AddSingleton<NavigationManager>(new Here(address)).AddSupplyValueFromQueryProvider().AddSingleton<IJSRuntime, NoScript>()
             .AddSingleton(TimeProvider.System).AddSingleton<ILoggerFactory>(NullLoggerFactory.Instance).BuildServiceProvider()) { Interactive = live };
         await page.StartAsync<TPage>([]);
         await page.SettleAsync();
@@ -152,6 +152,6 @@ public class OrganiserPagesAsDrawnTests
 
     private sealed class Here : NavigationManager
     {
-        public Here() => Initialize("http://localhost/", "http://localhost/organiser");
+        public Here(string address) => Initialize("http://localhost/", address);
     }
 }

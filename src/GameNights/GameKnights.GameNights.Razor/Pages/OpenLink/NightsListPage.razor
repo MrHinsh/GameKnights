@@ -162,7 +162,8 @@ else
         await Reload();
     }
 
-    private async Task Reload()
+    /// <param name="isUpdate">Not the person's doing: the nights on show stay when it can't be read.</param>
+    private async Task Reload(bool isUpdate = false)
     {
         if (Auth is not null && Guid.TryParse((await Auth).User.FindFirst("person_id")?.Value, out var account))
         {
@@ -182,12 +183,12 @@ else
 
         var (asked, askedAt) = (_answers.Ask(), Clock.GetUtcNow());
         var r = await Api.GetAttendeeNightsAsync(Link, Me);
-        if (!_answers.Take(asked))
+        if (!_answers.Take(asked, r.Ok))
         {
             return;
         }
 
-        Nights = r.Value;
+        Nights = r.Value ?? (isUpdate ? Nights : null);
         Account = SignedIn is null && Nights?.You is { HasAccount: true } you && you.Id != Me ? you.Id : null;
         Error = r.Ok ? null : r.Message;
         Watch(askedAt);
@@ -239,10 +240,9 @@ else
 
     private void Update() => _ = InvokeAsync(() => _answers.UpdateAsync(async () =>
     {
-        // An update is not the person's doing: the nights and a refused change's message stay if it can't be read.
-        var (shown, said) = (Nights, Error);
-        await Reload();
-        Nights ??= shown;
+        // An update is not the person's doing: a refused change's message stays.
+        var said = Error;
+        await Reload(isUpdate: true);
         Error ??= said;
         StateHasChanged();
     }));

@@ -206,9 +206,6 @@
     /// <summary>Of two reads of the ballot, the later asked is shown; a tap reads it itself, later than any before it.</summary>
     private readonly NewestAnswer _reads = new();
 
-    /// <summary>Newer picks saved elsewhere came while a tap here was being saved.</summary>
-    private bool _savedElsewhere;
-
     /// <summary>The 1st, 2nd and 3rd places as the ballot holds them, an empty one kept as an empty id: a change to anything else saves them so (FR-017).</summary>
     private List<Guid> Ranks => [.. Ballot.Ranks];
 
@@ -267,47 +264,27 @@
             Last = [];
             _saved = (Ballot, Last);
             _taps.Clear();
-            _savedElsewhere = false;
             // The saved teach answers are private to the voter and organisers, so they come from the ballot itself.
             var asked = _reads.Ask();
             if ((await ReadAsync(includeRemembered: TakesOk)).Ballot is { } ballot && _editing?.Id == Who.Id)
             {
                 var newest = _reads.Take(asked);
-                if (newest)
-                {
-                    Ballot = AsItIs(ballot);
-                }
+                var read = AsItIs(ballot);
+                // Picks shown since are newer than this answer; it still has the teach answers they came without.
+                Ballot = newest ? read : Ballot with { Teach = Ballot.Teach ?? read.Teach };
 
                 Last = TakesOk ? ballot.RememberedOk ?? [] : [];
-                _saved = (newest ? Ballot : _saved.Ballot, Last);
+                _saved = (newest ? read : _saved.Ballot with { Teach = _saved.Ballot.Teach ?? read.Teach }, Last);
             }
         }
         else if (_editing.BallotUpdatedAt != Who.BallotUpdatedAt)
         {
+            // This person's picks were saved on another page: the night has them, so the ballot isn't read for them. The teach
+            // answers, which only the ballot has, stay as they were last read. The page hands nothing over while a tap is saved.
             _editing = Who;
-            await ShowSavedElsewhere();
-        }
-    }
-
-    /// <summary>
-    /// This person's picks were saved on another page: they show here at once, and then with the teach answers, which only the
-    /// ballot itself has. A tap being saved comes first, as it is made on the ballot as it is then.
-    /// </summary>
-    private async Task ShowSavedElsewhere()
-    {
-        _savedElsewhere = _saving;
-        if (_saving)
-        {
-            return;
-        }
-
-        Ballot = OnTheNight(Ballot.Teach);
-        _saved = (Ballot, _saved.Last);
-        var (asked, person) = (_reads.Ask(), Who.Id);
-        if ((await ReadAsync()).Ballot is { } ballot && person == Who.Id && _reads.Take(asked))
-        {
-            Ballot = AsItIs(ballot);
+            Ballot = OnTheNight(Ballot.Teach);
             _saved = (Ballot, _saved.Last);
+            _reads.Take(_reads.Ask());
         }
     }
 
@@ -399,19 +376,8 @@
         finally
         {
             _saving = false;
+            // The page hands over what was saved elsewhere since, if anything was.
             Saving?.Invoke(false);
-        }
-
-        if (_savedElsewhere)
-        {
-            // What was saved elsewhere may be from before this save or after it: only the ballot itself says.
-            _savedElsewhere = false;
-            var asked = _reads.Ask();
-            if ((await ReadAsync()).Ballot is { } ballot && _reads.Take(asked))
-            {
-                Ballot = AsItIs(ballot);
-                _saved = (Ballot, _saved.Last);
-            }
         }
     }
 

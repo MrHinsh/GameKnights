@@ -766,7 +766,7 @@ else
         {
             var asked = _hostCalls.Ask();
             var call = (await Api.GetHostCallAsync(Link, NightId, host, includePoints: true)).Value;
-            if (_hostCalls.Take(asked))
+            if (_hostCalls.Take(asked, call is not null))
             {
                 HostCall = call ?? HostCall;
             }
@@ -897,7 +897,7 @@ else
         var (asked, askedAt) = (_nights.Ask(), Clock.GetUtcNow());
         var openAs = OpenAs;
         var r = await Api.GetNightAsync(Link, NightId, openAs: openAs);
-        if (!_nights.Take(asked))
+        if (!_nights.Take(asked, r.Ok))
         {
             return;
         }
@@ -996,7 +996,7 @@ else
         _showsPoints = true;
         var asked = _hostCalls.Ask();
         var r = await Api.GetHostCallAsync(Link, NightId, Who!.Value, includePoints: true);
-        if (_hostCalls.Take(asked))
+        if (_hostCalls.Take(asked, r.Ok))
         {
             HostCall = r.Value;
         }

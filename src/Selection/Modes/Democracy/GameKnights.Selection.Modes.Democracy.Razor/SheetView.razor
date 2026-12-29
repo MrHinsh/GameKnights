@@ -439,7 +439,7 @@ else
     {
         var (asked, askedAt, reads) = (_nights.Ask(), Clock.GetUtcNow(), Reads);
         var r = await Api.GetDemocracyNightAsync(NightId, Link);
-        if (!_nights.Take(asked))
+        if (!_nights.Take(asked, r.Ok))
         {
             return;
         }
