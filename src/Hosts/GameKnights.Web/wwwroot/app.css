@@ -1567,6 +1567,13 @@ a.np-btn { color: var(--ink); text-decoration: none; }
 .np-sheet-head { display: flex; align-items: center; gap: 8px; }
 .np-sheet-head strong { font-family: var(--font-head); font-weight: 900; font-size: 20px; flex: 1; }
 .np-sheet-foot { border-top: 1px solid var(--line); padding-top: 10px; display: flex; gap: 8px; }
+/* Stays in view while the sheet scrolls (shell.css .gk-sheet-foot). */
+.np-sheet > .np-sheet-foot { padding-bottom: 16px; margin-bottom: -16px; position: sticky; bottom: -16px; background: var(--surface); }
+/* The Filters sheet's button while its count loads, and when it didn't load (FilterSheet.dc.html). */
+.np-spin { flex: none; width: .9em; height: .9em; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: busy-spin .7s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .np-spin { animation: none; border-right-color: currentColor; border-style: dotted; } }
+.np-btn.np-two-lines { flex-direction: column; gap: 0; line-height: 1.25; white-space: normal; /* larger text wraps inside the button */ }
+.np-why { font-size: .75rem; font-weight: 500; }
 .np-fgroup { border: 0; padding: 0; margin: 0; }
 .np-fgroup legend { font-family: var(--font-head); font-weight: var(--head-weight); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-muted); margin-bottom: 6px; padding: 0; }
 .np-fgroup .np-chip { min-height: 44px; }

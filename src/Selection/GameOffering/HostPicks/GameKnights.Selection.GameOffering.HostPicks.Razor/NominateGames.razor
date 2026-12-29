@@ -239,7 +239,7 @@
                     </details>
                     <div class="np-sheet-foot">
                         <button type="button" class="np-btn" @onclick="() => FindOpen = null">Cancel</button>
-                        <button type="button" class="np-btn np-primary np-grow" @onclick="ApplyFind">Show @Filtered(draft).Count @(Filtered(draft).Count == 1 ? "game" : "games")</button>
+                        <ShowGamesButton Count="@(Hits is null ? null : Filtered(draft).Count)" OnShow="ApplyFind" />
                     </div>
                 </div>
             }

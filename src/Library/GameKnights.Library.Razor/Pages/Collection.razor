@@ -83,7 +83,7 @@
                     </details>
                     <div class="np-sheet-foot">
                         <button type="button" class="np-btn" @onclick="() => Open = null">Cancel</button>
-                        <button type="button" class="np-btn np-primary np-grow" @onclick="ApplyDraft">Show @(DraftCount is { } n ? $"{n.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("en-GB"))} " : "")@(DraftCount == 1 ? "game" : "games")</button>
+                        <ShowGamesButton Count="DraftCount" State="Counting" Asked="Counted" OnShow="ApplyDraft" />
                     </div>
                 </div>
             }
@@ -247,7 +247,9 @@
     private string? Open;
     private Dictionary<string, List<string>>? Draft;
     private int? DraftCount;
+    private LoadingState Counting = LoadingState.Loaded;
     private int Asked;
+    private int Answered;
     private int Counted;
 
     private int ChosenCount => Fields.Sum(f => f.Chosen.Count);
@@ -271,8 +273,15 @@
     {
         Open = key;
         Draft = Fields.ToDictionary(f => f.Key, f => f.Chosen.ToList());
-        DraftCount = View?.Matching;
-        await CountDraft();
+        if (Answered != Asked)
+        {
+            await CountDraft();
+            return;
+        }
+
+        // The list shown was found with these very filters, so it has the count. One still on its way from an earlier sheet is not for this one.
+        Counted++;
+        (DraftCount, Counting) = (View?.Matching, LoadingState.Loaded);
     }
 
     private async Task FlipDraft(FilterBarField f, string value)
@@ -304,22 +313,23 @@
         await CountDraft();
     }
 
-    // "Show 31 games": the sheet's button counts the games its choices would show, asked of the server.
+    // "Show 31 games": the sheet's button counts the games its choices would show, asked of the server. One filter's own list has no such button.
     private async Task CountDraft()
     {
-        if (Draft is null)
+        if (Draft is null || Open != AllFilters)
         {
             return;
         }
 
-        // Several choices can be made while one count is on its way: only the last one's is shown.
+        // Several choices can be made while one count is on its way: only the last one's is shown, and never the one before the tap.
         var (d, ask) = (Draft, ++Counted);
+        (DraftCount, Counting) = (null, LoadingState.Loading);
         var r = await Api.GetCollectionCountAsync(NullIfEmpty(Name)?.Trim(), d["complexity"], [.. d["owner"].Select(o => Guid.TryParse(o, out var g) ? g : (Guid?)null).OfType<Guid>()],
             d[MechanismKey], d["types"], players: d["players"].Count > 0 ? int.Parse(d["players"][0], System.Globalization.CultureInfo.InvariantCulture) : null,
             playTime: d["playTime"].FirstOrDefault(), link: Link);
-        if (r.Ok && ask == Counted && ReferenceEquals(d, Draft))
+        if (ask == Counted)
         {
-            DraftCount = r.Value!.Matching;
+            (DraftCount, Counting) = (r.Value?.Matching, r.Ok ? LoadingState.Loaded : LoadingState.Failed);
         }
     }
 
@@ -474,6 +484,7 @@
         View = r.Ok ? r.Value : View;
         if (r.Ok)
         {
+            Answered = ask;
             ShownFilters = string.Join(" · ", new[]
             {
                 name is null ? null : $"\"{name}\"",

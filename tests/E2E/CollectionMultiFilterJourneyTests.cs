@@ -121,7 +121,119 @@ public class CollectionMultiFilterJourneyTests(RunningApp app)
     [Fact]
     public async Task A_count_that_comes_late_does_not_replace_the_count_of_the_filters_now_chosen()
     {
-        const string tag = "Latecount";
+        var (page, sheet, show) = await FiltersOfTwoGamesAsync("Latecount");
+
+        // The count for Light alone is held until the one for Light and Heavy has been shown.
+        var light = app.Answers.Next("/api/collection/count");
+        await Complexity(sheet, "Light").ClickAsync();
+        await light.WorkedOut;
+        await Complexity(sheet, "Heavy").ClickAsync();
+        await Assertions.Expect(show).ToHaveTextAsync("Show 2 games");
+
+        light.Deliver();
+        await page.WaitForTimeoutAsync(1000);
+        await Assertions.Expect(show).ToHaveTextAsync("Show 2 games");
+    }
+
+    /// <summary>
+    /// #45, FilterSheet.dc.html: while a count is on its way the button says "Show games" with a spinner, can be pressed and is
+    /// not faded, and nothing on the sheet moves. A screen reader hears "Loading…" after a second, then the count.
+    /// </summary>
+    [Fact]
+    public async Task While_a_count_loads_the_button_shows_no_old_count_and_still_shows_the_games()
+    {
+        var (page, sheet, show) = await FiltersOfTwoGamesAsync("Slowcount");
+        await Assertions.Expect(show).ToHaveTextAsync("Show 2 games");
+        var said = sheet.GetByRole(AriaRole.Status);
+        await Assertions.Expect(said).ToHaveTextAsync("");
+        var before = await show.BoundingBoxAsync();
+
+        var held = app.Answers.Next("/api/collection/count");
+        await Complexity(sheet, "Light").ClickAsync();
+        await held.WorkedOut;
+        await Assertions.Expect(show).ToHaveTextAsync("Show games");
+        await Assertions.Expect(show.Locator(".np-spin")).ToBeVisibleAsync();
+        await Assertions.Expect(show).ToBeEnabledAsync();
+        await Assertions.Expect(show).ToHaveCSSAsync("opacity", "1");
+        Assert.Equal(before!.Height, (await show.BoundingBoxAsync())!.Height);
+        await MyPagesTests.Shot(page, "filters-count-loading.png");
+        await Assertions.Expect(said).ToHaveTextAsync("Loading…");
+        held.Deliver();
+        await Assertions.Expect(show).ToHaveTextAsync("Show 1 game");
+        await Assertions.Expect(show.Locator(".np-spin")).ToHaveCountAsync(0);
+        await Assertions.Expect(said).ToHaveTextAsync("1 game");
+
+        // Pressed without waiting: the sheet closes and the list has the filters.
+        held = app.Answers.Next("/api/collection/count");
+        await Complexity(sheet, "Light").ClickAsync();
+        await held.WorkedOut;
+        await Complexity(sheet, "Heavy").ClickAsync();
+        await show.ClickAsync();
+        await Assertions.Expect(sheet).ToHaveCountAsync(0);
+        await Assertions.Expect(page.GetByRole(AriaRole.List, new() { Name = "Games" }).GetByRole(AriaRole.Heading)).ToHaveTextAsync(["Slowcount heavy"]);
+        held.Deliver();
+    }
+
+    /// <summary>#45, FilterSheet.dc.html: a count that fails leaves no old number, says so in the button, and the next tap asks again.</summary>
+    [Fact]
+    public async Task A_count_that_does_not_load_says_so_in_the_button_and_the_next_tap_asks_again()
+    {
+        var (page, sheet, show) = await FiltersOfTwoGamesAsync("Nocount");
+        await Assertions.Expect(show).ToHaveTextAsync("Show 2 games");
+        var before = await show.BoundingBoxAsync();
+
+        app.Answers.RefuseNext("/api/collection/count", "Busy.");
+        await Complexity(sheet, "Light").ClickAsync();
+        await Assertions.Expect(show.Locator("span")).ToHaveTextAsync(["Show games", "The count didn't load"]);
+        await Assertions.Expect(sheet.GetByRole(AriaRole.Status)).ToHaveTextAsync("The count didn't load.");
+        Assert.Equal(before!.Height, (await show.BoundingBoxAsync())!.Height);
+        await MyPagesTests.NoSideScrollAsync(page);
+        await MyPagesTests.Shot(page, "filters-count-failed.png");
+
+        await Complexity(sheet, "Heavy").ClickAsync();
+        await Assertions.Expect(show).ToHaveTextAsync("Show 2 games");
+        await Assertions.Expect(sheet.GetByRole(AriaRole.Status)).ToHaveTextAsync("2 games");
+
+        // The button still works with no count.
+        app.Answers.RefuseNext("/api/collection/count", "Busy.");
+        await Complexity(sheet, "Heavy").ClickAsync();
+        await Assertions.Expect(show.Locator("span")).ToHaveCountAsync(2);
+
+        // It stays in view while the sheet scrolls, on a short phone too.
+        await page.SetViewportSizeAsync(375, 480);
+        await sheet.EvaluateAsync("s => s.scrollTop = 0");
+        await Assertions.Expect(show).ToBeInViewportAsync(new() { Ratio = 1 });
+        await show.ClickAsync();
+        await Assertions.Expect(sheet).ToHaveCountAsync(0);
+        await Assertions.Expect(page.GetByRole(AriaRole.List, new() { Name = "Games" }).GetByRole(AriaRole.Heading)).ToHaveTextAsync(["Nocount light"]);
+    }
+
+    /// <summary>#45: only the phone's Filters button shows a count, and the list already says what the filters in use show.</summary>
+    [Fact]
+    public async Task A_count_is_asked_for_only_when_a_choice_in_the_Filters_sheet_needs_one()
+    {
+        var before = app.Answers.Asked("/api/collection/count");
+        var (page, sheet, show) = await FiltersOfTwoGamesAsync("Fewcounts");
+        await Assertions.Expect(show).ToHaveTextAsync("Show 2 games");
+        Assert.Equal(before, app.Answers.Asked("/api/collection/count"));
+        await Complexity(sheet, "Light").ClickAsync();
+        await Assertions.Expect(show).ToHaveTextAsync("Show 1 game");
+        Assert.Equal(before + 1, app.Answers.Asked("/api/collection/count"));
+        await sheet.GetByRole(AriaRole.Button, new() { Name = "Cancel" }).ClickAsync();
+
+        // A desktop filter's own list has no count.
+        await page.SetViewportSizeAsync(1280, 900);
+        await ApplyFiltersAsync(page, phone: false, ("Complexity", "Light"));
+        await Assertions.Expect(page.GetByRole(AriaRole.List, new() { Name = "Games" }).GetByRole(AriaRole.Heading)).ToHaveTextAsync(["Fewcounts light"]);
+        Assert.Equal(before + 1, app.Answers.Asked("/api/collection/count"));
+    }
+
+    private static ILocator Complexity(ILocator sheet, string choice) =>
+        sheet.GetByRole(AriaRole.Group, new() { Name = "Complexity", Exact = true }).GetByRole(AriaRole.Button, new() { Name = choice, Exact = true });
+
+    /// <summary>Collection on a phone, found by a word only two games have, one light and one heavy, with its Filters sheet open.</summary>
+    private async Task<(IPage Page, ILocator Sheet, ILocator Show)> FiltersOfTwoGamesAsync(string tag)
+    {
         var alex = await PersonAsync("Alex Organiser");
         using (var scope = app.Services.CreateScope())
         {
@@ -138,17 +250,8 @@ public class CollectionMultiFilterJourneyTests(RunningApp app)
         await page.GotoAsync(app.BaseUrl + $"/collection?name={tag}");
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
 
-        // The count asked for as the sheet opens, of both games, is held until the one for Light has been shown.
-        var opening = app.Answers.Next("/api/collection/count");
         await page.GetByRole(AriaRole.Button, new() { NameRegex = new System.Text.RegularExpressions.Regex("^Filters") }).ClickAsync();
-        await opening.WorkedOut;
         var sheet = page.GetByRole(AriaRole.Dialog, new() { Name = "Filters" });
-        await sheet.GetByRole(AriaRole.Group, new() { Name = "Complexity", Exact = true }).GetByRole(AriaRole.Button, new() { Name = "Light", Exact = true }).ClickAsync();
-        var show = sheet.GetByRole(AriaRole.Button, new() { NameRegex = new System.Text.RegularExpressions.Regex("^Show .*games?$") });
-        await Assertions.Expect(show).ToHaveTextAsync("Show 1 game");
-
-        opening.Deliver();
-        await page.WaitForTimeoutAsync(1000);
-        await Assertions.Expect(show).ToHaveTextAsync("Show 1 game");
+        return (page, sheet, sheet.GetByRole(AriaRole.Button, new() { NameRegex = new System.Text.RegularExpressions.Regex("^Show ") }));
     }
 }

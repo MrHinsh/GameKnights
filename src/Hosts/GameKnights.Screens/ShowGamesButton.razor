@@ -1,0 +1,141 @@
+@implements IDisposable
+@inject TimeProvider Clock
+@* The main button of a phone's Filters sheet (docs/design-canvas/shared/FilterSheet.dc.html): "Show 12 games", or "Show games" while the
+   count is loading, didn't load or can't be known yet. It can always be pressed. The page asks for the count and says where that
+   stands. Never aria-busy: that fades a button, and loading.js takes it off again. *@
+<button type="button" class="np-btn np-primary np-grow@(Unloaded ? " np-two-lines" : "")" @onclick="OnShow">
+    @if (Unloaded)
+    {
+        <span>Show games</span>
+        <span class="np-why">The count didn't load</span>
+    }
+    else if (State == LoadingState.Loading)
+    {
+        @("Show games")
+        <span class="np-spin" aria-hidden="true"></span>
+    }
+    else
+    {
+        @($"Show {Games}")
+    }
+</button>
+<div class="sr-only" role="status">@Said</div>
+
+@code {
+    /// <summary>How long a wait is before a screen reader is told, and before it is given up on.</summary>
+    private static readonly TimeSpan Worth = TimeSpan.FromSeconds(1), TooLong = TimeSpan.FromSeconds(30);
+
+    /// <summary>How many games the choices would show; null when that isn't known.</summary>
+    [Parameter, EditorRequired] public int? Count { get; set; }
+
+    /// <summary>Where the count stands; a page that counts games it already has leaves it.</summary>
+    [Parameter] public LoadingState State { get; set; } = LoadingState.Loaded;
+
+    /// <summary>How many times the page has asked for a count: a new number is a new wait.</summary>
+    [Parameter] public int Asked { get; set; }
+
+    /// <summary>The button was pressed.</summary>
+    [Parameter, EditorRequired] public EventCallback OnShow { get; set; }
+
+    private ITimer? _timer;
+    // When the wait began, however many choices were made in it, and when the latest count was asked for.
+    private long _began, _latest;
+    private int? _asked;
+    private LoadingState _last;
+    private bool _waiting, _told, _timedOut, _closed;
+    private string? Said;
+
+    private bool Unloaded => State == LoadingState.Failed || (State == LoadingState.Loading && _timedOut);
+
+    private string Games => Count is { } n
+        ? $"{n.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("en-GB"))} {(n == 1 ? "game" : "games")}"
+        : "games";
+
+    protected override void OnParametersSet()
+    {
+        var (first, again, changed) = (_asked is null, Asked != _asked, State != _last);
+        (_asked, _last) = (Asked, State);
+        if (State == LoadingState.Loading)
+        {
+            if (first || again)
+            {
+                Wait();
+            }
+
+            return;
+        }
+
+        // Nothing new: the page was drawn again, or the count was known when the sheet opened.
+        if (first && State == LoadingState.Loaded || !first && !again && !changed)
+        {
+            return;
+        }
+
+        Stop();
+        Said = State == LoadingState.Failed ? "The count didn't load." : Games;
+    }
+
+    private void Wait()
+    {
+        _latest = Clock.GetTimestamp();
+        if (!_waiting)
+        {
+            // Emptied, so the same count or message as last time is said again.
+            Said = null;
+            _told = false;
+            _began = _latest;
+        }
+
+        (_waiting, _timedOut) = (true, false);
+        _timer ??= Clock.CreateTimer(_ => InvokeAsync(Tick), null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+        Next();
+    }
+
+    private void Next()
+    {
+        var left = TooLong - Clock.GetElapsedTime(_latest);
+        var tell = Worth - Clock.GetElapsedTime(_began);
+        var wait = !_told && tell < left ? tell : left;
+        _timer!.Change(wait > TimeSpan.Zero ? wait : TimeSpan.Zero, Timeout.InfiniteTimeSpan);
+    }
+
+    private void Stop()
+    {
+        _waiting = _timedOut = false;
+        _timer?.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+    }
+
+    private void Tick()
+    {
+        if (!_waiting || _closed)
+        {
+            return;
+        }
+
+        // By the clock, not by counting: a page in the background has its timers held back.
+        if (Clock.GetElapsedTime(_latest) >= TooLong)
+        {
+            Stop();
+            _timedOut = true;
+            Said = "The count didn't load.";
+        }
+        else
+        {
+            if (!_told && Clock.GetElapsedTime(_began) >= Worth)
+            {
+                _told = true;
+                Said = "Loading…";
+            }
+
+            Next();
+        }
+
+        StateHasChanged();
+    }
+
+    public void Dispose()
+    {
+        _closed = true;
+        _timer?.Dispose();
+    }
+}

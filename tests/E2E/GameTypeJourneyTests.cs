@@ -278,15 +278,20 @@ public class GameTypeJourneyTests(RunningApp app)
         await page.GotoAsync(app.BaseUrl + path);
         await Live(page);
         await page.GetByRole(AriaRole.Button, new() { Name = "Host games" }).ClickAsync();
-        await page.GetByLabel("Game name or BoardGameGeek link").FillAsync("Codenames");
-        await page.GetByLabel("Game name or BoardGameGeek link").PressAsync("Enter");
-        var nominate = page.GetByRole(AriaRole.List, new() { Name = "Search results" }).GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^Nominate ") });
-        await Assertions.Expect(nominate).ToHaveCountAsync(2);
-
         var filters = page.Locator("section[aria-labelledby=find]").GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^Filters") });
         var sheet = page.GetByRole(AriaRole.Dialog, new() { Name = "Filters" });
         var party = sheet.GetByRole(AriaRole.Button, new() { Name = "Party", Exact = true });
         var show = sheet.GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^Show ") });
+
+        // Before a search there is nothing to count (FilterSheet.dc.html).
+        await filters.ClickAsync();
+        await Assertions.Expect(show).ToHaveTextAsync("Show games");
+        await sheet.GetByRole(AriaRole.Button, new() { Name = "Cancel" }).ClickAsync();
+
+        await page.GetByLabel("Game name or BoardGameGeek link").FillAsync("Codenames");
+        await page.GetByLabel("Game name or BoardGameGeek link").PressAsync("Enter");
+        var nominate = page.GetByRole(AriaRole.List, new() { Name = "Search results" }).GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^Nominate ") });
+        await Assertions.Expect(nominate).ToHaveCountAsync(2);
 
         // Ticked: the one party game. Shown, it is the only one.
         await filters.ClickAsync();
