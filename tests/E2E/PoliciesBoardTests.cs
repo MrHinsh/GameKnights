@@ -1,4 +1,5 @@
 using GameKnights.GameNights.Contracts;
+using GameKnights.Membership.Contracts;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Playwright;
 
@@ -128,6 +129,44 @@ public class PoliciesBoardTests(OwnClubApp app) : IClassFixture<OwnClubApp>
         await Assertions.Expect(page.Locator(".sr-status")).ToContainTextAsync("Policies saved.");
         await page.GotoAsync(new Uri(new Uri(page.Url), $"/organiser/nights/{night}/policies").ToString()); await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
         await Assertions.Expect(page.GetByLabel("Keep-apart pairs", new() { Exact = false }).First).Not.ToBeCheckedAsync();
+    }
+
+    /// <summary>#45: the answer to a save doesn't say which series or night it was, so the page keeps the name it has.</summary>
+    [Theory]
+    [InlineData("series")]
+    [InlineData("night")]
+    public async Task The_heading_still_names_the_series_or_night_after_a_save(string where)
+    {
+        string path, name;
+        using (var scope = app.Services.CreateScope())
+        {
+            var sp = scope.ServiceProvider;
+            if (where == "series")
+            {
+                var organiser = (await sp.GetRequiredService<IMembershipQueries>().GetOrganisersAsync(Ct))[0];
+                var first = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(40);
+                var made = await sp.GetRequiredService<IScheduleNights>().CreateSeriesAsync(
+                    new SeriesRequest("Heavy games", first.DayOfWeek, 1, new TimeOnly(19, 0), new TimeOnly(22, 0), null, null, first, null, null), organiser, Ct);
+                (path, name) = ($"/organiser/series/{made.Value!.Id}/policies", "Heavy games");
+            }
+            else
+            {
+                var night = (await sp.GetRequiredService<IGameNightQueries>().GetUpcomingAsync(Ct))[0];
+                (path, name) = ($"/organiser/nights/{night.Id.Value}/policies", night.Date.ToString("dddd d MMMM", System.Globalization.CultureInfo.GetCultureInfo("en-GB")));
+            }
+        }
+
+        var page = await app.OrganiserAtAsync(path, path);
+        await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
+        var heading = page.GetByRole(AriaRole.Heading, new() { Level = 1 });
+        await Assertions.Expect(heading).ToContainTextAsync(name);
+        var shown = await heading.InnerTextAsync();
+
+        var policy = page.GetByLabel("Newcomers off heavy games", new() { Exact = false }).First;
+        await policy.SetCheckedAsync(!await policy.IsCheckedAsync());
+        await page.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
+        await Assertions.Expect(page.Locator(".sr-status")).ToContainTextAsync("Policies saved.");
+        await Assertions.Expect(heading).ToHaveTextAsync(shown);
     }
 
     private static async Task Shot(IPage page, string name)

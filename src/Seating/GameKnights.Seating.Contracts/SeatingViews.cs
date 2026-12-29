@@ -103,9 +103,10 @@ public sealed record PlacementRuleView(
 public sealed record KeepApartPairView(Guid Id, PersonView PersonA, PersonView PersonB);
 
 /// <summary>
-/// The Policies page (/organiser/policies): the club's rules in order, a series' (with its name) or one night's (with its
-/// date). The Keep-apart pairs, the people marked new and everyone to choose from are left out unless asked for
-/// (<see cref="PlacementRulesParts"/>), so nobody reads "not given" as "none".
+/// The Policies page (/organiser/policies): the club's rules in order, a series' or one night's. Reading a series' gives its
+/// name and reading a night's its date; the answer to a change leaves both out. The Keep-apart pairs, the people
+/// marked new and everyone to choose from are left out unless asked for (<see cref="PlacementRulesParts"/>), so nobody
+/// reads "not given" as "none".
 /// </summary>
 public sealed record PlacementRulesView(
     IReadOnlyList<PlacementRuleView> Rules,
@@ -115,8 +116,8 @@ public sealed record PlacementRulesView(
     Guid? GameNightId = null,
     string Scope = "club",
     Guid? ScopeId = null,
-    string? SeriesName = null,
-    DateOnly? NightDate = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? SeriesName = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DateOnly? NightDate = null);
 
 /// <summary>What to give with the placement rules: the Keep-apart pairs, everyone to choose from, the people marked new.</summary>
 public sealed record PlacementRulesParts(bool IncludePairs = false, bool IncludePeople = false, bool IncludeNewcomers = false)

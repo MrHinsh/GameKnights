@@ -42,14 +42,25 @@ public sealed class PlacementRulesScreen(
     public Task<ApiResult<PlacementRulesView>> SetNewcomerAsync(Guid personId, bool isNew, PlacementRulesParts parts, CancellationToken ct) =>
         Run(Club, parts, async (me, c) => await ThenTheClubsAsync(await newcomers.SetAsync(new PersonId(personId), isNew, me, c), me, c), ct);
 
-    /// <summary>The policies at one scope (T222): club, series (with its id) or night (with its id).</summary>
-    public Task<ApiResult<PlacementRulesView>> GetPoliciesAsync(string scope, Guid? id, PlacementRulesParts parts, CancellationToken ct) => scope switch
+    /// <summary>The policies at one scope (T222): club, series (with its id) or night (with its id). Only reading says a series' name or a night's date: whoever makes a change has it already.</summary>
+    public async Task<ApiResult<PlacementRulesView>> GetPoliciesAsync(string scope, Guid? id, PlacementRulesParts parts, CancellationToken ct)
     {
-        "series" when id is { } s => Run(new(scope, s), parts, (me, c) => rules.GetSeriesAsync(s, me, c), ct),
-        "night" when id is { } n => Run(new(scope, n), parts, (me, c) => rules.GetNightAsync(new GameNightId(n), me, c), ct),
-        "club" => Run(Club, parts, rules.GetAsync, ct),
-        _ => NoSuchScope(),
-    };
+        switch (scope)
+        {
+            case "series" when id is { } s:
+                var ofSeries = await Run(new(scope, s), parts, (me, c) => rules.GetSeriesAsync(s, me, c), ct);
+                return ofSeries is { Ok: true, Value: { } series }
+                    ? ApiResult<PlacementRulesView>.Success(series with { SeriesName = await nights.GetSeriesNameAsync(s, ct) }) : ofSeries;
+            case "night" when id is { } n:
+                var ofNight = await Run(new(scope, n), parts, (me, c) => rules.GetNightAsync(new GameNightId(n), me, c), ct);
+                return ofNight is { Ok: true, Value: { } night }
+                    ? ApiResult<PlacementRulesView>.Success(night with { NightDate = (await nights.GetAsync(new GameNightId(n), ct))?.Date }) : ofNight;
+            case "club":
+                return await Run(Club, parts, rules.GetAsync, ct);
+            default:
+                return await NoSuchScope();
+        }
+    }
 
     /// <summary>Turn policies on or off and change their settings at one scope; a series or night keeps the club's order.</summary>
     public Task<ApiResult<PlacementRulesView>> SetPoliciesAsync(string scope, Guid? id, PlacementRulesInput input, PlacementRulesParts parts, CancellationToken ct) => scope switch
@@ -109,15 +120,12 @@ public sealed class PlacementRulesScreen(
 
         PersonView Person(PersonId p) => names.TryGetValue(p, out var x) ? OpenLinkScreen.ToView(x) : new PersonView(p.Value, "Unknown", false);
 
-        var night = at.Scope == "night" ? at.Id : null;
         return ApiResult<PlacementRulesView>.Success(new PlacementRulesView(
             list.Value!.Select(r => new PlacementRuleView(r.Name, r.DisplayName, r.Kind.ToString(), r.HowItWorks, r.Help, r.Built, r.On, r.Order, r.Settings, FeatureName(r.Feature), r.ParentOn, r.ParentSettings)).ToList(),
             parts.IncludePairs ? pairs.Select(p => new KeepApartPairView(p.Id, Person(p.PersonA), Person(p.PersonB))).ToList() : null,
             parts.IncludeNewcomers ? marked.Select(Person).OrderBy(p => p.Name, StringComparer.OrdinalIgnoreCase).ToList() : null,
             parts.IncludePeople ? everyone.Select(OpenLinkScreen.ToView).OrderBy(p => p.Name, StringComparer.OrdinalIgnoreCase).ToList() : null,
-            night, at.Scope, at.Id,
-            at is { Scope: "series", Id: { } series } ? await nights.GetSeriesNameAsync(series, ct) : null,
-            night is { } n ? (await nights.GetAsync(new GameNightId(n), ct))?.Date : null));
+            at.Scope == "night" ? at.Id : null, at.Scope, at.Id));
     }
 
     /// <summary>The heading each policy is grouped under on the Policies page (NM-16).</summary>
