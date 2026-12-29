@@ -88,7 +88,7 @@ closed. The print view has no tool: an assistant gets the same lists as CSV.
 | Point | Strategies | Folder |
 | --- | --- | --- |
 | Table building | By hand (default), Borda, STV | `src/Seating/TableBuilding/` |
-| Placement rules | Keep-apart pairs, Newcomers off heavy games, Prefer tables of at least N. Each rule says whether it needs games' weights or who is new (`IPlacementRule.Needs`), and Seating reads only that | `src/Seating/PlacementRules/` |
+| Placement rules | Keep-apart pairs, Newcomers off heavy games, Prefer tables of at least N. Each rule says whether it needs games' weights, who is new, both or neither (`IPlacementRule.Needs`, a `PlacementRuleNeeds`: `Weights`, `Newcomers`, `None`), and Seating reads only that | `src/Seating/PlacementRules/` |
 | Table analyses | Demand vs seats, Forecast tables | `src/Seating/Analyses/` |
 
 Each strategy's README gives its steps and settings.

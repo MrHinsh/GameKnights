@@ -65,7 +65,9 @@ everyone with the club link can see them, by their "Your name".
 **Games offered** shows every game a host is bringing: its card with the host, details and a tutorial link if the host added one, and how many picked it
 1st, 2nd and 3rd; **who** lists them. Search with **Find a game or host**. On a desktop, filter and sort with the
 Game type, Players, Playing time, Complexity, Host, Mechanisms and Most wanted chips; on a phone, **Filters** opens the
-same filters.
+same filters. The games stay in the order they had when you opened the page, while the picks shown on
+them still update. They sort again when you change the sort, search or filters, or open the page again. A game offered
+meanwhile goes at the end.
 
 To bring games yourself, press **Offer a game** and search for them.
 

@@ -132,7 +132,7 @@ All under `src/Hosts/` ([hosts](hosts/README.md)):
   needs another asks for it. The club's settings are one small answer (the club defaults), read whole wherever any of
   them is needed.
 - One API request reads a fact once. A second read of the same rows in that request gives those already read
-  (`RequestReads`, in SharedKernel's `Data` folder), until something is saved or a turn begins. Only the capabilities'
+  (`RequestReads`, in SharedKernel's `Data` folder), until something is saved, or a turn begins or ends. Only the capabilities'
   repositories read through it, each its own rows, so none sees another's. It ends with the request, and background work
   doesn't use it.
 - A field that only some callers use is given when asked for, by a parameter that starts with `include`, and is left out of

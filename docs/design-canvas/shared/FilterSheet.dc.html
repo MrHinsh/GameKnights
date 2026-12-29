@@ -26,7 +26,7 @@ const list = (fl) => {
   <span class="gk-muted gk-small">${gs.length} of ${D.games.length} games</span>
   <ul class="gk-games">${gs.slice(0, 6).map(g => `<li class="gk-game"><span class="gk-art"></span><strong>${g.name}</strong><span class="gk-meta">${g.players} players · ${g.time} · Complexity ${g.complexity.toFixed(1)}</span></li>`).join('')}</ul>`;
 };
-const fs = open => GK.filterSheet({ groups, more, count: `Show ${match.length} games`, open });
+const fs = (open, wait) => GK.filterSheet({ groups, more, count: `Show ${match.length} games`, open, wait });
 GK.board({
   eyebrow: 'Shared part · game lists on a phone',
   title: 'Game list filters on a phone',
@@ -39,7 +39,7 @@ GK.board({
     ], notes: `<h3>The pattern</h3><ul>
       <li><b>Search inline</b>, sticky at the top of the list with the Filters button.</li>
       <li><b>"Filters · n"</b> shows how many are on and opens the sheet from the bottom.</li>
-      <li><b>The sheet</b> groups the page's filters as 44 px toggles; less used ones (BGG mechanisms, co-op as "Cooperative Game") sit under More filters. Game types are BGG's: ${D.gameTypes.join(', ')}. Complexity is Light (1–2), Medium (2–3) and Heavy (3+); Collection has Heavy (3–4), Very heavy (4+) and Not rated instead of Heavy (3+). Complexity, Mechanisms and Owner each take several. Its main button says how many games match ("Show ${match.length} games") and closes it; Cancel puts it back; Clear empties it.</li>
+      <li><b>The sheet</b> groups the page's filters as 44 px toggles; less used ones (BGG mechanisms, co-op as "Cooperative Game") sit under More filters. Game types are BGG's: ${D.gameTypes.join(', ')}. Complexity is Light (1–2), Medium (2–3) and Heavy (3+); Collection has Heavy (3–4), Very heavy (4+) and Not rated instead of Heavy (3+). Complexity, Mechanisms and Owner each take several. Its main button says how many games match ("Show ${match.length} games", or "Show games" while the count isn\'t known ${GK.newTag()}) and closes it; Cancel puts it back; Clear empties it.</li>
       <li><b>A count</b>: "${match.length} of ${D.games.length} games".</li>
       <li><b>Desktop</b> keeps the same filters inline as chips, each opening its own list; only phones get the button and sheet.</li>
       <li>Filters are remembered per browser for each page.</li></ul>
@@ -47,7 +47,21 @@ GK.board({
       <li>${GK.a('Night page')} (Games offered): game type, players, playing time, complexity, host; mechanisms under More filters; "Most wanted ▾" sort.</li>
       <li>Filters in use show under the search as removable chips ("4+ ✕", "Up to 60 min ✕"); the sort chip opens the shared Sort sheet and shows the order in use.</li><li>${GK.a('My picks')}: the Night page's filters (game type, players, playing time, complexity, host; mechanisms under More filters), plus "Hide what I've picked", which hides the page's own picks.</li>
       <li>${GK.a('Host games')} (Find a game): game type, players, playing time, complexity, owner; mechanisms under More filters, as Collection; its count reads "3 of 3 games found".</li>
-      <li>${GK.a('Collection')}: game type, players, playing time, complexity, owner; mechanisms under More filters; "By name ▾" sort ${GK.newTag()}.</li></ul>` }
+      <li>${GK.a('Collection')}: game type, players, playing time, complexity, owner; mechanisms under More filters; "By name ▾" sort ${GK.newTag()}.</li></ul>` },
+    { frames: [
+      { label: 'Pattern · phone · the count is loading ' + GK.newTag(), html: GK.phone({ who: 'sam', tab: 'Nights', body: list(1), overlay: fs(1, 'loading') }) },
+      { label: 'Pattern · phone · the count didn\'t load ' + GK.newTag(), html: GK.phone({ who: 'sam', tab: 'Nights', body: list(1), overlay: fs(1, 'failed') }) }
+    ], notes: `<h3>While the count loads ${GK.newTag()}</h3><ul>
+      <li><b>While a count is on its way</b>, the button says "Show games" with a small spinner until it arrives. An old count goes within a tenth of a second of tapping a filter or Clear.</li>
+      <li><b>Everything still works.</b> Tap more filters, or tap "Show games" without waiting: the sheet closes and the list loads as ${GK.a('Compact list')} says. Only the count for the latest choices ever shows.</li>
+      <li><b>The spinner is for the count</b>, not for a press as in ${GK.a('Loading')}, so the button isn\'t faded and can be pressed.</li>
+      <li><b>A screen reader</b> hears only the new count, "${match.length} games". If it takes over 1 second it hears "Loading…" first, once however many filters you tap.</li></ul>
+      <h3>If the count doesn\'t load ${GK.newTag()}</h3><ul>
+      <li>After 30 seconds, or at once if it fails, the spinner goes and the button says "The count didn\'t load" under "Show games". Nothing on the sheet moves. A screen reader hears "The count didn\'t load." once.</li>
+      <li>"Show games" still works. Tapping another filter asks for the count again.</li></ul>
+      <h3>Where it happens ${GK.newTag()}</h3><ul>
+      <li>${GK.a('Collection')}: after every tap, because the server counts its games.</li>
+      <li>${GK.a('Night page')}, ${GK.a('My picks')} and ${GK.a('Host games')} count the games they already have, so only if the sheet opens before the list has loaded.</li></ul>` }
   ]
 });
 }
