@@ -91,7 +91,7 @@ public sealed class BallotTests(ApiApp app) : IClassFixture<ApiApp>
 
     /// <summary>
     /// The assistant's set_my_picks on a Democracy night (#113): an empty place is kept, so a game picked 3rd only stays the
-    /// 3rd, as on Sheet view, and get_my_picks and the sheet say the same.
+    /// 3rd, as on Sheet view, and get_my_picks and Sheet view say the same.
     /// </summary>
     [Fact]
     public async Task Set_my_picks_keeps_empty_places_on_a_Democracy_night()

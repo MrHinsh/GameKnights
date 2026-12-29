@@ -1,11 +1,11 @@
 @inject IJSRuntime JS
 @implements IAsyncDisposable
-@* The shared sheet Sheet view's popups and the Night page's "Can't come?" open in (#113): a bottom sheet on a phone, a dialog on a desktop. A real
+@* The shared sheet for "Can't come?", Sheet view's cells, the switch-back question and merging names (#113): a bottom sheet on a phone, a dialog on a desktop. A real
    modal dialog: focus moves into it and stays in it through a save, Escape and Close shut it, focus then goes back to what opened
    it, and nothing in it is drag-only. *@
 
 <div class="sv-backdrop" @onclick="Close">
-    <div class="sv-dialog" role="dialog" aria-modal="true" aria-labelledby="@TitleId" tabindex="-1" @ref="Box" @onclick:stopPropagation data-sheet-popup="@Title">
+    <div class="sv-dialog" role="dialog" aria-modal="true" aria-labelledby="@TitleId" tabindex="-1" @ref="Box" @onclick:stopPropagation data-sheet-dialog="@Title">
         <div class="np-sheet-head">
             <h2 id="@TitleId" class="sv-dialog-title">@Title</h2>
             <button type="button" class="np-btn" @onclick="Close">Close</button>

@@ -18,7 +18,7 @@ What the system does. Rules it shares with other systems are in [rules.md](../ru
 - Nights shows each night as a card: the date, times and venue, then pills for the phase, "{n} coming" and, when
   full, "Full · {n} of {limit} places". Each open night has "I'm coming" and "Open this night": one tap signs up
   through the existing operation, and the card then says "You're coming ✓" with "Can't come?" (which opens the Night
-  page with its withdraw sheet, as you can withdraw from your own name on Sheet view) and "Pick your games →" ("Edit my picks" once they have three); a message says so, with "Close". A browser with no name gives it in the
+  page with its withdraw sheet, as you can withdraw from your own name on Sheet view) and, only while picking is open, "Pick your games →" ("Edit my picks" once they have three); a message says so, with "Close". A browser with no name gives it in the
   Join name sheet first. A night not open yet says when it opens, with no button; a full night has no "I'm coming".
 - `list_upcoming_nights` and `GET /api/me/nights` take optional `search` (name, venue or date), `filter` (`all` or
   `coming`), `page` and `pageSize` (25 or 50); with any of them the answer carries `total`, `page` and `pageSize`,
@@ -38,7 +38,7 @@ What the system does. Rules it shares with other systems are in [rules.md](../ru
 ## Night page
 
 - The hero holds the date, "{time} · {venue} · {n} coming · {tables}", the night's step and one main button ("The
-  four steps and your table" below). A browser with no name gives it in the Join name sheet first. "Pick your games →" opens My picks. "Can't come?" opens the one
+  four steps and your table" below). A browser with no name gives it in the Join name sheet first. "Pick your games →", only while picking is open, opens My picks. "Can't come?" opens the one
   sheet of that name with "Withdraw from this night"; while anyone is on the Reserves List it says "Your place
   is kept for the reserves." Once tables are out it says "Your seat is freed for someone else. You can come back, but
   not always to the same seat." or, with people on the Reserves List, "Your seat is freed, and your place is kept for the reserves." Sheet view opens the same sheet from your own name. A reserve leaves the Reserves List in it too,

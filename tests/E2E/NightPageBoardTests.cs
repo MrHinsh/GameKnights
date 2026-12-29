@@ -176,6 +176,8 @@ public class NightPageBoardTests(RunningApp app)
         await tutorial.PressAsync("Tab");
         await item.GetByRole(AriaRole.Button, new() { Name = "Save link" }).ClickAsync();
         await Assertions.Expect(first.GetByText("Tutorial link saved for Splendor.")).ToBeAttachedAsync();
+        // The line under it is true of a link just added as well as one from another night.
+        await Assertions.Expect(item.GetByText("Tutorial video added. Change it if there's a better one.", new() { Exact = true })).ToBeVisibleAsync();
 
         // The next host to offer it gets the link prefilled, and their change becomes the game's.
         var second = await PageAsync(1280, 900);
@@ -184,6 +186,7 @@ public class NightPageBoardTests(RunningApp app)
         var theirItem = second.GetByRole(AriaRole.List, new() { Name = "Your nominations" }).GetByRole(AriaRole.Listitem).Filter(new() { HasText = "Splendor" });
         var theirs = theirItem.GetByLabel("Tutorial link");
         await Assertions.Expect(theirs).ToHaveValueAsync("https://example.test/splendor-1");
+        await Assertions.Expect(theirItem.GetByText("Tutorial video added. Change it if there's a better one.", new() { Exact = true })).ToBeVisibleAsync();
         await theirs.FillAsync("https://example.test/splendor-2");
         await theirs.PressAsync("Tab");
         await theirItem.GetByRole(AriaRole.Button, new() { Name = "Save link" }).ClickAsync();
@@ -442,10 +445,7 @@ public class NightPageBoardTests(RunningApp app)
     {
         await page.GotoAsync(app.BaseUrl + path);
         await Live(page);
-        await JoinStep.AddNameAndPickAsync(page, name);
-        await page.WaitForURLAsync(new Regex("/picks/"));
-        await page.GotoAsync(app.BaseUrl + path);
-        await Live(page);
+        await JoinStep.AddNameAsync(page, name);
         await page.GetByRole(AriaRole.Button, new() { Name = "Host games" }).ClickAsync();
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { NameRegex = new Regex("^Your games \\(") })).ToBeVisibleAsync();
     }

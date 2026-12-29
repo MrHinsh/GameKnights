@@ -170,10 +170,7 @@ public class GameTypeJourneyTests(RunningApp app)
         Assert.Equal(height, page.ViewportSize!.Height);
         await page.GotoAsync(app.BaseUrl + path);
         await Live(page);
-        await JoinStep.AddNameAndPickAsync(page, $"Typehost{width}");
-        await page.WaitForURLAsync(new Regex("/picks/"));
-        await page.GotoAsync(app.BaseUrl + path);
-        await Live(page);
+        await JoinStep.AddNameAsync(page, $"Typehost{width}");
         await page.GetByRole(AriaRole.Button, new() { Name = "Host games" }).ClickAsync();
 
         // Escape in a filter closes the filter only, and focus goes back to its button.

@@ -76,7 +76,7 @@ public class BoundaryTests
         ["GameKnights.GameNights.Razor"] = ["GameKnights.Selection.Razor", "GameKnights.Library.Razor", "GameKnights.Seating.Razor"],
         // Host picks lists the host's nominations as game cards (Library).
         ["GameKnights.Selection.GameOffering.HostPicks.Razor"] = ["GameKnights.Library.Razor"],
-        // Sheet view's popups show this week's games as the shared game card (Library), as the board draws them (#113).
+        // The sheets Sheet view opens show this week's games as the shared game card (Library), as the board draws them (#113).
         ["GameKnights.Selection.Modes.Democracy.Razor"] = ["GameKnights.Library.Razor"],
     };
 

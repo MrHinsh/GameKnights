@@ -67,7 +67,7 @@ public partial class ThemeRoleTests
     }
 
     [Fact]
-    public void The_sheet_columns_roles_exist_in_app_css()
+    public void Sheet_view_columns_roles_exist_in_app_css()
     {
         var css = File.ReadAllText(Path.Combine(Src(), "Hosts", "GameKnights.Web", "wwwroot", "app.css"));
 
