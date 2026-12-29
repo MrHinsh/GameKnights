@@ -118,7 +118,7 @@ public sealed class GameRepository(GamesDbContext db) : IGameRepository
         return await WithoutExpansions(db.Games.Where(g => ids.Contains(g.Id)).OrderBy(g => g.Name)).ToListAsync(ct);
     }
 
-    public async Task<IReadOnlyList<GameDto>> GetWithoutExpansionsAsync(IReadOnlyCollection<int> bggIds, CancellationToken ct)
+    public async Task<IReadOnlyList<GameDto>> GetWithoutExpansionListAsync(IReadOnlyCollection<int> bggIds, CancellationToken ct)
     {
         var ids = bggIds.ToArray();
         return await WithoutExpansions(db.Games.Where(g => g.BggId != null && ids.Contains(g.BggId.Value))).ToListAsync(ct);

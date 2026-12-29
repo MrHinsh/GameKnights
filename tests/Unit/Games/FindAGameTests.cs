@@ -38,7 +38,7 @@ public class FindAGameTests
                 .OrderBy(g => g.Name, StringComparer.Ordinal).Take(take).Select(Read)]);
         }
 
-        public Task<IReadOnlyList<GameDto>> GetWithoutExpansionsAsync(IReadOnlyCollection<int> bggIds, CancellationToken ct)
+        public Task<IReadOnlyList<GameDto>> GetWithoutExpansionListAsync(IReadOnlyCollection<int> bggIds, CancellationToken ct)
         {
             SearchReads++;
             return Task.FromResult<IReadOnlyList<GameDto>>([.. All.Where(g => g.BggId is { } id && bggIds.Contains(id)).Select(Read)]);

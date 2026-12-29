@@ -27,7 +27,7 @@ public interface IGameRepository
     /// </summary>
     Task<IReadOnlyList<GameDto>> SearchByNameAsync(string text, int take, CancellationToken ct);
     /// <summary>The saved games with these BGG ids, for a search: each without its list of expansions.</summary>
-    Task<IReadOnlyList<GameDto>> GetWithoutExpansionsAsync(IReadOnlyCollection<int> bggIds, CancellationToken ct);
+    Task<IReadOnlyList<GameDto>> GetWithoutExpansionListAsync(IReadOnlyCollection<int> bggIds, CancellationToken ct);
     /// <summary>Marks the saved games among these BGG ids as expansions or accessories, writing only that, at once.</summary>
     Task MarkAddOnsAsync(IReadOnlyCollection<int> bggIds, CancellationToken ct);
     /// <summary>The next BGG games, by BGG id after the one given, that BGG has not answered for yet.</summary>
@@ -156,7 +156,7 @@ public sealed partial class FindAGame(IGameRepository games, IGameReference refe
 
     private async Task<Result<IReadOnlyList<GameSearchHit>>> FindByLinkAsync(int bggId, bool clubGamesOnly, CancellationToken ct)
     {
-        if (await games.GetWithoutExpansionsAsync([bggId], ct) is [var saved, ..])
+        if (await games.GetWithoutExpansionListAsync([bggId], ct) is [var saved, ..])
         {
             return saved.AddOn ? LinkToAddOn : Found([Hit(saved)]);
         }
@@ -206,7 +206,7 @@ public sealed partial class FindAGame(IGameRepository games, IGameReference refe
             return [];
         }
 
-        var known = (await games.GetWithoutExpansionsAsync([.. matches.Select(m => m.BggId)], ct)).ToDictionary(g => g.BggId!.Value);
+        var known = (await games.GetWithoutExpansionListAsync([.. matches.Select(m => m.BggId)], ct)).ToDictionary(g => g.BggId!.Value);
         var addOns = search.AddOns.Concat(known.Values.Where(g => g.AddOn).Select(g => g.BggId!.Value)).ToHashSet();
         var missing = matches.Select(m => m.BggId).Where(id => !known.ContainsKey(id) && !addOns.Contains(id) && !search.Unknown.Contains(id)).ToList();
         if (missing.Count > 0)
@@ -259,7 +259,7 @@ public sealed partial class FindAGame(IGameRepository games, IGameReference refe
 
     public async Task<Result<ExpansionInfoDto>> GetExpansionAsync(int bggId, CancellationToken ct)
     {
-        if (await games.GetWithoutExpansionsAsync([bggId], ct) is [var saved, ..])
+        if (await games.GetWithoutExpansionListAsync([bggId], ct) is [var saved, ..])
         {
             // BGG's 0, "not given", is saved as 1, and 1 raises no maximum: both are answered as none.
             return Result<ExpansionInfoDto>.Ok(new ExpansionInfoDto(bggId, saved.Name, saved.MaxPlayers > 1 ? saved.MaxPlayers : null));
