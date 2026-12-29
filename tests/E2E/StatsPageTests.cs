@@ -119,8 +119,9 @@ public sealed class StatsApp : IAsyncLifetime, ISharedBrowser
                 .Append(new CollectionItem(999_991, ShelfOnly, true, false)).ToList();
             OwnedPlayed = [.. games.Values.Where(g => g.BggId is not null).Select(g => g.Name)];
             var repo = sp.GetRequiredService<IMemberCollectionRepository>();
-            var mine = MemberCollection.Start(OrganiserId, "stats-tester", DateTimeOffset.UtcNow);
-            mine.Merge(items, DateTimeOffset.UtcNow);
+            var now = sp.GetRequiredService<TimeProvider>().GetUtcNow();
+            var mine = MemberCollection.Start(OrganiserId, "stats-tester", now);
+            mine.Merge(items, now);
             repo.Add(mine);
             await repo.SaveAsync(ct);
         }

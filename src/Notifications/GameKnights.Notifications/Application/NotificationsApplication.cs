@@ -53,8 +53,7 @@ public sealed class SendMessages(
         {
             PhaseMessageLink.Nominate => links.HostCall(),
             PhaseMessageLink.NightPage => await links.ClubLinkAsync(nightId, ct),
-            // Opens the Night page for this visit, whatever view the person keeps: its "Can't come?" withdraws from there (#113).
-            _ when kind is MessageKind.PlaceOnNight => await links.ClubLinkAsync(nightId, ct) + "?view=guided",
+            _ when kind is MessageKind.PlaceOnNight => await links.PlaceOnNightLinkAsync(nightId, ct),
             _ => kind is MessageKind.NightCancelled or MessageKind.NightMoved ? await links.ClubLinkAsync(nightId, ct) : await links.TablesLinkAsync(nightId, ct),
         };
         var by = Local(deadline, settings.TimeZone);

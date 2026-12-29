@@ -55,7 +55,7 @@ public class PlaceOnNightTests
         await handler.HandleAsync(e, Ct);
 
         var m = Assert.Single(_messages.Queued);
-        Assert.Equal((MessageKind.PlaceOnNight, ann.Id, "/club?view=guided"), (m.Kind, m.PersonId, m.Link));
+        Assert.Equal((MessageKind.PlaceOnNight, ann.Id, "/place"), (m.Kind, m.PersonId, m.Link));
         Assert.Contains("You have a place", m.Subject, StringComparison.Ordinal);
         Assert.Contains("a place came free", m.Body, StringComparison.Ordinal);
     }
@@ -139,6 +139,7 @@ public class PlaceOnNightTests
         public string HostCall() => "/host";
         public Task<string> ClubLinkAsync(GameNightId night, CancellationToken ct) => Task.FromResult("/club");
         public Task<string> TablesLinkAsync(GameNightId night, CancellationToken ct) => Task.FromResult("/tables");
+        public Task<string> PlaceOnNightLinkAsync(GameNightId night, CancellationToken ct) => Task.FromResult("/place");
         public string Channels() => "/me/channels";
     }
 
