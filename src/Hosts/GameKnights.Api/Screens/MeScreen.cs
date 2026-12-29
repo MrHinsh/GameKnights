@@ -24,7 +24,8 @@ public sealed class MeScreen(
     ISeatingQueries seating,
     SeatingScreen seatingScreen,
     OpenLinkScreen openLink,
-    IMyAccount account)
+    IMyAccount account,
+    ClubAccess access)
 {
     public async Task<ApiResult<MeView>> GetAsync(CancellationToken ct)
     {
@@ -41,7 +42,7 @@ public sealed class MeScreen(
     }
 
     public Task<ApiResult<AttendeeNightsView>> GetNightsAsync(CancellationToken ct) =>
-        AsMeAsync((link, _) => openLink.GetNightsAsync(link, ct), ct);
+        AsMemberAsync(link => openLink.GetNightsAsync(link, ct), ct);
 
     /// <summary>
     /// The nights list through the shared paging contract (FR-101-6, FR-309-2): search matches a night's name, venue or
@@ -83,7 +84,7 @@ public sealed class MeScreen(
     }
 
     public Task<ApiResult<OpenLinkView>> GetNightAsync(Guid night, CancellationToken ct) =>
-        AsMeAsync((link, _) => openLink.GetAsync(link, night, ct), ct);
+        AsMemberAsync(link => openLink.GetAsync(link, night, ct), ct);
 
     /// <summary>
     /// The night with its offered games narrowed by the game-list filters (FR-312-2), the same rules as the Night page and
@@ -191,6 +192,10 @@ public sealed class MeScreen(
 
     private async Task<ApiResult<T>> AsMeAsync<T>(Func<string, PersonSummary, Task<ApiResult<T>>> action, CancellationToken ct) =>
         await AccountAsync(ct) is { } me ? await action(await clubLink.GetTokenAsync(ct), me) : MembersOnly<T>();
+
+    /// <summary>For the reads that show who else is coming: the caller must be of the club, as signing in alone is not joining.</summary>
+    private Task<ApiResult<T>> AsMemberAsync<T>(Func<string, Task<ApiResult<T>>> action, CancellationToken ct) =>
+        AsMeAsync(async (link, _) => await access.CheckAsync(null, ct) is { } refused ? ApiResult<T>.Fail(refused) : await action(link), ct);
 
     private async Task<PersonSummary?> AccountAsync(CancellationToken ct) =>
         await current.GetPersonIdAsync() is { } id && await people.GetAsync(id, ct) is { Kind: PersonKindDto.Account } p ? p : null;

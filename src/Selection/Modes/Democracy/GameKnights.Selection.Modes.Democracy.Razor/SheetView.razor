@@ -454,7 +454,7 @@ else
     /// "Withdraw from this night" and "Leave the Reserves List": the same withdraw as the Night page's. Their card goes, and
     /// the button to come back takes its place; Sheet view stays open.
     /// </summary>
-    private async Task Leave() => await Run(async () =>
+    private async Task Leave() => await RunOnce(async () =>
     {
         var reserve = ReservePlace() is not null;
         var r = await Api.WithdrawAsync(Link, NightId, Who!.Value);
@@ -507,7 +507,7 @@ else
             return;
         }
 
-        await Run(async () =>
+        await RunOnce(async () =>
         {
             var r = SignedIn is not null ? await Api.RegisterMeAsync(NightId) : await Api.RegisterExistingAsync(Link, NightId, who);
             if (r.Ok)
@@ -530,7 +530,7 @@ else
             return;
         }
 
-        await Run(async () =>
+        await RunOnce(async () =>
         {
             // A name-only member joins by the browser's own call, so the club-link cookie says who it is.
             var error = SignedIn is not null
@@ -628,8 +628,13 @@ else
 
         // A game its host has withdrawn is still on the saved ballot, and a ballot holding one is refused whole: its cell is
         // empty, as Sheet view shows it, and the others keep their places. The nominations are read now, as one may have just gone.
-        await Reload();
-        var offered = Nominations().Select(n => n.Game.Id).ToHashSet();
+        var night = await Api.GetDemocracyNightAsync(NightId, Link);
+        if (!night.Ok)
+        {
+            return night.Message ?? "This game night can't be shown.";
+        }
+
+        var offered = SheetNomination.From(night.Value!.Hosts).Select(n => n.Game.Id).ToHashSet();
         // The ballot is read last, straight before the change is saved.
         var current = SignedIn is not null ? await Api.GetMyBallotAsync(NightId) : await Api.GetBallotAsync(Link, NightId, who);
         if (!current.Ok)
@@ -644,23 +649,39 @@ else
         {
             SavedAt = DateTimeOffset.Now;
             Status = "Saved.";
-            await Reload();
         }
 
+        await Reload();
         return saved.Ok ? null : saved.Message;
     });
 
+    private readonly SemaphoreSlim _turn = new(1, 1);
+    private int _waiting;
+
+    /// <summary>
+    /// One change at a time: a second tap can arrive before the buttons are drawn disabled, and it is made after the first is
+    /// saved, on what the first left. What an earlier one was refused for stays while they wait.
+    /// </summary>
     private async Task Run(Func<Task<string?>> action)
     {
+        if (_waiting++ == 0)
+        {
+            Error = null;
+        }
+
         Busy = true;
-        Error = null;
+        await _turn.WaitAsync();
         try
         {
-            Error = await action();
+            Error = await action() ?? Error;
         }
         finally
         {
-            Busy = false;
+            _turn.Release();
+            Busy = --_waiting > 0;
         }
     }
+
+    /// <summary>As <see cref="Run"/>, for what is done once: a second tap while one is under way does nothing.</summary>
+    private Task RunOnce(Func<Task<string?>> action) => Busy ? Task.CompletedTask : Run(action);
 }

@@ -553,12 +553,34 @@ public sealed class SheetRefusalsApiTests(ApiApp app) : IClassFixture<ApiApp>
         var night = await NightAsync("games being offered", coming: false);
         var (client, _) = await app.NewAccountAsync("not-joined-sheet@example.com", "Nora Notjoined");
 
-        var said = (await client.Get($"/api/nights/{night}/democracy").Ok()).GetProperty("refusals");
+        var said = (await client.Get($"/api/nights/{night}/democracy?link={Uri.EscapeDataString(app.ClubLink)}").Ok()).GetProperty("refusals");
 
         Assert.Equal("members-only", said.GetProperty("nomination").GetString());
         Assert.Equal("members-only", await CodeAsync(client.Post($"/api/game-nights/{night}/nominations", new { gameId = await app.GameAsync("Azul"), preferred = false })));
         Assert.Equal("voting-not-open", said.GetProperty("ballot").GetString());
         Assert.Equal("voting-not-open", await CodeAsync(client.Put($"/api/me/nights/{night}/ballot", new { ranks = Array.Empty<Guid>(), ok = Array.Empty<Guid>(), no = Array.Empty<Guid>() })));
+    }
+
+    /// <summary>The night's reads for a member need the caller to be of the club, or to hold its current link.</summary>
+    [Fact]
+    [Covers("GET", "/api/nights/{nightId:guid}/democracy")]
+    [Covers("GET", "/api/me/nights")]
+    [Covers("GET", "/api/me/nights/{id:guid}")]
+    public async Task A_night_is_read_by_members_and_with_the_current_link()
+    {
+        var night = await NightAsync("games being offered", coming: false);
+        var (client, _) = await app.NewAccountAsync("reads-not-joined@example.com", "Rhea Notjoined");
+        var read = $"/api/nights/{night}/democracy";
+
+        await client.Get(read).Refused(HttpStatusCode.Forbidden, "members-only");
+        await client.Get($"{read}?link=an-old-link").Refused(HttpStatusCode.NotFound, "link-invalid");
+        await client.Get($"{read}?link={Uri.EscapeDataString(app.ClubLink)}").Ok();
+        await client.Get("/api/me/nights").Refused(HttpStatusCode.Forbidden, "members-only");
+        await client.Get($"/api/me/nights/{night}").Refused(HttpStatusCode.Forbidden, "members-only");
+
+        await app.Member.Get(read).Ok();
+        await app.Member.Get("/api/me/nights").Ok();
+        await app.Member.Get($"/api/me/nights/{night}").Ok();
     }
 
     /// <summary>Through the club link: with no name given either change needs one first; a name-only member may nominate, as the link then lets them.</summary>
