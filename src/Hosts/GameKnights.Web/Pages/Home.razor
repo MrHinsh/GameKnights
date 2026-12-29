@@ -372,7 +372,7 @@
             return;
         }
 
-        PickedStatus = $"{organiser.Picked} of {night.Registered} have picked";
+        PickedStatus = SavedBallots.PickedSummary(organiser.Picked ?? 0, night.Registered);
         // The page works while voting is open, so the tile says what is true then (UX-0005).
         BuildStatus = night.TablesPublished ? "Tables published" : Open(night, "Voting") is not null ? "Voting still open: drafts only" : null;
         if (!night.TablesPublished && Close(night, "Voting") is { } closes)

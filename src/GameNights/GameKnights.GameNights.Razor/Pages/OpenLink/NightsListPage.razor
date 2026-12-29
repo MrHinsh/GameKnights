@@ -174,6 +174,12 @@ else
             // The club has one link: a remembered token still current is this same link, whatever its signature.
             Me = remembered;
         }
+        foreach (var night in FirstShown ?? [])
+        {
+            // Watched before they are read, so nothing that happens in between is missed.
+            Watch(night);
+        }
+
         var (asked, askedAt) = (_answers.Ask(), Clock.GetUtcNow());
         var r = await Api.GetAttendeeNightsAsync(Link, Me);
         if (!_answers.Take(asked))
@@ -200,6 +206,12 @@ else
     private NextPhaseTime? _phases;
     private bool _closed;
 
+    /// <summary>The nights the first draw on the server listed, for the live page to watch before it reads.</summary>
+    [PersistentState(AllowUpdates = true)] public List<Guid>? FirstShown { get; set; }
+
+    /// <summary>Not of picks: the list shows none.</summary>
+    private bool Watch(Guid night) => !_closed && !_watches.ContainsKey(night) && _watches.TryAdd(night, Api.WatchNight(night, Update));
+
     /// <summary>Every night listed is kept current while the page is open (#113): its phases, who is coming and its reserves.</summary>
     private void Watch(DateTimeOffset asked)
     {
@@ -209,16 +221,17 @@ else
             return;
         }
 
-        foreach (var gone in _watches.Keys.Except(Nights.Nights.Select(n => n.GameNightId)).ToList())
+        FirstShown = [.. Nights.Nights.Select(n => n.GameNightId)];
+        foreach (var gone in _watches.Keys.Except(FirstShown).ToList())
         {
             _watches.Remove(gone, out var watch);
             watch?.Dispose();
         }
 
-        foreach (var night in Nights.Nights.Where(n => !_watches.ContainsKey(n.GameNightId)))
+        if (FirstShown.Count(Watch) > 0 && RendererInfo.IsInteractive)
         {
-            // Not of picks: the list shows none.
-            _watches[night.GameNightId] = Api.WatchNight(night.GameNightId, Update);
+            // These were read before they were watched, so what happened in between was not heard: the list is read once more.
+            Update();
         }
 
         (_phases ??= new NextPhaseTime(Clock, Update)).Watch(Nights.Nights.SelectMany(n => n.Phases).SelectMany(p => new[] { p.OpensAt, p.ClosesAt }), asked);

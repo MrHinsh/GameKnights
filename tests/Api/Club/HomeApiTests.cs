@@ -1,6 +1,8 @@
 using System.Text.Json;
 using GameKnights.Api.Client.Screens;
 using GameKnights.GameNights.Contracts;
+using GameKnights.GameNights.Data;
+using GameKnights.GameNights.Domain;
 using GameKnights.Membership.Contracts;
 using GameKnights.Notifications.Contracts;
 using GameKnights.People.Contracts;
@@ -8,6 +10,7 @@ using GameKnights.Seating.Contracts;
 using GameKnights.Selection.Contracts;
 using GameKnights.SharedKernel;
 using GameKnights.SharedKernel.Events;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace GameKnights.Tests.Api.Club;
@@ -98,6 +101,30 @@ public sealed class HomeApiTests
         Assert.False(none.GetProperty("forMember").TryGetProperty("currentNight", out _));
         Assert.False(none.GetProperty("forOrganiser").TryGetProperty("picked", out _));
         Assert.False((await app.Anonymous.Get("/api/home").Ok()).GetProperty("welcome").TryGetProperty("currentNightDate", out _));
+    }
+
+    /// <summary>"Last:" is the last night held: a cancelled one since, which Past nights lists first, is not it.</summary>
+    [Fact]
+    [Covers("GET", "/api/home")]
+    public async Task The_last_night_is_the_last_one_held_and_not_a_cancelled_one_after_it()
+    {
+        await using var app = await ClubAsync();
+        var (held, off) = (new DateOnly(2024, 3, 4), new DateOnly(2024, 3, 11));
+        await UseAsync(app, async sp =>
+        {
+            foreach (var date in new[] { held, off })
+            {
+                Ok(await sp.GetRequiredService<IRecordPastNights>().RecordAsync(
+                    new PastNight(date, new TimeOnly(19, 0), new TimeOnly(23, 0), "Hall", 2, [app.Alex, app.Casey]), app.Alex, Ct));
+            }
+
+            var db = sp.GetRequiredService<GameNightsDbContext>();
+            Assert.Equal(1, await db.GameNights.Where(n => n.Date == off)
+                .ExecuteUpdateAsync(n => n.SetProperty(x => x.Status, GameNightStatus.Cancelled), Ct));
+        });
+
+        Assert.Equal(off, (await app.Member.Get("/api/past-nights").Ok<PastNightsView>()).Nights[0].Date);
+        Assert.Equal(held, (await app.Member.Get("/api/home").Ok<HomeView>()).ForMember!.LastNight!.Date);
     }
 
     /// <summary>Every fact Home gives these people, against the operation of the page it is about.</summary>

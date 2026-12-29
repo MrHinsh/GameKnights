@@ -114,8 +114,9 @@ public sealed class SchedulingTests(ApiApp app) : IClassFixture<ApiApp>
         Assert.Equal(date.AddDays(1).ToString("yyyy-MM-dd"), moved.GetProperty("date").GetString());
         await app.Organiser.Post($"/api/game-nights/{Guid.NewGuid()}/move", new { date }).Refused(HttpStatusCode.NotFound, "night-not-found");
 
-        await app.Organiser.Post($"/api/game-nights/{id}/cancel").Ok();
+        var cancelled = await app.Organiser.Post($"/api/game-nights/{id}/cancel").Ok();
         await app.Organiser.Post($"/api/game-nights/{Guid.NewGuid()}/cancel").Refused(HttpStatusCode.NotFound, "night-not-found");
+        GiveNoCount(night, moved, cancelled);
     }
 
     [Fact]
@@ -147,7 +148,15 @@ public sealed class SchedulingTests(ApiApp app) : IClassFixture<ApiApp>
         // Only an open night changes.
         await app.Organiser.Post($"/api/game-nights/{id}/cancel").Ok();
         await app.Organiser.Put(s, new { capacity = 5 }).Refused(HttpStatusCode.Conflict, "night-not-open");
+        GiveNoCount(changed, cleared);
     }
+
+    /// <summary>A night's own answers say nothing of how many are coming: that is asked for by itself (#45).</summary>
+    private static void GiveNoCount(params JsonElement[] nights) => Assert.All(nights, n =>
+    {
+        Assert.True(n.TryGetProperty("date", out _));
+        Assert.False(n.TryGetProperty("registered", out _));
+    });
 }
 
 /// <summary>

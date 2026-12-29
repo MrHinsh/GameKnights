@@ -214,9 +214,26 @@ else
 
     protected override async Task OnInitializedAsync()
     {
-        // Watched before it is read, so nothing that happens in between is missed.
-        Watch(NightId);
-        await Load(NightId);
+        // Watched before it is read, so nothing that happens in between is missed. With no night in the address, the first draw
+        // on the server has found which one it is.
+        _night = NightId;
+        Watch(NightId ?? FirstShown);
+        await Load();
+    }
+
+    /// <summary>The night the first draw on the server showed, for the live page to watch before it reads.</summary>
+    [PersistentState(AllowUpdates = true)] public Guid? FirstShown { get; set; }
+
+    /// <summary>The night the page is on, and is read again for: the one chosen last, or null for whichever is next.</summary>
+    private Guid? _night;
+
+    /// <summary>Counts the nights chosen, so an answer for the one before does not take the place of the one chosen since.</summary>
+    private int _choice;
+
+    private void ChooseNight(Guid? night)
+    {
+        _choice++;
+        _night = night;
     }
 
     protected override void OnAfterRender(bool firstRender)
@@ -228,13 +245,27 @@ else
         }
     }
 
-    private async Task Load(Guid? night)
+    private async Task Load()
     {
-        var asked = _answers.Ask();
-        var r = await Api.GetNightControlAsync(night);
-        if (_answers.Take(asked))
+        var (asked, choice) = (_answers.Ask(), _choice);
+        var r = await Api.GetNightControlAsync(_night);
+        if (choice == _choice && _answers.Take(asked))
         {
             Show(r);
+        }
+    }
+
+    /// <summary>Shows what a phase's change answered with; when another night was chosen meanwhile, only why it was refused.</summary>
+    private void ShowChanged(ApiResult<NightControlView> r, int choice)
+    {
+        if (choice == _choice)
+        {
+            _answers.Take(_answers.Ask());
+            Show(r);
+        }
+        else if (!r.Ok)
+        {
+            Error = r.Message;
         }
     }
 
@@ -299,7 +330,7 @@ else
         {
             // An update is not the person's doing: why their last change was refused stays on show.
             var said = Error;
-            await Load(_watched);
+            await Load();
             Error ??= said;
             StateHasChanged();
         });
@@ -329,7 +360,15 @@ else
         }
 
         // The night on show: the one asked for, or, when that one was refused, the one before it.
-        Watch(View?.Night?.Id);
+        _night = FirstShown = View?.Night?.Id;
+        var watchedAsRead = _watched == _night;
+        Watch(_night);
+        if (RendererInfo.IsInteractive && !watchedAsRead && _night is not null)
+        {
+            // It was read before it was watched, so what happened in between was not heard: it is read once more.
+            Update();
+        }
+
         if (RendererInfo.IsInteractive && View?.Night is { Phases.Count: 0 } made && _phasesAwaited != made.Id)
         {
             _phasesAwaited = made.Id;
@@ -343,8 +382,9 @@ else
         ConfirmCancel = false;
         Moving = false;
         Nav.NavigateTo($"/organiser/nights?night={id}", replace: true);
+        ChooseNight(id);
         Watch(id);
-        await Load(id);
+        await Load();
     }
 
     private static string StateName(string state) => state switch { "Open" => "Open", "Closed" => "Closed", _ => "Not open yet" };
@@ -356,6 +396,7 @@ else
         var id = View!.Night!.Id;
         // The board's own words for the phase ("Host call"), never its code name ("HostCall").
         var name = View.Night.Phases.FirstOrDefault(p => p.Kind == kind)?.Name ?? kind;
+        var choice = _choice;
         _answers.Ask();
         var r = act switch
         {
@@ -363,8 +404,7 @@ else
             Act.Open => await Api.OpenPhaseAsync(id, kind),
             _ => await Api.ReopenPhaseAsync(id, kind, null),
         };
-        _answers.Take(_answers.Ask());
-        Show(r);
+        ShowChanged(r, choice);
         var done = act switch { Act.Close => "closed", Act.Open => "opened", _ => "reopened" };
         Status = r.Ok ? $"{name} {done}." : null;
     }
@@ -390,14 +430,15 @@ else
             until = new DateTimeOffset(l, zone.GetUtcOffset(l));
         }
 
+        // Choosing another night closes this, so it is held here while the change is on its way.
+        var (choice, extending) = (_choice, Extending!);
         _answers.Ask();
-        var r = await Api.ExtendPhaseAsync(View!.Night!.Id, Extending!.Kind, until);
-        _answers.Take(_answers.Ask());
-        Show(r);
+        var r = await Api.ExtendPhaseAsync(View!.Night!.Id, extending.Kind, until);
+        ShowChanged(r, choice);
         if (r.Ok)
         {
-            Status = $"{Extending.Name} extended.";
-            Extending = null;
+            Status = $"{extending.Name} extended.";
+            Extending = choice == _choice ? null : Extending;
         }
     }
 
@@ -405,15 +446,19 @@ else
 
     private async Task MoveNow()
     {
-        var id = View!.Night!.Id;
-        var r = await Api.MoveNightAsync(id, MoveTo!.Value);
+        var (choice, to) = (_choice, MoveTo!.Value);
+        var r = await Api.MoveNightAsync(View!.Night!.Id, to);
         if (r.Ok)
         {
-            Status = $"Moved to {MoveTo:dddd d MMMM}.";
+            Status = $"Moved to {to:dddd d MMMM}.";
             Notice = r.Value!.WhatsAppNotice;
-            MoveTo = null;
-            Moving = false;
-            await Load(id);
+            if (choice == _choice)
+            {
+                MoveTo = null;
+                Moving = false;
+            }
+
+            await Load();
         }
         else
         {
@@ -425,14 +470,20 @@ else
 
     private async Task CancelNow()
     {
+        var choice = _choice;
         var r = await Api.CancelNightAsync(View!.Night!.Id);
-        ConfirmCancel = false;
+        ConfirmCancel = ConfirmCancel && choice != _choice;
         if (r.Ok)
         {
             Status = "Night cancelled.";
             Notice = r.Value!.WhatsAppNotice;
-            Nav.NavigateTo("/organiser/nights", replace: true);
-            await Load(null);
+            if (choice == _choice)
+            {
+                Nav.NavigateTo("/organiser/nights", replace: true);
+                ChooseNight(null);
+            }
+
+            await Load();
         }
         else
         {

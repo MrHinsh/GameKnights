@@ -92,7 +92,7 @@ public static class SavedBallots
         },
     };
 
-    /// <summary>"7 of 8 have picked": voting's count line on Night control.</summary>
+    /// <summary>"7 of 8 have picked", wherever a page says it: Home, Organise, and voting's count line on Night control.</summary>
     public static string PickedSummary(int picked, int registered) => $"{picked} of {registered} have picked";
 
     /// <summary>A host's default ballot was never saved, so it has no time and any saved one is newer.</summary>

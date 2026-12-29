@@ -191,7 +191,7 @@ public sealed record MyNameView(PersonView? Person);
 /// <summary>
 /// One upcoming game night on a list of them; RegisteredIds says who is coming (names show on its page). The club link's
 /// list gives WaitingList. The signed-in member's gives HostIds and TablesPublished, which says its tables can be seen.
-/// What a list doesn't give is null.
+/// What a list doesn't give is left out.
 /// </summary>
 public sealed record AttendeeNightView(
     Guid GameNightId,
@@ -203,20 +203,21 @@ public sealed record AttendeeNightView(
     int Registered,
     IReadOnlyList<PhaseView> Phases,
     IReadOnlyList<Guid> RegisteredIds,
-    bool? TablesPublished = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? TablesPublished = null,
     string? Name = null,
-    IReadOnlyList<Guid>? HostIds = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<Guid>? HostIds = null,
     bool Cancelled = false,
-    IReadOnlyList<Guid>? WaitingList = null)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<Guid>? WaitingList = null)
 {
     /// <summary>Full only when a limit (Capacity) is set and reached (#113): then "+ Join the reserves".</summary>
     public bool Full => Capacity is { } limit && Registered >= limit;
 
     /// <summary>
     /// Places are kept for the waiting list (FR-008): the night is full, or anyone is on the list (after voting closes a
-    /// freed place is kept for them). Then "+ Join the reserves" replaces "I'm coming". Null when the night has room and
+    /// freed place is kept for them). Then "+ Join the reserves" replaces "I'm coming". Left out when the night has room and
     /// the list doesn't give who is waiting.
     /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public bool? MustWaitForPlace => Full ? true : WaitingList is { } waiting ? waiting.Count > 0 : null;
 
     /// <summary>The phase open now (the later one when two are, as the Night page says), else the next to open, else the last (board 17: one phase per night).</summary>

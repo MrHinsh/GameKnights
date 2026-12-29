@@ -374,7 +374,7 @@ public sealed class ClubImport(
         await ImportPastSelectionAsync(file, today, organiser, dry, Who, games, T, warnings, ct);
         await SettleAsync(dry, ct);
 
-        // The one-off nights first: the current night may be one of them, and only its own entry says its name, venue and closing time.
+        // The one-off nights first: the file's night may be one of them, and only its own entry says its name, venue and closing time.
         await ImportOneOffsAsync(file, today, organiser, dry, T, warnings, ct);
         await SettleAsync(dry, ct);
 
@@ -382,8 +382,9 @@ public sealed class ClubImport(
         DateOnly? fileNightDate = null;
         if (file.Current is { } week)
         {
-            var addedAsOneOff = dry && (file.OneOffs ?? []).Any(o => o.Date == week.Date && o.Date >= today);
-            (fileNightId, fileNightDate) = await ImportCurrentAsync(week, club, settings, today, organiser, dry, addedAsOneOff, Who, IsNameOnly, games, seriesByDay, T, warnings, ct);
+            // A dry run adds nothing, so the file's night is not there to be found when one of its one-offs would have made it.
+            var oneOffs = dry ? (file.OneOffs ?? []).Select(o => o.Date).Where(d => d >= today).ToHashSet() : [];
+            (fileNightId, fileNightDate) = await ImportCurrentAsync(week, club, settings, today, organiser, dry, oneOffs, Who, IsNameOnly, games, seriesByDay, T, warnings, ct);
             await SettleAsync(dry, ct);
         }
 
@@ -750,7 +751,7 @@ public sealed class ClubImport(
     }
 
     private async Task<(Guid?, DateOnly?)> ImportCurrentAsync(
-        CurrentData week, ClubData club, ClubSettingsDto settings, DateOnly today, PersonId organiser, bool dry, bool addedAsOneOff,
+        CurrentData week, ClubData club, ClubSettingsDto settings, DateOnly today, PersonId organiser, bool dry, HashSet<DateOnly> addedAsOneOffs,
         Func<string?, PersonId?> who, Func<PersonId, bool> isNameOnly, Dictionary<int, GameDto> games,
         Dictionary<DayOfWeek, (Guid Id, string Name)> seriesByDay, Func<string, Tally> t,
         List<string> warnings, CancellationToken ct)
@@ -777,7 +778,7 @@ public sealed class ClubImport(
 
         var existing = (await pastNights.GetOnDateAsync(date, ct)).FirstOrDefault(n => n.Status != GameNightStatusDto.Cancelled);
         GameNightId? nightId = existing?.Id;
-        if (existing is not null || addedAsOneOff)
+        if (existing is not null || addedAsOneOffs.Contains(date))
         {
             t("This week's night").Skipped++;
         }

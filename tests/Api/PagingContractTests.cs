@@ -84,7 +84,7 @@ public sealed class PagingContractTests(ApiApp app) : IClassFixture<ApiApp>
         var plain = await app.Member.Get("/api/past-nights?includeYears=true").Ok();
         var years = plain.GetProperty("years").GetArrayLength();
         // The years are given only when asked.
-        Assert.Equal(JsonValueKind.Null, (await app.Member.Get("/api/past-nights").Ok()).GetProperty("years").ValueKind);
+        Assert.False((await app.Member.Get("/api/past-nights").Ok()).TryGetProperty("years", out _));
 
         await app.Member.Get("/api/past-nights?year=2025&filter=2026&pageSize=10").Refused(HttpStatusCode.BadRequest, "page-size");
 
@@ -127,18 +127,20 @@ public sealed class PagingContractTests(ApiApp app) : IClassFixture<ApiApp>
         var coming = await app.Member.Get("/api/me/nights?filter=coming").Ok();
         Assert.True(coming.GetProperty("total").GetInt32() <= page.GetProperty("total").GetInt32());
 
-        // Each list gives what its readers show: the member's the hosts and whether tables are published, the link's who is waiting.
+        // Each list gives what its readers show, and leaves out the rest: the member's gives the hosts and whether tables are published, the link's who is waiting.
         Assert.All(plain.GetProperty("nights").EnumerateArray(), n =>
         {
             Assert.Equal(JsonValueKind.Array, n.GetProperty("hostIds").ValueKind);
             Assert.NotEqual(JsonValueKind.Null, n.GetProperty("tablesPublished").ValueKind);
-            Assert.Equal(JsonValueKind.Null, n.GetProperty("waitingList").ValueKind);
+            Assert.False(n.TryGetProperty("waitingList", out _));
+            // Whether a place must be waited for can't be told without that list, unless the night is full.
+            Assert.Equal(n.GetProperty("full").GetBoolean(), n.TryGetProperty("mustWaitForPlace", out _));
         });
         var link = await app.Anonymous.Get($"/api/n/{app.ClubLink}/nights").Ok();
         Assert.All(link.GetProperty("nights").EnumerateArray(), n =>
         {
-            Assert.Equal(JsonValueKind.Null, n.GetProperty("hostIds").ValueKind);
-            Assert.Equal(JsonValueKind.Null, n.GetProperty("tablesPublished").ValueKind);
+            Assert.False(n.TryGetProperty("hostIds", out _));
+            Assert.False(n.TryGetProperty("tablesPublished", out _));
             Assert.Equal(JsonValueKind.Array, n.GetProperty("waitingList").ValueKind);
             Assert.NotEqual(JsonValueKind.Null, n.GetProperty("mustWaitForPlace").ValueKind);
         });

@@ -122,9 +122,11 @@ public sealed class DemocracyNightApiTests(ApiApp app) : IClassFixture<ApiApp>
         // The refusals and how it is presented are left out unless asked for.
         Assert.Equal(Names(sheet).Except(["nightPresentation", "refusals"]), Names(await app.Member.Get(Sheet).Ok()));
         Assert.Equal(["isCaller", "name", "nominations", "personId"], Names(sheet.GetProperty("hosts")[0]));
-        var upcoming = (await app.Member.Get("/api/me/nights").Ok()).GetProperty("nights")[0];
+        // The club link's list gives who is waiting, and so always whether a place must be waited for.
+        var upcoming = (await app.Anonymous.Get($"/api/n/{app.ClubLink}/nights").Ok()).GetProperty("nights")[0];
         Assert.Contains("mustWaitForPlace", Names(upcoming));
         Assert.DoesNotContain("keptForWaiting", Names(upcoming));
+        Assert.DoesNotContain("keptForWaiting", Names((await app.Member.Get("/api/me/nights").Ok()).GetProperty("nights")[0]));
     }
 
     /// <summary>

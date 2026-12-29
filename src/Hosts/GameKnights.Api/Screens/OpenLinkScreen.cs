@@ -594,7 +594,7 @@ public sealed class OpenLinkScreen(
             b?.Ranks.Select(g => g.Value).ToList() ?? [],
             b?.Ok.Select(g => g.Value).ToList() ?? [],
             b?.No.Select(g => g.Value).ToList() ?? [],
-            b is { IsDefault: true } ? null : b?.UpdatedAt,
+            SavedAt(b),
             TeachAnswers.ToText(b?.Teach),
             b?.IsDefault ?? false,
             Places: b?.Places?.Select(g => g.Value).ToList(),

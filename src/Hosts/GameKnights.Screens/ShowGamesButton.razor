@@ -22,8 +22,8 @@
 <div class="sr-only" role="status">@Said</div>
 
 @code {
-    /// <summary>How long a wait is before a screen reader is told, and before it is given up on.</summary>
-    private static readonly TimeSpan Worth = TimeSpan.FromSeconds(1), TooLong = TimeSpan.FromSeconds(30);
+    /// <summary>How long a wait is before a screen reader is told.</summary>
+    private static readonly TimeSpan Worth = TimeSpan.FromSeconds(1);
 
     /// <summary>How many games the choices would show; null when that isn't known.</summary>
     [Parameter, EditorRequired] public int? Count { get; set; }
@@ -93,7 +93,7 @@
 
     private void Next()
     {
-        var left = TooLong - Clock.GetElapsedTime(_latest);
+        var left = LoadingContent.TooLong - Clock.GetElapsedTime(_latest);
         var tell = Worth - Clock.GetElapsedTime(_began);
         var wait = !_told && tell < left ? tell : left;
         _timer!.Change(wait > TimeSpan.Zero ? wait : TimeSpan.Zero, Timeout.InfiniteTimeSpan);
@@ -113,7 +113,7 @@
         }
 
         // By the clock, not by counting: a page in the background has its timers held back.
-        if (Clock.GetElapsedTime(_latest) >= TooLong)
+        if (Clock.GetElapsedTime(_latest) >= LoadingContent.TooLong)
         {
             Stop();
             _timedOut = true;

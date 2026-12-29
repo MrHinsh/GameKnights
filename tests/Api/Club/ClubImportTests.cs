@@ -1,9 +1,13 @@
 using System.Globalization;
 using System.Net;
+using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using GameKnights.Api.Client.Screens;
+using GameKnights.Api.Screens;
 using GameKnights.GameNights.Contracts;
+using GameKnights.Selection.Contracts;
+using GameKnights.SharedKernel;
 using GameKnights.SharedKernel.Events;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -190,6 +194,53 @@ public sealed class ClubImportTests(ApiApp app) : IClassFixture<ApiApp>
             {
                 name, weekday = (int)first.DayOfWeek, everyWeeks = 1, startTime = "18:30", closingTime = "22:30", venue = "The Back Room", firstNight = first,
             }).Ok()).GetProperty("id").GetGuid();
+        }
+    }
+
+    /// <summary>With entries on two nights to come, the file holds the sooner one's, and nothing of the later one's is read for it (#45).</summary>
+    [Fact]
+    [Covers("GET", "/api/admin/export/club.json")]
+    public async Task Only_the_night_the_file_holds_has_its_offered_games_and_ballots_read()
+    {
+        await using var source = new ApiApp();
+        await source.InitializeAsync();
+        using var scope = source.Services.CreateScope();
+        Assert.True((await scope.ServiceProvider.GetRequiredService<IRegister>().RegisterAsync(source.NextNight, source.Dana, source.Alex, Channel.Proxy, Ct)).IsSuccess);
+        var nights = scope.ServiceProvider.GetRequiredService<IGameNightQueries>();
+        Assert.All((await nights.GetRegistrationsAsync([source.Night, source.NextNight], Ct)).Values, Assert.NotEmpty);
+        var read = new List<GameNightId>();
+        var selection = NightsAskedFor.Wrap(scope.ServiceProvider.GetRequiredService<ISelectionQueries>(), read);
+        var (file, _) = await ActivatorUtilities.CreateInstance<ClubExportScreen>(scope.ServiceProvider, selection).BuildAsync(Ct);
+
+        var night = (await nights.GetAsync(source.Night, Ct))!;
+        Assert.Equal(night.Date, file.Current!.Date);
+        Assert.NotEmpty(file.Current.Hosts!);
+        Assert.Contains(source.Night, read);
+        Assert.DoesNotContain(source.NextNight, read);
+    }
+
+    /// <summary>Notes the nights whose offered games or ballots are asked for.</summary>
+    public class NightsAskedFor : DispatchProxy
+    {
+        private ISelectionQueries _inner = null!;
+        private List<GameNightId> _nights = null!;
+
+        public static ISelectionQueries Wrap(ISelectionQueries inner, List<GameNightId> nights)
+        {
+            var proxy = Create<ISelectionQueries, NightsAskedFor>();
+            ((NightsAskedFor)(object)proxy)._inner = inner;
+            ((NightsAskedFor)(object)proxy)._nights = nights;
+            return proxy;
+        }
+
+        protected override object? Invoke(MethodInfo? targetMethod, object?[]? args)
+        {
+            if (targetMethod!.Name is nameof(ISelectionQueries.GetOfferedGamesAsync) or nameof(ISelectionQueries.GetBallotsAsync))
+            {
+                _nights.AddRange(args![0] is GameNightId one ? [one] : (IEnumerable<GameNightId>)args[0]!);
+            }
+
+            return targetMethod.Invoke(_inner, args);
         }
     }
 

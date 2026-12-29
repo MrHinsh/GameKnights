@@ -24,6 +24,14 @@ public class SavedPicksReachOpenPagesTests(RunningApp app) : IClassFixture<Runni
     private string Night => $"/api/n/{Uri.UnescapeDataString(app.ClubLinkPath[3..])}/nights/{app.CurrentNight.Value}";
     private string Sheet => $"/api/nights/{app.CurrentNight.Value}/democracy";
 
+    private const string Control = "/api/night-control";
+
+    /// <summary>The games My picks lists as the person's own.</summary>
+    private static ILocator Mine(IPage page) => page.Locator(".mp-ranks .mp-rank-name");
+
+    /// <summary>Night control's "7 of 8 have picked".</summary>
+    private static ILocator HavePicked(IPage page) => page.Locator(".phase-name").Filter(new() { HasText = "have picked" });
+
     private static ILocator Live(IPage page) => page.Locator("[data-sheet-live=true], [data-live=true]").First;
 
     /// <summary>A person's row on the Night page, and their card on Sheet view.</summary>
@@ -67,7 +75,7 @@ public class SavedPicksReachOpenPagesTests(RunningApp app) : IClassFixture<Runni
             }
             else if (kind == "control")
             {
-                await Assertions.Expect(page.Locator(".phase-name").Filter(new() { HasText = "have picked" })).ToContainTextAsync($"{picked} of ");
+                await Assertions.Expect(HavePicked(page)).ToContainTextAsync($"{picked} of ");
             }
         }
 
@@ -111,10 +119,15 @@ public class SavedPicksReachOpenPagesTests(RunningApp app) : IClassFixture<Runni
         await DeliveredAsync();
         IPage[] pages = [await OpenAsync(app.NightPath + "?view=guided"), await OpenAsync(app.NightPath + "?view=whole-night")];
         await ShowEveryoneAsync(pages[1]);
+        var theirs = await OpenAsync($"{app.NightPath}/picks/{voter.Value}", voter);
+        await Assertions.Expect(Mine(theirs)).ToHaveCountAsync(0);
 
         var first = await PickAsync(voter, 0);
         var last = await PickAsync(voter, 1);
         await DeliveredAsync();
+
+        // Their own My picks too: it would otherwise show, and hide by its filter, what another tab has since changed.
+        await Assertions.Expect(Mine(theirs)).ToHaveTextAsync([last]);
 
         foreach (var page in pages)
         {
@@ -145,6 +158,161 @@ public class SavedPicksReachOpenPagesTests(RunningApp app) : IClassFixture<Runni
         await Assertions.Expect(On(page, name)).ToContainTextAsync(game);
         // Pages of the tests before this one stay with the server for a while, and read it too.
         Assert.True(app.Answers.Asked(path) > asked);
+    }
+
+    /// <summary>The same on My picks, opened by someone not coming yet: they signed up and picked elsewhere, and the page was never told of the first.</summary>
+    [Fact]
+    public async Task My_picks_opened_before_signing_up_reads_the_night_again_for_a_pick_made_elsewhere()
+    {
+        await DeliveredAsync();
+        PersonId me;
+        using (var scope = app.Services.CreateScope())
+        {
+            me = (await scope.ServiceProvider.GetRequiredService<IAddNameOnlyMember>().AddAsync("Signs up elsewhere", null, Channel.OpenLink, Ct)).Value!.Id;
+        }
+
+        var page = await OpenAsync($"{app.NightPath}/picks/{me.Value}", me);
+        await Assertions.Expect(page.Locator("#mp-offered")).ToBeVisibleAsync();
+        await ComingAsync("Signs up elsewhere", unheard: true, who: me);
+        await SettledAsync();
+        var asked = app.Answers.Asked(Night);
+        var game = await PickAsync(me);
+        await DeliveredAsync();
+
+        await Assertions.Expect(Mine(page)).ToHaveTextAsync([game]);
+        Assert.True(app.Answers.Asked(Night) > asked);
+    }
+
+    /// <summary>My picks' own first read comes after a later one: the later one stays, and the page still says whose picks they are.</summary>
+    [Fact]
+    public async Task My_picks_whose_first_read_is_overtaken_still_opens()
+    {
+        var me = await ComingAsync("Overtaken");
+        await DeliveredAsync();
+        var game = await PickAsync(me);
+        await DeliveredAsync();
+        var page = await OpenAsync($"{app.NightPath}/picks/{me.Value}", me);
+        await SettledAsync();
+
+        // The first draw on the server reads the night too, and is let through.
+        app.Answers.Next(Night).Deliver();
+        var first = app.Answers.Next(Night);
+        await page.ReloadAsync();
+        await first.WorkedOut;
+        await ComingAsync("Overtakes");
+        await DeliveredAsync();
+        await SettledAsync();
+        first.Deliver();
+
+        await Assertions.Expect(page.Locator("#mp-offered")).ToBeVisibleAsync();
+        await Assertions.Expect(Mine(page)).ToHaveTextAsync([game]);
+    }
+
+    /// <summary>A pick saved while Night control reads for the first time counts, though its address names no night.</summary>
+    [Fact]
+    public async Task Night_control_opened_with_no_night_named_misses_no_pick_made_as_it_opens()
+    {
+        var voter = await ComingAsync("As it opens");
+        await DeliveredAsync();
+        var page = await OpenAsync("/organiser/nights", organiser: true);
+        await SettledAsync();
+
+        app.Answers.Next(Control).Deliver();
+        var first = app.Answers.Next(Control);
+        await page.ReloadAsync();
+        await first.WorkedOut;
+        await PickAsync(voter);
+        await DeliveredAsync();
+        await Task.Delay(500, Ct);
+        first.Deliver();
+
+        await Assertions.Expect(HavePicked(page)).ToContainTextAsync($"{await PickedAsync()} of ");
+    }
+
+    /// <summary>The same on the list of nights: someone signs up while it reads for the first time.</summary>
+    [Fact]
+    public async Task The_nights_list_misses_nobody_who_signs_up_as_it_opens()
+    {
+        await DeliveredAsync();
+        var list = Night[..Night.LastIndexOf('/')];
+        // Read by a browser that has the page open already, so the list is what it opens.
+        var page = await OpenAsync(app.ClubLinkPath);
+        await SettledAsync();
+
+        app.Answers.Next(list).Deliver();
+        var first = app.Answers.Next(list);
+        await page.ReloadAsync();
+        await first.WorkedOut;
+        await ComingAsync("As the list opens");
+        await DeliveredAsync();
+        await Task.Delay(500, Ct);
+        first.Deliver();
+
+        int coming;
+        using (var scope = app.Services.CreateScope())
+        {
+            coming = await scope.ServiceProvider.GetRequiredService<IGameNightQueries>().CountRegistrationsAsync(app.CurrentNight, Ct);
+        }
+
+        await Assertions.Expect(page.Locator(".nl-card").Filter(new() { Has = page.Locator($"a[href*='{app.CurrentNight.Value}']") }).Locator(".nl-count")).ToHaveTextAsync($"{coming} coming");
+    }
+
+    /// <summary>Another night is chosen while the one on show is being read: its late answer changes nothing, and the one chosen is followed.</summary>
+    [Fact]
+    public async Task Night_control_stays_on_the_night_chosen_last_whichever_answer_comes_first()
+    {
+        var voter = await ComingAsync("On the one chosen");
+        GameNightDto other;
+        PersonId organiser;
+        using (var scope = app.Services.CreateScope())
+        {
+            organiser = (await scope.ServiceProvider.GetRequiredService<GameKnights.Membership.Contracts.IMembershipQueries>().GetOrganisersAsync(Ct))[0];
+            var on = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(45);
+            var made = await scope.ServiceProvider.GetRequiredService<IScheduleGameNight>().ScheduleAsync(
+                new ScheduleGameNight(on, new TimeOnly(19, 0), new TimeOnly(23, 0), "Hall", null, null), organiser, Ct);
+            Assert.True(made.IsSuccess, made.Refusal?.Message);
+            other = made.Value!;
+        }
+
+        await DeliveredAsync();
+        var page = await OpenAsync("/organiser/nights?night=" + other.Id.Value, organiser: true);
+        var heading = page.Locator("h1");
+        await Assertions.Expect(heading).ToContainTextAsync(other.Date.ToString("d MMMM", System.Globalization.CultureInfo.GetCultureInfo("en-GB")));
+        // Longer than the one more read a new night's phases are given.
+        await Task.Delay(1500, Ct);
+        await SettledAsync();
+
+        var left = app.Answers.Next(Control);
+        // The page's own read, and those of the server drawing the new address: all are held, whichever comes first.
+        HeldAnswers.Held[] chosen = [app.Answers.Next(Control), app.Answers.Next(Control), app.Answers.Next(Control)];
+        using (var scope = app.Services.CreateScope())
+        {
+            Assert.True((await scope.ServiceProvider.GetRequiredService<IRegister>().RegisterAsync(other.Id, voter, voter, Channel.OpenLink, Ct)).IsSuccess);
+        }
+
+        await DeliveredAsync();
+        await left.WorkedOut;
+        await page.Locator($".night-list a[href$='{app.CurrentNight.Value}']").ClickAsync();
+        await Task.WhenAll(chosen.Select(c => c.WorkedOut));
+        left.Deliver();
+        await Task.Delay(500, Ct);
+        await PickAsync(voter);
+        await DeliveredAsync();
+        await Task.Delay(500, Ct);
+        foreach (var answer in chosen)
+        {
+            answer.Deliver();
+        }
+
+        await Assertions.Expect(page.Locator(".night-list a[aria-current=page]")).ToHaveAttributeAsync("href", "/organiser/nights?night=" + app.CurrentNight.Value);
+        await Assertions.Expect(HavePicked(page)).ToContainTextAsync($"{await PickedAsync()} of ");
+
+        using (var scope = app.Services.CreateScope())
+        {
+            Assert.True((await scope.ServiceProvider.GetRequiredService<IScheduleNights>().CancelAsync(other.Id, organiser, Ct)).IsSuccess);
+        }
+
+        await DeliveredAsync();
     }
 
     /// <summary>A pick changes the points a host sees on their own games: those are read again, and the night is not.</summary>
@@ -317,10 +485,10 @@ public class SavedPicksReachOpenPagesTests(RunningApp app) : IClassFixture<Runni
         await Assertions.Expect(On(page, name)).ToBeVisibleAsync();
     }
 
-    private async Task<PersonId> ComingAsync(string name, bool unheard = false)
+    private async Task<PersonId> ComingAsync(string name, bool unheard = false, PersonId? who = null)
     {
         using var scope = app.Services.CreateScope();
-        var person = (await scope.ServiceProvider.GetRequiredService<IAddNameOnlyMember>().AddAsync(name, null, Channel.OpenLink, Ct)).Value!.Id;
+        var person = who ?? (await scope.ServiceProvider.GetRequiredService<IAddNameOnlyMember>().AddAsync(name, null, Channel.OpenLink, Ct)).Value!.Id;
         if (unheard)
         {
             var db = scope.ServiceProvider.GetRequiredService<GameKnights.GameNights.Data.GameNightsDbContext>();

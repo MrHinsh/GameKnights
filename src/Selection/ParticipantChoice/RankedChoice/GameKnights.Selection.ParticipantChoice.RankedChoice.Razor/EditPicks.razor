@@ -203,8 +203,11 @@
     /// <summary>The taps not saved yet, in order, each made on the ballot as it is when it is saved.</summary>
     private readonly List<Func<BallotInput, BallotInput>> _taps = [];
 
-    /// <summary>Something was tapped since this person's ballot was opened.</summary>
-    private bool _tapped;
+    /// <summary>Of two reads of the ballot, the later asked is shown; a tap reads it itself, later than any before it.</summary>
+    private readonly NewestAnswer _reads = new();
+
+    /// <summary>Newer picks saved elsewhere came while a tap here was being saved.</summary>
+    private bool _savedElsewhere;
 
     /// <summary>The 1st, 2nd and 3rd places as the ballot holds them, an empty one kept as an empty id: a change to anything else saves them so (FR-017).</summary>
     private List<Guid> Ranks => [.. Ballot.Ranks];
@@ -260,26 +263,57 @@
         if (_editing?.Id != Who.Id)
         {
             _editing = Who;
-            // Each pick in the place it holds, on every kind of night: a 3rd choice made on Sheet view is saved back as the 3rd.
-            Ballot = Allowed(new(RankPlaces.Trim((Who.Places ?? Who.Picks).ToList()), Who.Ok.ToList(), (Who.No ?? []).ToList(), null, Who.AnyGame, Who.PreferredComplexity));
+            Ballot = OnTheNight(teach: null);
             Last = [];
             _saved = (Ballot, Last);
             _taps.Clear();
-            _tapped = false;
+            _savedElsewhere = false;
             // The saved teach answers are private to the voter and organisers, so they come from the ballot itself.
+            var asked = _reads.Ask();
             if ((await ReadAsync(includeRemembered: TakesOk)).Ballot is { } ballot && _editing?.Id == Who.Id)
             {
-                // A tap made meanwhile reads the ballot itself, and later than this.
-                if (!_tapped)
+                var newest = _reads.Take(asked);
+                if (newest)
                 {
                     Ballot = AsItIs(ballot);
                 }
 
                 Last = TakesOk ? ballot.RememberedOk ?? [] : [];
-                _saved = (_tapped ? _saved.Ballot : Ballot, Last);
+                _saved = (newest ? Ballot : _saved.Ballot, Last);
             }
         }
+        else if (_editing.BallotUpdatedAt != Who.BallotUpdatedAt)
+        {
+            _editing = Who;
+            await ShowSavedElsewhere();
+        }
     }
+
+    /// <summary>
+    /// This person's picks were saved on another page: they show here at once, and then with the teach answers, which only the
+    /// ballot itself has. A tap being saved comes first, as it is made on the ballot as it is then.
+    /// </summary>
+    private async Task ShowSavedElsewhere()
+    {
+        _savedElsewhere = _saving;
+        if (_saving)
+        {
+            return;
+        }
+
+        Ballot = OnTheNight(Ballot.Teach);
+        _saved = (Ballot, _saved.Last);
+        var (asked, person) = (_reads.Ask(), Who.Id);
+        if ((await ReadAsync()).Ballot is { } ballot && person == Who.Id && _reads.Take(asked))
+        {
+            Ballot = AsItIs(ballot);
+            _saved = (Ballot, _saved.Last);
+        }
+    }
+
+    /// <summary>The person's picks as the night has them, each in the place it holds, on every kind of night: a 3rd choice made on Sheet view is saved back as the 3rd.</summary>
+    private BallotInput OnTheNight(IReadOnlyDictionary<Guid, string>? teach) => Allowed(new(
+        RankPlaces.Trim((Who.Places ?? Who.Picks).ToList()), Who.Ok.ToList(), (Who.No ?? []).ToList(), teach, Who.AnyGame, Who.PreferredComplexity));
 
     /// <summary>The ballot as it is saved now; null when it can't be read, with why.</summary>
     private async Task<(BallotView? Ballot, string? Problem)> ReadAsync(bool includeRemembered = false)
@@ -321,7 +355,7 @@
     private async Task Change(Func<BallotInput, BallotInput> tap)
     {
         Ballot = tap(Ballot);
-        _tapped = true;
+        _reads.Take(_reads.Ask());
         _taps.Add(tap);
         if (_saving)
         {
@@ -366,6 +400,18 @@
         {
             _saving = false;
             Saving?.Invoke(false);
+        }
+
+        if (_savedElsewhere)
+        {
+            // What was saved elsewhere may be from before this save or after it: only the ballot itself says.
+            _savedElsewhere = false;
+            var asked = _reads.Ask();
+            if ((await ReadAsync()).Ballot is { } ballot && _reads.Take(asked))
+            {
+                Ballot = AsItIs(ballot);
+                _saved = (Ballot, _saved.Last);
+            }
         }
     }
 
