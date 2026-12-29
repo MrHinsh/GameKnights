@@ -15,8 +15,8 @@ public interface IMemberCollectionRepository
     /// <summary>Every entry, owned or wanted, of every member with a BGG username.</summary>
     Task<IReadOnlyList<CollectionEntry>> GetEntriesAsync(CancellationToken ct);
     Task<IReadOnlyList<CollectionEntry>> GetEntriesForAsync(IReadOnlyCollection<int> bggIds, CancellationToken ct);
-    /// <summary>BGG ids in members' collections that have no game details cached yet.</summary>
-    Task<IReadOnlyList<int>> GetMissingDetailsAsync(int take, CancellationToken ct);
+    /// <summary>BGG ids in members' collections that the club has no saved game for, leaving out those in <paramref name="except"/>.</summary>
+    Task<IReadOnlyList<int>> GetMissingDetailsAsync(IReadOnlyCollection<int> except, int take, CancellationToken ct);
     /// <summary>
     /// One page of the club's collection (owned BGG games and games not on BGG), filtered, counted and ordered by name in
     /// the store, with the owners and mechanisms the whole collection has for the filters.
@@ -69,7 +69,7 @@ public sealed record CollectionSlice(
 /// Keeps members' BGG collections in the library (T236, T240). A sync is a queued job: the minute worker runs
 /// the due ones under the one BGG lease, through the throttled BGG client, so BGG is never called while a
 /// member waits. A 202 ("try again shortly"), 429 or failure is retried with a growing wait, then parked until
-/// the next night; the last good read stays. Details for games not yet cached follow in batches.
+/// the next night; the last good read stays. Details for games not yet saved follow in batches.
 /// </summary>
 public sealed class SyncMemberCollections(
     IMemberCollectionRepository collections,
@@ -77,11 +77,12 @@ public sealed class SyncMemberCollections(
     IMemberCollectionImport bgg,
     IGameReference reference,
     ILease lease,
+    IGameLoadingProgress progress,
     IMyAccount accounts,
     TimeProvider clock,
     ILogger<SyncMemberCollections> log) : ISyncMemberCollections
 {
-    /// <summary>The BGG lease every BGG caller shares (RefreshGames holds the same one).</summary>
+    /// <summary>The BGG lease the minute worker's calls share (LoadImportedGames holds the same one); a search takes none.</summary>
     public const string LeaseName = "bgg-refresh";
 
     /// <summary>At most this many games' details are fetched per run (20 to a BGG request).</summary>
@@ -200,10 +201,10 @@ public sealed class SyncMemberCollections(
         return true;
     }
 
-    /// <summary>Details for games in members' collections not yet cached, a batch at a time, behind nominations and searches.</summary>
+    /// <summary>Details for games in members' collections not yet saved, a batch at a time. One BGG doesn't know is asked for once, not every run.</summary>
     private async Task FetchMissingDetailsAsync(CancellationToken ct)
     {
-        var missing = await collections.GetMissingDetailsAsync(DetailsPerRun, ct);
+        var missing = await collections.GetMissingDetailsAsync(progress.UnknownBggIds, DetailsPerRun, ct);
         if (missing.Count == 0)
         {
             return;
@@ -220,18 +221,8 @@ public sealed class SyncMemberCollections(
             return; // Listed with "details on the way"; the next run tries again.
         }
 
-        var now = clock.GetUtcNow();
-        foreach (var data in fetched.GroupBy(d => d.BggId).Select(g => g.First()))
-        {
-            if (await games.FindByBggIdAsync(data.BggId, ct) is null)
-            {
-                var game = Game.FromReference(data, now);
-                games.Add(game);
-                games.Outbox.Add(new GameUpdated(game.Id) { OccurredAt = now });
-            }
-        }
-
-        await games.SaveAsync(ct);
+        progress.AddUnknown(missing.Except(fetched.Select(d => d.BggId)));
+        await GamesFromBgg.SaveAsync(games, fetched, [], clock.GetUtcNow(), ct);
     }
 }
 

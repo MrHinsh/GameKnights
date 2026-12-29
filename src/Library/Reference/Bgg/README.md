@@ -17,8 +17,8 @@ Hosts and players need a game's name, picture, player count and expansions witho
 1. A host searches for a game.
 2. Bgg asks BGG's XML API, waiting at least the minimum interval between calls.
 3. If BGG asks it to wait, it retries a few times.
-4. BGG's search gives names only, so the details of the first 10 hits not yet cached come from one batched `thing` call (comma-separated ids). Each hit shows as a game card under the game's primary name: BGG's search can match an alternate name, such as "5211: Azul".
-5. The details are kept in the game cache, so BGG is not asked again for the same game.
+4. BGG's search gives names only, so the details of the hits the club hasn't saved, up to 10 games in all, come from one batched `thing` call (comma-separated ids). Each hit shows as a game card under the game's primary name: BGG's search can match an alternate name, such as "5211: Azul".
+5. The game is saved in the club's games for good, so BGG is not asked for its details again.
 
 ---
 
@@ -55,5 +55,5 @@ From configuration (the `Bgg` section):
 - **Extension point interface:** `IGameReference` in `GameKnights.Library.Contracts`.
 - **Phases:** none.
 - **Messages:** none.
-- **Data:** none of its own; the game cache is Library's data.
+- **Data:** none of its own; the saved games are Library's data.
 - **Projects:** `GameKnights.Games.Reference.Bgg` (core). No `.Razor` or `.Mcp` project.

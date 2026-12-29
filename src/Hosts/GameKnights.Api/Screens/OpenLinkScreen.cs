@@ -343,15 +343,15 @@ public sealed class OpenLinkScreen(
     // The host call through the link: a name-only member nominates as themselves; an account holder's
     // nominations are changed only by them, signed in (FR-003, FR-012).
 
-    public async Task<ApiResult<IReadOnlyList<GameSearchHitView>>> SearchGamesAsync(string link, string query, IReadOnlyCollection<string>? gameTypes, string? sort, CancellationToken ct)
+    public async Task<ApiResult<IReadOnlyList<GameSearchHitView>>> SearchGamesAsync(string link, string query, IReadOnlyCollection<string>? gameTypes, string? sort, bool clubGamesOnly, CancellationToken ct)
     {
-        var access = await ResolveLinkAsync(link, ct);
-        if (!access.IsSuccess)
+        // A search is for no night, so none is loaded.
+        if (!await clubLink.IsCurrentAsync(link, ct))
         {
-            return ApiResult<IReadOnlyList<GameSearchHitView>>.Fail(access.Refusal!);
+            return ApiResult<IReadOnlyList<GameSearchHitView>>.Fail(LinkInvalid);
         }
 
-        var hits = await find.SearchAsync(query, ct);
+        var hits = await find.SearchAsync(query, clubGamesOnly, ct);
         return hits.IsSuccess
             ? ApiResult<IReadOnlyList<GameSearchHitView>>.Success(GameSearchHitView.Sorted(await ClubInterestView.AddToAsync(collection, GameSearchHitView.OfTypes(hits.Value!.Select(GameSearchHitView.From).ToList(), gameTypes), ct), sort))
             : ApiResult<IReadOnlyList<GameSearchHitView>>.Fail(hits.Refusal!);
@@ -427,11 +427,14 @@ public sealed class OpenLinkScreen(
     private async Task<Guid?> SignedInAccountAsync(CancellationToken ct) =>
         await current.GetPersonIdAsync() is { } me && await people.GetAsync(me, ct) is { Kind: PersonKindDto.Account } p ? p.Id.Value : null;
 
+    private static readonly Refusal LinkInvalid =
+        Refuse.NotFound("link-invalid", "This link isn't valid any more. Ask an organiser for the club's latest link.");
+
     /// <summary>The club link gives access to every upcoming night; its default night is the current one. Reset or unknown links are refused.</summary>
     private async Task<Result<LinkAccess>> ResolveLinkAsync(string link, CancellationToken ct) =>
         await clubLink.IsCurrentAsync(link, ct)
             ? Result<LinkAccess>.Ok(new LinkAccess((await nights.GetCurrentAsync(ct))?.Id))
-            : Refuse.NotFound("link-invalid", "This link isn't valid any more. Ask an organiser for the club's latest link.");
+            : LinkInvalid;
 
     /// <summary>The night asked for (any upcoming night) or, with none, the current night.</summary>
     private async Task<Result<GameNightId>> ResolveNightAsync(string link, Guid night, CancellationToken ct)

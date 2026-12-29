@@ -3,6 +3,10 @@ using GameKnights.SharedKernel.Events;
 
 namespace GameKnights.Library.Contracts;
 
+/// <summary>
+/// A game the club has saved. AddOn: BGG lists it as an expansion or accessory, so it is never a game to host.
+/// Expansions is null where the game was read without them, as a search does.
+/// </summary>
 public sealed record GameDto(
     GameId Id,
     int? BggId,
@@ -20,7 +24,8 @@ public sealed record GameDto(
     string? Link = null,
     PersonId? AddedBy = null,
     string? TutorialLink = null,
-    IReadOnlyList<string>? GameTypes = null);
+    IReadOnlyList<string>? GameTypes = null,
+    bool AddOn = false);
 
 /// <summary>
 /// A game not on BGG, as its host describes it (FR-012d): name, player range and playing time; weight, a
@@ -36,8 +41,8 @@ public sealed record ExpansionLinkDto(int BggId, string Name);
 /// <summary>One expansion's details from BGG; MaxPlayers is null when BGG gives none.</summary>
 public sealed record ExpansionInfoDto(int BggId, string Name, int? MaxPlayers);
 
-/// <summary>A search hit; Game carries its cached BGG details (null when BGG could not give them).</summary>
-public sealed record GameSearchHit(int? BggId, string Name, int? Year, GameId? CachedId, GameDto? Game = null);
+/// <summary>A search hit; Game is the club's saved game (null when BGG could not give its details).</summary>
+public sealed record GameSearchHit(int? BggId, string Name, int? Year, GameDto? Game = null);
 
 public interface IGameQueries
 {
@@ -58,13 +63,17 @@ public interface IListClubGames
     Task<IReadOnlyList<GameDto>> GetAllAsync(CancellationToken ct);
 }
 
-/// <summary>Driving port: find a game by name or BGG link; cache first, then BGG.</summary>
+/// <summary>Driving port: find a game by name or BGG link, among the club's own games and on BGG.</summary>
 public interface IFindAGame
 {
-    Task<Result<IReadOnlyList<GameSearchHit>>> SearchAsync(string query, CancellationToken ct);
-    /// <summary>Make sure a BGG game is in the cache and return it.</summary>
+    /// <summary>
+    /// With <paramref name="clubGamesOnly"/>, the club's own saved games, without asking BGG or waiting for it. Without it,
+    /// those and BGG's other matches, refused when BGG does not answer. Expansions and accessories are never listed.
+    /// </summary>
+    Task<Result<IReadOnlyList<GameSearchHit>>> SearchAsync(string query, bool clubGamesOnly, CancellationToken ct);
+    /// <summary>The club's saved game with this BGG id, loaded from BGG and saved first when the club does not have it.</summary>
     Task<Result<GameDto>> GetOrFetchAsync(int bggId, CancellationToken ct);
-    /// <summary>An expansion's name and player maximum, from BGG (not cached).</summary>
+    /// <summary>An expansion's name and player maximum: from the club's saved game when it has one, else from BGG (not saved).</summary>
     Task<Result<ExpansionInfoDto>> GetExpansionAsync(int bggId, CancellationToken ct);
     /// <summary>Save a game that is not on BGG in the club's games, so anyone can nominate it again (FR-012d).</summary>
     Task<Result<GameDto>> AddNotOnBggAsync(OwnGameInput input, PersonId by, CancellationToken ct);
@@ -77,16 +86,26 @@ public interface IFindAGame
 public sealed record GameUpdated(GameId GameId) : DomainEvent;
 
 /// <summary>
-/// Driving port: games a club's records carry with their BGG details (the club import), added to the
-/// cache without calling BGG. A game already cached is left as it is.
+/// Driving port: games a club's records carry with their BGG details (the club import), added to the club's saved
+/// games without calling BGG. A game already saved is left as it is.
 /// </summary>
 public interface IRecordGames
 {
-    /// <summary>The cached game with this BGG id, or null.</summary>
+    /// <summary>The saved game with this BGG id, or null.</summary>
     Task<GameDto?> FindAsync(int bggId, CancellationToken ct);
 
-    /// <summary>Add the game from the details given; Added is false when it was already cached.</summary>
+    /// <summary>Add the game from the details given; Added is false when it was already saved.</summary>
     Task<(GameDto Game, bool Added)> AddAsync(GameReferenceData data, PersonId organiser, CancellationToken ct);
+}
+
+/// <summary>
+/// Driving port, for the minute worker: load from BGG the saved games BGG has not answered for yet, such as those from a
+/// club file. A game is loaded once and never asked for again.
+/// </summary>
+public interface ILoadImportedGames
+{
+    /// <summary>Load the next few, in one call to BGG at most. Returns how many BGG answered for.</summary>
+    Task<int> LoadNextAsync(CancellationToken ct);
 }
 
 /// <summary>A game was added to the library by an import. Audited.</summary>

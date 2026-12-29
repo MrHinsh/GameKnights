@@ -3,6 +3,7 @@ using GameKnights.Library.Contracts;
 using GameKnights.Library.Domain;
 using GameKnights.SharedKernel;
 using GameKnights.SharedKernel.Events;
+using Microsoft.Extensions.Logging;
 
 namespace GameKnights.Library.Application;
 
@@ -20,8 +21,17 @@ public interface IGameRepository
     Task<IReadOnlyList<Game>> GetManyAsync(IReadOnlyCollection<GameId> ids, CancellationToken ct);
     /// <summary>Each game's weight, reading only that and its id; a game the club doesn't have is left out.</summary>
     Task<IReadOnlyDictionary<GameId, decimal>> GetWeightsAsync(IReadOnlyCollection<GameId> ids, CancellationToken ct);
-    Task<IReadOnlyList<Game>> SearchByNameAsync(string text, int take, CancellationToken ct);
-    Task<IReadOnlyList<Game>> GetStaleAsync(DateTimeOffset now, int take, CancellationToken ct);
+    /// <summary>
+    /// The first games by name whose name holds the text, in any letter case, for a search: expansions and accessories are
+    /// left out, and each game comes without its list of expansions.
+    /// </summary>
+    Task<IReadOnlyList<GameDto>> SearchByNameAsync(string text, int take, CancellationToken ct);
+    /// <summary>The saved games with these BGG ids, for a search: each without its list of expansions.</summary>
+    Task<IReadOnlyList<GameDto>> GetWithoutExpansionsAsync(IReadOnlyCollection<int> bggIds, CancellationToken ct);
+    /// <summary>Marks the saved games among these BGG ids as expansions or accessories, writing only that, at once.</summary>
+    Task MarkAddOnsAsync(IReadOnlyCollection<int> bggIds, CancellationToken ct);
+    /// <summary>The next BGG games, by BGG id after the one given, that BGG has not answered for yet.</summary>
+    Task<IReadOnlyList<Game>> GetNotLoadedAsync(int afterBggId, int take, CancellationToken ct);
     Task<IReadOnlyList<Game>> GetByBggIdsAsync(IReadOnlyCollection<int> bggIds, CancellationToken ct);
     /// <summary>Hosts' games not on BGG (FR-012d), for the Collection.</summary>
     Task<IReadOnlyList<Game>> GetNotOnBggAsync(CancellationToken ct);
@@ -29,6 +39,8 @@ public interface IGameRepository
     Task<IReadOnlyList<Game>> GetAllAsync(CancellationToken ct);
     void Add(Game game);
     IOutbox Outbox { get; }
+    /// <summary>A change decided on what is stored now, one at a time: saved whole or not at all. BGG is never asked inside it.</summary>
+    Task<T> InTurnAsync<T>(Func<Task<T>> change, CancellationToken ct);
     Task SaveAsync(CancellationToken ct);
 }
 
@@ -36,12 +48,61 @@ internal static class GameMap
 {
     public static GameDto ToDto(this Game g) =>
         new(g.Id, g.BggId, g.Name, g.ImageUrl, g.MinPlayers, g.MaxPlayers, g.BestPlayers, g.PlayingTimeMinutes, g.Weight, g.BggRating,
-            g.Expansions.Select(e => new ExpansionLinkDto(e.BggId, e.Name)).ToList(), g.Mechanisms, g.Description, g.Link, g.AddedBy, g.TutorialLink, g.GameTypes);
+            g.Expansions.Select(e => new ExpansionLinkDto(e.BggId, e.Name)).ToList(), g.Mechanisms, g.Description, g.Link, g.AddedBy, g.TutorialLink, g.GameTypes, g.AddOn);
 }
 
-public sealed partial class FindAGame(IGameRepository games, IGameReference reference, TimeProvider clock) : IFindAGame
+/// <summary>The one place a game BGG has answered for is saved, whoever asked.</summary>
+internal static class GamesFromBgg
 {
-    [GeneratedRegex(@"boardgamegeek\.com/(?:boardgame|boardgameexpansion)/(\d+)", RegexOptions.IgnoreCase)]
+    /// <summary>
+    /// Find, fill in or add, and save each game as one change in its turn, so two callers with the same game save it once.
+    /// <paramref name="unknown"/>: saved games BGG answered without knowing, which keep the details they have.
+    /// </summary>
+    public static Task<IReadOnlyDictionary<int, GameDto>> SaveAsync(
+        IGameRepository games, IEnumerable<GameReferenceData> answered, IReadOnlyCollection<int> unknown, DateTimeOffset now, CancellationToken ct) =>
+        games.InTurnAsync<IReadOnlyDictionary<int, GameDto>>(async () =>
+        {
+            var saved = new Dictionary<int, GameDto>();
+            foreach (var data in answered.DistinctBy(d => d.BggId))
+            {
+                var game = await games.FindByBggIdAsync(data.BggId, ct);
+                if (game?.BggAnsweredAt is null)
+                {
+                    if (game is null)
+                    {
+                        game = Game.FromReference(data, now);
+                        games.Add(game);
+                    }
+
+                    game.LoadFromBgg(data, now);
+                    games.Outbox.Add(new GameUpdated(game.Id) { OccurredAt = now });
+                }
+
+                saved[data.BggId] = game.ToDto();
+            }
+
+            foreach (var bggId in unknown)
+            {
+                (await games.FindByBggIdAsync(bggId, ct))?.MarkBggAnswered(now);
+            }
+
+            await games.SaveAsync(ct);
+            return saved;
+        }, ct);
+}
+
+public sealed partial class FindAGame(IGameRepository games, IGameReference reference, IRememberedBggSearches remembered, TimeProvider clock) : IFindAGame
+{
+    private static readonly Refusal BggUnavailable =
+        Refuse.Conflict("bgg-unavailable", "BoardGameGeek isn't answering right now. Try again in a minute.");
+
+    private static readonly Refusal SearchUnavailable =
+        Refuse.Conflict("bgg-unavailable", "BoardGameGeek isn't answering right now. Try again in a minute. The club's own games can still be searched.");
+
+    private static readonly Refusal LinkToAddOn =
+        Refuse.NotFound("game-not-found", "That link is for an expansion or accessory, so it can't be offered as a game. Offer the main game, then add the expansion to it.");
+
+    [GeneratedRegex(@"boardgamegeek\.com/(?:boardgame|boardgameexpansion|boardgameaccessory)/(\d+)", RegexOptions.IgnoreCase)]
     private static partial Regex BggLink();
 
     /// <summary>Extract a BGG id from a pasted link, or null.</summary>
@@ -51,7 +112,7 @@ public sealed partial class FindAGame(IGameRepository games, IGameReference refe
         return m.Success && int.TryParse(m.Groups[1].Value, out var id) ? id : null;
     }
 
-    public async Task<Result<IReadOnlyList<GameSearchHit>>> SearchAsync(string query, CancellationToken ct)
+    public async Task<Result<IReadOnlyList<GameSearchHit>>> SearchAsync(string query, bool clubGamesOnly, CancellationToken ct)
     {
         query = (query ?? "").Trim();
         if (query.Length < 2)
@@ -61,99 +122,48 @@ public sealed partial class FindAGame(IGameRepository games, IGameReference refe
 
         if (ParseBggLink(query) is { } bggId)
         {
-            var one = await GetOrFetchAsync(bggId, ct);
-            return one.IsSuccess
-                ? Result<IReadOnlyList<GameSearchHit>>.Ok([new GameSearchHit(bggId, one.Value!.Name, null, one.Value.Id, one.Value)])
-                : one.Refusal!;
+            return await FindByLinkAsync(bggId, clubGamesOnly, ct);
         }
 
-        var cached = await games.SearchByNameAsync(query, GameSearchHitView.MaxHits, ct);
-        var hits = cached.Select(g => new GameSearchHit(g.BggId, g.Name, null, g.Id, g.ToDto())).ToList();
+        if (clubGamesOnly)
+        {
+            return Found(await ClubGamesAsync(query, ct));
+        }
+
+        // BGG first, so a search it doesn't answer reads none of the club's games.
+        RememberedSearch search;
+        var key = RememberedSearch.KeyOf(query);
         try
         {
-            var remote = await reference.SearchAsync(query, ct);
-            // Expansions and accessories are never games to host (FR-012c), cached copies of them included.
-            var addOns = remote.Where(r => r.AddOn).Select(r => r.BggId).ToHashSet();
-            hits.RemoveAll(h => h.BggId is { } id && addOns.Contains(id));
-            foreach (var r in remote.Where(r => !r.AddOn && hits.All(h => h.BggId != r.BggId)).Take(GameSearchHitView.MaxHits - hits.Count))
-            {
-                hits.Add(new GameSearchHit(r.BggId, r.Name, r.Year, null));
-            }
+            search = await remembered.GetOrAskAsync(key, async asking => new RememberedSearch(await reference.SearchAsync(query, asking)), ct);
         }
-        catch (HttpRequestException)
+        catch (BggUnavailableException)
         {
-            // BGG is slow or down: cached games still work.
-            if (hits.Count == 0)
-            {
-                return Refuse.Conflict("bgg-unavailable", "BoardGameGeek isn't answering right now. Try again in a minute.");
-            }
+            return SearchUnavailable;
         }
 
-        return Result<IReadOnlyList<GameSearchHit>>.Ok(await WithDetailsAsync(hits, ct));
+        // Expansions and accessories are never games to host (FR-012c): saved copies are marked, and left out from now on.
+        await games.MarkAddOnsAsync([.. search.Matches.Where(m => m.AddOn).Select(m => m.BggId).Union(search.AddOns)], ct);
+
+        var hits = await ClubGamesAsync(query, ct);
+        hits.AddRange(await WithDetailsAsync(key, search, OnlyOnBgg(search, hits), ct));
+        return Found(hits);
     }
 
-    /// <summary>
-    /// Card details for the hits not yet cached, in one batched BGG call, added to the cache. A hit takes
-    /// the game's primary name from its details: BGG's search can match an alternate name ("5211: Azul").
-    /// </summary>
-    private async Task<IReadOnlyList<GameSearchHit>> WithDetailsAsync(List<GameSearchHit> hits, CancellationToken ct)
+    private static Result<IReadOnlyList<GameSearchHit>> Found(IReadOnlyList<GameSearchHit> hits) => Result<IReadOnlyList<GameSearchHit>>.Ok(hits);
+
+    private static GameSearchHit Hit(GameDto game, int? year = null) => new(game.BggId, game.Name, year, game);
+
+    private async Task<Result<IReadOnlyList<GameSearchHit>>> FindByLinkAsync(int bggId, bool clubGamesOnly, CancellationToken ct)
     {
-        var missing = hits.Where(h => h.Game is null && h.BggId is not null).Select(h => h.BggId!.Value).ToList();
-        if (missing.Count == 0)
+        if (await games.GetWithoutExpansionsAsync([bggId], ct) is [var saved, ..])
         {
-            return hits;
+            return saved.AddOn ? LinkToAddOn : Found([Hit(saved)]);
         }
 
-        IReadOnlyList<GameReferenceData> fetched;
-        try
+        if (clubGamesOnly)
         {
-            fetched = await reference.GetManyAsync(missing, ct);
-        }
-        catch (HttpRequestException)
-        {
-            return hits; // Names only: the host can still nominate.
-        }
-
-        // A hit BGG's details show to be an expansion or accessory is dropped, and not cached as a game.
-        var addOns = fetched.Where(d => d.AddOn).Select(d => d.BggId).ToHashSet();
-        hits.RemoveAll(h => h.BggId is { } id && addOns.Contains(id));
-
-        var now = clock.GetUtcNow();
-        var added = new Dictionary<int, GameDto>();
-        foreach (var data in fetched.Where(d => !d.AddOn && missing.Contains(d.BggId)))
-        {
-            if (added.ContainsKey(data.BggId))
-            {
-                continue;
-            }
-
-            var game = await games.FindByBggIdAsync(data.BggId, ct);
-            if (game is null)
-            {
-                game = Game.FromReference(data, now);
-                games.Add(game);
-                games.Outbox.Add(new GameUpdated(game.Id) { OccurredAt = now });
-            }
-
-            added[data.BggId] = game.ToDto();
-        }
-
-        if (added.Count > 0)
-        {
-            await games.SaveAsync(ct);
-        }
-
-        return hits.Select(h => h.Game is null && h.BggId is { } id && added.TryGetValue(id, out var g)
-            ? h with { Name = g.Name, CachedId = g.Id, Game = g }
-            : h).ToList();
-    }
-
-    public async Task<Result<GameDto>> GetOrFetchAsync(int bggId, CancellationToken ct)
-    {
-        var cached = await games.FindByBggIdAsync(bggId, ct);
-        if (cached is not null)
-        {
-            return Result<GameDto>.Ok(cached.ToDto());
+            return Found([]);
         }
 
         GameReferenceData? data;
@@ -161,40 +171,111 @@ public sealed partial class FindAGame(IGameRepository games, IGameReference refe
         {
             data = await reference.GetAsync(bggId, ct);
         }
-        catch (HttpRequestException)
+        catch (BggUnavailableException)
         {
-            return Refuse.Conflict("bgg-unavailable", "BoardGameGeek isn't answering right now. Try again in a minute.");
+            return SearchUnavailable;
         }
 
-        if (data is null)
+        return data is null ? NoSuchGame(bggId)
+            : data.AddOn ? LinkToAddOn
+            : Found([Hit((await SaveAsync([data], ct))[data.BggId])]);
+    }
+
+    private async Task<List<GameSearchHit>> ClubGamesAsync(string query, CancellationToken ct) =>
+        [.. (await games.SearchByNameAsync(query, GameSearchHitView.MaxHits, ct)).Select(g => Hit(g))];
+
+    /// <summary>
+    /// BGG's matches that the club's games by name don't already hold, up to the limit. One that turns out to be an expansion
+    /// or accessory keeps its place here, so a repeat of the search doesn't reach further down BGG's list than the first did.
+    /// </summary>
+    private static List<ReferenceSearchHit> OnlyOnBgg(RememberedSearch search, List<GameSearchHit> clubGames)
+    {
+        var listed = clubGames.Select(h => h.BggId).ToHashSet();
+        return [.. search.Matches.Where(m => !m.AddOn && !listed.Contains(m.BggId)).Take(GameSearchHitView.MaxHits - clubGames.Count)];
+    }
+
+    /// <summary>
+    /// BGG's matches with their card details: from the club's saved games by BGG id, and for the rest in one batched BGG
+    /// call, saved for good. A hit takes the game's primary name from its details: BGG's search can match an alternate name
+    /// ("5211: Azul"). When BGG gives no details the names still come back: the host can still nominate.
+    /// </summary>
+    private async Task<IReadOnlyList<GameSearchHit>> WithDetailsAsync(string key, RememberedSearch search, List<ReferenceSearchHit> matches, CancellationToken ct)
+    {
+        if (matches.Count == 0)
         {
-            return Refuse.NotFound("game-not-found", $"No game with BGG id {bggId}.");
+            return [];
         }
 
-        var game = Game.FromReference(data, clock.GetUtcNow());
-        games.Add(game);
-        games.Outbox.Add(new GameUpdated(game.Id) { OccurredAt = clock.GetUtcNow() });
-        await games.SaveAsync(ct);
-        return Result<GameDto>.Ok(game.ToDto());
+        var known = (await games.GetWithoutExpansionsAsync([.. matches.Select(m => m.BggId)], ct)).ToDictionary(g => g.BggId!.Value);
+        var addOns = search.AddOns.Concat(known.Values.Where(g => g.AddOn).Select(g => g.BggId!.Value)).ToHashSet();
+        var missing = matches.Select(m => m.BggId).Where(id => !known.ContainsKey(id) && !addOns.Contains(id) && !search.Unknown.Contains(id)).ToList();
+        if (missing.Count > 0)
+        {
+            try
+            {
+                var details = await remembered.GetOrAskDetailsAsync(key, missing, reference.GetManyAsync, ct);
+                addOns.UnionWith(details.Where(d => d.AddOn).Select(d => d.BggId));
+                foreach (var (id, game) in await SaveAsync(details.Where(d => !d.AddOn && missing.Contains(d.BggId)), ct))
+                {
+                    known[id] = game;
+                }
+            }
+            catch (BggUnavailableException)
+            {
+                // Names only, and asked for again next time.
+            }
+        }
+
+        return [.. matches.Where(m => !addOns.Contains(m.BggId))
+            .Select(m => known.TryGetValue(m.BggId, out var g) ? Hit(g, m.Year) : new GameSearchHit(m.BggId, m.Name, m.Year))];
+    }
+
+    private async Task<IReadOnlyDictionary<int, GameDto>> SaveAsync(IEnumerable<GameReferenceData> answered, CancellationToken ct)
+    {
+        var loaded = answered.ToList();
+        return loaded.Count == 0 ? new Dictionary<int, GameDto>() : await GamesFromBgg.SaveAsync(games, loaded, [], clock.GetUtcNow(), ct);
+    }
+
+    private static Refusal NoSuchGame(int bggId) => Refuse.NotFound("game-not-found", $"No game with BGG id {bggId}.");
+
+    public async Task<Result<GameDto>> GetOrFetchAsync(int bggId, CancellationToken ct)
+    {
+        if (await games.FindByBggIdAsync(bggId, ct) is { } saved)
+        {
+            return Result<GameDto>.Ok(saved.ToDto());
+        }
+
+        try
+        {
+            return await reference.GetAsync(bggId, ct) is { } data
+                ? Result<GameDto>.Ok((await SaveAsync([data], ct))[data.BggId])
+                : NoSuchGame(bggId);
+        }
+        catch (BggUnavailableException)
+        {
+            return BggUnavailable;
+        }
     }
 
     public async Task<Result<ExpansionInfoDto>> GetExpansionAsync(int bggId, CancellationToken ct)
     {
-        GameReferenceData? data;
+        if (await games.GetWithoutExpansionsAsync([bggId], ct) is [var saved, ..])
+        {
+            // BGG's 0, "not given", is saved as 1, and 1 raises no maximum: both are answered as none.
+            return Result<ExpansionInfoDto>.Ok(new ExpansionInfoDto(bggId, saved.Name, saved.MaxPlayers > 1 ? saved.MaxPlayers : null));
+        }
+
         try
         {
-            data = await reference.GetAsync(bggId, ct);
+            return await reference.GetAsync(bggId, ct) is { } data
+                ? Result<ExpansionInfoDto>.Ok(new ExpansionInfoDto(data.BggId, data.Name, data.MaxPlayers > 0 ? data.MaxPlayers : null))
+                : Refuse.NotFound("expansion-not-found", $"No expansion with BGG id {bggId}.");
         }
-        catch (HttpRequestException)
+        catch (BggUnavailableException)
         {
-            return Refuse.Conflict("bgg-unavailable", "BoardGameGeek isn't answering right now. Try again in a minute.");
+            return BggUnavailable;
         }
-
-        return data is null
-            ? Refuse.NotFound("expansion-not-found", $"No expansion with BGG id {bggId}.")
-            : Result<ExpansionInfoDto>.Ok(new ExpansionInfoDto(data.BggId, data.Name, data.MaxPlayers > 0 ? data.MaxPlayers : null));
     }
-
     public async Task<Result<GameDto>> AddNotOnBggAsync(OwnGameInput input, PersonId by, CancellationToken ct)
     {
         if (Check(input) is { } refusal)
@@ -257,40 +338,59 @@ public sealed partial class FindAGame(IGameRepository games, IGameReference refe
         : null;
 }
 
-/// <summary>Refresh stale games, holding a lease so only one worker calls BGG.</summary>
-public sealed class RefreshGames(IGameRepository games, IGameReference reference, ILease lease, TimeProvider clock)
+/// <summary>
+/// Loads the saved games BGG has not answered for yet, such as those from a club file, once each and a few at a time, holding
+/// the lease so only one worker calls BGG. The same game is filled in: its id, tutorial link and nominations stay.
+/// </summary>
+public sealed class LoadImportedGames(
+    IGameRepository games, IGameReference reference, ILease lease, IGameLoadingProgress progress, TimeProvider clock, ILogger<LoadImportedGames> log) : ILoadImportedGames
 {
-    public async Task<int> RefreshDueAsync(int batch, CancellationToken ct)
+    /// <summary>One BGG request's worth, so a search never waits behind more than one of these calls.</summary>
+    public const int GamesPerRun = 20;
+
+    public async Task<int> LoadNextAsync(CancellationToken ct)
     {
-        if (!await lease.TryAcquireAsync("bgg-refresh", TimeSpan.FromMinutes(2), ct))
+        if (!await lease.TryAcquireAsync(SyncMemberCollections.LeaseName, TimeSpan.FromMinutes(2), ct))
         {
             return 0;
         }
 
-        var refreshed = 0;
-        foreach (var game in await games.GetStaleAsync(clock.GetUtcNow(), batch, ct))
+        var next = await NextAsync(ct);
+        if (next.Count == 0)
         {
-            if (game.BggId is not { } bggId)
-            {
-                continue; // A game not on BGG is never refreshed (FR-012d).
-            }
-
-            var data = await reference.GetAsync(bggId, ct);
-            if (data is null)
-            {
-                continue;
-            }
-
-            game.Update(data, clock.GetUtcNow());
-            games.Outbox.Add(new GameUpdated(game.Id) { OccurredAt = clock.GetUtcNow() });
-            refreshed++;
+            return 0;
         }
 
-        await games.SaveAsync(ct);
-        return refreshed;
+        IReadOnlyList<GameReferenceData> answered;
+        try
+        {
+            answered = await reference.GetManyAsync(next, ct);
+        }
+        catch (BggUnavailableException e)
+        {
+            log.LogWarning(e, "BoardGameGeek didn't answer for {Count} saved games; the next run carries on after them.", next.Count);
+            progress.CarryOnAfterBggId = next[^1];
+            return 0;
+        }
+
+        var asked = answered.Where(d => next.Contains(d.BggId)).ToList();
+        await GamesFromBgg.SaveAsync(games, asked, [.. next.Except(asked.Select(d => d.BggId))], clock.GetUtcNow(), ct);
+        return next.Count;
+    }
+
+    /// <summary>The next BGG ids to ask for, from the start again once the end is reached.</summary>
+    private async Task<IReadOnlyList<int>> NextAsync(CancellationToken ct)
+    {
+        var next = await games.GetNotLoadedAsync(progress.CarryOnAfterBggId, GamesPerRun, ct);
+        if (next.Count == 0 && progress.CarryOnAfterBggId > 0)
+        {
+            progress.CarryOnAfterBggId = 0;
+            next = await games.GetNotLoadedAsync(0, GamesPerRun, ct);
+        }
+
+        return [.. next.Select(g => g.BggId!.Value)];
     }
 }
-
 public sealed class GameQueries(IGameRepository games) : IGameQueries
 {
     public async Task<GameDto?> GetAsync(GameId id, CancellationToken ct) => (await games.GetAsync(id, ct))?.ToDto();
@@ -317,11 +417,14 @@ public sealed class RecordGames(IGameRepository games, TimeProvider clock) : IRe
 {
     public async Task<GameDto?> FindAsync(int bggId, CancellationToken ct) => (await games.FindByBggIdAsync(bggId, ct))?.ToDto();
 
-    public async Task<(GameDto Game, bool Added)> AddAsync(GameReferenceData data, PersonId organiser, CancellationToken ct)
+    public Task<(GameDto Game, bool Added)> AddAsync(GameReferenceData data, PersonId organiser, CancellationToken ct) =>
+        games.InTurnAsync(() => AddInTurnAsync(data, organiser, ct), ct);
+
+    private async Task<(GameDto Game, bool Added)> AddInTurnAsync(GameReferenceData data, PersonId organiser, CancellationToken ct)
     {
-        if (await games.FindByBggIdAsync(data.BggId, ct) is { } cached)
+        if (await games.FindByBggIdAsync(data.BggId, ct) is { } saved)
         {
-            return (cached.ToDto(), false);
+            return (saved.ToDto(), false);
         }
 
         var now = clock.GetUtcNow();

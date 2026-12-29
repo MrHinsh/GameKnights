@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Net;
 using System.Text.RegularExpressions;
+using System.Xml;
 using System.Xml.Linq;
 using GameKnights.Library.Contracts;
 using Microsoft.Extensions.Logging;
@@ -22,8 +23,8 @@ public sealed class BggOptions
 
 /// <summary>
 /// IGameReference over the BGG XML API2. One request at a time per app, at most one every
-/// <see cref="BggOptions.MinimumInterval"/>; 202 and 429 are retried with back-off. Network failures
-/// surface as <see cref="HttpRequestException"/>, which "Find a game" turns into "try again".
+/// <see cref="BggOptions.MinimumInterval"/>; 202 and 429 are retried with back-off. When BGG does not
+/// answer, however that goes wrong, it is a <see cref="BggUnavailableException"/>, which "Find a game" turns into "try again".
 /// </summary>
 public sealed partial class BggGameReference(HttpClient http, IOptions<BggOptions> options, TimeProvider clock, ILogger<BggGameReference> log)
     : IGameReference, IMemberCollectionImport
@@ -72,7 +73,7 @@ public sealed partial class BggGameReference(HttpClient http, IOptions<BggOption
     /// </summary>
     public async Task<IReadOnlyList<CollectionItem>?> ReadAsync(string bggUsername, CancellationToken ct)
     {
-        var xml = await GetXmlAsync($"collection?username={Uri.EscapeDataString(bggUsername.Trim())}&subtype=boardgame&excludesubtype=boardgameexpansion", ct);
+        var xml = await GetXmlAsync($"collection?username={Uri.EscapeDataString(bggUsername.Trim())}&subtype=boardgame&excludesubtype=boardgameexpansion", ct, orErrors: true);
         return ParseCollection(xml);
     }
 
@@ -201,55 +202,100 @@ public sealed partial class BggGameReference(HttpClient http, IOptions<BggOption
     [GeneratedRegex("<[^>]+>")]
     private static partial Regex Markup();
 
-    private async Task<XDocument> GetXmlAsync(string path, CancellationToken ct)
+    /// <summary>
+    /// One call in its turn at the gate. Its log line says where the time went and never what was typed or who asked: the
+    /// path holds both.
+    /// </summary>
+    private async Task<XDocument> GetXmlAsync(string path, CancellationToken ct, bool orErrors = false)
     {
-        var o = options.Value;
+        var asked = clock.GetTimestamp();
+        var (started, retries, answered) = (asked, 0, false);
         await Gate.WaitAsync(ct);
         try
         {
-            for (var attempt = 0; ; attempt++)
+            await WaitSinceLastCallAsync(ct);
+            started = clock.GetTimestamp();
+            for (; ; retries++)
             {
-                var wait = _lastCall + o.MinimumInterval - clock.GetUtcNow();
-                if (wait > TimeSpan.Zero)
+                using var response = await SendAsync(path, ct);
+                if (response.StatusCode is HttpStatusCode.Accepted or HttpStatusCode.TooManyRequests && retries < options.Value.Retries)
                 {
-                    await Task.Delay(wait, clock, ct);
-                }
-
-                using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(new Uri(o.BaseUrl), path));
-                if (!string.IsNullOrWhiteSpace(o.Token))
-                {
-                    request.Headers.Authorization = new("Bearer", o.Token);
-                }
-
-                using var response = await http.SendAsync(request, ct);
-                _lastCall = clock.GetUtcNow();
-                if (response.StatusCode is HttpStatusCode.Accepted or HttpStatusCode.TooManyRequests && attempt < o.Retries)
-                {
-                    if (log.IsEnabled(LogLevel.Information))
-                    {
-                        log.LogInformation("BGG answered {Status} for {Path}; retrying.", (int)response.StatusCode, path);
-                    }
-
-                    await Task.Delay(o.RetryDelay * (attempt + 1), clock, ct);
+                    await Task.Delay(options.Value.RetryDelay * (retries + 1), clock, ct);
+                    await WaitSinceLastCallAsync(ct);
                     continue;
                 }
 
-                response.EnsureSuccessStatusCode();
-                if (response.StatusCode == HttpStatusCode.Accepted)
-                {
-                    throw new HttpRequestException("BGG kept the request queued.");
-                }
-
-                await using var stream = await response.Content.ReadAsStreamAsync(ct);
-                return await XDocument.LoadAsync(stream, LoadOptions.None, ct);
+                var xml = await ReadAsync(response, orErrors, ct);
+                answered = true;
+                return xml;
             }
+        }
+        catch (Exception e) when (e is HttpRequestException or IOException or XmlException || e is OperationCanceledException && !ct.IsCancellationRequested)
+        {
+            throw new BggUnavailableException("BoardGameGeek did not answer.", e);
         }
         finally
         {
             Gate.Release();
+            LogCall(path[..path.IndexOf('?', StringComparison.Ordinal)], clock.GetElapsedTime(asked, started), clock.GetElapsedTime(started), retries, answered);
         }
     }
 
+    private void LogCall(string operation, TimeSpan gateWait, TimeSpan bgg, int retries, bool answered)
+    {
+        if (log.IsEnabled(LogLevel.Information))
+        {
+            log.LogInformation("BGG call for {Operation}: waited {GateWaitMs} ms, BGG took {BggMs} ms, {Retries} retries, answered: {Answered}.",
+                operation, (long)gateWait.TotalMilliseconds, (long)bgg.TotalMilliseconds, retries, answered);
+        }
+    }
+
+    private async Task WaitSinceLastCallAsync(CancellationToken ct)
+    {
+        var wait = _lastCall + options.Value.MinimumInterval - clock.GetUtcNow();
+        if (wait > TimeSpan.Zero)
+        {
+            await Task.Delay(wait, clock, ct);
+        }
+    }
+
+    private async Task<HttpResponseMessage> SendAsync(string path, CancellationToken ct)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(new Uri(options.Value.BaseUrl), path));
+        if (!string.IsNullOrWhiteSpace(options.Value.Token))
+        {
+            request.Headers.Authorization = new("Bearer", options.Value.Token);
+        }
+
+        try
+        {
+            return await http.SendAsync(request, ct);
+        }
+        finally
+        {
+            // A call that failed or timed out reached for BGG too, so it counts toward the time between calls.
+            _lastCall = clock.GetUtcNow();
+        }
+    }
+
+    /// <summary>
+    /// The answer, when it is one: a page or message BGG sends in place of the list asked for is not. Games are kept for good,
+    /// so taking one for "no such game" would lose a game's details for good too.
+    /// </summary>
+    private static async Task<XDocument> ReadAsync(HttpResponseMessage response, bool orErrors, CancellationToken ct)
+    {
+        response.EnsureSuccessStatusCode();
+        if (response.StatusCode == HttpStatusCode.Accepted)
+        {
+            throw new HttpRequestException("BGG kept the request queued.");
+        }
+
+        await using var stream = await response.Content.ReadAsStreamAsync(ct);
+        var xml = await XDocument.LoadAsync(stream, LoadOptions.None, ct);
+        return xml.Root?.Name.LocalName is "items" || orErrors && xml.Root?.Name.LocalName is "errors"
+            ? xml
+            : throw new HttpRequestException("BGG answered with something other than what was asked for.");
+    }
     private static int? Int(string? s) => int.TryParse(s, NumberStyles.Integer, CultureInfo.InvariantCulture, out var v) ? v : null;
 
     private static decimal Dec(string? s) =>

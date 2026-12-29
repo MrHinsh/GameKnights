@@ -142,7 +142,10 @@ if (config.GetValue("Bgg:UseRecordedStub", true))
 else
 {
     services.Configure<BggOptions>(config.GetSection("Bgg"));
-    services.AddHttpClient<IGameReference, BggGameReference>(c => c.Timeout = TimeSpan.FromSeconds(30));
+    // Without the retries every other client gets: they would call BGG again inside one turn at its gate.
+#pragma warning disable EXTEXP0001 // The only way to take the standard handler off one client.
+    services.AddHttpClient<IGameReference, BggGameReference>(c => c.Timeout = TimeSpan.FromSeconds(30)).RemoveAllResilienceHandlers();
+#pragma warning restore EXTEXP0001
     // Members' collections go through the same client, gate and throttle as every BGG call.
     services.AddTransient<IMemberCollectionImport>(sp => (BggGameReference)sp.GetRequiredService<IGameReference>());
 }

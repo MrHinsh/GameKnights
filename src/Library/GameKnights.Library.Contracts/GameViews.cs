@@ -1,6 +1,6 @@
 namespace GameKnights.Library.Contracts;
 
-/// <summary>A game as the API returns it, from the game cache.</summary>
+/// <summary>A game as the API returns it, from the club's saved games.</summary>
 public sealed record GameView(
     Guid Id,
     int? BggId,
