@@ -174,6 +174,7 @@ public class NightChangeNoticeTests
         public string HostCall() => "/host";
         public Task<string> ClubLinkAsync(GameNightId night, CancellationToken ct) => Task.FromResult("/club");
         public Task<string> TablesLinkAsync(GameNightId night, CancellationToken ct) => Task.FromResult("/tables");
+        public Task<string> PlaceOnNightLinkAsync(GameNightId night, CancellationToken ct) => Task.FromResult("/place");
         public string Channels() => "/me/channels";
     }
 
