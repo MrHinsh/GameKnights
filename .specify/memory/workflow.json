@@ -467,7 +467,7 @@
         {
           "name": "Feature check",
           "type": "section",
-          "message": "no 'Feature check' section: on the PR's head commit, run locally (Build.ps1 -Target Run), every feature in the journey list used in the browser at phone (375x812) and desktop width, each recorded as works or does not, matches the design canvas or does not, with a screenshot; any failure keeps the section open"
+          "message": "no 'Feature check' section: on the PR's head commit, run locally (Build.ps1 -Target Run), every feature in the journey list used in the browser at phone (375x812) and desktop width, each recorded as works or does not, with a screenshot; everything this work package changes on a screen is also recorded as matches the design canvas or does not; anything that does not work, or a changed part that does not match, keeps the section open; a mismatch this work package did not change is listed with the item that owns it"
         },
         {
           "name": "Feature check",
