@@ -18,7 +18,7 @@ The few things every system needs in the same form:
   at a time, and is saved whole or not at all.
 - `RequestReads` holds the rows an API request has read, by query and by id, so the same request
   doesn't read them twice. A read for many ids asks the database only for those not held. Each capability's repositories
-  read their own rows through it. Any save, and the start of any turn, each time it runs, in any capability, empties it.
+  read their own rows through it. Any save, the start and end of any turn, each time it runs, and `ForgetLoaded`, in any capability, empties it.
 - `HeldRow`: a capability's one settings row, kept once it is read, an added row not yet saved included. While another
   capability holds the turn, a saved row is read again.
 - The live-updates port, by which changes reach open pages. It sends a message to everyone

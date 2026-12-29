@@ -53,7 +53,9 @@ What the system does. Rules it shares with other systems are in [rules.md](../ru
 - Games offered: each game's card with its host and details, how many picked it 1st, 2nd and 3rd, and "who (n)",
   which lists them by place (a sheet on a phone, a pop-over on desktop). "Find a game or host" searches; on desktop
   the chips Game type, Players, Playing time, Complexity, Host, Mechanisms and "Most wanted" filter and sort, and on a phone Filters opens
-  the filter sheet with the same. The Night page has
+  the filter sheet with the same. The list keeps the order it had when the page was opened, while points and who picked each game
+  still update as people pick. It sorts again when the sort, search or filters change, or the page is opened again. A game
+  offered while the page is open goes at the end. The Night page has
   no ranking and no Pick, OK or Not for me: choosing and ranking happen on My picks.
 - "Offer a game" (its words are in [Hosting](../selection/behaviour.md#hosting)) opens Selection's Host games in place above Who's coming; once hosting the button reads
   "Hosting · n ✓", and Close folds it. Nominating signs the host up: GameNights handles Selection's `HostNominated`

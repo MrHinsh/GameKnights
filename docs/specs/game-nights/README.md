@@ -94,9 +94,7 @@ Operations are under `/api`; the checked list is `tests/Architecture/ParityTests
   `GET /api/me/nights`, which `list_upcoming_nights` uses, gets the hosts and whether tables are published, and no waiting
   lists. Both count how many are coming from who is coming. With a search, a filter or a page, the night's own details and,
   for `coming`, who is coming choose the nights, and the rest is read only for the nights on the page.
-- Organise and Night control give whether tables are published only when asked (`includeTablesPublished`), as
-  `get_organiser_dashboard` and `get_night_control` do. Night control reads the series' names and skipped dates, and not each
-  one's next night.
+- Organise and Night control give whether tables are published only when asked (`includeTablesPublished`), as `get_organiser_dashboard` and `get_night_control` do.
 - The Night page asks `GET /api/n/{link}/nights/{id}` to open the night (`openAs`: `whole-night` or `guided`, as this visit
   asked or this browser remembers, or `default`, the caller's own choice, else the club's). The API works out how it opens
   and says so (`opensAs`); only a Democracy night opens as `whole-night`, which is Sheet view. The answer then holds the
@@ -105,9 +103,11 @@ Operations are under `/api`; the checked list is `tests/Architecture/ParityTests
   read nor given, and Sheet view reads its own. When the browser turns out to remember another presentation, the page asks once more.
 - Each nomination in a night's answer names its host by id (`hostId`), so the "Hosting · n ✓" button counts the viewer's own
   from the night while nominations are open. The page reads their details (`GetHostCallAsync`) only while Host games is open.
+- `IGameNightQueries.GetAllSeriesAsync` gives every series, ended ones included, running ones first and then by name, each as a `GameNightSeriesSummaryDto`: its id, name, weekday, start and closing times, venue, skipped dates and whether it has ended. It leaves out the next night, which takes a read of the open nights. Night control, the audit trail, the club export and the club import use it, and each checks its own caller's role. `ListSeriesAsync`, for organisers, gives the next night too.
 - `GetSeriesNameAsync` gives one series' name, `GetUpcomingNightAsync` one night if it is upcoming, `IsRegisteredAsync`
   whether one person is coming, `GetPastNightAsync` one past night by its date, with the dates either side,
-  `GetLastNightAsync` the last night held, and `CountNightsAsync` and `CountSeriesAsync` how many nights and series there are.
+  `GetLastNightAsync` the last night held, `CountSeriesAsync` how many series are running, and `CountNightsAsync`
+  how many nights the club has held, together with the open nights to come that are in no running series: the counts the club export shows.
 - `FindPastAsync` gives a page of past nights by year and cancelled only. The years that have past nights are given only
   when asked (`includeYears`): Past nights asks once, in the call that fills its first page, and `list_past_nights` always
   asks.
