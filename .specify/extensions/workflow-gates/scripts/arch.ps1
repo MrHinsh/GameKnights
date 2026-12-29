@@ -47,11 +47,12 @@ if ($Reviewed) {
     $head = "$(git -C $Root rev-parse HEAD 2>$null)".Trim()
     Assert-GateWrote $file 'reviewed' $head
     $hash = (Get-FileHash $file -Algorithm SHA256).Hash
-    # With the round before it: from the second round on, a finding in code unchanged since the last round is a leftover.
+    # With the rounds before it: from the second round on, a finding in code unchanged since the last round is a leftover.
     & (Get-Module Workflow) { param($r, $i, $h, $c, $b) $script:StoreRoot = $r; $s = Read-BoardState; $x = Get-ItemRecord $s $i; $old = $x['archReview']
         $new = @{ hash = $h; head = $c; at = (Get-Date).ToUniversalTime().ToString('o'); blocked = @($b) }
-        $prev = if (-not $old) { $null } elseif ("$($old['head'])" -eq $c) { $old['previous'] } elseif ($old.ContainsKey('blocked')) { @{ head = $old['head']; blocked = @($old['blocked']) } }
-        if ($prev) { $new['previous'] = $prev }
+        $earlier = @(if ($old -and $old.ContainsKey('earlier')) { $old['earlier'] } elseif ($old -and $old['previous']) { $old['previous'] })
+        if ($old -and "$($old['head'])" -ne $c -and $old.ContainsKey('blocked')) { $earlier += @{ head = $old['head']; blocked = @($old['blocked']) } }
+        if ($earlier.Count) { $new['earlier'] = $earlier }
         $x['archReview'] = $new; Write-BoardState $s } (Resolve-Path $Root).Path $Item $hash $head @((Get-ReviewCount $file).marked)
     "architecture review of $($head.Substring(0, [Math]::Min(7, $head.Length))) recorded for #$Item"
     if ($why = Get-ReviewProblem $file $Root $Item) { Stop-Refused $why }
@@ -135,6 +136,8 @@ if ($Integrated) {
     $told = @(foreach ($f in $changed) { $p = Join-Path $Root $f; if (Test-Path $p) { $m = Select-String -Path $p -Pattern $asChange | Select-Object -First 1; if ($m) { "${f}:$($m.LineNumber): $($m.Line.Trim())" } } })
     if ($told.Count) { Stop-Refused "a doc describes the change as a change; write it as if it had always been so:`n$($told -join "`n")" }
     Set-ArchState 'Handed off' 'integrated, checked and committed'
+    $m = [regex]::Match((Get-Content $review -Raw), '(?ms)^## Leftovers\s*$(.*?)^Open findings:')
+    if ($m.Success) { "faults only in the code, which do not hold the request. Show the operator this list once, to decide:`n$($m.Groups[1].Value.Trim())" }
     "now tell each worker whose item touches a changed part, raise an item for code that no longer meets the docs, and record it: arch.ps1 -HandedOff -Id $Id -Told <workers> -Items <items or none>"
     exit 0
 }

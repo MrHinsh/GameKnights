@@ -1,5 +1,5 @@
 {
-  "sharedCommit": "36e83da59d0a1fbb15b19ebce34d45df79450e89",
+  "sharedCommit": "ff88789b3b748028e7bcebe61889231214d4e61f",
   "$comment": "GameKnights' workflow settings, from docs/adoption-plan.md. Based on nkda-speckit's workflow.default.json; WIP limits, stuck limits, design approval and the feature check were set by Martin (D7).",
   "sharedSource": "../nkda-speckit",
   "docsRoot": "docs/specs",
@@ -467,7 +467,7 @@
         {
           "name": "Feature check",
           "type": "section",
-          "message": "no 'Feature check' section: on the PR's head commit, run locally (Build.ps1 -Target Run), every feature in the journey list used in the browser at phone (375x812) and desktop width, each recorded as works or does not, matches the design canvas or does not, with a screenshot; any failure keeps the section open"
+          "message": "no 'Feature check' section: on the PR's head commit, run locally (Build.ps1 -Target Run), every feature in the journey list used in the browser at phone (375x812) and desktop width, each recorded as works or does not, with a screenshot; everything this work package changes on a screen is also recorded as matches the design canvas or does not; anything that does not work, or a changed part that does not match, keeps the section open; a mismatch this work package did not change is listed with the item that owns it"
         },
         {
           "name": "Feature check",
