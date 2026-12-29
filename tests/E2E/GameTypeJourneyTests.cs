@@ -271,9 +271,7 @@ public class GameTypeJourneyTests(RunningApp app)
         var page = await PageAsync(375);
         await page.GotoAsync(app.BaseUrl + path);
         await Live(page);
-        await JoinStep.AddNameAndPickAsync(page, "Counthost");
-        await page.GotoAsync(app.BaseUrl + path);
-        await Live(page);
+        await JoinStep.AddNameAsync(page, "Counthost");
         await page.GetByRole(AriaRole.Button, new() { Name = "Host games" }).ClickAsync();
         var filters = page.Locator("section[aria-labelledby=find]").GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^Filters") });
         var sheet = page.GetByRole(AriaRole.Dialog, new() { Name = "Filters" });
