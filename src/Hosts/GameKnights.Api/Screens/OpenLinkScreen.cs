@@ -123,9 +123,8 @@ public sealed class OpenLinkScreen(
         var waitingNames = await people.GetManyAsync(waitingList.Select(r => r.PersonId), ct);
         var caller = await viewer.CallerAsync(ct);
         var callerIsWaiting = caller is { } c && waitingList.Any(r => r.PersonId == c);
-        var full = details.Capacity is { } limit && details.Registered >= limit;
         // Places are kept for the people waiting while anyone is on the list (FR-008), full or not.
-        var callerMayWait = (full || waitingList.Count > 0) && details.Status == GameNightStatusDto.Open && !callerIsWaiting && (caller is null || registrations.All(r => r.PersonId != caller));
+        var callerMayWait = NightPlaceRules.MustWaitForPlace(details.Capacity, details.Registered, waitingList.Count) && details.Status == GameNightStatusDto.Open && !callerIsWaiting && (caller is null || registrations.All(r => r.PersonId != caller));
 
         // Votes are open, as on the sign-up sheet (FR-018, FR-032): everyone sees everyone's picks, by their "Your name".
         var ballots = (await selection.GetBallotsAsync(nightId, ct)).ToDictionary(b => b.PersonId);
