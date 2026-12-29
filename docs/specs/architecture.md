@@ -83,7 +83,7 @@ All under `src/Hosts/` ([hosts](hosts/README.md)):
 | --- | --- |
 | `GameKnights.Api` | The HTTP API: maps each capability's endpoints and the screens composed across capabilities (`Screens/`). Owns cookie sign-in, `/sign-in`, the first-organiser link and the OpenAPI description at `/openapi/v1.json` |
 | `GameKnights.Api.Client` | `IClubApi` and its HTTP implementation: the only way either front end reaches the app; and the words the API and the screens share, such as how any game reads (`AnyGameWords`) |
-| `GameKnights.Screens` | The shared screen parts every front end may use: the sheet (`BottomSheet`), the save bar (`SaveBar`), the compact list (`CompactList`), loading, late and failed content (`LoadingContent`) and `RememberedChoice`; references only the API client, styled only by the theme roles in `app.css` |
+| `GameKnights.Screens` | The shared screen parts every front end may use, such as the sheet (`BottomSheet`), the save bar (`SaveBar`), the compact list (`CompactList`), loading, late and failed content (`LoadingContent`) and `RememberedChoice`; references only the API client, styled only by the theme roles in `app.css`. [src/Hosts/README.md](../../src/Hosts/README.md) lists them all |
 | `GameKnights.Web` | The screen host: layout, theme, Home, notices, Organise, Club settings, My account, and every `.Razor` project's pages |
 | `GameKnights.Mcp` | The MCP server at `/mcp` (Streamable HTTP), for account holders. Serves every `.Mcp` project's tools |
 | `GameKnights.Workers` | Background work: the minute worker, message worker, stats worker, backup worker and the outbox dispatcher |
@@ -147,7 +147,8 @@ All under `src/Hosts/` ([hosts](hosts/README.md)):
   the API, over a list already narrowed in the database, and so are the audit trail's exact times. A Past nights search
   with no year chosen has nothing to narrow by, so it reads every past night's tables, with one query for each kind of data.
 - Upcoming nights, series and one night's offered games are short lists, filtered, ordered and paged in the API once read.
-- The frame around every page makes one API call (`GET /api/me/club`), and so does Home's own content (`GET /api/home`).
+- The frame around every page makes one API call (`GET /api/me/club`), and so does Home's own content (`GET /api/home`),
+  which is not asked for when someone signed in has not joined.
   For a visitor whose browser remembers a club link, Home first asks whether the link is current.
 - The sign-in check makes two DB calls, or three when a sign-in finds nobody and the person is found by their id, and
   does not run for the site's static files.
