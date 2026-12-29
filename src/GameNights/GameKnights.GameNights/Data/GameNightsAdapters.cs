@@ -128,6 +128,9 @@ public sealed class GameNightRepository(GameNightsDbContext db, RequestReads? re
     public Task<IReadOnlyList<GameNightDto>> GetOpenAsync(DateOnly from, CancellationToken ct) =>
         _reads.OnceAsync<IReadOnlyList<GameNightDto>>(this, from, async () => await Open(from).Select(GameNightMap.Details).ToListAsync(ct));
 
+    public async Task<IReadOnlyList<GameNightDto>> GetCancelledFromAsync(DateOnly today, CancellationToken ct) =>
+        await db.GameNights.Where(n => n.Status == GameNightStatus.Cancelled && n.Date >= today).Select(GameNightMap.Details).ToListAsync(ct);
+
     public async Task<IReadOnlyList<GameNightDto>> GetBeforeAsync(DateOnly day, CancellationToken ct) =>
         await db.GameNights.Where(n => n.Date < day).Select(GameNightMap.Details).ToListAsync(ct);
 
@@ -247,7 +250,8 @@ public sealed class GameNightRepository(GameNightsDbContext db, RequestReads? re
     public async Task<IReadOnlyList<GameNight>> GetOfSeriesAsync(Guid seriesId, CancellationToken ct) =>
         await db.GameNights.Where(n => n.SeriesId == seriesId).ToListAsync(ct);
 
-    public async Task<IReadOnlyList<GameNightSeries>> GetSeriesAsync(CancellationToken ct) => await db.Series.ToListAsync(ct);
+    public Task<IReadOnlyList<GameNightSeries>> GetSeriesAsync(CancellationToken ct) =>
+        _reads.OnceAsync<IReadOnlyList<GameNightSeries>>(this, null, async () => await db.Series.ToListAsync(ct));
 
     public Task<GameNightSeries?> GetSeriesAsync(Guid id, CancellationToken ct) => db.Series.FirstOrDefaultAsync(s => s.Id == id, ct);
 

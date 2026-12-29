@@ -73,7 +73,8 @@ public sealed partial class ReadsDoNotRepeatTests(ClubApp app, ITestOutputHelper
             using var client = who is null ? app.Client() : await app.SignedInAsync(who);
             foreach (var pattern in app.Services.GetServices<EndpointDataSource>().SelectMany(s => s.Endpoints).OfType<RouteEndpoint>()
                 .Where(e => e.Metadata.GetMetadata<HttpMethodMetadata>()?.HttpMethods.Contains("GET") == true)
-                .Select(e => "/" + e.RoutePattern.RawText!.TrimStart('/')).Where(p => p.StartsWith("/api/", StringComparison.Ordinal)).Distinct())
+                .Select(e => "/" + e.RoutePattern.RawText!.TrimStart('/')).Where(p => p.StartsWith("/api/", StringComparison.Ordinal)).Distinct()
+                .Append("/api/audit?search=e")) // A search names what it looks through, then the rows it found.
             {
                 var path = pattern.Replace("{link}", Uri.EscapeDataString(app.Link)).Replace("{date}", "2026-01-05")
                     .Replace("{personId:guid}", app.Accounts["Dana Player"].Value.ToString());

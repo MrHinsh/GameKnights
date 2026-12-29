@@ -23,6 +23,8 @@ public interface IGameNightRepository
     Task<IReadOnlyList<GameNightDto>> GetOpenAsync(CancellationToken ct);
     /// <summary>Every open night from the date on, soonest first.</summary>
     Task<IReadOnlyList<GameNightDto>> GetOpenAsync(DateOnly from, CancellationToken ct);
+    /// <summary>Every cancelled night dated today or later, one-off or series.</summary>
+    Task<IReadOnlyList<GameNightDto>> GetCancelledFromAsync(DateOnly today, CancellationToken ct);
     /// <summary>Every night dated before the day, of any status.</summary>
     Task<IReadOnlyList<GameNightDto>> GetBeforeAsync(DateOnly day, CancellationToken ct);
     /// <summary>The nights among these ids, of any status, in one read.</summary>
@@ -350,8 +352,7 @@ public sealed class GameNightQueries(IGameNightRepository nights, IMembershipQue
     {
         var today = await TodayAsync(ct);
         var open = await nights.GetOpenAsync(ct);
-        // Every cancelled night not yet past, one-off or series (the repository's every-night read, before no day).
-        var cancelled = (await nights.GetBeforeAsync(DateOnly.MaxValue, ct)).Where(n => n.Status == GameNightStatusDto.Cancelled && n.Date >= today);
+        var cancelled = await nights.GetCancelledFromAsync(today, ct);
         return open.Concat(cancelled).OrderBy(n => n.Date).ThenBy(n => n.StartTime).ToList();
     }
 

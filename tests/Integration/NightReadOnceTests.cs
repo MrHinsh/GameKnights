@@ -1,7 +1,9 @@
+using GameKnights.GameNights.Contracts;
 using GameKnights.GameNights.Data;
 using GameKnights.Seating.Contracts;
 using GameKnights.Seating.Data;
 using GameKnights.Selection.Contracts;
+using GameKnights.Selection.Data;
 using GameKnights.SharedKernel;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -12,11 +14,13 @@ public sealed class NightReadsApp : ClubApp
 {
     public CommandLog Nights { get; } = new();
     public CommandLog Seating { get; } = new();
+    public CommandLog Selection { get; } = new();
 
     protected override void ConfigureServices(IServiceCollection services)
     {
         services.ConfigureDbContext<GameNightsDbContext>(o => o.AddInterceptors(Nights));
         services.ConfigureDbContext<SeatingDbContext>(o => o.AddInterceptors(Seating));
+        services.ConfigureDbContext<SelectionDbContext>(o => o.AddInterceptors(Selection));
     }
 }
 
@@ -82,6 +86,78 @@ public sealed class NightReadOnceTests : IAsyncLifetime
         Assert.Contains("json_array_length", counted.Sql, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task The_registrations_CSV_reads_no_tables()
+    {
+        await PublishAsync();
+        using var organiser = await app.SignedInAsync("Alex Organiser");
+        var path = $"/api/game-nights/{app.Night.Value}/exports/registrations.csv";
+        Assert.Empty((await AskAsync(organiser, path)).Published);
+
+        // What it does write is read. The nominations, once, say which ballots count.
+        Assert.Single(app.Selection.Queries, q => q.Sql.Contains("\"selection_Nomination\"", StringComparison.Ordinal));
+        Assert.Contains(app.Nights.Queries, q => q.Sql.Contains("\"gamenights_Registration\"", StringComparison.Ordinal));
+        Assert.Contains(app.Selection.Queries, q => q.Sql.Contains("\"selection_Ballot\"", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task The_tables_CSV_reads_no_registrations_and_no_ballots()
+    {
+        await PublishAsync();
+        using var organiser = await app.SignedInAsync("Alex Organiser");
+        var read = await AskAsync(organiser, $"/api/game-nights/{app.Night.Value}/exports/tables.csv");
+        Assert.Empty(read.Registrations);
+        Assert.DoesNotContain(app.Selection.Queries, q => q.Sql.Contains("\"selection_Ballot\"", StringComparison.Ordinal));
+
+        // What it does write is read.
+        Assert.Single(read.Published);
+        Assert.Contains(app.Selection.Queries, q => q.Sql.Contains("\"selection_Nomination\"", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Tables_History_reads_no_ballots()
+    {
+        await PublishAsync();
+        using var organiser = await app.SignedInAsync("Alex Organiser");
+        var path = $"/api/game-nights/{app.Night.Value}/seating/builds";
+        Assert.Contains("Points (Borda)", await organiser.GetStringAsync(new Uri(path, UriKind.Relative), Ct), StringComparison.Ordinal);
+        await AskAsync(organiser, path);
+        Assert.Empty(app.Selection.Queries);
+    }
+
+    /// <summary>The nights fixed before the club's defaults change: the database finds the cancelled ones from today on, and no other is read.</summary>
+    [Fact]
+    public async Task The_nights_open_or_restorable_are_found_in_the_database()
+    {
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        async Task<GameNightId> CancelledAsync(int inDays)
+        {
+            using var scope = app.Services.CreateScope();
+            var schedule = scope.ServiceProvider.GetRequiredService<IScheduleNights>();
+            var alex = app.Accounts["Alex Organiser"];
+            var night = await schedule.CreateOneOffAsync(new OneOffNightRequest(today.AddDays(90), new TimeOnly(19, 0), null, null, null, null), alex, Ct);
+            Assert.True(night.IsSuccess, night.Refusal?.Message);
+            Assert.True((await schedule.CancelAsync(night.Value!.Id, alex, Ct)).IsSuccess);
+            var db = scope.ServiceProvider.GetRequiredService<GameNightsDbContext>();
+            db.Entry(await db.GameNights.SingleAsync(n => n.Id == night.Value.Id, Ct)).Property(n => n.Date).CurrentValue = today.AddDays(inDays);
+            await db.SaveChangesAsync(Ct);
+            return night.Value.Id;
+        }
+
+        var (past, coming) = (await CancelledAsync(-10), await CancelledAsync(10));
+        using var read = app.Services.CreateScope();
+        app.Nights.Clear();
+        app.Nights.Recording = true;
+        var found = (await read.ServiceProvider.GetRequiredService<IGameNightQueries>().GetOpenOrRestorableAsync(Ct)).Select(n => n.Id).ToList();
+        app.Nights.Recording = false;
+
+        Assert.Contains(app.Night, found);
+        Assert.Contains(coming, found);
+        Assert.DoesNotContain(past, found);
+        Assert.All(app.Nights.Queries.Where(q => q.Sql.Contains("FROM \"gamenights_GameNight\"", StringComparison.Ordinal)),
+            q => Assert.Matches("WHERE [^;]*\"Status\"", q.Sql));
+    }
+
     private async Task PublishAsync()
     {
         using var scope = app.Services.CreateScope();
@@ -98,9 +174,10 @@ public sealed class NightReadOnceTests : IAsyncLifetime
         (await client.GetAsync(new Uri(path, UriKind.Relative), Ct)).EnsureSuccessStatusCode().Dispose();
         app.Nights.Clear();
         app.Seating.Clear();
-        app.Nights.Recording = app.Seating.Recording = true;
+        app.Selection.Clear();
+        app.Nights.Recording = app.Seating.Recording = app.Selection.Recording = true;
         using var answer = await client.GetAsync(new Uri(path, UriKind.Relative), Ct);
-        app.Nights.Recording = app.Seating.Recording = false;
+        app.Nights.Recording = app.Seating.Recording = app.Selection.Recording = false;
         answer.EnsureSuccessStatusCode();
         return (OfTheNight(app.Nights, "\"gamenights_Registration\""), OfTheNight(app.Seating, "\"Published\""));
     }

@@ -7,6 +7,7 @@ using GameKnights.Seating.Contracts;
 using GameKnights.Selection.Contracts;
 using GameKnights.SharedKernel;
 using GameKnights.SharedKernel.Events;
+using GameKnights.SharedKernel.Options;
 using GameKnights.Api.Client;
 
 namespace GameKnights.Api.Screens;
@@ -25,6 +26,7 @@ public sealed class SeatingScreen(
     IPeopleQueries people,
     IGameQueries games,
     IClubLink clubLink,
+    OptionRegistry<ITableBuildingStrategy> strategies,
     CurrentMember current)
 {
     public async Task<ApiResult<SeatingView>> GetCurrentAsync(CancellationToken ct)
@@ -146,11 +148,10 @@ public sealed class SeatingScreen(
         var named = WarningText.Named(lines);
         var names = await people.GetManyAsync(named.People, ct);
         var gameNames = await GameNamesAsync(named.Games, ct);
-        var strategies = (await seating.GetVotersAsync(night, organiser, ct)).Value?.Strategies ?? [];
         string Words(string text) => WarningText.Resolve(text, p => names.TryGetValue(p, out var x) ? x.DisplayName : "someone", g => gameNames.GetValueOrDefault(g, "a game"));
         return ApiResult<TableAnalysesView>.Success(new TableAnalysesView(night.Value, result.Value.Drafts.Select(d => new DraftAnalysesView(
             d.ProposalId,
-            d.ProposalId is null ? "Your draft" : strategies.FirstOrDefault(s => s.Name == d.Strategy)?.DisplayName ?? d.Strategy,
+            d.ProposalId is null ? "Your draft" : strategies.All.FirstOrDefault(s => s.Name == d.Strategy)?.Description.Name ?? d.Strategy,
             d.Analyses.Select(a => new TableAnalysisView(a.Name, a.DisplayName, a.Lines.Select(l => l with { Label = Words(l.Label), Value = Words(l.Value) }).ToList())).ToList())).ToList()));
     }
 
@@ -363,10 +364,9 @@ public sealed class SeatingScreen(
 
         var builds = result.Value!;
         var names = await people.GetManyAsync(builds.Select(b => b.By), ct);
-        var strategies = (await seating.GetVotersAsync(night, organiser, ct)).Value?.Strategies ?? [];
         string Method(TablesBuildDto b) => b.Method == "Restore"
             ? "Restored"
-            : strategies.FirstOrDefault(s => s.Name == b.Method) is { } s ? s.PlainName ?? s.DisplayName : b.Method;
+            : strategies.All.FirstOrDefault(s => s.Name == b.Method)?.PlainName ?? b.Method;
         return ApiResult<IReadOnlyList<TablesBuildView>>.Success(builds.Select(b => new TablesBuildView(
             b.Id, b.At, names.TryGetValue(b.By, out var p) ? p.DisplayName : "someone", Method(b), b.SeatedCount, b.Tables, b.ProblemCount, b.RestoredFrom)).ToList());
     }

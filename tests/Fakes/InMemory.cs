@@ -112,6 +112,8 @@ public sealed class InMemoryGameNights : IGameNightRepository
     public Task<IReadOnlyList<GameNightDto>> GetOpenAsync(DateOnly from, CancellationToken ct) => Task.FromResult<IReadOnlyList<GameNightDto>>(Details(Open(from)));
     public Task<IReadOnlyList<GameNight>> GetWithPersonAsync(PersonId person, CancellationToken ct) =>
         Task.FromResult<IReadOnlyList<GameNight>>(All.Where(n => n.Registrations.Any(r => r.PersonId == person) || n.WaitingList.Any(r => r.PersonId == person)).ToList());
+    public Task<IReadOnlyList<GameNightDto>> GetCancelledFromAsync(DateOnly today, CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<GameNightDto>>(Details(All.Where(n => n.Status == GameNightStatus.Cancelled && n.Date >= today)));
     public Task<IReadOnlyList<GameNightDto>> GetBeforeAsync(DateOnly day, CancellationToken ct) =>
         Task.FromResult<IReadOnlyList<GameNightDto>>(Details(All.Where(n => n.Date < day)));
     public Task<IReadOnlyList<GameNightDto>> GetManyAsync(IReadOnlyCollection<GameNightId> ids, CancellationToken ct) =>
