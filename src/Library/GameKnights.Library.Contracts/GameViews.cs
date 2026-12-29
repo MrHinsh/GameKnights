@@ -41,7 +41,7 @@ public sealed record GameSearchHitView(int? BggId, string Name, int? Year, GameV
 
     /// <summary>
     /// The hits in the order chosen (<see cref="GameSorts"/>): most wanted (members wanting to play it), by host (its
-    /// first owner by name), or A to Z; empty keeps BoardGameGeek's order.
+    /// first owner by name), or A to Z; empty keeps the search's own order: the club's games by name, then BoardGameGeek's other matches.
     /// </summary>
     public static IReadOnlyList<GameSearchHitView> Sorted(IReadOnlyList<GameSearchHitView> hits, string? sort) =>
         string.IsNullOrWhiteSpace(sort) ? hits : GameSorts.Parse(sort) switch

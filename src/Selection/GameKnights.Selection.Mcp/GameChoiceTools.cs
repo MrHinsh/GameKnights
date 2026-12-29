@@ -66,7 +66,7 @@ public sealed class GameChoiceTools
         IClubApi api,
         [Description("A game name (for example \"Wingspan\") or a boardgamegeek.com link.")] string query,
         [Description("Optional game types; only games of any of them come back: Strategy, Thematic, Wargames, Family, Party, Abstract, Customizable, ChildrensGames or Unclassified.")] string[]? gameTypes = null,
-        [Description("Optional order: wanted (most wanted first), host (by its first owner's name) or name (A to Z); empty keeps BoardGameGeek's order.")] string? sort = null,
+        [Description("Optional order: wanted (most wanted first), host (by its first owner's name) or name (A to Z); empty lists the club's games by name, then BoardGameGeek's other matches.")] string? sort = null,
         [Description("Optional, false when left out: true answers only from the club's own saved games, at once, without asking BoardGameGeek.")] bool? clubGamesOnly = null,
         CancellationToken ct = default) => Answer.From(await api.SearchGamesAsync(query, gameTypes, sort, clubGamesOnly ?? false, ct));
 
