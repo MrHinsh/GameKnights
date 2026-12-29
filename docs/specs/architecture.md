@@ -1,9 +1,9 @@
 # Architecture
 
-How GameKnights is built today. The principles behind it are in the
+How GameKnights is built. The principles behind it are in the
 [constitution](../../.specify/memory/constitution.md) (V, IX, X and XI, and its Architecture Rules). The original
 design and its reasoning are in [docs/archive/design.md](../archive/design.md) (Domain model and boundaries,
-Extension points, Technology choices); where that design and this page differ, this page describes the code.
+Extension points, Technology choices); where that design and this page differ, this page is right.
 
 ## Shape
 
@@ -29,17 +29,14 @@ Screens (Blazor)   MCP server (/mcp)
 | Capability | Owns | System page |
 | --- | --- | --- |
 | People | Person, profile (name, BGG and BGA usernames), sign-in identities, notifications email, name-only members, each person's night presentation, app feedback | [people](people/README.md) |
-| Membership | Club details, settings and theme, club defaults for new nights (venue, times, limits; the mode, schedule, strategy, points and newcomer nights are their owners', #117), welcome content, members and roles, system admins, newcomer marks, the club link, the club night presentation and presentation choice, the audit trail, backups, import and export screens | [membership](membership/README.md) |
-| Library | Games (a cache of BGG data, plus games not on BGG; with #149, not built yet, loaded from BGG once and kept), game search, members' BGG collections and want-to-play lists, the Collection page | [library](library/README.md) |
+| Membership | Club details, settings and theme, club defaults for new nights (venue, times, limits; the mode, schedule, strategy, points and newcomer nights are their owners'), welcome content, members and roles, system admins, newcomer marks, the club link, the club night presentation and presentation choice, the audit trail, backups, import and export screens | [membership](membership/README.md) |
+| Library | Games (each loaded from BGG once and kept, plus games not on BGG), game search, members' BGG collections and want-to-play lists, the Collection page | [library](library/README.md) |
 | GameNights | Game nights, series, registrations, waiting lists, the club's phase schedule, past nights | [game-nights](game-nights/README.md) |
-| Selection | The club's default selection mode, phases, nominations, ballots and teach answers (teach answers are built today; #137 removes them). It scores nothing | [selection](selection/README.md) |
+| Selection | The club's default selection mode, phases, nominations and ballots. It scores nothing | [selection](selection/README.md) |
 | Seating | Tables, seats, the draft and the published tables, the build history, table building strategies, the club's default strategy, points per rank and newcomer nights, placement rules and their data, table analyses | [seating](seating/README.md) |
 | Notifications | Messages, each member's channel choices, browser subscriptions, the club's email setup | [notifications](notifications/README.md) |
 | Stats | The club's and each member's stats, stored and recomputed in the background | [stats](stats/README.md) |
 | SharedKernel | Ids, results and refusals, domain events, the outbox, the live-updates port, upgrade steps (`IUpgradeStep`) | [shared-kernel](shared-kernel/README.md) |
-
-The design named ten modules, including Games, Tastes and Play history. Those three are not in the code: games live
-in Library, and Stats is a capability the design did not list.
 
 ### Inside a capability
 
@@ -50,7 +47,7 @@ Each capability folder, `src/<Capability>/`, holds:
   is the only project other capabilities reference.
 - `GameKnights.<Capability>.Razor`: its screens, where it has any. A strategy with screens of its own has its own
   `.Razor` project in its folder, referenced only by `GameKnights.Web` (for example
-  `Selection/Modes/Democracy/GameKnights.Selection.Modes.Democracy.Razor`: the whole-night presentation and its popups, the view line and the app feedback question).
+  `Selection/Modes/Democracy/GameKnights.Selection.Modes.Democracy.Razor`: the whole-night presentation and its sheets, the view line and the app feedback question).
 - `GameKnights.<Capability>.Mcp`: its MCP tools.
 - One subfolder per extension point, `<ExtensionPoint>/<Strategy>/`, with one folder per strategy.
 
@@ -61,18 +58,20 @@ Each capability folder, `src/<Capability>/`, holds:
 - `BoundaryTests`: Domain depends on no other layer; Domain, Application and Contracts stay free of frameworks;
   Contracts depend only on the SharedKernel and other capabilities' Contracts; a capability reaches another only through its Contracts, and reads only
   capabilities before it in the query order; it may handle a later capability's domain events, and uses nothing else
-  from it (GameNights handles Selection's `HostNominated`, #120, and `PhaseOpenedOrReopened`, #113). Where an earlier capability needs a fact from a later one, it declares the port in its own Contracts and the later one provides it: Selection provides GameNights' `INightPhaseState` (whether any phase is open), and the host provides GameNights' `IOfferedNightStrategies` from Selection and Seating (the strategies a night may be given, and a selection mode's phases). Selection asks GameNights' `INightPlaces` whether there is a place before it takes a nomination, and handles its `HostRegistrationRefused`; it also handles Seating's `TablesPublished`, to refresh open pages (#113). Where a check must happen in the same turn as the change, a composed screen passes it in: `WithdrawFromNightScreen` gives `IRegister.WithdrawAsync` Selection's hosting check; strategies
+  from it (GameNights handles Selection's `HostNominated` and `PhaseOpenedOrReopened`). Where an earlier capability needs a fact from a later one, it declares the port in its own Contracts and the later one provides it: Selection provides GameNights' `INightPhaseState` (whether any phase is open), and the host provides GameNights' `IOfferedNightStrategies` from Selection and Seating (the strategies a night may be given and a selection mode's phases). Selection asks GameNights' `INightPlaces` whether there is a place before it takes a nomination, and handles its `HostRegistrationRefused`; it also handles Seating's `TablesPublished`, to refresh open pages. Where a check must happen in the same turn as the change, a composed screen passes it in: `WithdrawFromNightScreen` gives `IRegister.WithdrawAsync` Selection's hosting check; strategies
   reference only their capability's Contracts and the SharedKernel; only hosts reference strategies; front ends
-  reference only Contracts, the SharedKernel, the API client and Screens; Screens references only the API client.
+  reference only Contracts, the SharedKernel, the API client and Screens; Screens references only the API client;
+  the minute worker reaches Library only through its Contracts.
 - `ArchitectureStyleTests`: the Screaming, Hexagonal and Modular Monolith checks (the source tree is the club's
   capabilities, no folder is named after a technical layer, cores use no infrastructure).
 - `OptionTests`: every strategy implements one extension point interface, has a settings record with defaults and a
   README, and no capability code names a strategy.
-- `StrategySnapshotTests` (#115): Selection's and Seating's cores read the club's live defaults (by call, key or
-  table) only at the listed places, each with its reason; no strategy reaches Membership or the club's defaults; no
+- `StrategySnapshotTests`: Selection's and Seating's cores read the club's live defaults (by call,
+  key or table) only at the listed places, each with its reason; no strategy reaches Membership or the club's defaults; no
   shared screen or host page names a strategy; no code outside a mode names a phase's id, except to read events stored
-  with a phase's number. Table building is checked through Seating on the seeded night's ballots. The integration kit runs every registered strategy through the same
-  checks, and `Integration/StrategySnapshotTests` proves a change to the defaults leaves an opened night as it was.
+  with a phase's number. Table building is checked through Seating on the seeded night's ballots. The integration kit
+  runs every registered strategy through the same checks, and `Integration/StrategySnapshotTests` proves a change to the
+  defaults leaves an opened night as it was.
 - `ParityTests`: every journey moment is an API operation, a page and an MCP tool, or says why not.
 - `HelpTests`: every page has plain-language help.
 
@@ -89,7 +88,8 @@ All under `src/Hosts/` ([hosts](hosts/README.md)):
 | `GameKnights.Mcp` | The MCP server at `/mcp` (Streamable HTTP), for account holders. Serves every `.Mcp` project's tools |
 | `GameKnights.Workers` | Background work: the minute worker, message worker, stats worker, backup worker and the outbox dispatcher |
 | `GameKnights.Host` | The one deployable: runs the API, screens, MCP server and workers together and wires each extension point's strategy |
-| `GameKnights.AppHost`, `GameKnights.ServiceDefaults` | Local orchestration with .NET Aspire; shared telemetry and health settings |
+| `GameKnights.AppHost` | Local orchestration with .NET Aspire |
+| `GameKnights.ServiceDefaults` | Shared telemetry and health settings, and the standard retries on every HTTP client the client factory makes except BGG's, whose calls all go through the one gate in its Game reference strategy |
 
 ## API, screens and MCP
 
@@ -105,7 +105,7 @@ All under `src/Hosts/` ([hosts](hosts/README.md)):
   its page route and its tool. Where a front end cannot serve a moment, the entry gives the reason (for example,
   name-only members have no account, so no MCP).
 - **Composed screens.** A screen or journey that spans capabilities (Night control, Organise, Club settings,
-  the club import and export, the whole Democracy night, night presentation, app feedback, the waiting list, withdrawing from a night, and, with #45, not built yet, Home and the page frame) is composed in
+  the club import and export, the whole Democracy night, night presentation, app feedback, the waiting list, withdrawing from a night, Home and the page frame) is composed in
   `GameKnights.Api/Screens/` from each capability's Contracts. No
   capability writes another's tables.
 - **Who is calling.** Screens carry the signed-in member in a short-lived cookie, or the club link's attendee
@@ -121,18 +121,25 @@ All under `src/Hosts/` ([hosts](hosts/README.md)):
 3. The API checks sign-in, then a capability's own endpoint or a composed screen handles it.
 4. The endpoint calls the capability's use cases and queries. Each use case commits to its own module's database
    context, with its outbox.
-5. Domain events go from the outbox to other capabilities. Live counts reach open pages through the live-updates
-   port. With #45, not built yet: the port sends a message to everyone watching (`PublishAsync`: listeners outside the
+5. Domain events go from the outbox to other capabilities. Changes reach open pages through the live-updates
+   port. The port sends a message to everyone watching (`PublishAsync`: listeners outside the
    app and open pages) or to pages inside the app alone (`PublishToPagesAsync`). Listeners outside the app get ranked
    counts only, because anyone can listen.
 
 ### How pages load
 
-Approved 2026-12-26, #45, not built yet.
-
 - A page, API call or MCP tool makes DB calls only for facts it uses. A query gives one kind of fact; a caller that
   needs another asks for it. The club's settings are one small answer (the club defaults), read whole wherever any of
   them is needed.
+- One API request reads a fact once. A second read of the same rows in that request gives those already read
+  (`RequestReads`, in SharedKernel's `Data` folder), until something is saved or a turn begins. Only the capabilities'
+  repositories read through it, each its own rows, so none sees another's. It ends with the request, and background work
+  doesn't use it.
+- A field that only some callers use is given when asked for, by a parameter that starts with `include`, and is left out of
+  the answer otherwise. Each system's README lists its own. A change that answers with the same fields takes the same
+  parameters. A tool asks for all its answer gives, except that `get_collection` gives the mechanism and owner choices when
+  the assistant asks. Two parameters are separate: the audit trail's `expand` shows the details of restricted entries, and
+  the Night page's `openAs` says how the night opens.
 - A list is read with one query for each kind of data, however long the list is. The query for one item uses the query
   for many. The club import, which an organiser runs rarely, reads each game and night in turn.
 - A list that grows with the club's history or its games (Collection, want to play, past nights, the audit trail) is
@@ -160,6 +167,7 @@ Approved 2026-12-26, #45, not built yet.
   desktop. A phone's first visit is measured and reported, with no limit promised. Each page has a highest number of
   DB calls that a test keeps it to.
 - `DatabaseCommandsDoNotGrowTests`: no API read makes more DB calls because the club holds more.
+- `ReadsDoNotRepeatTests`: no API read runs the same query with the same values twice.
 - `PeopleLookingDoNotAddCommandsTests`: saving a pick makes the same number of DB calls however many people have the night
   open, unless a Night page has Host games showing or a page doesn't have the person who picked.
 
@@ -178,31 +186,29 @@ Approved 2026-12-26, #45, not built yet.
   per start after the database is made and before seeding, each in its own scope, before the workers start. A step
   only fills empty values, so a second run changes nothing, and it writes only its own capability's data, reading
   others through their query contracts: `FillNightTableBuilding` and `FreezeOpenNightPolicies` (Seating), and the
-  copy-first steps of #117 (`CopyClubTableBuildingDefaults` in Seating, `CopyClubSelectionDefaults` in Selection,
+  copy-first steps (`CopyClubTableBuildingDefaults` in Seating, `CopyClubSelectionDefaults` in Selection,
   `CopyClubPhaseSchedule` in GameNights), which copy each value from Membership's club settings once. Selection's
-  internal step for #120 adds `HostNominated` to its own outbox for each pending `GamesOffered` saved by the older
-  version, so its host is still signed up.
-- **Restore keeps pending messages (#120):** a restored backup's pending outbox messages stay pending, and the upgrade
+  internal step adds `HostNominated` to its own outbox for each pending `GamesOffered` that
+  has none, so its host is still signed up.
+- **Restore keeps pending messages:** a restored backup's pending outbox messages stay pending, and the upgrade
   steps run while they are, so every handler that changes the club's data still runs after the restore. Only handlers
   marked `IMessagesPeople` (SharedKernel: their effect leaves the app, such as the Notifications emails and pushes)
   are recorded in their own inbox as having handled them, since the site told people after the backup was taken.
-- **Club defaults have owners (#117):** Seating holds the club's points per rank, default table building strategy
+- **Club defaults have owners:** Seating holds the club's points per rank, default table building strategy
   and newcomer nights (`ClubTableBuildingDefaults`); Selection the default selection mode (`ClubSelectionDefaults`);
   GameNights the phase schedule (`ClubPhaseSchedule`). Each owner has a query and a set use case; Club defaults
-  (`ClubDefaultsScreen`) checks every value, then writes each owner, then Membership, whose columns are kept and
-  still written until a later release drops them. No module but the owner reads these values from `ClubSettingsDto`;
+  (`ClubDefaultsScreen`) checks every value, then writes each owner, then Membership's
+  own copy. No module but the owner reads these values from `ClubSettingsDto`;
   a boundary test checks it. Saving Seating's defaults first fixes, in the same save, every open night and every
   cancelled night dated today or later (`IGameNightQueries.GetOpenOrRestorableAsync`) that Seating has not fixed,
-  with the values still in force. Seating asks Selection which of them already have all their own points per rank
-  (`ISelectionQueries.GetNightsWithCompleteOwnPointsPerRankAsync`) and leaves those nights' points as they are. Before the club's selection mode changes, Selection fixes the
+  with the values still in force. Before the club's selection mode changes, Selection fixes the
   same nights' own settings, saving each night by itself, and then saves the new mode.
 - **A night runs from its own settings:** its table building strategy and policy list are fixed when it opens, and
   each kept draft stores the rule data it was built with. Seating fixes a night's strategy and points when it opens
   (`GameNightOpened`): the night's own, else Seating's default then; GameNights stores only a strategy an organiser chose.
-  An opened night with none fixed yet fixes them once, on first read. The `StrategySnapshotTests` above prove the rule.
 - **Backups:** copies of the database in Azure Blob Storage (a folder locally), on a schedule and on demand.
 - **Stats:** stored sheets, recomputed by a worker when something they count changes; never computed per visit.
-- **Remembered searches** (with #149, not built yet)**:** Library keeps BGG's answers to game searches in memory until the site restarts
+- **Remembered searches:** Library keeps BGG's answers to game searches in memory until the site restarts
   (`IRememberedBggSearches`), at most 1,000.
 - **Secrets:** in the deployment's Key Vault. The club's mail password is stored encrypted in the database with
   Data Protection.
@@ -211,26 +217,26 @@ Approved 2026-12-26, #45, not built yet.
 
 | Worker | What it does |
 | --- | --- |
-| Minute worker | Opens each active series' next night; opens and closes phases on their schedule, announces each opening and sends "closes soon" reminders; refreshes stale BGG games (with #149, not built yet: loads imported games' details from BGG instead) and re-reads members' collections, one BGG caller at a time; deletes app feedback 365 days after it was given |
+| Minute worker | Opens each active series' next night; opens and closes phases on their schedule, announces each opening and sends "closes soon" reminders; tells organisers when a night's tables out by time passes with no tables published; loads from BGG the details of imported games and of the games in members' collections, and re-reads members' collections; one BGG caller at a time; deletes app feedback 365 days after it was given |
 | Message worker | Sends queued messages through each person's channels |
 | Outbox dispatcher | Delivers each capability's domain events to their handlers |
 | Stats worker | Recomputes the stats periods marked out of date |
 | Backup worker | Takes the backup that is due and removes those past the kept period, always keeping the newest |
 
-## Extension points and built strategies
+## Extension points and strategies
 
 An extension point is a place where the app takes one of several named strategies. Strategies are chosen in
 settings, never by code. Only hosts reference strategy projects. Principle X of the constitution asks for two
-working strategies at each point; the table shows what is built.
+working strategies at each point.
 
-| Extension point | Owner | Built strategies | Folder |
+| Extension point | Owner | Strategies | Folder |
 | --- | --- | --- | --- |
-| Selection mode (declares the night's phases, in order, with each one's purpose and the stage that runs it, and whether My picks fills places in order) | Selection | Democracy | `src/Selection/Modes/` |
+| Selection mode (declares the night's phases, in order, the stage that runs each and its purpose, and whether My picks fills places in order) | Selection | Democracy | `src/Selection/Modes/` |
 | Host selection | Selection | Open host call (code name `Volunteer`) | `src/Selection/HostSelection/` |
 | Game offering | Selection | Host picks | `src/Selection/GameOffering/` |
 | Participant choice | Selection | Ranked choice | `src/Selection/ParticipantChoice/` |
 | Table building | Seating | By hand (default), Borda, STV | `src/Seating/TableBuilding/` |
-| Placement rules | Seating | Keep-apart pairs, Newcomers off heavy games, Newcomers at teaching tables, Players who need a teach at teaching tables (the last two are built today; #137 removes them); with #137, not built yet, Prefer tables of at least N | `src/Seating/PlacementRules/` |
+| Placement rules | Seating | Keep-apart pairs, Newcomers off heavy games, Prefer tables of at least N | `src/Seating/PlacementRules/` |
 | Table analyses | Seating | Demand vs seats, Forecast tables (API and MCP only; no screen) | `src/Seating/Analyses/` |
 | Game reference | Library | BGG XML API; Recorded (a stand-in for development and tests) | `src/Library/Reference/` |
 | Collection import | Library | BGG collection (in the BGG reference strategy); a recorded stand-in | `src/Library/Reference/` |
@@ -240,14 +246,16 @@ working strategies at each point; the table shows what is built.
 | Backups | Membership | Azure Blob; a local folder when no blob storage is set | `src/Membership/Backups/` |
 | Live updates | SharedKernel | SignalR | `src/SharedKernel/LiveUpdates/` |
 
-A night's phases come from its selection mode (`ISelectionMode.Phases`), and each stage strategy declares the member messages for the phase it runs (`PhaseMessage`); Selection and Notifications keep no phase list, so a new mode or strategy is a folder (#114). Each strategy folder has its own README with its settings and journeys. Strategies the design names but the code
-does not have (Sortition, Raffle, Curated, Players claim seats, Fairness and others) are in the Feature issues.
+A Game reference or Collection import strategy reports BGG not answering, a timeout included, as
+`BggUnavailableException` (Library's Contracts), so no HTTP type reaches Library's core.
+
+A night's phases come from its selection mode (`ISelectionMode.Phases`), and each stage strategy declares the member messages for the phase it runs (`PhaseMessage`); Selection and Notifications keep no phase list, so a new mode or strategy is a folder. Each strategy folder has its own README with its settings and journeys.
 
 ## Look and layout
 
 Every page uses the shared layout in `GameKnights.Web` and the theme roles in
 `src/Hosts/GameKnights.Web/wwwroot/app.css`. No page names a colour or font. Each theme is a folder,
-`wwwroot/themes/<theme>/`, with a `theme.json` and its logo; two ship today, `neutral` and `ssbg`. A unit test
+`wwwroot/themes/<theme>/`, with a `theme.json` and its logo; two ship with the app, `neutral` and `ssbg`. A unit test
 checks every theme against WCAG AA contrast. Screens are built to the approved boards in `docs/design-canvas/`.
 
 ## Technology
@@ -263,7 +271,7 @@ checks every theme against WCAG AA contrast. Screens are built to the approved b
 | Live updates | SignalR (`/hubs/votes`) |
 | Email | The club's own SMTP account, set up in the app |
 | Browser notifications | Web Push |
-| Game data | BoardGameGeek XML API, cached; games refresh after 7 days. With #149, not built yet: each game is loaded once and kept permanently |
+| Game data | BoardGameGeek XML API; each game is loaded once and kept permanently |
 | Telemetry | OpenTelemetry, Application Insights |
 | Hosting | Azure App Service (B1), Storage, Key Vault, Application Insights, defined in Bicep ([infra](infra/README.md)) |
 | Local development | .NET Aspire AppHost; containers through WSL Containers |

@@ -7,7 +7,7 @@ namespace GameKnights.Tests.Unit.GameNights;
 /// #113: which presentation a night opens in. A mode's own view of the night and its view line belong to that mode's nights
 /// alone (#115 FR-007): a night of another selection mode is given neither, so it opens on the Night page whatever is asked.
 /// </summary>
-public class NightPresentationChoiceTests
+public class NightPresentationRulesTests
 {
     [Theory]
     [InlineData("whole-night", null, NightPresentation.Guided, true)]
@@ -16,7 +16,7 @@ public class NightPresentationChoiceTests
     [InlineData(null, null, NightPresentation.WholeNight, true)]
     [InlineData(null, null, NightPresentation.Guided, false)]
     public void A_night_opens_in_the_visit_then_the_remembered_then_its_own_view(string? asked, NightPresentation? remembered, NightPresentation effective, bool sheet) =>
-        Assert.Equal(sheet, NightPresentationChoice.OpensWholeNight(asked, remembered, effective));
+        Assert.Equal(sheet, NightPresentationRules.OpensWholeNight(asked, remembered, effective));
 
     [Theory]
     [InlineData(ScreenAreas.NightView)]

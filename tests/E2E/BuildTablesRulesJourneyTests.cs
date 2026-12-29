@@ -148,5 +148,7 @@ public class CancelNoticeJourneyTests(OwnClubApp app) : IClassFixture<OwnClubApp
         var notice = page.Locator("#noticetext");
         await Assertions.Expect(notice).ToHaveValueAsync(new Regex(@": the game night on .+ is cancelled\. Sorry for the change; see the club link for the next one\."));
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Tell the WhatsApp group" })).ToBeVisibleAsync();
+        // The words of Night control's board (NightControl.dc.html).
+        await Assertions.Expect(page.GetByText("Everyone registered with an account has been told. Paste this into the club's WhatsApp group too.")).ToBeVisibleAsync();
     }
 }

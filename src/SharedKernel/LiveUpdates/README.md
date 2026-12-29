@@ -8,14 +8,14 @@ Pages should show changes, such as vote counts, as they happen. How those change
 
 ## What choosing it decides
 
-How live changes reach open pages. The deployment chooses; there is one strategy today.
+How live changes reach open pages. The deployment chooses.
 
 ## How the choices differ
 
-Only one strategy exists, so there is nothing to compare yet.
+There is one strategy.
 
 ## Strategies
 
 | Name | In one line | Status |
 | --- | --- | --- |
-| [SignalR](SignalR/README.md) | A SignalR hub at `/hubs/votes` for browsers, and watchers for pages drawn on the server. | Built |
+| [SignalR](SignalR/README.md) | A SignalR hub at `/hubs/votes` for browsers, and watchers for pages drawn on the server. | Offered |

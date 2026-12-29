@@ -15,7 +15,7 @@
 {
 const D = GK.D, F = D.counts.importFile;
 const facts = `<div class="gk-line"><strong>In the file</strong>${GK.newTag()}<span class="gk-pill">${F.people} people</span><span class="gk-pill">${F.pastNights} past nights</span><span class="gk-pill">${F.gamesOffered} games offered</span><span class="gk-pill">${F.publishedTables} published tables</span></div>`;
-const warn = '<p class="gk-card" role="note" style="margin:0;background:var(--accent);color:var(--accent-ink);box-shadow:none"><span><strong>Real names never go on this site.</strong> Only the anonymised scenario file can be imported: every person in it has a made-up name. A file with real members\' names in it must not be uploaded.</span></p>';
+const warn = '<p class="gk-card" role="note" style="margin:0;background:var(--accent);color:var(--accent-ink);box-shadow:none"><span><strong>Only import your own club\'s history.</strong> The file holds people\'s names. Everyone in it is added to Members, and members can see who played on each past night. ' + GK.newTag() + '</span></p>';
 const table = (label, heads, rows) => `<table class="gk-table" aria-label="${label}"><thead><tr>${heads.map(h => `<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map((c, i) => i ? `<td>${c}</td>` : `<td><b>${c}</b></td>`).join('')}</tr>`).join('')}</tbody></table>`;
 /* The file's first three nights, newest first (the Past nights list). */
 const nights = table('Nights in the file', ['Night', 'People', 'Tables'], D.pastList.slice(0, 3).map(r => [r[0], r[2], r[1]]));
@@ -27,13 +27,13 @@ const steps = phone => `${warn}${GK.helpCard('Import', D.help.import)}
   <section class="gk-card"><h2 class="gk-h2">1. Choose the file</h2><div class="gk-line" style="border:2px dashed var(--line);border-radius:12px;padding:${phone ? 12 : 24}px"><button type="button" class="gk-btn gk-ghost">Choose file</button><span>${D.files.importFile}</span></div><p class="gk-muted gk-small" style="margin:0">One JSON file, up to 20 MB.</p></section>
   <section class="gk-card"><h2 class="gk-h2">2. Check what will be imported</h2>${facts}${nights}${adds}${warnings}<p class="gk-muted gk-small" style="margin:0">No email is sent for an imported night.</p></section>
   <div class="gk-line"><button type="button" class="gk-btn gk-primary">Import</button><button type="button" class="gk-btn gk-ghost">Cancel</button></div>`;
-const done = `<section class="gk-card" style="box-shadow:0 0 0 2px var(--accent-2)"><h2 class="gk-h2">Imported</h2><p style="margin:0">The file's ${F.people} people, ${F.pastNights} past nights, ${F.gamesOffered} games offered and ${F.publishedTables} tables are now on the site.</p>${GK.a('Nights', 'See the nights', ' style="min-height:44px;display:flex;align-items:center;font-weight:600"')}</section>`;
+const done = `<section class="gk-card" style="box-shadow:0 0 0 2px var(--accent-2)"><h2 class="gk-h2">Imported</h2><p style="margin:0">Added ${F.people} people, ${F.pastNights} past nights, ${F.gamesOffered} games offered and ${F.publishedTables} tables.</p>${GK.a('Nights', 'See the nights', ' style="min-height:44px;display:flex;align-items:center;font-weight:600"')}</section>`;
 const dk = body => GK.desktop({ who: 'martin', current: 'Admin', side: 'admin', sideCurrent: 'Import', body: `${GK.backToParent('Import')}<h1 class="gk-h1">Import</h1>${body}` });
 const ph = body => GK.phone({ who: 'martin', tab: 'Me', body: `${GK.adminSelect('Import')}${GK.backToParent('Import')}<h1 class="gk-h1">Import</h1>${body}` });
 GK.board({ help: 'import',
   page: 'Import',
   title: 'Import',
-  intro: 'For system admins. The nights table shows the file\'s 3 newest nights. Clashes and warnings are grouped by kind and show only when there are some; a clash says what is kept, such as "2026-12-14 already has 10 published tables, which are kept, so the file\'s 10 tables were not added."',
+  intro: 'For system admins. The nights table shows the file\'s 3 newest nights. Clashes and warnings are grouped by kind and show only when there are some; a clash says what is kept, such as "2026-12-14 already has 10 published tables, which are kept, so the file\'s 10 tables were not added." The result counts only what was added.',
   rows: [
     { label: 'Before importing', frames: [{ label: 'Phone · system admin Martin · Import', html: ph(steps(1)) }, { label: 'Desktop · system admin Martin · Import', html: dk(steps()) }] },
     { label: 'After importing: only the result, in place of the steps ' + GK.newTag(), frames: [

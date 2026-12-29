@@ -4,6 +4,7 @@
 @inject IClubApi Api
 @inject NavigationManager Nav
 @inject IJSRuntime JS
+@implements IDisposable
 
 <PageTitle>Members</PageTitle>
 
@@ -197,22 +198,39 @@ else
     private MemberView? Confirming;
     private MemberView? UndoingClaim;
 
+    private bool _closed;
+
+    /// <summary>
+    /// Each module puts its part back as it handles the undo, moments after the answer (an account that joined the club by the
+    /// claim is then no longer a member), so the list is read once, when they have had time to: the outbox runs every half second.
+    /// </summary>
     private async Task UndoClaim(MemberView a)
     {
         Busy = true;
         Error = null;
-        var r = await Api.UndoMemberMergeAsync(a.Id);
-        Busy = false;
-        UndoingClaim = null;
-        if (!r.Ok)
+        try
         {
-            Error = r.Message;
-            return;
-        }
+            var r = await Api.UndoMemberMergeAsync(a.Id);
+            if (!r.Ok)
+            {
+                Error = r.Message;
+                return;
+            }
 
-        // Each module puts its part back as it handles the undo; the list shows the name again once People has.
-        Show(await Api.GetMembersAsync(), $"{a.ClaimedName} is back as they were.");
+            await Task.Delay(1500);
+            if (!_closed)
+            {
+                Show(await Api.GetMembersAsync(), $"{a.ClaimedName} is back as they were.");
+            }
+        }
+        finally
+        {
+            Busy = false;
+            UndoingClaim = null;
+        }
     }
+
+    public void Dispose() => _closed = true;
 
     private async Task Merge(MemberView p, MemberView into)
     {

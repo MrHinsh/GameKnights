@@ -32,7 +32,7 @@ From KeepApartSettings:
 ### Organiser
 
 - Turn Keep-apart pairs on or off and order it → Policies (/organiser/policies), GET · PUT /api/seating/placement-rules; MCP get_placement_rules, set_placement_rules.
-- Add or remove a pair → Policies, GET · POST /api/seating/placement-rules/KeepApart/pairs, DELETE …/pairs/{pairId}; MCP list_keep_apart_pairs, add_keep_apart_pair, remove_keep_apart_pair.
+- Add or remove a pair → Policies, GET · POST /api/seating/placement-rules/KeepApart/pairs, DELETE …/pairs/{pairId}; MCP add_keep_apart_pair, remove_keep_apart_pair.
 - See each seat's warning, and seat a pair together anyway → Build tables (/organiser/build-tables); the audit trail names the rule.
 
 ### Host
@@ -50,4 +50,4 @@ From KeepApartSettings:
 - **Messages:** none.
 - **Data:** the pairs, stored by Seating under rule:KeepApart:data in its PlacementSetting table; they follow a person who is merged (PeopleMerged).
 - **Projects:** GameKnights.Seating.PlacementRules.KeepApart (core).
-- **Status:** built. The admin list is a section of the Policies page rather than a page of its own.
+- **Screen:** The admin list is a section of the Policies page rather than a page of its own.

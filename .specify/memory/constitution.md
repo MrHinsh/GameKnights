@@ -104,7 +104,7 @@ MIT licensed, with no fees or ads. Each club pays its own hosting and uses its o
 - SMTP email through the club's own account, off until configured in the app; browser Web Push
   is also in Slice 1 (FR-056). SignalR supplies live updates. SMTP replaced Azure Communication
   Services by the approved 2026-12-08 decision.
-- BGG data through a cached, throttled adapter, refreshed on a schedule, never on page load.
+- BGG data through a throttled adapter: each game loaded once and kept permanently, members' collections read on a schedule, and never on page load.
 - .NET Aspire for local development only; Bicep under `infra/` is the single source of truth
   for Azure. Deployment secrets live in Key Vault; club secrets entered in the app are stored
   encrypted. No secret is ever in the repository.
@@ -170,14 +170,14 @@ MIT licensed, with no fees or ads. Each club pays its own hosting and uses its o
 
 ## Governance
 
-- This constitution overrides other practice in this repository. `docs/specs/` describes the built
-  product and must agree with it.
+- This constitution overrides other practice in this repository. `docs/specs/` describes the
+  approved product, and the code must agree with it.
 - Changing a principle needs the organisers' agreement and a new ratification date.
 - Versioning follows semantic versioning: MAJOR for removed or redefined principles or
   governance, MINOR for new principles or sections, PATCH for wording fixes.
 - Every spec, plan and review checks compliance with the principles and architecture rules.
 
-**Version**: 3.0.1 | **Ratified**: 2026-12-07 | **Last Amended**: 2026-12-15
+**Version**: 3.0.2 | **Ratified**: 2026-12-07 | **Last Amended**: 2026-12-27
 
 3.0.0 adds principles VI to XV (each now stated once, replacing the matching architecture and
 workflow bullets), makes this constitution primary over the design doc, and checks every item

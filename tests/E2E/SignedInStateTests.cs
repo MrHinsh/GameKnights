@@ -77,6 +77,27 @@ public class SignedInStateTests(RunningApp app)
     }
 
     [Fact]
+    public async Task Home_tells_an_account_that_is_not_a_member_how_to_join_and_doing_it_joins_them()
+    {
+        var email = $"joins-{Guid.NewGuid():N}@example.test";
+        var page = await SignInAsSomeoneNewAsync(email);
+
+        await Assertions.Expect(page.GetByText("You're signed in but not a club member yet. Sign out, open the club's link that the organisers share in the WhatsApp group, then press Sign in there to join.", new() { Exact = true })).ToBeVisibleAsync();
+
+        // Exactly what the sentence says: sign out, the link, then Sign in there.
+        await page.GetByRole(AriaRole.Banner).Locator("[popovertarget=me-menu]").ClickAsync();
+        await page.GetByRole(AriaRole.Navigation, new() { Name = "Me" }).GetByRole(AriaRole.Button, new() { Name = "Sign out" }).ClickAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Banner).GetByRole(AriaRole.Link, new() { Name = "Sign in", Exact = true })).ToBeVisibleAsync();
+        await page.GotoAsync(app.BaseUrl + app.ClubLinkPath);
+        await page.GetByRole(AriaRole.Banner).GetByRole(AriaRole.Link, new() { Name = "Sign in", Exact = true }).ClickAsync();
+        await page.GetByLabel("Email").FillAsync(email);
+        await page.GetByRole(AriaRole.Button, new() { Name = "Sign in", Exact = true }).ClickAsync();
+        await page.WaitForURLAsync(app.BaseUrl + "/?joined=1");
+        await Assertions.Expect(page.GetByRole(AriaRole.Banner).GetByRole(AriaRole.Link, new() { Name = "Stats", Exact = true })).ToBeVisibleAsync(); // only members have it
+        await Assertions.Expect(page.GetByText("not a club member yet")).ToHaveCountAsync(0);
+    }
+
+    [Fact]
     public async Task A_signed_in_account_that_is_not_a_member_sees_the_night()
     {
         var page = await SignInAsSomeoneNewAsync($"night-{Guid.NewGuid():N}@example.test");

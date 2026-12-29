@@ -13,10 +13,10 @@ Hosts and organisers want to see votes come in without reloading the page. Signa
 ## How it works
 
 1. Someone saves their picks.
-2. The app publishes the new counts under the night's topic. It does the same when anything else those pages show changes, such as who is coming, a phase or the published tables.
+2. The app publishes the new counts under the night's topic. It does the same when a game is offered or withdrawn, or who is coming changes.
 3. SignalR sends them to browsers watching that topic (`/hubs/votes`), and to pages drawn on the server.
 
-With #45, not built yet: `/hubs/votes` gets ranked counts only. A saved ballot (`BallotSaved`) and a night that has changed in another way (`NightOutOfDate`) go to pages inside the app alone (`PublishToPagesAsync`), because anyone can listen to the hub.
+`/hubs/votes` gets ranked counts only. A saved ballot (`BallotSaved`) and a night that has changed in another way (`NightOutOfDate`) go to pages inside the app alone (`PublishToPagesAsync`), because anyone can listen to the hub.
 
 ---
 
@@ -30,7 +30,7 @@ With #45, not built yet: `/hubs/votes` gets ranked counts only. A saved ballot (
 
 ### Organiser
 
-- See live counts → the Night page (`/n/{link}/nights/{nightId}`). Organise does not update live yet.
+- See live counts → the Night page (`/n/{link}/nights/{nightId}`).
 
 ### Host
 
@@ -47,4 +47,3 @@ With #45, not built yet: `/hubs/votes` gets ranked counts only. A saved ballot (
 - **Messages:** none.
 - **Data:** none.
 - **Projects:** `GameKnights.SharedKernel.LiveUpdates.SignalR` (core). No `.Razor` or `.Mcp` project.
-- **Status:** built.

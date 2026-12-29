@@ -399,7 +399,7 @@ public class ReservesOwnNightTests(RunningApp app)
         return page;
     }
 
-    /// <summary>What the organiser does over HTTP, with everything it sets off done before the sheet is read again.</summary>
+    /// <summary>What the organiser does over HTTP, with everything it sets off done before Sheet view is read again.</summary>
     private async Task DoAsync(IPage organiser, string method, string path, object? body = null)
     {
         var answer = await organiser.APIRequest.FetchAsync(app.BaseUrl + path, new() { Method = method, DataObject = body });
@@ -413,7 +413,7 @@ public class ReservesOwnNightTests(RunningApp app)
     private Task LimitAsync(IPage organiser, GameNightId night, int limit) =>
         DoAsync(organiser, "PUT", $"/api/game-nights/{night.Value}/settings", new { capacity = limit });
 
-    /// <summary>Everyone's sheet, read again: who is coming, and who is on the Reserves List in order (null when it does not show).</summary>
+    /// <summary>Everyone's Sheet view, read again: who is coming, and who is on the Reserves List in order (null when it does not show).</summary>
     private static async Task ShowsAsync(IPage page, Named[] coming, Named[]? reserves)
     {
         await page.ReloadAsync();
@@ -450,9 +450,9 @@ public class ReservesOwnNightTests(RunningApp app)
         var other = await SheetAsync(night, phone, null);
 
         await page.Locator("[data-card=participant][data-mine=true]").GetByRole(AriaRole.Button, new() { NameRegex = new System.Text.RegularExpressions.Regex("^Participant") }).ClickAsync();
-        var popup = page.GetByRole(AriaRole.Dialog, new() { Name = "Can't come?", Exact = true });
-        await Assertions.Expect(popup).ToContainTextAsync("You're hosting on this night. Withdraw your games first, or ask an organiser.");
-        await Assertions.Expect(popup.GetByRole(AriaRole.Button, new() { Name = "Withdraw from this night" })).ToHaveCountAsync(0);
+        var dialog = page.GetByRole(AriaRole.Dialog, new() { Name = "Can't come?", Exact = true });
+        await Assertions.Expect(dialog).ToContainTextAsync("You're hosting on this night. Withdraw your games first, or ask an organiser.");
+        await Assertions.Expect(dialog.GetByRole(AriaRole.Button, new() { Name = "Withdraw from this night" })).ToHaveCountAsync(0);
         var refused = await page.APIRequest.DeleteAsync($"{app.BaseUrl}/api{app.ClubLinkPath}/nights/{night.Value}/registrations/{host.Id.Value}");
         Assert.Equal(409, refused.Status);
         Assert.Contains("\"hosting\"", await refused.TextAsync(), StringComparison.Ordinal);

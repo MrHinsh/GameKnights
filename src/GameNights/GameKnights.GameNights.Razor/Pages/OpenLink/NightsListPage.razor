@@ -250,7 +250,7 @@ else
         var full = n.Capacity is { } cap && n.Registered >= cap;
         var reserve = Who is { } r && (n.WaitingList?.Contains(r) ?? false);
         @* NightsList.dc.html: the tag, the date, the times and venue, the phase, count and full pills, then "I'm coming"
-           and "Open this night", or once coming "You're coming ✓" with "Can't come?", "Pick your games →" and "Open this night".
+           and "Open this night", or once coming "You're coming ✓" with "Can't come?", "Pick your games →" (only while picking is open) and "Open this night".
            A night not open yet says when it opens, with no button. *@
         <article class="nl-card @(next ? "next" : null)" aria-label="@NightName(n)">
             <div class="nl-card-body">
@@ -297,7 +297,10 @@ else
                         @* "Can't come?" beside the pill opens the night's page with its withdraw sheet, for this visit, whatever
                            view the person or the club keeps (NightsList.dc.html, #113). *@
                         <a class="link nl-change" href="@($"{href}?view=guided#change")" aria-label="@($"Can't come?: {NightName(n)}")">Can't come?</a>
-                        <a class="button primary" href="@($"{href}/picks/{Who}")" aria-label="@($"Pick your games: {NightName(n)}")">Pick your games →</a>
+                        @if (n.VotingOpen)
+                        {
+                            <a class="button primary" href="@($"{href}/picks/{Who}")" aria-label="@($"Pick your games: {NightName(n)}")">Pick your games →</a>
+                        }
                     }
                     else if (reserve)
                     {

@@ -4,15 +4,15 @@
 
 Code: `src/People/` ([README](../../../src/People/README.md)).
 
-## What it owns today
+## What it owns
 
 One record per person, with or without an account: their name, profile (BGG and Board Game Arena usernames),
 sign-in identities and a separate notifications email. Name-only members, who take part through the club link, are
 people too. It also owns the merge of a name-only record into an account, by an organiser or once by the member,
-and the undo of that, how each person's Democracy nights are presented, and app feedback (#113).
+and the undo of that, how each person's Democracy nights are presented, and app feedback.
 
 Not here: profile privacy settings, deleting an account, confirming a replacement notifications email, and members
-seeing each other's profiles (Feature issues #2 and #29).
+seeing each other's profiles.
 
 ## Behaviour
 
@@ -34,8 +34,8 @@ seeing each other's profiles (Feature issues #2 and #29).
   closest to their sign-in name; typing shows up to 8 matches; never the whole list. A pick is confirmed first and
   merges that record into their account. Organisers get a line on Organise and an email, and can undo it.
 - **Merge and undo.** The account's entries win a clash. Each system keeps a record of what it moved and what lost
-  a clash, so "Undo merge" puts everything back; nothing is deleted for good. The account's BGG username stays as it is now.
-- **Night presentation.** How Democracy nights are presented to each person (#113): `whole-night` (Sheet view on the
+  a clash, so "Undo merge" brings back what came with the name, and anything changed since stays as it is; nothing is deleted for good. A merge with no record can't be undone. A member's own claim and an organiser's merge can both be undone, each merged name on its own. The account's BGG username stays as it is.
+- **Night presentation.** How Democracy nights are presented to each person: `whole-night` (Sheet view on the
   screens) or `guided` (the Night page), kept for a known person; without one the club's applies.
 - **App feedback.** Anyone the app knows (signed in, or a name-only member through the club-link cookie) can say how the
   app could be better: the question, the moment it was asked (in the system's own words, never a page's name), the answer (at most 1000 characters), whether they're happy
@@ -50,7 +50,7 @@ seeing each other's profiles (Feature issues #2 and #29).
 | Page | Route | Who |
 | --- | --- | --- |
 | My account | `/me` (in the Web host) | Signed-in members |
-| AI assistant | `/me/ai-assistant` (in the Web host) | Signed-in members; shown locked, "Login required", otherwise |
+| AI assistant | `/me/ai-assistant` (in the Web host) | Signed-in members; anyone else goes straight to Sign in |
 | Claim my name | A card over the Night page (a bottom sheet on a phone) | Signed-in people, once |
 
 People has no `.Razor` project of its own; its operations are in screens composed in the API.
@@ -64,12 +64,12 @@ People has no `.Razor` project of its own; its operations are in screens compose
 | Set, change or clear my notifications email | `PUT /api/me/notifications-email` | `set_notifications_email` |
 | Say which name is me, or that I'm new | `GET /api/me/claim-name?q=`, `POST /api/me/claim-name` (both take the optional `link`, the club link, for someone who has not joined) | `claim_name` (also takes `link`) |
 | Organiser: see and dismiss name claims | `GET /api/members/claims`, `DELETE /api/members/{id}/claim-notice` | `list_name_claims`, `dismiss_name_claim` |
-| Organiser: undo a member's claim | `POST /api/members/{id}/undo-merge` | `undo_member_merge` |
+| Organiser: undo a member's claim or an organiser's merge | `POST /api/members/{id}/undo-merge` | `undo_member_merge` |
 | Choose how Democracy nights are presented to me | `PUT /api/me/night-presentation` | `set_my_night_presentation` |
 | Give app feedback when choosing the whole-night presentation again | `POST /api/app-feedback` | `give_app_feedback` |
 | System admin: read the app feedback | `GET /api/app-feedback`, with optional `from` and `to` dates, both included, in the club's local time as in the audit trail (403 `not-system-admin` for anyone else) | `list_app_feedback` |
 
-With #45, not built yet (the API host answers the two operations, because each also needs Membership's facts):
+The API host answers the first two operations below, because each also needs Membership's facts:
 
 - `GET /api/n/{link}/my-name` (`GetMyNameAsync`, a `MyNameView`) says whether a club link is current and gives the viewer's
   own name, never anyone else's; an old link is refused with `link-invalid`. It takes `you`, the person's id, and answers
@@ -84,7 +84,7 @@ With #45, not built yet (the API host answers the two operations, because each a
 
 ## Extension points
 
-| Point | Built | Folder |
+| Point | Strategies | Folder |
 | --- | --- | --- |
 | Sign-in | Auth0; Development (local and tests only) | `src/People/SignIn/` |
 

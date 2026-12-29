@@ -195,7 +195,7 @@ window.GK = (function () {
     ? `<p style="margin:0">${o.late ? 'You\'re hosting a table. Ask an organiser, so they can sort out your table.' : o.closed ? 'You\'re hosting on this night. Ask an organiser.' : 'You\'re hosting on this night. Withdraw your games first, or ask an organiser.'}</p>`
     : o.reserve
     ? `<p style="margin:0">You\'re ${o.reserve} on the Reserves List for ${o.day}.</p><button type="button" class="gk-btn gk-danger">Leave the Reserves List</button><p class="gk-muted gk-small" style="margin:0">You can join it again while the night is open.</p>`
-    : `<p style="margin:0">You\'re coming to ${o.day}.</p><button type="button" class="gk-btn gk-danger">Withdraw from this night</button><p class="gk-muted gk-small" style="margin:0">Your picks are removed with you. ${o.out ? 'Your seat becomes a spare seat. ' : ''}${o.kept ? 'Your place is kept for the reserves.' : 'You can say you\'re coming again while the night is open.'}</p>`, '', open);
+    : `<p style="margin:0">You\'re coming to ${o.day}.</p><button type="button" class="gk-btn gk-danger">Withdraw from this night</button><p class="gk-muted gk-small" style="margin:0">Your picks are removed with you. ${o.out ? (o.kept ? 'Your seat is freed, and your place is kept for the reserves.' : 'Your seat is freed for someone else. You can come back, but not always to the same seat.') + ' ' + newTag() : o.kept ? 'Your place is kept for the reserves.' : 'You can say you\'re coming again while the night is open.'}</p>`, '', open);
   /* "+ Join the reserves" opens Join name, everywhere, with no name in this browser. */
   const reservesButton = () => '<button type="button" class="gk-btn gk-primary" data-gk-open="join">+ Join the reserves</button>';
 
@@ -230,13 +230,15 @@ window.GK = (function () {
     const step = o.step != null ? o.step : n.step;
     const picked = o.picked != null ? o.picked : !!o.coming;
     const s = D.sam28;
+    /* A step with no closing time stays open until an organiser closes it. */
+    const untilClosed = 'Picking is open until an organiser closes it.';
     const ghost = (t, page) => `<a class="gk-btn gk-ghost" style="color:var(--bar-ink)" href="${href(page)}">${t}</a>`;
     if (n.full && !o.coming) return { step, line: `${n.fullLine}. ${step < 2 ? 'Join the reserves and you get the next place that frees up.' : 'Join the reserves, and an organiser can give you a place if one frees up.'}`, act: reservesButton() };
-    if (step === 0) return o.coming ? { step, line: `You're in. Picking opens ${n.opens}; we'll let you know.`, act: ghost(o.hostLabel || 'Offer a game', 'Host games') }
-      : { step, line: `Hosts are offering games. Picking opens ${n.opens}.`, act: '<button type="button" class="gk-btn gk-primary" data-gk-open="join">I\'m coming</button>' };
-    if (step === 1) return !o.coming ? { step, line: `Pick 3 games you'd like to play, by ${n.closes}.`, act: '<button type="button" class="gk-btn gk-primary" data-gk-open="join">I\'m coming</button>' }
+    if (step === 0) return o.coming ? { step, line: n.opens ? `You're in. Picking opens ${n.opens}; we'll let you know.` : 'You\'re in. Picking opens when an organiser closes offering; we\'ll let you know.', act: ghost(o.hostLabel || 'Offer a game', 'Host games') }
+      : { step, line: `Hosts are offering games. Picking opens ${n.opens || 'when an organiser closes offering'}.`, act: '<button type="button" class="gk-btn gk-primary" data-gk-open="join">I\'m coming</button>' };
+    if (step === 1) return !o.coming ? { step, line: n.closes ? `Pick 3 games you'd like to play, by ${n.closes}.` : `Pick 3 games you'd like to play. ${untilClosed}`, act: '<button type="button" class="gk-btn gk-primary" data-gk-open="join">I\'m coming</button>' }
       : picked ? { step, line: `You're done. Tables are out ${n.tablesBy}.`, extra: `<div class="gk-line">${rankPills(o.picks || [s.p1, s.p2, s.p3])}</div>`, act: ghost('Edit my picks', 'My picks') }
-        : { step, line: `Pick your 3 games by ${n.closes}.`, act: `<a class="gk-btn gk-primary" href="${href('My picks')}">Pick your games</a>` };
+        : { step, line: n.closes ? `Pick your 3 games by ${n.closes}.` : `Pick your 3 games. ${untilClosed}`, act: `<a class="gk-btn gk-primary" href="${href('My picks')}">Pick your games</a>` };
     if (step === 2) return { step, line: `Picking has closed. ${o.coming ? 'Your table is' : 'Tables are'} out ${n.tablesBy}.`, extra: o.coming ? `<div class="gk-line">${rankPills(o.picks || [s.p1, s.p2, s.p3])}</div>` : '<p class="gk-small" style="margin:0">You can still come: you\'ll have no picks, and an organiser finds you a seat.</p>', act: o.coming ? '' : '<button type="button" class="gk-btn gk-primary" data-gk-open="join">I\'m coming</button>' };
     /* Spare seats, o.spare. Some go first: 'first' (Zach, no table), 'ben' (Ben, at a table) or 'wait' (Sam, not going first). Open to everyone: 'open' (Sam at Table 1), 'none' (Olivia, no table), 'moved' (Sam has moved to Table 6), 'host' (Hannah) or, not coming, 'open'. */
     const small = t => `<p class="gk-small" style="margin:0">${t}</p>`, choose = `<a class="gk-btn gk-primary" href="${href('Tables')}">Choose a seat</a>`;
@@ -291,7 +293,7 @@ window.GK = (function () {
   }
   /* The filters in use, each a removable chip ("4+ ✕", "Up to 60 min ✕"), under the search on a list. */
   const activeChips = list => list.length ? `<div class="gk-chips" aria-label="Filters in use">${list.map(v => `<button type="button" class="gk-chip" aria-pressed="true" aria-label="Remove ${esc(v)}">${v} ✕</button>`).join('')}</div>` : '';
-  /* The one Sort sheet: the sort chip ("Most wanted ▾") opens it; the chip shows the order in use. */
+  /* The one Sort sheet: the sort chip ("Most wanted ▾", or "By name ▾" on Collection) opens it; the chip shows the order in use. */
   const SORTS = ['Most wanted', 'By name', 'Complexity', 'Playing time'];
   let sortN = 0;
   const sortSheet = (cur, open, k) => { const nm = 'sort' + (++sortN); return sheet(k || 'sort', 'Sort', SORTS.map(s => `<label class="gk-check"><input type="radio" name="${nm}"${s === (cur || 'Most wanted') ? ' checked' : ''}> ${s}</label>`).join(''), '', open); };  /* The standard game filters (Night page, My picks, Collection). */
@@ -336,8 +338,8 @@ window.GK = (function () {
     : ['1st', '2nd', '3rd'].map(r => PRK[s] === r ? `<button type="button" class="gk-btn gk-primary">${r} ✓</button>` : pbtn(r)).join(''))
     + pbtn('OK' + (s === 'ok' ? ' ✓' : ''), s === 'ok') + pbtn('Not for me' + (s === 'no' ? ' ✓' : ''), s === 'no');
   const pickWho = n => !D.picks[n] ? '' : `<button type="button" class="gk-link" data-gk-open="who" style="margin-left:auto;font-size:12px">who (${D.picks[n].who})</button>`;
-  /* The details line adds the game type and, for a game marked last time, "Not for me from last time"; the name shows the BGG mechanism and description on hover, focus or tap. */
-  const pickCard = (n, dem) => { const g = D.game(n), s = markOf(n); const last = s === 'no' ? ' · <b>Not for me from last time</b>' : s === 'ok' ? ' · OK from last time' : ''; return gameCard({ ...g, name: `<span tabindex="0" title="BGG: ${g.mechanism}. ${g.type} game." style="text-decoration:underline dotted">${g.name}</span>`, meta: g.meta + ' · ' + g.type + last }, pickMarks(s, dem) + pickWho(n)).replace('<li class="gk-game"', `<li class="gk-game"${s === 'no' ? ' style="opacity:.7"' : ''}`); };
+  /* The details line adds the game type and, for a game marked OK last time, "OK from last time"; the name shows the BGG mechanism and description on hover, focus or tap. */
+  const pickCard = (n, dem) => { const g = D.game(n), s = markOf(n); const last = s === 'ok' ? ' · OK from last time' : ''; return gameCard({ ...g, name: `<span tabindex="0" title="BGG: ${g.mechanism}. ${g.type} game." style="text-decoration:underline dotted">${g.name}</span>`, meta: g.meta + ' · ' + g.type + last }, pickMarks(s, dem) + pickWho(n)).replace('<li class="gk-game"', `<li class="gk-game"${s === 'no' ? ' style="opacity:.7"' : ''}`); };
 
   /* The one game finder (Host games, and Sheet view's Host card popup): search, filters, the club's games at once, then BoardGameGeek's at the end. */
   function findGame(phone, free, asking) { /* free: this host still has room, so Offer works and there is no "3 of 3" line. asking: BoardGameGeek hasn't answered yet */

@@ -89,4 +89,4 @@ you publish, and using an autobuilder that isn't the night's default is noted in
 
 Policies (keep-apart pairs, newcomers off heavy games and the rest) apply whichever autobuilder you choose. See the
 [organisers' guide](organisers.md), and [extension points](../extension-points.md) for every table building
-strategy, built and planned.
+strategy.

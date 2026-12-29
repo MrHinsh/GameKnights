@@ -32,7 +32,7 @@
 else if (ShowSheet && Areas.For(ScreenAreas.NightView, View.Mode) is { } nightView)
 {
     @* #113: a Democracy night opens in Sheet view, the mode's own layout of this same night (no route of its own).
-       This page only chooses the view; the sheet has its own hero and help. *@
+       This page only chooses the view; Sheet view has its own hero and help. *@
     @if (SignedIn is not null)
     {
         <ClaimNameSheet Link="@Link" OnAnswered="Claimed" OnProblem="m => Status = m" />
@@ -82,7 +82,11 @@ else
                 <div class="np-line np-acts">
                     @if (me is not null)
                     {
-                        <a class="np-btn np-second" href="@PicksHref(me.Id)">Pick your games →</a>
+                        @* Only while picking is open (NightPage.html, NightsList.dc.html). *@
+                        @if (View.VotingOpen)
+                        {
+                            <a class="np-btn np-second" href="@PicksHref(me.Id)">Pick your games →</a>
+                        }
                     }
                     else if (View.CallerIsWaiting)
                     {
@@ -195,7 +199,7 @@ else
                         @foreach (var p in ShownPeople)
                         {
                             <tr class="@(IsViewer(p) ? "np-me" : null)">
-                                <td><b>@ShownName(p)</b>@Padlock(p)@if (p.Hosting) {<text> </text><span class="np-tag">Hosting</span>}@if (IsViewer(p) && actions) {<br /><a class="np-link np-small" href="@PicksHref(p.Id)">Edit my picks</a>}</td>
+                                <td><b>@ShownName(p)</b>@Padlock(p)@if (p.Hosting) {<text> </text><span class="np-tag">Hosting</span>}@if (IsViewer(p) && actions && View.VotingOpen) {<br /><a class="np-link np-small" href="@PicksHref(p.Id)">Edit my picks</a>}</td>
                                 <td><span class="np-chips">@RankPills(p)</span></td>
                             </tr>
                         }
@@ -205,7 +209,7 @@ else
                     @foreach (var p in ShownPeople)
                     {
                         <li class="@(IsViewer(p) ? "np-person np-me" : "np-person")">
-                            <span class="np-line"><b>@ShownName(p)</b>@Padlock(p)@if (p.Hosting) {<span class="np-tag">Hosting</span>}@if (IsViewer(p) && actions) {<a class="np-link np-small np-end" href="@PicksHref(p.Id)">Edit my picks</a>}</span>
+                            <span class="np-line"><b>@ShownName(p)</b>@Padlock(p)@if (p.Hosting) {<span class="np-tag">Hosting</span>}@if (IsViewer(p) && actions && View.VotingOpen) {<a class="np-link np-small np-end" href="@PicksHref(p.Id)">Edit my picks</a>}</span>
                             <span class="np-chips">@RankPills(p)</span>
                         </li>
                     }
@@ -309,7 +313,7 @@ else
     @if (Open == ChangeSheet && (me is not null || View.CallerIsWaiting))
     {
         @* The one "Can't come?" sheet (shell.js leaveSheet), as on Sheet view: a host is told what to do first, and a reserve leaves the Reserves List. *@
-        <LeavePopup Date="View.Date" Hosting="me?.Hosting == true" ReservePlace="@ScreenWords.ReservePlace((View.WaitingList ?? []).Select(r => r.Id), Who)" PlaceIsKept="View.WaitingList is { Count: > 0 }" Busy="Busy" Error="@Error"
+        <LeaveSheet Date="View.Date" Hosting="me?.Hosting == true" ReservePlace="@ScreenWords.ReservePlace((View.WaitingList ?? []).Select(r => r.Id), Who)" PlaceIsKept="View.WaitingList is { Count: > 0 }" Busy="Busy" Error="@Error"
                     OnClose="() => Open = null" OnLeave="NotComing" />
     }
 
@@ -399,7 +403,7 @@ else
 
     /// <summary>The mode's own view shows in place of this page's content when the night opens in it and its mode brings one.</summary>
     private bool ShowSheet => View is not null && Areas.For(ScreenAreas.NightView, View.Mode) is not null
-        && NightPresentationChoice.OpensWholeNight(ViewQuery, RememberedPresentation, View.NightPresentation);
+        && NightPresentationRules.OpensWholeNight(ViewQuery, RememberedPresentation, View.NightPresentation);
 
     /// <summary>
     /// A name-only member's own view, read by the browser's own call once the page is live (the club-link cookie goes
@@ -429,13 +433,13 @@ else
         ["MyName"] = MyName,
         ["PickingNotOpenYet"] = View?.Phases.Any(p => p.Purpose == PhasePurpose.Voting && p.State == "Pending") ?? false,
         ["PickingOpens"] = View?.Phases.FirstOrDefault(p => p.Purpose == PhasePurpose.Voting)?.OpensAt,
-        // ?host=1 (and the old hosting pages, which come here): the sheet opens its own Host games.
+        // ?host=1 (and the old hosting pages, which come here): Sheet view opens its own Host games.
         ["OpenHosting"] = HostQuery is "1" or "true",
-        // The shared hero, its facts only; the sheet's own count follows its own sign-ups.
+        // The shared hero, its facts only; Sheet view's own count follows its own sign-ups.
         ["Hero"] = (RenderFragment<DemocracyNightFacts>)SheetHero,
     };
 
-    /// <summary>Nothing while the page has no night to show: a night that has just gone is refused here before the sheet is taken away.</summary>
+    /// <summary>Nothing while the page has no night to show: a night that has just gone is refused here before Sheet view is taken away.</summary>
     private RenderFragment SheetHero(DemocracyNightFacts night) => @<text>@if (View is { } v) {<NightHero Bare="true" View="v with { Registered = night.Registered, Capacity = night.Capacity, Cancelled = night.Cancelled }" />}</text>;
 
     private OpenLinkView? View;
@@ -688,7 +692,7 @@ else
         {
             Status = $"{saved}'s picks saved.";
         }
-        // Sheet view opens its own Host games popup instead (OpenHosting).
+        // Sheet view opens its own Host games sheet instead (OpenHosting).
         if (HostQuery is "1" or "true" && !Hosting && Who is not null && View is { Cancelled: false })
         {
             await ToggleHosting();

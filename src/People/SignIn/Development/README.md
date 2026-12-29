@@ -2,12 +2,6 @@
 
 > **If you are editing a design, you MUST read [the design canvas rules](../../../../docs/design-canvas/README.md#reconcile) first.** No design is ever edited without a full reconcile of every page the change touches: one uniform design, with no contradictions, no duplicates and no inconsistencies.
 
-## Scope and acceptance
-
-This option supports isolated local verification only and does not count as a second production-capable sign-in. The second real option remains feature002. Test-only explicit scenario prelinks remain an exception, not a production email-matching rule.
-
-[Approved decisions](../../../../docs/archive/001-first-slice/decisions-2026-12-13.md) · [Completion plan](../../../../docs/archive/001-first-slice/completion-plan.md). Requirements and recorded implementation status are separate; see the completion plan for remaining verification.
-
 ## Why it exists
 
 Developers and tests need to sign in as different members quickly, without a real identity provider. Development stands in for Auth0 on a developer's machine. It is never mapped outside development.
@@ -55,4 +49,3 @@ From configuration:
 - **Messages:** none.
 - **Data:** none of its own.
 - **Projects:** `GameKnights.People.SignIn.Development` (core). No `.Razor` or `.Mcp` project.
-- **Status:** built.

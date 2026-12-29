@@ -211,6 +211,7 @@ a.gk-change{color:var(--link);font-weight:600;font-size:13px;text-decoration:und
 .gk-cl-sum small{display:block;color:var(--ink-muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gk-cl-sum .gk-ch{font-size:18px;color:var(--ink-muted);transition:transform .15s}
 .gk-cl-sum[aria-expanded=true] .gk-ch{transform:rotate(90deg)}
+.gk-cl-sum[aria-expanded=true] b{white-space:normal}
 .gk-cl-det{padding:0 12px 12px;font-size:13px}
 .gk-cl-foot{display:flex;align-items:center;gap:10px;justify-content:center}
 .gk-cl-size{font-size:13px;color:var(--ink-muted)}

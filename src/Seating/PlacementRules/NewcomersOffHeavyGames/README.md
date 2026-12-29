@@ -13,8 +13,8 @@ A first night at the club at a heavy game nobody warned you about is a poor welc
 
 ## How it works
 
-1. A person is new when an organiser has marked them new on the Members screen.
-2. The rule blocks a newcomer from a game whose BoardGameGeek weight is at the limit or above, unless they ranked that game themselves, or are on any game and asked for heavy (#113, FR-027), whatever the limit. A game not on BGG given no weight is not blocked, and Build tables hints that it has no weight (FR-012d, T232).
+1. A person is new for their first nights (three by default), or when an organiser has marked them new on Members.
+2. The rule steers a newcomer away from a game whose BoardGameGeek weight is at the limit or above, unless they ranked that game themselves, or are on any game and asked for heavy, whatever the limit. A game not on BGG given no weight is left alone, and Build tables hints that it has no weight.
 3. A host is never moved from their own game.
 
 ---
@@ -44,9 +44,8 @@ From NewcomersOffHeavyGamesSettings:
 
 ## Technical
 
-- **Extension point interface:** IPlacementRule in GameKnights.Seating.Contracts (hard).
+- **Extension point interface:** IPlacementRule in GameKnights.Seating.Contracts (soft).
 - **Phases:** none.
 - **Messages:** none.
 - **Data:** none of its own; it reads the newcomer marks and the games' weights.
 - **Projects:** GameKnights.Seating.PlacementRules.NewcomersOffHeavyGames (core).
-- **Status:** built.

@@ -13,7 +13,7 @@ namespace GameKnights.Tests.E2E;
 
 /// <summary>
 /// Sheet view and My account beside their boards (SheetView.dc.html, MyAccount.dc.html) on a phone (375x812) and a desktop,
-/// with the boards' own people and games: nothing in any state is past the viewport's right edge outside the sheet, and the
+/// with the boards' own people and games: nothing in any state is past the viewport's right edge outside Sheet view, and the
 /// page never scrolls sideways. Set AUDIT_SHOTS to a folder to save each state as the board frame and the build side by side.
 /// </summary>
 public sealed class SheetViewBoardAuditTests : IAsyncLifetime
@@ -181,13 +181,13 @@ public sealed class SheetViewBoardAuditTests : IAsyncLifetime
         var past = await page.EvaluateAsync<string[]>("() => [...document.querySelectorAll('body *')].filter(e => !e.closest('[data-sheet]') && e.getBoundingClientRect().width > 0 && e.getBoundingClientRect().right > document.documentElement.clientWidth + 0.5).map(e => e.tagName + '.' + e.className)");
         Assert.True(past.Length == 0, $"{name} at {width}: past the right edge: {string.Join(", ", past)}");
         await MyPagesTests.NoSideScrollAsync(page);
-        // A popup dims everything behind it, scrolled or not, and its Close is never under the header.
+        // A sheet dims everything behind it, scrolled or not, and its Close is never under the header.
         Assert.True(await page.EvaluateAsync<bool>("""
             () => {
               const b = document.querySelector('.sv-backdrop'), h = document.querySelector('.topbar').getBoundingClientRect(), d = document.querySelector('.sv-dialog')?.getBoundingClientRect();
               return !b || (b.getBoundingClientRect().top === 0 && (h.bottom <= 0 || d.top >= h.bottom));
             }
-            """), $"{name} at {width}: the popup is under the header, or leaves part of the page undimmed.");
+            """), $"{name} at {width}: the sheet is under the header, or leaves part of the page undimmed.");
         if (Environment.GetEnvironmentVariable("AUDIT_SHOTS") is not { Length: > 0 } folder)
         {
             return;
@@ -234,7 +234,7 @@ public sealed class SheetViewBoardAuditTests : IAsyncLifetime
                 await page.EvaluateAsync("() => gkShowOwnCards()");
             }
         }
-        // As the boards' frames without a scroll of their own: the top of the page and the first column, behind the popup.
+        // As the boards' frames without a scroll of their own: the top of the page and the first column, behind the sheet.
         static Task TopAsync(IPage page) => page.EvaluateAsync("() => { scrollTo(0, 0); document.querySelector('[data-sheet]').scrollLeft = 0; }");
         static ILocator Mine(IPage page, string cell) => page.Locator(".sv-mine").GetByRole(AriaRole.Button, new() { NameRegex = new("^" + cell) });
         static Task CloseAsync(IPage page) => page.GetByRole(AriaRole.Button, new() { Name = "Close", Exact = true }).ClickAsync();

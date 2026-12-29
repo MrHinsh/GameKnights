@@ -35,7 +35,7 @@ From configuration:
 
 ### Host
 
-- Find a recorded game → the Night page (`/n/{link}/nights/{nightId}`), with "Host games" (decided 2026-12-10; there is no separate page).
+- Find a recorded game → the Night page (`/n/{link}/nights/{nightId}`), with "Host games".
 
 ### Attendee
 
@@ -48,4 +48,3 @@ From configuration:
 - **Messages:** none.
 - **Data:** none; the list is in the code.
 - **Projects:** `GameKnights.Games.Reference.Recorded` (core). No `.Razor` or `.Mcp` project.
-- **Status:** built.

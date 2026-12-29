@@ -416,6 +416,8 @@ function Get-PersonalDataProblems([string]$Root = '.', $Files) {
         $n = 0
         foreach ($l in [IO.File]::ReadAllLines($f.path)) {
             $n++
+            # An embedded picture's data is not text, and by chance holds what looks like a link. An SVG is text, so it stays.
+            $l = $l -replace '(?i)data:image/(?:png|jpe?g|gif|webp);base64,[a-z0-9+/]+={0,2}', 'data:image'
             if ($l -match $email) { "$($f.rel) line $n (an email address)" }
             if (@($links | Where-Object { $l -match $_ }).Count) { "$($f.rel) line $n (a private link)" }
             if ($l -match $windows -or $l -cmatch $unix -or $l -cmatch $encoded) { "$($f.rel) line $n (a user's home path)" }
@@ -1420,6 +1422,7 @@ function Get-CodeOnly([string]$Text, [string]$Path) {
     while ($i -lt $n) {
         $c = $Text[$i]; $d = if ($i + 1 -lt $n) { $Text[$i + 1] } else { [char]0 }
         if ($xml -and $c -eq '<' -and $Text.Substring($i).StartsWith('<!--')) { $e = $Text.IndexOf('-->', $i + 4); $i = if ($e -lt 0) { $n } else { $e + 3 }; continue }
+        if ($c -eq '@' -and $d -eq '*' -and $ext -in '.razor', '.cshtml') { $e = $Text.IndexOf('*@', $i + 2); $i = if ($e -lt 0) { $n } else { $e + 2 }; continue }
         if ($slash -and $c -eq '/' -and $d -eq '/') { $e = $Text.IndexOf("`n", $i); $i = if ($e -lt 0) { $n } else { $e }; continue }
         if ($slash -and $c -eq '/' -and $d -eq '*') { $e = $Text.IndexOf('*/', $i + 2); $i = if ($e -lt 0) { $n } else { $e + 2 }; continue }
         if ($hash -and $c -eq '<' -and $d -eq '#' -and $ext -in '.ps1', '.psm1', '.psd1') { $e = $Text.IndexOf('#>', $i + 2); $i = if ($e -lt 0) { $n } else { $e + 2 }; continue }
@@ -1453,18 +1456,35 @@ function Test-NoCodeChange([string]$Root, [string]$From, [string]$To, $Config) {
         if (-not $aOk -or -not $bOk) { return $false }
         if ((Get-CodeOnly $a $f) -cne (Get-CodeOnly $b $f)) {
             # A fresh review of the diff (code-changed.ps1) may have found it changes nothing the software does.
-            $v = Get-StoredCodeVerdict $From $To
+            $v = Get-StoredCodeVerdict $Root $From $To $Config
             return ($v -and -not $v['code'])
         }
     }
     $true
 }
-# Verdicts from code-changed.ps1, one per commit pair: whether the change from $From to $To changes code, and why.
-function Get-StoredCodeVerdict([string]$From, [string]$To) { $s = Read-BoardState; if ($s.ContainsKey('codeVerdicts')) { $s['codeVerdicts']["$From..$To"] } else { $null } }
-function Set-StoredCodeVerdict([string]$From, [string]$To, [bool]$Code, [string]$Reason) {
+# What a verdict is kept against: the code files changed between two commits, each with its content before and after. The
+# same change to code has the same key in any commits, whatever else they hold.
+function Get-CodeDiffKey([string]$Root, [string]$From, [string]$To, $Config) {
+    $rows = @(git -C $Root diff --raw --no-abbrev --no-renames "$From" "$To" 2>$null)
+    if ($LASTEXITCODE -ne 0) { return $null }
+    $rows = @($rows | Where-Object { $_ -and (Test-CodeFile ($_ -split "`t", 2)[1] $Config) } | Sort-Object)
+    'diff:' + [BitConverter]::ToString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes($rows -join "`n"))).Replace('-', '')
+}
+# Verdicts from code-changed.ps1, one per change to code: whether it changes what the software does, and why. An older
+# verdict is kept for its commit pair, and only one that found no change still counts.
+function Get-StoredCodeVerdict([string]$Root, [string]$From, [string]$To, $Config) {
+    $s = Read-BoardState; if (-not $s.ContainsKey('codeVerdicts')) { return $null }
+    $k = Get-CodeDiffKey $Root $From $To $Config
+    if ($k -and $s['codeVerdicts'].ContainsKey($k)) { return $s['codeVerdicts'][$k] }
+    $old = $s['codeVerdicts']["$From..$To"]
+    if ($old -and -not $old['code']) { $old } else { $null }
+}
+function Set-StoredCodeVerdict([string]$Root, [string]$From, [string]$To, $Config, [bool]$Code, [string]$Reason) {
+    $k = Get-CodeDiffKey $Root $From $To $Config; if (-not $k) { return }
     $s = Read-BoardState; if (-not $s.ContainsKey('codeVerdicts')) { $s['codeVerdicts'] = @{} }
-    $s['codeVerdicts']["$From..$To"] = @{ code = $Code; reason = $Reason; at = (Get-Date).ToUniversalTime().ToString('o') }; Write-BoardState $s
-}function Get-E2EProofProblem($Config, $Id, [string]$Sha, [string]$Root = '.') {
+    $s['codeVerdicts'][$k] = @{ code = $Code; reason = $Reason; at = (Get-Date).ToUniversalTime().ToString('o') }; Write-BoardState $s
+}
+function Get-E2EProofProblem($Config, $Id, [string]$Sha, [string]$Root = '.') {
     if (-not $Config -or -not $Config.ContainsKey('e2eProof') -or -not "$($Config.e2eProof)") { return $null }
     $base = "$(git -C $Root merge-base origin/main $Sha 2>$null)".Trim()
     if ($base -and (Test-NoCodeChange $Root $base $Sha $Config)) { return $null }
@@ -1975,6 +1995,11 @@ function Set-StoredItemValue([string]$Root = '.', $Id, [string]$Name, $Value) {
         Write-BoardState $s
     } finally { $script:StoreRoot = $old }
 }
+# True for a work package built after another one met the policy for In review: that one's checks do not cover it.
+function Test-LaterPackage([string]$Root = '.', $Id) {
+    $k = Get-ItemPackages $Root $Id
+    [bool]$k.total -and [int](Get-StoredItem $Root $Id)['readyPackage'] -ne [int]$k.current
+}
 # The package being built, for what is kept per package: the stored one, else the one the record says comes first.
 function Get-BuildPackage([string]$Root = '.', $Id) { [int](Get-ItemPackages $Root $Id).current }
 # The package open-pr.ps1 has opened, for the branch name; 0 when none.
@@ -2095,21 +2120,13 @@ function Test-Move {
         elseif (-not (Test-OperatorSaid $Root $OperatorWords)) { $f.Add("'$("$OperatorWords".Trim())' is not in anything the operator typed in this checkout's sessions in the last 3 days") }
         return @{ ok = $f.Count -eq 0; shift = @{ name = 'Restored'; checks = @() }; failures = @($f); skipped = @() }
     }
-    # An item built in work packages (its record names WP1 to WPn) goes back to the build state after each package but
-    # the last merges, to build the next: never on to Validating with packages left (#55).
+    # Items never move back: nothing past the build state returns to it, whoever asks and whatever the workflow declares.
+    # A fault is fixed in place, and the next work package (its record names WP1 to WPn) is built in the state it is in.
     $buildState = Get-BuildState $Config
     $pk = Get-ItemPackages $Root $Item.id
     $afterBuild = (Get-StateIndex @($Config.order) $from) -gt (Get-StateIndex @($Config.order) $buildState)
-    if ($To -eq $buildState -and $afterBuild -and $pk.left -and -not $OperatorWords) {
-        return @{ ok = $true; shift = @{ name = 'NextPackage'; checks = @() }; failures = @(); skipped = @() }
-    }
-    # Reopened: an item moved on by mistake goes back to the build state, only on a reason and the operator's own words,
-    # checked against what he typed. Only the manager makes this move (move-state.ps1).
-    if ($To -eq $buildState -and $afterBuild -and (Get-StateDef $Config $from).kind -ne 'end' -and "$OperatorWords".Trim()) {
-        $f = [Collections.Generic.List[string]]::new()
-        if (-not "$Reason".Trim()) { $f.Add('no reason: give -Reason saying why it goes back') }
-        if (-not (Test-OperatorSaid $Root $OperatorWords)) { $f.Add("'$("$OperatorWords".Trim())' is not in anything the operator typed in this checkout's sessions in the last 3 days") }
-        return @{ ok = $f.Count -eq 0; shift = @{ name = 'Reopened'; checks = @() }; failures = @($f); skipped = @() }
+    if ($To -eq $buildState -and $afterBuild -and (Get-StateDef $Config $from).kind -ne 'end') {
+        return @{ ok = $false; shift = @{ name = 'Back'; checks = @() }; failures = @('items never move back. Fix it in place, in the state it is in.'); skipped = @() }
     }
     # A hand-back (handback.ps1) returns an item that has not started building to the entry state. handback.ps1 has
     # already checked that no work is outstanding, so the move has no policy of its own.
@@ -2178,9 +2195,9 @@ function Test-Move {
                 $open = @($bs['designs'].Keys | Where-Object { "$($bs['designs'][$_]['item'])" -eq "$($Item.id)" -and "$($bs['designs'][$_]['state'])" -notin @('Handed off', 'Settled', 'Withdrawn') })
                 foreach ($k in $open) { $failures.Add("design $k for this item is in $($bs['designs'][$k]['state']): a screen it touches has no board through Integrating yet (design.ps1 lists it)") }
             }
-            # The same for the architecture: every architecture request for the item has reached Handed off.
+            # The same for the architecture: every architecture request for the item has reached Handed off, or was replaced by one that has.
             if ($bs.ContainsKey('archs') -and -not ($Config.ContainsKey('architect') -and $Config.architect -eq $false)) {
-                $openA = @($bs['archs'].Keys | Where-Object { "$($bs['archs'][$_]['item'])" -eq "$($Item.id)" -and "$($bs['archs'][$_]['state'])" -ne 'Handed off' })
+                $openA = @($bs['archs'].Keys | Where-Object { "$($bs['archs'][$_]['item'])" -eq "$($Item.id)" -and "$($bs['archs'][$_]['state'])" -notin @('Handed off', 'Replaced') })
                 foreach ($k in $openA) { $failures.Add("architecture request $k for this item is in $($bs['archs'][$k]['state']): a part it touches is not through Integrating yet (arch.ps1 lists it)") }
             }
         }
@@ -2200,7 +2217,7 @@ function Test-Move {
             }
         }
         if ($shift.name -eq 'Merged' -and $pk.left) {
-            $failures.Add("#$($Item.id) is built in $($pk.total) work packages and WP$($pk.current) is the one merged: it goes back to $buildState for WP$($pk.current + 1) (move-state.ps1 -Id $($Item.id) -To `"$buildState`" -Reason `"WP$($pk.current) merged; building WP$($pk.current + 1)`")")
+            $failures.Add("WP$($pk.current) of $($pk.total) is merged: the item stays in $from. Build WP$($pk.current + 1) there.")
         }
         # The operator has said where each leftover goes (the next work package, the backlog or drop) before the item closes.
         if ($To -eq (Get-CategoryState $Config 'Completed') -and ($lo = @(Get-UnansweredLeftovers $Root $Item.id)).Count) {
@@ -2365,13 +2382,15 @@ function Move-WorkItem {
     $record = [ordered]@{ from = $item.state; to = $To; shift = $t.shift.name; at = (Get-Date).ToUniversalTime().ToString('o'); reason = $Reason }
     if ($fromCat -eq 'Proposed' -and $toCat -eq 'In Progress') { $record.records = 'started' }
     if ($toCat -in 'Completed', 'Removed') { $record.records = 'finished' }
-    if ($t.shift.name -in 'Restored', 'Reopened') { $record.operatorWords = $OperatorWords.Trim() }
+    if ($t.shift.name -eq 'Restored') { $record.operatorWords = $OperatorWords.Trim() }
     $json = $record | ConvertTo-Json -Compress
     $text = "Moved from **$($item.state)** to **$To** ($($t.shift.name)): $Reason`n`n<!-- $script:MoveMarker $json -->"
     & $Adapter.SetState $item $To
     Add-StoredMove $item.id $record
+    # The work package that met the policy for In review: a later one built there is checked in full (pr-ready.ps1).
+    if ($t.shift.name -eq 'OutputDone' -and ($rp = Get-BuildPackage $Root $item.id)) { Set-StoredItemValue $Root $item.id 'readyPackage' $rp }
     # Escrow ends when the work package has merged.
-    if ($t.shift.name -in 'Merged', 'NextPackage' -and (Get-StoredItem $Root $item.id)['escrow']) { Set-StoredItemValue $Root $item.id 'escrow' $null }
+    if ($t.shift.name -eq 'Merged' -and (Get-StoredItem $Root $item.id)['escrow']) { Set-StoredItemValue $Root $item.id 'escrow' $null }
     # Entering Refining (the first state on the order where work is done) fixes the item's workflow.json for the rest
     # of its way (#93).
     $firstWork = @(@($Config.order) | Where-Object { $d = Get-StateDef $Config $_; $d -and $d.kind -eq 'work' }) | Select-Object -First 1
@@ -2854,6 +2873,6 @@ function Test-IsFixedApprovalPhrase([string]$Words) {
     $w -match '^(?:(?:yes|ok|okay|sure)\s)?(?:yes|y|ok|okay|sure|lgtm|go|go ahead|proceed|continue|confirm(?:ed)?|approve[ds]?|accept(?:ed)?|agree[ds]?)(?:\s(?:it|this|that|all|now|the\s)?\s?(?:revised\s)?(?:spec|plan|package|work package|wp|changes?)?(?:\s?as written|\sas is|\sand build)?)?$'
 }
 
-Export-ModuleMember -Function Test-OperatorAsked, Get-FalseWait, Get-BackgroundRuns, Get-SpecChangeProblem, Get-SmallSpecChanges, Get-SmallSpecChangeProblem, Set-SmallSpecChangesShown, Set-SmallSpecChangesDecided, Set-SmallSpecChangePutBack, Test-PathHeld, Get-OperatorWaits, Get-ReviewCount, Test-IsParent, Get-ReviewProblem, Get-ItemEscrow, Get-BuildPackage, Get-CurrentPackage, Get-StoredItem, Set-StoredItemValue, Get-Leftovers, Get-LeftoversProblem, Set-StoredLeftovers, Get-UnansweredLeftovers, Get-PersonalDataProblems, Test-InReviewOrPast, Test-ReadyByItems, Get-ParentPackageProblems, Set-StoredItemConfig, Get-StoredItemConfigHash, Get-ItemConfig, Get-RunGate, Test-GateApproved, Test-AtGate, Get-WorktreeLeftovers, Get-ItemPackages, Update-RunOldPaths, Get-GateTextProblem, Get-ApprovalWordingProblems, Get-WipCount,Get-E2EProofProblem, Test-ArchitectureDoc, Test-RepoRuleFile, Add-StoredChange, Get-StoredChange, Test-ApprovedChangeBlob, Add-StoredTargetedRun, Test-NoCodeChange, Test-CodeFile, Get-CodeOnly, Get-StoredCodeVerdict, Set-StoredCodeVerdict, Get-StoredProof, Set-StoredRepro, Get-StoredRepro, Set-StoredProof, Get-RecordTermsHash, Test-GateVerdict, Get-StoredGate, Set-StoredGate, Test-OperatorActed, Get-OperatorQuestions, Test-QuestionsNeedReview, Set-StoredWait, Clear-StoredWait, Get-StoredWait, Get-WaitGone, Get-ItemWait, Format-Wait, Get-NextStep, Get-ItemWorktrees, Get-StaffingRows, Get-StaffingActions, Test-OperatorSaid, Get-ItemOutstandingWork, Get-BuildState, Test-BeforeBuilding, Test-IsFixedApprovalPhrase, Get-WorkerPrefix, Get-RouteMismatch, Get-OtherItemPrs, Get-TitleWords, Get-DuplicateCandidates, Test-IsSyncedPath, Get-SyncedChangeRefusal, New-ManagerDir, Set-StoredApproval, Get-StoredConfidence, Set-StoredConfidence, Get-BuildCommands, Get-EvidenceItem, Get-TopicBranch, Get-SupportedState, Get-AdoptionPlan, Format-AdoptionPlan, Invoke-AdoptionApply, Test-IsParent, Get-ItemOrder, Get-WorkflowConfig, Get-WorkflowConfigProblem, Get-OperatorOnlyMatch, Get-StateIndex, Get-PullOrder, Test-IsExpedited, Get-AssumptionProblem, Get-SharedDriftAt, Get-SliceLayers, Get-SliceProblem, Get-CategoryState, Get-EntryState, Test-StateFlag, Test-IsFinished, Get-StateDef, New-FileBoardAdapter, New-GitHubBoardAdapter, Get-BoardAdapter,
+Export-ModuleMember -Function Test-LaterPackage, Test-OperatorAsked, Get-FalseWait, Get-BackgroundRuns, Get-SpecChangeProblem, Get-SmallSpecChanges, Get-SmallSpecChangeProblem, Set-SmallSpecChangesShown, Set-SmallSpecChangesDecided, Set-SmallSpecChangePutBack, Test-PathHeld, Get-OperatorWaits, Get-ReviewCount, Test-IsParent, Get-ReviewProblem, Get-ItemEscrow, Get-BuildPackage, Get-CurrentPackage, Get-StoredItem, Set-StoredItemValue, Get-Leftovers, Get-LeftoversProblem, Set-StoredLeftovers, Get-UnansweredLeftovers, Get-PersonalDataProblems, Test-InReviewOrPast, Test-ReadyByItems, Get-ParentPackageProblems, Set-StoredItemConfig, Get-StoredItemConfigHash, Get-ItemConfig, Get-RunGate, Test-GateApproved, Test-AtGate, Get-WorktreeLeftovers, Get-ItemPackages, Update-RunOldPaths, Get-GateTextProblem, Get-ApprovalWordingProblems, Get-WipCount,Get-E2EProofProblem, Test-ArchitectureDoc, Test-RepoRuleFile, Add-StoredChange, Get-StoredChange, Test-ApprovedChangeBlob, Add-StoredTargetedRun, Test-NoCodeChange, Test-CodeFile, Get-CodeOnly, Get-StoredCodeVerdict, Set-StoredCodeVerdict, Get-StoredProof, Set-StoredRepro, Get-StoredRepro, Set-StoredProof, Get-RecordTermsHash, Test-GateVerdict, Get-StoredGate, Set-StoredGate, Test-OperatorActed, Get-OperatorQuestions, Test-QuestionsNeedReview, Set-StoredWait, Clear-StoredWait, Get-StoredWait, Get-WaitGone, Get-ItemWait, Format-Wait, Get-NextStep, Get-ItemWorktrees, Get-StaffingRows, Get-StaffingActions, Test-OperatorSaid, Get-ItemOutstandingWork, Get-BuildState, Test-BeforeBuilding, Test-IsFixedApprovalPhrase, Get-WorkerPrefix, Get-RouteMismatch, Get-OtherItemPrs, Get-TitleWords, Get-DuplicateCandidates, Test-IsSyncedPath, Get-SyncedChangeRefusal, New-ManagerDir, Set-StoredApproval, Get-StoredConfidence, Set-StoredConfidence, Get-BuildCommands, Get-EvidenceItem, Get-TopicBranch, Get-SupportedState, Get-AdoptionPlan, Format-AdoptionPlan, Invoke-AdoptionApply, Test-IsParent, Get-ItemOrder, Get-WorkflowConfig, Get-WorkflowConfigProblem, Get-OperatorOnlyMatch, Get-StateIndex, Get-PullOrder, Test-IsExpedited, Get-AssumptionProblem, Get-SharedDriftAt, Get-SliceLayers, Get-SliceProblem, Get-CategoryState, Get-EntryState, Test-StateFlag, Test-IsFinished, Get-StateDef, New-FileBoardAdapter, New-GitHubBoardAdapter, Get-BoardAdapter,
     Get-ItemEvidence, Get-Section, Get-ItemMoves, Get-StateSince, Test-Check, Test-Move, Move-WorkItem, Invoke-WorkflowManager, Format-AttentionList, Get-OpenQuestions, Sync-ItemWatch,
     Get-SpecAgreed, Get-SpecApprovalProblem, Get-SpecApproval, Get-StoredSpec, Set-StoredSpecPresented, Set-StoredSpecApproval, Add-StoredSpecFix, Get-CurrentItemId, Get-StoredApproval,Resolve-SpecPath, Get-SharedSource, Get-RetroNote, Get-TextHash, Test-TextHash, Get-ItemFolder, Get-ItemRecordPath, New-ItemFolder, Get-ItemDocsMode, Get-ArtifactName, Get-ItemArtifacts, Get-ItemArtifactText, Get-ItemArtifactVersions, Get-ItemDocFiles, Publish-ItemDocs, Get-ItemDocsDrift, Restore-ItemDocs, Get-ItemDocsRepoArgs, Get-LastActivity, Get-StoredWkr, Get-ItemRoot, Get-StoredWorktree, Set-StoredWorktree, Get-FrontMatter, Get-SkillText, Get-SkillCopies, Resolve-SkillsFolder, Get-SharedDrift
