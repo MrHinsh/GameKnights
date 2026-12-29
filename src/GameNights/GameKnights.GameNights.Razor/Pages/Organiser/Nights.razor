@@ -32,7 +32,7 @@
 {
     <section class="panel" aria-labelledby="noticehead">
         <h2 id="noticehead">Tell the WhatsApp group</h2>
-        <label for="noticetext" class="note">Everyone registered has been emailed. Paste this into the club's WhatsApp group too.</label>
+        <label for="noticetext" class="note">Everyone registered with an account has been told. Paste this into the club's WhatsApp group too.</label>
         <textarea id="noticetext" readonly rows="3">@Notice</textarea>
         <div class="row"><button class="link" @onclick="() => Notice = null">Done</button></div>
     </section>
@@ -138,7 +138,7 @@ else
 
             <section class="panel" aria-labelledby="whole">
                 <h2 id="whole">The whole night</h2>
-                <p class="note nc-wide">Moving keeps everyone's sign-ups and votes. Cancelling tells everyone signed up by email.</p>
+                <p class="note nc-wide">Moving keeps everyone's registrations and picks.</p>
                 <div class="row">
                     @if (Moving)
                     {
@@ -260,6 +260,22 @@ else
         _watch = night is { } id ? Api.WatchNight(id, Update, saved => Picked(id, saved)) : null;
     }
 
+    /// <summary>The night with no phases yet that has been given its one more read.</summary>
+    private Guid? _phasesAwaited;
+
+    /// <summary>
+    /// A new night's phases are set up moments after it is made, so it is read once more when they have had time to be: the
+    /// outbox runs every half second. On the live page only: the first draw on the server is over before the answer comes.
+    /// </summary>
+    private async Task ReadPhases(Guid made)
+    {
+        await Task.Delay(1500);
+        if (!_closed && _watched == made)
+        {
+            Update();
+        }
+    }
+
     /// <summary>Someone saved their picks: the message says how many have picked, so nothing is read.</summary>
     private void Picked(Guid night, BallotSaved saved) => _ = InvokeAsync(() =>
     {
@@ -314,6 +330,11 @@ else
 
         // The night on show: the one asked for, or, when that one was refused, the one before it.
         Watch(View?.Night?.Id);
+        if (RendererInfo.IsInteractive && View?.Night is { Phases.Count: 0 } made && _phasesAwaited != made.Id)
+        {
+            _phasesAwaited = made.Id;
+            _ = ReadPhases(made.Id);
+        }
     }
 
     private async Task Choose(Guid id)

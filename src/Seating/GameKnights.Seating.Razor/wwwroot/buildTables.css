@@ -103,7 +103,7 @@
 .bw-modal { position: fixed; inset: 0; background: color-mix(in srgb, var(--paper) 65%, transparent); z-index: 40; display: flex; align-items: center; justify-content: center; }
 .bw-box { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px; width: min(520px, 92vw); max-height: 90vh; overflow: auto; }
 .bw-pop { background: var(--surface); border: 1px solid var(--ink-muted); border-radius: 8px; padding: 6px; width: min(360px, 92vw); max-height: 70vh; overflow: auto; box-shadow: 0 8px 24px color-mix(in srgb, var(--paper) 55%, transparent); }
-.bw-pop > button { display: flex; width: 100%; justify-content: space-between; gap: 8px; border: 0; background: transparent; text-align: left; color: var(--ink); }
+.bw-pop > button { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 8px; border: 0; background: transparent; text-align: left; color: var(--ink); }
 .bw-pop > button:hover:not(:disabled) { background: var(--line); }
 .bw-pop-title { margin: 0; padding: 4px 8px; }
 .bw-pop input[type=url] { flex: 1; min-width: 0; }

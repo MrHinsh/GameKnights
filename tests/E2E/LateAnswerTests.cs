@@ -73,7 +73,7 @@ public class LateAnswerTests(RunningApp app) : IClassFixture<RunningApp>
         await Assertions.Expect(mine).ToHaveCountAsync(0);
         if (sheet)
         {
-            // The sheet draws its first cards and "Show more" for the rest.
+            // Sheet view draws its first cards and "Show more" for the rest.
             await page.GetByRole(AriaRole.Button, new() { Name = "Show more" }).ClickAsync();
         }
 
@@ -81,14 +81,14 @@ public class LateAnswerTests(RunningApp app) : IClassFixture<RunningApp>
     }
 
     /// <summary>
-    /// The night stops being shown while its sheet is open (here, the club link is reset): the next update takes the sheet away and
+    /// The night stops being shown while Sheet view is open (here, the club link is reset): the next update takes Sheet view away and
     /// says why, and the page goes on working.
     /// </summary>
     [Fact]
-    public async Task A_sheet_whose_night_can_no_longer_be_shown_says_so_and_does_not_break()
+    public async Task Sheet_view_whose_night_can_no_longer_be_shown_says_so_and_does_not_break()
     {
         // This browser remembers someone the club no longer has, so each update also asks again for their name: while that
-        // answer is on its way the page has no night and the sheet still stands.
+        // answer is on its way the page has no night and Sheet view still stands.
         var gone = await NameAsync("Gone since");
         var page = await (await app.Browser.NewContextAsync(new() { ViewportSize = new() { Width = 1280, Height = 800 } })).NewPageAsync();
         var link = Uri.UnescapeDataString(app.ClubLinkPath[3..]);
@@ -100,7 +100,7 @@ public class LateAnswerTests(RunningApp app) : IClassFixture<RunningApp>
 
         await page.GotoAsync($"{app.BaseUrl}{app.NightPath}?view=whole-night");
         await Assertions.Expect(page.Locator("[data-sheet-live=true]")).ToBeAttachedAsync();
-        // The sheet's own answer to an update from before the reset is slow; the page's comes after it, refused.
+        // Sheet view's own answer to an update from before the reset is slow; the page's comes after it, refused.
         var slow = app.Answers.Next($"/api/nights/{app.CurrentNight.Value}/democracy");
         await ComingAsync(await NameAsync("Before the reset"));
         await slow.WorkedOut;

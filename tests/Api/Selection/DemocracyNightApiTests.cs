@@ -8,7 +8,7 @@ namespace GameKnights.Tests.Api.Selection;
 /// <summary>
 /// Sheet view (#113, User Story 1): one call returns every card to everyone, the
 /// caller's own marked isCaller, the published tables or none, and the code a change would be refused with.
-/// No operation on the sheet takes a person id other than the caller's; organisers keep their "for member" tools.
+/// No operation on Sheet view takes a person id other than the caller's; organisers keep their "for member" tools.
 /// </summary>
 public sealed class DemocracyNightApiTests(ApiApp app) : IClassFixture<ApiApp>
 {
@@ -25,7 +25,7 @@ public sealed class DemocracyNightApiTests(ApiApp app) : IClassFixture<ApiApp>
         var sheet = await app.Member.Get($"{Sheet}?includeRefusals=true").Ok();
 
         Assert.Equal(app.Night.Value, sheet.GetProperty("night").GetProperty("gameNightId").GetGuid());
-        Assert.True(Cards(sheet).Count > 1, "Everyone's cards are on the sheet");
+        Assert.True(Cards(sheet).Count > 1, "Everyone's cards are on Sheet view");
         Assert.True(Card(sheet, app.Dana.Value).GetProperty("isCaller").GetBoolean());
         Assert.All(Cards(sheet).Where(c => c.GetProperty("id").GetGuid() != app.Dana.Value), c => Assert.False(c.GetProperty("isCaller").GetBoolean()));
 
@@ -95,7 +95,7 @@ public sealed class DemocracyNightApiTests(ApiApp app) : IClassFixture<ApiApp>
 
     [Fact]
     [Covers("GET", "/api/nights/{nightId:guid}/democracy")]
-    public async Task A_visitor_with_the_club_link_sees_the_sheet_with_no_card_theirs_and_without_it_is_refused()
+    public async Task A_visitor_with_the_club_link_sees_Sheet_view_with_no_card_theirs_and_without_it_is_refused()
     {
         var visitor = app.NewClient();
         await visitor.Get(Sheet).Refused(HttpStatusCode.Unauthorized, "sign-in-or-name-required");
@@ -128,7 +128,7 @@ public sealed class DemocracyNightApiTests(ApiApp app) : IClassFixture<ApiApp>
     }
 
     /// <summary>
-    /// What the sheet reads and changes for someone signed in, or known by the club-link cookie: the server says who they are.
+    /// What Sheet view reads and changes for someone signed in, or known by the club-link cookie: the server says who they are.
     /// None can be sent a person id: not in the address, not in the query and not in what is sent.
     /// </summary>
     public static TheoryData<string, string> OwnOperations => new()
@@ -155,7 +155,7 @@ public sealed class DemocracyNightApiTests(ApiApp app) : IClassFixture<ApiApp>
 
     [Theory]
     [MemberData(nameof(OwnOperations))]
-    public void No_operation_on_the_sheet_takes_a_person_id(string method, string route)
+    public void No_operation_on_Sheet_view_takes_a_person_id(string method, string route)
     {
         static string Plain(string? r) => "/" + (r ?? "").Trim('/');
         var endpoint = Assert.Single(app.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>(),
@@ -182,7 +182,7 @@ public sealed class DemocracyNightApiTests(ApiApp app) : IClassFixture<ApiApp>
 
     /// <summary>
     /// Through the club link the address names the person, as nobody is signed in. Someone else's account is refused on every one
-    /// the sheet uses, to a visitor and to another member; the ballot of any other name is too (BallotTests).
+    /// Sheet view uses, to a visitor and to another member; the ballot of any other name is too (BallotTests).
     /// </summary>
     [Fact]
     [Covers("POST", "/api/n/{link}/nights/{nightId:guid}/registrations")]
@@ -246,7 +246,7 @@ public sealed class DemocracyNightApiTests(ApiApp app) : IClassFixture<ApiApp>
         Assert.DoesNotContain(night.Hosts, h => h.PersonId == jo);
     }
 
-    /// <summary>A past night's names are never shown: the sheet refuses the same nights as the Night page.</summary>
+    /// <summary>A past night's names are never shown: Sheet view refuses the same nights as the Night page.</summary>
     [Fact]
     [Covers("GET", "/api/nights/{nightId:guid}/democracy")]
     public async Task A_past_night_is_refused_to_everyone_as_the_Night_page_refuses_it()
@@ -275,7 +275,7 @@ public sealed class DemocracyNightApiTests(ApiApp app) : IClassFixture<ApiApp>
     /// <summary>Sheet view is a Democracy night's alone.</summary>
     [Fact]
     [Covers("GET", "/api/nights/{nightId:guid}/democracy")]
-    public async Task A_night_of_another_mode_has_no_sheet()
+    public async Task A_night_of_another_mode_has_no_Sheet_view()
     {
         var ct = TestContext.Current.CancellationToken;
         var night = await NotOpenYetNight.CreateAsync(app.Services, app.Alex, () => app.Services.GetRequiredService<GameKnights.Workers.Dispatch.OutboxDispatcher>().DispatchPendingAsync(ct), ct, daysAhead: 174);
@@ -294,12 +294,12 @@ public sealed class DemocracyNightApiTests(ApiApp app) : IClassFixture<ApiApp>
     }
 
     /// <summary>
-    /// Each choice in the cell it was made in, on everyone's sheet and for the assistant: a 3rd choice alone is the 3rd, and
+    /// Each choice in the cell it was made in, on everyone's Sheet view and for the assistant: a 3rd choice alone is the 3rd, and
     /// clearing the 1st leaves the 2nd and 3rd. The ballot's ranks, which count and seat, still leave the empty places out.
     /// </summary>
     [Fact]
     [Covers("GET", "/api/nights/{nightId:guid}/democracy")]
-    public async Task The_sheet_gives_each_choice_in_its_own_place()
+    public async Task Sheet_view_gives_each_choice_in_its_own_place()
     {
         var ct = TestContext.Current.CancellationToken;
         var (azul, catan, splendor) = (await app.GameAsync("Azul"), await app.GameAsync("CATAN"), await app.GameAsync("Splendor"));
@@ -355,7 +355,7 @@ public sealed class PublishedSheetApiTests(ApiApp app) : IClassFixture<ApiApp>
     [Fact]
     [Covers("GET", "/api/nights/{nightId:guid}/democracy")]
     [Covers("GET", "/api/n/{link}/nights/{nightId:guid}/")]
-    public async Task The_sheets_tables_are_the_Night_pages_once_published_and_none_before()
+    public async Task Sheet_views_tables_are_the_Night_pages_once_published_and_none_before()
     {
         var ct = TestContext.Current.CancellationToken;
         var link = Uri.EscapeDataString(app.ClubLink);
@@ -396,8 +396,8 @@ public sealed class PublishedSheetApiTests(ApiApp app) : IClassFixture<ApiApp>
 }
 
 /// <summary>
-/// What the sheet says a change would be refused with is what the change is then refused with (#113; contracts/api.md, "The
-/// rest"): asked of the sheet first, then done through the operations the sheet uses, in every state of a night. On its own
+/// What Sheet view says a change would be refused with is what the change is then refused with (#113; contracts/api.md, "The
+/// rest"): asked of Sheet view first, then done through the operations Sheet view uses, in every state of a night. On its own
 /// club, as it publishes tables.
 /// </summary>
 public sealed class SheetRefusalsApiTests(ApiApp app) : IClassFixture<ApiApp>
@@ -481,7 +481,7 @@ public sealed class SheetRefusalsApiTests(ApiApp app) : IClassFixture<ApiApp>
     [InlineData("not open yet", true, false, "voting-not-open")]
     [Covers("GET", "/api/nights/{nightId:guid}/democracy")]
     [Covers("PUT", "/api/me/nights/{id:guid}/ballot")]
-    public async Task Saving_choices_is_refused_with_the_code_the_sheet_gave(string state, bool coming, bool organiser, string? code)
+    public async Task Saving_choices_is_refused_with_the_code_Sheet_view_gave(string state, bool coming, bool organiser, string? code)
     {
         var night = await NightAsync(state, coming);
         var who = organiser ? app.Organiser : app.Member;
@@ -492,13 +492,13 @@ public sealed class SheetRefusalsApiTests(ApiApp app) : IClassFixture<ApiApp>
         Assert.Equal((code, code), (said, refused));
     }
 
-    /// <summary>A cancelled night has left the sheet, so there is no code for it to give: it and a change to the caller's choices both answer that it isn't coming up.</summary>
+    /// <summary>A cancelled night has left Sheet view, so there is no code for it to give: it and a change to the caller's choices both answer that it isn't coming up.</summary>
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
     [Covers("GET", "/api/nights/{nightId:guid}/democracy")]
     [Covers("PUT", "/api/me/nights/{id:guid}/ballot")]
-    public async Task A_cancelled_night_has_no_sheet_and_takes_no_choices(bool organiser)
+    public async Task A_cancelled_night_has_no_Sheet_view_and_takes_no_choices(bool organiser)
     {
         var night = await NightAsync("voting open", coming: true);
         await app.Organiser.Post($"/api/game-nights/{night}/cancel").Ok();
@@ -521,7 +521,7 @@ public sealed class SheetRefusalsApiTests(ApiApp app) : IClassFixture<ApiApp>
     [InlineData("kept for someone else", false, false, "people-waiting")]
     [Covers("GET", "/api/nights/{nightId:guid}/democracy")]
     [Covers("POST", "/api/game-nights/{id:guid}/nominations")]
-    public async Task Offering_a_game_is_refused_with_the_code_the_sheet_gave(string state, bool coming, bool organiser, string? code)
+    public async Task Offering_a_game_is_refused_with_the_code_Sheet_view_gave(string state, bool coming, bool organiser, string? code)
     {
         var night = await NightAsync(state, coming);
         if (state is "full" or "kept for the caller" or "kept for someone else")

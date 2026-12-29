@@ -1647,9 +1647,9 @@ a.np-btn { color: var(--ink); text-decoration: none; }
 @media (min-width: 768px) { .np-title { white-space: nowrap; } }
 @media (max-width: 359px) { .np-acts > .np-btn { flex: 1 1 100%; text-align: center; } }
 
-/* Sheet view (#113; the Democracy Razor project's SheetView and popups; board SheetView.dc.html). Colours are the theme's roles only (app.css): the whole
+/* Sheet view (#113; the Democracy Razor project's SheetView and its Sheets folder; board SheetView.dc.html). Colours are the theme's roles only (app.css): the whole
    Nominations column is --accent, Voting --accent-2, Tables --surface, Useful links --bar, and every card is on --bar.
-   The sheet scrolls inside itself, never the page. The hero, pills, buttons, game cards and filters are the Night page's np- classes. */
+   Sheet view scrolls inside itself, never the page. The hero, pills, buttons, game cards and filters are the Night page's np- classes. */
 
 .np-hero.np-bare { margin-bottom: 0; }
 .help-card.sv-help { border-radius: 0; }
@@ -1723,7 +1723,7 @@ button.sv-r:focus-visible, button.sv-cm:focus-visible { outline: 3px solid var(-
 .sv-w li { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; padding: 8px 0; border-top: 1px solid var(--line); }
 .sv-w small { grid-column: 1 / -1; font-size: 1em; line-height: 1.4; color: var(--ink-muted); }
 
-/* The popups: the Night page's sheet, at the bottom of a phone above the tab bar, a dialog on desktop below the header, so the way out always works. */
+/* The sheets, as the Night page's: at the bottom of a phone above the tab bar, a dialog on desktop below the header, so the way out always works. */
 .sv-backdrop { position: fixed; inset: 0; z-index: 45; display: flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--bar) 60%, transparent); }
 .sv-dialog { box-sizing: border-box; width: 480px; max-width: 100%; max-height: 88%; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 16px; border-radius: 14px; background: var(--surface); color: var(--ink); box-shadow: 0 0 0 2px var(--line); }
 .sv-dialog:focus { outline: none; }
@@ -1731,7 +1731,7 @@ button.sv-r:focus-visible, button.sv-cm:focus-visible { outline: 3px solid var(-
 .sv-dialog > * { flex-shrink: 0; }
 .sv-section { margin: 0; padding-top: 14px; border-top: 3px solid var(--ink); font-size: 1.25rem; }
 body:has(.sv-backdrop) .topbar { position: relative; z-index: 46; }
-/* On desktop the popup stays clear of the header, however tall it is. */
+/* On desktop the sheet stays clear of the header, however tall it is. */
 @media (min-width: 768px) { .sv-backdrop { box-sizing: border-box; padding-top: 4rem; } }
 
 @media (max-width: 767px) {

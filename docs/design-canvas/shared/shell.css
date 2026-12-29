@@ -244,6 +244,8 @@ a.gk-change{color:var(--link);font-weight:600;font-size:13px;text-decoration:und
 .gk-sheet-head{display:flex;align-items:center;gap:8px}
 .gk-sheet-head strong{font-family:var(--font-head);font-weight:900;font-size:20px;flex:1}
 /* Stays in view while the sheet scrolls. */
+.gk-spin{flex:none;width:.9em;height:.9em;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:busy-spin .7s linear infinite}
+@media (prefers-reduced-motion:reduce){.gk-spin{animation:none;border-right-color:currentColor;border-style:dotted}}
 .gk-sheet-foot{border-top:1px solid var(--line);padding:10px 0 16px;margin-bottom:-16px;display:flex;gap:8px;position:sticky;bottom:-16px;background:var(--surface)}
 .gk-confirm[hidden]{display:none}
 .gk-confirm{background:color-mix(in srgb,var(--ok) 14%,var(--surface));border-left:4px solid var(--ok);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:6px}

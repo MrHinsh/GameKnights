@@ -17,7 +17,7 @@ namespace GameKnights.Tests.E2E;
 /// <summary>
 /// Sheet view's choices (#113): each stays in the cell it was made in, as on the club's sheet. A 3rd choice alone is the
 /// 3rd, clearing the 1st leaves the 2nd and 3rd where they are, and a game its host withdrew leaves its own cell empty. It
-/// holds after a reload, on everyone else's sheet, and when "Also happy to play" is ticked.
+/// holds after a reload, on everyone else's Sheet view, and when "Also happy to play" is ticked.
 /// </summary>
 [Collection(OwnNightsAppCollection.Name)]
 public class SheetChoicesTests(RunningApp app)
@@ -157,7 +157,7 @@ public class SheetChoicesTests(RunningApp app)
         var first = page.GetByRole(AriaRole.Dialog, new() { Name = "Your 1st choice" });
         await first.GetByRole(AriaRole.Button, new() { Name = "Clear" }).ClickAsync();
         await Assertions.Expect(first).ToContainTextAsync("Nothing chosen yet.");
-        // The popup greys the other choices by their own places.
+        // The sheet greys the other choices by their own places.
         await Assertions.Expect(first.Locator(".np-game").Filter(new() { HasText = b })).ToContainTextAsync("Your 2nd");
         await Assertions.Expect(first.Locator(".np-game").Filter(new() { HasText = c })).ToContainTextAsync("Your 3rd");
         await first.GetByRole(AriaRole.Button, new() { Name = "Close" }).ClickAsync();
@@ -231,7 +231,7 @@ public class SheetChoicesTests(RunningApp app)
 
     /// <summary>A tap does what the person saw to the picks as they are now: a change made in another tab since is never undone by it.</summary>
     [Fact]
-    public async Task A_tap_on_a_sheet_behind_another_tab_changes_only_what_was_tapped()
+    public async Task A_tap_on_a_Sheet_view_behind_another_tab_changes_only_what_was_tapped()
     {
         var night = await NightAsync();
         var names = night.Games.Select(g => g.Name).ToList();
@@ -410,7 +410,7 @@ public class SheetChoicesTests(RunningApp app)
         await ReloadAsync(page);
         await ShowsAsync(page, night, games[2], games[1], games[4], NoneTicked);
 
-        // The host of the 2nd choice takes it back: only the 2nd is empty, on this sheet and on everyone else's.
+        // The host of the 2nd choice takes it back: only the 2nd is empty, on this Sheet view and on everyone else's.
         Assert.True((await UseAsync(sp => sp.GetRequiredService<INominate>().WithdrawAsync(night.Id, night.Games[1].Offer, night.Organiser, Channel.SignedIn, Ct))).IsSuccess);
         await ReloadAsync(page);
         await ShowsAsync(page, night, games[2], Empty, games[4], NoneTicked);

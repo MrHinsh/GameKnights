@@ -25,7 +25,7 @@ If someone already uses your name, add an initial or a nickname, for example "Sa
 ## Signing up for a night
 
 Press **I'm coming** on the night's card in Nights or at the top of its Night page. It then reads **You're coming
-✓**, with **Can't come?** and **Pick your games →**. Plans changed? Press **Can't come?**, and then
+✓**, with **Can't come?** and, while picking is open, **Pick your games →**. Plans changed? Press **Can't come?**, and then
 **Withdraw from this night**. On Sheet view, tap your own name instead. Your picks are removed with
 you: come back while picking is open and you pick again, or after it has closed and you come with no picks. If you have a game on
 the night, withdraw your games first, or ask an organiser.
@@ -59,13 +59,15 @@ GameKnights, not to the club.
 The Night page has two lists, side by side on a desktop and as two tabs on a phone.
 
 **Who's coming** shows everyone signed up, with hosts marked **Hosting**, and their picks in order or "No picks
-yet". Your own row comes first, with **Edit my picks**. Search it with **Find a person or game**. Picks are open:
+yet". Your own row comes first, with **Edit my picks** while picking is open. Search it with **Find a person or game**. Picks are open:
 everyone with the club link can see them, by their "Your name".
 
 **Games offered** shows every game a host is bringing: its card with the host, details and a tutorial link if the host added one, and how many picked it
 1st, 2nd and 3rd; **who** lists them. Search with **Find a game or host**. On a desktop, filter and sort with the
 Game type, Players, Playing time, Complexity, Host, Mechanisms and Most wanted chips; on a phone, **Filters** opens the
-same filters.
+same filters. The games stay in the order they had when you opened the page, while the picks shown on
+them still update. They sort again when you change the sort, search or filters, or open the page again. A game offered
+meanwhile goes at the end.
 
 To bring games yourself, press **Offer a game** and search for them.
 

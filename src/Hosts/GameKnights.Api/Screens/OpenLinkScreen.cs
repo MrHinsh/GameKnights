@@ -152,10 +152,10 @@ public sealed class OpenLinkScreen(
         if (openAs is not null)
         {
             // The caller's own choice, else the club's, is read only when the answer turns on it.
-            var own = NightPresentationChoice.IsDemocracy(nightSettings.Mode) && NightPresentationName.Parse(openAs) is null
+            var own = NightPresentationRules.IsDemocracy(nightSettings.Mode) && NightPresentationName.Parse(openAs) is null
                 ? await viewer.PresentationForAsync(await viewer.CallerAsync(ct), settings, ct)
                 : (NightPresentation?)null;
-            opensAs = NightPresentationChoice.OpensWholeNight(nightSettings.Mode, openAs, own) ? NightPresentation.WholeNight : NightPresentation.Guided;
+            opensAs = NightPresentationRules.OpensWholeNight(nightSettings.Mode, openAs, own) ? NightPresentation.WholeNight : NightPresentation.Guided;
             publishedTables = await seating.CountPublishedTablesAsync(nightId, ct);
             parts = parts with { IncludeWaitingList = opensAs == NightPresentation.Guided };
         }

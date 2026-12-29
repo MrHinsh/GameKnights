@@ -1,10 +1,10 @@
 using GameKnights.Api.Client.Screens;
 using GameKnights.Library.Contracts;
 
-namespace GameKnights.Selection.Modes.Democracy.Razor.Popups;
+namespace GameKnights.Selection.Modes.Democracy.Razor.Sheets;
 
 /// <summary>
-/// One of this week's nominations as Sheet view's popups show it: the game, who hosts it, its player range and its host's
+/// One of this week's nominations as the sheets Sheet view opens show it: the game, who hosts it, its player range and its host's
 /// tutorial, if they gave one.
 /// </summary>
 public sealed record SheetNomination(GameView Game, IReadOnlyList<string> Hosts, int MinPlayers, int MaxPlayers, string? TutorialLink = null)

@@ -168,6 +168,22 @@ public sealed class WantToPlayApiTests(ApiApp app) : IClassFixture<ApiApp>
         Assert.False((await newcomer.Post($"{claim}?link={app.ClubLink}", new ClaimNameInput(null, true)).Ok<ClaimStepView>()).Show);
     }
 
+    /// <summary>Someone already signed in has to sign out first: only Sign in on the club link joins them.</summary>
+    [Fact]
+    [Covers("GET", "/api/game-nights/{id:guid}/host-call")]
+    public async Task Someone_signed_in_who_has_not_joined_is_told_every_step_to_join()
+    {
+        const string steps = "You're signed in but not a club member yet. Sign out, open the club link an organiser shared, then press Sign in there to join.";
+        var (client, _) = await app.NewAccountAsync("steps-not-joined@example.test", "Steps Notjoined");
+
+        foreach (var read in Reads.Append($"/api/game-nights/{app.Night.Value}/host-call"))
+        {
+            using var refused = await client.Get(read);
+            Assert.Equal(HttpStatusCode.Forbidden, refused.StatusCode);
+            Assert.Contains(steps, System.Text.RegularExpressions.Regex.Unescape(await refused.Content.ReadAsStringAsync(Ct)), StringComparison.Ordinal);
+        }
+    }
+
     [Fact]
     public async Task An_assistants_tools_read_both_lists_for_a_member()
     {

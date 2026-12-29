@@ -39,7 +39,8 @@ each handler marked `IMessagesPeople` is recorded as having handled them, so nob
   a bar within a tenth of a second of a tap, with the old page kept until the new one is up; the heading first, then grey
   shapes with a line saying what is loading; "Try again" when a page or its content fails or takes over 30 seconds; and a
   spinner in the button pressed, which is never offered again while the first try may still finish. The messages are said to
-  a screen reader; the bar, shapes and spinner are not.
+  a screen reader; the bar, shapes and spinner are not. The button on a phone's Filters sheet can be pressed while its
+  count loads, as the board `FilterSheet.dc.html` draws it.
 - **Hidden, not disabled.** People without a role do not see its links.
 - **Footer on every page:** "Powered by BGG", linking to boardgamegeek.com, "Built with GameKnights", linking to
   the repository, "Feedback and issues on GitHub", linking to the project's GitHub Discussions in a new tab with a
@@ -121,17 +122,18 @@ Two more each make one sign-in check:
   `MyClubView`) gives the club as the caller sees it: `clubName` and `theme` for anyone, `name`, their Your name, for
   anyone signed in, and `clubLink` for a club member. `App` asks for it once and hands it to the layout and to Home, which are drawn
   in the same request. Stats takes the club's name and the viewer's from it too.
-- **Home's own content**: `GET /api/home` (`IClubApi.GetHomeAsync`, a `HomeView`) gives exactly what Home shows:
+- **Home's own content**: `GET /api/home` (`IClubApi.GetHomeAsync`, a `HomeView`) gives exactly what Home shows, in one part for each kind of caller:
 
-| Who | What they get |
-| --- | --- |
-| A visitor who is not signed in | The welcome text with its facts |
-| A member | How many nights are open now; the current night, whether or not they are coming, with how many are, their picks, games offered and table, and when tables are out by, or that its phase stays open until an organiser closes it; the last night's date and number of tables (`IGameNightQueries.GetLastNightAsync`, `ISeatingQueries.CountPublishedTablesAsync`); their BGG username |
-| An organiser | How many have picked, whether tables are published, and how many members there are and how many are new |
-| A system admin | Whether email is on, how many system admins there are and the backup schedule |
+| Who | Part | What it gives |
+| --- | --- | --- |
+| A visitor who is not signed in | `welcome` (`WelcomeView`) | The welcome text with its facts |
+| A member | `forMember` (`MemberHomeView`) | Who they are (`personId`); how many nights are open now (`nightsWithOpenPhase`); the current night, whether or not they are coming (`currentNight`); the last night's `date` and number of tables, `publishedTableCount` (`lastNight`, a `LastNightView`, from `IGameNightQueries.GetLastNightAsync` and `ISeatingQueries.CountPublishedTablesAsync`); their BGG username (`bggUsername`) |
+| An organiser | `forOrganiser` (`OrganiserHomeView`) | How many have picked for the current night (`picked`, left out when there is none), how many members there are (`memberCount`) and how many are new (`newcomerCount`) |
+| A system admin | `forSystemAdmin` (`SystemAdminHomeView`) | Whether email is on (`emailOn`), how many system admins there are (`systemAdminCount`) and the backup schedule (`backupSchedule`, a `BackupScheduleView`) |
 
-An organiser or system admin who is a member gets the member row as well. The API leaves out what the caller's role
-doesn't allow. The welcome text is read only for someone not signed in; a visitor who is signed in but has not joined
+`currentNight` (`HomeCurrentNightView`) gives the night's `gameNightId` and `date`, how many are coming (`registered`), its attendee limit (`capacity`), its `phases` (each a `PhaseView`), its tables out by time (`tablesOutBy`), whether tables are published (`tablesPublished`) and the caller's own table (`table`, a `HomeTableView`: `tableNo`, `gameName`). While voting is open it also gives how many games the caller has ranked (`pickCount`), how many they can rank (`maxRanks`) and whether they said any game (`anyGame`); while the host call is open, how many games they are bringing (`nominationCount`). An open phase with no closing time in `phases` stays open until an organiser closes it, and Home says so.
+
+An organiser or system admin who is a member gets the member part as well. The API leaves out each part the caller's role doesn't allow. The welcome text is read only for someone not signed in; a visitor who is signed in but has not joined
 gets the page's own text and no club data. How many are new is counted by the rule the Members page uses
 (`IManagePlacementRules.GetNewcomersAsync`). A Home page is 2 API calls in all. For a visitor who is not signed in and
 whose browser remembers a club link, Home first asks whether that link is current (`GetMyNameAsync`): if it is, they go

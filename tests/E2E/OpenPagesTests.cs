@@ -57,7 +57,7 @@ public class OpenPagesTests(RunningApp app) : IClassFixture<RunningApp>
         first.Deliver();
         if (sheet)
         {
-            // Six cards at a time: open them all, once the count says the sheet has read all five.
+            // Six cards at a time: open them all, once the count says Sheet view has read all five.
             int coming;
             using (var scope = app.Services.CreateScope())
             {

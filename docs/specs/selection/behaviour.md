@@ -37,7 +37,7 @@ same sign-ups, picks and nominations.
   offers neither, as the Night page offers no actions then (`nightOpened` is false).
 - **On Sheet view each choice stays in the cell it was made in.** A 3rd choice alone is shown 3rd, with the 1st
   and 2nd empty; clearing the 1st leaves the 2nd and 3rd where they are; and a game its host withdraws leaves its own
-  cell empty. Everyone's sheet, the API and `get_democracy_night` show the same: `ranks` has one entry a place, null
+  cell empty. Everyone's Sheet view, the API and `get_democracy_night` show the same: `ranks` has one entry a place, null
   where it is empty. A choice counts as the place it holds, on every kind of night: scoring, table building, stats and exports
   read the ballot's `places`, so a 3rd choice alone earns a 3rd's points. A ballot's `ranks` are the same games in order with the
   empty places left out. My picks saves each choice in the place it holds too: marking
@@ -57,12 +57,12 @@ same sign-ups, picks and nominations.
   other game to tick, "Also happy to play" says "No other games to tick."
 - **A sheet keeps the keyboard.** Escape closes it after a choice as before one; a choice brings its top, with the game chosen,
   into view; and closing it gives focus back to the cell it was opened from (or to your own card, when that cell is new).
-- **The sheet opens at your own card** when it knows who you are, and once you give your name or sign up.
+- **Sheet view opens at your own card** when it knows who you are, and once you give your name or sign up.
 - **"Host games"** opens the shared game finder alone; the game goes into the lowest free cell (Game 1), which is then the one open. A
   game's players, expansions and tutorial link are set in Host games on the Night page. With no place on the night it says so instead, before asking a
   visitor for a name, and offers "+ Join the reserves": it says the night is full only when it is. The hosting links (`/host-call` and `?host=1`) open it
   at once, on Sheet view as on the Night page.
-- **Three cells, whatever the night ranks.** A night may let people rank more than three games (My picks); the sheet
+- **Three cells, whatever the night ranks.** A night may let people rank more than three games (My picks); Sheet view
   shows and changes the first three, and a game ranked 4th or lower can be chosen into a cell.
 - **A refused change says why**, and the message stays through live updates until the person does something else.
 - **The Night page** is the guided presentation.
@@ -108,7 +108,8 @@ same sign-ups, picks and nominations.
   optional. The game is kept in the club's games; its host can change it later.
 - For each nomination the host can mark it preferred, set the player range, add or remove expansions (up to 10),
   add a tutorial link, and withdraw it.
-  Each game has one Save, for its players, expansion and tutorial link together.
+  Each game has one Save, for its players, expansion and tutorial link together. The games lists keep their order while the page is
+  open, as Games offered does on the [Night page](../game-nights/behaviour.md).
 - Organisers can nominate or withdraw for a chosen member at any time, through the API and the assistant.
 - Every nomination, preferred mark, change and withdrawal is in the audit trail with who made it and how: signed in,
   the club link (by the person signed in, or the name chosen when nobody is), for someone else when an organiser acts
@@ -125,7 +126,7 @@ same sign-ups, picks and nominations.
   where My picks fills places in order ↑ and ↓ reorder, by touch and keyboard, with no drag grip; there, an empty
   place reads "Empty — tap Pick on a game below". On desktop they sit in the right column, which stays in view.
 - Below, "Games offered · x of y" with "Show Not for me (n)" (then "Hide Not for me"), search with the same filters
-  as the Night page and "hide what I've picked", then the cards. Where
+  as the Night page and "hide what I've picked", then the cards, which keep their order while the page is open, as on the Night page. Where
   My picks fills places in order (`picksFillInOrder`; Democracy nights do), each card has Pick, OK and Not for me; Pick puts the game after the last pick, or in the first empty place when the last place is taken, and a picked card reads
   "Picked · 1st ✓". With every place filled, Pick is greyed with "You have 3 picks. Remove one to pick another."
   On any other night the person chooses the place, with 1st, 2nd and 3rd buttons, and OK and Not for me beside them.
