@@ -135,7 +135,7 @@ Two more each make one sign-in check:
 
 An organiser or system admin who is a member gets the member part as well. The API leaves out each part the caller's role doesn't allow. The welcome text is read only for someone not signed in; a visitor who is signed in but has not joined
 gets the page's own text and no club data. How many are new is counted by the rule the Members page uses
-(`IManagePlacementRules.GetNewcomersAsync`). A Home page is 2 API calls in all. For a visitor who is not signed in and
+(`IManagePlacementRules.GetNewcomersAsync`). A Home page is 2 API calls in all, or 1 for someone signed in who has not joined, because Home's own content is not asked for. For a visitor who is not signed in and
 whose browser remembers a club link, Home first asks whether that link is current (`GetMyNameAsync`): if it is, they go
 straight to the club and Home's own content is not asked for; if it is not, Home makes 3 calls. The parity list names
 `GetHomeAsync` with `get_welcome_content` for the visitor's part. It exempts the member, organiser and system admin parts,
