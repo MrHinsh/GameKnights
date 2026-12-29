@@ -119,6 +119,7 @@ public class RoleChangeMessageTests
         public string HostCall() => "https://club.test/host-call";
         public Task<string> ClubLinkAsync(GameNightId night, CancellationToken ct) => Task.FromResult("https://club.test/n/x");
         public Task<string> TablesLinkAsync(GameNightId night, CancellationToken ct) => Task.FromResult("https://club.test/n/x");
+        public Task<string> PlaceOnNightLinkAsync(GameNightId night, CancellationToken ct) => Task.FromResult("https://club.test/n/x");
         public string Channels() => "https://club.test/me/channels";
     }
 
