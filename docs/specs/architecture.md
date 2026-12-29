@@ -161,6 +161,8 @@ All under `src/Hosts/` ([hosts](hosts/README.md)):
 - The Night page asks the browser for its width, the filters and the remembered presentation in one round trip.
 - A live page loads its data for the first draw and again when it goes live. The Tables page keeps the night from its
   first draw.
+- A page that shows what another capability does about a change waits 1.5 seconds, then reads once: Members after a
+  merge is undone, and Night control when a new night has no phases yet.
 - No page's data is cached from one visit to the next. Stats' stored sheets and the remembered BGG searches are the only
   answers kept.
 - Every page can be read within 1 second on the live site, on a phone and a desktop, and used within 1 second on a
@@ -176,7 +178,8 @@ All under `src/Hosts/` ([hosts](hosts/README.md)):
 - **Database:** one SQLite file per deployment (`/home/data/club.db` on Azure), through EF Core. Each capability
   has its own database context and migrations and reads no other capability's tables.
 - **Outbox:** each capability saves its domain events in the same transaction as its change
-  (`OutboxDbContextBase`); the outbox dispatcher delivers them to handlers in other capabilities.
+  (`OutboxDbContextBase`); the outbox dispatcher delivers them to handlers in other capabilities. It runs every
+  half second, so what other capabilities do about a change is done moments after the answer.
 - **SQLite writers wait their turn:** a busy timeout, short transactions and retries, so the workers and requests
   do not fail each other.
 - **Start-up:** in production the app answers at once and readies the database in the background (migrations,

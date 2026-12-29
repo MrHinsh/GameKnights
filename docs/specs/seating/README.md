@@ -73,7 +73,7 @@ reads a draft or a proposal. The Tables page reads `GET /api/n/{link}/nights/{id
 `NightTablesView`): the night's date, start time and venue, its published tables and the viewer's own table. An id sent as
 `you` counts only when it is the signed-in person, or the name-only member this browser's cookie remembers; anyone else
 gets the page without a table of their own. The policies answer names its series (`seriesName`) or its night
-(`nightDate`). The placement rules and policies answers, and every change that answers with them, give Keep-apart pairs,
+(`nightDate`); the answer to a change leaves both out. The placement rules and policies answers, and every change that answers with them, give Keep-apart pairs,
 everyone a pair can be chosen from, and the people marked new only when asked (`includePairs`, `includePeople`,
 `includeNewcomers`). The Policies page for the club asks for pairs and people, and the tools for all three; the policies list
 on Build tables and Club settings, and a series' or a night's policies, ask for none. Who is new comes from `IManagePlacementRules.GetNewcomersAsync`, which Members and Home use. Only the API's own Build tables
