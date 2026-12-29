@@ -384,4 +384,23 @@ public class SheetChoicesTests(RunningApp app)
         await ReloadAsync(other);
         await ShowsAsync(other, night, games[2], "", games[4], "");
     }
+
+    /// <summary>Two taps before the first is saved, as on a slow connection: both are kept.</summary>
+    [Fact]
+    public async Task Two_quick_ticks_are_both_saved()
+    {
+        var night = await NightAsync();
+        var (a, b) = (night.Games[0].Name, night.Games[1].Name);
+        var page = await OpenAsync(night, 390, 844, asThem: true);
+        await page.Locator("[data-mine=true]").GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^Also happy to play") }).ClickAsync();
+        var happy = page.GetByRole(AriaRole.Dialog, new() { Name = "Also happy to play" });
+        await Assertions.Expect(happy.GetByRole(AriaRole.Button, new() { Name = $"OK: {b}" })).ToBeEnabledAsync();
+
+        await happy.EvaluateAsync("(d, names) => names.map(n => [...d.querySelectorAll('button')].find(x => x.getAttribute('aria-label') === n)).forEach(x => x.click())", new[] { $"OK: {a}", $"OK: {b}" });
+
+        await Assertions.Expect(happy.Locator("[aria-pressed=true]")).ToHaveCountAsync(2);
+        await ReloadAsync(page);
+        await page.Locator("[data-mine=true]").GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^Also happy to play") }).ClickAsync();
+        await Assertions.Expect(happy.Locator("[aria-pressed=true]")).ToHaveCountAsync(2);
+    }
 }
