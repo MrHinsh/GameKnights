@@ -14,6 +14,7 @@ using GameKnights.Stats.Contracts;
 using GameKnights.Workers.Dispatch;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Playwright;
 using ModelContextProtocol.Client;
@@ -43,6 +44,17 @@ public sealed class StatsApp : IAsyncLifetime, ISharedBrowser
     public MyCollectionStatsView Collection { get; private set; } = null!;
     public IReadOnlyList<string> OwnedPlayed { get; private set; } = [];
     public const string ShelfOnly = "Shelf Only Game";
+    /// <summary>The club's day: its history runs to 2026, so the week's night has to be in 2026 too, whatever day the tests run.</summary>
+    private static readonly DateTimeOffset Starts = new(2026, 12, 8, 12, 0, 0, TimeSpan.Zero);
+
+    /// <summary>A clock that starts at a set moment and runs on from there.</summary>
+    private sealed class ClockFrom(DateTimeOffset start) : TimeProvider
+    {
+        private readonly long _started = System.GetTimestamp();
+
+        public override DateTimeOffset GetUtcNow() => start + System.GetElapsedTime(_started);
+    }
+
     public IServiceProvider Services => _factory.Services;
     public IPlaywright Playwright { get; private set; } = null!;
     public IBrowser Browser { get; private set; } = null!;
@@ -56,7 +68,8 @@ public sealed class StatsApp : IAsyncLifetime, ISharedBrowser
             .UseSetting("Workers:Enabled", "false")
             .UseSetting("Bgg:UseRecordedStub", "true")
             .UseSetting("Seed:Club", "Sheet")
-            .UseSetting("Seed:SheetFile", Path.Combine(AppContext.BaseDirectory, "assets", "senario-democracy-01.json")));
+            .UseSetting("Seed:SheetFile", Path.Combine(AppContext.BaseDirectory, "assets", "senario-democracy-01.json"))
+            .ConfigureTestServices(s => s.AddSingleton<TimeProvider>(new ClockFrom(Starts))));
         _factory.UseKestrel(0);
         _factory.StartServer();
         BaseUrl = _factory.ClientOptions.BaseAddress.ToString().TrimEnd('/');
