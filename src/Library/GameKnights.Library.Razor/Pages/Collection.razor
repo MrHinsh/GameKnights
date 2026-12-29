@@ -12,7 +12,7 @@
    and who wants to play it. Expansions are not listed (FR-012c). Its [TBD]s, the card's actions, are not built.
     For the club's members and everyone with
    its current link (#113); the API says who else is refused and why, and nobody known signs in first. *@
-<div aria-live="polite" class="sr-status" data-live="@(Live ? "true" : "false")">@Status</div>
+<div aria-live="polite" class="sr-status" data-live="@(Live && (View is not null || Error is not null) ? "true" : "false")">@Status</div>
 
 <div class="me-page wide co-page">
     <h1 class="co-h1">Collection</h1>
@@ -450,7 +450,15 @@
 
         // A remembered page number belongs to the unfiltered list, so remembered filters start at the first page.
         var remembered = !LinkNamesFilters && Apply(Remembered);
-        await Load(remembered && !Live ? 1 : PageQuery ?? 1);
+        var page = remembered && !Live ? 1 : PageQuery ?? 1;
+        if (!Live && RendererInfo.IsInteractive)
+        {
+            // Search and the filters can be used from here on, before the games are in: what is typed or chosen is kept, and asked for in its turn.
+            Live = true;
+            StateHasChanged();
+        }
+
+        await Load(page);
         MyName = (await Viewer!).Value?.Name;
     }
 
@@ -540,6 +548,7 @@
             ["sort"] = Sort == GameSorts.ByName ? null : Sort,
         });
 
+    /// <summary>The page takes typing and presses.</summary>
     private bool Live;
 
     /// <summary>The Collection's filters as remembered in this browser (FR-101-3).</summary>
@@ -570,15 +579,5 @@
         Players = PlayersCount(remembered.Players) is null ? null : remembered.Players;
         PlayTime = remembered.PlayTime;
         return Complexities.Count > 0 || Owners.Count > 0 || Mechanisms.Count > 0 || Types.Count > 0 || Players is not null || PlayTime is not null;
-    }
-
-    protected override void OnAfterRender(bool firstRender)
-    {
-        // Ready to use once the first page is shown, or why there is none.
-        if (!Live && (View is not null || Error is not null))
-        {
-            Live = true;
-            StateHasChanged();
-        }
     }
 }

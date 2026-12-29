@@ -228,6 +228,54 @@ public class CollectionMultiFilterJourneyTests(RunningApp app)
         Assert.Equal(before + 1, app.Answers.Asked("/api/collection/count"));
     }
 
+    /// <summary>
+    /// #45, Loading.dc.html: search and the filters work before the games are in. What is typed and chosen meanwhile is kept and
+    /// is what the list then shows, and the slow first page never takes its place.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Search_and_the_filters_work_while_the_first_games_load(bool phone)
+    {
+        var tag = phone ? "Earlyphone" : "Earlydesk";
+        var (signedIn, _, _) = await FiltersOfTwoGamesAsync(tag);
+        var page = await signedIn.Context.NewPageAsync();
+        if (!phone)
+        {
+            await page.SetViewportSizeAsync(1280, 900);
+        }
+
+        // The page as first sent, then the live page's own first read, held.
+        var sent = app.Answers.Next("/api/collection");
+        var held = app.Answers.Next("/api/collection");
+        sent.Deliver();
+        await page.GotoAsync(app.BaseUrl + "/collection");
+        await held.WorkedOut;
+
+        await Assertions.Expect(page.GetByText("Loading…", new() { Exact = true })).ToBeVisibleAsync();
+        await Assertions.Expect(page.Locator("#co-name")).ToBeEnabledAsync();
+        var names = page.GetByRole(AriaRole.List, new() { Name = "Games" }).GetByRole(AriaRole.Heading);
+        await page.Locator("#co-name").FillAsync(tag);
+        await Assertions.Expect(names).ToHaveTextAsync([$"{tag} heavy", $"{tag} light"]);
+
+        held.Deliver();
+        await page.WaitForTimeoutAsync(1000);
+        await Assertions.Expect(page.Locator("#co-name")).ToHaveValueAsync(tag);
+        await Assertions.Expect(names).ToHaveTextAsync([$"{tag} heavy", $"{tag} light"]);
+
+        // A filter chosen while the first games load.
+        sent = app.Answers.Next("/api/collection");
+        held = app.Answers.Next("/api/collection");
+        sent.Deliver();
+        await page.GotoAsync(app.BaseUrl + $"/collection?name={tag}");
+        await held.WorkedOut;
+        await ApplyFiltersAsync(page, phone, ("Playing time", "Up to 60 min"));
+        await Assertions.Expect(names).ToHaveTextAsync([$"{tag} light"]);
+        held.Deliver();
+        await page.WaitForTimeoutAsync(1000);
+        await Assertions.Expect(names).ToHaveTextAsync([$"{tag} light"]);
+    }
+
     private static ILocator Complexity(ILocator sheet, string choice) =>
         sheet.GetByRole(AriaRole.Group, new() { Name = "Complexity", Exact = true }).GetByRole(AriaRole.Button, new() { Name = choice, Exact = true });
 

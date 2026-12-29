@@ -40,7 +40,7 @@
         <p class="problem" role="alert">@Error</p>
     }
 
-    @if (Club is null || (Tab == "me" && Me is null))
+    @if (Club is null || (Tab == "me" && Me is null) || (Tab == "col" && Collection is null))
     {
         @if (Error is null)
         {
@@ -434,13 +434,15 @@
             (ClubName, MyName) = (club.ClubName, club.Name ?? "");
         }
 
-        Tab = ChosenTab = TabQuery is "me" or "col" ? TabQuery : "club";
+        Tab = ChosenTab = ShownTab = TabQuery is "me" or "col" ? TabQuery : "club";
         ChosenYear = string.IsNullOrWhiteSpace(YearQuery) ? null : YearQuery;
         await Load();
     }
 
-    // The tab and year last chosen, and the year the club's stats shown were asked for. What is shown stays until the answers are in.
+    // The tab and year last chosen, the tab last shown with its stats, and the year the club's stats shown were asked for. For
+    // another year, what is shown stays until the answers are in.
     private string ChosenTab = "club";
+    private string ShownTab = "club";
     private string? ChosenYear;
     private string? ClubYear;
     private int Asked;
@@ -478,10 +480,11 @@
         Error = error;
         if (club is null)
         {
+            Tab = ShownTab;
             return;
         }
 
-        (Club, Me, Collection, ClubYear, Tab) = (club, mine, collection, year, tab);
+        (Club, Me, Collection, ClubYear, Tab, ShownTab) = (club, mine, collection, year, tab, tab);
         Period = Club.Period;
         Years = Club.Years;
         Status = $"Showing {Whose} for {PeriodName}.";
@@ -495,7 +498,8 @@
 
     private Task Show(string tab)
     {
-        ChosenTab = tab;
+        // The tab is chosen at once, and says it is loading until its stats are in.
+        (Tab, ChosenTab, Error) = (tab, tab, null);
         return Load();
     }
 

@@ -25,7 +25,8 @@ public sealed class MeScreen(
     ISeatingQueries seating,
     SeatingScreen seatingScreen,
     OpenLinkScreen openLink,
-    IMyAccount account)
+    IMyAccount account,
+    ClubAccess access)
 {
     public async Task<ApiResult<MeView>> GetAsync(CancellationToken ct)
     {
@@ -116,9 +117,10 @@ public sealed class MeScreen(
         : await nights.GetCurrentAsync(ct) is { } night ? ApiResult<CurrentNightView>.Success(new CurrentNightView(night.Id.Value, night.Date))
         : NoNightComingUp<CurrentNightView>();
 
-    /// <summary>The next night the person is coming to, or else the current night.</summary>
+    /// <summary>The next night the person is coming to, or else the current night, for a member of the club.</summary>
     public async Task<ApiResult<MyNextNightView>> GetNextNightAsync(CancellationToken ct) =>
         await AccountAsync(ct) is not { } me ? MembersOnly<MyNextNightView>()
+        : await access.CheckAsync(null, ct) is { } refusal ? ApiResult<MyNextNightView>.Fail(refusal)
         : await nights.GetNextNightOfAsync(me.Id, ct) is { } night ? ApiResult<MyNextNightView>.Success(new MyNextNightView(night.Id.Value, night.Date))
         : NoNightComingUp<MyNextNightView>();
 
@@ -146,20 +148,29 @@ public sealed class MeScreen(
         return ApiResult<OpenLinkView>.Success(view with { OfferedGames = shown, OfferedTotal = offered.Count });
     }
 
-    /// <summary>A night's offered games alone, by the same filters as the night, and a search of their names, hosts and who picked them.</summary>
+    /// <summary>A night's offered games alone, for a member of the club, by the same filters as the night, and a search of their names, hosts and who picked them.</summary>
     public async Task<ApiResult<OfferedGamesView>> GetOfferedGamesAsync(Guid night, OfferedGameListFilter filter, string? search, CancellationToken ct)
     {
-        if (Problem(filter) is { } problem)
+        if (await AccountAsync(ct) is not { } me)
         {
-            return ApiResult<OfferedGamesView>.Fail("invalid-filter", problem);
+            return MembersOnly<OfferedGamesView>();
         }
 
-        return await AccountAsync(ct) is { } me ? await openLink.GetOfferedGamesAsync(me.Id, night, filter, search, ct) : MembersOnly<OfferedGamesView>();
+        if (await access.CheckAsync(null, ct) is { } refusal)
+        {
+            return ApiResult<OfferedGamesView>.Fail(refusal);
+        }
+
+        return Problem(filter) is { } problem
+            ? ApiResult<OfferedGamesView>.Fail("invalid-filter", problem)
+            : await openLink.GetOfferedGamesAsync(me.Id, night, filter, search, ct);
     }
 
-    /// <summary>What can be picked on a night: its places, its mode and the offered games' names.</summary>
+    /// <summary>What can be picked on a night, for a member of the club: its places, its mode and the offered games' names.</summary>
     public async Task<ApiResult<OfferedGamesToPickView>> GetOfferedGamesToPickAsync(Guid night, CancellationToken ct) =>
-        await AccountAsync(ct) is null ? MembersOnly<OfferedGamesToPickView>() : await openLink.GetOfferedGamesToPickAsync(night, ct);
+        await AccountAsync(ct) is null ? MembersOnly<OfferedGamesToPickView>()
+        : await access.CheckAsync(null, ct) is { } refusal ? ApiResult<OfferedGamesToPickView>.Fail(refusal)
+        : await openLink.GetOfferedGamesToPickAsync(night, ct);
 
     private static string? Problem(OfferedGameListFilter filter) =>
         !string.IsNullOrWhiteSpace(filter.PlayTime) && OfferedGameFinder.PlayTimeMinutes(filter.PlayTime) is null ? "playTime is short, medium or long."

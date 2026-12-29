@@ -31,13 +31,13 @@ public sealed class WhichNightTests(ApiApp app) : IClassFixture<ApiApp>
         await app.Member.Put($"/api/me/nights/{second.GameNightId}/registration").Ok();
         Assert.Equal(new MyNextNightView(second.GameNightId, second.Date), await app.Member.Get("/api/me/nights/next").Ok<MyNextNightView>());
 
-        // Someone coming to none gets the current night, and so does someone who has not joined the club.
+        // Someone coming to none gets the current night.
         await app.Member.Delete($"/api/me/nights/{second.GameNightId}/registration").Ok();
         Assert.Equal(first.GameNightId, (await app.Member.Get("/api/me/nights/next").Ok<MyNextNightView>()).GameNightId);
-        var (newcomer, _) = await app.NewAccountAsync("which-night@example.test", "Newcomer Night");
-        Assert.Equal(first.GameNightId, (await newcomer.Get("/api/me/nights/next").Ok<MyNextNightView>()).GameNightId);
 
-        // The current night by itself is for the club's members.
+        // Both are for the club's members.
+        var (newcomer, _) = await app.NewAccountAsync("which-night@example.test", "Newcomer Night");
+        await newcomer.Get("/api/me/nights/next").Refused(HttpStatusCode.Forbidden, "members-only");
         await newcomer.Get("/api/game-nights/current").Refused(HttpStatusCode.Forbidden, "members-only");
         await app.Anonymous.Get("/api/game-nights/current").Refused(HttpStatusCode.Forbidden, "members-only");
         await app.Anonymous.Get("/api/me/nights/next").Refused(HttpStatusCode.Forbidden, "members-only");

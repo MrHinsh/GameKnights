@@ -527,6 +527,7 @@ public class StatsPageTests(StatsApp app)
         {
             await on.GetByRole(AriaRole.Tab, new() { Name = tab, Exact = true }).ClickAsync();
             await Assertions.Expect(on.GetByRole(AriaRole.Tab, new() { Name = tab, Exact = true })).ToHaveAttributeAsync("aria-selected", "true");
+            await Assertions.Expect(on.GetByRole(AriaRole.Tabpanel, new() { Name = tab, Exact = true })).ToBeVisibleAsync();
         }
 
         var before = Asked();
@@ -548,6 +549,66 @@ public class StatsPageTests(StatsApp app)
         await page.GetByLabel("Year").SelectOptionAsync("all");
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Your weight · All time", Exact = true })).ToBeVisibleAsync();
         Assert.Equal((opened.Club + 1, opened.Mine + 2, opened.Collection + 1), Asked());
+    }
+
+    /// <summary>#45: a tab whose stats are slow is chosen at once and says it is loading; the one before it never looks like it.</summary>
+    [Theory]
+    [InlineData("Me", "/api/stats/me")]
+    [InlineData("My collection", "/api/stats/my-collection")]
+    public async Task A_tab_is_chosen_at_once_while_its_stats_load(string tab, string path)
+    {
+        var page = await SignInAsync("/stats", phone: true);
+        await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
+        var club = page.GetByRole(AriaRole.Tabpanel, new() { Name = "Club", Exact = true });
+        await Assertions.Expect(club).ToBeVisibleAsync();
+
+        var held = app.Answers.Next(path);
+        await page.GetByRole(AriaRole.Tab, new() { Name = tab, Exact = true }).ClickAsync();
+        await held.WorkedOut;
+        await Assertions.Expect(page.GetByRole(AriaRole.Tab, new() { Name = tab, Exact = true })).ToHaveAttributeAsync("aria-selected", "true");
+        await Assertions.Expect(page.Locator(".st-page").GetByText("Loading…", new() { Exact = true })).ToBeVisibleAsync();
+        await Assertions.Expect(club).ToHaveCountAsync(0);
+
+        held.Deliver();
+        await Assertions.Expect(page.GetByRole(AriaRole.Tabpanel, new() { Name = tab, Exact = true })).ToBeVisibleAsync();
+        await Assertions.Expect(page.Locator(".st-page").GetByText("Loading…", new() { Exact = true })).ToHaveCountAsync(0);
+
+        // A tab that could not be read says why, and says it is loading when it is tried again.
+        await page.GetByLabel("Year").SelectOptionAsync("all");
+        await Assertions.Expect(page.Locator(".sr-status")).ToContainTextAsync("for all time.");
+        await page.GetByRole(AriaRole.Tab, new() { Name = "Club", Exact = true }).ClickAsync();
+        await page.GetByLabel("Year").SelectOptionAsync("2025");
+        await Assertions.Expect(page.Locator(".sr-status")).ToContainTextAsync("for 2025.");
+        app.Answers.RefuseNext(path, "Busy just now.");
+        await page.GetByRole(AriaRole.Tab, new() { Name = tab, Exact = true }).ClickAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Alert)).ToHaveTextAsync("Busy just now.");
+        held = app.Answers.Next(path);
+        await page.GetByRole(AriaRole.Tab, new() { Name = tab, Exact = true }).ClickAsync();
+        await held.WorkedOut;
+        await Assertions.Expect(page.Locator(".st-page").GetByText("Loading…", new() { Exact = true })).ToBeVisibleAsync();
+        held.Deliver();
+        await Assertions.Expect(page.GetByRole(AriaRole.Tabpanel, new() { Name = tab, Exact = true })).ToBeVisibleAsync();
+    }
+
+    /// <summary>#45: of two tabs chosen one after the other, the later stays, whichever stats arrive last.</summary>
+    [Fact]
+    public async Task A_late_tab_never_takes_the_place_of_the_one_chosen_after_it()
+    {
+        var page = await SignInAsync("/stats", phone: true);
+        await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
+        var first = app.Answers.Next("/api/stats/me");
+        await page.GetByRole(AriaRole.Tab, new() { Name = "Me", Exact = true }).ClickAsync();
+        await first.WorkedOut;
+
+        await page.GetByRole(AriaRole.Tab, new() { Name = "My collection", Exact = true }).ClickAsync();
+        var shown = page.GetByRole(AriaRole.Tabpanel, new() { Name = "My collection", Exact = true });
+        await Assertions.Expect(shown).ToBeVisibleAsync();
+
+        first.Deliver();
+        await page.WaitForTimeoutAsync(1000);
+        await Assertions.Expect(shown).ToBeVisibleAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Tab, new() { Name = "My collection", Exact = true })).ToHaveAttributeAsync("aria-selected", "true");
+        await Assertions.Expect(page.GetByRole(AriaRole.Tabpanel, new() { Name = "Me", Exact = true })).ToHaveCountAsync(0);
     }
 
     [Fact]

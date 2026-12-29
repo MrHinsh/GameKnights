@@ -677,6 +677,9 @@ public sealed class OfferedGameFilterTests(ApiApp app) : IClassFixture<ApiApp>
         await ellis.Get($"{Night}/offered-games?players=0").Refused(HttpStatusCode.BadRequest, "invalid-filter");
         await ellis.Get($"/api/me/nights/{Guid.NewGuid()}/offered-games").Refused(HttpStatusCode.NotFound, "night-not-found");
         await app.Anonymous.Get($"{Night}/offered-games").Forbidden();
+        var (newcomer, _) = await app.NewAccountAsync("offered-games@example.test", "Newcomer Games");
+        await newcomer.Get($"{Night}/offered-games").Refused(HttpStatusCode.Forbidden, "members-only");
+        await newcomer.Get($"{Night}/offered-games?search=a&playTime=forever").Refused(HttpStatusCode.Forbidden, "members-only");
     }
 
     /// <summary>What can be picked is the night's own places, mode and games by name, and holds nobody else.</summary>
@@ -696,6 +699,8 @@ public sealed class OfferedGameFilterTests(ApiApp app) : IClassFixture<ApiApp>
 
         await ellis.Get($"/api/me/nights/{Guid.NewGuid()}/offered-games/to-pick").Refused(HttpStatusCode.NotFound, "night-not-found");
         await app.Anonymous.Get($"{Night}/offered-games/to-pick").Forbidden();
+        var (newcomer, _) = await app.NewAccountAsync("games-to-pick@example.test", "Newcomer Picks");
+        await newcomer.Get($"{Night}/offered-games/to-pick").Refused(HttpStatusCode.Forbidden, "members-only");
     }
 
     [Fact]
