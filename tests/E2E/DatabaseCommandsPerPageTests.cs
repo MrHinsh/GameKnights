@@ -27,7 +27,7 @@ public sealed partial class DatabaseCommandsPerPageTests(ITestOutputHelper outpu
     /// <summary>The most each page takes, for each kind of person. Lower a number when a page takes less; raising one makes the page slower.</summary>
     private static readonly Dictionary<string, Dictionary<string, int>> Most = new()
     {
-        ["/"] = Anyone(22, 24, 21, 29, 31),
+        ["/"] = Anyone(20, 22, 21, 28, 30),
         ["/n/{Link}"] = Anyone(18, 20, 32, 32, 32),
         ["/n/{Link}/nights/{NightId:guid}?view=guided"] = Anyone(26, 26, 50, 50, 50),
         ["/n/{Link}/nights/{NightId:guid}?view=whole-night"] = Anyone(44, 52, 80, 80, 80),
@@ -40,8 +40,8 @@ public sealed partial class DatabaseCommandsPerPageTests(ITestOutputHelper outpu
         ["/me"] = SignedIn(37),
         ["/me/notifications"] = new(SignedIn(35)) { [Named] = 5 },
         ["/me/ai-assistant"] = SignedIn(5),
-        ["/organiser"] = Organisers(39),
-        ["/organiser/nights"] = Organisers(39),
+        ["/organiser"] = Organisers(37),
+        ["/organiser/nights"] = Organisers(37),
         ["/organiser/nights/new"] = Organisers(23),
         ["/organiser/build-tables"] = Organisers(53),
         ["/organiser/nights/{NightId:guid}/print"] = Organisers(18),

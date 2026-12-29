@@ -104,7 +104,8 @@ public sealed class NightControlScreen(
         var offered = await selection.GetOfferedGamesAsync(night.Id, ct);
         // Only people coming count as having picked; a host's default picks count as theirs (FR-016a).
         var picked = await selection.GetPeopleWhoHaveChosenAsync(night.Id, ct);
-        var registered = await nights.CountRegistrationsAsync(night.Id, ct);
+        // Who has picked is worked out from these same registrations, so they are read once.
+        var registered = (await nights.GetRegistrationsAsync(night.Id, ct)).Count;
         bool? published = includeTablesPublished ? (await seating.GetNightsWithPublishedTablesAsync([night.Id], ct)).Contains(night.Id) : null;
         var hosts = offered.SelectMany(o => o.Hosts.Select(h => h.Host)).Distinct().Count();
 

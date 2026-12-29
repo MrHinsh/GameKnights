@@ -46,17 +46,17 @@ public sealed class PublishNightChanges(ISelectionQueries queries, INightLiveUpd
             return;
         }
 
-        var ballots = await queries.GetBallotsAsync(night, cancellationToken);
-        if (ballots.FirstOrDefault(b => b.PersonId == domainEvent.PersonId) is not { IsDefault: false } saved)
-        {
-            await CountsAndNightAsync(night, cancellationToken);
-            return;
-        }
-
         // Counted from the ballots just read, not worked out a second time.
+        var ballots = await queries.GetBallotsAsync(night, cancellationToken);
         var counts = SelectionQueries.CountRanked(
             (await queries.GetOfferedGamesAsync(night, cancellationToken)).Select(o => o.GameId), ballots.Select(b => b.Ranks).ToList());
         await live.RankedCountsChangedAsync(night, counts, cancellationToken);
+        if (ballots.FirstOrDefault(b => b.PersonId == domainEvent.PersonId) is not { IsDefault: false } saved)
+        {
+            await live.NightOutOfDateAsync(night, cancellationToken);
+            return;
+        }
+
         await live.BallotSavedAsync(night, new BallotSaved(
             saved.PersonId.Value, Ids(saved.Places ?? saved.Ranks), Ids(saved.Ok), Ids(saved.No), saved.AnyGame, saved.PreferredComplexity?.ToString(),
             saved.UpdatedAt, counts, ballots.Count(b => b.HasChosen)), cancellationToken);

@@ -49,7 +49,7 @@ public sealed partial class ReadsAtTheClubsSizeTests(ClubApp app, ITestOutputHel
         foreach (var (path, most) in new[]
         {
             ("/api/past-nights/?page=1&pageSize=50", 9),
-            ("/api/home", 24),
+            ("/api/home", 23),
             ("/api/collection?page=1", 7),
             ("/api/collection?page=1&complexity=Light", 8),
             ("/api/collection/count?complexity=Light", 3),

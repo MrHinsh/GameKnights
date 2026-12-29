@@ -2,6 +2,8 @@
 @using System.Globalization
 @using Microsoft.AspNetCore.Components.Authorization
 @inject IClubApi Api
+@inject IAttendeePassReader Pass
+@inject NavigationManager Navigation
 <PageTitle>@ClubName</PageTitle>
 
 <AuthorizeView>
@@ -154,8 +156,8 @@
                 {
                     <p class="wl-next">Next night: @next.ToString("dddd d MMMM", En)</p>
                 }
-                @* Back through the club's link if this browser came through it; otherwise "get the link from an organiser". *@
-                <AttendeeReturn />
+                @* A browser that came through the club's link, still current, never gets here (OnInitializedAsync). *@
+                <p class="lead" role="status">Get the link from an organiser to see the game nights, sign up and vote.</p>
             </div>
             @if (Welcome is { } w)
             {
@@ -264,6 +266,14 @@
         // Someone signed in who has not joined is told how to, in the page's own words.
         if (user?.Identity?.IsAuthenticated == true && !user.IsInRole("Member"))
         {
+            return;
+        }
+
+        // The link is the key (docs/archive/design.md, Club link): a browser that came through the club link before, and whose link
+        // has not been reset since, goes straight back to it, so nothing of this page is read for it.
+        if (user?.Identity?.IsAuthenticated != true && Pass.Read() is { } pass && (await Api.GetMyNameAsync(pass.Link)).Ok)
+        {
+            Navigation.NavigateTo("/n/" + Uri.EscapeDataString(pass.Link));
             return;
         }
 

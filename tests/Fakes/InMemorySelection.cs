@@ -16,7 +16,7 @@ public class InMemorySelection : ISelectionQueries
     public Task<IReadOnlyList<OfferedGameDto>> GetOfferedGamesAsync(GameNightId night, CancellationToken ct) => Task.FromResult(Offered);
     public Task<IReadOnlyDictionary<GameNightId, IReadOnlyList<OfferedGameDto>>> GetOfferedGamesAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct) => EachNight.Of(nights, n => GetOfferedGamesAsync(n, ct));
 
-    public Task<IReadOnlyList<RankedCount>> GetRankedCountsAsync(GameNightId night, CancellationToken ct) =>
+    public virtual Task<IReadOnlyList<RankedCount>> GetRankedCountsAsync(GameNightId night, CancellationToken ct) =>
         Task.FromResult<IReadOnlyList<RankedCount>>(Offered.Select(o => new RankedCount(o.GameId.Value, Ballots.Count(b => b.Ranks.Contains(o.GameId)))).ToList());
 
     public Task<IReadOnlyList<PersonId>> GetHostsAsync(GameNightId night, CancellationToken ct) =>

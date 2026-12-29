@@ -93,6 +93,7 @@ public class NightStrategyTests
         public Task<IReadOnlyDictionary<GameNightId, IReadOnlyList<Table>>> GetPublishedAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct) =>
             Task.FromResult<IReadOnlyDictionary<GameNightId, IReadOnlyList<Table>>>(
                 _all.Where(p => nights.Contains(p.GameNightId) && p.Published is not null).ToDictionary(p => p.GameNightId, p => p.Published!));
+        public Task<int?> CountPublishedTablesAsync(GameNightId night, CancellationToken ct) => Task.FromResult(_all.FirstOrDefault(p => p.GameNightId == night)?.Published?.Count);
         public Task<IReadOnlySet<GameNightId>> GetNightsWithPublishedTablesAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct) =>
             Task.FromResult<IReadOnlySet<GameNightId>>(_all.Where(p => nights.Contains(p.GameNightId) && p.Published is not null).Select(p => p.GameNightId).ToHashSet());
         public Task<PointsPerRank?> GetPointsAsync(GameNightId night, CancellationToken ct) => Task.FromResult(_all.FirstOrDefault(p => p.GameNightId == night)?.Points);

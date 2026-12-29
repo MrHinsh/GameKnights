@@ -167,6 +167,12 @@ public sealed class SeatingRepository(SeatingDbContext db, RequestReads? reads =
             (await Published(ids).Select(p => new { p.GameNightId, Tables = EF.Property<List<Table>?>(p, "_published") }).ToListAsync(ct))
                 .Where(p => p.Tables is not null).ToDictionary(p => p.GameNightId, p => (IReadOnlyList<Table>)p.Tables!));
 
+    public Task<int?> CountPublishedTablesAsync(GameNightId night, CancellationToken ct) =>
+        // The published tables are one JSON column, so they are counted there.
+        _reads.OnceAsync(this, night, async () => (await db.Database.SqlQuery<int?>($"""
+            SELECT json_array_length("Published") AS "Value" FROM "seating_SeatingPlan" WHERE "GameNightId" = {night.Value}
+            """).ToListAsync(ct)).SingleOrDefault());
+
     public Task<PointsPerRank?> GetPointsAsync(GameNightId night, CancellationToken ct) =>
         _reads.OnceAsync(this, night, () => db.Plans.AsNoTracking().Where(p => p.GameNightId == night).Select(p => p.Points).FirstOrDefaultAsync(ct));
 

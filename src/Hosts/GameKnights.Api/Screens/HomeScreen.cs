@@ -45,33 +45,37 @@ public sealed class HomeScreen(
         var night = upcoming.Count > 0 ? upcoming[0] : null;
         var forSystemAdmin = await membership.IsSystemAdminAsync(me, ct) ? await SystemAdminAsync(ct) : null;
         return ApiResult<HomeView>.Success(new HomeView(
-            ForMember: await MemberAsync(me, upcoming, night, ct),
+            ForMember: await MemberAsync(me, role == RoleDto.Organiser, upcoming, night, ct),
             ForOrganiser: role == RoleDto.Organiser ? await OrganiserAsync(night, ct) : null,
             ForSystemAdmin: forSystemAdmin));
     }
 
-    private async Task<MemberHomeView> MemberAsync(PersonId me, IReadOnlyList<GameNightDto> upcoming, GameNightDto? night, CancellationToken ct)
+    private async Task<MemberHomeView> MemberAsync(PersonId me, bool isOrganiser, IReadOnlyList<GameNightDto> upcoming, GameNightDto? night, CancellationToken ct)
     {
         var phases = await selection.GetPhasesAsync(upcoming.Select(n => n.Id).ToList(), ct);
         var last = await nights.GetLastNightAsync(ct);
         return new MemberHomeView(
             me.Value,
             upcoming.Count(n => IsOpen(phases[n.Id], Democracy.Voting) || IsOpen(phases[n.Id], Democracy.HostCall)),
-            night is null ? null : await CurrentNightAsync(me, night, phases[night.Id], ct),
+            night is null ? null : await CurrentNightAsync(me, isOrganiser, night, phases[night.Id], ct),
             last is null ? null : new LastNightView(last.Date, await seating.CountPublishedTablesAsync(last.Id, ct) ?? 0),
             (await account.GetAsync(me, ct))?.BggUsername);
     }
 
-    private async Task<HomeCurrentNightView> CurrentNightAsync(PersonId me, GameNightDto night, IReadOnlyList<PhaseDto> phases, CancellationToken ct)
+    private async Task<HomeCurrentNightView> CurrentNightAsync(PersonId me, bool isOrganiser, GameNightDto night, IReadOnlyList<PhaseDto> phases, CancellationToken ct)
     {
-        var published = (await seating.GetNightsWithPublishedTablesAsync([night.Id], ct)).Contains(night.Id);
+        // Null until the tables are published; the person's own table is then found in what was read here.
+        var published = await seating.GetPublishedAsync(night.Id, ct) is not null;
+        // An organiser's part needs everyone coming, so theirs are read once and counted; anyone else has two light reads.
+        var coming = isOrganiser ? await nights.GetRegistrationsAsync(night.Id, ct) : null;
         var view = new HomeCurrentNightView(
-            night.Id.Value, night.Date, await nights.CountRegistrationsAsync(night.Id, ct), night.Capacity,
+            night.Id.Value, night.Date, coming?.Count ?? await nights.CountRegistrationsAsync(night.Id, ct), night.Capacity,
             phases.Select(p => new PhaseView(p.Kind, p.OpensAt, p.ClosesAt, p.State.ToString())).ToList(), published);
         if (IsOpen(phases, Democracy.Voting))
         {
             // Only someone who is coming has picks on the night.
-            var ballot = await nights.IsRegisteredAsync(night.Id, me, ct) ? await selection.GetBallotAsync(night.Id, me, ct) : null;
+            var isComing = coming?.Any(r => r.PersonId == me) ?? await nights.IsRegisteredAsync(night.Id, me, ct);
+            var ballot = isComing ? await selection.GetBallotAsync(night.Id, me, ct) : null;
             view = view with
             {
                 PickCount = ballot?.Ranks.Count ?? 0,

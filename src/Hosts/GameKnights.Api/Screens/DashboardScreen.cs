@@ -75,7 +75,7 @@ public sealed class DashboardScreen(
         var reminder = await ReminderAsync(night, phases, settings, Local, ct);
         return ApiResult<DashboardView>.Success(new DashboardView(
             night.Id.Value, settings.Name, night.Date, night.StartTime, night.Venue,
-            stages, await nights.CountRegistrationsAsync(night.Id, ct), night.Capacity, offered.Count,
+            stages, (await nights.GetRegistrationsAsync(night.Id, ct)).Count, night.Capacity, offered.Count,
             picked.Count, reminder,
             offered.SelectMany(o => o.Hosts).Select(h => h.Host).Distinct().Count(), published));
     }

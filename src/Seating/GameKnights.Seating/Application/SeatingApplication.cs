@@ -17,6 +17,8 @@ public interface ISeatingRepository
     Task<IReadOnlyList<SeatingPlan>> GetAllAsync(CancellationToken ct);
     /// <summary>The published tables alone of each of these nights, without drafts and proposals; a night not published is left out.</summary>
     Task<IReadOnlyDictionary<GameNightId, IReadOnlyList<Table>>> GetPublishedAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct);
+    /// <summary>How many tables the night has published, counted in the database with none of them read; null until they are published.</summary>
+    Task<int?> CountPublishedTablesAsync(GameNightId night, CancellationToken ct);
     /// <summary>The points an organiser set for the night, without its tables and proposals; null when none are.</summary>
     Task<PointsPerRank?> GetPointsAsync(GameNightId night, CancellationToken ct);
     /// <summary>Which of these nights are published.</summary>
@@ -689,8 +691,7 @@ public sealed class SeatingQueries(
     public Task<IReadOnlySet<GameNightId>> GetNightsWithPublishedTablesAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct) =>
         repo.GetNightsWithPublishedTablesAsync(nights, ct);
 
-    public async Task<int?> CountPublishedTablesAsync(GameNightId night, CancellationToken ct) =>
-        (await repo.GetPublishedAsync([night], ct)).GetValueOrDefault(night)?.Count;
+    public Task<int?> CountPublishedTablesAsync(GameNightId night, CancellationToken ct) => repo.CountPublishedTablesAsync(night, ct);
 
     public async Task<TableDto?> GetTableOfAsync(GameNightId night, PersonId person, CancellationToken ct) =>
         (await GetPublishedAsync(night, ct))?.FirstOrDefault(t => t.Host == person || t.Seats.Contains(person));

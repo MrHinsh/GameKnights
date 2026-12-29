@@ -95,6 +95,39 @@ public class PublishNightChangesTests
             throw new InvalidOperationException("The night's ballots were read.");
     }
 
+    /// <summary>#45: whether the saver's ballot still counts or not, the ballots are read once, and the counts come from them.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_saved_ballot_reads_the_nights_ballots_once(bool stillCounts)
+    {
+        var night = new ReadOnce
+        {
+            Offered = [new(A, [])],
+            Ballots = [new(stillCounts ? Voter : Host, [A], [], [], Channel.OpenLink, false, SavedAt)],
+        };
+        await new PublishNightChanges(night, _live).HandleAsync(new VotesChanged(Night, Voter, null, Channel.OpenLink, "{}"), TestContext.Current.CancellationToken);
+
+        Assert.Equal(1, night.Reads);
+        Assert.Equal([new RankedCount(A.Value, 1)], Assert.Single(_live.Counts).Counts);
+        Assert.Equal((stillCounts ? 1 : 0, stillCounts ? 0 : 1), (_live.Ballots.Count, _live.OutOfDate.Count));
+    }
+
+    /// <summary>Counts both queries that read the night's ballots.</summary>
+    private sealed class ReadOnce : InMemorySelection
+    {
+        public int Reads { get; private set; }
+
+        public override Task<IReadOnlyList<RankedCount>> GetRankedCountsAsync(GameNightId night, CancellationToken ct) => Read(base.GetRankedCountsAsync(night, ct));
+        public override Task<IReadOnlyList<BallotDto>> GetBallotsAsync(GameNightId night, CancellationToken ct) => Read(base.GetBallotsAsync(night, ct));
+
+        private T Read<T>(T answer)
+        {
+            Reads++;
+            return answer;
+        }
+    }
+
     /// <summary>A nomination made or withdrawn, and who is coming (FR-022), can alter the counts, so everyone listening gets them.</summary>
     [Fact]
     public async Task A_change_that_can_alter_the_counts_sends_them_and_has_the_pages_read_again()

@@ -194,7 +194,8 @@ public sealed class MeScreen(
 
         if (await seating.GetTableOfAsync(nightId, me.Id, ct) is not { } mine)
         {
-            var published = (await seating.GetNightsWithPublishedTablesAsync([nightId], ct)).Contains(nightId);
+            // The tables just looked through, not read again: null until they are published.
+            var published = await seating.GetPublishedAsync(nightId, ct) is not null;
             return ApiResult<MyTableView>.Success(new MyTableView(night, details.Date, published, null, false));
         }
 

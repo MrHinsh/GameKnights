@@ -104,6 +104,7 @@ public sealed class ManyNightsInOneQueryTests(ClubApp app) : IClassFixture<ClubA
             }
 
             Assert.Equivalent(await seating.GetPublishedAsync(id, Ct), tables.GetValueOrDefault(id), strict: true);
+            Assert.Equal(tables.GetValueOrDefault(id)?.Count, await seating.CountPublishedTablesAsync(id, Ct));
         }
 
         Assert.Equal([first], registrations[full].Select(r => r.PersonId));
