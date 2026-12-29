@@ -13,7 +13,8 @@ One workspace for the organiser, at `/organiser/build-tables`.
 - The header counts people seated, tables against the limit and first choices, says draft or published, and has
   the one Publish.
 - **Games by points.** Every offered game with its points, under every strategy. Ticking a game runs it: it gets a
-  table with its host seated. Unticking removes the table and its people return to Not seated.
+  table with its host seated. Unticking removes the table and its people return to Not seated. A host runs one table: while it
+  runs, their other games can't be ticked or added with "＋ Table", and each says why, for example "Not available: Hannah already runs a table".
 - **Voters.** For any game: everyone who voted for it, with their rank or OK mark, and
   whether they are seated. People can be seated from this list ("Who wants this"). People on any game come last,
   with the badge "any game" (or "any light game" and so on, where they said how heavy) and no points, unless they marked the game "Not for me"; its count is of the 1st, 2nd and 3rd choices alone.

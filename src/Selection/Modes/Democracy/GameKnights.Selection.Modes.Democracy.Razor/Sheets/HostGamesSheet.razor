@@ -73,12 +73,12 @@
     [Parameter] public bool Full { get; set; }
     /// <summary>They have a place on the night.</summary>
     [Parameter] public bool Coming { get; set; }
-    /// <summary>The host's games as the sheet shows them now, each by its number.</summary>
+    /// <summary>The host's games as Sheet view shows them now, each by its number.</summary>
     [Parameter] public IReadOnlyList<(int Number, Guid Game)> Games { get; set; } = [];
     [Parameter] public EventCallback OnJoinReserves { get; set; }
     [Parameter] public string? ReadOnlyReason { get; set; }
     [Parameter] public EventCallback OnClose { get; set; }
-    /// <summary>The host's games changed: the sheet reloads.</summary>
+    /// <summary>The host's games changed: Sheet view reloads.</summary>
     [Parameter] public EventCallback OnChanged { get; set; }
     [Parameter] public EventCallback<string> OnStatus { get; set; }
 
@@ -121,7 +121,7 @@
     private (Guid?, bool, bool, bool, string?)? _asOf;
 
     /// <summary>
-    /// Read when it opens, and again when the sheet shows that what the host may do, or their games, changed meanwhile: a reserve is
+    /// Read when it opens, and again when Sheet view shows that what the host may do, or their games, changed meanwhile: a reserve is
     /// given a place, the night fills, offering opens or closes, another device changes a game (#113).
     /// </summary>
     protected override async Task OnParametersSetAsync()

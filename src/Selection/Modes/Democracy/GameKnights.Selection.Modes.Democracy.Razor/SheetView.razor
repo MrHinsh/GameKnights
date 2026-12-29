@@ -5,8 +5,8 @@
 @implements IDisposable
 @* Sheet view (#113; docs/design-canvas/selection/modes/democracy/SheetView.dc.html): a Democracy night laid out as
    the club's sign-up sheet. Four columns in order (Nominations, Voting, Tables, Useful links), every card seven rows,
-   a bare hero and the help note. You fill in only your own cards: tapping one of your cells opens that cell's popup,
-   and every choice saves at once; once its phase closes the popup is read only and says why. Everyone else's cards are read only. The sheet scrolls sideways inside itself,
+   a bare hero and the help note. You fill in only your own cards: tapping one of your cells opens that cell's own sheet,
+   and every choice saves at once; once its phase closes the cell's sheet is read only and says why. Everyone else's cards are read only. Sheet view scrolls sideways inside itself,
    never the page. *@
 
 @* Live once the page is interactive and its cards are in: before that a tap does nothing. *@
@@ -32,7 +32,7 @@ else
         @* The one remembered-name line, above the hero, as on the Night page. *@
         <p class="sv-remembered" data-me-line>You're @remembered on this device. <a href="@AttendeePassPaths.Forget("/n/" + Link)" data-enhance-nav="false">Not you? Forget me on this device</a></p>
     }
-    @* The Night page's shared hero with the facts only (NightHero, Bare): no buttons, the sheet's own cards do it all. *@
+    @* The Night page's shared hero with the facts only (NightHero, Bare): no buttons, Sheet view's own cards do it all. *@
     @Hero?.Invoke(n)
 
     <details class="help-card sv-help">
@@ -47,8 +47,8 @@ else
         <p class="sv-me" data-me-line><span>Signed in as <b>@name</b>@Place(viewer)</span></p>
     }
 
-    @* A choice that could not be saved says so in its own popup, which covers this. *@
-    @if ((Error ?? LoadError) is { } problem && Popup?.Kind is not (PopupKind.Choice or PopupKind.Happy or PopupKind.Leave))
+    @* A choice that could not be saved says so in its own sheet, which covers this. *@
+    @if ((Error ?? LoadError) is { } problem && OnTop?.Kind is not (SheetKind.Choice or SheetKind.Happy or SheetKind.Leave))
     {
         <p class="problem" role="alert">@problem</p>
     }
@@ -77,8 +77,8 @@ else
                             @* An empty cell past the most the club lets a host bring now takes no game. *@
                             @if (mine && (game is not null || at <= Data.MaxNominationsPerHost))
                             {
-                                @* Once nominations close the cell loses its marker, and its popup is read only and says why. *@
-                                <button type="button" class="sv-r @(CanHostNow ? "sv-ed sv-srch" : "sv-ro") @(CanHostNow && game is null ? "sv-empty" : null)" aria-haspopup="dialog" @onclick="() => OpenPopup(PopupKind.Host, at)"><span>Game @at:</span><span>@(game?.Game.Name ?? (CanHostNow ? "Find a game…" : ""))</span></button>
+                                @* Once nominations close the cell loses its marker, and its sheet is read only and says why. *@
+                                <button type="button" class="sv-r @(CanHostNow ? "sv-ed sv-srch" : "sv-ro") @(CanHostNow && game is null ? "sv-empty" : null)" aria-haspopup="dialog" @onclick="() => OpenSheet(SheetKind.Host, at)"><span>Game @at:</span><span>@(game?.Game.Name ?? (CanHostNow ? "Find a game…" : ""))</span></button>
                             }
                             else
                             {
@@ -100,7 +100,7 @@ else
             @* Voting *@
             <section class="sv-col sv-vote" aria-labelledby="sv-h-vote">
                 <h2 id="sv-h-vote" class="sv-hd">Voting<small>General Sign-up &amp; Voting</small></h2>
-                <div class="sv-intro">Pick your top @Math.Min(ChoicePopup.Cells, Data.MaxRanks) from the list of nominations. Open to other games? Tick them under "Also happy to play": it helps muchly with table sorting.</div>
+                <div class="sv-intro">Pick your top @Math.Min(ChoiceSheet.Cells, Data.MaxRanks) from the list of nominations. Open to other games? Tick them under "Also happy to play": it helps muchly with table sorting.</div>
                 @foreach (var (p, i) in ShownCards())
                 {
                     var mine = IsMine(p.Id);
@@ -114,32 +114,32 @@ else
                         @if (mine)
                         {
                             @* Your own name opens "Can't come?"; it keeps its ▾ once picking closes. *@
-                            <button type="button" class="sv-r sv-t sv-ed" aria-haspopup="dialog" @onclick="() => OpenPopup(PopupKind.Leave, 0)"><span>Participant @Two(i + 1):</span><span>@p.Name</span></button>
+                            <button type="button" class="sv-r sv-t sv-ed" aria-haspopup="dialog" @onclick="() => OpenSheet(SheetKind.Leave, 0)"><span>Participant @Two(i + 1):</span><span>@p.Name</span></button>
                         }
                         else
                         {
                             <div class="sv-r sv-t"><span>Participant @Two(i + 1):</span><span>@p.Name</span></div>
                         }
-                        @for (var s = 0; s < ChoicePopup.Cells; s++)
+                        @for (var s = 0; s < ChoiceSheet.Cells; s++)
                         {
                             var slot = s;
                             var pick = p.AnyGame && s == 0 ? AnyGameWords.InPlaceOfPicks(p.PreferredComplexity) : p.Ranks.ElementAtOrDefault(s)?.Name;
                             @if (mine && s < Data.MaxRanks)
                             {
-                                @* Once voting closes the cell loses its ▾, and its popup is read only and says why. *@
-                                <button type="button" class="sv-r @(edit ? "sv-ed" : "sv-ro") @(edit && pick is null ? "sv-empty" : null)" aria-haspopup="dialog" @onclick="() => OpenPopup(PopupKind.Choice, slot)">
-                                    <span>@ChoicePopup.Ordinal(s) Choice:</span><span>@(pick ?? (edit ? "Choose…" : ""))</span>
+                                @* Once voting closes the cell loses its ▾, and its sheet is read only and says why. *@
+                                <button type="button" class="sv-r @(edit ? "sv-ed" : "sv-ro") @(edit && pick is null ? "sv-empty" : null)" aria-haspopup="dialog" @onclick="() => OpenSheet(SheetKind.Choice, slot)">
+                                    <span>@ChoiceSheet.Ordinal(s) Choice:</span><span>@(pick ?? (edit ? "Choose…" : ""))</span>
                                 </button>
                             }
                             else
                             {
-                                <div class="sv-r"><span>@ChoicePopup.Ordinal(s) Choice:</span><span>@pick</span></div>
+                                <div class="sv-r"><span>@ChoiceSheet.Ordinal(s) Choice:</span><span>@pick</span></div>
                             }
                         }
                         <div class="sv-c">Also happy to play:</div>
                         @if (mine)
                         {
-                            <button type="button" class="sv-cm @(edit ? "sv-ed" : "sv-ro")" aria-haspopup="dialog" aria-label="@($"Also happy to play: {(p.OkGames.Count > 0 ? string.Join(", ", p.OkGames.Select(g => g.Name)) : edit ? TapToTick : "none")}")" @onclick="() => OpenPopup(PopupKind.Happy, 0)">
+                            <button type="button" class="sv-cm @(edit ? "sv-ed" : "sv-ro")" aria-haspopup="dialog" aria-label="@($"Also happy to play: {(p.OkGames.Count > 0 ? string.Join(", ", p.OkGames.Select(g => g.Name)) : edit ? TapToTick : "none")}")" @onclick="() => OpenSheet(SheetKind.Happy, 0)">
                                 <span>@if (p.OkGames.Count > 0) {@string.Join(", ", p.OkGames.Select(g => g.Name))} else if (edit) {<span class="sv-ph">@TapToTick</span>}</span>
                             </button>
                         }
@@ -168,7 +168,7 @@ else
                             var waiting = Data.WaitingList.ElementAtOrDefault(k);
                             @if (waiting is not null && waiting.Id == Who)
                             {
-                                <button type="button" class="sv-r sv-ed" aria-haspopup="dialog" @onclick="() => OpenPopup(PopupKind.Leave, 0)"><span>Reserve @(k + 1):</span><span>@waiting.Name</span></button>
+                                <button type="button" class="sv-r sv-ed" aria-haspopup="dialog" @onclick="() => OpenSheet(SheetKind.Leave, 0)"><span>Reserve @(k + 1):</span><span>@waiting.Name</span></button>
                             }
                             else
                             {
@@ -224,30 +224,30 @@ else
         </div>
     </div></div>
 
-    @if (Popup is { } open && MyCard() is var card && Data.Hosts.FirstOrDefault(x => IsMine(x.PersonId)) is var hosting)
+    @if (OnTop is { } open && MyCard() is var card && Data.Hosts.FirstOrDefault(x => IsMine(x.PersonId)) is var hosting)
     {
         @switch (open.Kind)
         {
-            case PopupKind.Choice when card is not null:
-                <ChoicePopup Slot="open.Slot" Picks="card.Ranks" AnyGame="card.AnyGame" OnChooseAnyGame="ChooseAnyGame" PreferredComplexity="@card.PreferredComplexity" OnPrefer="Prefer" Nominations="Nominations()" Busy="Busy" Error="@Error" ReadOnlyReason="@VotingClosedReason"
+            case SheetKind.Choice when card is not null:
+                <ChoiceSheet Slot="open.Slot" Picks="card.Ranks" AnyGame="card.AnyGame" OnChooseAnyGame="ChooseAnyGame" PreferredComplexity="@card.PreferredComplexity" OnPrefer="Prefer" Nominations="Nominations()" Busy="Busy" Error="@Error" ReadOnlyReason="@VotingClosedReason"
                              OnClose="Close" OnChoose="Choose" OnClear="Clear" />
                 break;
-            case PopupKind.Happy when card is not null:
-                <HappyPopup Picks="card.Ranks" Ok="card.OkGames" Nominations="Nominations()" Busy="Busy" Error="@Error" ReadOnlyReason="@VotingClosedReason"
+            case SheetKind.Happy when card is not null:
+                <HappySheet Picks="card.Ranks" Ok="card.OkGames" Nominations="Nominations()" Busy="Busy" Error="@Error" ReadOnlyReason="@VotingClosedReason"
                             OnClose="Close" OnToggle="ToggleOk" />
                 break;
-            case PopupKind.Host:
-                <HostGamesPopup Number="open.Slot == 0 ? null : open.Slot" HostName="@(hosting?.Name ?? card?.Name ?? "")" OnNumbered="n => Popup = new Open(PopupKind.Host, n)"
+            case SheetKind.Host:
+                <HostGamesSheet Number="open.Slot == 0 ? null : open.Slot" HostName="@(hosting?.Name ?? card?.Name ?? "")" OnNumbered="n => OnTop = new Open(SheetKind.Host, n)"
                                 Link="@Link" NightId="NightId" PersonId="Who" ReadOnlyReason="@HostClosedReason" IsReserve="Data.WaitingList.Any(r => r.Id == Who)" Full="n.Full"
                                 Coming="card is not null" Games="(hosting?.Nominations ?? []).Select(g => (g.Number, g.Game.Id)).ToList()"
                                 OnClose="Close" OnChanged="HostChanged" OnStatus="s => Status = s" OnJoinReserves="JoinReservesInstead" />
                 break;
-            case PopupKind.Leave:
-                <LeavePopup Date="n.Date" Hosting="hosting is not null" ReservePlace="@ReservePlace()" PlaceIsKept="Data.WaitingList.Count > 0" Busy="Busy" Error="@Error"
+            case SheetKind.Leave:
+                <LeaveSheet Date="n.Date" Hosting="hosting is not null" ReservePlace="@ReservePlace()" PlaceIsKept="Data.WaitingList.Count > 0" Busy="Busy" Error="@Error"
                             OnClose="Close" OnLeave="Leave" />
                 break;
-            case PopupKind.Join:
-                <JoinPopup Link="@Link" NightId="NightId" Date="n.Date" NameOnly="Popup.Slot is ReservesSlot or HostSlot" OnClose="Close" OnJoined="Joined" />
+            case SheetKind.Join:
+                <JoinSheet Link="@Link" NightId="NightId" Date="n.Date" NameOnly="OnTop.Slot is ReservesSlot or HostSlot" OnClose="Close" OnJoined="Joined" />
                 break;
         }
     }
@@ -264,7 +264,7 @@ else
     [Parameter] public Guid? SignedIn { get; set; }
     /// <summary>The name this browser remembers, for someone who isn't on the night yet.</summary>
     [Parameter] public string? MyName { get; set; }
-    /// <summary>The Night page's shared hero with the facts only, drawn from this sheet's own counts.</summary>
+    /// <summary>The Night page's shared hero with the facts only, drawn from Sheet view's own counts.</summary>
     [Parameter] public RenderFragment<DemocracyNightFacts>? Hero { get; set; }
 
     /// <summary>Picking has never opened on this night, whether or not hosts are still offering.</summary>
@@ -291,7 +291,7 @@ else
     /// </summary>
     private const int HostSlot = 2;
 
-    private enum PopupKind { Choice, Happy, Host, Leave, Join }
+    private enum SheetKind { Choice, Happy, Host, Leave, Join }
 
     /// <summary>
     /// A Host card's Game cells: as many as the club lets a host bring, and never fewer than the highest number a game of theirs
@@ -302,15 +302,16 @@ else
     /// <summary>"up to 3 games": the most the club lets a host bring.</summary>
     private string UpToGames => $"up to {Data!.MaxNominationsPerHost} {(Data.MaxNominationsPerHost == 1 ? "game" : "games")}";
 
-    private sealed record Open(PopupKind Kind, int Slot);
+    private sealed record Open(SheetKind Kind, int Slot);
 
     private DemocracyNight? Data;
-    private Open? Popup;
+    /// <summary>The sheet open over Sheet view; null when none is.</summary>
+    private Open? OnTop;
     private Guid? Remembered;
     private int ShownCount = PageSize;
     /// <summary>Why the person's last change was refused; it stays until they act again, through any live update.</summary>
     private string? Error;
-    /// <summary>Why the sheet could not be read; the next read that works clears it.</summary>
+    /// <summary>Why Sheet view could not be read; the next read that works clears it.</summary>
     private string? LoadError;
     private bool _hostingOpened;
     private string? Status;
@@ -339,7 +340,7 @@ else
         : Data is { NightOpened: false } ? ScreenWords.OfferingNotOpen
         : ScreenWords.OfferingClosed;
 
-    /// <summary>Set for someone the sheet knows when it opens, and once someone is named or signs up: the next render brings their own cards into view.</summary>
+    /// <summary>Set for someone Sheet view knows when it opens, and once someone is named or signs up: the next render brings their own cards into view.</summary>
     private bool _showOwn = true;
 
     /// <summary>The person was named or signed up here, so focus goes to their card too: the button they pressed has gone.</summary>
@@ -374,7 +375,7 @@ else
 
     protected override async Task OnParametersSetAsync()
     {
-        // The Night page draws this again after each update it reads, the same update this sheet is reading for.
+        // The Night page draws this again after each update it reads, the same update Sheet view is reading for.
         await _nights.UpdateAsync(async () =>
         {
             await Reload();
@@ -437,7 +438,7 @@ else
         _watch?.Dispose();
     }
 
-    private void Close() => Popup = null;
+    private void Close() => OnTop = null;
 
     private async Task HostChanged()
     {
@@ -451,7 +452,7 @@ else
 
     /// <summary>
     /// "Withdraw from this night" and "Leave the Reserves List": the same withdraw as the Night page's. Their card goes, and
-    /// the button to come back takes its place; the sheet stays open.
+    /// the button to come back takes its place; Sheet view stays open.
     /// </summary>
     private async Task Leave() => await Run(async () =>
     {
@@ -459,9 +460,9 @@ else
         var r = await Api.WithdrawAsync(Link, NightId, Who!.Value);
         if (r.Ok)
         {
-            // The sheet is read first, so the popup and the name it was opened from go together, and focus goes on from there.
+            // Sheet view is read first, so the open sheet and the name it was opened from go together, and focus goes on from there.
             await Reload();
-            Popup = null;
+            OnTop = null;
             SavedAt = null;
             Status = reserve ? "You've left the Reserves List for this night." : "You're no longer coming to this night.";
         }
@@ -470,10 +471,10 @@ else
     });
 
     /// <summary>Opening a cell is acting again: what the last change was refused for goes.</summary>
-    private void OpenPopup(PopupKind kind, int slot)
+    private void OpenSheet(SheetKind kind, int slot)
     {
         Error = null;
-        Popup = new Open(kind, slot);
+        OnTop = new Open(kind, slot);
     }
 
     /// <summary>
@@ -484,16 +485,16 @@ else
     {
         if (Who is null && !Data!.MustWaitForPlace)
         {
-            OpenPopup(PopupKind.Join, HostSlot);
+            OpenSheet(SheetKind.Join, HostSlot);
             return;
         }
 
-        OpenPopup(PopupKind.Host, 0);
+        OpenSheet(SheetKind.Host, 0);
     }
 
     private async Task JoinReservesInstead()
     {
-        Popup = null;
+        OnTop = null;
         await JoinReserves();
     }
 
@@ -502,7 +503,7 @@ else
     {
         if (Who is not { } who)
         {
-            Popup = new Open(PopupKind.Join, 0);
+            OnTop = new Open(SheetKind.Join, 0);
             return;
         }
 
@@ -525,7 +526,7 @@ else
     {
         if (Who is null)
         {
-            Popup = new Open(PopupKind.Join, ReservesSlot);
+            OnTop = new Open(SheetKind.Join, ReservesSlot);
             return;
         }
 
@@ -536,7 +537,7 @@ else
                 ? (await Api.WaitForPlaceAsync(NightId)) is { Ok: false } r ? r.Message : null
                 : await JS.InvokeAsync<string?>("gkWaitForPlace", NightId);
             await Reload();
-            // Refused because the name just given already has its place here, or its place on the list: the sheet shows it as theirs.
+            // Refused because the name just given already has its place here, or its place on the list: Sheet view shows it as theirs.
             var coming = MyCard() is not null;
             if (error is not null && !coming && Data!.WaitingList.All(p => p.Id != Who))
             {
@@ -552,9 +553,9 @@ else
 
     private async Task Joined(PersonView person)
     {
-        var reserves = Popup?.Slot == ReservesSlot;
-        var hosting = Popup?.Slot == HostSlot;
-        Popup = null;
+        var reserves = OnTop?.Slot == ReservesSlot;
+        var hosting = OnTop?.Slot == HostSlot;
+        OnTop = null;
         if (!person.HasAccount)
         {
             // The browser remembers the name (the club-link cookie, set by the API), as on the Night page; this session forwards it.
@@ -573,7 +574,7 @@ else
         _showOwn = _justNamed = true;
         if (hosting)
         {
-            Popup = new Open(PopupKind.Host, 0);
+            OnTop = new Open(SheetKind.Host, 0);
             return;
         }
 
@@ -581,7 +582,7 @@ else
     }
 
     // Each tap is what the person saw and asked for, made on the ballot as it is now (BallotChanges): what another tab has
-    // changed since this sheet was drawn stays.
+    // changed since Sheet view was drawn stays.
 
     /// <summary>Each choice stays in the cell it was made in (#113): the others keep their places, empty or not.</summary>
     private Task Choose((int Slot, Guid Game) choice) => SaveBallot(b => b.Choose(choice.Game, choice.Slot));
@@ -597,14 +598,14 @@ else
 
     /// <summary>
     /// "Any Game (No Preference)" (FR-021): replaces every pick and tick, and keeps the "Not for me" marks. It is the 1st Choice
-    /// from whichever cell it was chosen, so the popup stays open as that one, to ask how heavy.
+    /// from whichever cell it was chosen, so the cell's sheet stays open as that one, to ask how heavy.
     /// </summary>
     private async Task ChooseAnyGame()
     {
         await SaveBallot(b => b.ChooseAnyGame());
-        if (Popup is { Kind: PopupKind.Choice } && MyCard() is { AnyGame: true })
+        if (OnTop is { Kind: SheetKind.Choice } && MyCard() is { AnyGame: true })
         {
-            Popup = new Open(PopupKind.Choice, 0);
+            OnTop = new Open(SheetKind.Choice, 0);
         }
     }
 
@@ -626,7 +627,7 @@ else
         }
 
         // A game its host has withdrawn is still on the saved ballot, and a ballot holding one is refused whole: its cell is
-        // empty, as the sheet shows it, and the others keep their places. The nominations are read now, as one may have just gone.
+        // empty, as Sheet view shows it, and the others keep their places. The nominations are read now, as one may have just gone.
         await Reload();
         var offered = Nominations().Select(n => n.Game.Id).ToHashSet();
         // The ballot is read last, straight before the change is saved.

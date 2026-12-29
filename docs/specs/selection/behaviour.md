@@ -37,7 +37,7 @@ same sign-ups, picks and nominations.
   offers neither, as the Night page offers no actions then (`nightOpened` is false).
 - **On Sheet view each choice stays in the cell it was made in.** A 3rd choice alone is shown 3rd, with the 1st
   and 2nd empty; clearing the 1st leaves the 2nd and 3rd where they are; and a game its host withdraws leaves its own
-  cell empty. Everyone's sheet, the API and `get_democracy_night` show the same: `ranks` has one entry a place, null
+  cell empty. Everyone's Sheet view, the API and `get_democracy_night` show the same: `ranks` has one entry a place, null
   where it is empty. A choice counts as the place it holds, on every kind of night: scoring, table building, stats and exports
   read the ballot's `places`, so a 3rd choice alone earns a 3rd's points. A ballot's `ranks` are the same games in order with the
   empty places left out. My picks saves each choice in the place it holds too: marking
@@ -57,12 +57,12 @@ same sign-ups, picks and nominations.
   other game to tick, "Also happy to play" says "No other games to tick."
 - **A sheet keeps the keyboard.** Escape closes it after a choice as before one; a choice brings its top, with the game chosen,
   into view; and closing it gives focus back to the cell it was opened from (or to your own card, when that cell is new).
-- **The sheet opens at your own card** when it knows who you are, and once you give your name or sign up.
+- **Sheet view opens at your own card** when it knows who you are, and once you give your name or sign up.
 - **"Host games"** opens the shared game finder alone; the game goes into the lowest free cell (Game 1), which is then the one open. A
   game's players, expansions and tutorial link are set in Host games on the Night page. With no place on the night it says so instead, before asking a
   visitor for a name, and offers "+ Join the reserves": it says the night is full only when it is. The hosting links (`/host-call` and `?host=1`) open it
   at once, on Sheet view as on the Night page.
-- **Three cells, whatever the night ranks.** A night may let people rank more than three games (My picks); the sheet
+- **Three cells, whatever the night ranks.** A night may let people rank more than three games (My picks); Sheet view
   shows and changes the first three, and a game ranked 4th or lower can be chosen into a cell.
 - **A refused change says why**, and the message stays through live updates until the person does something else.
 - **The Night page** is the guided presentation.
