@@ -40,9 +40,14 @@ public sealed class PublishNightChanges(ISelectionQueries queries, INightLiveUpd
     public async Task HandleAsync(VotesChanged domainEvent, CancellationToken cancellationToken)
     {
         var night = domainEvent.GameNightId;
+        if (domainEvent.Channel == Channel.System)
+        {
+            await CountsAndNightAsync(night, cancellationToken);
+            return;
+        }
+
         var ballots = await queries.GetBallotsAsync(night, cancellationToken);
-        if (domainEvent.Channel == Channel.System
-            || ballots.FirstOrDefault(b => b.PersonId == domainEvent.PersonId) is not { IsDefault: false } saved)
+        if (ballots.FirstOrDefault(b => b.PersonId == domainEvent.PersonId) is not { IsDefault: false } saved)
         {
             await CountsAndNightAsync(night, cancellationToken);
             return;

@@ -75,6 +75,26 @@ public class PublishNightChangesTests
         Assert.Equal(3, _live.Counts.Count);
     }
 
+    /// <summary>#45: a ballot that went with a withdrawal has nothing to give, so the night's ballots are read once, for the counts alone.</summary>
+    [Fact]
+    public async Task A_ballot_that_went_with_a_withdrawal_does_not_read_the_ballots_to_look_for_it()
+    {
+        await new PublishNightChanges(new BallotsNotToBeRead { Offered = [new(A, [])] }, _live)
+            .HandleAsync(new VotesChanged(Night, Voter, null, Channel.System, "{}"), TestContext.Current.CancellationToken);
+
+        var (night, counts) = Assert.Single(_live.Counts);
+        Assert.Equal(Night, night);
+        Assert.Equal([new RankedCount(A.Value, 0)], counts);
+        Assert.Equal([Night], _live.OutOfDate);
+        Assert.Empty(_live.Ballots);
+    }
+
+    private sealed class BallotsNotToBeRead : InMemorySelection
+    {
+        public override Task<IReadOnlyList<BallotDto>> GetBallotsAsync(GameNightId night, CancellationToken ct) =>
+            throw new InvalidOperationException("The night's ballots were read.");
+    }
+
     /// <summary>A nomination made or withdrawn, and who is coming (FR-022), can alter the counts, so everyone listening gets them.</summary>
     [Fact]
     public async Task A_change_that_can_alter_the_counts_sends_them_and_has_the_pages_read_again()
