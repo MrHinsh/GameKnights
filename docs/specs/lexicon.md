@@ -38,7 +38,7 @@ These are the system's terms, set by the API and system spec. What a screen show
 | Attendee limit | An optional cap on registrations for a night. None by default. Screens say Participant limit | Capacity |
 | Full | A night whose attendee limit is set and reached. A night with no limit is never full | Sold out |
 | Waiting list | The people waiting for a place on a night, in the order they asked (`waitingList`). While the host call or voting is open the first gets each free place at once; at any other time they stay on the list and a free place is kept for them. Screens say Reserves List, and call a person on it a reserve | Waitlist, standby |
-| Must wait for a place | What a newcomer to a night must do when it is full or anyone is on its waiting list: join the list instead of signing up (`mustWaitForPlace`) | |
+| Must wait for a place | Said of a night that is full or has anyone on its waiting list: people join the list instead of signing up, and only an organiser can sign anyone up (`mustWaitForPlace`) | |
 | Table limit | An optional cap on the number of games that run. It never caps the players at a table | Seat limit |
 
 ## Selection
