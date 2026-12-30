@@ -18,13 +18,16 @@ What the system does.
 - When a host looks for a game to offer, the games the club already knows show at once, whatever the case typed. BGG's
   other games are added at the end when it answers. If it doesn't answer, the club's games stay, with "Try again", which
   asks BGG only. The API and `search_games` refuse with `bgg-unavailable`, and answer when asked for `clubGamesOnly`.
+  `otherBggGamesOnly` gives BGG's other games alone: those that would follow the club's games in the whole answer, and
+  none for a pasted link to a game the club knows. Asking for both is refused with `invalid-filter`.
 - BGG's answer to a search is remembered until the site restarts; past 1,000 searches the oldest goes first. The same search
   made twice at once asks BGG once, and one person leaving does not stop the other's. A search BGG didn't answer is asked
   again. Nothing is kept about who searched.
 - Expansions and accessories are left out of a search, and a pasted link to one is refused with `game-not-found`. An
   add-on can't be offered as a game, however it is chosen. A pasted link to a game the club knows shows at once; with
-  `clubGamesOnly`, one it doesn't know gives an empty list. A saved game is marked `AddOn` when it is loaded, or when a
-  search answer lists it as an add-on.
+  `clubGamesOnly`, one it doesn't know gives an empty list. What counts as a link to a game on BGG is defined once, in
+  `BggLink` in Library's Contracts. A saved game is marked `AddOn` when it is loaded, or when a search answer lists it
+  as an add-on.
 - Every BGG call goes through one gate: one at a time, at least 5 seconds apart, a failed call included. Background work
   also holds a lease, `bgg-refresh`, a row in Library's own `Lease` table, so only one worker does it. BGG's "try again"
   answer is retried through the gate, and the site's standard HTTP retries are off for BGG.
