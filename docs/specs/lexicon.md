@@ -1,9 +1,7 @@
 # Lexicon
 
-One word for each thing in the system, for the API, the MCP tools, the code and these pages to use. A name already in
-the code stays until it is renamed. The original design's glossary is in [docs/archive/design.md](../archive/design.md) (Glossary).
-
-These are the system's terms, set by the API and system spec. What a screen shows is set by the UX spec and the club's theme, and may differ.
+One word for each thing in the system, used by the API, the MCP tools, the code and these pages. A name already in the code
+stays until it is renamed. A screen may show another word, set by the [design canvas](../design-canvas/README.md).
 
 ## People and roles
 
@@ -14,13 +12,13 @@ These are the system's terms, set by the API and system spec. What a screen show
 | Member | A person who has used the club link, with an account or name-only | Attendee, user |
 | Name-only member | A member without an account, known by name, who takes part through the club link | Anonymous user |
 | Visitor | Someone on Home who is not a member, signed in or not | Guest |
-| Role | Member or organiser. Participant and host are facts about one game night, not roles | |
+| Role | Member or organiser. Participant and host are facts about one game night, not roles. System admin is a flag beside the role | |
 | Organiser | A member who runs the club. Needs an account | Operator, admin |
 | System admin | A person who looks after the deployment: theme, email, import, export, backups, app feedback. A flag on a membership; may also be an organiser | Organiser |
 | Participant | A member registered for a given game night | Attendee |
 | Host | A member running a game on a given game night. Nominating a game makes a person a host | |
 | Player | A participant seated at a table | |
-| App feedback | What someone tells the people who build GameKnights about the app, not the club: the question, the moment it was asked, the answer and whether they may be contacted (`appFeedback`). Read only by system admins; kept 365 days | Review, rating |
+| App feedback | What someone tells the people who build GameKnights about the app, not the club: the question, the moment it was asked, the answer and whether they may be contacted (`appFeedback`). Read only by system admins | Review, rating |
 | Newcomer | A member flagged as new: automatically for their first game nights, or marked by an organiser. A hint for placement rules; it never blocks the person | |
 
 ## Nights
@@ -29,15 +27,15 @@ These are the system's terms, set by the API and system spec. What a screen show
 | --- | --- | --- |
 | Club link | The club's one shared link (`/n/{link}`), the same until an organiser resets it. Using it makes a person a member, who sees every upcoming night, signs up, hosts, picks games and sees the tables with no account | Open link, invite link |
 | Game night | One dated occurrence, from a series or one-off | Event (a domain event in the code) |
-| Current night | The next night that is not closed or cancelled, by date and then start time (`GetCurrentAsync`) | |
+| Current night | The next night that is not closed or cancelled, by date and then start time | |
 | Active night | A night whose host call has opened and which has not yet happened or been cancelled | |
 | The file's night | The one night whose nominations, registrations and ballots a club file carries. An export takes the soonest upcoming night that has any, or else the current night; an import takes the night on the date the file gives, or else on the next of the file's own meeting day | |
 | Game night series | A repeating pattern that game nights come from, with its own day, times and venue | Schedule |
 | Registration | A member's place on a game night's list | RSVP, booking |
-| Sign-up | Adding your name to a game night. There is no registration phase | Registration window |
+| Sign-up | Adding your name to a game night | Registration window |
 | Attendee limit | An optional cap on registrations for a night. None by default. Screens say Participant limit | Capacity |
 | Full | A night whose attendee limit is set and reached. A night with no limit is never full | Sold out |
-| Waiting list | The people waiting for a place on a night, in the order they asked (`waitingList`). While the host call or voting is open the first gets each free place at once; at any other time they stay on the list and a free place is kept for them. Screens say Reserves List, and call a person on it a reserve | Waitlist, standby |
+| Waiting list | The people waiting for a place on a night, in the order they asked (`waitingList`). [Who gets a free place](rules.md#the-waiting-list). Screens say Reserves List, and call a person on it a reserve | Waitlist, standby |
 | Must wait for a place | Said of a night that is full or has anyone on its waiting list: people join the list instead of signing up, and only an organiser can sign anyone up (`mustWaitForPlace`) | |
 | Table limit | An optional cap on the number of games that run. It never caps the players at a table | Seat limit |
 
@@ -52,15 +50,18 @@ These are the system's terms, set by the API and system spec. What a screen show
 | Club night presentation | The club's night presentation, for anyone who hasn't chosen: `nightPresentation` in the club's defaults, and `clubNightPresentation` beside a person's own in their account. Screens say Default view | |
 | Presentation choice | Whether the club lets people choose their night presentation (`offerNightPresentationChoice`). Club settings says "Show the view switch"; the choice itself is the view line at the top of a Democracy night | View toggle |
 | Stage | One of the four choices a mode sets: host selection, game offering, participant choice, table building | Step |
-| Step | One of the four parts every night runs, in every selection mode: host call, voting, table building, published tables. Screens say "Offering games", "Picking games", "Building tables" and "Tables out" | Stage |
+| Step | One of the four parts every night runs, in every selection mode: host call, voting, table building and published tables. Screens say "Offering games", "Picking games", "Building tables" and "Tables out" | Stage |
 | Phase | A timed part of selection: the host call, then voting. Table building is not a phase | Stage |
 | Phase purpose | What a phase is for: the host call or voting, whatever id its selection mode gives it (`purpose`: `HostCall` or `Voting`) | |
 | Phase schedule | When each phase opens and closes and when tables are out by, counted back from the night. Required for the club, and changeable for one night | |
 | Tables out by | The time members are told tables will be published; if it passes unpublished, organisers get a reminder | |
 | Offered game | A game nominated for a night by one or more hosts | |
 | Nomination | One game a host brings to a night, with its number (from 1). To nominate is to bring a game. Screens say offer | |
+| Tutorial link | A web address for learning a nominated game, given by its host or by an organiser for them | |
 | Preferred nomination | The one of a host's nominations they would rather run | |
-| Ballot | A participant's choices for one night: ranked games and OK marks, or any game; plus "Not for me" marks. Voting only collects ballots | Vote score |
+| Ballot | A participant's choices for one night: ranked games and OK marks, or any game; plus "Not for me" marks | Vote score |
+| OK | A mark on a ballot for a game the participant would play but didn't rank | |
+| Not for me | A mark on a ballot for a game the participant doesn't want to be seated at | |
 | Any game | A participant's choice to play any game, in place of ranked games and OK marks (`anyGame`). Screens say "Any Game (No Preference)". They can also say how heavy, light, medium or heavy, shown as "Any Game (Light)" | |
 | Preferred complexity | How heavy a game a participant on any game would like: the weight band light or medium, or heavy, which takes in very heavy (`preferredComplexity`). A wish, not a limit | |
 | Picks | What a participant sees their ballot called. On My picks a selection mode either fills places in order or lets the person choose each one (`picksFillInOrder`) | |
@@ -73,14 +74,16 @@ These are the system's terms, set by the API and system spec. What a screen show
 | Games that run | The offered games put on tables, decided at table building | Hosted games |
 | Table | Seats for one game on a game night | Group |
 | Seat | A place at a table, held by one player | Spot, slot |
+| Spare seat | A seat nobody holds at a published table. Once an organiser opens them, people can take one themselves | |
 | Draft | The tables as the organiser is working on them, unseen by members | |
-| Published tables | The tables members see. The organiser's later changes stay a draft until published again. A spare seat someone takes or leaves shows at once | |
+| Published tables | The tables members see | |
+| Checks | Build tables' list of problems and suggestions in the draft, each with its fix | |
 | Build | One entry in Build tables' History: an auto build, a use of a method, a clear or a restore | |
 | Points | Each offered game's score from the ballots and the points per rank. A view: it chooses no game | |
 | Placement rule | A rule about where a person may or should sit, applied on top of any table building strategy. Hard (must not be broken) or soft (a preference). Shown to people as a Policy | Constraint |
 | Policy | The name people see for a placement rule | |
 | Keep-apart pair | Two people organisers have listed who are not seated at the same table | |
-| Rule data | The keep-apart pairs and newcomers a kept draft was built with, stored with it (`SeatingSnapshot.RuleData`) so its analyses never change | |
+| Rule data | The keep-apart pairs and newcomers a kept draft was built with, stored with it so its analyses never change | |
 | Table analysis | A read-only view beside a draft, such as Demand vs seats | |
 
 ## Games and history
@@ -89,7 +92,7 @@ These are the system's terms, set by the API and system spec. What a screen show
 | --- | --- | --- |
 | Game | A game the club knows, from BoardGameGeek (BGG) or added by a host as "Not on BGG" | |
 | Game type | BGG's category for a game (Strategy, Family, Party and so on), or Unclassified | |
-| Weight band | Light (a BGG weight above 0 and under 2), medium (2 to under 3), heavy (3 to under 4) or very heavy (4 or more). A game with no weight is not rated and in no band. Screens and filters say complexity (`WeightBands`, in Library's Contracts) | |
+| Weight band | Light (a BGG weight above 0 and under 2), medium (2 to under 3), heavy (3 to under 4) or very heavy (4 or more). A game with no weight is not rated and in no band. Screens and filters say complexity | |
 | Add-on | An expansion or accessory, as BGG lists it (`AddOn`). A search for a game leaves add-ons out | |
 | Collection | The games members own and want to play, read from their BGG collections | Library |
 | Want to play | A member's BGG want-to-play list | Wishlist |
@@ -106,8 +109,10 @@ These are the system's terms, set by the API and system spec. What a screen show
 | Page frame | The header, menus and theme around every page | |
 | Theme | The club's colours, fonts and logo, chosen from the themes the app ships | Skin |
 | Backup | A copy of the club's database, taken on a schedule or by a system admin | |
-| Export | One JSON file of the club's data, in the import file's shape | Backup |
-| Import | Adding what is missing from a club data file. It never changes or removes anything | Restore |
+| Export | Writing the club's data to a club data file | Backup |
+| Import | Adding what is missing from a club data file | Restore |
+| Club data file | The JSON file an export writes and an import reads | |
+| Assistant | An AI assistant a member connects to their account, using the MCP tools | |
 
 ## Screens
 
@@ -118,7 +123,7 @@ These are the system's terms, set by the API and system spec. What a screen show
 | Sheet | A panel that rises from the bottom on a phone (centred on a desktop) for filters, a row's actions, a person or a table's menu. Close or Escape dismisses it | Bottom sheet, modal, popup |
 | Filter sheet | The sheet a phone's Filters button opens on a game list, with every filter the desktop chips have | Filter modal |
 | Admin selector | On a phone the Admin side menu as one select labelled "Admin" of the same pages; choosing one opens it | Admin dropdown, Admin page selector |
-| Paging contract | A list operation's optional `search`, `filter`, `page` and `pageSize` (25 or 50) with `total` in the answer; a page past the end gives the last | |
+| Paging contract | A list operation's optional `search`, `filter`, `page` and `pageSize` (25 or 50) with `total` in the answer; a page past the end gives the last. Each system's page says what its lists give when `pageSize` is left out | |
 
 ## Code
 
@@ -126,8 +131,8 @@ These are the system's terms, set by the API and system spec. What a screen show
 | --- | --- | --- |
 | Capability | A module named after the club's work, in `src/<Capability>/` | Service |
 | Extension point | A place where the app takes one of several named strategies | Policy |
-| Strategy | One named way of doing an extension point's job, chosen in settings and never by code | Plugin, option |
+| Strategy | One named way of doing an extension point's job, chosen in settings and never by code. Build tables calls a table building strategy a method | Plugin, option |
 | Journey moment | One thing a person does: an API operation, a page and an MCP tool | |
 | Domain event | A fact one module publishes for others; "event" on its own means this | Message |
 | Contracts | A module's requests, responses, events, queries and extension point interfaces, the only part others reference | |
-| Upgrade step | A module's fill of values its older data lacks (`IUpgradeStep`), run once per start before seeding; it fills only empty values | Migration |
+| Upgrade step | A module's fill of values its older data lacks (`IUpgradeStep`), run at each start | Migration |

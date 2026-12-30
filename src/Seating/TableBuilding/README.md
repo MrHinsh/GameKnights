@@ -12,7 +12,7 @@ How the first draft of a night's tables comes about. The organiser picks a strat
 
 ## How the choices differ
 
-By hand proposes nothing: the organiser ticks the games that run and seats people. Borda runs the games with the most points and seats people by 1st choice, then 2nd, 3rd and OK. STV fills each table up to its seat limit, passing surplus on as whole people and dropping the weakest game until the rest can run; a voter's OK marks are an equal last choice, their vote split equally across their OK games still running once their ranked games are out. Borda and STV propose a number of games; the organiser can set it and build again.
+By hand proposes nothing: the organiser ticks the games that run and seats people. Borda runs the games with the most points and seats people by 1st choice, then 2nd, 3rd and OK. STV fills the seats left at each table once its host has one, passing surplus on as whole people and dropping the weakest game until the rest can run; a voter's OK marks are an equal last choice, their vote split equally across their OK games still running once their ranked games are out. Borda and STV propose a number of games; the organiser can set it and build again.
 
 ## Strategies
 
@@ -20,4 +20,4 @@ By hand proposes nothing: the organiser ticks the games that run and seats peopl
 | --- | --- | --- |
 | [ByHand](ByHand/README.md) | The organiser ticks the games that run and seats everyone. | Offered |
 | [Borda](Borda/README.md) | Runs the games with the most points, then seats people by 1st, 2nd, 3rd choice and OK in rounds. | Offered |
-| [Stv](Stv/README.md) | Each table fills to its seat limit from people's highest choices still running; surplus moves on as whole people. | Offered |
+| [Stv](Stv/README.md) | The seats left at each table once its host has one fill from people's highest choices still running; surplus moves on as whole people. | Offered |
