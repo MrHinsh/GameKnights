@@ -36,7 +36,7 @@ const list = s => card(N28, s) + card(N31, s) + card(N11, s);
 GK.board({
   page: 'Nights',
   title: 'Nights',
-  intro: 'Every open and scheduled night, the soonest first, with "I\'m coming" on its cards. Anyone with the club link.',
+  intro: 'Every open and scheduled night, the soonest first, with "I\'m coming" on its cards. For members.',
   rows: [
     `<section class="gk-card" style="max-width:1500px"><p class="gk-eyebrow-b">How the page behaves</p><ol class="gk-stack" style="margin:0;padding-left:20px;gap:6px">
       <li>The current or next night comes first, then the rest by date. With exactly one night open, Nights skips this list and opens that night's ${GK.a('Night page')}.</li>
@@ -52,8 +52,8 @@ GK.board({
     { frames: [{ label: 'Desktop · member Sam · when no night is open', html: desk(head() + card(N11, { next: 1 })) }] },
     { frames: [
       { label: 'Phone · member Sam · Nights tab', html: GK.phone({ who: 'sam', tab: 'Nights', body: head(1) + list({ phone: 1 }) }) },
-      { label: 'Phone · club visitor, no name yet · "I\'m coming" tapped', html: GK.phone({ who: 'visitor', tab: 'Nights', body: head(1, GK.signInLine()) + list({ phone: 1, visitor: 1 }), overlay: GK.joinSheet('typing', true) }) },
-      { label: 'Phone · club visitor Kim, name on this device · after "I\'m coming"', html: GK.phone({ who: 'visitorNamed', tab: 'Nights', body: head(1, kim) + card(N28, { phone: 1, coming: 1 }) + card(N31, { phone: 1, visitor: 1 }) + card(N11, { phone: 1 }), overlay: GK.toast(D.nameOnlyExample + ', you\'re coming on Mon 28 Dec.', { open: true }) }) },
+      { label: 'Phone · member with no account, no name yet · "I\'m coming" tapped', html: GK.phone({ who: 'visitor', tab: 'Nights', body: head(1, GK.signInLine()) + list({ phone: 1, visitor: 1 }), overlay: GK.joinSheet('typing', true) }) },
+      { label: 'Phone · Kim, member with no account, name on this device · after "I\'m coming"', html: GK.phone({ who: 'visitorNamed', tab: 'Nights', body: head(1, kim) + card(N28, { phone: 1, coming: 1 }) + card(N31, { phone: 1, visitor: 1 }) + card(N11, { phone: 1 }), overlay: GK.toast(D.nameOnlyExample + ', you\'re coming on Mon 28 Dec.', { open: true }) }) },
       { label: 'Phone · member Sam · after "I\'m coming"', html: GK.phone({ who: 'sam', tab: 'Nights', body: head(1) + list({ phone: 1, coming: 1 }), overlay: GK.toast('Sam, you\'re coming on Mon 28 Dec.', { open: true }) }) }
     ] }
   ]

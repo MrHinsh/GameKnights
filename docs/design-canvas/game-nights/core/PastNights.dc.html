@@ -27,7 +27,7 @@ const phone = `${head.replace('gk-muted" style', 'gk-muted gk-small" style')}${G
 GK.board({ help: 'pastNights',
   page: 'Past nights',
   title: 'Past nights',
-  intro: 'For club members. It uses the compact list: 50 a page on desktop, 25 on a phone. Search covers games, hosts and players. A cancelled night stays in the list, marked Cancelled. Nights before the app show only what the sheet import brought in.',
+  intro: 'For members with an account. It uses the compact list: 50 a page on desktop, 25 on a phone. Search covers games, hosts and players. A cancelled night stays in the list, marked Cancelled. Nights before the app show only what the sheet import brought in.',
   rows: [{ frames: [
     { label: 'Desktop · member Sam · /past-nights', html: GK.desktop({ who: 'sam', current: 'Past nights', body: desk }) },
     { label: 'Phone · member Sam · Past nights, from the Me menu', html: GK.phone({ who: 'sam', tab: 'Me', body: phone }) }
