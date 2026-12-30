@@ -17,5 +17,9 @@ public sealed class MessageLinks(IConfiguration config, IClubLink clubLink) : IM
     public async Task<string> TablesLinkAsync(GameNightId night, CancellationToken ct) =>
         await ClubLinkAsync(night, ct) + "#tables";
 
+    // Opens the Night page for this visit, whatever view the person keeps: its "Can't come?" withdraws from there (#113).
+    public async Task<string> PlaceOnNightLinkAsync(GameNightId night, CancellationToken ct) =>
+        await ClubLinkAsync(night, ct) + "?view=guided";
+
     public string Channels() => Base + "/me/notifications";
 }

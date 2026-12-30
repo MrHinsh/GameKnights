@@ -42,6 +42,9 @@ public interface IMessageLinks
     /// <summary>The club link, opened on the night's published tables.</summary>
     Task<string> TablesLinkAsync(GameNightId night, CancellationToken ct);
 
+    /// <summary>The night, opened for someone who has just got a place on it, where they can withdraw.</summary>
+    Task<string> PlaceOnNightLinkAsync(GameNightId night, CancellationToken ct);
+
     /// <summary>Where a member turns messages off.</summary>
     string Channels();
 }

@@ -14,6 +14,8 @@ When the operator tells you to push the docs, run `docs-pr.ps1`. It opens or upd
 
 ## The rule
 
+Each item is separate. It never waits for another item, and never depends on or includes another item's unmerged code.
+
 The system has one architecture: no contradictions, no duplicate names, no module reaching into another's inside. Every name says what it is for in the language of the domain. The core depends on nothing outside it: storage, the web, APIs and MCP are adapters behind ports the core owns. Each module owns its data and is reached only through its public contract. The API and the MCP tools are two adapters over the same use cases, named the same way. Every seam, interaction, data contract, storage location, and rule for authentication and access is written in the architecture docs, and nothing in the code exists that the docs don't describe. The docs describe the shape of the system, not every case. Don't add words for something nobody would expect to be possible, such as nominating a game on a cancelled night. An approved change is reconciled into the architecture docs so that they read as if it had always been there: no history, no "previously", no "changed to". The docs are the truth, and the implementation is then fixed to meet them.
 
 Never ask for or add wording that only says what does not happen, unless a reader would otherwise get it wrong.
@@ -41,14 +43,18 @@ Each move is made and checked by `arch.ps1`. `pwsh -NoProfile -File .specify/ext
 | Drafting | Write the change as the architecture docs will read once it is integrated, as a proposal on the item's issue: the names, the systems and module boundaries, the seams and interactions, the data contracts, the storage locations, and authentication and access. List the code that will no longer meet them. | Every listed part is covered. |
 | Checking | Run the eight architecture steps on the proposal. | All eight are complete with their evidence, and no rule is broken. Otherwise back to Drafting. |
 | In review | The proposal is shown to the operator. | His approval of that exact proposal, recorded with his words and the proposal's hash. |
-| Integrating | Rewrite the architecture docs so that the change reads as if it had always been there, and reconcile the spec, plan, contracts, tasks and READMEs that name the changed parts in the same way. Commit. Run the eight steps again. | All eight are complete, no rule is broken, and no doc describes the change as a change. |
+| Integrating | Rewrite the architecture docs so that the change reads as if it had always been there, and reconcile the spec, plan, contracts, tasks and READMEs that name the changed parts in the same way. Commit. Run the eight steps again. | All eight are complete, no rule is broken in the docs, and no doc describes the change as a change. |
 | Handed off | Tell each worker whose item touches a changed part what changed. Code that no longer meets the docs is fixed to meet them, as an item of its own, through the operator. | Each one is told, and each gap between the code and the docs has an item. |
+
+When the integrated docs are checked, only a fault in the docs holds the request. A fault that is only in the code goes on the leftovers list once, for the operator to decide, unless it is lost data or a security or privacy hole.
 
 When a request you handed off takes the place of an earlier one for the same item, close the earlier one with `arch.ps1 -Replaced -Id <old> -By <new>`.
 
 ## Blind check at Done
 
-When a worker asks for one, run the eight steps on the item's diff: `speckit-workflow-gates-arch-review`. Each broken rule is a blocker.
+When a worker asks for one, run the eight steps on the whole product, filtered to the parts this item touches: `speckit-workflow-gates-arch-review`. Each broken rule is a blocker. From the second round on, a new finding in code that has not changed since the last round is a blocker only if it is lost data or a security or privacy hole. Any other goes on the leftovers list once, for the operator to decide.
+
+There is no separate closing check after the merge. The last round before the merge is the closing check.
 
 ## Commands
 

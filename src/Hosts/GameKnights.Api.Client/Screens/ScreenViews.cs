@@ -159,13 +159,13 @@ public sealed record AttendeeNightView(
     IReadOnlyList<Guid>? WaitingList = null)
 {
     /// <summary>Full only when a limit (Capacity) is set and reached (#113): then "+ Join the reserves".</summary>
-    public bool Full => Capacity is { } limit && Registered >= limit;
+    public bool Full => NightPlaceRules.IsFull(Capacity, Registered);
 
     /// <summary>
     /// Places are kept for the waiting list (FR-008): the night is full, or anyone is on the list (after voting closes a
     /// freed place is kept for them). Then "+ Join the reserves" replaces "I'm coming".
     /// </summary>
-    public bool MustWaitForPlace => Full || (WaitingList?.Count ?? 0) > 0;
+    public bool MustWaitForPlace => NightPlaceRules.MustWaitForPlace(Capacity, Registered, WaitingList?.Count ?? 0);
 
     /// <summary>The phase open now (the later one when two are, as the Night page says), else the next to open, else the last (board 17: one phase per night).</summary>
     public PhaseView? CurrentPhase =>

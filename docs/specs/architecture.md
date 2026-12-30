@@ -83,7 +83,7 @@ All under `src/Hosts/` ([hosts](hosts/README.md)):
 | --- | --- |
 | `GameKnights.Api` | The HTTP API: maps each capability's endpoints and the screens composed across capabilities (`Screens/`). Owns cookie sign-in, `/sign-in`, the first-organiser link and the OpenAPI description at `/openapi/v1.json` |
 | `GameKnights.Api.Client` | `IClubApi` and its HTTP implementation: the only way either front end reaches the app; and the words the API and the screens share, such as how any game reads (`AnyGameWords`) |
-| `GameKnights.Screens` | The shared screen parts every front end may use: the sheet (`BottomSheet`), the save bar (`SaveBar`), the compact list (`CompactList`), loading, late and failed content (`LoadingContent`) and `RememberedChoice`; references only the API client, styled only by the theme roles in `app.css` |
+| `GameKnights.Screens` | The shared screen parts every front end may use, such as the sheet (`BottomSheet`), the save bar (`SaveBar`), the compact list (`CompactList`), loading, late and failed content (`LoadingContent`) and `RememberedChoice`; references only the API client, styled only by the theme roles in `app.css`. [src/Hosts/README.md](../../src/Hosts/README.md) lists them all |
 | `GameKnights.Web` | The screen host: layout, theme, Home, notices, Organise, Club settings, My account, and every `.Razor` project's pages |
 | `GameKnights.Mcp` | The MCP server at `/mcp` (Streamable HTTP), for account holders. Serves every `.Mcp` project's tools |
 | `GameKnights.Workers` | Background work: the minute worker, message worker, stats worker, backup worker and the outbox dispatcher |
@@ -147,7 +147,8 @@ All under `src/Hosts/` ([hosts](hosts/README.md)):
   the API, over a list already narrowed in the database, and so are the audit trail's exact times. A Past nights search
   with no year chosen has nothing to narrow by, so it reads every past night's tables, with one query for each kind of data.
 - Upcoming nights, series and one night's offered games are short lists, filtered, ordered and paged in the API once read.
-- The frame around every page makes one API call (`GET /api/me/club`), and so does Home's own content (`GET /api/home`).
+- The frame around every page makes one API call (`GET /api/me/club`), and so does Home's own content (`GET /api/home`),
+  which is not asked for when someone signed in is not a member.
   For a visitor whose browser remembers a club link, Home first asks whether the link is current.
 - The sign-in check makes two DB calls, or three when a sign-in finds nobody and the person is found by their id, and
   does not run for the site's static files.
@@ -161,6 +162,8 @@ All under `src/Hosts/` ([hosts](hosts/README.md)):
 - The Night page asks the browser for its width, the filters and the remembered presentation in one round trip.
 - A live page loads its data for the first draw and again when it goes live. The Tables page keeps the night from its
   first draw.
+- A page that shows what another capability does about a change waits 1.5 seconds, then reads once: Members after a
+  merge is undone, and Night control when a new night has no phases yet.
 - No page's data is cached from one visit to the next. Stats' stored sheets and the remembered BGG searches are the only
   answers kept.
 - Every page can be read within 1 second on the live site, on a phone and a desktop, and used within 1 second on a
@@ -176,7 +179,8 @@ All under `src/Hosts/` ([hosts](hosts/README.md)):
 - **Database:** one SQLite file per deployment (`/home/data/club.db` on Azure), through EF Core. Each capability
   has its own database context and migrations and reads no other capability's tables.
 - **Outbox:** each capability saves its domain events in the same transaction as its change
-  (`OutboxDbContextBase`); the outbox dispatcher delivers them to handlers in other capabilities.
+  (`OutboxDbContextBase`); the outbox dispatcher delivers them to handlers in other capabilities. It runs every
+  half second, so what other capabilities do about a change is done moments after the answer.
 - **SQLite writers wait their turn:** a busy timeout, short transactions and retries, so the workers and requests
   do not fail each other.
 - **Start-up:** in production the app answers at once and readies the database in the background (migrations,

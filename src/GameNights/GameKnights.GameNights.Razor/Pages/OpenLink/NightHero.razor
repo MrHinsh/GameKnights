@@ -34,7 +34,7 @@
     /// <summary>What the viewer can do.</summary>
     [Parameter] public RenderFragment? Actions { get; set; }
 
-    private bool Full => View.Capacity is { } capacity && View.Registered >= capacity;
+    private bool Full => NightPlaceRules.IsFull(View.Capacity, View.Registered);
 
     private string VenueLine => $"{View.StartTime:HH:mm}–{View.ClosingTime:HH:mm} · {View.Venue}";
 

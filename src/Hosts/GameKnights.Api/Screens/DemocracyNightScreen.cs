@@ -18,7 +18,8 @@ namespace GameKnights.Api.Screens;
 /// </summary>
 /// <remarks>
 /// The caller is the signed-in person, else the name-only member the club-link cookie remembers. With neither, a
-/// visitor holding the club link (<c>?link=</c>) sees the night with nothing marked theirs, as on the Night page.
+/// visitor holding the club link (<c>?link=</c>) sees the night with nothing marked theirs, as on the Night page;
+/// so does an account that has not joined the club, which needs the link too.
 /// No person id is ever taken from the request. A night that is not coming up, or not a Democracy night, is refused with
 /// <c>night-not-found</c>, as the Night page refuses a past night.
 /// </remarks>
@@ -30,7 +31,7 @@ public sealed class DemocracyNightScreen(
     IGameQueries games,
     IRankOfferedGames rank,
     INominate nominate,
-    IClubLink clubLink,
+    ClubAccess access,
     NightViewer viewer,
     SeatingScreen seatingScreen)
 {
@@ -41,20 +42,12 @@ public sealed class DemocracyNightScreen(
 
     public async Task<ApiResult<DemocracyNight>> GetAsync(Guid night, string? link, CancellationToken ct)
     {
-        var me = await viewer.CallerAsync(ct);
-        if (me is null)
+        if (await access.CheckAsync(link, ct) is { } refused)
         {
-            if (string.IsNullOrWhiteSpace(link))
-            {
-                return ApiResult<DemocracyNight>.Fail(SignInOrNameRequired, "Give your name through the club link, or sign in, to see the night.");
-            }
-
-            if (!await clubLink.IsCurrentAsync(link, ct))
-            {
-                return ApiResult<DemocracyNight>.Fail(Refuse.NotFound("link-invalid", "This link isn't valid any more. Ask an organiser for the club's latest link."));
-            }
+            return ApiResult<DemocracyNight>.Fail(refused);
         }
 
+        var me = await viewer.CallerAsync(ct);
         var nightId = new GameNightId(night);
         // The same nights as the Night page: a past night's names are never shown here.
         var coming = await OpenLinkScreen.ComingNightAsync(nights, nightId, ct);

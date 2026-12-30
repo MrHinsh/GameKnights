@@ -22,6 +22,10 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import item_parts  # noqa: E402
+
 ROOT = Path(os.environ.get("NKDA_GATE_ROOT") or Path(__file__).resolve().parents[4])
 GATE = ".specify/manager/arch-gate"
 PROMPT = "Read {path} and do exactly what it says."
@@ -40,7 +44,7 @@ STEPS = [
      "each name and fact touched, and the one place that defines it"),
     ("Docs come first", "An approved change is written into the docs as if it had always been there, and the code is then fixed to match.",
      "each place where the docs and the code differ, or the lines that show they agree"),
-    ("Only needed dependencies", "Each page, API call and MCP tool loads only what it uses. A change breaks this rule when it adds loading that isn't used, or makes existing unused loading worse. Unused loading that is already on main is a note, and goes to the item that fixes slow loading.",
+    ("Only needed dependencies", "Each page, API call and MCP tool loads only what it uses. A change breaks this rule when it adds loading that isn't used, or makes existing unused loading worse. Unused loading that this item caused is a finding, even when it is already on main. Any other unused loading already on main is a note, and goes to the item that fixes slow loading.",
      "everything each page, API call and MCP tool touched loads, followed from its entry point to storage, and where each thing is used"),
 ]
 
@@ -176,7 +180,33 @@ def same(a, b):
     return a.replace("\r\n", "\n").strip() == b.replace("\r\n", "\n").strip()
 
 
-def brief(step, body):
+# What a checker ends each broken line with, for the gate to sort them by. A line without its mark holds the work.
+SEVERE = 'end its line with "severe: yes" if it is lost data or a security or privacy hole, or "severe: no" if it is not. The gate sorts them.'
+PLACE = 'Before that, write "fault: docs" if it is in the docs, or "fault: code" if it is only in the code.'
+MARKS = {"checked": "", "integrated": ", fault: <docs or code>, severe: <yes or no>", "reviewed": ", severe: <yes or no>"}
+TAIL = r"\W*(?:\(unverified: .*\))?\s*$"
+ENDING = r"((?:\b(?:severe|fault)\s*:\s*\w+\W{0,3})+)"
+
+
+def is_marked(row, mark, value):
+    """Whether the line ends with this mark and this value. Only the marks count, never the words of the finding."""
+    m = re.search(ENDING + TAIL, row, re.I)
+    return bool(m and [v.lower() for v in re.findall(rf"(?i)\b{mark}\s*:\s*(\w+)", m.group(1))] == [value])
+
+
+def with_marks(text):
+    """The report with the marks of a line that runs over several put on its first one, which is the one read."""
+    out, at = [], None
+    for line in text.split("\n"):
+        if re.match(r"\s*[-+]\s+\S", line):
+            at = len(out)
+        elif at is not None and (m := re.search(ENDING + r"\W*$", line, re.I)):
+            out[at] += ", " + m.group(1)
+        out.append(line)
+    return "\n".join(out)
+
+
+def brief(step, body, move="checked"):
     name, rule, evidence = STEPS[step]
     others = "; ".join(f"{s[0]}: {s[1]}" for i, s in enumerate(STEPS) if i != step)
     return f"""# Architecture step {step + 1} of {len(STEPS)}: {name}
@@ -188,6 +218,8 @@ You check one architecture rule. Judge from the code and the architecture docs, 
 **The evidence.** Show {evidence}.
 
 **Judge only this rule.** Another agent checks each of the others. Something that breaks one of them and not this one is a note here, never a broken line. If this rule has nothing to judge in the parts touched, it is not affected. The others: {others}
+
+Check the whole product, filtered to the parts this item touches. They are listed below. Search the rest of the product for the same rule, name or data written anywhere else, and for everything that uses what the item changed. A fault this item caused or added to is a finding, even when it is already on main. A fault it had no part in is a note.
 
 {body}
 
@@ -203,7 +235,7 @@ Result: <holds, broken or not affected>
 Reason: <one sentence>
 Evidence:
 - holds: <path>:<line> <what it shows>
-- broken: <path>:<line> <what is wrong, and its cause>
+- broken: <path>:<line> <what is wrong, and its cause>{MARKS[move]}
 - note: <anything else, such as something that does not exist and what you searched for, or a fault that belongs to another step>
 """
 
@@ -255,6 +287,7 @@ def evidence_of(report):
     text = re.sub(r"[*`#]", "", report)
     result = re.search(r"(?im)^\s*Result\s*:\s*(holds|broken|not affected)\b", text)
     reason = re.search(r"(?im)^\s*Reason\s*:\s*(\S.*)$", text)
+    text = with_marks(text)
     part = re.search(r"(?ims)^\s*Evidence\b[^\n]*?(?::|$)(.*)\Z", text)
     every = re.findall(r"(?m)^\s*[-+]\s+(\S.*)$", part.group(1)) if part else []
     rows = [r for r in every if re.match(r"(?i)(holds|broken)\b", r)]
@@ -360,18 +393,23 @@ def judge(transcript, agents, since, spoke, rel, text):
     return ("stuck" if sum(1 for a in started if a[0] > spoke) >= TRIES else "none"), why
 
 
-def rel_of(key, step):
-    return f"{GATE}/{key}-{step + 1}.md"
+def version(move):
+    """Changes with the fixed text of the briefs, so a report made on an earlier text never answers a later one."""
+    return hashlib.sha256("".join(brief(i, "", move) for i in range(len(STEPS))).encode()).hexdigest()[:6]
+
+
+def rel_of(key, step, move="checked"):
+    return f"{GATE}/{key}-{version(move)}-{step + 1}.md"
 
 
 class Steps:
     """The eight steps for one proposal or work item: which are complete, running or missing."""
 
-    def __init__(self, transcript, chat, since, key, body):
+    def __init__(self, transcript, chat, since, key, body, move="checked"):
         agents, _, spoke = chat
-        self.key, self.body, self.reports, self.running, self.missing, self.stuck = key, body, {}, [], {}, {}
+        self.key, self.body, self.move, self.reports, self.running, self.missing, self.stuck = key, body, move, {}, [], {}, {}
         for i in range(len(STEPS)):
-            verdict, detail = judge(transcript, agents, since, spoke, rel_of(key, i), brief(i, body))
+            verdict, detail = judge(transcript, agents, since, spoke, rel_of(key, i, move), brief(i, body, move))
             if verdict == "pass":
                 self.reports[i] = detail
             elif verdict == "running":
@@ -383,7 +421,7 @@ class Steps:
 
     def write(self):
         for i in self.missing:
-            put(rel_of(self.key, i), brief(i, self.body))
+            put(rel_of(self.key, i, self.move), brief(i, self.body, self.move))
 
     @property
     def complete(self):
@@ -401,7 +439,7 @@ class Steps:
         if not self.missing:
             return "these architecture steps are still running: " + ", ".join(STEPS[i][0] for i in self.running) + ". End your turn; you are woken when they report."
         self.write()
-        todo = "\n".join(f"- {i + 1}. {STEPS[i][0]}: {why}. Prompt: {PROMPT.format(path=rel_of(self.key, i))}" for i, why in self.missing.items())
+        todo = "\n".join(f"- {i + 1}. {STEPS[i][0]}: {why}. Prompt: {PROMPT.format(path=rel_of(self.key, i, self.move))}" for i, why in self.missing.items())
         return f"{len(self.missing)} of the {len(STEPS)} architecture steps are not complete. Start each one now with the Agent tool, all in one message, its prompt exactly as given with nothing added:\n{todo}"
 
     def report(self):
@@ -432,6 +470,16 @@ def proposal_body(rid):
             f"The parts it names: {', '.join(a.get('parts') or [])}. If its text is already in the architecture docs, check it there.")
 
 
+def integrated_body(rid):
+    return (f"{proposal_body(rid)}\n\nWhen the integrated docs are checked, only a fault in the docs holds the request. A fault that is only in the code goes on the leftovers list once, for the operator to decide, "
+            f"unless it is lost data or a security or privacy hole. Report each one as broken, and {SEVERE} {PLACE}")
+
+
+def is_leftover(row):
+    """A fault only in the code, found once the docs are integrated. A line without both marks holds the request."""
+    return is_marked(row, "fault", "code") and is_marked(row, "severe", "no")
+
+
 def worktree_of(item):
     """The worktree where a work item is built, and its commit."""
     out = subprocess.run(["git", "-C", str(ROOT), "worktree", "list", "--porcelain"], capture_output=True, text=True, encoding="utf-8").stdout
@@ -443,9 +491,125 @@ def worktree_of(item):
 
 
 def done_body(item, tree, head):
-    return (f"Check the finished code of work item #{item}, at commit {head} in the worktree `{tree.as_posix()}`.\n\n"
-            f"The change is `git -C \"{tree.as_posix()}\" diff origin/main...{head}`. Its brief is issue #{item}. Open the changed files in that worktree. "
-            "Something that was already so on main before this change is not a finding.")
+    listed = "\n".join(item_parts.listed(item_parts.parts(tree, item, head))) or "- none found: use the change"
+    body = (f"Check the finished code of work item #{item}, at commit {head} in the worktree `{tree.as_posix()}`.\n\n"
+            f"The change is `git -C \"{tree.as_posix()}\" diff origin/main...{head}`. Its brief is issue #{item}. Open the files in that worktree.\n\n"
+            f"The parts this item touches, from every pull request of it, merged or not:\n\n{listed}")
+    last = last_round(item, tree, head)
+    if last:
+        body += (f"\n\nThe last round was on commit {last['head']}. From the second round on, a new finding in code that has not changed since the last round is a blocker only if it is lost data or a security or privacy hole. "
+                 "Any other goes on the leftovers list once, for the operator to decide.")
+    return f"{body}\n\nReport each one as broken, and {SEVERE}" if last else f"{body}\n\nReport each fault as broken, and {SEVERE}"
+
+
+def rounds_before(item, tree, head):
+    """The rounds before this commit's, oldest first: the commit and the blockers of each. None for the first round. A
+    review recorded before rounds kept their blockers did not cover the whole product, so it is not a round."""
+    r = (board().get(item) or {}).get("archReview") or {}
+    rounds = r.get("earlier") or [x for x in [r.get("previous")] if x]
+    if r and r.get("head") != head:
+        if not isinstance(r.get("blocked"), list):
+            return []
+        rounds = [*rounds, r]
+    if not rounds:
+        return []
+    there = subprocess.run(["git", "-C", str(tree), "merge-base", "--is-ancestor", str(rounds[-1]["head"]), head], capture_output=True)
+    return rounds if there.returncode == 0 else []
+
+
+def last_round(item, tree, head):
+    return next(reversed(rounds_before(item, tree, head)), None)
+
+
+PLACES = re.compile(CITED.pattern + r"((?:\s*(?:-|(?:,|and|,\s*and)\s*:)\d+)*)")
+NEAR = 3  # a finding this many lines or fewer from a blocker's is about the same place
+
+
+def places_of(row):
+    """Every file and lines a finding cites, with ranges ("a.md:3-5") and further lines ("a.cs:3, :9 and :12")."""
+    out = []
+    for name, line, more in PLACES.findall(row):
+        spans = [[int(line), int(line)]]
+        for mark, n in re.findall(r"([-:])(\d+)", more):
+            if mark == "-":
+                spans[-1][1] = max(int(n), spans[-1][0])
+            else:
+                spans.append([int(n), int(n)])
+        out += [(name.replace("\\", "/"), lo, hi) for lo, hi in spans]
+    return out
+
+
+def is_same_file(a, b):
+    return a == b or a.endswith("/" + b) or b.endswith("/" + a)
+
+
+def moved(place, hunks):
+    """Where the lines of a place are after these changes to its file."""
+    name, first, last = place
+    lo, hi = first, last
+    for a, b, c, d in hunks:
+        start = a if b else a + 1
+        if start + b <= first:
+            lo, hi = lo + d - b, hi + d - b
+        elif start <= last:
+            lo, hi = min(lo, c), max(hi + d - b, c + d - 1)
+    return name, lo, hi
+
+
+def hunks_of(tree, a, b):
+    """The changed lines of each file between two commits, as (from, count, to, count). None when git cannot say."""
+    got = subprocess.run(["git", "-C", str(tree), "-c", "core.quotepath=off", "diff", "-U0", "--no-color", "--no-ext-diff", "--no-renames", str(a), str(b)], capture_output=True, text=True, encoding="utf-8", errors="replace")
+    if got.returncode:
+        return None
+    out = {}
+    for part in re.split(r"(?m)^diff --git ", got.stdout)[1:]:
+        name = re.match(r"a/(.+) b/\1\n", part)
+        if name:
+            out[name.group(1)] = [(int(w), int(x or 1), int(y), int(z or 1)) for w, x, y, z in re.findall(r"(?m)^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@", part)]
+    return out
+
+
+def merged_changes(item, tree, head):
+    """For an item that has merged, the lines this pull request changes on top of main. None for any other item, or when
+    git cannot say: every finding is then judged as before."""
+    moves = (board().get(item) or {}).get("moves") or []
+    if not any(m.get("shift") == "Merged" for m in moves if isinstance(m, dict)):
+        return None
+    base = subprocess.run(["git", "-C", str(tree), "merge-base", "origin/main", head], capture_output=True, text=True).stdout.strip()
+    hunks = hunks_of(tree, base, head) if base else None
+    return None if hunks is None else [(f, c, c + max(d, 1) - 1) for f, hs in hunks.items() for _, _, c, d in hs]
+
+
+def is_near(row, places):
+    """Whether a finding cites a line at, or within NEAR lines of, one of these places."""
+    return any(is_same_file(c[0], k[0]) and c[1] <= k[2] + NEAR and k[1] <= c[2] + NEAR for c in places_of(row) for k in places)
+
+
+def known_places(tree, rounds, head):
+    """Where the blockers of every earlier round are now. A place that cannot be followed is its whole file."""
+    out = []
+    for r in rounds:
+        hunks = hunks_of(tree, r["head"], head)
+        for p in [p for row in r.get("blocked") or [] for p in places_of(row)]:
+            if hunks is None:
+                out.append((p[0], 0, float("inf")))
+            else:
+                out += [moved(p, h) for f, h in hunks.items() if is_same_file(f, p[0])] or [p]
+    return out
+
+
+def is_late(row, known, changed):
+    """A new finding, after the first round, in files that have not changed since the last one and not at the place of
+    any earlier round's blocker. One not marked "severe: no" is never late."""
+    cited = places_of(row)
+    if not cited or not is_marked(row, "severe", "no") or any(is_same_file(c[0], f) for c in cited for f in changed):
+        return False
+    return not is_near(row, known)
+
+
+def is_old(row, merged):
+    """A finding away from every line this pull request changes, in an item that has already merged: a leftover."""
+    return bool(places_of(row)) and is_marked(row, "severe", "no") and not is_near(row, merged)
 
 
 def since_of(moves, rid, after):
@@ -466,8 +630,8 @@ def round_of(transcript, chat, rid):
     agents, moves, _ = chat
     since, commits = since_of(moves, rid, "Approved"), docs_commits()
     while True:
-        steps = Steps(transcript, chat, since, f"request-{rid}", proposal_body(rid))
-        if not steps.complete or not steps.broken():
+        steps = Steps(transcript, chat, since, f"request-{rid}", integrated_body(rid), "integrated")
+        if not steps.complete or all(is_leftover(x) for rows in steps.broken().values() for x in rows):
             return since
         read = max(r.at for r in steps.reports.values())
         refused = [m[2] for m in moves if m[0] > read and m[2] and re.search(r"-In\w*", m[1], re.I) and re.search(rf"-Id[\s:='\"]+{rid}\b", m[1], re.I)]
@@ -491,11 +655,17 @@ def arch_move(call, command):
         tree, head = worktree_of(item)
         if not tree:
             return f"no worktree here is building #{item}"
-        steps = Steps(transcript, chat, -1, f"done-{item}-{head[:10]}", done_body(item, tree, head))
+        steps = Steps(transcript, chat, -1, f"done-{item}-{head[:10]}", done_body(item, tree, head), "reviewed")
         if not steps.complete:
-            return f"#{item} at {head[:7]}: {steps.why()}"
-        found = [f"- **blocker** {STEPS[i][0]}: {x}" for i, rows in steps.broken().items() for x in rows]
-        target, tail = tree / f".specify/reviews/arch-review-{item}.md", ["", f"Open blockers: {len(found)}", "Minor findings: 0"]
+            return round_hold(item, tree) or f"#{item} at {head[:7]}: {steps.why()}"
+        rounds = rounds_before(item, tree, head)
+        changed = item_parts.changed(tree, rounds[-1]["head"], head) if rounds else set()
+        known = known_places(tree, rounds, head)
+        merged = merged_changes(item, tree, head)
+        rows = [(is_old(x, merged) if merged is not None else bool(rounds) and is_late(x, known, changed), f"{STEPS[i][0]}: {x}") for i, broken in steps.broken().items() for x in broken]
+        found, late = [f"- **blocker** {x}" for no, x in rows if not no], [f"- **minor** {x}" for no, x in rows if no]
+        tail = (["", "## Leftovers", "", *late] if late else []) + ["", f"Open blockers: {len(found)}", f"Minor findings: {len(late)}"]
+        target = tree / f".specify/reviews/arch-review-{item}.md"
     else:
         ident = re.search(r"-Id[\s:='\"]+(\d+)", command, re.I)
         if not ident:
@@ -503,11 +673,13 @@ def arch_move(call, command):
         rid = ident.group(1)
         after = "Drafted" if kind.startswith("che") else "Approved"
         since = since_of(chat[1], rid, after) if after == "Drafted" else round_of(transcript, chat, rid)
-        steps = Steps(transcript, chat, since, f"request-{rid}", proposal_body(rid))
+        is_in_docs = after == "Approved"
+        steps = Steps(transcript, chat, since, f"request-{rid}", integrated_body(rid) if is_in_docs else proposal_body(rid), "integrated" if is_in_docs else "checked")
         if not steps.complete:
             return f"request {rid}, since it was {after.lower()}: {steps.why()}"
-        found = [f"- {STEPS[i][0]}: {x}" for i, rows in steps.broken().items() for x in rows]
-        target, tail = ROOT / f".specify/reviews/arch-check-{rid}.md", ["", f"Open findings: {len(found)}"]
+        rows = [(is_in_docs and is_leftover(x), f"- {STEPS[i][0]}: {x}") for i, broken in steps.broken().items() for x in broken]
+        found, late = [x for no, x in rows if not no], [x for no, x in rows if no]
+        target, tail = ROOT / f".specify/reviews/arch-check-{rid}.md", (["", "## Leftovers", "", *late] if late else []) + ["", f"Open findings: {len(found)}"]
     # The file arch.ps1 reads is made from the steps' own reports, never one the architect wrote.
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text("\n".join(steps.report() + ["## Broken", ""] + (found or ["None."]) + tail) + "\n", encoding="utf-8")
@@ -524,26 +696,38 @@ def arch_move(call, command):
     return None
 
 
+def round_hold(item, tree):
+    """Why a new round may not start on this item yet: the blind review has not reported on the last one."""
+    got = subprocess.run(["pwsh", "-NoProfile", "-File", str(Path(__file__).with_name("round-hold.ps1")), "-Id", item, "-Root", str(tree)], capture_output=True, text=True, encoding="utf-8", errors="replace")
+    return (got.stdout.strip() or got.stderr.strip()[-400:] or "the last round could not be checked") if got.returncode else None
+
+
 def step_start(call, prompt):
     """Starting a step: writes its brief, and refuses one that has had its runs."""
-    m = re.fullmatch(re.escape(PROMPT.format(path=f"{GATE}/@.md")).replace("@", r"(request|done)-(\d+)(?:-(\w{10}))?-([1-8])"), prompt)
+    m = re.fullmatch(re.escape(PROMPT.format(path=f"{GATE}/@.md")).replace("@", r"(request|done)-(\d+)(?:-(\w{10}))?(?:-(\w{6}))?-([1-8])"), prompt)
     if not m:
         return None
-    kind, num, commit, step = m.group(1), m.group(2), m.group(3), int(m.group(4)) - 1
+    kind, num, commit, step = m.group(1), m.group(2), m.group(3), int(m.group(5)) - 1
     chat = read_chat(call["transcript_path"])
     if kind == "request":
-        key, body, since = f"request-{num}", proposal_body(num), since_of(chat[1], num, "Drafted|Approved")
+        key, body, since, move = f"request-{num}", proposal_body(num), since_of(chat[1], num, "Drafted|Approved"), "checked"
         if since >= 0 and since == since_of(chat[1], num, "Approved"):
+            body, move = integrated_body(num), "integrated"
             since = round_of(call["transcript_path"], chat, num)
     else:
         tree, head = worktree_of(num)
         if not tree or head[:10] != commit:
             return f"#{num} is no longer at commit {commit}. Run arch.ps1 -Reviewed -Item {num} for the prompts of the commit it is at."
-        key, body, since = f"done-{num}-{commit}", done_body(num, tree, head), -1
-    verdict, why = judge(call["transcript_path"], chat[0], since, chat[2], rel_of(key, step), brief(step, body))
+        key, body, since, move = f"done-{num}-{commit}", done_body(num, tree, head), -1, "reviewed"
+    if m.group(4) != version(move):
+        return "that prompt is for an earlier text of the step. Run the arch.ps1 move again, by its full path, for the current prompts."
+    verdict, why = judge(call["transcript_path"], chat[0], since, chat[2], rel_of(key, step, move), brief(step, body, move))
     if verdict == "stuck":
         return f"{STEPS[step][0]} gave no usable evidence in {TRIES} runs: {why}. Tell the operator. Their next reply allows three more runs."
-    put(rel_of(key, step), brief(step, body))
+    why = round_hold(num, tree) if kind == "done" else None
+    if why:
+        return why
+    put(rel_of(key, step, move), brief(step, body, move))
     return None
 
 

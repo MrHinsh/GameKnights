@@ -37,7 +37,7 @@ The checked list is `tests/Architecture/ParityTests.cs`.
 | See the games offered; search, filter and sort them, by players, playing time and hiding what I've picked among the filters | `list_offered_games` (optional `players`, `playTime` short, medium or long, `hidePicked`; the same filters on `GET /api/me/nights/{id}`; and on `list_offered_games` only, `complexity` Light, Medium, Heavy, Very heavy or Not rated) |
 | See and set my picks: the places, the OK and Not for me marks, and the marks remembered from last time | `get_my_picks`, `set_my_picks` (my own picks only) |
 | Say I will play any game, in place of picks | `set_my_picks` (`anyGame`, `preferredComplexity`) |
-| Find a game on BGG, or among the games the club already knows (`clubGamesOnly`), with how many members own or want it | `search_games` |
+| Find a game on BGG, among the games the club already knows (`clubGamesOnly`), or among BGG's other games (`otherBggGamesOnly`), with how many members own or want it | `search_games` |
 | See my nominations | `get_my_nominations` |
 | Nominate a game (on BGG, not on BGG, or a club game added before); `night-full`, `already-waiting` or `people-waiting` for someone who isn't coming and has no place; `game-not-found` for an add-on or a game BGG doesn't know; `bgg-unavailable` when BGG has to be asked for the game and doesn't answer | `nominate_game` |
 | Put a game at Game 1, 2 or 3, in place of the one there (`nomination-number-invalid`) | `nominate_game` (`number`) |
@@ -45,11 +45,11 @@ The checked list is `tests/Architecture/ParityTests.cs`.
 | Withdraw; mark preferred; set players | `withdraw_nomination`, `mark_preferred_nomination`, `set_nomination_players` |
 | Add or remove an expansion; `bgg-unavailable` when BGG has to be asked for the game and doesn't answer | `add_expansion`, `remove_expansion` |
 | Give a tutorial link | `set_tutorial_link` |
-| Organiser: nominate or withdraw for a member; `game-not-found` for an add-on or a game BGG doesn't know; `bgg-unavailable` when BGG has to be asked for the game and doesn't answer | `nominate_for_member` (no screen) |
+| Organiser: nominate or withdraw for a member; `nomination-not-found` when the nomination isn't that member's; `game-not-found` for an add-on or a game BGG doesn't know; `bgg-unavailable` when BGG has to be asked for the game and doesn't answer | `nominate_for_member` (no screen) |
 | Organiser: see every strategy by stage, and each selection mode's phases (`modePhases`) | `list_strategies` (no screen) |
 | See the whole of a Democracy night at once | `get_democracy_night` |
 
-Two operations are for the member's own nights, as the ballot is:
+Two operations, like the ballot's, are for members of the club; anyone else is refused with `members-only`:
 
 | Need | API | Used by |
 | --- | --- | --- |
