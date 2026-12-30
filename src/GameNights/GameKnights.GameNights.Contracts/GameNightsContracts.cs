@@ -30,7 +30,8 @@ public sealed record RegistrationDto(PersonId PersonId, DateTimeOffset Registere
 
 /// <summary>
 /// One person on a full night's waiting list (#113, docs/specs/game-nights/README.md), in join order: the first gets the
-/// next place at once. Only a night with a sign-up limit (its Capacity) has people waiting.
+/// next free place at once while the host call or voting is open. A night whose limit (its Capacity) is removed while neither
+/// is open keeps its list until one opens or the list empties.
 /// </summary>
 public sealed record WaitingListEntryDto(PersonId PersonId, DateTimeOffset AskedAt);
 

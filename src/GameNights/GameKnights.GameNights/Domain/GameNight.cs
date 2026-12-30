@@ -1,3 +1,4 @@
+using GameKnights.GameNights.Contracts;
 using GameKnights.SharedKernel;
 using GameKnights.SharedKernel.Events;
 
@@ -51,7 +52,7 @@ public sealed class GameNight
     public static IEnumerable<WaitingListEntry> InOrder(IEnumerable<WaitingListEntry> waiting) => waiting.OrderBy(r => r.Sequence).ThenBy(r => r.AskedAt);
 
     /// <summary>Full only when a limit is set and reached; a night with no limit (the default) never fills.</summary>
-    public bool IsFull => Capacity is { } limit && Active.Count() >= limit;
+    public bool IsFull => NightPlaceRules.IsFull(Capacity, Active.Count());
 
     public bool IsWaiting(PersonId person) => _waitingList.Any(r => r.PersonId == person);
 
@@ -178,7 +179,7 @@ public sealed class GameNight
         }
 
         // The list takes names while the night is full or anyone is already on it (FR-008).
-        if (!IsFull && _waitingList.Count == 0)
+        if (!NightPlaceRules.MustWaitForPlace(Capacity, Active.Count(), _waitingList.Count))
         {
             return Refuse.Conflict("night-has-room", "This game night has room: sign up instead.");
         }

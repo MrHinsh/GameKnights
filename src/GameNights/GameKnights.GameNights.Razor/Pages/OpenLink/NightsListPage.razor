@@ -261,7 +261,7 @@ else
     {
         var coming = Who is { } me && n.RegisteredIds.Contains(me);
         var href = $"/n/{Link}/nights/{n.GameNightId}";
-        var full = n.Capacity is { } cap && n.Registered >= cap;
+        var full = n.Full;
         var reserve = Who is { } r && (n.WaitingList?.Contains(r) ?? false);
         @* NightsList.dc.html: the tag, the date, the times and venue, the phase, count and full pills, then "I'm coming"
            and "Open this night", or once coming "You're coming ✓" with "Can't come?", "Pick your games →" (only while picking is open) and "Open this night".

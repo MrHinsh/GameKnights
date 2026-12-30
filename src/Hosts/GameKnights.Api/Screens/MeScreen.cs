@@ -68,6 +68,11 @@ public sealed class MeScreen(
             return MembersOnly<AttendeeNightsView>();
         }
 
+        if (await access.CheckAsync(null, ct) is { } refusal)
+        {
+            return ApiResult<AttendeeNightsView>.Fail(refusal);
+        }
+
         search = string.IsNullOrWhiteSpace(search) ? null : search.Trim();
         filter = string.IsNullOrWhiteSpace(filter) ? null : filter.Trim().ToLowerInvariant();
         var narrowed = search is not null || filter is not null || page is not null || pageSize is not null;
@@ -136,7 +141,7 @@ public sealed class MeScreen(
             return ApiResult<OpenLinkView>.Fail("invalid-filter", problem);
         }
 
-        var result = await AsMeAsync((link, _) => openLink.GetAsync(link, night, parts, openAs: null, ct), ct);
+        var result = await AsMemberAsync(link => openLink.GetAsync(link, night, parts, openAs: null, ct), ct);
         if (!result.Ok || result.Value is not { OfferedGames: { } offered } view || !filter.Any)
         {
             return result;
@@ -256,6 +261,10 @@ public sealed class MeScreen(
 
     private async Task<ApiResult<T>> AsMeAsync<T>(Func<string, PersonSummary, Task<ApiResult<T>>> action, CancellationToken ct) =>
         await AccountAsync(ct) is { } me ? await action(await clubLink.GetTokenAsync(ct), me) : MembersOnly<T>();
+
+    /// <summary>For the reads that show who else is coming: the caller must be of the club, as signing in alone is not joining.</summary>
+    private Task<ApiResult<T>> AsMemberAsync<T>(Func<string, Task<ApiResult<T>>> action, CancellationToken ct) =>
+        AsMeAsync(async (link, _) => await access.CheckAsync(null, ct) is { } refused ? ApiResult<T>.Fail(refused) : await action(link), ct);
 
     private async Task<PersonSummary?> AccountAsync(CancellationToken ct) =>
         await current.GetPersonIdAsync() is { } id && await people.GetAsync(id, ct) is { Kind: PersonKindDto.Account } p ? p : null;

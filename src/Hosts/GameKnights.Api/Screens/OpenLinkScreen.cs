@@ -325,9 +325,7 @@ public sealed class OpenLinkScreen(
         var list = await nights.GetWaitingListAsync(night.Id, ct);
         var names = await people.GetManyAsync(list.Select(r => r.PersonId), ct);
         var isWaiting = caller is { } c && list.Any(r => r.PersonId == c);
-        var full = night.Capacity is { } limit && registrations.Count >= limit;
-        // Places are kept for the people waiting while anyone is on the list (FR-008), full or not.
-        var mayWait = (full || list.Count > 0) && night.Status == GameNightStatusDto.Open && !isWaiting && (caller is null || registrations.All(r => r.PersonId != caller));
+        var mayWait = NightPlaceRules.MustWaitForPlace(night.Capacity, registrations.Count, list.Count) && night.Status == GameNightStatusDto.Open && !isWaiting && (caller is null || registrations.All(r => r.PersonId != caller));
         return (list.Where(r => names.ContainsKey(r.PersonId)).Select(r => ToView(names[r.PersonId])).ToList(), isWaiting, mayWait);
     }
 

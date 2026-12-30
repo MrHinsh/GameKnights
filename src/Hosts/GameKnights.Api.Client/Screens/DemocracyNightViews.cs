@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using GameKnights.GameNights.Contracts;
 using GameKnights.Library.Contracts;
 using GameKnights.People.Contracts;
 using GameKnights.Seating.Contracts;
@@ -42,7 +43,7 @@ public sealed record DemocracyNight(
     /// Places are kept for the waiting list (FR-008): the night is full, or anyone is on the list (after voting closes a
     /// freed place is kept for them).
     /// </summary>
-    public bool MustWaitForPlace => Night.Full || WaitingList.Count > 0;
+    public bool MustWaitForPlace => NightPlaceRules.MustWaitForPlace(Night.Capacity, Night.Registered, WaitingList.Count);
 
     /// <summary>True once the tables are published.</summary>
     public bool TablesPublished => Tables is not null;
@@ -54,7 +55,7 @@ public sealed record DemocracyNightFacts(
     int? Capacity, int Registered, bool Cancelled = false)
 {
     /// <summary>Full only when a sign-up limit is set and reached.</summary>
-    public bool Full => Capacity is { } limit && Registered >= limit;
+    public bool Full => NightPlaceRules.IsFull(Capacity, Registered);
 }
 
 /// <summary>
