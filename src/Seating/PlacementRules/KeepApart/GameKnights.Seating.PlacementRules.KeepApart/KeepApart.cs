@@ -34,6 +34,8 @@ public sealed class KeepApart : IPlacementRule
 
     public PlacementRuleKind Kind => PlacementRuleKind.Hard;
 
+    public PlacementRuleNeeds Needs => PlacementRuleNeeds.None;
+
     public string Help =>
         "Add a pair of people who should not sit at the same table. Table building never seats them together; you can still do it by hand, and the seat shows a warning. Only organisers see the pairs.";
 

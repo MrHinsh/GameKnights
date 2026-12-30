@@ -59,6 +59,9 @@ public sealed class SchedulingTests(ApiApp app) : IClassFixture<ApiApp>
         var skipped = await app.Organiser.Post($"/api/series/{created.Id}/skipped", new { date = first, reason = "Hall booked" }).Ok<GameNightSeriesDto>();
         Assert.Contains(first, skipped.SkippedDates);
         Assert.Equal("Hall booked", skipped.Skips!.Single(s => s.Date == first).Reason);
+        // Night control lists the skipped date, and the audit trail names the series.
+        Assert.Contains("Thursday Heavy Games · Skipped", (await app.Organiser.Get("/api/night-control").Ok<NightControlView>()).Nights.Where(n => n.Date == first).Select(n => n.Label));
+        Assert.Contains((await app.Organiser.Get("/api/audit").Ok<AuditView>()).Entries, r => r.Subject.Contains("Series: Thursday Heavy Games", StringComparison.Ordinal));
         await app.Organiser.Post($"/api/series/{created.Id}/skipped", new { date = first.AddDays(1) }).Refused(HttpStatusCode.BadRequest, "not-a-series-date");
         var unskipped = await app.Organiser.Delete($"/api/series/{created.Id}/skipped/{first:yyyy-MM-dd}").Ok<GameNightSeriesDto>();
         Assert.DoesNotContain(first, unskipped.SkippedDates);
@@ -67,6 +70,7 @@ public sealed class SchedulingTests(ApiApp app) : IClassFixture<ApiApp>
         var policies = await app.Organiser.Get($"/api/series/{created.Id}/policies").Ok<PlacementRulesView>();
         Assert.Equal("series", policies.Scope);
         Assert.Equal(created.Id, policies.ScopeId);
+        Assert.Equal(("Thursday Heavy Games", null), (policies.SeriesName, policies.NightDate));
         var keepApart = await app.Organiser.Put($"/api/series/{created.Id}/policies", new PlacementRulesInput([new("KeepApart", true)])).Ok<PlacementRulesView>();
         Assert.True(keepApart.Rules.Single(r => r.Name == "KeepApart").On);
 
@@ -110,8 +114,9 @@ public sealed class SchedulingTests(ApiApp app) : IClassFixture<ApiApp>
         Assert.Equal(date.AddDays(1).ToString("yyyy-MM-dd"), moved.GetProperty("date").GetString());
         await app.Organiser.Post($"/api/game-nights/{Guid.NewGuid()}/move", new { date }).Refused(HttpStatusCode.NotFound, "night-not-found");
 
-        await app.Organiser.Post($"/api/game-nights/{id}/cancel").Ok();
+        var cancelled = await app.Organiser.Post($"/api/game-nights/{id}/cancel").Ok();
         await app.Organiser.Post($"/api/game-nights/{Guid.NewGuid()}/cancel").Refused(HttpStatusCode.NotFound, "night-not-found");
+        GiveNoCount(night, moved, cancelled);
     }
 
     [Fact]
@@ -143,7 +148,15 @@ public sealed class SchedulingTests(ApiApp app) : IClassFixture<ApiApp>
         // Only an open night changes.
         await app.Organiser.Post($"/api/game-nights/{id}/cancel").Ok();
         await app.Organiser.Put(s, new { capacity = 5 }).Refused(HttpStatusCode.Conflict, "night-not-open");
+        GiveNoCount(changed, cleared);
     }
+
+    /// <summary>A night's own answers say nothing of how many are coming: that is asked for by itself (#45).</summary>
+    private static void GiveNoCount(params JsonElement[] nights) => Assert.All(nights, n =>
+    {
+        Assert.True(n.TryGetProperty("date", out _));
+        Assert.False(n.TryGetProperty("registered", out _));
+    });
 }
 
 /// <summary>
@@ -162,10 +175,18 @@ public sealed class NightControlTests(ApiApp app) : IClassFixture<ApiApp>
         Assert.Equal(["HostCall", "Voting"], control.GetProperty("night").GetProperty("phases").EnumerateArray().Select(p => p.GetProperty("purpose").GetString()));
         Assert.Contains("Voting", control.GetRawText(), StringComparison.Ordinal);
 
+        // Whether tables are published is given only when asked for, here and by a phase change; how many have picked always is.
+        static bool? Published(JsonElement answer) =>
+            answer.GetProperty("night").TryGetProperty("tablesPublished", out var p) ? p.GetBoolean() : null;
+        Assert.Null(Published(control));
+        Assert.False(Published(await app.Organiser.Get($"/api/night-control?night={app.Night.Value}&includeTablesPublished=true").Ok()));
+        var picked = control.GetProperty("night").GetProperty("picked").GetInt32();
+        Assert.Contains($"{picked} of 8 have picked", control.GetRawText(), StringComparison.Ordinal);
+
         var phases = $"/api/game-nights/{app.Night.Value}/phases";
-        await app.Organiser.Post($"{phases}/Voting/close", new { until = (DateTimeOffset?)null }).Ok();
+        Assert.Null(Published(await app.Organiser.Post($"{phases}/Voting/close", new { until = (DateTimeOffset?)null }).Ok()));
         await app.Organiser.Post($"{phases}/Voting/close", new { until = (DateTimeOffset?)null }).Refused(HttpStatusCode.Conflict, "phase-closed");
-        await app.Organiser.Post($"{phases}/Voting/reopen", new { until = DateTimeOffset.UtcNow.AddDays(2) }).Ok();
+        Assert.False(Published(await app.Organiser.Post($"{phases}/Voting/reopen?includeTablesPublished=true", new { until = DateTimeOffset.UtcNow.AddDays(2) }).Ok()));
         await app.Organiser.Post($"{phases}/Voting/extend", new { until = DateTimeOffset.UtcNow.AddDays(3) }).Ok();
         await app.Organiser.Post($"{phases}/NoSuchPhase/close", new { until = (DateTimeOffset?)null }).Refused(HttpStatusCode.NotFound, "phase-not-found");
         // #114: names are the night's mode's phase ids, taken in any case or by place as always; the JSON keeps the ids.
@@ -191,6 +212,8 @@ public sealed class NightControlTests(ApiApp app) : IClassFixture<ApiApp>
         Assert.Equal(app.Night.Value, dashboard.GameNightId);
         Assert.Equal(8, dashboard.Registered);
         Assert.Equal(6, dashboard.Offered);
+        Assert.False((await app.Organiser.Get("/api/dashboard").Ok()).TryGetProperty("tablesPublished", out _));
+        Assert.False((await app.Organiser.Get("/api/dashboard?includeTablesPublished=true").Ok()).GetProperty("tablesPublished").GetBoolean());
 
         // The night's phases, each with what it is for: a stage is one of a mode's four choices, never a phase (lexicon).
         var answer = await app.Organiser.Get("/api/dashboard").Ok<JsonElement>();
@@ -199,6 +222,10 @@ public sealed class NightControlTests(ApiApp app) : IClassFixture<ApiApp>
 
         var reminder = await app.Organiser.Get($"/api/game-nights/{app.Night.Value}/reminder/whatsapp").Ok<JsonElement>();
         Assert.Contains("/n/", reminder.GetRawText(), StringComparison.Ordinal);
+        // The same text as Organise gives; the link in it is encrypted afresh each time.
+        static string WithoutLink(string text) => text[..text.IndexOf("http", StringComparison.Ordinal)];
+        Assert.Equal(WithoutLink(dashboard.WhatsAppReminder), WithoutLink(reminder.GetString()!));
+        await app.Organiser.Get($"/api/game-nights/{app.NextNight.Value}/reminder/whatsapp").Refused(HttpStatusCode.BadRequest, "not-current");
 
         await app.Member.Get("/api/dashboard").Forbidden();
         await app.Anonymous.Get("/api/dashboard").Forbidden();
@@ -237,7 +264,7 @@ public sealed class SignUpTests(ApiApp app) : IClassFixture<ApiApp>
         await app.Anonymous.Post($"{n}/registrations", new { personId = kitId }).Ok();
         await app.Anonymous.Post($"{n}/registrations", new { personId = kitId }).Refused(HttpStatusCode.Conflict, "already-registered");
         var night = await app.Anonymous.Get($"{n}/").Ok<OpenLinkView>();
-        Assert.Contains(night.RegisteredPeople, p => p.Id == kitId);
+        Assert.Contains(night.RegisteredPeople!, p => p.Id == kitId);
 
         await app.Anonymous.Delete($"{n}/registrations/{kitId}").Ok();
         // An account holder is signed up or out only by them, signed in (403 account-holder).

@@ -34,6 +34,9 @@ public sealed class ApiApp : IAsyncLifetime
     /// <summary>Selection modes this copy offers besides the club's own, for what holds on a night of any mode.</summary>
     public IReadOnlyList<GameKnights.Selection.Contracts.ISelectionMode> AlsoOffers { get; init; } = [];
 
+    /// <summary>What this copy does differently, such as a BGG that can be held up.</summary>
+    public Action<IServiceCollection>? Configure { get; init; }
+
     /// <summary>Organiser who set the club up.</summary>
     public PersonId Alex { get; private set; }
 
@@ -75,9 +78,13 @@ public sealed class ApiApp : IAsyncLifetime
     {
         var template = await Template.Value;
         File.Copy(template, _db);
-        _factory = AlsoOffers.Count == 0
+        _factory = AlsoOffers.Count == 0 && Configure is null
             ? Start(_db)
-            : Start(_db).WithWebHostBuilder(b => b.ConfigureTestServices(s => AlsoOffers.ToList().ForEach(m => s.AddSingleton(m))));
+            : Start(_db).WithWebHostBuilder(b => b.ConfigureTestServices(s =>
+            {
+                AlsoOffers.ToList().ForEach(m => s.AddSingleton(m));
+                Configure?.Invoke(s);
+            }));
         _ = _factory.Services;
         using var scope = Services.CreateScope();
         var sp = scope.ServiceProvider;

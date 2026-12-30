@@ -61,17 +61,27 @@ public sealed record AuditEntryDto(DateTimeOffset At, PersonId? Actor, Channel C
 public sealed record AuditFilter(
     string? SubjectPrefix, PersonId? Person, string? Action, DateTimeOffset? From, DateTimeOffset? To, int Skip, int Take,
     string? Search = null, IReadOnlyCollection<string>? SearchIds = null, bool SearchRestricted = false,
-    string? SearchZone = null, bool SearchClubLink = false, bool SearchTheApp = false);
+    string? SearchZone = null, bool SearchClubLink = false, bool SearchTheApp = false, bool IncludeActions = false);
 
-/// <summary>One page of the audit trail, the number of entries that match, and every kind of action recorded.</summary>
-public sealed record AuditPageDto(IReadOnlyList<AuditEntryDto> Entries, int Total, IReadOnlyList<string> Actions);
+/// <summary>
+/// One page of the audit trail, the number of entries that match, and every kind of action recorded, null unless
+/// <see cref="AuditFilter.IncludeActions"/> asks for them: they are read from the whole trail.
+/// </summary>
+public sealed record AuditPageDto(IReadOnlyList<AuditEntryDto> Entries, int Total, IReadOnlyList<string>? Actions);
 
 public interface IMembershipQueries
 {
     Task<ClubSettingsDto> GetClubSettingsAsync(CancellationToken ct);
     /// <summary>The person's role, or null if they are not an active member.</summary>
     Task<RoleDto?> GetRoleAsync(PersonId person, CancellationToken ct);
+    /// <summary>
+    /// The role of each of these people and whether they are a system admin (FR-050), in one query; anyone who is not
+    /// an active member is left out.
+    /// </summary>
+    Task<IReadOnlyDictionary<PersonId, (RoleDto Role, bool IsSystemAdmin)>> GetRolesAsync(IReadOnlyCollection<PersonId> people, CancellationToken ct);
     Task<IReadOnlyList<PersonId>> GetOrganisersAsync(CancellationToken ct);
+    /// <summary>How many system admins the club has.</summary>
+    Task<int> CountSystemAdminsAsync(CancellationToken ct);
     /// <summary>True when the person is a system admin (FR-050): they run the System admin area.</summary>
     Task<bool> IsSystemAdminAsync(PersonId person, CancellationToken ct);
     /// <summary>Audit trail, newest first (organisers only; the API checks the role).</summary>

@@ -22,9 +22,9 @@ each handler marked `IMessagesPeople` is recorded as having handled them, so nob
 ### Navigation and layout
 
 - **Header:** Nights (the club's Nights page; for a signed-in member the app resolves the club's current link),
-  with Past nights under it, Collection and Stats for club members, Organise for organisers, Admin for system admins, and the person's "Your name" as a Me menu with Sign out (it reads "Me" only when the name can't be read, and never the sign-in service's name).
-- **A club visitor** (the club link, no account) also gets Collection, in the header and in the Me menu, and their Sign in
-  joins the club by its link. Once they have given a name on this device, the header shows their name as the Me menu in place of Sign in, and it holds Notifications, Collection, "Forget me on this device" and Sign in.
+  with Past nights under it, Collection and Stats, for members with an account, Organise for organisers, Admin for system admins, and the person's "Your name" as a Me menu with Sign out (it reads "Me" only when the name can't be read, and never the sign-in service's name).
+- **A member with no account** also gets Collection, in the header and in the Me menu, and their Sign in
+  gives them an account. Once they have given a name on this device, the header shows their name as the Me menu in place of Sign in, and it holds Notifications, Collection, "Forget me on this device" and Sign in.
 - **Side menus:** Organise has Organise, Night control, Series, Build tables, Members, Policies
   (`/organiser/policies`), Club settings and Audit trail, as `docs/design-canvas/pages.md` names them. Admin has
   Theme, Email, Import, Export, Backups and System admins. The current page is marked. "← Back to
@@ -36,7 +36,8 @@ each handler marked `IMessagesPeople` is recorded as having handled them, so nob
   the one save bar (`SaveBar` in `GameKnights.Screens`): hidden until something changes, then "n unsaved changes"
   with Cancel and Save; leaving with unsaved changes asks "Leave without saving?". It asks however soon the person
   leaves: as a field changes or a button is pressed the browser asks the page whether anything is unsaved, and a
-  link or back pressed first waits for the answer. A reload can't wait, so the browser asks its own question until the
+  link or back pressed first waits for the answer. If the connection is lost before the answer comes, the link or
+  back goes on, unless changes are already known. A reload can't wait, so the browser asks its own question until the
   answer comes. No page keeps its own Save.
 - **Loading** (`LoadingContent`) looks the same on every page, as the board `Loading.dc.html` draws it:
   a bar within a tenth of a second of a tap, with the old page kept until the new one is up; the heading first, then grey
@@ -124,7 +125,7 @@ Two more each make one sign-in check:
 
 - **The page frame**, the header, menus and theme around every page: `GET /api/me/club` (`IClubApi.GetMyClubAsync`, a
   `MyClubView`) gives the club as the caller sees it: `clubName` and `theme` for anyone, `name`, their Your name, for
-  anyone signed in, and `clubLink` for a club member. `App` asks for it once and hands it to the layout and to Home, which are drawn
+  anyone signed in, and `clubLink` for a member with an account. `App` asks for it once and hands it to the layout and to Home, which are drawn
   in the same request. Stats takes the club's name and the viewer's from it too.
 - **Home's own content**: `GET /api/home` (`IClubApi.GetHomeAsync`, a `HomeView`) gives exactly what Home shows, in one part for each kind of caller:
 
@@ -137,9 +138,9 @@ Two more each make one sign-in check:
 
 `currentNight` (`HomeCurrentNightView`) gives the night's `gameNightId` and `date`, how many are coming (`registered`), its attendee limit (`capacity`), its `phases` (each a `PhaseView`), its tables out by time (`tablesOutBy`), whether tables are published (`tablesPublished`) and the caller's own table (`table`, a `HomeTableView`: `tableNo`, `gameName`). While voting is open it also gives how many games the caller has ranked (`pickCount`), how many they can rank (`maxRanks`) and whether they said any game (`anyGame`); while the host call is open, how many games they are bringing (`nominationCount`). An open phase with no closing time in `phases` stays open until an organiser closes it, and Home says so.
 
-An organiser or system admin who is a member gets the member part as well. The API leaves out each part the caller's role doesn't allow. The welcome text is read only for someone not signed in; a visitor who is signed in but not a member
+An organiser or system admin who is a member gets the member part as well. The API leaves out each part the caller's role doesn't allow. The welcome text is read only for someone not signed in; someone signed in who is not a member
 gets the page's own text and no club data. How many are new is counted by the rule the Members page uses
-(`IManagePlacementRules.GetNewcomersAsync`). A Home page is 2 API calls in all, or 1 for someone signed in who is not a member, because Home's own content is not asked for. For a visitor who is not signed in and
+(`IManagePlacementRules.GetNewcomersAsync`). A Home page is 2 API calls in all, or 1 for someone signed in who is not a member, because Home's own content is not asked for. For a member with no account,
 whose browser remembers a club link, Home first asks whether that link is current (`GetMyNameAsync`): if it is, they go
 straight to the club and Home's own content is not asked for; if it is not, Home makes 3 calls. The parity list names
 `GetHomeAsync` with `get_welcome_content` for the visitor's part. It exempts the member, organiser and system admin parts,

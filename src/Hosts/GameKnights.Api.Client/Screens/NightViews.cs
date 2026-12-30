@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using GameKnights.Selection.Contracts;
 
 namespace GameKnights.Api.Client.Screens;
@@ -12,6 +13,7 @@ public sealed record NightControlView(string ClubName, string TimeZone, IReadOnl
 /// <summary>One entry on the upcoming list; a skipped series date has no id and Status "Skipped".</summary>
 public sealed record NightListItemView(Guid? Id, DateOnly Date, string Label, string Status);
 
+/// <summary>The chosen night. Picked is how many of those coming have picked. TablesPublished is left out unless asked for.</summary>
 public sealed record NightDetailView(
     Guid Id,
     string? Name,
@@ -22,8 +24,9 @@ public sealed record NightDetailView(
     int? Capacity,
     int Registered,
     bool OneOff,
-    bool TablesPublished,
-    IReadOnlyList<PhaseControlView> Phases);
+    int Picked,
+    IReadOnlyList<PhaseControlView> Phases,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? TablesPublished = null);
 
 /// <summary>
 /// A phase as the organiser controls it. Kind is the id the night's mode gives it and Purpose what it is for; State is Pending, Open

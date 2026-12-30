@@ -15,14 +15,24 @@ public interface ISeatingRepository
     Task<SeatingPlan?> GetAsync(GameNightId night, CancellationToken ct);
     /// <summary>Every game night's plan (one per night; a club has a few hundred at most).</summary>
     Task<IReadOnlyList<SeatingPlan>> GetAllAsync(CancellationToken ct);
+    /// <summary>The published tables alone of each of these nights, without drafts and proposals; a night not published is left out.</summary>
+    Task<IReadOnlyDictionary<GameNightId, IReadOnlyList<Table>>> GetPublishedAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct);
+    /// <summary>How many tables the night has published, counted in the database with none of them read; null until they are published.</summary>
+    Task<int?> CountPublishedTablesAsync(GameNightId night, CancellationToken ct);
+    /// <summary>The points an organiser set for the night, without its tables and proposals; null when none are.</summary>
+    Task<PointsPerRank?> GetPointsAsync(GameNightId night, CancellationToken ct);
+    /// <summary>Which of these nights are published.</summary>
+    Task<IReadOnlySet<GameNightId>> GetNightsWithPublishedTablesAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct);
     void Add(SeatingPlan plan);
     /// <summary>
     /// The night's plan, started and saved if it has none yet. Two requests that open a night's first plan at once
     /// both get the one plan that was saved.
     /// </summary>
     Task<SeatingPlan> GetOrStartAsync(GameNightId night, CancellationToken ct);
-    /// <summary>The night's History entries, oldest first.</summary>
-    Task<IReadOnlyList<TablesBuild>> GetBuildsAsync(GameNightId night, CancellationToken ct);
+    /// <summary>The night's saved History entries, newest first, their tables counted in the database and no draft read.</summary>
+    Task<IReadOnlyList<TablesBuildDto>> GetBuildsAsync(GameNightId night, CancellationToken ct);
+    /// <summary>One of the night's saved History entries, with its draft; null when it is not this night's.</summary>
+    Task<TablesBuild?> GetBuildAsync(GameNightId night, Guid build, CancellationToken ct);
     void AddBuild(TablesBuild build);
     IOutbox Outbox { get; }
     Task SaveAsync(CancellationToken ct);
@@ -72,7 +82,7 @@ public sealed class ArrangeSeating(
     public Task<Result<SeatingDto>> SeatAsync(GameNightId night, PersonId person, int tableNo, PersonId organiser, CancellationToken ct) =>
         ChangeAsync(night, organiser, async (plan, chosen) =>
         {
-            if (!(await nights.GetRegistrationsAsync(night, ct)).Any(r => r.PersonId == person) && !plan.Draft.Any(t => t.Host == person))
+            if (!plan.Draft.Any(t => t.Host == person) && !await nights.IsRegisteredAsync(night, person, ct))
             {
                 return Refuse.Conflict("not-registered", "Only people registered for the game night can be seated.");
             }
@@ -100,13 +110,13 @@ public sealed class ArrangeSeating(
             return Task.FromResult(refused);
         }, ct);
 
-    public Task<Result<SeatingDto>> OverrideTableAsync(GameNightId night, int tableNo, PersonId host, int minPlayers, int maxPlayers, PersonId organiser, CancellationToken ct) =>
+    public Task<Result<SeatingDto>> OverrideTableAsync(GameNightId night, int tableNo, PersonId? host, int minPlayers, int maxPlayers, PersonId organiser, CancellationToken ct) =>
         ChangeAsync(night, organiser, (plan, chosen) =>
         {
             var refused = plan.OverrideTable(tableNo, host, minPlayers, maxPlayers);
             if (refused is null)
             {
-                repo.Outbox.Add(new TableOverridden(night, tableNo, host, minPlayers, maxPlayers, organiser) { OccurredAt = clock.GetUtcNow() });
+                repo.Outbox.Add(new TableOverridden(night, tableNo, plan.Draft.Single(t => t.TableNo == tableNo).Host, minPlayers, maxPlayers, organiser) { OccurredAt = clock.GetUtcNow() });
             }
 
             return Task.FromResult(refused);
@@ -462,16 +472,13 @@ public sealed class ArrangeSeating(
         }
 
         await repo.SaveAsync(ct);
-        return Result<IReadOnlyList<TablesBuildDto>>.Ok((await repo.GetBuildsAsync(night, ct))
-            .OrderByDescending(b => b.At)
-            .Select(b => new TablesBuildDto(b.Id, b.At, b.By, b.Method, b.SeatedCount, b.ProblemCount, b.Draft, b.RestoredFrom))
-            .ToList());
+        return Result<IReadOnlyList<TablesBuildDto>>.Ok(await repo.GetBuildsAsync(night, ct));
     }
 
     public Task<Result<SeatingDto>> RestoreBuildAsync(GameNightId night, Guid buildId, PersonId organiser, CancellationToken ct) =>
         ChangeAsync(night, organiser, async (plan, _) =>
         {
-            if ((await repo.GetBuildsAsync(night, ct)).FirstOrDefault(b => b.Id == buildId) is not { } earlier)
+            if (await repo.GetBuildAsync(night, buildId, ct) is not { } earlier)
             {
                 return Refuse.NotFound("build-not-found", "That build isn't in this night's History.");
             }
@@ -664,22 +671,32 @@ public sealed class ArrangeSeating(
 }
 
 public sealed class SeatingQueries(
-    ISeatingRepository repo, IPlacementSettingsRepository settings, IGameNightQueries nights, ISelectionQueries selection) : ISeatingQueries
+    ISeatingRepository repo, IPlacementSettingsRepository settings, IGameNightQueries gameNights, ISelectionQueries selection) : ISeatingQueries
 {
     public async Task<ClubTableBuildingDefaults> GetClubTableBuildingDefaultsAsync(CancellationToken ct) =>
         TableBuildingData.Club(await settings.GetAllAsync(ct));
 
     public Task<string> GetNightTableBuildingAsync(GameNightId night, CancellationToken ct) =>
-        TableBuildingData.NightStrategyAsync(settings, nights, night, ct);
+        TableBuildingData.NightStrategyAsync(settings, gameNights, night, ct);
 
     public Task<PointsPerRank> GetNightOpeningPointsAsync(GameNightId night, CancellationToken ct) =>
         TableBuildingData.NightPointsAsync(settings, selection, night, ct);
 
     public async Task<IReadOnlyList<TableDto>?> GetPublishedAsync(GameNightId night, CancellationToken ct) =>
-        (await repo.GetAsync(night, ct))?.Published?.Select(t => t.ToDto()).ToList();
+        (await GetPublishedAsync([night], ct)).GetValueOrDefault(night);
 
-    public async Task<PointsPerRank?> GetNightPointsAsync(GameNightId night, CancellationToken ct) =>
-        (await repo.GetAsync(night, ct))?.Points;
+    public async Task<IReadOnlyDictionary<GameNightId, IReadOnlyList<TableDto>>> GetPublishedAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct) =>
+        (await repo.GetPublishedAsync(nights, ct)).ToDictionary(n => n.Key, n => (IReadOnlyList<TableDto>)n.Value.Select(t => t.ToDto()).ToList());
+
+    public Task<IReadOnlySet<GameNightId>> GetNightsWithPublishedTablesAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct) =>
+        repo.GetNightsWithPublishedTablesAsync(nights, ct);
+
+    public Task<int?> CountPublishedTablesAsync(GameNightId night, CancellationToken ct) => repo.CountPublishedTablesAsync(night, ct);
+
+    public async Task<TableDto?> GetTableOfAsync(GameNightId night, PersonId person, CancellationToken ct) =>
+        (await GetPublishedAsync(night, ct))?.FirstOrDefault(t => t.Host == person || t.Seats.Contains(person));
+
+    public Task<PointsPerRank?> GetNightPointsAsync(GameNightId night, CancellationToken ct) => repo.GetPointsAsync(night, ct);
 }
 
 /// <summary>

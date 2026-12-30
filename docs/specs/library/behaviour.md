@@ -17,7 +17,7 @@ What the system does.
 - `FetchedAt` is when a game's details were last saved, whether from BGG, the club import or a host. Nothing reads it.
 - When a host looks for a game to offer, the games the club already knows show at once, whatever the case typed. BGG's
   other games are added at the end when it answers. If it doesn't answer, the club's games stay, with "Try again", which
-  asks BGG again. The API and `search_games` refuse with `bgg-unavailable`, and answer when asked for `clubGamesOnly`.
+  searches the club's games and BGG again. The API and `search_games` refuse with `bgg-unavailable`, and answer when asked for `clubGamesOnly`.
   `otherBggGamesOnly` gives BGG's other games alone: those that would follow the club's games in the whole answer, and
   none for a pasted link to a game the club knows. Asking for both is refused with `invalid-filter`.
 - BGG's answer to a search is remembered until the site restarts; past 1,000 searches the oldest goes first. The same search
@@ -33,8 +33,8 @@ What the system does.
   answer is retried through the gate, and the site's standard HTTP retries are off for BGG.
 - A search result carries the saved game, empty when the club doesn't know it; its id is the game's `id`. When BGG gives a
   search its answer but not the details, the games are listed by name.
-- `GET /api/games/search` and `search_games` are for signed-in club members (else `members-only`);
-  `GET /api/n/{link}/games/search` is for anyone with the current club link (else `link-invalid`).
+- `GET /api/games/search` and `search_games` are for members with an account (else `members-only`);
+  `GET /api/n/{link}/games/search` is for members by the current club link (else `link-invalid`).
 - An expansion a host adds is answered from the saved game when there is one, else from BGG; `bgg-unavailable` when BGG
   doesn't answer. An add-on a host nominates by BGG id is saved with its mark, then refused.
 - A game not on BGG has a name, players and playing time, with weight, link, picture and game types optional. Its
@@ -88,10 +88,10 @@ them, and the shared finder filters by them. Several chosen in one filter, such 
   `playTime` (`short`, `medium` or `long`: up to 30, 60 or 120 minutes) and `pageSize` (25 or 50; anything else is
   refused); with no `pageSize` the page is 24 games. `matching` says how many games match, and a page past the end
   gives the last.
-- It is for club members and everyone holding the club's current link, names included, on the page and the API.
-  Who asks is decided in this order, before anything else is checked or read: a member (signed in, or a remembered name)
-  reads it, whatever link they send; the current link opens it; an old link is `link-invalid` (404); signed in but not
-  a member is `members-only` (403); nobody known is `sign-in-or-name-required` (401). An AI assistant needs a member's account.
+- It is for members, names included, on the page and the API.
+  Who asks is decided in this order, before anything else is checked or read: a member known by sign-in or a remembered name
+  reads it, whatever link they send, and so does a member by the current link; an old link is `link-invalid` (404); signed in and never used
+  the link is `members-only` (403); nobody known is `sign-in-or-name-required` (401). An AI assistant needs a member's account.
 
 ## Want to play
 

@@ -193,6 +193,12 @@ public sealed class BuildTablesJourneyTests(ApiApp app) : IClassFixture<ApiApp>
         Assert.Equal((3, 4), (Table(set, "CATAN").MinPlayers, Table(set, "CATAN").MaxPlayers));
         await app.Organiser.Put($"{N}/seating/draft/tables/{catanTable}", new { hostId = app.Casey.Value, minPlayers = 5, maxPlayers = 2 })
             .Refused(HttpStatusCode.BadRequest, "players-invalid");
+
+        // With no host given, the host stays.
+        var kept = await app.Organiser.Put($"{N}/seating/draft/tables/{catanTable}", new { minPlayers = 2, maxPlayers = 5 }).Ok<SeatingView>();
+        Assert.Equal((app.Casey.Value, 2, 5), (Table(kept, "CATAN").Host.Id, Table(kept, "CATAN").MinPlayers, Table(kept, "CATAN").MaxPlayers));
+        Assert.Equal(Table(set, "CATAN").Seats.Select(s => s.Id), Table(kept, "CATAN").Seats.Select(s => s.Id));
+        await app.Organiser.Put($"{N}/seating/draft/tables/99", new { minPlayers = 2, maxPlayers = 5 }).Refused(HttpStatusCode.NotFound, "table-not-found");
     }
 }
 

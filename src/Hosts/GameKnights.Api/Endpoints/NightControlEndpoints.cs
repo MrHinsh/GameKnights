@@ -11,11 +11,14 @@ public static class NightControlEndpoints
     {
         var api = app.MapGroup("/api").WithTags("Scheduling").DisableAntiforgery();
 
-        api.MapGet("/night-control", async (Guid? night, NightControlScreen s, CancellationToken ct) => Http.From(await s.GetAsync(night, ct)));
+        api.MapGet("/game-nights/current", async (MeScreen s, CancellationToken ct) => Http.From(await s.GetCurrentNightAsync(ct)));
+
+        api.MapGet("/night-control", async (Guid? night, bool? includeTablesPublished, NightControlScreen s, CancellationToken ct) =>
+            Http.From(await s.GetAsync(night, includeTablesPublished == true, ct)));
 
         api.MapPost("/game-nights/{id:guid}/phases/{kind}/{action:regex(^(close|open|reopen|extend)$)}",
-            async (Guid id, string kind, string action, UntilBody? body, NightControlScreen s, CancellationToken ct) =>
-                Http.From(await s.ChangeAsync(id, kind, action, body?.Until, ct)));
+            async (Guid id, string kind, string action, UntilBody? body, bool? includeTablesPublished, NightControlScreen s, CancellationToken ct) =>
+                Http.From(await s.ChangeAsync(id, kind, action, body?.Until, includeTablesPublished == true, ct)));
 
         return app;
     }

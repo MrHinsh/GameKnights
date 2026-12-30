@@ -16,14 +16,7 @@ public sealed class TableTools
         [Description("The night's gameNightId; omit for the next night you are registered for.")] Guid? gameNightId = null,
         CancellationToken ct = default)
     {
-        var night = gameNightId ?? await NextNightAsync(api, ct);
+        var night = gameNightId ?? Answer.From(await api.GetMyNextNightAsync(ct)).GameNightId;
         return Answer.From(await api.GetMyTableAsync(night, ct));
-    }
-
-    private static async Task<Guid> NextNightAsync(IClubApi api, CancellationToken ct)
-    {
-        var nights = Answer.From(await api.GetMyNightsAsync(ct));
-        var mine = nights.Nights.FirstOrDefault(n => nights.SignedInAs is { } me && n.RegisteredIds.Contains(me)) ?? (nights.Nights.Count > 0 ? nights.Nights[0] : null);
-        return mine?.GameNightId ?? throw new ModelContextProtocol.McpException("There are no upcoming game nights.");
     }
 }

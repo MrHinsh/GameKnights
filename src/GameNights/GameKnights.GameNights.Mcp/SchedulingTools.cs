@@ -75,29 +75,29 @@ public sealed class SchedulingTools
         confirm ? Answer.From(await api.CancelNightAsync(nightId, ct)) : throw new McpException("Not cancelled: ask the person to confirm, then call again with confirm=true.");
 
     [McpServerTool(Name = "get_night_control", ReadOnly = true, Idempotent = true)]
-    [Description("Organisers: the upcoming nights (skipped dates too) and, for one night (the next when empty), each phase, with its kind and its purpose (HostCall or Voting): open, closed or not open yet, when, and its counts.")]
+    [Description("Organisers: the upcoming nights (skipped dates too) and, for one night (the next when empty), each phase, with its kind and its purpose (HostCall or Voting): open, closed or not open yet, when, and its counts; how many are coming (registered) and have picked (picked), and whether its tables are published.")]
     public static async Task<NightControlView> GetNightControl(IClubApi api, [Description("A night id, or empty for the next night.")] Guid? nightId, CancellationToken ct) =>
-        Answer.From(await api.GetNightControlAsync(nightId, ct));
+        Answer.From(await api.GetNightControlAsync(nightId, includeTablesPublished: true, ct));
 
     [McpServerTool(Name = "close_phase")]
     [Description("Organisers: close a phase of a night now. Closing a phase opens the one after it.")]
     public static async Task<NightControlView> ClosePhase(IClubApi api, Guid nightId, [Description("The phase's kind, from the night's phases in get_night_control.")] string phase, CancellationToken ct) =>
-        Answer.From(await api.ClosePhaseAsync(nightId, phase, ct));
+        Answer.From(await api.ClosePhaseAsync(nightId, phase, includeTablesPublished: true, ct));
 
     [McpServerTool(Name = "open_phase")]
     [Description("Organisers: open a phase that has not opened yet, now.")]
     public static async Task<NightControlView> OpenPhase(IClubApi api, Guid nightId, [Description("The phase's kind, from the night's phases in get_night_control.")] string phase, CancellationToken ct) =>
-        Answer.From(await api.OpenPhaseAsync(nightId, phase, ct));
+        Answer.From(await api.OpenPhaseAsync(nightId, phase, includeTablesPublished: true, ct));
 
     [McpServerTool(Name = "reopen_phase")]
     [Description("Organisers: reopen a closed phase, until a time or (empty) until the organiser closes it again. Not after tables are published.")]
     public static async Task<NightControlView> ReopenPhase(IClubApi api, Guid nightId, [Description("The phase's kind, from the night's phases in get_night_control.")] string phase,
         [Description("When it closes again, with its offset; empty to close it by hand.")] DateTimeOffset? until, CancellationToken ct) =>
-        Answer.From(await api.ReopenPhaseAsync(nightId, phase, until, ct));
+        Answer.From(await api.ReopenPhaseAsync(nightId, phase, until, includeTablesPublished: true, ct));
 
     [McpServerTool(Name = "extend_phase")]
     [Description("Organisers: give an open phase a new closing time, or (empty) keep it open until the organiser closes it.")]
     public static async Task<NightControlView> ExtendPhase(IClubApi api, Guid nightId, [Description("The phase's kind, from the night's phases in get_night_control.")] string phase,
         [Description("The new close, with its offset; empty to close it by hand.")] DateTimeOffset? until, CancellationToken ct) =>
-        Answer.From(await api.ExtendPhaseAsync(nightId, phase, until, ct));
+        Answer.From(await api.ExtendPhaseAsync(nightId, phase, until, includeTablesPublished: true, ct));
 }

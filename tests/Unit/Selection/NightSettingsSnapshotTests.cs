@@ -298,6 +298,11 @@ public class NightSettingsSnapshotTests
             return Task.FromResult(settings);
         }
         public Task SaveAsync(CancellationToken ct) => Task.CompletedTask;
+        public Task<IReadOnlyList<NightSettings>> GetNightSettingsAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyList<NightSettings>>(Settings.Where(s => nights.Contains(s.GameNightId)).ToList());
+        public Task<IReadOnlyList<Phase>> GetPhasesAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct) => Task.FromResult<IReadOnlyList<Phase>>([]);
+        public Task<IReadOnlyList<Nomination>> GetNominationsAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct) => Task.FromResult<IReadOnlyList<Nomination>>([]);
+        public Task<IReadOnlyList<Ballot>> GetBallotsAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct) => Task.FromResult<IReadOnlyList<Ballot>>([]);
         public Task<IReadOnlyList<Phase>> GetPhasesAsync(GameNightId night, CancellationToken ct) => Task.FromResult<IReadOnlyList<Phase>>([]);
         public Task<IReadOnlyList<Phase>> GetUnsettledPhasesAsync(CancellationToken ct) => Task.FromResult<IReadOnlyList<Phase>>([]);
         public void AddPhase(Phase phase) { }

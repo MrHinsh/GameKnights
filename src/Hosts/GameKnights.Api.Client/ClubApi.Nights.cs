@@ -22,16 +22,18 @@ public partial interface IClubApi
     /// <summary>Change an open night's venue, closing time, attendee limit or table limit (M50).</summary>
     Task<ApiResult<GameNightDto>> ChangeNightAsync(Guid nightId, NightChange change, CancellationToken ct = default);
 
-    /// <summary>The upcoming nights and, for one (the next when null), its phases.</summary>
-    Task<ApiResult<NightControlView>> GetNightControlAsync(Guid? nightId = null, CancellationToken ct = default);
+    /// <summary>Any member: the current night's id and date, for whatever works on the current night.</summary>
+    Task<ApiResult<CurrentNightView>> GetCurrentNightAsync(CancellationToken ct = default);
+    /// <summary>The upcoming nights and, for one (the next when null), its phases; whether its tables are published only when asked, here and after a phase change.</summary>
+    Task<ApiResult<NightControlView>> GetNightControlAsync(Guid? nightId = null, bool includeTablesPublished = false, CancellationToken ct = default);
     /// <summary>Close a phase now, by the kind the night's mode gives it; the next phase opens.</summary>
-    Task<ApiResult<NightControlView>> ClosePhaseAsync(Guid nightId, string kind, CancellationToken ct = default);
+    Task<ApiResult<NightControlView>> ClosePhaseAsync(Guid nightId, string kind, bool includeTablesPublished = false, CancellationToken ct = default);
     /// <summary>Open a phase that hasn't opened yet, now.</summary>
-    Task<ApiResult<NightControlView>> OpenPhaseAsync(Guid nightId, string kind, CancellationToken ct = default);
+    Task<ApiResult<NightControlView>> OpenPhaseAsync(Guid nightId, string kind, bool includeTablesPublished = false, CancellationToken ct = default);
     /// <summary>Reopen a closed phase until a time, or until closed by hand (null).</summary>
-    Task<ApiResult<NightControlView>> ReopenPhaseAsync(Guid nightId, string kind, DateTimeOffset? until, CancellationToken ct = default);
+    Task<ApiResult<NightControlView>> ReopenPhaseAsync(Guid nightId, string kind, DateTimeOffset? until, bool includeTablesPublished = false, CancellationToken ct = default);
     /// <summary>Give an open phase a new close time, or (null) leave it open until closed by hand.</summary>
-    Task<ApiResult<NightControlView>> ExtendPhaseAsync(Guid nightId, string kind, DateTimeOffset? until, CancellationToken ct = default);
+    Task<ApiResult<NightControlView>> ExtendPhaseAsync(Guid nightId, string kind, DateTimeOffset? until, bool includeTablesPublished = false, CancellationToken ct = default);
 
     Task<ApiResult<ClubDefaultsView>> GetClubDefaultsAsync(CancellationToken ct = default);
     Task<ApiResult<ClubDefaultsView>> SaveClubDefaultsAsync(ClubDefaultsView defaults, CancellationToken ct = default);
@@ -74,20 +76,27 @@ public sealed partial class HttpClubApi
     public Task<ApiResult<GameNightDto>> ChangeNightAsync(Guid nightId, NightChange change, CancellationToken ct = default) =>
         SendAsync<GameNightDto>(HttpMethod.Put, $"api/game-nights/{nightId}/settings", change, ct);
 
-    public Task<ApiResult<NightControlView>> GetNightControlAsync(Guid? nightId = null, CancellationToken ct = default) =>
-        SendAsync<NightControlView>(HttpMethod.Get, nightId is { } id ? $"api/night-control?night={id}" : "api/night-control", null, ct);
+    public Task<ApiResult<CurrentNightView>> GetCurrentNightAsync(CancellationToken ct = default) =>
+        SendAsync<CurrentNightView>(HttpMethod.Get, "api/game-nights/current", null, ct);
 
-    public Task<ApiResult<NightControlView>> ClosePhaseAsync(Guid nightId, string kind, CancellationToken ct = default) =>
-        SendAsync<NightControlView>(HttpMethod.Post, $"api/game-nights/{nightId}/phases/{Uri.EscapeDataString(kind)}/close", new { until = (DateTimeOffset?)null }, ct);
+    public Task<ApiResult<NightControlView>> GetNightControlAsync(Guid? nightId = null, bool includeTablesPublished = false, CancellationToken ct = default) =>
+        SendAsync<NightControlView>(HttpMethod.Get, "api/night-control" + Query(("night", nightId?.ToString()), ("includeTablesPublished", Asked(includeTablesPublished))), null, ct);
 
-    public Task<ApiResult<NightControlView>> OpenPhaseAsync(Guid nightId, string kind, CancellationToken ct = default) =>
-        SendAsync<NightControlView>(HttpMethod.Post, $"api/game-nights/{nightId}/phases/{Uri.EscapeDataString(kind)}/open", new { until = (DateTimeOffset?)null }, ct);
+    private Task<ApiResult<NightControlView>> ChangePhaseAsync(Guid nightId, string kind, string action, DateTimeOffset? until, bool includeTablesPublished, CancellationToken ct) =>
+        SendAsync<NightControlView>(HttpMethod.Post,
+            $"api/game-nights/{nightId}/phases/{Uri.EscapeDataString(kind)}/{action}" + Query(("includeTablesPublished", Asked(includeTablesPublished))), new { until }, ct);
 
-    public Task<ApiResult<NightControlView>> ReopenPhaseAsync(Guid nightId, string kind, DateTimeOffset? until, CancellationToken ct = default) =>
-        SendAsync<NightControlView>(HttpMethod.Post, $"api/game-nights/{nightId}/phases/{Uri.EscapeDataString(kind)}/reopen", new { until }, ct);
+    public Task<ApiResult<NightControlView>> ClosePhaseAsync(Guid nightId, string kind, bool includeTablesPublished = false, CancellationToken ct = default) =>
+        ChangePhaseAsync(nightId, kind, "close", null, includeTablesPublished, ct);
 
-    public Task<ApiResult<NightControlView>> ExtendPhaseAsync(Guid nightId, string kind, DateTimeOffset? until, CancellationToken ct = default) =>
-        SendAsync<NightControlView>(HttpMethod.Post, $"api/game-nights/{nightId}/phases/{Uri.EscapeDataString(kind)}/extend", new { until }, ct);
+    public Task<ApiResult<NightControlView>> OpenPhaseAsync(Guid nightId, string kind, bool includeTablesPublished = false, CancellationToken ct = default) =>
+        ChangePhaseAsync(nightId, kind, "open", null, includeTablesPublished, ct);
+
+    public Task<ApiResult<NightControlView>> ReopenPhaseAsync(Guid nightId, string kind, DateTimeOffset? until, bool includeTablesPublished = false, CancellationToken ct = default) =>
+        ChangePhaseAsync(nightId, kind, "reopen", until, includeTablesPublished, ct);
+
+    public Task<ApiResult<NightControlView>> ExtendPhaseAsync(Guid nightId, string kind, DateTimeOffset? until, bool includeTablesPublished = false, CancellationToken ct = default) =>
+        ChangePhaseAsync(nightId, kind, "extend", until, includeTablesPublished, ct);
 
     public Task<ApiResult<ClubDefaultsView>> GetClubDefaultsAsync(CancellationToken ct = default) =>
         SendAsync<ClubDefaultsView>(HttpMethod.Get, "api/club/defaults", null, ct);

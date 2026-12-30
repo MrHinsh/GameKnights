@@ -76,7 +76,7 @@
                     </tbody>
                 </table>
             </div>
-            @if (Summary.CurrentNightDate is { } date)
+            @if (Summary.FileNightDate is { } date)
             {
                 <p class="note">This week's night: @date.ToString("dddd d MMMM yyyy", En)</p>
             }

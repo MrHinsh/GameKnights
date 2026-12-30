@@ -14,7 +14,6 @@ namespace GameKnights.Api.Screens;
 /// </summary>
 public sealed class NightControlScreen(
     IGameNightQueries nights,
-    IScheduleNights schedule,
     ISelectionQueries selection,
     IControlPhases phases,
     ISeatingQueries seating,
@@ -24,9 +23,9 @@ public sealed class NightControlScreen(
 {
     private static readonly CultureInfo En = CultureInfo.GetCultureInfo("en-GB");
 
-    public async Task<ApiResult<NightControlView>> GetAsync(Guid? nightId, CancellationToken ct)
+    public async Task<ApiResult<NightControlView>> GetAsync(Guid? nightId, bool includeTablesPublished, CancellationToken ct)
     {
-        if (await OrganiserAsync(ct) is not { } me)
+        if (await OrganiserAsync(ct) is null)
         {
             return ApiResult<NightControlView>.Fail("organisers-only", "Only organisers can control game nights.");
         }
@@ -34,14 +33,15 @@ public sealed class NightControlScreen(
         var settings = await membership.GetClubSettingsAsync(ct);
         var zone = TimeZoneInfo.FindSystemTimeZoneById(settings.TimeZone);
         var upcoming = await nights.GetUpcomingAsync(ct);
-        var series = (await schedule.ListSeriesAsync(me, ct)).Value ?? [];
+        var series = await nights.GetAllSeriesAsync(ct);
         var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(clock.GetUtcNow(), zone).DateTime);
 
         var list = new List<NightListItemView>();
+        var phasesOf = await selection.GetPhasesAsync(upcoming.Select(n => n.Id).ToList(), ct);
         foreach (var n in upcoming)
         {
             // Its open phase; else the last one that has closed ("Voting closed"); "Not open yet" only before any opened.
-            var phases = await selection.GetPhasesAsync(n.Id, ct);
+            var phases = phasesOf[n.Id];
             var open = phases.FirstOrDefault(p => p.State == PhaseStateDto.Open);
             var closed = phases.LastOrDefault(p => p.State == PhaseStateDto.Closed); // in the mode's own order
             var status = open is not null ? $"{open.Purpose.Words(open.Kind)} open" : closed is not null ? $"{closed.Purpose.Words(closed.Kind)} closed" : "Not open yet";
@@ -55,12 +55,12 @@ public sealed class NightControlScreen(
 
         list = list.OrderBy(i => i.Date).ToList();
         var chosen = nightId is { } id ? upcoming.FirstOrDefault(n => n.Id.Value == id) ?? await nights.GetAsync(new GameNightId(id), ct) : (upcoming.Count > 0 ? upcoming[0] : null);
-        var detail = chosen is null ? null : await DetailAsync(chosen, zone, ct);
+        var detail = chosen is null ? null : await DetailAsync(chosen, zone, includeTablesPublished, ct);
         return ApiResult<NightControlView>.Success(new NightControlView(settings.Name, settings.TimeZone, list, detail));
     }
 
     /// <summary>Close, open, reopen or extend a phase.</summary>
-    public async Task<ApiResult<NightControlView>> ChangeAsync(Guid nightId, string kind, string action, DateTimeOffset? until, CancellationToken ct)
+    public async Task<ApiResult<NightControlView>> ChangeAsync(Guid nightId, string kind, string action, DateTimeOffset? until, bool includeTablesPublished, CancellationToken ct)
     {
         if (await current.GetPersonIdAsync() is not { } me)
         {
@@ -73,7 +73,7 @@ public sealed class NightControlScreen(
         if (ModePhase.Find(await selection.GetPhaseListAsync(night, ct), kind) is { } phase)
         {
             // Phases lock when tables are published (FR-010); a night published before the lock existed is refused here too.
-            if (action == "reopen" && await seating.GetPublishedAsync(night, ct) is not null)
+            if (action == "reopen" && (await seating.GetNightsWithPublishedTablesAsync([night], ct)).Contains(night))
             {
                 return ApiResult<NightControlView>.Fail("tables-published", "Tables are published, so phases can't change. Change seats instead.");
             }
@@ -92,19 +92,20 @@ public sealed class NightControlScreen(
             return ApiResult<NightControlView>.Fail("phase-not-found", $"There's no phase called \"{kind}\".");
         }
 
-        return refused is null ? await GetAsync(nightId, ct) : ApiResult<NightControlView>.Fail(refused);
+        return refused is null ? await GetAsync(nightId, includeTablesPublished, ct) : ApiResult<NightControlView>.Fail(refused);
     }
 
-    private async Task<NightDetailView> DetailAsync(GameNightDto night, TimeZoneInfo zone, CancellationToken ct)
+    private async Task<NightDetailView> DetailAsync(GameNightDto night, TimeZoneInfo zone, bool includeTablesPublished, CancellationToken ct)
     {
         string Local(DateTimeOffset at) => TimeZoneInfo.ConvertTime(at, zone).ToString("dddd d MMM, HH:mm", En);
 
         var selectionPhases = await selection.GetPhasesAsync(night.Id, ct);
         var offered = await selection.GetOfferedGamesAsync(night.Id, ct);
         // Only people coming count as having picked; a host's default picks count as theirs (FR-016a).
-        var coming = (await nights.GetRegistrationsAsync(night.Id, ct)).Select(r => r.PersonId).ToHashSet();
-        var ballots = (await selection.GetBallotsAsync(night.Id, ct)).Where(b => coming.Contains(b.PersonId)).ToList();
-        var published = await seating.GetPublishedAsync(night.Id, ct) is not null;
+        var picked = await selection.GetPeopleWhoHaveChosenAsync(night.Id, ct);
+        // Who has picked is worked out from these same registrations, so they are read once.
+        var registered = (await nights.GetRegistrationsAsync(night.Id, ct)).Count;
+        bool? published = includeTablesPublished ? (await seating.GetNightsWithPublishedTablesAsync([night.Id], ct)).Contains(night.Id) : null;
         var hosts = offered.SelectMany(o => o.Hosts.Select(h => h.Host)).Distinct().Count();
 
         string When(PhaseStateDto state, DateTimeOffset? opens, DateTimeOffset? closes) => state switch
@@ -118,11 +119,11 @@ public sealed class NightControlScreen(
             p.Kind, p.Purpose.Words(p.Kind), p.State.ToString(), p.OpensAt, p.ClosesAt, When(p.State, p.OpensAt, p.ClosesAt),
             p.Purpose == PhasePurpose.HostCall
                 ? $"{hosts} {(hosts == 1 ? "host" : "hosts")} offered {offered.Count} {(offered.Count == 1 ? "game" : "games")}"
-                : p.Purpose == PhasePurpose.Voting ? $"{ballots.Count(b => b.HasChosen)} of {night.Registered} have picked" : "",
+                : p.Purpose == PhasePurpose.Voting ? SavedBallots.PickedSummary(picked.Count, registered) : "",
             p.Locked, p.Purpose)).ToList();
 
         return new NightDetailView(night.Id.Value, night.Name, night.Date, night.StartTime, night.ClosingTime, night.Venue, night.Capacity,
-            night.Registered, night.SeriesId is null, published, list);
+            registered, night.SeriesId is null, picked.Count, list, published);
     }
 
     private async Task<PersonId?> OrganiserAsync(CancellationToken ct) =>

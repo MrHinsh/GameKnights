@@ -136,7 +136,7 @@
         _asOf = now;
         var asked = _reads.Ask();
         var r = await Api.GetHostCallAsync(Link, NightId, me);
-        if (!_reads.Take(asked))
+        if (!_reads.Take(asked, r.Ok))
         {
             return;
         }

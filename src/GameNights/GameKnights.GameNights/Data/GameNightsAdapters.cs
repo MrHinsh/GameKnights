@@ -87,24 +87,38 @@ public sealed class GameNightsDbContext(DbContextOptions<GameNightsDbContext> op
     }
 }
 
-public sealed class GameNightRepository(GameNightsDbContext db) : IGameNightRepository
+public sealed class GameNightRepository(GameNightsDbContext db, RequestReads? reads = null) : IGameNightRepository
 {
+    private readonly RequestReads _reads = reads ?? new();
+
     public IOutbox Outbox => db;
 
     // By name without the version: an event saved before an upgrade is still on its way after it.
     private static readonly string RegistrationChangedName = typeof(RegistrationChanged).FullName + ",";
 
-    public async Task<IReadOnlyList<RegistrationChanged>> GetUndeliveredRegistrationChangesAsync(CancellationToken ct) =>
-        (await db.Outbox.AsNoTracking().Where(m => m.DispatchedAt == null && m.Type.StartsWith(RegistrationChangedName)).OrderBy(m => m.Id).Select(m => m.Payload).ToListAsync(ct))
-            .Select(p => JsonSerializer.Deserialize<RegistrationChanged>(p, OutboxDbContextBase.JsonOptions)!).ToList();
+    public Task<IReadOnlyList<RegistrationChanged>> GetUndeliveredRegistrationChangesAsync(CancellationToken ct) =>
+        _reads.OnceAsync<IReadOnlyList<RegistrationChanged>>(this, null, async () =>
+            (await db.Outbox.AsNoTracking().Where(m => m.DispatchedAt == null && m.Type.StartsWith(RegistrationChangedName)).OrderBy(m => m.Id).Select(m => m.Payload).ToListAsync(ct))
+                .Select(p => JsonSerializer.Deserialize<RegistrationChanged>(p, OutboxDbContextBase.JsonOptions)!).ToList());
 
-    public Task<GameNight?> GetAsync(GameNightId id, CancellationToken ct) => db.GameNights.FirstOrDefaultAsync(n => n.Id == id, ct);
+    public Task<GameNight?> GetAsync(GameNightId id, CancellationToken ct) =>
+        _reads.OnceAsync(this, id, () => db.GameNights.FirstOrDefaultAsync(n => n.Id == id, ct));
 
-    public Task<GameNight?> GetCurrentAsync(DateOnly today, CancellationToken ct) =>
-        db.GameNights.Where(n => n.Status == GameNightStatus.Open && n.Date >= today).OrderBy(n => n.Date).FirstOrDefaultAsync(ct);
+    /// <summary>The open nights from the date on, soonest first; with a person, the nights they are coming to before the others.</summary>
+    private IQueryable<GameNight> Open(DateOnly from, PersonId? comingFirst = null)
+    {
+        var open = db.GameNights.Where(n => n.Status == GameNightStatus.Open && n.Date >= from);
+        var byDate = comingFirst is { } person
+            ? open.OrderByDescending(n => n.Registrations.Any(r => !r.Withdrawn && r.PersonId == person)).ThenBy(n => n.Date)
+            : open.OrderBy(n => n.Date);
+        return byDate.ThenBy(n => n.StartTime).ThenBy(n => n.Id);
+    }
 
-    public async Task<IReadOnlyList<GameNight>> GetOpenAsync(CancellationToken ct) =>
-        await db.GameNights.Where(n => n.Status == GameNightStatus.Open).ToListAsync(ct);
+    public Task<GameNightDto?> GetCurrentAsync(DateOnly today, CancellationToken ct) =>
+        _reads.OnceAsync(this, today, () => Open(today).Select(GameNightMap.Details).FirstOrDefaultAsync(ct));
+
+    public Task<GameNightDto?> GetUpcomingNightAsync(GameNightId id, DateOnly today, CancellationToken ct) =>
+        _reads.OnceAsync(this, (id, today), () => Open(today).Where(n => n.Id == id).Select(GameNightMap.Details).FirstOrDefaultAsync(ct));
 
     public async Task<IReadOnlyList<(GameNightId Id, string? SelectionMode, string? TableBuilding)>> GetOpenOrRestorableAsync(DateOnly today, CancellationToken ct) =>
         (await db.GameNights.Where(n => n.Status == GameNightStatus.Open || (n.Status == GameNightStatus.Cancelled && n.Date >= today))
@@ -112,24 +126,135 @@ public sealed class GameNightRepository(GameNightsDbContext db) : IGameNightRepo
             .Select(n => new { n.Id, n.SelectionMode, n.TableBuilding }).ToListAsync(ct))
             .Select(n => (n.Id, n.SelectionMode, n.TableBuilding)).ToList();
 
-    public async Task<IReadOnlyList<GameNight>> GetBeforeAsync(DateOnly day, CancellationToken ct) =>
-        await db.GameNights.Where(n => n.Date < day).ToListAsync(ct);
+    public Task<GameNightDto?> GetNextNightOfAsync(PersonId person, DateOnly today, CancellationToken ct) =>
+        Open(today, comingFirst: person).Select(GameNightMap.Details).FirstOrDefaultAsync(ct);
 
-    public async Task<IReadOnlyList<GameNight>> GetManyAsync(IReadOnlyCollection<GameNightId> ids, CancellationToken ct) =>
-        await db.GameNights.Where(n => ids.Contains(n.Id)).ToListAsync(ct);
+    public Task<IReadOnlyList<GameNightDto>> GetOpenAsync(CancellationToken ct) => GetOpenAsync(DateOnly.MinValue, ct);
+
+    public Task<IReadOnlyList<GameNightDto>> GetOpenAsync(DateOnly from, CancellationToken ct) =>
+        _reads.OnceAsync<IReadOnlyList<GameNightDto>>(this, from, async () => await Open(from).Select(GameNightMap.Details).ToListAsync(ct));
+
+    public async Task<IReadOnlyList<GameNightDto>> GetBeforeAsync(DateOnly day, CancellationToken ct) =>
+        await db.GameNights.Where(n => n.Date < day).Select(GameNightMap.Details).ToListAsync(ct);
+
+    public Task<IReadOnlyList<GameNightDto>> GetManyAsync(IReadOnlyCollection<GameNightId> ids, CancellationToken ct) =>
+        _reads.RowsAsync(this, ids, missing => db.GameNights.Where(n => EF.Parameter(missing.ToList()).Contains(n.Id)).Select(GameNightMap.Details).ToListAsync(ct), n => n.Id);
+
+    public async Task<(PageSlice<GameNightDto> Nights, IReadOnlyList<int>? Years)> FindPastAsync(
+        DateOnly before, int? year, bool cancelledOnly, int? page, int? pageSize, bool includeYears, CancellationToken ct)
+    {
+        var past = db.GameNights.AsNoTracking().Where(n => n.Date < before);
+        var years = includeYears ? await past.Select(n => n.Date.Year).Distinct().OrderByDescending(y => y).ToListAsync(ct) : null;
+        if (year is { } y)
+        {
+            // By date and not by the year of it, so the index on the date is used.
+            var (from, to) = (new DateOnly(Math.Clamp(y, 1, 9999), 1, 1), new DateOnly(Math.Clamp(y, 1, 9999), 12, 31));
+            past = y is < 1 or > 9999 ? past.Where(n => false) : past.Where(n => n.Date >= from && n.Date <= to);
+        }
+
+        if (cancelledOnly)
+        {
+            past = past.Where(n => n.Status == GameNightStatus.Cancelled);
+        }
+
+        var ordered = past.OrderByDescending(n => n.Date).ThenByDescending(n => n.StartTime).ThenBy(n => n.Id).Select(GameNightMap.Details);
+        if (page is null && pageSize is null)
+        {
+            var all = await ordered.ToListAsync(ct);
+            return (new PageSlice<GameNightDto>(all, all.Count, 1, all.Count), years);
+        }
+
+        var size = pageSize ?? Paging.DefaultPageSize;
+        var total = await past.CountAsync(ct);
+        var at = Paging.Clamp(page ?? 1, total, size);
+        return (new PageSlice<GameNightDto>(await ordered.Skip((at - 1) * size).Take(size).ToListAsync(ct), total, at, size), years);
+    }
+
+    /// <summary>The nights held: not cancelled, dated before the day.</summary>
+    private IQueryable<GameNight> Held(DateOnly before) =>
+        db.GameNights.AsNoTracking().Where(n => n.Date < before && n.Status != GameNightStatus.Cancelled);
+
+    public async Task<(GameNightDto Night, DateOnly? Previous, DateOnly? Next)?> GetPastNightAsync(DateOnly date, DateOnly before, CancellationToken ct)
+    {
+        if (await Held(before).Where(n => n.Date == date).OrderByDescending(n => n.StartTime).ThenBy(n => n.Id).Select(GameNightMap.Details).FirstOrDefaultAsync(ct) is not { } night)
+        {
+            return null;
+        }
+
+        var previous = await Held(date).MaxAsync(n => (DateOnly?)n.Date, ct);
+        return (night, previous, await Held(before).Where(n => n.Date > date).MinAsync(n => (DateOnly?)n.Date, ct));
+    }
+
+    public Task<GameNightDto?> GetLastNightAsync(DateOnly before, CancellationToken ct) =>
+        Held(before).OrderByDescending(n => n.Date).ThenByDescending(n => n.StartTime).ThenBy(n => n.Id).Select(GameNightMap.Details).FirstOrDefaultAsync(ct);
+
+    public Task<int> CountNightsAsync(DateOnly today, CancellationToken ct) =>
+        db.GameNights.CountAsync(n => n.Date < today ? n.Status != GameNightStatus.Cancelled : n.Status == GameNightStatus.Open && !db.Series.Any(s => s.Id == n.SeriesId && !s.Ended), ct);
+
+    public Task<int> CountSeriesAsync(CancellationToken ct) => db.Series.CountAsync(s => !s.Ended, ct);
+
+    public Task<string?> GetSeriesNameAsync(Guid series, CancellationToken ct) =>
+        db.Series.Where(s => s.Id == series).Select(s => (string?)s.Name).FirstOrDefaultAsync(ct);
+
+    public Task<IReadOnlyDictionary<GameNightId, IReadOnlyList<Registration>>> GetRegistrationsAsync(IReadOnlyCollection<GameNightId> ids, CancellationToken ct) =>
+        _reads.ForEachAsync<GameNightId, IReadOnlyList<Registration>>(this, ids, async missing =>
+            (await db.GameNights.AsNoTracking().Where(n => EF.Parameter(missing.ToList()).Contains(n.Id))
+                .SelectMany(n => n.Registrations.Where(r => !r.Withdrawn), (n, r) => new { n.Id, Registration = r, Row = EF.Property<int>(r, "Id") })
+                .OrderBy(r => r.Row).ToListAsync(ct))
+            .GroupBy(r => r.Id).ToDictionary(g => g.Key, g => (IReadOnlyList<Registration>)g.Select(r => r.Registration).ToList()));
+
+    public Task<int> CountRegistrationsAsync(GameNightId id, CancellationToken ct) =>
+        db.GameNights.Where(n => n.Id == id).SelectMany(n => n.Registrations).CountAsync(r => !r.Withdrawn, ct);
+
+    public Task<bool> IsRegisteredAsync(GameNightId id, PersonId person, CancellationToken ct) =>
+        _reads.OnceAsync(this, (id, person), () => db.GameNights.AnyAsync(n => n.Id == id && n.Registrations.Any(r => !r.Withdrawn && r.PersonId == person), ct));
+
+    public Task<IReadOnlyDictionary<GameNightId, IReadOnlyList<WaitingListEntry>>> GetWaitingListAsync(IReadOnlyCollection<GameNightId> ids, CancellationToken ct) =>
+        _reads.ForEachAsync<GameNightId, IReadOnlyList<WaitingListEntry>>(this, ids, async missing =>
+            (await db.GameNights.AsNoTracking().Where(n => EF.Parameter(missing.ToList()).Contains(n.Id))
+                .SelectMany(n => n.WaitingList, (n, r) => new { n.Id, Entry = r, Row = EF.Property<int>(r, "Id") })
+                .OrderBy(r => r.Row).ToListAsync(ct))
+            .GroupBy(r => r.Id).ToDictionary(g => g.Key, g => (IReadOnlyList<WaitingListEntry>)g.Select(r => r.Entry).ToList()));
+
+    /// <summary>The nights, not cancelled, up to and including the date, each with the people among these coming to it.</summary>
+    private IQueryable<PersonNight> NightsOf(IReadOnlyCollection<PersonId> people, DateOnly upTo) =>
+        db.GameNights.Where(n => n.Date <= upTo && n.Status != GameNightStatus.Cancelled)
+            .SelectMany(n => n.Registrations.Where(r => !r.Withdrawn && EF.Parameter(people.ToList()).Contains(r.PersonId)),
+                (n, r) => new PersonNight { Person = r.PersonId, Night = n.Id, Date = n.Date });
+
+    private sealed class PersonNight
+    {
+        public PersonId Person { get; init; }
+        public GameNightId Night { get; init; }
+        public DateOnly Date { get; init; }
+    }
+
+    public async Task<IReadOnlyDictionary<PersonId, int>> CountNightsRegisteredAsync(IReadOnlyCollection<PersonId> people, DateOnly upTo, CancellationToken ct) =>
+        await NightsOf(people, upTo).GroupBy(n => n.Person).Select(g => new { g.Key, Count = g.Select(n => n.Night).Distinct().Count() })
+            .ToDictionaryAsync(g => g.Key, g => g.Count, ct);
+
+    public async Task<IReadOnlyDictionary<PersonId, DateOnly>> LastNightRegisteredAsync(IReadOnlyCollection<PersonId> people, DateOnly upTo, CancellationToken ct) =>
+        await NightsOf(people, upTo).GroupBy(n => n.Person).Select(g => new { g.Key, Last = g.Max(n => n.Date) })
+            .ToDictionaryAsync(g => g.Key, g => g.Last, ct);
+
+    public async Task<IReadOnlyDictionary<Guid, DateOnly>> GetNextOpenNightDatesAsync(DateOnly from, CancellationToken ct) =>
+        await db.GameNights.Where(n => n.SeriesId != null && n.Status == GameNightStatus.Open && n.Date >= from)
+            .GroupBy(n => n.SeriesId!.Value).Select(g => new { g.Key, Next = g.Min(n => n.Date) })
+            .ToDictionaryAsync(g => g.Key, g => g.Next, ct);
 
     public async Task<IReadOnlyList<GameNight>> GetWithPersonAsync(PersonId person, CancellationToken ct) =>
         await db.GameNights.Where(n => n.Registrations.Any(r => r.PersonId == person) || n.WaitingList.Any(r => r.PersonId == person)).ToListAsync(ct);
 
     public void Add(GameNight night) => db.GameNights.Add(night);
 
-    public async Task<IReadOnlyList<GameNight>> GetOnDateAsync(DateOnly date, CancellationToken ct) =>
-        await db.GameNights.Where(n => n.Date == date).ToListAsync(ct);
+    public async Task<IReadOnlyList<GameNightDto>> GetOnDateAsync(DateOnly date, CancellationToken ct) =>
+        await db.GameNights.Where(n => n.Date == date).Select(GameNightMap.Details).ToListAsync(ct);
 
     public async Task<IReadOnlyList<GameNight>> GetOfSeriesAsync(Guid seriesId, CancellationToken ct) =>
         await db.GameNights.Where(n => n.SeriesId == seriesId).ToListAsync(ct);
 
-    public async Task<IReadOnlyList<GameNightSeries>> GetSeriesAsync(CancellationToken ct) => await db.Series.ToListAsync(ct);
+    public Task<IReadOnlyList<GameNightSeries>> GetSeriesAsync(CancellationToken ct) =>
+        _reads.OnceAsync<IReadOnlyList<GameNightSeries>>(this, null, async () => await db.Series.ToListAsync(ct));
 
     public Task<GameNightSeries?> GetSeriesAsync(Guid id, CancellationToken ct) => db.Series.FirstOrDefaultAsync(s => s.Id == id, ct);
 

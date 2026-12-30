@@ -47,10 +47,11 @@ ${hint(H.games)}
 ${who}
 ${hint(H.who)}
 ${GK.previous('Past nights', '7 Dec 2026')}`;
+GK.D.help.pastNight += ' ' + GK.newTag();
 GK.board({ help: 'pastNight',
   page: 'Past night',
   title: 'Past night',
-  intro: 'Read-only, for club members. On a phone, Past nights is in the Me menu. A night with a later one also has "Next: Monday 14 December 2026 ›" at the right of the Previous link.',
+  intro: 'Read-only, for members with an account. On a phone, Past nights is in the Me menu. A night with a later one also has "Next: Monday 14 December 2026 ›" at the right of the Previous link.',
   rows: [{ frames: [
     { label: 'Phone · member Sam · /past-nights/2026-12-14', html: GK.phone({ who: 'sam', tab: 'Me', tall: true, body: pBody }) },
     { label: 'Desktop · member Sam · /past-nights/2026-12-14', html: GK.desktop({ who: 'sam', current: 'Past nights', body }) }

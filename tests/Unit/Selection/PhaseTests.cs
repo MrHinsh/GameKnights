@@ -350,6 +350,12 @@ public class PhaseTests
 
         public Task<IReadOnlyList<Phase>> GetPhasesAsync(GameNightId night, CancellationToken ct) =>
             Task.FromResult<IReadOnlyList<Phase>>(Phases.Where(p => p.GameNightId == night).ToList());
+        public Task<IReadOnlyList<Phase>> GetPhasesAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyList<Phase>>(Phases.Where(p => nights.Contains(p.GameNightId)).ToList());
+        public Task<IReadOnlyList<Nomination>> GetNominationsAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<Ballot>> GetBallotsAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<GameKnights.Selection.Domain.Settings.NightSettings>> GetNightSettingsAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyList<GameKnights.Selection.Domain.Settings.NightSettings>>(Settings.Where(s => nights.Contains(s.GameNightId)).ToList());
         public Task<IReadOnlyList<Phase>> GetUnsettledPhasesAsync(CancellationToken ct) => Task.FromResult<IReadOnlyList<Phase>>(Phases.ToList());
         public void AddPhase(Phase phase) => Phases.Add(phase);
         public Task SaveAsync(CancellationToken ct) => Task.CompletedTask;

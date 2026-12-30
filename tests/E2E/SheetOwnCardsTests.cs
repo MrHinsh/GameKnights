@@ -97,7 +97,7 @@ public class SheetOwnCardsTests(RunningApp app)
     /// <summary>The night is full, with one name waiting.</summary>
     private Task<bool> FullAsync(Night night, PersonId waiting) => UseAsync(async sp =>
     {
-        var limit = (await sp.GetRequiredService<IGameNightQueries>().GetAsync(night.Id, Ct))!.Registered;
+        var limit = (await sp.GetRequiredService<IGameNightQueries>().GetRegistrationsAsync(night.Id, Ct)).Count;
         Assert.True((await sp.GetRequiredService<IScheduleNights>().ChangeAsync(night.Id, new NightChange(Capacity: limit), night.Organiser, Ct)).IsSuccess);
         var wait = await sp.GetRequiredService<IRegister>().WaitForPlaceAsync(night.Id, waiting, night.Organiser, Channel.Proxy, Ct);
         Assert.True(wait.IsSuccess, wait.Refusal?.Message);

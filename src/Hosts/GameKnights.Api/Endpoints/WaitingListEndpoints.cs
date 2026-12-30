@@ -8,7 +8,7 @@ public static class WaitingListEndpoints
     public static IEndpointRouteBuilder MapWaitingListEndpoints(this IEndpointRouteBuilder app)
     {
         var api = app.MapGroup("/api").WithTags("Waiting list").DisableAntiforgery();
-        api.MapPut("/nights/{nightId:guid}/wait", async (Guid nightId, WaitingListScreen s, CancellationToken ct) => DemocracyNightEndpoints.NoContent(await s.WaitAsync(nightId, ct)));
+        api.MapPut("/nights/{nightId:guid}/wait", async (Guid nightId, string? link, WaitingListScreen s, CancellationToken ct) => DemocracyNightEndpoints.NoContent(await s.WaitAsync(nightId, link, ct)));
         return app;
     }
 }

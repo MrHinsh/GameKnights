@@ -315,7 +315,7 @@ public sealed class SeatingPlan
     public Refusal? Unseat(PersonId person) => Apply(HandSeating.Unseat(DraftView, person));
 
     /// <summary>Organiser override: change a table's host and player limits (FR-027).</summary>
-    public Refusal? OverrideTable(int tableNo, PersonId host, int minPlayers, int maxPlayers) =>
+    public Refusal? OverrideTable(int tableNo, PersonId? host, int minPlayers, int maxPlayers) =>
         Apply(HandSeating.OverrideTable(DraftView, tableNo, host, minPlayers, maxPlayers));
 
     /// <summary>Participants with no seat, in the order given.</summary>

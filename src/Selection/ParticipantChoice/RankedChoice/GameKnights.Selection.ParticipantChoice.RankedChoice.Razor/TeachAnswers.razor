@@ -12,7 +12,7 @@
             var id = g.Game.Id;
             var knows = Answers.GetValueOrDefault(id) == "KnowsGame";
             var needs = Answers.GetValueOrDefault(id) == "NeedsTeach";
-            <div class="np-line mp-teach-row" role="group" aria-label="@($"Do you know {g.Game.Name}?")">
+            <div @key="id" class="np-line mp-teach-row" role="group" aria-label="@($"Do you know {g.Game.Name}?")">
                 <span class="mp-teach-name">@g.Game.Name</span>
                 <span class="mp-teach-btns">
                 <button type="button" class="@(knows ? "np-btn np-on" : "np-btn")" aria-pressed="@(knows ? "true" : "false")" disabled="@Busy" @onclick="@(() => Set(id, "KnowsGame"))">I know it</button>

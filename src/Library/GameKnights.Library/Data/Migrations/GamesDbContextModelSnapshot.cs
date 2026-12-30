@@ -65,11 +65,19 @@ namespace GameKnights.Library.Data.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("AddOn")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(false);
+
                     b.Property<Guid?>("AddedBy")
                         .HasColumnType("TEXT");
 
                     b.Property<int?>("BestPlayers")
                         .HasColumnType("INTEGER");
+
+                    b.Property<DateTimeOffset?>("BggAnsweredAt")
+                        .HasColumnType("TEXT");
 
                     b.Property<int?>("BggId")
                         .HasColumnType("INTEGER");
@@ -135,6 +143,8 @@ namespace GameKnights.Library.Data.Migrations
 
                     b.HasIndex("BggId")
                         .IsUnique();
+
+                    b.HasIndex("BggId", "Name");
 
                     b.ToTable("games_Game", (string)null);
                 });

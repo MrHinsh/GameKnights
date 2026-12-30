@@ -17,7 +17,7 @@ public class HttpClubApiTests
     {
         var api = Api(_ => throw new HttpRequestException("Connection refused (secret-host:443)"));
 
-        var list = await api.GetMyWantToPlayAsync(Ct);
+        var list = await api.GetMyWantToPlayAsync(ct: Ct);
         Assert.Equal(("http-503", "The request failed."), (list.Code, list.Message));
         var csv = await api.ExportTablesCsvAsync(Guid.NewGuid(), Ct);
         Assert.Equal(("http-503", "The request failed."), (csv.Code, csv.Message));
@@ -28,7 +28,7 @@ public class HttpClubApiTests
     {
         var api = Api(async ct => { await Task.Delay(Timeout.Infinite, ct); throw new InvalidOperationException(); }, TimeSpan.FromMilliseconds(50));
 
-        Assert.Equal("http-504", (await api.GetMyWantToPlayAsync(Ct)).Code);
+        Assert.Equal("http-504", (await api.GetMyWantToPlayAsync(ct: Ct)).Code);
         Assert.Equal("http-504", (await api.ExportTablesCsvAsync(Guid.NewGuid(), Ct)).Code);
     }
 
@@ -36,7 +36,7 @@ public class HttpClubApiTests
     public async Task A_caller_that_cancels_still_cancels()
     {
         using var cancel = new CancellationTokenSource();
-        var asking = Api(async ct => { await Task.Delay(Timeout.Infinite, ct); throw new InvalidOperationException(); }).GetMyWantToPlayAsync(cancel.Token);
+        var asking = Api(async ct => { await Task.Delay(Timeout.Infinite, ct); throw new InvalidOperationException(); }).GetMyWantToPlayAsync(ct: cancel.Token);
         await cancel.CancelAsync();
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => asking);

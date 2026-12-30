@@ -16,7 +16,7 @@ namespace GameKnights.Tests.Integration;
 
 /// <summary>
 /// #56, FR-007: a large library stays cheap to browse. 3,000 games in a member's collection, in SQLite through the
-/// real repository: a page of 50 holds 50 games and takes the six commands its design calls for
+/// real repository: a page of 50 holds 50 games and takes two commands
 /// (GamesAdapters.cs, FindAsync), the same as at any size. Counts, not time (D-2).
 /// </summary>
 [Trait("Category", "Integration")]
@@ -70,13 +70,13 @@ public sealed class LibraryAtSizeTests : IDisposable
 
     [Fact]
     [Trait("Category", "Integration")]
-    public async Task A_page_of_50_from_3000_games_holds_50_games_and_takes_the_six_commands_its_design_calls_for()
+    public async Task A_page_of_50_from_3000_games_holds_50_games_and_takes_two_commands()
     {
         var (slice, commands) = await PageAsync(3000);
 
         Assert.Equal(50, slice.Page.Count);
         Assert.Equal((3000, 3000), (slice.Total, slice.Matching));
-        Assert.Equal(6, commands);
+        Assert.Equal(2, commands); // With no filter, the games matching are all of them: counted once.
     }
 
     /// <summary>Counts every call to the game reference, and how many ids each details call asked for.</summary>
@@ -132,7 +132,7 @@ public sealed class LibraryAtSizeTests : IDisposable
     }
 
     private static SyncMemberCollections Sync(GamesDbContext db, IMemberCollectionImport import, IGameReference reference, TimeProvider clock) =>
-        new(new MemberCollectionRepository(db), new GameRepository(db), import, reference, new AlwaysLease(), new NoAccounts(), clock, Microsoft.Extensions.Logging.Abstractions.NullLogger<SyncMemberCollections>.Instance);
+        new(new MemberCollectionRepository(db), new GameRepository(db), import, reference, new AlwaysLease(), new MemoryGameLoadingProgress(), new NoAccounts(), clock, Microsoft.Extensions.Logging.Abstractions.NullLogger<SyncMemberCollections>.Instance);
 
     [Fact]
     [Trait("Category", "Integration")]
@@ -268,7 +268,7 @@ public sealed class LibraryAtSizeTests : IDisposable
         var stuck = new BggReplies { AlwaysQueued = true };
         var retries = new BggOptions().Retries;
         started = clock.GetUtcNow();
-        await Assert.ThrowsAsync<HttpRequestException>(() => OnClockAsync(clock, Bgg(stuck, clock, TimeSpan.FromMinutes(1)).GetManyAsync([230802], Ct)));
+        await Assert.ThrowsAsync<BggUnavailableException>(() => OnClockAsync(clock, Bgg(stuck, clock, TimeSpan.FromMinutes(1)).GetManyAsync([230802], Ct)));
         Assert.Equal(retries + 1, stuck.Requests);
         Assert.True(clock.GetUtcNow() - started >= TimeSpan.FromMinutes(retries * (retries + 1) / 2), $"BGG gave up after {clock.GetUtcNow() - started}, without its delays.");
     }

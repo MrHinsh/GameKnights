@@ -1,7 +1,15 @@
+using System.Globalization;
 using System.Net;
+using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using GameKnights.Api.Client.Screens;
+using GameKnights.Api.Screens;
+using GameKnights.GameNights.Contracts;
+using GameKnights.Selection.Contracts;
+using GameKnights.SharedKernel;
+using GameKnights.SharedKernel.Events;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace GameKnights.Tests.Api.Club;
 
@@ -76,6 +84,164 @@ public sealed class ClubImportTests(ApiApp app) : IClassFixture<ApiApp>
         var kept = await target.Organiser.Get("/api/club/defaults").Ok();
         Assert.Equal("whole-night", kept.GetProperty("nightPresentation").GetString());
         Assert.True(kept.GetProperty("offerNightPresentationChoice").GetBoolean());
+    }
+
+    /// <summary>A system admin who is no organiser can import the club's series, and importing them again finds the ones already there.</summary>
+    [Fact]
+    [Covers("GET", "/api/admin/export/club.json")]
+    [Covers("POST", "/api/import")]
+    public async Task A_system_admin_who_is_no_organiser_imports_each_series_once()
+    {
+        await using var source = new ApiApp();
+        await source.InitializeAsync();
+        var thursday = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(21);
+        while (thursday.DayOfWeek != DayOfWeek.Thursday)
+        {
+            thursday = thursday.AddDays(1);
+        }
+
+        await source.Organiser.Post("/api/series", new
+        {
+            name = "Thursday Strategy", weekday = (int)DayOfWeek.Thursday, everyWeeks = 1, startTime = "18:30", closingTime = "22:30", venue = "The Back Room", firstNight = thursday,
+        }).Ok();
+
+        using var file = await source.SystemAdmin.Get("/api/admin/export/club.json");
+        var exported = JsonSerializer.Deserialize<JsonElement>(await file.Content.ReadAsStringAsync(Ct));
+        Assert.Equal(["Thursday Strategy"], exported.GetProperty("series").EnumerateArray().Select(s => s.GetProperty("name").GetString()!));
+
+        await using var target = new ApiApp();
+        await target.InitializeAsync();
+        await target.SystemAdmin.Put($"/api/admin/system-admins/{target.Dana.Value}").Ok();
+        Assert.Equal(1, Added(await target.Member.Post("/api/import", exported).Ok<ImportSummaryView>(), "Series"));
+        Assert.Equal(1, (await target.Member.Post("/api/import", exported).Ok<ImportSummaryView>()).Counts.Single(c => c.Kind == "Series").Skipped);
+    }
+
+    /// <summary>
+    /// Every running series and no ended one, for a system admin who is no organiser, with the counts to match; a night of an
+    /// ended series that someone is still coming to goes with it on its own, and nothing imported brings the series back.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    [Covers("GET", "/api/admin/export/")]
+    [Covers("GET", "/api/admin/export/club.json")]
+    [Covers("POST", "/api/import")]
+    public async Task The_export_holds_every_running_series_and_no_ended_one(bool itIsTheCurrentNight)
+    {
+        await using var source = new ApiApp();
+        await source.InitializeAsync();
+        // Four days in a row clear of the sample club's own nights, which the other club has too.
+        int from;
+        using (var scope = source.Services.CreateScope())
+        {
+            var taken = (await scope.ServiceProvider.GetRequiredService<IGameNightQueries>().GetUpcomingAsync(Ct)).Select(n => n.Date).ToHashSet();
+            from = Enumerable.Range(10, 30).First(d => Enumerable.Range(d, 4).All(on => !taken.Contains(DateOnly.FromDateTime(DateTime.UtcNow).AddDays(on))));
+        }
+
+        if (itIsTheCurrentNight)
+        {
+            foreach (var night in new[] { source.Night, source.NextNight })
+            {
+                await source.Organiser.Post($"/api/game-nights/{night.Value}/cancel", new { }).Ok();
+            }
+        }
+
+        await SeriesAsync("Running One", from);
+        await SeriesAsync("Running Two", from + 1);
+        var ended = await SeriesAsync("Ended", from + 2);
+        var kept = await SeriesAsync("Ended With A Guest", from + 3);
+        DateOnly keptOn;
+        using (var scope = source.Services.CreateScope())
+        {
+            var night = (await scope.ServiceProvider.GetRequiredService<IGameNightQueries>().GetUpcomingAsync(Ct)).First(n => n.SeriesId == kept);
+            keptOn = night.Date;
+            Assert.True((await scope.ServiceProvider.GetRequiredService<IRegister>().RegisterAsync(night.Id, source.Dana, source.Alex, Channel.Proxy, Ct)).IsSuccess);
+        }
+
+        await source.Organiser.Post($"/api/series/{ended}/end", new { }).Ok();
+        await source.Organiser.Post($"/api/series/{kept}/end", new { }).Ok();
+        await source.SystemAdmin.Put($"/api/admin/system-admins/{source.Dana.Value}").Ok();
+
+        var summary = await source.Member.Get("/api/admin/export").Ok<ClubExportSummaryView>();
+        using var file = await source.Member.Get("/api/admin/export/club.json");
+        var exported = JsonSerializer.Deserialize<JsonElement>(await file.Content.ReadAsStringAsync(Ct));
+        JsonElement[] Held(string part) => exported.TryGetProperty(part, out var list) ? [.. list.EnumerateArray()] : [];
+        Assert.Equal(["Running One", "Running Two"], Held("series").Select(s => s.GetProperty("name").GetString()!).Order());
+        Assert.Contains(Held("oneOffs"), n => n.GetProperty("date").GetString() == keptOn.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+        Assert.Equal(itIsTheCurrentNight, exported.GetProperty("current").GetProperty("date").GetString() == keptOn.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+        Assert.Equal((Held("series").Length, Held("history").Length + Held("oneOffs").Length), (summary.Series, summary.Nights));
+
+        await using var target = new ApiApp();
+        await target.InitializeAsync();
+        var said = await target.SystemAdmin.Post("/api/import?dryRun=true", exported).Ok<ImportSummaryView>();
+        var done = await target.SystemAdmin.Post("/api/import", exported).Ok<ImportSummaryView>();
+        foreach (var kind in new[] { "Series", "This week's night", "One-off nights" })
+        {
+            Assert.Equal(done.Counts.SingleOrDefault(c => c.Kind == kind), said.Counts.SingleOrDefault(c => c.Kind == kind));
+        }
+
+        using var there = target.Services.CreateScope();
+        var nights = there.ServiceProvider.GetRequiredService<IGameNightQueries>();
+        Assert.Equal(["Running One", "Running Two"], (await nights.GetAllSeriesAsync(Ct)).Select(s => s.Name).Where(n => n.StartsWith("Running", StringComparison.Ordinal) || n.StartsWith("Ended", StringComparison.Ordinal)).Order());
+        // Made once, and as it was, whichever part of the file brought it.
+        var made = Assert.Single(await nights.GetUpcomingAsync(Ct), n => n.Date == keptOn);
+        Assert.Equal((null, "Ended With A Guest", "The Back Room", new TimeOnly(18, 30), new TimeOnly(22, 30)), (made.SeriesId, made.Name, made.Venue, made.StartTime, made.ClosingTime));
+
+        async Task<Guid> SeriesAsync(string name, int inDays)
+        {
+            var first = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(inDays);
+            return (await source.Organiser.Post("/api/series", new
+            {
+                name, weekday = (int)first.DayOfWeek, everyWeeks = 1, startTime = "18:30", closingTime = "22:30", venue = "The Back Room", firstNight = first,
+            }).Ok()).GetProperty("id").GetGuid();
+        }
+    }
+
+    /// <summary>With entries on two nights to come, the file holds the sooner one's, and nothing of the later one's is read for it (#45).</summary>
+    [Fact]
+    [Covers("GET", "/api/admin/export/club.json")]
+    public async Task Only_the_night_the_file_holds_has_its_offered_games_and_ballots_read()
+    {
+        await using var source = new ApiApp();
+        await source.InitializeAsync();
+        using var scope = source.Services.CreateScope();
+        Assert.True((await scope.ServiceProvider.GetRequiredService<IRegister>().RegisterAsync(source.NextNight, source.Dana, source.Alex, Channel.Proxy, Ct)).IsSuccess);
+        var nights = scope.ServiceProvider.GetRequiredService<IGameNightQueries>();
+        Assert.All((await nights.GetRegistrationsAsync([source.Night, source.NextNight], Ct)).Values, Assert.NotEmpty);
+        var read = new List<GameNightId>();
+        var selection = NightsAskedFor.Wrap(scope.ServiceProvider.GetRequiredService<ISelectionQueries>(), read);
+        var (file, _) = await ActivatorUtilities.CreateInstance<ClubExportScreen>(scope.ServiceProvider, selection).BuildAsync(Ct);
+
+        var night = (await nights.GetAsync(source.Night, Ct))!;
+        Assert.Equal(night.Date, file.Current!.Date);
+        Assert.NotEmpty(file.Current.Hosts!);
+        Assert.Contains(source.Night, read);
+        Assert.DoesNotContain(source.NextNight, read);
+    }
+
+    /// <summary>Notes the nights whose offered games or ballots are asked for.</summary>
+    public class NightsAskedFor : DispatchProxy
+    {
+        private ISelectionQueries _inner = null!;
+        private List<GameNightId> _nights = null!;
+
+        public static ISelectionQueries Wrap(ISelectionQueries inner, List<GameNightId> nights)
+        {
+            var proxy = Create<ISelectionQueries, NightsAskedFor>();
+            ((NightsAskedFor)(object)proxy)._inner = inner;
+            ((NightsAskedFor)(object)proxy)._nights = nights;
+            return proxy;
+        }
+
+        protected override object? Invoke(MethodInfo? targetMethod, object?[]? args)
+        {
+            if (targetMethod!.Name is nameof(ISelectionQueries.GetOfferedGamesAsync) or nameof(ISelectionQueries.GetBallotsAsync))
+            {
+                _nights.AddRange(args![0] is GameNightId one ? [one] : (IEnumerable<GameNightId>)args[0]!);
+            }
+
+            return targetMethod.Invoke(_inner, args);
+        }
     }
 
     /// <summary>A small club file with only members, in the shape the import reads.</summary>

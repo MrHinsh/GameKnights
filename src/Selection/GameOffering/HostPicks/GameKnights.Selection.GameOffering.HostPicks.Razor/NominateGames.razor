@@ -1,5 +1,6 @@
 @* Host picks' Host games part (selection/game-offering/host-picks/HostGames.html): the host's games, each one a card,
    and Find a game beside them on desktop (below on a phone). Once nominations close, each game is read-only. *@
+@implements IDisposable
 @inject IClubApi Api
 
 @if (Error is not null)
@@ -24,7 +25,7 @@
         {
             var edit = EditFor(n);
             var ro = !View.CanNominate;
-            <li class="@(n.Preferred ? "hg-card hg-pref" : "hg-card")">
+            <li @key="n.NominationId" class="@(n.Preferred ? "hg-card hg-pref" : "hg-card")">
                 <div class="hg-line">
                     @if (!string.IsNullOrEmpty(n.Game.ImageUrl))
                     {
@@ -101,16 +102,19 @@
                             <button type="button" class="hg-chip" aria-pressed="@(n.Teaching == value ? "true" : "false")" disabled="@Busy" @onclick="() => SetTeaching(n, value, words)">@words</button>
                         }
                     </div>
-                    <p class="hg-muted hg-small hg-flat" data-points="@n.Points.ToString(System.Globalization.CultureInfo.InvariantCulture)">Points so far: @n.Points.ToString("0.##", System.Globalization.CultureInfo.CurrentCulture)</p>
-                    <p class="hg-muted hg-small hg-flat" data-needs-teach="@n.NeedsTeach">@(n.NeedsTeach switch { 0 => "No one has said they need a teach yet.", 1 => "1 person says they need a teach.", var c => $"{c} people say they need a teach." })</p>
+                    @if (n is { Points: { } points, NeedsTeach: { } needsTeach })
+                    {
+                        <p class="hg-muted hg-small hg-flat" data-points="@points.ToString(System.Globalization.CultureInfo.InvariantCulture)">Points so far: @points.ToString("0.##", System.Globalization.CultureInfo.CurrentCulture)</p>
+                        <p class="hg-muted hg-small hg-flat" data-needs-teach="@needsTeach">@(needsTeach switch { 0 => "No one has said they need a teach yet.", 1 => "1 person says they need a teach.", var c => $"{c} people say they need a teach." })</p>
+                    }
                     <div class="hg-line table-teach">
                         <label class="hg-check">
-                            <input type="checkbox" role="switch" checked="@n.TableTeachOn" disabled="@Busy"
+                            <input type="checkbox" role="switch" checked="@(n.TableTeachOn == true)" disabled="@Busy"
                                    aria-label="@($"Table teach at my {n.Game.Name} table")"
                                    @onchange="e => SaveTableTeach(n, e.Value is true)" />
                             Table teach at my table
                         </label>
-                        <span class="hg-muted hg-small">@(n.TableTeach is null ? $"The club's policy: {(n.TableTeachByDefault ? "on" : "off")}." : "Your choice for this table.")</span>
+                        <span class="hg-muted hg-small">@(n.TableTeach is null ? $"The club's policy: {(n.TableTeachByDefault == true ? "on" : "off")}." : "Your choice for this table.")</span>
                         @if (n.TableTeach is not null)
                         {
                             <button type="button" class="hg-link" disabled="@Busy" @onclick="() => SaveTableTeach(n, null)">Use the club's policy</button>
@@ -160,11 +164,6 @@
                 }
             </div>
         }
-        @if (Hits is not null)
-        {
-            @* {shown} of {found}: "1 of 1 game found". *@
-            <span class="hg-muted hg-small np-phone-only">@Found.Count of @Hits.Count @(Hits.Count == 1 ? "game" : "games") found</span>
-        }
         <button type="button" class="hg-link hg-start" disabled="@Busy" aria-expanded="@(Own is not null && EditingId is null ? "true" : "false")" @onclick="StartOwn">Not on BGG? Add it yourself</button>
         @if (Own is not null && EditingId is null)
         {
@@ -175,7 +174,26 @@
         {
             <span class="hg-small hg-warn">You host @View.Mine.Count of @View.MaxNominations, the most a host can bring; withdraw one to nominate another.</span>
         }
-        @if (Hits is not null)
+        @if (Searched is not null)
+        {
+            @* The one line above the games: how many, and BoardGameGeek's part. It keeps its height, so the games under it don't
+               move when it changes. The page's status says it to screen readers; a refused link is an alert. *@
+            <div class="hg-line hg-nowrap found-line" style="min-height: 44px" tabindex="-1" @ref="FoundLine">
+                @if (Refused is not null)
+                {
+                    <span class="hg-small hg-warn" role="alert">@Refused</span>
+                }
+                else
+                {
+                    <span class="hg-small"><b>@CountWords</b> @BggWords</span>
+                    @if (BggFailed)
+                    {
+                        <button type="button" class="hg-link hg-end" style="flex: none" @onclick="TryAgain">Try again</button>
+                    }
+                }
+            </div>
+        }
+        @if (Hits is { Count: > 0 })
         {
             <ul class="hg-list" aria-label="Search results">
                 @foreach (var h in Found)
@@ -208,9 +226,9 @@
                 {
                     <li class="hg-muted hg-small">Showing the first @GameSearchHitView.MaxHits matches. Type more of the name to narrow it.</li>
                 }
-                @if (Found.Count == 0)
+                @if (Found.Count == 0 && !AskingBgg)
                 {
-                    <li class="hg-muted hg-small">@(Find.AnyFilter ? "No games match the filters. Clear a filter to see more." : "No games found.")</li>
+                    <li class="hg-muted hg-small">No games match the filters. Clear a filter to see more.</li>
                 }
             </ul>
         }
@@ -236,7 +254,7 @@
                     </details>
                     <div class="np-sheet-foot">
                         <button type="button" class="np-btn" @onclick="() => FindOpen = null">Cancel</button>
-                        <button type="button" class="np-btn np-primary np-grow" @onclick="ApplyFind">Show @Filtered(draft).Count @(Filtered(draft).Count == 1 ? "game" : "games")</button>
+                        <ShowGamesButton Count="@(Hits is null ? null : Filtered(draft).Count)" OnShow="ApplyFind" />
                     </div>
                 </div>
             }
@@ -292,16 +310,20 @@
     private string? Error;
     private bool Busy;
 
-    /// <summary>The games found in BoardGameGeek's order unless another is chosen; the same orders as every finder.</summary>
-    private static readonly IReadOnlyList<(string Value, string Label)> FoundSorts = [("", "Best match"), .. GameSorts.All];
+    /// <summary>What was searched for, once something has been.</summary>
+    private string? Searched;
 
-    private string FoundSort = "";
+    /// <summary>BoardGameGeek has not answered this search yet.</summary>
+    private bool AskingBgg;
 
-    private async Task SetSort(string sort)
-    {
-        FoundSort = sort;
-        await SearchAgain();
-    }
+    /// <summary>BoardGameGeek didn't answer this search: the club's games stay, and it can be asked again.</summary>
+    private bool BggFailed;
+
+    /// <summary>Why nothing can be found for this search, such as a link to an expansion.</summary>
+    private string? Refused;
+
+    private CancellationTokenSource? Searching;
+    private ElementReference FoundLine;
 
     private async Task Search()
     {
@@ -313,30 +335,144 @@
             return;
         }
 
-        Busy = true;
         Error = null;
+        Searched = Query!.Trim();
+        Hits = null;
+        // The club's own games first, which ask BoardGameGeek nothing, and then the rest.
+        var ct = StartAsking();
+        var club = await FindAsync(clubGamesOnly: true, otherBggGamesOnly: false, ct);
+        if (ct.IsCancellationRequested)
+        {
+            return;
+        }
+
+        if (club is { Ok: true })
+        {
+            Hits = club.Value;
+            StateHasChanged();
+            await SayAsync(LineWords);
+        }
+
+        // With games listed, only the others, so the club's aren't loaded twice. With none there is nothing to load twice, and
+        // the whole search also has a game someone else saves meanwhile.
+        await AddTheRestAsync(otherBggGamesOnly: Hits is { Count: > 0 }, ct);
+    }
+
+    /// <summary>
+    /// Asks BoardGameGeek again, with the whole search, which also has any game someone else saved since: the games found stay.
+    /// </summary>
+    private async Task TryAgain()
+    {
+        var ct = StartAsking();
+        // The button goes with the message, so the focus moves to the line it was on.
+        await FoundLine.FocusAsync();
+        await SayAsync(LineWords);
+        await AddTheRestAsync(otherBggGamesOnly: false, ct);
+    }
+
+    /// <summary>A search takes the place of the one before it, which is dropped.</summary>
+    private CancellationToken StartAsking()
+    {
+        StopAsking();
+        Searching = new CancellationTokenSource();
+        (AskingBgg, BggFailed, Refused) = (true, false, null);
+        return Searching.Token;
+    }
+
+    private void StopAsking()
+    {
+        Searching?.Cancel();
+        Searching?.Dispose();
+        Searching = null;
+    }
+
+    /// <summary>Leaving the page stops waiting for BoardGameGeek.</summary>
+    public void Dispose() => StopAsking();
+
+    /// <summary>One answer to the search; null once a later search, or leaving the page, has dropped it.</summary>
+    private async Task<ApiResult<IReadOnlyList<GameSearchHitView>>?> FindAsync(bool clubGamesOnly, bool otherBggGamesOnly, CancellationToken ct)
+    {
         try
         {
-            var sort = string.IsNullOrEmpty(FoundSort) ? null : FoundSort;
-            var r = ByLink ? await Api.SearchGamesAsync(Link!, Query ?? "", Types, sort) : await Api.SearchGamesAsync(Query ?? "", Types, sort);
-            Hits = r.Value;
-            Error = r.Ok ? null : r.Message;
-            if (r.Ok)
-            {
-                await StatusChanged.InvokeAsync($"{Hits!.Count} games found.");
-            }
+            return ByLink
+                ? await Api.SearchGamesAsync(Link!, Searched!, clubGamesOnly: clubGamesOnly, otherBggGamesOnly: otherBggGamesOnly, ct: ct)
+                : await Api.SearchGamesAsync(Searched!, clubGamesOnly: clubGamesOnly, otherBggGamesOnly: otherBggGamesOnly, ct: ct);
         }
-        finally
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
-            Busy = false;
+            return null;
         }
     }
 
-    /// <summary>The game types chosen for the search (T248); any of them matches. BoardGameGeek is searched with them.</summary>
-    private List<string> Types = [];
+    /// <summary>Adds the games not listed yet at the end: a game already listed keeps its place, so nothing moves.</summary>
+    private async Task AddTheRestAsync(bool otherBggGamesOnly, CancellationToken ct)
+    {
+        var rest = await FindAsync(clubGamesOnly: false, otherBggGamesOnly, ct);
+        if (rest is null || ct.IsCancellationRequested)
+        {
+            return;
+        }
 
-    // Find a game's filters (HostGames.html), the shared game-list rules: game type goes to the search; players, playing
-    // time, complexity, owner and mechanisms narrow the games found, from each game's details and its club owners.
+        AskingBgg = false;
+        var before = Hits ?? [];
+        var shownBefore = Found.Count;
+        if (rest.Ok)
+        {
+            var listed = before.Select(KeyOf).ToHashSet();
+            Hits = [.. before, .. rest.Value!.Where(h => !listed.Contains(KeyOf(h)))];
+        }
+        else if (rest.Code is "game-not-found")
+        {
+            Refused = rest.Message;
+        }
+        else
+        {
+            // Whatever went wrong, the games found stay and it can be asked again.
+            Hits = before;
+            BggFailed = true;
+        }
+
+        StateHasChanged();
+        if (Refused is null)
+        {
+            await SayAsync(BggFailed || before.Count == 0 ? LineWords : (Hits!.Count - before.Count, Found.Count - shownBefore) switch
+            {
+                (0, _) => "No more games found.",
+                (_, 0) => "No more games match the filters.",
+                (_, 1) => "1 more game added at the end.",
+                (_, var more) => $"{more} more games added at the end.",
+            });
+        }
+    }
+
+    /// <summary>A game by its BGG id, or by its own when it isn't on BGG.</summary>
+    private static object KeyOf(GameSearchHitView h) => h.BggId is { } bggId ? bggId : h.Game!.Id;
+
+    private bool ByBggLink => BggLink.FindBggId(Searched) is not null;
+
+    /// <summary>{shown} of {found}: "1 of 1 game found."; nothing where the words after it say it all.</summary>
+    private string CountWords =>
+        Hits is not { Count: > 0 } || Found.Count == 0 && AskingBgg ? "" : $"{Found.Count} of {Hits.Count} {(Hits.Count == 1 ? "game" : "games")} found.";
+
+    /// <summary>How BoardGameGeek is getting on.</summary>
+    private string BggWords => Hits is null ? "" : (Hits.Count, AskingBgg, BggFailed) switch
+    {
+        (0, true, _) => ByBggLink ? "Asking BoardGameGeek about that link…" : "The club doesn't know a game by that name yet. Asking BoardGameGeek…",
+        (0, _, true) => "BoardGameGeek didn't answer. Try again, or add the game yourself.",
+        (0, _, _) => "No games found.",
+        (_, true, _) => Found.Count == 0 ? "No games match the filters so far. Asking BoardGameGeek for more…" : "Asking BoardGameGeek for more…",
+        (_, _, true) => "BoardGameGeek didn't answer.",
+        _ => "",
+    };
+
+    private string LineWords => $"{CountWords} {BggWords}".Trim();
+
+    private Task SayAsync(string words) => StatusChanged.InvokeAsync(words);
+    /// <summary>The game types chosen (T248); any of them matches.</summary>
+    private List<string> Types => [.. GameTypes.NormaliseChoices(Find.GameTypes ?? [])];
+
+    // Find a game's filters (HostGames.html), the shared game-list rules: they narrow the games already found and those
+    // added later, from each game's details and its club owners, and search for nothing again.
     private const string AllFilters = "all";
     private OfferedGameFinder Find = new();
     private OfferedGameFinder? FindDraft;
@@ -356,15 +492,16 @@
             return [];
         }
 
-        // Game type is already applied by the search; a hit with no details can't be judged, so it stays only with no other filter.
+        // A hit with no details can't be judged, so it stays only with no filter.
+        var typed = GameSearchHitView.OfTypes(Hits, f.GameTypes);
         var rest = f with { GameTypes = null, Sort = OfferedGameFinder.MostWanted };
         if (!rest.AnyFilter)
         {
-            return Hits;
+            return typed;
         }
 
-        var keep = rest.Apply(Hits.Where(h => h.Game is not null).Select(AsOffered)).Select(o => o.Game.Id).ToHashSet();
-        return Hits.Where(h => h.Game is not null && keep.Contains(h.Game.Id)).ToList();
+        var keep = rest.Apply(typed.Where(h => h.Game is not null).Select(AsOffered)).Select(o => o.Game.Id).ToHashSet();
+        return typed.Where(h => h.Game is not null && keep.Contains(h.Game.Id)).ToList();
     }
 
     private IEnumerable<string> FindChoices(string key) => OfferedGameFilters.Choices(key, (Hits ?? []).Where(h => h.Game is not null).Select(AsOffered).ToList());
@@ -393,21 +530,12 @@
         return Task.CompletedTask;
     }
 
-    private async Task ApplyFind()
+    private Task ApplyFind()
     {
-        var typesBefore = Types;
-        if (FindDraft is { } d)
-        {
-            Find = d;
-            Types = [.. GameTypes.NormaliseChoices(d.GameTypes ?? [])];
-        }
-
+        Find = FindDraft ?? Find;
         FindOpen = null;
         FindDraft = null;
-        if (!typesBefore.SequenceEqual(Types))
-        {
-            await SearchAgain();
-        }
+        return Hits is null || Refused is not null ? Task.CompletedTask : SayAsync(LineWords);
     }
 
     private RenderFragment FindGroup(OfferedGameFinder draft, string key, string label) => @<fieldset class="np-fgroup">
@@ -421,29 +549,12 @@
         </div>
     </fieldset>;
 
-    private async Task SearchAgain()
-    {
-        if (Hits is null)
-        {
-            return;
-        }
-
-        if ((Query?.Trim().Length ?? 0) >= 2)
-        {
-            await Search();
-            return;
-        }
-
-        // The box was emptied since: the games found were for another search and other types.
-        Hits = null;
-    }
-
     /// <summary>A BGG game by its id; a club game not on BGG by its game id (FR-012d).</summary>
     private Task Nominate(GameSearchHitView h) => Nominate(
         h.BggId is { } bggId ? GameChoiceInput.Bgg(bggId) : new GameChoiceInput(GameId: h.Game!.Id), $"{h.Name} nominated.");
 
     private Task Nominate(GameChoiceInput game, string done) =>
-        Run(() => ByLink ? Api.NominateAsync(Link!, View.GameNightId, PersonId!.Value, game, Preferred, Number) : Api.NominateAsync(View.GameNightId, game, Preferred, Number), done);
+        Run(() => ByLink ? Api.NominateAsync(Link!, View.GameNightId, PersonId!.Value, game, Preferred, Number, includePoints: !FinderOnly) : Api.NominateAsync(View.GameNightId, game, Preferred, Number, includePoints: !FinderOnly), done);
 
     /// <summary>The "Not on BGG" form (FR-012d, NM-28): name, players and playing time; weight, a link and a picture optional.</summary>
     private sealed class OwnGame
@@ -485,7 +596,7 @@
         var own = Own!;
         if (EditingId is { } id)
         {
-            await Run(() => ByLink ? Api.EditGameAsync(Link!, View.GameNightId, PersonId!.Value, id, own.Input) : Api.EditGameAsync(View.GameNightId, id, own.Input), $"{own.Name.Trim()} changed.");
+            await Run(() => ByLink ? Api.EditGameAsync(Link!, View.GameNightId, PersonId!.Value, id, own.Input, includePoints: !FinderOnly) : Api.EditGameAsync(View.GameNightId, id, own.Input, includePoints: !FinderOnly), $"{own.Name.Trim()} changed.");
         }
         else
         {
@@ -533,7 +644,7 @@
         </form>
     };
 
-    private Task Withdraw(MyNominationView n) => Run(() => ByLink ? Api.WithdrawNominationAsync(Link!, View.GameNightId, PersonId!.Value, n.NominationId) : Api.WithdrawNominationAsync(View.GameNightId, n.NominationId), $"{n.Game.Name} withdrawn.");
+    private Task Withdraw(MyNominationView n) => Run(() => ByLink ? Api.WithdrawNominationAsync(Link!, View.GameNightId, PersonId!.Value, n.NominationId, includePoints: !FinderOnly) : Api.WithdrawNominationAsync(View.GameNightId, n.NominationId, includePoints: !FinderOnly), $"{n.Game.Name} withdrawn.");
 
     // What the host is typing for each nomination, until saved.
     private sealed class Edit
@@ -549,14 +660,14 @@
         [("WatchVideo", "Watch a video"), ("WillingToTeach", "Willing to teach"), ("MustWatchVideo", "Must watch a video")];
 
     private Task SetTeaching(MyNominationView n, string value, string words) =>
-        Run(() => ByLink ? Api.SetTeachingAsync(Link!, View.GameNightId, PersonId!.Value, n.NominationId, value) : Api.SetTeachingAsync(View.GameNightId, n.NominationId, value), $"{n.Game.Name}: {words}.");
+        Run(() => ByLink ? Api.SetTeachingAsync(Link!, View.GameNightId, PersonId!.Value, n.NominationId, value, includePoints: !FinderOnly) : Api.SetTeachingAsync(View.GameNightId, n.NominationId, value, includePoints: !FinderOnly), $"{n.Game.Name}: {words}.");
 
     private Task SaveTableTeach(MyNominationView n, bool? on) =>
-        Run(() => ByLink ? Api.SetTableTeachAsync(Link!, View.GameNightId, PersonId!.Value, n.NominationId, on) : Api.SetTableTeachAsync(View.GameNightId, n.NominationId, on),
+        Run(() => ByLink ? Api.SetTableTeachAsync(Link!, View.GameNightId, PersonId!.Value, n.NominationId, on, includePoints: !FinderOnly) : Api.SetTableTeachAsync(View.GameNightId, n.NominationId, on, includePoints: !FinderOnly),
             on is null ? $"{n.Game.Name}: table teach follows the club's policy." : $"{n.Game.Name}: table teach {(on.Value ? "on" : "off")}.");
 
     private Task SaveTutorial(MyNominationView n, Edit e) =>
-        Run(() => ByLink ? Api.SetTutorialLinkAsync(Link!, View.GameNightId, PersonId!.Value, n.NominationId, e.Tutorial) : Api.SetTutorialLinkAsync(View.GameNightId, n.NominationId, e.Tutorial), string.IsNullOrWhiteSpace(e.Tutorial) ? $"Tutorial link removed from {n.Game.Name}." : $"Tutorial link saved for {n.Game.Name}.");
+        Run(() => ByLink ? Api.SetTutorialLinkAsync(Link!, View.GameNightId, PersonId!.Value, n.NominationId, e.Tutorial, includePoints: !FinderOnly) : Api.SetTutorialLinkAsync(View.GameNightId, n.NominationId, e.Tutorial, includePoints: !FinderOnly), string.IsNullOrWhiteSpace(e.Tutorial) ? $"Tutorial link removed from {n.Game.Name}." : $"Tutorial link saved for {n.Game.Name}.");
 
     private readonly Dictionary<Guid, Edit> Edits = [];
 
@@ -571,19 +682,19 @@
     }
 
     private Task SavePlayers(MyNominationView n, Edit e) =>
-        Run(() => ByLink ? Api.SetPlayersAsync(Link!, View.GameNightId, PersonId!.Value, n.NominationId, e.Min, e.Max) : Api.SetPlayersAsync(View.GameNightId, n.NominationId, e.Min, e.Max), $"{n.Game.Name}: {e.Min}–{e.Max} players.");
+        Run(() => ByLink ? Api.SetPlayersAsync(Link!, View.GameNightId, PersonId!.Value, n.NominationId, e.Min, e.Max, includePoints: !FinderOnly) : Api.SetPlayersAsync(View.GameNightId, n.NominationId, e.Min, e.Max, includePoints: !FinderOnly), $"{n.Game.Name}: {e.Min}–{e.Max} players.");
 
     private Task AddExpansion(MyNominationView n, Edit e)
     {
         var fromBgg = int.TryParse(e.Choice, out var id) ? id : (int?)null;
         var name = fromBgg is null ? e.Text!.Trim() : n.Available.First(a => a.BggId == id).Name;
-        return Run(() => ByLink ? Api.AddExpansionAsync(Link!, View.GameNightId, PersonId!.Value, n.NominationId, fromBgg, name) : Api.AddExpansionAsync(View.GameNightId, n.NominationId, fromBgg, name), $"{name} added to {n.Game.Name}.");
+        return Run(() => ByLink ? Api.AddExpansionAsync(Link!, View.GameNightId, PersonId!.Value, n.NominationId, fromBgg, name, includePoints: !FinderOnly) : Api.AddExpansionAsync(View.GameNightId, n.NominationId, fromBgg, name, includePoints: !FinderOnly), $"{name} added to {n.Game.Name}.");
     }
 
     private Task RemoveExpansion(MyNominationView n, string name) =>
-        Run(() => ByLink ? Api.RemoveExpansionAsync(Link!, View.GameNightId, PersonId!.Value, n.NominationId, name) : Api.RemoveExpansionAsync(View.GameNightId, n.NominationId, name), $"{name} removed from {n.Game.Name}.");
+        Run(() => ByLink ? Api.RemoveExpansionAsync(Link!, View.GameNightId, PersonId!.Value, n.NominationId, name, includePoints: !FinderOnly) : Api.RemoveExpansionAsync(View.GameNightId, n.NominationId, name, includePoints: !FinderOnly), $"{name} removed from {n.Game.Name}.");
 
-    private Task Prefer(MyNominationView n) => Run(() => ByLink ? Api.MarkPreferredAsync(Link!, View.GameNightId, PersonId!.Value, n.NominationId) : Api.MarkPreferredAsync(View.GameNightId, n.NominationId), $"{n.Game.Name} is now your preferred game.");
+    private Task Prefer(MyNominationView n) => Run(() => ByLink ? Api.MarkPreferredAsync(Link!, View.GameNightId, PersonId!.Value, n.NominationId, includePoints: !FinderOnly) : Api.MarkPreferredAsync(View.GameNightId, n.NominationId, includePoints: !FinderOnly), $"{n.Game.Name} is now your preferred game.");
 
     private async Task Run(Func<Task<ApiResult<HostCallView>>> action, string done)
     {

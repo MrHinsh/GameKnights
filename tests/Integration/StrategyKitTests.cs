@@ -300,13 +300,13 @@ public class StrategyKitTests(StrategyKitTests.App app) : IClassFixture<Strategy
 
     /// <summary>
     /// The club API as get_my_picks uses it, answering only what that tool reads: the person's ballot (none yet) and
-    /// the night page, fetched from the host by a signed-in client.
+    /// what can be picked, fetched from the host by a signed-in client.
     /// </summary>
     public class PicksApi : System.Reflection.DispatchProxy
     {
         public HttpClient Client { get; set; } = null!;
         public PersonId Person { get; set; }
-        /// <summary>The night page refuses, so what can be picked can't be read.</summary>
+        /// <summary>What can be picked can't be read.</summary>
         public bool NightRefused { get; set; }
         /// <summary>A ballot was sent to be saved.</summary>
         public bool Saved { get; private set; }
@@ -318,7 +318,7 @@ public class StrategyKitTests(StrategyKitTests.App app) : IClassFixture<Strategy
             {
                 "GetMyBallotAsync" => Task.FromResult(new ApiResult<BallotView>(new BallotView(Person.Value, [], [], [], null))),
                 "SaveMyBallotAsync" => Save(),
-                "GetMyNightAsync" => NightRefused ? Task.FromResult(ApiResult<OpenLinkView>.Fail("not-found", "No such night.")) : NightAsync(night),
+                "GetOfferedGamesToPickAsync" => NightRefused ? Task.FromResult(ApiResult<OfferedGamesToPickView>.Fail("not-found", "No such night.")) : ToPickAsync(night),
                 _ => throw new NotSupportedException(targetMethod.Name),
             };
         }
@@ -329,8 +329,8 @@ public class StrategyKitTests(StrategyKitTests.App app) : IClassFixture<Strategy
             return Task.FromResult(new ApiResult<BallotView>(new BallotView(Person.Value, [], [], [], null)));
         }
 
-        private async Task<ApiResult<OpenLinkView>> NightAsync(Guid night) =>
-            new((await Client.GetFromJsonAsync<OpenLinkView>($"/api/me/nights/{night}"))!);
+        private async Task<ApiResult<OfferedGamesToPickView>> ToPickAsync(Guid night) =>
+            new((await Client.GetFromJsonAsync<OfferedGamesToPickView>($"/api/me/nights/{night}/offered-games/to-pick"))!);
     }
 
     /// <summary>When what can be picked can't be read, get_my_picks and set_my_picks are refused with the night's own reason, and nothing is saved.</summary>
@@ -358,6 +358,7 @@ public class StrategyKitTests(StrategyKitTests.App app) : IClassFixture<Strategy
         ((PicksApi)(object)api).Client = screen;
         ((PicksApi)(object)api).Person = organiser;
         var seen = new HashSet<bool>();
+        var views = new HashSet<bool>();
         var inDays = 100;
         foreach (var mode in Registry<OptionRegistry<ISelectionMode>>().All)
         {
@@ -381,10 +382,18 @@ public class StrategyKitTests(StrategyKitTests.App app) : IClassFixture<Strategy
             var picks = await GameKnights.Selection.Mcp.GameChoiceTools.GetMyPicks(api, night.Value, Ct);
             Assert.True(mode.PicksFillInOrder == picks.PicksFillInOrder, $"{mode.Name}: get_my_picks says PicksFillInOrder {picks.PicksFillInOrder}.");
             seen.Add(mode.PicksFillInOrder);
+
+            // Asked for whole, a night opens so only when its mode brings a view of its own; any other opens on the Night page.
+            var bringsView = app.Services.GetRequiredService<GameKnights.Api.Client.Screens.ScreenAreas>().For(GameKnights.Api.Client.Screens.ScreenAreas.NightView, mode.Name) is not null;
+            var whole = (await screen.GetFromJsonAsync<OpenLinkView>($"/api/n/{Uri.EscapeDataString(app.Link)}/nights/{night.Value}?openAs=whole-night", Ct))!;
+            Assert.Equal((mode.Name, bringsView ? GameKnights.People.Contracts.NightPresentation.WholeNight : GameKnights.People.Contracts.NightPresentation.Guided), (mode.Name, whole.OpensAs));
+            views.Add(bringsView);
         }
 
         // A mode whose picks fill in order and one whose do not (the kit's own) both ran.
         Assert.Equal(2, seen.Count);
+        // So did one that brings its own view of the night and one that does not.
+        Assert.Equal(2, views.Count);
     }
 
     /// <summary>#115: Selection's rules and the screens find the host call and voting by purpose, so a mode declares exactly one phase for each.</summary>

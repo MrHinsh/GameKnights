@@ -24,5 +24,5 @@ public sealed class AuditTools
         [Description("Only entries whose who, kind or change contains these words.")] string? search = null,
         [Description("Only this kind, as the page's kind chips (one of the kinds listed in the answer).")] string? filter = null,
         CancellationToken ct = default) =>
-        Answer.From(await api.GetAuditLogAsync(new AuditQuery(gameNightId, personId, kind, from, to, page, pageSize, expand, search, filter), ct));
+        Answer.From(await api.GetAuditLogAsync(new AuditQuery(gameNightId, personId, kind, from, to, page, pageSize, expand, search, filter, IncludeChoices: true), ct));
 }

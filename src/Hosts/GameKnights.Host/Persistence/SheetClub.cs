@@ -163,10 +163,10 @@ public static class SheetClub
             MaxNominationsPerHost: club.MaxNominationsPerHost, MaxRanks: club.MaxRanks), ct);
         await dispatcher.DispatchPendingAsync(ct);
 
-        // The import: members, games, series, past nights, one-off nights, and this week's night with its nominations
+        // The import: members, games, series, past nights, one-off nights, and the file's own night with its nominations
         // and registrations. Ballots wait until the host call is closed, below.
         var imported = await ImportAsync(sp, organiser, clubFile with { Current = clubFile.Current! with { Ballots = null } }, ct);
-        var thisWeekId = imported.CurrentNightId is { } id ? new GameNightId(id)
+        var thisWeekId = imported.FileNightId is { } id ? new GameNightId(id)
             : throw new InvalidOperationException($"The seed's import made no night for this week: {string.Join(" ", imported.Warnings)}");
 
         var people = await PeopleByNameAsync(sp, ct);
@@ -335,7 +335,7 @@ public static class SheetClub
 
     /// <summary>
     /// A club seeded before: the file goes through the club import again, which adds only the members, games, series,
-    /// past nights and tables the club lacks and changes nothing already there (FR-052). This week's night is left alone.
+    /// past nights and tables the club lacks and changes nothing already there (FR-052). The file's own night is left alone.
     /// </summary>
     private static async Task TopUpHistoryAsync(IServiceProvider sp, ClubImport.ClubFile file, CancellationToken ct)
     {

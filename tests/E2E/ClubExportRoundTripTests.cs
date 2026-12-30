@@ -45,7 +45,7 @@ public class ClubExportRoundTripTests
             [new PastNomination(table.Host, table.GameId, table.MinPlayers, table.MaxPlayers)], [new PastBallot(voter, [table.GameId], [])], organiser, false, ct);
         Assert.True(recorded.IsSuccess);
 
-        var (file, _) = await sp.GetRequiredService<ClubExportScreen>().BuildAsync(organiser, ct);
+        var (file, _) = await sp.GetRequiredService<ClubExportScreen>().BuildAsync(ct);
         var night = file.History!.Single(n => n.Date == past.Date);
         Assert.NotEmpty(night.Nominations!);
         Assert.NotEmpty(night.Ballots!);
@@ -74,6 +74,6 @@ public class ClubExportRoundTripTests
             Assert.True(check.Value.Counts.Single(c => c.Kind == kind).Skipped > 0, $"{kind}: nothing found");
         }
 
-        Assert.Equal(current.Date, check.Value.CurrentNightDate);
+        Assert.Equal(current.Date, check.Value.FileNightDate);
     }
 }

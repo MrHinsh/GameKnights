@@ -24,31 +24,46 @@ public sealed class DashboardScreen(
 {
     private static readonly CultureInfo En = CultureInfo.GetCultureInfo("en-GB");
 
-    public async Task<ApiResult<DashboardView>> GetAsync(CancellationToken ct)
+    /// <summary>The current night, for an organiser; anyone else is refused.</summary>
+    private async Task<ApiResult<GameNightDto>> CurrentNightAsync(CancellationToken ct)
     {
         if (await current.GetPersonIdAsync() is not { } me)
         {
-            return ApiResult<DashboardView>.Fail("sign-in-required", "Sign in as an organiser first.");
+            return ApiResult<GameNightDto>.Fail("sign-in-required", "Sign in as an organiser first.");
         }
 
         if (await membership.GetRoleAsync(me, ct) != RoleDto.Organiser)
         {
-            return ApiResult<DashboardView>.Fail("organisers-only", "Only organisers can see the dashboard.");
+            return ApiResult<GameNightDto>.Fail("organisers-only", "Only organisers can see the dashboard.");
         }
 
-        if (await nights.GetCurrentAsync(ct) is not { } night)
+        return await nights.GetCurrentAsync(ct) is { } night
+            ? ApiResult<GameNightDto>.Success(night)
+            : ApiResult<GameNightDto>.Fail("night-not-found", "There's no game night scheduled.");
+    }
+
+    /// <summary>A time in the club's own time zone, as "Mon 19:00"; empty when there is none.</summary>
+    private static Func<DateTimeOffset?, string> ClubTime(ClubSettingsDto settings)
+    {
+        var zone = TimeZoneInfo.FindSystemTimeZoneById(settings.TimeZone);
+        return at => at is { } a ? TimeZoneInfo.ConvertTime(a, zone).ToString("ddd HH:mm", En) : "";
+    }
+
+    /// <summary>Whether tables are published is read and given only when <paramref name="includeTablesPublished"/> asks.</summary>
+    public async Task<ApiResult<DashboardView>> GetAsync(bool includeTablesPublished, CancellationToken ct)
+    {
+        var found = await CurrentNightAsync(ct);
+        if (found.Value is not { } night)
         {
-            return ApiResult<DashboardView>.Fail("no-game-night", "There's no game night scheduled.");
+            return ApiResult<DashboardView>.Fail(found.Code!, found.Message!);
         }
 
         var settings = await membership.GetClubSettingsAsync(ct);
-        var zone = TimeZoneInfo.FindSystemTimeZoneById(settings.TimeZone);
-        string Local(DateTimeOffset? at) => at is { } a ? TimeZoneInfo.ConvertTime(a, zone).ToString("ddd HH:mm", En) : "";
-
+        var Local = ClubTime(settings);
         var phases = await selection.GetPhasesAsync(night.Id, ct);
         var offered = await selection.GetOfferedGamesAsync(night.Id, ct);
-        var ballots = await selection.GetBallotsAsync(night.Id, ct);
-        var published = await seating.GetPublishedAsync(night.Id, ct) is not null;
+        var picked = await selection.GetPeopleWhoHaveChosenAsync(night.Id, ct);
+        bool? published = includeTablesPublished ? (await seating.GetNightsWithPublishedTablesAsync([night.Id], ct)).Contains(night.Id) : null;
 
         var shown = phases.Select(p => new DashboardPhaseView(
             p.Purpose.Words(p.Kind),
@@ -60,18 +75,22 @@ public sealed class DashboardScreen(
         var reminder = await ReminderAsync(night, phases, Local, ct);
         return ApiResult<DashboardView>.Success(new DashboardView(
             night.Id.Value, settings.Name, night.Date, night.StartTime, night.Venue,
-            shown, published, night.Registered, night.Capacity, offered.Count,
-            ballots.Count(b => b.HasChosen), reminder,
-            offered.SelectMany(o => o.Hosts).Select(h => h.Host).Distinct().Count()));
+            shown, (await nights.GetRegistrationsAsync(night.Id, ct)).Count, night.Capacity, offered.Count,
+            picked.Count, reminder,
+            offered.SelectMany(o => o.Hosts).Select(h => h.Host).Distinct().Count(), published));
     }
 
     /// <summary>The WhatsApp reminder: the night, the open link and the next deadline (FR-029).</summary>
     public async Task<ApiResult<string>> ReminderTextAsync(GameNightId nightId, CancellationToken ct)
     {
-        var view = await GetAsync(ct);
-        return view.Ok && view.Value!.GameNightId == nightId.Value
-            ? ApiResult<string>.Success(view.Value.WhatsAppReminder)
-            : ApiResult<string>.Fail(view.Code ?? "not-current", view.Message ?? "Reminders are for the current game night.");
+        var found = await CurrentNightAsync(ct);
+        if (found.Value is not { } night || night.Id != nightId)
+        {
+            return ApiResult<string>.Fail(found.Code ?? "not-current", found.Message ?? "Reminders are for the current game night.");
+        }
+
+        var settings = await membership.GetClubSettingsAsync(ct);
+        return ApiResult<string>.Success(await ReminderAsync(night, await selection.GetPhasesAsync(night.Id, ct), ClubTime(settings), ct));
     }
 
     private async Task<string> ReminderAsync(GameNightDto night, IReadOnlyList<PhaseDto> phases, Func<DateTimeOffset?, string> local, CancellationToken ct)

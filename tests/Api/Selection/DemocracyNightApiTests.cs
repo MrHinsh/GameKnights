@@ -22,7 +22,7 @@ public sealed class DemocracyNightApiTests(ApiApp app) : IClassFixture<ApiApp>
     [Covers("GET", "/api/nights/{nightId:guid}/democracy")]
     public async Task A_member_sees_every_card_with_only_their_own_marked_as_theirs()
     {
-        var sheet = await app.Member.Get(Sheet).Ok();
+        var sheet = await app.Member.Get($"{Sheet}?includeRefusals=true").Ok();
 
         Assert.Equal(app.Night.Value, sheet.GetProperty("night").GetProperty("gameNightId").GetGuid());
         Assert.True(Cards(sheet).Count > 1, "Everyone's cards are on Sheet view");
@@ -54,6 +54,24 @@ public sealed class DemocracyNightApiTests(ApiApp app) : IClassFixture<ApiApp>
         // The code a change would be refused with now: Dana may rank, and nobody may nominate.
         Assert.Equal(JsonValueKind.Null, sheet.GetProperty("refusals").GetProperty("ballot").ValueKind);
         Assert.Equal("host-call-closed", sheet.GetProperty("refusals").GetProperty("nomination").GetString());
+    }
+
+    /// <summary>#45: when each ballot was saved, the same on both views of a night; a host's untouched picks were never saved, so they have no time.</summary>
+    [Fact]
+    [Covers("GET", "/api/nights/{nightId:guid}/democracy")]
+    [Covers("GET", "/api/n/{link}/nights/{nightId:guid}/")]
+    public async Task Each_persons_ballot_says_when_it_was_saved_and_a_default_one_does_not()
+    {
+        var sheet = await app.Member.Get(Sheet).Ok();
+        var night = await app.Member.Get($"/api/n/{Uri.EscapeDataString(app.ClubLink)}/nights/{app.Night.Value}").Ok();
+        var people = night.GetProperty("participants").EnumerateArray().ToList();
+
+        Assert.NotEmpty(people);
+        Assert.All(people, p => Assert.Equal(p.GetProperty("ballotUpdatedAt").ToString(), Card(sheet, p.GetProperty("id").GetGuid()).GetProperty("ballotUpdatedAt").ToString()));
+        Assert.Equal(JsonValueKind.String, Card(sheet, app.Dana.Value).GetProperty("ballotUpdatedAt").ValueKind);
+        var untouched = people.Where(p => p.GetProperty("picksAreDefault").GetBoolean()).ToList();
+        Assert.NotEmpty(untouched);
+        Assert.All(untouched, p => Assert.Equal(JsonValueKind.Null, p.GetProperty("ballotUpdatedAt").ValueKind));
     }
 
     [Fact]
@@ -96,15 +114,19 @@ public sealed class DemocracyNightApiTests(ApiApp app) : IClassFixture<ApiApp>
     {
         static string[] Names(JsonElement e) => [.. e.EnumerateObject().Select(p => p.Name).Order(StringComparer.Ordinal)];
 
-        var sheet = await app.Member.Get(Sheet).Ok();
+        var sheet = await app.Member.Get($"{Sheet}?includeRefusals=true&includeNightPresentation=true").Ok();
         Assert.Equal(
             ["callerId", "hostCallOpen", "hosts", "maxNominationsPerHost", "maxRanks", "mustWaitForPlace", "night", "nightOpened", "nightPresentation",
                 "offerNightPresentationChoice", "participants", "refusals", "tables", "tablesPublished", "votingOpen", "waitingList"],
             Names(sheet));
+        // The refusals and how it is presented are left out unless asked for.
+        Assert.Equal(Names(sheet).Except(["nightPresentation", "refusals"]), Names(await app.Member.Get(Sheet).Ok()));
         Assert.Equal(["isCaller", "name", "nominations", "personId"], Names(sheet.GetProperty("hosts")[0]));
-        var upcoming = (await app.Member.Get("/api/me/nights").Ok()).GetProperty("nights")[0];
+        // The club link's list gives who is waiting, and so always whether a place must be waited for.
+        var upcoming = (await app.Anonymous.Get($"/api/n/{app.ClubLink}/nights").Ok()).GetProperty("nights")[0];
         Assert.Contains("mustWaitForPlace", Names(upcoming));
         Assert.DoesNotContain("keptForWaiting", Names(upcoming));
+        Assert.DoesNotContain("keptForWaiting", Names((await app.Member.Get("/api/me/nights").Ok()).GetProperty("nights")[0]));
     }
 
     /// <summary>
@@ -143,7 +165,8 @@ public sealed class DemocracyNightApiTests(ApiApp app) : IClassFixture<ApiApp>
 
         // The handler's own parameters: the address and the query by name, and every field of what is sent.
         var handler = endpoint.Metadata.OfType<System.Reflection.MethodInfo>().Single();
-        var asked = handler.GetParameters().SelectMany(p => Fields(p.ParameterType, p.Name!)).ToList();
+        // includeRemembered is yes or no: it asks for the caller's own marks from other nights, and names nobody.
+        var asked = handler.GetParameters().Where(p => p.Name != "includeRemembered" || p.ParameterType != typeof(bool?)).SelectMany(p => Fields(p.ParameterType, p.Name!)).ToList();
         Assert.NotEmpty(asked);
         Assert.DoesNotContain(asked, f => f.Contains("person", StringComparison.OrdinalIgnoreCase) || f.Contains("member", StringComparison.OrdinalIgnoreCase));
     }
@@ -347,7 +370,7 @@ public sealed class PublishedSheetApiTests(ApiApp app) : IClassFixture<ApiApp>
     {
         var ct = TestContext.Current.CancellationToken;
         var link = Uri.EscapeDataString(app.ClubLink);
-        var (sheet, page) = ($"/api/nights/{app.Night.Value}/democracy?link={link}", $"/api/n/{link}/nights/{app.Night.Value}");
+        var (sheet, page) = ($"/api/nights/{app.Night.Value}/democracy?link={link}", $"/api/n/{link}/nights/{app.Night.Value}?includeTables=true");
         await app.Organiser.Post($"/api/game-nights/{app.Night.Value}/seating/build", new { strategy = "Borda" }).Ok();
 
         // A draft is no table yet, to an organiser either.
@@ -356,7 +379,7 @@ public sealed class PublishedSheetApiTests(ApiApp app) : IClassFixture<ApiApp>
             var before = await who.Get(sheet).Ok();
             Assert.Equal(JsonValueKind.Null, before.GetProperty("tables").ValueKind);
             Assert.False(before.GetProperty("tablesPublished").GetBoolean());
-            Assert.Equal(JsonValueKind.Null, (await who.Get(page).Ok()).GetProperty("tables").ValueKind);
+            Assert.False((await who.Get(page).Ok()).TryGetProperty("tables", out _));
         }
 
         await app.Organiser.Post($"/api/game-nights/{app.Night.Value}/seating/publish").Ok();
@@ -474,7 +497,7 @@ public sealed class SheetRefusalsApiTests(ApiApp app) : IClassFixture<ApiApp>
         var night = await NightAsync(state, coming);
         var who = organiser ? app.Organiser : app.Member;
 
-        var said = (await who.Get($"/api/nights/{night}/democracy").Ok()).GetProperty("refusals").GetProperty("ballot").GetString();
+        var said = (await who.Get($"/api/nights/{night}/democracy?includeRefusals=true").Ok()).GetProperty("refusals").GetProperty("ballot").GetString();
         var refused = await CodeAsync(who.Put($"/api/me/nights/{night}/ballot", new { ranks = Array.Empty<Guid>(), ok = Array.Empty<Guid>(), no = Array.Empty<Guid>() }));
 
         Assert.Equal((code, code), (said, refused));
@@ -528,7 +551,7 @@ public sealed class SheetRefusalsApiTests(ApiApp app) : IClassFixture<ApiApp>
         }
 
         var who = organiser ? app.Organiser : app.Member;
-        var said = (await who.Get($"/api/nights/{night}/democracy").Ok()).GetProperty("refusals").GetProperty("nomination").GetString();
+        var said = (await who.Get($"/api/nights/{night}/democracy?includeRefusals=true").Ok()).GetProperty("refusals").GetProperty("nomination").GetString();
         var refused = await CodeAsync(who.Post($"/api/game-nights/{night}/nominations", new { gameId = await app.GameAsync("Azul"), preferred = false }));
 
         Assert.Equal((code, code), (said, refused));
@@ -549,7 +572,7 @@ public sealed class SheetRefusalsApiTests(ApiApp app) : IClassFixture<ApiApp>
             Assert.Null(await CodeAsync(Nominate(game, null)));
         }
 
-        Assert.Null((await app.Member.Get($"/api/nights/{night}/democracy").Ok()).GetProperty("refusals").GetProperty("nomination").GetString());
+        Assert.Null((await app.Member.Get($"/api/nights/{night}/democracy?includeRefusals=true").Ok()).GetProperty("refusals").GetProperty("nomination").GetString());
         Assert.Equal("nomination-limit", await CodeAsync(Nominate(games[most], null)));
         Assert.Null(await CodeAsync(Nominate(games[most], 1)));
     }
@@ -560,14 +583,18 @@ public sealed class SheetRefusalsApiTests(ApiApp app) : IClassFixture<ApiApp>
     public async Task An_account_that_has_not_joined_is_given_the_codes_it_is_then_refused_with()
     {
         var night = await NightAsync("games being offered", coming: false);
-        var (client, _) = await app.NewAccountAsync("not-joined-sheet@example.com", "Nora Notjoined");
+        var (client, id) = await app.NewAccountAsync("not-joined-sheet@example.com", "Nora Notjoined");
 
-        var said = (await client.Get($"/api/nights/{night}/democracy?link={Uri.EscapeDataString(app.ClubLink)}").Ok()).GetProperty("refusals");
+        var said = (await client.Get($"/api/nights/{night}/democracy?includeRefusals=true&link={Uri.EscapeDataString(app.ClubLink)}").Ok()).GetProperty("refusals");
 
         Assert.Equal("members-only", said.GetProperty("nomination").GetString());
         Assert.Equal("members-only", await CodeAsync(client.Post($"/api/game-nights/{night}/nominations", new { gameId = await app.GameAsync("Azul"), preferred = false })));
+
+        // Picks are theirs to change with the link they came by, so the code is the one the link's own operation gives.
+        var none = new { ranks = Array.Empty<Guid>(), ok = Array.Empty<Guid>(), no = Array.Empty<Guid>() };
         Assert.Equal("voting-not-open", said.GetProperty("ballot").GetString());
-        Assert.Equal("voting-not-open", await CodeAsync(client.Put($"/api/me/nights/{night}/ballot", new { ranks = Array.Empty<Guid>(), ok = Array.Empty<Guid>(), no = Array.Empty<Guid>() })));
+        Assert.Equal("voting-not-open", await CodeAsync(client.Put($"/api/n/{Uri.EscapeDataString(app.ClubLink)}/nights/{night}/ballots/{id}", none)));
+        Assert.Equal("members-only", await CodeAsync(client.Put($"/api/me/nights/{night}/ballot", none)));
     }
 
     /// <summary>The night's reads for a member need the caller to be of the club, or to hold its current link.</summary>
@@ -601,12 +628,12 @@ public sealed class SheetRefusalsApiTests(ApiApp app) : IClassFixture<ApiApp>
         var night = await NightAsync("games being offered", coming: false);
         var link = Uri.EscapeDataString(app.ClubLink);
 
-        var visitor = (await (await app.AttendeeAsync()).Get($"/api/nights/{night}/democracy?link={link}").Ok()).GetProperty("refusals");
+        var visitor = (await (await app.AttendeeAsync()).Get($"/api/nights/{night}/democracy?link={link}&includeRefusals=true").Ok()).GetProperty("refusals");
         Assert.Equal(("sign-in-or-name-required", "sign-in-or-name-required"), (visitor.GetProperty("ballot").GetString(), visitor.GetProperty("nomination").GetString()));
 
         var gus = app.NameOnly["Gus"];
         var browser = await app.AttendeeAsAsync(gus);
-        var named = (await browser.Get($"/api/nights/{night}/democracy").Ok()).GetProperty("refusals");
+        var named = (await browser.Get($"/api/nights/{night}/democracy?includeRefusals=true").Ok()).GetProperty("refusals");
         Assert.Equal(("voting-not-open", null), (named.GetProperty("ballot").GetString(), named.GetProperty("nomination").GetString()));
         await browser.Post($"/api/n/{link}/nights/{night}/host-call/{gus.Value}/nominations", new { gameId = await app.GameAsync("Azul"), preferred = false }).Ok();
     }

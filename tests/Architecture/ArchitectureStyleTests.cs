@@ -40,6 +40,26 @@ public class ArchitectureStyleTests
 
     public static TheoryData<string> CapabilityNames() => [.. Capabilities];
 
+    // ---- Hexagonal: what a request has read ----
+
+    /// <summary>
+    /// #45: only adapters (the Data folders) read through RequestReads, so no screen or use case knows of it, and only the
+    /// API's requests turn it on, so background work and the club import read what is stored.
+    /// </summary>
+    [Fact]
+    public void Hexagonal_only_repositories_use_the_requests_reads_and_only_API_requests_turn_them_on()
+    {
+        var uses = Directory.GetFiles(Src, "*.*", SearchOption.AllDirectories)
+            .Where(f => f.EndsWith(".cs", StringComparison.Ordinal) || f.EndsWith(".razor", StringComparison.Ordinal))
+            .Select(f => Path.GetRelativePath(Src, f).Replace('\\', '/'))
+            .Where(f => !f.Contains("/obj/", StringComparison.Ordinal) && !f.Contains("/bin/", StringComparison.Ordinal))
+            .Where(f => File.ReadAllText(Path.Combine(Src, f)).Contains("RequestReads", StringComparison.Ordinal))
+            .Where(f => !f.Contains("/Data/", StringComparison.Ordinal))
+            .Order(StringComparer.Ordinal).ToList();
+        Assert.Equal(["Hosts/GameKnights.Host/Persistence/Database.cs", "Hosts/GameKnights.Host/RequestOrigin.cs"], uses);
+        Assert.DoesNotContain(".Begin()", File.ReadAllText(Path.Combine(Src, uses[0])), StringComparison.Ordinal);
+    }
+
     // ---- Screaming Architecture ----
 
     [Fact]
@@ -121,6 +141,24 @@ public class ArchitectureStyleTests
     }
 
     // ---- Modular Monolith ----
+
+    /// <summary>
+    /// The host starts every module, so it references their cores; its screens still meet a module only through its Contracts.
+    /// A selection mode is an option with a project of its own, not a core, so a screen may use its phase names.
+    /// </summary>
+    [Fact]
+    public void Modular_an_API_screen_uses_no_modules_core()
+    {
+        var cores = Capabilities.SelectMany(c => Assembly.Load($"GameKnights.{c}").GetTypes().Select(t => t.Namespace).OfType<string>()
+                .Where(n => n.StartsWith($"GameKnights.{c}.", StringComparison.Ordinal))).Distinct().ToArray();
+        Assert.Contains("GameKnights.Membership.Api", cores);
+        Assert.DoesNotContain(cores, n => n.Contains(".Contracts", StringComparison.Ordinal));
+
+        var screens = Types.InAssembly(Assembly.Load("GameKnights.Api")).That().ResideInNamespace("GameKnights.Api.Screens");
+        Assert.NotEmpty(screens.GetTypes());
+        var result = screens.ShouldNot().HaveDependencyOnAny(cores).GetResult();
+        Assert.True(result.IsSuccessful, $"These screens use a module's core, not its Contracts: {string.Join(", ", result.FailingTypeNames ?? [])}");
+    }
 
     [Fact]
     public void Modular_a_module_references_another_module_only_through_its_Contracts_project()

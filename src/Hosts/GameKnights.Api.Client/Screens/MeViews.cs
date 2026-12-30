@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using GameKnights.People.Contracts;
 using GameKnights.Seating.Contracts;
 
@@ -9,6 +10,15 @@ namespace GameKnights.Api.Client.Screens;
 /// <summary>Who is signed in: their person id, name and role in the club (Member or Organiser; null if not yet a member), and whether they are a system admin (FR-050).</summary>
 public sealed record MeView(Guid Id, string Name, string? Role, bool SystemAdmin = false, SignInView? SignIn = null, NotificationsEmailView? NotificationsEmail = null);
 
+/// <summary>
+/// The club as the caller sees it, for the frame around every page: its name and theme for anyone, their Your name for anyone
+/// signed in with an account, and the club link's path for a club member. What they may not have is left out of the answer.
+/// </summary>
+public sealed record MyClubView(
+    string ClubName, string Theme,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Name = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? ClubLink = null);
+
 /// <summary>How the person signs in, read only (FR-027b): the provider ("Google") and the name or email shown ("Signed in with Google as …"). Never changed on the site.</summary>
 public sealed record SignInView(string Provider, string Display);
 
@@ -17,6 +27,12 @@ public sealed record NotificationsEmailView(string? Address, bool Confirmed);
 
 /// <summary>Set, change or clear (null or empty) the notifications email.</summary>
 public sealed record NotificationsEmailChange(string? Email);
+
+/// <summary>The current night, by id and date.</summary>
+public sealed record CurrentNightView(Guid GameNightId, DateOnly Date);
+
+/// <summary>The signed-in person's next night, by id and date: the next one they are coming to, or else the current night.</summary>
+public sealed record MyNextNightView(Guid GameNightId, DateOnly Date);
 
 /// <summary>
 /// Where the signed-in person sits on one night: nothing until its tables are published; then their table

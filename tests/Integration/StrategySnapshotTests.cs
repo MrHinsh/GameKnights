@@ -8,6 +8,7 @@ using GameKnights.Selection.Application;
 using GameKnights.Selection.Contracts;
 using GameKnights.Selection.Data;
 using GameKnights.SharedKernel;
+using GameKnights.SharedKernel.Events;
 using GameKnights.SharedKernel.Options;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -599,9 +600,9 @@ public class StrategySnapshotTests(StrategySnapshotTests.App app) : IClassFixtur
         var shown = new List<(string Host, string Game, decimal Points)>();
         foreach (var host in hosts)
         {
-            var view = await screen.GetForAsync(night, host, Ct);
+            var view = await screen.GetForAsync(night, new HostCallRequest(host, host, Channel.SignedIn, IncludePoints: true), Ct);
             Assert.True(view.Ok, view.Message);
-            shown.AddRange(view.Value!.Mine.Select(m => (host.Value.ToString(), m.Game.Name, m.Points)));
+            shown.AddRange(view.Value!.Mine.Select(m => (host.Value.ToString(), m.Game.Name, m.Points!.Value)));
         }
 
         return [.. shown.OrderBy(s => s.Item1, StringComparer.Ordinal).ThenBy(s => s.Game, StringComparer.Ordinal)];

@@ -43,6 +43,28 @@ public sealed class MembersTests(ApiApp app) : IClassFixture<ApiApp>
     }
 
     [Fact]
+    [Covers("GET", "/api/me/club")]
+    public async Task The_page_frame_gives_each_caller_the_club_as_they_see_it()
+    {
+        var look = await app.Anonymous.Get("/api/club/look").Ok<ClubLookView>();
+        var name = (await app.Member.Get("/api/me/account").Ok<MyAccountView>()).Name;
+        var mine = await app.Member.Get("/api/me/club").Ok<MyClubView>();
+        Assert.Equal((look.ClubName, look.Theme, name), (mine.ClubName, mine.Theme, mine.Name));
+        // The link is written differently each time it is given, so what counts is that it opens the club's nights.
+        Assert.StartsWith("/n/", mine.ClubLink, StringComparison.Ordinal);
+        await app.Anonymous.Get($"/api{mine.ClubLink}/nights").Ok<AttendeeNightsView>();
+
+        // Someone not signed in gets the club's name and look, and nothing else is in the answer.
+        var visitor = await app.Anonymous.Get("/api/me/club").Ok();
+        Assert.Equal(["clubName", "theme"], visitor.EnumerateObject().Select(p => p.Name));
+
+        // Someone who signed in but has not joined has a name and no club link.
+        var (newcomer, _) = await app.NewAccountAsync("frame-not-joined@example.test", "Not Joined Yet");
+        var theirs = await newcomer.Get("/api/me/club").Ok();
+        Assert.Equal(["clubName", "theme", "name"], theirs.EnumerateObject().Select(p => p.Name));
+    }
+
+    [Fact]
     [Covers("POST", "/api/people/name-only")]
     public async Task An_organiser_adds_a_name_only_member()
     {
@@ -206,6 +228,14 @@ public sealed class ClubLookTests(ApiApp app) : IClassFixture<ApiApp>
     {
         var welcome = await app.Anonymous.Get("/api/club/welcome").Ok<WelcomeView>();
         Assert.Equal("Sample Board Game Club", welcome.ClubName);
+
+        // The current night's date is given only when asked for, read or saved, and is all a visitor sees of the nights.
+        var night = (await app.Member.Get("/api/game-nights/current").Ok<GameKnights.Api.Client.Screens.CurrentNightView>()).Date;
+        Assert.False((await app.Anonymous.Get("/api/club/welcome").Ok()).TryGetProperty("currentNightDate", out _));
+        Assert.Equal(night, (await app.Anonymous.Get("/api/club/welcome?includeCurrentNight=true").Ok<WelcomeView>()).CurrentNightDate);
+        var kept = new WelcomeContentInput("## Hello", []);
+        Assert.False((await app.Organiser.Put("/api/club/welcome", kept).Ok()).TryGetProperty("currentNightDate", out _));
+        Assert.Equal(night, (await app.Organiser.Put("/api/club/welcome?includeCurrentNight=true", kept).Ok<WelcomeView>()).CurrentNightDate);
 
         var changed = await app.Organiser.Put("/api/club/welcome", new WelcomeContentInput("## Come and play", [new("Our rules", "https://example.test/rules")], "Free", null)).Ok<WelcomeView>();
         Assert.Equal("## Come and play", changed.Markdown);

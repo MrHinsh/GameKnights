@@ -10,6 +10,7 @@ public enum GameNightStatusDto
     Closed,
 }
 
+/// <summary>A night's own details. Who is coming, and how many, is asked for by itself (<see cref="IGameNightQueries.GetRegistrationsAsync(GameNightId, CancellationToken)"/>).</summary>
 public sealed record GameNightDto(
     GameNightId Id,
     DateOnly Date,
@@ -19,7 +20,6 @@ public sealed record GameNightDto(
     int? Tables,
     int? Capacity,
     GameNightStatusDto Status,
-    int Registered,
     string? Name = null,
     Guid? SeriesId = null,
     string? WhatsAppNotice = null,
@@ -40,10 +40,14 @@ public interface IGameNightQueries
     Task<GameNightDto?> GetAsync(GameNightId id, CancellationToken ct);
     /// <summary>The nights among these ids, of any status, in one read; an id that is no night is left out.</summary>
     Task<IReadOnlyDictionary<GameNightId, GameNightDto>> GetManyAsync(IReadOnlyCollection<GameNightId> ids, CancellationToken ct);
-    /// <summary>The current night of the series: the next one not yet closed or cancelled.</summary>
+    /// <summary>The current night: the soonest upcoming one, of any series or a one-off.</summary>
     Task<GameNightDto?> GetCurrentAsync(CancellationToken ct);
     /// <summary>Every upcoming game night, of every series and one-offs, soonest first (the link's list).</summary>
     Task<IReadOnlyList<GameNightDto>> GetUpcomingAsync(CancellationToken ct);
+    /// <summary>The night, when it is one of the upcoming ones (<see cref="GetUpcomingAsync"/>); null for any other.</summary>
+    Task<GameNightDto?> GetUpcomingNightAsync(GameNightId id, CancellationToken ct);
+    /// <summary>The person's next night: the soonest upcoming one they are coming to, or else the current night; null when none is coming up.</summary>
+    Task<GameNightDto?> GetNextNightOfAsync(PersonId person, CancellationToken ct);
     /// <summary>Every open night, whatever its date (an open night dated before today included), soonest first; for the upgrade steps (#55).</summary>
     Task<IReadOnlyList<GameNightDto>> GetOpenAsync(CancellationToken ct);
     /// <summary>
@@ -54,7 +58,46 @@ public interface IGameNightQueries
     Task<IReadOnlyList<(GameNightId Id, string? SelectionMode, string? TableBuilding)>> GetOpenOrRestorableAsync(CancellationToken ct);
     /// <summary>Every game night dated before today (club time), newest first, of any status (Past nights, M111).</summary>
     Task<IReadOnlyList<GameNightDto>> GetPastAsync(CancellationToken ct);
+
+    /// <summary>
+    /// A page of the past nights, newest first, by year and cancelled only; page and size as <see cref="Paging"/> has them, and
+    /// neither for every night that matches. The years that have past nights, newest first, only when asked for.
+    /// </summary>
+    Task<(PageSlice<GameNightDto> Nights, IReadOnlyList<int>? Years)> FindPastAsync(
+        int? year, bool cancelledOnly, int? page, int? pageSize, bool includeYears, CancellationToken ct);
+
+    /// <summary>The past night held on a date (not cancelled), with the dates of the nights held either side of it; null when there is none.</summary>
+    Task<(GameNightDto Night, DateOnly? Previous, DateOnly? Next)?> GetPastNightAsync(DateOnly date, CancellationToken ct);
+
+    /// <summary>The last past night held (not cancelled); null when there is none.</summary>
+    Task<GameNightDto?> GetLastNightAsync(CancellationToken ct);
+
+    /// <summary>How many nights the club has held, with its nights to come that are in no running series; a running series' nights to come are the series'.</summary>
+    Task<int> CountNightsAsync(CancellationToken ct);
+
+    /// <summary>How many series the club is running; ended ones don't count.</summary>
+    Task<int> CountSeriesAsync(CancellationToken ct);
+
+    /// <summary>The series' name; null when there is no such series.</summary>
+    Task<string?> GetSeriesNameAsync(Guid series, CancellationToken ct);
+
+    /// <summary>
+    /// Every series the club has, running ones first, then by name; ended ones included. It does not give a series' next
+    /// night: that needs the nights read too, and what asks here never shows it. <see cref="IScheduleNights.ListSeriesAsync"/> gives it.
+    /// </summary>
+    Task<IReadOnlyList<GameNightSeriesSummaryDto>> GetAllSeriesAsync(CancellationToken ct);
+
+    /// <summary>Who is coming to the night, first to sign up first.</summary>
     Task<IReadOnlyList<RegistrationDto>> GetRegistrationsAsync(GameNightId id, CancellationToken ct);
+
+    /// <summary>The same for each of these nights, in one query; every night asked for is in the answer.</summary>
+    Task<IReadOnlyDictionary<GameNightId, IReadOnlyList<RegistrationDto>>> GetRegistrationsAsync(IReadOnlyCollection<GameNightId> ids, CancellationToken ct);
+
+    /// <summary>How many people are coming to the night.</summary>
+    Task<int> CountRegistrationsAsync(GameNightId id, CancellationToken ct);
+
+    /// <summary>Whether this one person is coming to the night.</summary>
+    Task<bool> IsRegisteredAsync(GameNightId id, PersonId person, CancellationToken ct);
 
     /// <summary>
     /// When each person last withdrew from the night, for the withdrawals other modules have not all heard of yet
@@ -64,12 +107,18 @@ public interface IGameNightQueries
     /// </summary>
     Task<IReadOnlyDictionary<PersonId, DateTimeOffset>> GetWithdrawalsOnTheirWayAsync(GameNightId id, CancellationToken ct);
 
+    /// <summary>The same for each of these nights, in one query; every night asked for is in the answer.</summary>
+    Task<IReadOnlyDictionary<GameNightId, IReadOnlyDictionary<PersonId, DateTimeOffset>>> GetWithdrawalsOnTheirWayAsync(IReadOnlyCollection<GameNightId> ids, CancellationToken ct);
+
     /// <summary>The night's waiting list (#113), in join order; empty unless the night has, or had, a limit.</summary>
-    Task<IReadOnlyList<WaitingListEntryDto>> GetWaitingListAsync(GameNightId id, CancellationToken ct) => Task.FromResult<IReadOnlyList<WaitingListEntryDto>>([]);
+    Task<IReadOnlyList<WaitingListEntryDto>> GetWaitingListAsync(GameNightId id, CancellationToken ct);
+
+    /// <summary>The same for each of these nights, in one query; every night asked for is in the answer.</summary>
+    Task<IReadOnlyDictionary<GameNightId, IReadOnlyList<WaitingListEntryDto>>> GetWaitingListAsync(IReadOnlyCollection<GameNightId> ids, CancellationToken ct);
 
     /// <summary>
     /// How many game nights, not cancelled, each person is registered for up to and including the date (FR-022b),
-    /// in one read of the nights (a read per person made Members wait about 10 seconds).
+    /// counted in the database for everyone at once.
     /// </summary>
     Task<IReadOnlyDictionary<PersonId, int>> CountNightsRegisteredAsync(IReadOnlyCollection<PersonId> people, DateOnly upTo, CancellationToken ct);
 

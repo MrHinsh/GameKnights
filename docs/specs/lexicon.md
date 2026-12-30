@@ -11,7 +11,7 @@ These are the system's terms, set by the API and system spec. What a screen show
 | --- | --- | --- |
 | Club | The one club a deployment serves | Group, tenant |
 | Deployment | One running copy of the app, serving one club | Instance, platform |
-| Member | A person in the club, with an account or name-only | Attendee, user |
+| Member | A person who has used the club link, with an account or name-only | Attendee, user |
 | Name-only member | A member without an account, known by name, who takes part through the club link | Anonymous user |
 | Visitor | Someone on Home who is not a member, signed in or not | Guest |
 | Role | Member or organiser. Participant and host are facts about one game night, not roles | |
@@ -27,7 +27,7 @@ These are the system's terms, set by the API and system spec. What a screen show
 
 | Term | Meaning | Not |
 | --- | --- | --- |
-| Club link | The club's one shared link (`/n/{link}`), the same until an organiser resets it. Anyone with it, signed in or not, sees every upcoming night, signs up, hosts, picks games and sees the tables with no account | Open link, invite link |
+| Club link | The club's one shared link (`/n/{link}`), the same until an organiser resets it. Using it makes a person a member, who sees every upcoming night, signs up, hosts, picks games and sees the tables with no account | Open link, invite link |
 | Game night | One dated occurrence, from a series or one-off | Event (a domain event in the code) |
 | Current night | The next night that is not closed or cancelled, by date and then start time (`GetCurrentAsync`) | |
 | Active night | A night whose host call has opened and which has not yet happened or been cancelled | |

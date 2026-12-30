@@ -42,7 +42,7 @@ const yours = (phone, picks) => [
   tile('My account', phone ? '' : 'Your name, sign-in, notifications email and BGG username.', 'BGG username not set')
 ].join('');
 const desk = `<div class="gk-line" style="gap:40px;flex-wrap:nowrap"><span class="gk-mark" style="width:160px;height:160px;border-radius:32px;font-size:64px" role="img" aria-label="${D.club.name}">${D.club.mark}</span><div style="flex:1">${next(0)}</div></div>
-<section class="gk-stack"><h2 class="gk-h1" style="font-size:24px">Your pages</h2><p class="gk-muted" style="margin:0">For every member.</p><ul class="hm-grid">${yours(0, 'Change until picking closes')}</ul></section>
+<section class="gk-stack"><h2 class="gk-h1" style="font-size:24px">Your pages</h2><p class="gk-muted" style="margin:0">For members with an account. ${GK.newTag()}</p><ul class="hm-grid">${yours(0, 'Change until picking closes')}</ul></section>
 <section class="gk-stack"><h2 class="gk-h1" style="font-size:24px">Organise</h2><p class="gk-muted" style="margin:0">For organisers only.</p><ul class="hm-grid">
 ${tile('Organise', 'The current night at a glance and the WhatsApp reminder.', n.picked, 'hm-acc')}
 ${tile('Night control', 'Each night\'s steps and their times; move or cancel a night.', n.phase)}
@@ -68,7 +68,7 @@ const phone = next(1) + `<h2 class="gk-h2" style="font-size:20px">Your pages</h2
 GK.board({ help: 'homeIn',
   page: 'Home',
   title: 'Home (signed in)',
-  intro: 'Your home: the next night, then Your pages for every member, Organise for organisers and Admin for system admins. Sections a person may not use are hidden, not disabled. My picks shows only while picking is open. Notifications and AI assistant are inside My account, not tiles. While picking has no closing time, the line says "picking is open until an organiser closes it" ' + GK.newTag() + '.',
+  intro: 'Your home: the next night, then Your pages for members with an account, Organise for organisers and Admin for system admins. Sections a person may not use are hidden, not disabled. My picks shows only while picking is open. Notifications and AI assistant are inside My account, not tiles. While picking has no closing time, the line says "picking is open until an organiser closes it" ' + GK.newTag() + '.',
   rows: [
     { frames: [{ label: 'Desktop · system admin Martin (also an organiser) · Home', html: GK.desktop({ who: 'martin', body: desk }) }] },
     { frames: [{ label: 'Phone · member Sam · Home', html: GK.phone({ who: 'sam', body: phone }) }] },

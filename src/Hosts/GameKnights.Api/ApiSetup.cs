@@ -104,13 +104,14 @@ public static class ApiSetup
         services.AddScoped<DashboardScreen>();
         services.AddScoped<NightControlScreen>();
         services.AddScoped<MeScreen>();
+        services.AddScoped<HomeScreen>();
         services.AddScoped<ClaimNameScreen>();
         services.AddScoped<PastNightsScreen>();
         services.AddScoped<ExportsScreen>();
         services.AddScoped<AuditScreen>();
         services.AddScoped<PlacementRulesScreen>();
         services.AddScoped<ClubDefaultsScreen>();
-        services.AddScoped<GameKnights.Membership.Contracts.IClubNextNight, ClubNextNight>();
+        services.AddScoped<GameKnights.Membership.Contracts.IClubCurrentNight, ClubCurrentNight>();
         services.AddScoped<GameKnights.GameNights.Contracts.IOfferedNightStrategies, OfferedNightStrategies>();
         services.AddScoped<StrategiesScreen>();
         services.AddScoped<ClubImport>();
@@ -159,6 +160,7 @@ public static class ApiSetup
         app.MapDashboardEndpoints();
         app.MapNightControlEndpoints();
         app.MapMeEndpoints();
+        app.MapHomeEndpoints();
         app.MapDemocracyNightEndpoints();
         app.MapAppFeedbackEndpoints();
         app.MapWaitingListEndpoints();

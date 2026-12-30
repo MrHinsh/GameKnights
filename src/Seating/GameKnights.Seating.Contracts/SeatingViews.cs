@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using GameKnights.People.Contracts;
 
 namespace GameKnights.Seating.Contracts;
@@ -26,7 +27,11 @@ public sealed record PublicTableView(int TableNo, string GameName, string HostNa
 /// <summary>The publish review (FR-025): who was told, who is unseated, short tables and each seat that breaks a hard rule ("Ann at Brass: Keep-apart pairs").</summary>
 public sealed record PublishView(bool First, IReadOnlyList<string> Told, IReadOnlyList<string> Unseated, IReadOnlyList<int> TablesBelowMinimum, IReadOnlyList<string>? Breaks = null);
 
-public sealed record PublicTablesView(string ClubName, DateOnly Date, TimeOnly StartTime, string Venue, IReadOnlyList<PublicTableView> Tables);
+/// <summary>
+/// A night's tables as the club link shows them (FR-026): <c>Tables</c> is null until they are published. <c>Table</c> is the one the
+/// viewer hosts or sits at, found by who they are; null when they aren't at one, or aren't known.
+/// </summary>
+public sealed record NightTablesView(DateOnly Date, TimeOnly StartTime, string Venue, IReadOnlyList<PublicTableView>? Tables, PublicTableView? Table);
 
 /// <summary>A table building strategy offered on the Build tables screen.</summary>
 public sealed record StrategyView(string Name, string DisplayName, string HowItWorks, string? PlainName = null, string? Plainly = null, string? Disallowed = null);
@@ -98,18 +103,27 @@ public sealed record PlacementRuleView(
 public sealed record KeepApartPairView(Guid Id, PersonView PersonA, PersonView PersonB);
 
 /// <summary>
-/// The Placement rules page (/organiser/policies): the club's rules in order, or one night's when
-/// <see cref="GameNightId"/> is set and <see cref="NightHasOwnRules"/> says whether it overrides the club's;
-/// the Keep-apart pairs, the people marked new and everyone to choose from.
+/// The Policies page (/organiser/policies): the club's rules in order, a series' or one night's. Reading a series' gives its
+/// name and reading a night's its date; the answer to a change leaves both out. The Keep-apart pairs, the people
+/// marked new and everyone to choose from are left out unless asked for (<see cref="PlacementRulesParts"/>), so nobody
+/// reads "not given" as "none".
 /// </summary>
 public sealed record PlacementRulesView(
     IReadOnlyList<PlacementRuleView> Rules,
-    IReadOnlyList<KeepApartPairView> Pairs,
-    IReadOnlyList<PersonView> Newcomers,
-    IReadOnlyList<PersonView> People,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<KeepApartPairView>? Pairs = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<PersonView>? Newcomers = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<PersonView>? People = null,
     Guid? GameNightId = null,
     string Scope = "club",
-    Guid? ScopeId = null);
+    Guid? ScopeId = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? SeriesName = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DateOnly? NightDate = null);
+
+/// <summary>What to give with the placement rules: the Keep-apart pairs, everyone to choose from, the people marked new.</summary>
+public sealed record PlacementRulesParts(bool IncludePairs = false, bool IncludePeople = false, bool IncludeNewcomers = false)
+{
+    public static PlacementRulesParts All { get; } = new(true, true, true);
+}
 
 /// <summary>Body of PUT placement-rules: the rules in order, each on or off.</summary>
 public sealed record PlacementRulesInput(IReadOnlyList<PlacementRuleChoice> Rules);

@@ -433,6 +433,60 @@ public class BoundaryTests
             types.SelectMany(t => AllTypes(t.NestedTypes).Prepend(t));
     }
 
+    /// <summary>
+    /// The methods that catch an HTTP failure. A core learns that another service failed from its own failure, such as
+    /// Library's BggUnavailableException, never from how the service was reached.
+    /// </summary>
+    private static List<string> CatchersOfHttpFailures(string assembly, string within = "")
+    {
+        using var module = Mono.Cecil.ModuleDefinition.ReadModule(Path.Combine(AppContext.BaseDirectory, assembly + ".dll"));
+        return [.. AllTypes(module.Types).Where(t => t.FullName.StartsWith(within, StringComparison.Ordinal))
+            .SelectMany(t => t.Methods.Where(m => m.HasBody && Catches(m.Body)).Select(m => $"{t.FullName}.{m.Name}"))];
+
+        // A catch with a "when" names its type inside the filter, not on the handler.
+        static bool Catches(Mono.Cecil.Cil.MethodBody body) => body.ExceptionHandlers.Any(h => IsHttp(h.CatchType))
+            || (body.ExceptionHandlers.Any(h => h.HandlerType == Mono.Cecil.Cil.ExceptionHandlerType.Filter)
+                && body.Instructions.Any(i => i.OpCode == Mono.Cecil.Cil.OpCodes.Isinst && IsHttp(i.Operand as Mono.Cecil.TypeReference)));
+
+        static bool IsHttp(Mono.Cecil.TypeReference? type) => type?.FullName.StartsWith("System.Net.", StringComparison.Ordinal) == true;
+
+        static IEnumerable<Mono.Cecil.TypeDefinition> AllTypes(IEnumerable<Mono.Cecil.TypeDefinition> types) =>
+            types.SelectMany(t => AllTypes(t.NestedTypes).Prepend(t));
+    }
+
+    [Theory]
+    [MemberData(nameof(CapabilityNames))]
+    public void No_core_catches_an_HTTP_failure(string capability)
+    {
+        var found = CatchersOfHttpFailures(AssemblyOf(capability));
+        Assert.True(found.Count == 0, $"{string.Join(", ", found)}: catch the capability's own failure, not an HTTP one.");
+    }
+
+    private static class CatchesHttp
+    {
+        public static bool Plainly(Action call)
+        {
+            try { call(); return true; } catch (HttpRequestException) { return false; }
+        }
+
+        public static bool WithAFilter(Action call)
+        {
+            try { call(); return true; } catch (HttpRequestException e) when (e.StatusCode is null) { return false; }
+        }
+    }
+
+    [Fact]
+    public void A_catch_of_an_HTTP_failure_is_found_with_and_without_a_filter()
+    {
+        var found = CatchersOfHttpFailures(typeof(BoundaryTests).Assembly.GetName().Name!, $"{typeof(BoundaryTests).FullName}/{nameof(CatchesHttp)}");
+        Assert.Equal([nameof(CatchesHttp.Plainly), nameof(CatchesHttp.WithAFilter)], found.Select(f => f[(f.LastIndexOf('.') + 1)..]).Order(StringComparer.Ordinal));
+        Assert.True(CatchesHttp.Plainly(() => { }) && CatchesHttp.WithAFilter(() => { }));
+    }
+
+    [Fact]
+    public void The_workers_reach_Library_only_through_its_Contracts() =>
+        Assert.DoesNotContain(AssemblyOf("Library"), References("GameKnights.Workers"));
+
     [Fact]
     public void Shared_kernel_references_nothing_of_ours()
     {

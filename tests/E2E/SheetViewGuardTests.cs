@@ -101,7 +101,7 @@ public class SheetViewGuardTests(SheetDefaultApp app)
 
         if (reserves)
         {
-            var limit = (await nights.GetAsync(app.Night, Ct))!.Registered;
+            var limit = (await nights.GetRegistrationsAsync(app.Night, Ct)).Count;
             Assert.True((await sp.GetRequiredService<IScheduleNights>().ChangeAsync(app.Night, new NightChange(Capacity: limit), organiser, Ct)).IsSuccess);
             var waiting = (await sp.GetRequiredService<IAddNameOnlyMember>().AddAsync("Wait" + Guid.NewGuid().ToString("N")[..6], null, Channel.OpenLink, Ct)).Value!.Id;
             Assert.True((await register.WaitForPlaceAsync(app.Night, waiting, organiser, Channel.Proxy, Ct)).IsSuccess);

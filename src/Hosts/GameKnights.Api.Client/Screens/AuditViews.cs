@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace GameKnights.Api.Client.Screens;
 
 /// <summary>
@@ -6,7 +8,8 @@ namespace GameKnights.Api.Client.Screens;
 /// range in the club's local dates, both ends included. Search matches who, the kind and what changed; Filter is a kind,
 /// as the page's chips. Pages count from 1, are 25 or 50 rows (FR-101-6) and, with none asked for, the first 50; a page
 /// past the end gives the last. Expand shows the details of restricted
-/// entries (Keep-apart pairs, T263), which the list otherwise gives a plain label.
+/// entries (Keep-apart pairs, T263), which the list otherwise gives a plain label. IncludeChoices asks for the choices
+/// to filter by.
 /// </summary>
 public sealed record AuditQuery(
     Guid? NightId = null,
@@ -18,17 +21,18 @@ public sealed record AuditQuery(
     int? PageSize = null,
     bool Expand = false,
     string? Search = null,
-    string? Filter = null);
+    string? Filter = null,
+    bool IncludeChoices = false);
 
-/// <summary>One page of the audit trail, newest first, and the choices for the filters.</summary>
+/// <summary>One page of the audit trail, newest first, and the choices for the filters, left out unless asked for.</summary>
 public sealed record AuditView(
     IReadOnlyList<AuditRowView> Entries,
     int Total,
     int Page,
     int PageSize,
-    IReadOnlyList<string> Kinds,
-    IReadOnlyList<AuditChoiceView> Nights,
-    IReadOnlyList<AuditChoiceView> People);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<string>? Kinds = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<AuditChoiceView>? Nights = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<AuditChoiceView>? People = null);
 
 /// <summary>
 /// Who did what, when and through which channel. Actor is a name, "Someone on the club link" or "The app";

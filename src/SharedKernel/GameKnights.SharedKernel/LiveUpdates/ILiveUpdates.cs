@@ -11,6 +11,9 @@ public interface ILiveUpdates
 {
     Task PublishAsync<T>(LiveTopic topic, T message, CancellationToken ct);
 
+    /// <summary>Tells the app's own pages alone, never a browser listening on its own: for what not everyone may see.</summary>
+    Task PublishToPagesAsync<T>(LiveTopic topic, T message, CancellationToken ct);
+
     /// <summary>Be told of each message on the topic in this process. Dispose to stop.</summary>
     IDisposable Watch<T>(LiveTopic topic, Action<T> onMessage);
 }

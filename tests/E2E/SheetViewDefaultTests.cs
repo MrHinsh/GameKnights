@@ -122,7 +122,7 @@ public class SheetViewDefaultTests(RunningApp app)
         Assert.True(r.IsSuccess, r.Refusal?.Message);
     }
 
-    private Task<int> ComingAsync(GameNightId night) => UseAsync(async sp => (await sp.GetRequiredService<IGameNightQueries>().GetAsync(night, Ct))!.Registered);
+    private Task<int> ComingAsync(GameNightId night) => UseAsync(async sp => (await sp.GetRequiredService<IGameNightQueries>().GetRegistrationsAsync(night, Ct)).Count);
 
     private async Task<IPage> PageAsync(int width, int height, PersonId? remembered = null)
     {
@@ -169,6 +169,32 @@ public class SheetViewDefaultTests(RunningApp app)
             Assert.Null(await UseAsync(sp => sp.GetRequiredService<INightPresentations>().GetAsync(person, Ct)));
             await page.GotoAsync(PathOf(app.CurrentNight));
             await SheetAsync(page);
+        }
+        finally
+        {
+            await BackAsync();
+        }
+    }
+
+    /// <summary>A name-only member's own choice is read by the browser's own call, which reads that alone and never the whole Democracy night.</summary>
+    [Theory]
+    [MemberData(nameof(Sizes))]
+    public async Task A_name_only_members_own_view_is_read_alone(int width, int height)
+    {
+        var (person, _) = await NameAsync();
+        await RegisterAsync(app.CurrentNight, person);
+        Assert.True(await UseAsync(async sp => (await sp.GetRequiredService<INightPresentations>().SetAsync(person, NightPresentation.Guided, Ct)).IsSuccess));
+        await SheetDefaultAsync();
+        try
+        {
+            var page = await PageAsync(width, height, person);
+            var whole = 0;
+            page.Request += (_, r) => whole += r.Url.Contains("/democracy", StringComparison.Ordinal) ? 1 : 0;
+            var read = await page.RunAndWaitForResponseAsync(() => page.GotoAsync(PathOf(app.CurrentNight)), r => r.Url.EndsWith("/api/me/night-presentation", StringComparison.Ordinal));
+            Assert.Equal("guided", (await read.JsonAsync())!.Value.GetProperty("nightPresentation").GetString());
+            await LiveAsync(page);
+            await Assertions.Expect(page.Locator(".np-hero .np-coming")).ToBeVisibleAsync();
+            Assert.Equal(0, whole);
         }
         finally
         {
@@ -295,7 +321,7 @@ public class SheetViewDefaultTests(RunningApp app)
         await page.Locator("[data-mine=true]").GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^1st Choice") }).ClickAsync();
         var dialog = page.GetByRole(AriaRole.Dialog, new() { Name = "Your 1st choice" });
         // The page has yet to hear that voting closed, so the choice is still there to press.
-        var closed = await app.Answers.BehindAsync(app.Services, night.Id, Ct);
+        var closed = app.Answers.Next($"/api/nights/{night.Id.Value}/democracy");
         await UseAsync(async sp => (await sp.GetRequiredService<IControlPhases>().CloseAsync(night.Id, "Voting", night.Organiser, Ct)).IsSuccess);
         await dialog.GetByRole(AriaRole.Button, new() { Name = $"Choose {night.Games[0].Name} as your 1st choice" }).ClickAsync();
         closed.Deliver();

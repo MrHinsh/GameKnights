@@ -10,13 +10,14 @@ namespace GameKnights.Tests.Unit.GameNights;
 public class NightPresentationRulesTests
 {
     [Theory]
-    [InlineData("whole-night", null, NightPresentation.Guided, true)]
-    [InlineData("guided", NightPresentation.WholeNight, NightPresentation.WholeNight, false)]
-    [InlineData(null, NightPresentation.WholeNight, NightPresentation.Guided, true)]
-    [InlineData(null, null, NightPresentation.WholeNight, true)]
-    [InlineData(null, null, NightPresentation.Guided, false)]
-    public void A_night_opens_in_the_visit_then_the_remembered_then_its_own_view(string? asked, NightPresentation? remembered, NightPresentation effective, bool sheet) =>
-        Assert.Equal(sheet, NightPresentationRules.OpensWholeNight(asked, remembered, effective));
+    [InlineData("whole-night", NightPresentation.Guided, true)]
+    [InlineData("guided", NightPresentation.WholeNight, false)]
+    [InlineData("default", NightPresentation.WholeNight, true)]
+    [InlineData("default", NightPresentation.Guided, false)]
+    [InlineData(null, NightPresentation.WholeNight, true)]
+    [InlineData(null, NightPresentation.Guided, false)]
+    public void A_night_opens_as_asked_then_in_its_own_view(string? asked, NightPresentation effective, bool sheet) =>
+        Assert.Equal(sheet, NightPresentationRules.OpensWholeNight(asked, effective));
 
     [Theory]
     [InlineData(ScreenAreas.NightView)]

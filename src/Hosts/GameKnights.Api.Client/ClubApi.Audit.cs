@@ -65,6 +65,11 @@ public sealed partial class HttpClubApi
             parts.Add("expand=true");
         }
 
+        if (query.IncludeChoices)
+        {
+            parts.Add("includeChoices=true");
+        }
+
         return SendAsync<AuditView>(HttpMethod.Get, "api/audit?" + string.Join("&", parts), null, ct);
     }
 }

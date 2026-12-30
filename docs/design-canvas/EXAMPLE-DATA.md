@@ -47,7 +47,7 @@ Monday meetup: every Monday from **Monday 29 June 2026**, 18:30 to 22:30, no end
 
 Older past nights (Past nights list) use only the 28 Dec game list and first names from this file; for example Mon 8 Dec 2025: Terraforming Mars, Takenoko (Alex, Daisy, Sam, Jasmine); Mon 15 Dec 2025: Lords of Waterdeep, Codenames: Critical Role Adventures. All 6 tables of each 2025 night: 8 Dec Terraforming Mars, Takenoko, Camel Up, Forbidden Desert, Flamme Rouge, Amun-Re; 15 Dec Lords of Waterdeep, Codenames: Critical Role Adventures, Santa's Workshop (Second Edition), Glass Road, Takenoko, Flamme Rouge. Robin came to neither.
 
-Navigation without an account: someone who arrived by the club link (name-only, or no name yet) is a **club visitor**: desktop header Nights · Collection · Sign in; phone tabs Nights · Me. With no name yet, Me holds Collection and Sign in. With a name given (name-only, the example is Kim), Me holds the name, Notifications, Collection, "Forget me on this device" and Sign in. Past nights and Stats are members only and never shown to a visitor. An account that has not joined the club through its link sees none of them. Only someone with neither the club link nor an account (Welcome, or a signed-out page reached without the link) gets no tabs.
+Navigation without an account: someone who arrived by the club link (name-only, or no name yet) is a **member with no account**: desktop header Nights · Collection · Sign in; phone tabs Nights · Me. With no name yet, Me holds Collection and Sign in. With a name given (name-only, the example is Kim), Me holds the name, Notifications, Collection, "Forget me on this device" and Sign in. Past nights and Stats are for members with an account. Someone signed in who has never used the club link is not a member and sees none of them. Only someone with neither the club link nor an account (Welcome, or a signed-out page reached without the link) gets no tabs.
 
 Accounts are Martin, Robin, Sam, the 43 people coming on 28 Dec less those who are name-only, and Ellis (a
 member not coming on 28 Dec). Series: 3, Monday meetup (every Monday, active), Big game Saturday (ended) and
@@ -62,7 +62,7 @@ Owens, Owen Baker, Ruby Carter, Sue Norris, Zoe Palmer, Tom Lawson. A name-only 
 name, Notifications, Collection, "Forget me on this device" and Sign in, with no My account. The name-only example person (Notifications for
 someone with a name on this browser and no account) is **Kim**, never Sam. Wherever a name is remembered on the
 device, a muted line under the page heading reads "You're Kim on this device. Not you? Forget me on this device".
-A visitor with no name sees "Already have an account? Sign in" there instead (Nights, Night page and Join name). Once Kim is
+A member with no account and no name yet sees "Already have an account? Sign in" there instead (Nights, Night page and Join name). Once Kim is
 coming, her card shows the green "You're coming ✓" with "Can't come?" beside it, and the toast reads "Kim, you're coming
 on Mon 28 Dec."
 
@@ -80,8 +80,8 @@ is called **"Join name"** everywhere (Night page, Nights, Sheet view, Tables: a 
 Notifications: a row for each message, in this order, each with Email and Browser, so any email can be turned off ("You have a place" has a line of help: "When you're on the Reserves List and a place comes free.", and "No table yet" has "When tables are out and you have no table, and when you can choose a spare seat."):
 Offering opens · Picking opens · Picking closes soon · You have a place ·
 Tables published · No table yet · Your seat changed · Night moved · Night cancelled · Your role changed. The club sends one reminder, 24 hours before picking closes (Club settings, Schedule);
-with two or three, each has its own row, "Picking closes soon · 1st reminder" being the earliest. That is 10 for a member (My account says 10). Organisers have two more: Tables not out yet · A member
-claimed a name. A name-only participant has 9, with no Your role changed. Robin's notifications email is
+with two or three, each has its own row, "Picking closes soon · 1st reminder" being the earliest. That is 10 for a member with an account (My account says 10). Organisers have two more: Tables not out yet · A member
+claimed a name. A name-only member has 9, with no Your role changed. Robin's notifications email is
 **robin@example.org**.
 
 Join name's suggestion list (the names Join name's working field searches; full names, as people type them, with
@@ -134,8 +134,8 @@ Drawn with the one Help card in every frame of their page.
 - Night control: "Every coming night, the step it is on and when each step opens and closes. Change one night's times, open a night, or add a New night."
 - My picks: "Pick your 1st, 2nd and 3rd games, and mark others OK or Not for me. Choices save as you go. Hover, focus or tap a game's name to see its BGG mechanisms and description."
 - Tables: "These are the night's tables. When an organiser opens the spare seats, you can take one here. Your own table is at the top when this browser knows who you are; every table shows its game, its host and the people at it."
-- Past night: "Read-only. Members and organisers see this page; visitors do not. A table's players include its host, once."
-- Past nights: "Members and organisers see this page; visitors do not. A cancelled night stays in the list, marked cancelled. Search by a game, a host or a player."
+- Past night: "Read-only. Members with an account see this page. A table's players include its host, once."
+- Past nights: "Members with an account see this page. A cancelled night stays in the list, marked cancelled. Search by a game, a host or a player."
 - My account: "Change the name the club sees and, if you like, add your BoardGameGeek and Board Game Arena usernames. Your sign-in is shown as it is and not changed here; choose where the club's emails go, or leave it empty for none. Sign out is in the Me menu."
 - Notifications: "Tick Email, Browser or both for each notification and press Save. Browser notifications come only to the phones and computers where you pressed Enable notifications. The reminder times are the club's. You can change this at any time."
 - Build tables: "Build the night's tables here. Use How to build, or tick games in Games by points and seat people yourself: click a name to pick a table, focus a table to seat from Not seated with one click, or drag names on a computer. Checks lists problems with a fix; History keeps every build so you can restore one. Members see nothing until you publish, and nothing blocks publishing."
@@ -148,7 +148,7 @@ Drawn with the one Help card in every frame of their page.
 - Export: "Export gives you the whole club's data as one JSON file, in the same shape as the club import file. A night's registrations and tables as CSV or on paper are in Night control."
 - Backups: "Backups are copies of all the club's data, kept in the club's storage. They are taken on the schedule below, and you can take one now."
 - System admins: "System admins can use these Admin pages. Pick them from the club's members who have an account. There is always at least one."
-- Stats: "Members see this page. Club shows what the club has played, offered and picked; My stats shows your own nights, and only you see it; My collection shows the games you own on BGG, and only you see it. Pick a year or All time. The stats are worked out again shortly after tables are published, a night is imported or cancelled, or people are merged, and "Updated" says when. A table's players are its host and the people seated, the host counted once."
+- Stats: "Members with an account see this page. Club shows what the club has played, offered and picked; My stats shows your own nights, and only you see it; My collection shows the games you own on BGG, and only you see it. Pick a year or All time. The stats are worked out again shortly after tables are published, a night is imported or cancelled, or people are merged, and "Updated" says when. A table's players are its host and the people seated, the host counted once."
 
 ## Nights
 
@@ -471,13 +471,13 @@ Collection cards (mechanisms are BGG's; owners and want-to-play come from member
 
 The filtered example (Game type Family or Strategy · Complexity Medium · Mechanisms Tile Placement) shows
 "31 of 2,730 games"; of the cards above only Carcassonne and Isle of Skye match it. Complexity bands: Light
-under 2, Medium 2 to under 3, Heavy 3 and over. Pages of 24 ("1–24 of 31"). A club visitor sees the same cards. Every
+under 2, Medium 2 to under 3, Heavy 3 and over. Pages of 24 ("1–24 of 31"). A member with no account sees the same cards. Every
 owner has a BGG username; Sam and Martin have none, so own nothing here.
 
 ### Want to play on Sheet view
 
 Members want **48 games** in all. Sheet view's Useful links shows the 6 most wanted, most wanted first and then by name
-("Showing 6 of 48"). Everyone with the club link sees them, names included.
+("Showing 6 of 48"). Every member sees them, names included.
 
 | Game | Members | Who |
 |---|---|---|

@@ -26,7 +26,7 @@ public class PlacementOverrideTests
 {
     private readonly InMemoryGameNights _nights = new();
     private readonly FakeMembership _membership = new();
-    private readonly FakeSelection _selection = new();
+    private readonly InMemorySelection _selection = new();
     private readonly Plans _plans = new();
     private readonly Settings _settings = new();
     private readonly Games _library = new();
@@ -53,8 +53,8 @@ public class PlacementOverrideTests
 
         _selection.Offered =
         [
-            new OfferedGameDto(_ark, [new OfferedHostDto(Guid.NewGuid(), _rachel, false, 2, 4, [])], 2),
-            new OfferedGameDto(_azul, [new OfferedHostDto(Guid.NewGuid(), _duncan, false, 2, 4, [])], 1),
+            new OfferedGameDto(_ark, [new OfferedHostDto(Guid.NewGuid(), _rachel, false, 2, 4, [])]),
+            new OfferedGameDto(_azul, [new OfferedHostDto(Guid.NewGuid(), _duncan, false, 2, 4, [])]),
         ];
         _selection.Ballots =
         [
@@ -130,8 +130,8 @@ public class PlacementOverrideTests
         Guid arkNomination = Guid.NewGuid(), azulNomination = Guid.NewGuid();
         OfferedGameDto[] Offered(bool? arkSwitch, bool? azulSwitch) =>
         [
-            new(_ark, [new OfferedHostDto(arkNomination, _rachel, false, 2, 4, [], TeachingChoice.WillingToTeach, null, arkSwitch)], 2),
-            new(_azul, [new OfferedHostDto(azulNomination, _duncan, false, 2, 4, [], TeachingChoice.WillingToTeach, null, azulSwitch)], 1),
+            new(_ark, [new OfferedHostDto(arkNomination, _rachel, false, 2, 4, [], TeachingChoice.WillingToTeach, null, arkSwitch)]),
+            new(_azul, [new OfferedHostDto(azulNomination, _duncan, false, 2, 4, [], TeachingChoice.WillingToTeach, null, azulSwitch)]),
         ];
         VoterBallot[] ballots = [new(_ann, [_ark, _azul], [], new Dictionary<GameId, bool> { [_ark] = true, [_azul] = true })];
 
@@ -382,6 +382,18 @@ public class PlacementOverrideTests
     }
 
     [Fact]
+    public async Task Only_a_rule_that_goes_by_who_is_new_reads_the_newcomers()
+    {
+        await _rules.ChooseAsync([new("KeepApart", true)], _organiser, Ct);
+        await _rules.ForNightAsync(_night, [], Ct);
+        Assert.Equal(0, _membership.MarkReads);
+
+        await _rules.ChooseAsync([new("NewcomersOffHeavyGames", true)], _organiser, Ct);
+        await _rules.ForNightAsync(_night, [], Ct);
+        Assert.Equal(1, _membership.MarkReads);
+    }
+
+    [Fact]
     public async Task One_request_reads_the_weights_once_for_the_strategy_the_rules_and_the_games_with_no_weight()
     {
         (await _nights.GetAsync(_night, Ct))!.FillTableBuilding("Borda");
@@ -466,11 +478,13 @@ public class PlacementOverrideTests
 
     private sealed class Games : IGameQueries
     {
+        public Task<int> CountGamesAsync(CancellationToken ct) => throw new NotSupportedException();
         public Task<GameDto?> GetAsync(GameId id, CancellationToken ct) => Task.FromResult<GameDto?>(null);
         public int Reads { get; private set; }
         public Dictionary<GameId, decimal> Weights { get; } = [];
 
         public Task<IReadOnlyDictionary<GameId, GameDto>> GetManyAsync(IEnumerable<GameId> ids, CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyDictionary<GameId, string>> GetNamesAsync(IEnumerable<GameId> ids, CancellationToken ct) => throw new NotSupportedException();
 
         public Task<IReadOnlyDictionary<GameId, decimal>> GetWeightsAsync(IEnumerable<GameId> ids, CancellationToken ct)
         {
@@ -488,6 +502,13 @@ public class PlacementOverrideTests
         public IOutbox Outbox => Events;
         public Task<SeatingPlan?> GetAsync(GameNightId night, CancellationToken ct) => Task.FromResult(_all.FirstOrDefault(p => p.GameNightId == night));
         public Task<IReadOnlyList<SeatingPlan>> GetAllAsync(CancellationToken ct) => Task.FromResult<IReadOnlyList<SeatingPlan>>(_all.ToList());
+        public Task<IReadOnlyDictionary<GameNightId, IReadOnlyList<Table>>> GetPublishedAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyDictionary<GameNightId, IReadOnlyList<Table>>>(
+                _all.Where(p => nights.Contains(p.GameNightId) && p.Published is not null).ToDictionary(p => p.GameNightId, p => p.Published!));
+        public Task<int?> CountPublishedTablesAsync(GameNightId night, CancellationToken ct) => Task.FromResult(_all.FirstOrDefault(p => p.GameNightId == night)?.Published?.Count);
+        public Task<IReadOnlySet<GameNightId>> GetNightsWithPublishedTablesAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct) =>
+            Task.FromResult<IReadOnlySet<GameNightId>>(_all.Where(p => nights.Contains(p.GameNightId) && p.Published is not null).Select(p => p.GameNightId).ToHashSet());
+        public Task<PointsPerRank?> GetPointsAsync(GameNightId night, CancellationToken ct) => Task.FromResult(_all.FirstOrDefault(p => p.GameNightId == night)?.Points);
         public void Add(SeatingPlan plan) => _all.Add(plan);
         public async Task<SeatingPlan> GetOrStartAsync(GameNightId night, CancellationToken ct)
         {
@@ -501,23 +522,11 @@ public class PlacementOverrideTests
             return plan;
         }
         public List<TablesBuild> Builds { get; } = [];
-        public Task<IReadOnlyList<TablesBuild>> GetBuildsAsync(GameNightId night, CancellationToken ct) => Task.FromResult<IReadOnlyList<TablesBuild>>(Builds.Where(b => b.NightId == night).OrderBy(b => b.At).ToList());
+        public Task<IReadOnlyList<TablesBuildDto>> GetBuildsAsync(GameNightId night, CancellationToken ct) => Task.FromResult<IReadOnlyList<TablesBuildDto>>(Builds.Where(b => b.NightId == night).OrderByDescending(b => b.At)
+            .Select(b => new TablesBuildDto(b.Id, b.At, b.By, b.Method, b.SeatedCount, b.ProblemCount, b.Draft.Count, b.RestoredFrom)).ToList());
+        public Task<TablesBuild?> GetBuildAsync(GameNightId night, Guid build, CancellationToken ct) => Task.FromResult(Builds.FirstOrDefault(b => b.Id == build && b.NightId == night));
         public void AddBuild(TablesBuild build) => Builds.Add(build);
         public Task SaveAsync(CancellationToken ct) => Task.CompletedTask;
-    }
-
-    private sealed class FakeSelection : ISelectionQueries
-    {
-        public IReadOnlyList<OfferedGameDto> Offered { get; set; } = [];
-        public IReadOnlyList<BallotDto> Ballots { get; set; } = [];
-        public Task<IReadOnlyList<PhaseDto>> GetPhasesAsync(GameNightId night, CancellationToken ct) => Task.FromResult<IReadOnlyList<PhaseDto>>([]);
-        public Task<IReadOnlyList<OfferedGameDto>> GetOfferedGamesAsync(GameNightId night, CancellationToken ct) => Task.FromResult(Offered);
-        public Task<BallotDto?> GetBallotAsync(GameNightId night, PersonId person, CancellationToken ct) => Task.FromResult(Ballots.FirstOrDefault(b => b.PersonId == person));
-        public Task<IReadOnlyList<BallotDto>> GetBallotsAsync(GameNightId night, CancellationToken ct) => Task.FromResult(Ballots);
-        public SelectionClubSettings NightSettings { get; set; } = new();
-        public Task<SelectionClubSettings> GetNightSettingsAsync(GameNightId night, CancellationToken ct) => Task.FromResult(NightSettings);
-        public Task<IReadOnlySet<GameNightId>> GetNightsWithCompleteOwnPointsPerRankAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct) => Task.FromResult<IReadOnlySet<GameNightId>>(new HashSet<GameNightId>());
-        public Task<RememberedMarksDto> GetRememberedMarksAsync(GameNightId night, PersonId person, CancellationToken ct) => Task.FromResult(new RememberedMarksDto([], []));
     }
 
     [Fact]

@@ -36,20 +36,20 @@ public sealed class NightTools
     }
 
     [McpServerTool(Name = "get_night", ReadOnly = true, Idempotent = true)]
-    [Description("One game night in full: the games offered with their hosts (and BGG mechanisms and description; nominations says which of each host's games it is, by its number), who is coming with their picks (each by their \"Your name\"; you first, hosts marked Hosting, a host's untouched picks marked PicksAreDefault; places holds each pick in its own place, an all-zeros id where one is empty; anyGame when they will play any game in place of picks, preferredComplexity how heavy they would like it: Light, Medium or Heavy, null for no preference), the most games you may rank, picksFillInOrder (how My picks fills places: true, its Pick button puts a game in the next place; false, it has 1st, 2nd and 3rd buttons), its phases, each with its purpose (HostCall or Voting; none when the night's mode doesn't name the phase), the tables once published, and on a full night or while anyone is on it the waiting list in order (waitingList), whether you are on it (callerIsWaiting) and whether you can join it (callerMayWait).")]
+    [Description("One game night in full: the games offered with their hosts (and BGG mechanisms and description; nominations says which of each host's games it is, by its number), who is coming with their picks (each by their \"Your name\"; you first, hosts marked Hosting, a host's untouched picks marked PicksAreDefault; places holds each pick in its own place, an all-zeros id where one is empty; anyGame when they will play any game in place of picks, preferredComplexity how heavy they would like it: Light, Medium or Heavy, null for no preference; ballotUpdatedAt when they last saved their picks, null when they never have), the most games you may rank, picksFillInOrder (how My picks fills places: true, its Pick button puts a game in the next place; false, it has 1st, 2nd and 3rd buttons), its phases, each with its purpose (HostCall or Voting; none when the night's mode doesn't name the phase), the tables once published, and on a full night or while anyone is on it the waiting list in order (waitingList), whether you are on it (callerIsWaiting) and whether you can join it (callerMayWait).")]
     public static async Task<OpenLinkView> GetNight(
         IClubApi api,
         [Description("The night's gameNightId from list_upcoming_nights.")] Guid gameNightId,
         [Description("Optional: only the people whose name, or one of whose picks, contains this text.")] string? peopleSearch = null,
         CancellationToken ct = default)
     {
-        var night = Answer.From(await api.GetMyNightAsync(gameNightId, ct));
+        var night = Answer.From(await api.GetMyNightAsync(gameNightId, NightParts.All, ct));
         var text = peopleSearch?.Trim() ?? "";
-        string Name(Guid g) => night.OfferedGames.FirstOrDefault(o => o.Game.Id == g)?.Game.Name ?? "";
+        string Name(Guid g) => night.OfferedGames?.FirstOrDefault(o => o.Game.Id == g)?.Game.Name ?? "";
         return night with
         {
             // The same order as the game night page (FR-018): you first, then by name.
-            Participants = night.Participants
+            Participants = night.Participants?
                 .Where(p => text.Length == 0
                     || p.Name.Contains(text, StringComparison.CurrentCultureIgnoreCase)
                     || p.Picks.Any(g => Name(g).Contains(text, StringComparison.CurrentCultureIgnoreCase)))
@@ -88,7 +88,7 @@ public sealed class NightTools
         [Description("The night's gameNightId from list_upcoming_nights.")] Guid gameNightId,
         CancellationToken ct)
     {
-        Answer.From(await api.WaitForPlaceAsync(gameNightId, ct));
+        Answer.From(await api.WaitForPlaceAsync(gameNightId, ct: ct));
         return $"You are on the waiting list for the night {gameNightId}.";
     }
 
@@ -103,7 +103,7 @@ public sealed class NightTools
 
     private static NightSummary Summary(AttendeeNightView n, Guid? me) => new(
         n.GameNightId, n.Date, n.StartTime, n.ClosingTime, n.Venue, n.Capacity, n.Registered,
-        me is { } id && n.RegisteredIds.Contains(id), n.HostCallOpen, n.VotingOpen, n.TablesPublished,
+        me is { } id && n.RegisteredIds.Contains(id), n.HostCallOpen, n.VotingOpen, n.TablesPublished == true,
         n.Name, n.CurrentPhase?.Kind, n.CurrentPhase?.State, n.CurrentPhase?.ClosesAt, n.OpensAt,
         me is { } host && (n.HostIds?.Contains(host) ?? false), n.Cancelled, n.CurrentPhase?.Purpose);
 }

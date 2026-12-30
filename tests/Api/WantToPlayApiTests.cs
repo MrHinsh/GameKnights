@@ -18,7 +18,7 @@ public sealed class WantToPlayApiTests(ApiApp app) : IClassFixture<ApiApp>
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    private static readonly string[] Reads = ["/api/collection", "/api/want-to-play"];
+    private static readonly string[] Reads = ["/api/collection", "/api/collection/count", "/api/want-to-play"];
 
     /// <summary>Casey owns 900001; Casey and Dana want 900002, which nobody owns; Dana also wants 900003 and 900001.</summary>
     private async Task RecordAsync()
@@ -59,6 +59,64 @@ public sealed class WantToPlayApiTests(ApiApp app) : IClassFixture<ApiApp>
         var past = await app.Member.Get("/api/want-to-play?page=99&pageSize=25").Ok<ClubWantToPlayView>();
         Assert.Equal((1, 25, 3), (past.Page, past.PageSize, past.Games.Count));
         await app.Member.Get("/api/want-to-play?pageSize=24").Refused(HttpStatusCode.BadRequest, "page-size");
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("search=ark")]
+    [InlineData("name=nothing-is-called-this")]
+    [InlineData("complexity=Not rated&gameTypes=Unclassified")]
+    [InlineData("players=4&playTime=long")]
+    [Covers("GET", "/api/collection/count")]
+    public async Task The_count_is_what_the_collection_says_matches_the_same_filters(string filters)
+    {
+        await RecordAsync();
+        var page = await app.Member.Get($"/api/collection?{filters}").Ok<CollectionPageView>();
+        Assert.Equal(page.Matching, (await app.Member.Get($"/api/collection/count?{filters}").Ok<CollectionCountView>()).Matching);
+        Assert.Equal(page.Matching, (await app.Member.Get($"/api/collection/count?{filters}").Ok()).GetProperty("matching").GetInt32());
+    }
+
+    [Fact]
+    [Covers("GET", "/api/collection")]
+    [Covers("GET", "/api/collection/count")]
+    public async Task The_owners_and_mechanisms_to_filter_by_come_only_when_asked_for_and_each_game_always_says_who_owns_it()
+    {
+        await RecordAsync();
+        await app.Member.Get("/api/collection/count?playTime=forever").Refused(HttpStatusCode.BadRequest, "play-time-invalid");
+
+        var plain = await app.Member.Get("/api/collection?search=ark").Ok();
+        Assert.False(plain.TryGetProperty("owners", out _));
+        Assert.False(plain.TryGetProperty("mechanisms", out _));
+        Assert.Contains("Casey Host", plain.GetProperty("games")[0].GetProperty("interest").GetProperty("owners").EnumerateArray().Select(o => o.GetString()));
+
+        var owners = await app.Member.Get("/api/collection?includeOwners=true").Ok<CollectionPageView>();
+        Assert.Contains(app.Casey.Value, owners.Owners!.Select(o => o.Id));
+        Assert.Null(owners.Mechanisms);
+        var mechanisms = await app.Member.Get("/api/collection?includeMechanisms=true").Ok<CollectionPageView>();
+        Assert.NotNull(mechanisms.Mechanisms);
+        Assert.Null(mechanisms.Owners);
+
+        var member = ToolApi.For(app.Member);
+        var tool = await CollectionTools.GetCollection(member, Ct);
+        Assert.Null(tool.Owners);
+        Assert.Null(tool.Mechanisms);
+        tool = await CollectionTools.GetCollection(member, Ct, includeMechanisms: true, includeOwners: true);
+        Assert.NotEmpty(tool.Owners!);
+        Assert.NotNull(tool.Mechanisms);
+    }
+
+    [Fact]
+    [Covers("GET", "/api/me/want-to-play")]
+    public async Task My_own_list_has_its_games_only_when_asked_for_and_the_tool_always_asks()
+    {
+        await RecordAsync();
+        var plain = await app.Member.Get("/api/me/want-to-play").Ok();
+        Assert.False(plain.TryGetProperty("games", out _));
+        Assert.True(plain.TryGetProperty("syncState", out _));
+
+        var asked = await app.Member.Get("/api/me/want-to-play?includeGames=true").Ok<MyWantToPlayView>();
+        Assert.Equal(asked.Games, (await CollectionTools.GetMyWantToPlay(ToolApi.For(app.Member), Ct)).Games);
+        Assert.NotNull(asked.Games);
     }
 
     [Fact]

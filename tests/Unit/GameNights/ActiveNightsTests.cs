@@ -4,7 +4,7 @@ using GameKnights.Selection.Contracts;
 namespace GameKnights.Tests.Unit.GameNights;
 
 /// <summary>T230: current night first. Active from when the Host call opens until the night has happened.</summary>
-public class CurrentNightTests
+public class ActiveNightsTests
 {
     private static readonly DateTime Now = new(2026, 12, 14, 12, 0, 0);
 
@@ -16,7 +16,7 @@ public class CurrentNightTests
     public void No_active_night_opens_nothing_directly()
     {
         var nights = new[] { Night(new(2026, 12, 21), "Pending"), Night(new(2026, 12, 28), "Pending") };
-        Assert.Null(CurrentNight.OnlyActive(nights, Now));
+        Assert.Null(ActiveNights.OnlyOne(nights, Now));
         Assert.NotNull(nights[0].OpensAt);
     }
 
@@ -24,13 +24,13 @@ public class CurrentNightTests
     public void Exactly_one_active_night_opens_directly()
     {
         var one = Night(new(2026, 12, 14), "Closed");
-        Assert.Same(one, CurrentNight.OnlyActive([one, Night(new(2026, 12, 21), "Pending")], Now));
+        Assert.Same(one, ActiveNights.OnlyOne([one, Night(new(2026, 12, 21), "Pending")], Now));
     }
 
     [Fact]
     public void Two_active_nights_show_the_list()
     {
-        Assert.Null(CurrentNight.OnlyActive([Night(new(2026, 12, 14), "Closed"), Night(new(2026, 12, 21), "Open")], Now));
+        Assert.Null(ActiveNights.OnlyOne([Night(new(2026, 12, 14), "Closed"), Night(new(2026, 12, 21), "Open")], Now));
     }
 
     [Fact]
@@ -41,7 +41,7 @@ public class CurrentNightTests
         var tonightAfterClosing = Night(new(2026, 12, 14), "Closed");
         Assert.False(tonightAfterClosing.IsActive(new DateTime(2026, 12, 14, 23, 30, 0)));
         var current = Night(new(2026, 12, 21), "Open");
-        Assert.Same(current, CurrentNight.OnlyActive([past, current], Now));
+        Assert.Same(current, ActiveNights.OnlyOne([past, current], Now));
     }
 
     /// <summary>NightsList.dc.html: "With exactly one night open, Nights skips this list": a cancelled night is not open (#113).</summary>
@@ -49,9 +49,9 @@ public class CurrentNightTests
     public void A_cancelled_night_is_not_open()
     {
         var cancelled = Night(new(2026, 12, 21), "Open") with { Cancelled = true };
-        Assert.Null(CurrentNight.OnlyActive([cancelled], Now));
+        Assert.Null(ActiveNights.OnlyOne([cancelled], Now));
         var open = Night(new(2026, 12, 28), "Open");
-        Assert.Same(open, CurrentNight.OnlyActive([cancelled, open], Now));
+        Assert.Same(open, ActiveNights.OnlyOne([cancelled, open], Now));
     }
 
     /// <summary>While hosts still offer and picking is open, Nights names the phase the Night page does: the later one (#113).</summary>

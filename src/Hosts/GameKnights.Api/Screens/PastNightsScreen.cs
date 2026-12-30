@@ -29,9 +29,10 @@ public sealed class PastNightsScreen(
     /// <summary>
     /// Past nights through the shared paging contract (FR-101-6): page and pageSize (25 or 50; a page past the end gives
     /// the last), with none asked for every matching night. Filter is the page's chip: "all", a year, or "cancelled".
+    /// The years that have past nights are given only when <paramref name="includeYears"/> asks.
     /// </summary>
     public async Task<ApiResult<PastNightsView>> GetAsync(string? game, string? person, int? page, string? search, int? year, CancellationToken ct,
-        int? pageSize = null, string? filter = null)
+        int? pageSize = null, string? filter = null, bool includeYears = false)
     {
         if (!await IsMemberAsync(ct))
         {
@@ -63,33 +64,29 @@ public sealed class PastNightsScreen(
         person = Clean(person);
         search = Clean(search);
 
-        var past = await nights.GetPastAsync(ct);
-        var years = past.Select(n => n.Date.Year).Distinct().OrderDescending().ToList();
+        // Names are other modules', so a search is matched here over every night the year and chip leave; otherwise the
+        // database gives the one page, and only its nights' tables are read.
+        var matching = game is not null || person is not null || search is not null;
+        var (found, years) = await nights.FindPastAsync(
+            year, cancelledOnly, clash ? 1 : matching ? null : page, clash ? Paging.DefaultPageSize : matching ? null : pageSize, includeYears, ct);
         if (clash)
         {
             // A year and a filter that name different years match no night; the chips still get every year.
             return ApiResult<PastNightsView>.Success(new PastNightsView([], 0, 1, pageSize ?? Paging.DefaultPageSize, false, years));
         }
-        var raw = new Dictionary<GameNightId, IReadOnlyList<TableDto>>();
-        foreach (var n in past.Where(n => n.Status != GameNightStatusDto.Cancelled && (year is null || n.Date.Year == year)))
+
+        var raw = await published.GetPublishedAsync(found.Items.Where(n => n.Status != GameNightStatusDto.Cancelled).Select(n => n.Id).ToList(), ct);
+        var shown = await seating.PublishedTablesAsync(raw, ct);
+        var views = found.Items.Select(n => new PastNightView(n.Id.Value, n.Date, n.StartTime, n.ClosingTime, n.Venue, n.Status.ToString(),
+            shown.GetValueOrDefault(n.Id, []), raw.GetValueOrDefault(n.Id, []).SelectMany(Everyone).Distinct().Count())).ToList();
+        if (!matching)
         {
-            raw[n.Id] = await published.GetPublishedAsync(n.Id, ct) ?? [];
+            return ApiResult<PastNightsView>.Success(new PastNightsView(views, found.Total, found.Page, found.PageSize, found.Total > found.Page * found.PageSize, years));
         }
 
         var names = search is null ? null : await people.GetManyAsync(raw.Values.SelectMany(t => t).SelectMany(Everyone).Distinct().ToList(), ct);
-        var all = new List<PastNightView>();
-        foreach (var n in past.Where(n => (year is null || n.Date.Year == year) && (!cancelledOnly || n.Status == GameNightStatusDto.Cancelled)))
-        {
-            var tables = n.Status == GameNightStatusDto.Cancelled ? [] : await seating.PublishedTablesAsync(n.Id, ct) ?? [];
-            var seated = raw.TryGetValue(n.Id, out var r) ? r : [];
-            var view = new PastNightView(n.Id.Value, n.Date, n.StartTime, n.ClosingTime, n.Venue, n.Status.ToString(), tables,
-                seated.SelectMany(Everyone).Distinct().Count());
-            if (Matches(view, game, person) && (search is null || Finds(view, seated, names!, search)))
-            {
-                all.Add(view);
-            }
-        }
-
+        var all = views.Where(v => Matches(v, game, person)
+            && (search is null || Finds(v, raw.GetValueOrDefault(new GameNightId(v.GameNightId), []), names!, search))).ToList();
         var paged = Paging.Page(all, page, pageSize);
         if (!paged.IsSuccess)
         {
@@ -108,14 +105,15 @@ public sealed class PastNightsScreen(
             return MembersOnly<PastNightPageView>();
         }
 
-        var held = (await nights.GetPastAsync(ct)).Where(n => n.Status != GameNightStatusDto.Cancelled).ToList();
-        if (held.FirstOrDefault(n => n.Date == date) is not { } night)
+        if (await nights.GetPastNightAsync(date, ct) is not { } held)
         {
             return ApiResult<PastNightPageView>.Fail("night-not-found", $"There is no past game night on {date.ToString("dddd d MMMM yyyy", System.Globalization.CultureInfo.GetCultureInfo("en-GB"))}.");
         }
 
-        var tables = await published.GetPublishedAsync(night.Id, ct) ?? [];
-        var shown = (await seating.PublishedTablesAsync(night.Id, ct) ?? []).ToDictionary(t => t.TableNo, t => t.GameName);
+        var night = held.Night;
+        var raw = await published.GetPublishedAsync([night.Id], ct);
+        var tables = raw.GetValueOrDefault(night.Id, []);
+        var shown = (await seating.PublishedTablesAsync(raw, ct)).GetValueOrDefault(night.Id, []).ToDictionary(t => t.TableNo, t => t.GameName);
         var offered = await selection.GetOfferedGamesAsync(night.Id, ct);
         var names = await people.GetManyAsync(
             tables.SelectMany(Everyone).Concat(offered.SelectMany(o => o.Hosts).Select(h => h.Host)).Distinct().ToList(), ct);
@@ -123,8 +121,7 @@ public sealed class PastNightsScreen(
         var first = OpenLinkScreen.ShownNames(names.Where(kv => cameIds.Contains(kv.Key)).ToDictionary());
         string Full(PersonId p) => names.TryGetValue(p, out var x) ? x.DisplayName.Trim() : "Unknown";
 
-        var gameNames = (await games.GetManyAsync(offered.Select(o => o.GameId).Concat(tables.Select(t => t.GameId)).Distinct().ToList(), ct))
-            .ToDictionary(kv => kv.Key, kv => kv.Value.Name);
+        var gameNames = await games.GetNamesAsync(offered.Select(o => o.GameId).Concat(tables.Select(t => t.GameId)), ct);
         var tableViews = tables.OrderBy(t => t.TableNo).Select(t => new PastNightTableView(
             t.TableNo,
             shown.GetValueOrDefault(t.TableNo) ?? gameNames.GetValueOrDefault(t.GameId, "?"),
@@ -143,10 +140,8 @@ public sealed class PastNightsScreen(
             .OrderBy(g => g.GameName, StringComparer.CurrentCultureIgnoreCase).ThenBy(g => g.Host, StringComparer.CurrentCultureIgnoreCase).ToList();
 
         var came = cameIds.Select(first).Order(StringComparer.CurrentCultureIgnoreCase).ToList();
-        var previous = held.Where(n => n.Date < date).Select(n => (DateOnly?)n.Date).Max();
-        var next = held.Where(n => n.Date > date).Select(n => (DateOnly?)n.Date).Min();
         return ApiResult<PastNightPageView>.Success(new PastNightPageView(
-            night.Id.Value, night.Date, night.StartTime, night.ClosingTime, night.Venue, tableViews, gameViews, came, previous, next));
+            night.Id.Value, night.Date, night.StartTime, night.ClosingTime, night.Venue, tableViews, gameViews, came, held.Previous, held.Next));
     }
 
     /// <summary>Everyone at a table, the host first; the host is often among the seats too, so callers count distinct.</summary>

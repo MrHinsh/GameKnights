@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace GameKnights.Selection.Contracts;
 
 /// <summary>A phase of a night: Kind is the id its selection mode gives it; Purpose is what it is for, whatever the mode calls it.</summary>
@@ -26,11 +28,13 @@ public sealed record BallotInput(IReadOnlyList<Guid> Ranks, IReadOnlyList<Guid> 
 /// a host's own nominations, standing as their picks until they change them (FR-016a).
 /// </summary>
 /// <remarks><c>RememberedOk</c> and <c>RememberedNo</c> (FR-101-12): the voter's last OK or Not for me on games this night offers
-/// with no mark on it, returned to the voter alone; they are not on the ballot until the voter saves. No remembered OK comes
+/// with no mark on it, returned to the voter alone and only when asked for (includeRemembered), else left out; they are not on the ballot until the voter saves. No remembered OK comes
 /// with <c>AnyGame</c>. <c>Ranks</c> leaves empty places out; <c>Places</c> holds each choice in its own place, one a host has
 /// withdrawn left empty. <c>PreferredComplexity</c>: how heavy someone on any game would like it, null for no preference.</remarks>
 public sealed record BallotView(Guid PersonId, IReadOnlyList<Guid> Ranks, IReadOnlyList<Guid> Ok, IReadOnlyList<Guid> No, DateTimeOffset? UpdatedAt, IReadOnlyDictionary<Guid, string>? Teach = null, bool IsDefault = false,
-    IReadOnlyList<Guid>? RememberedOk = null, IReadOnlyList<Guid>? RememberedNo = null, IReadOnlyList<Guid>? Places = null, bool AnyGame = false,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<Guid>? RememberedOk = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<Guid>? RememberedNo = null,
+    IReadOnlyList<Guid>? Places = null, bool AnyGame = false,
     string? PreferredComplexity = null);
 
 /// <summary>Reading a ballot's teach answers from text.</summary>

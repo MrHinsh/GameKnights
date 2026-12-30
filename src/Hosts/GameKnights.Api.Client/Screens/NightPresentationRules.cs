@@ -9,9 +9,8 @@ namespace GameKnights.Api.Client.Screens;
 public static class NightPresentationRules
 {
     /// <summary>
-    /// True when the night opens whole: this visit's ?view= if it names a presentation, else the
-    /// one this browser remembers, else the night's own (the person's, else the club's).
+    /// True when the night opens whole: the presentation asked for if it names one, else the night's own (the person's, else the club's).
     /// </summary>
-    public static bool OpensWholeNight(string? asked, NightPresentation? remembered, NightPresentation effective) =>
-        (NightPresentationName.Parse(asked) ?? remembered ?? effective) == NightPresentation.WholeNight;
+    public static bool OpensWholeNight(string? asked, NightPresentation? effective) =>
+        (NightPresentationName.Parse(asked) ?? effective) == NightPresentation.WholeNight;
 }

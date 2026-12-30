@@ -31,8 +31,9 @@ else
 }
 
 @code {
-    /// <summary>How long a wait is before a screen reader is told, before it is "Still loading", and before it is given up on.</summary>
-    private static readonly TimeSpan Worth = TimeSpan.FromSeconds(0.3), Long = TimeSpan.FromSeconds(10), TooLong = TimeSpan.FromSeconds(30);
+    /// <summary>How long a wait is before a screen reader is told, before it is "Still loading", and, for every part that loads, before it is given up on.</summary>
+    private static readonly TimeSpan Worth = TimeSpan.FromSeconds(0.3), Long = TimeSpan.FromSeconds(10);
+    internal static readonly TimeSpan TooLong = TimeSpan.FromSeconds(30);
 
     /// <summary>What loads, in the page's words, such as "your list".</summary>
     [Parameter, EditorRequired] public string What { get; set; } = "";

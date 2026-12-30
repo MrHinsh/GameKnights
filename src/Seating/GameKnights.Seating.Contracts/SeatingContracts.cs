@@ -41,6 +41,18 @@ public interface ISeatingQueries
     /// <summary>The published tables, or null before the first Publish. Drafts are never exposed here.</summary>
     Task<IReadOnlyList<TableDto>?> GetPublishedAsync(GameNightId night, CancellationToken ct);
 
+    /// <summary>The published tables of each of these nights, in one query; a night not published yet is left out.</summary>
+    Task<IReadOnlyDictionary<GameNightId, IReadOnlyList<TableDto>>> GetPublishedAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct);
+
+    /// <summary>How many tables the night has published; null until they are.</summary>
+    Task<int?> CountPublishedTablesAsync(GameNightId night, CancellationToken ct);
+
+    /// <summary>The published table this person hosts or sits at on the night; null when they are at none, or none are published.</summary>
+    Task<TableDto?> GetTableOfAsync(GameNightId night, PersonId person, CancellationToken ct);
+
+    /// <summary>Which of these nights have published tables, in one query that reads no table.</summary>
+    Task<IReadOnlySet<GameNightId>> GetNightsWithPublishedTablesAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct);
+
     /// <summary>The points per rank the organiser set for this night on Build tables (FR-021a), or null to use the night's snapshot.</summary>
     Task<PointsPerRank?> GetNightPointsAsync(GameNightId night, CancellationToken ct);
 
@@ -87,8 +99,8 @@ public interface IArrangeSeating
     /// <summary>Seat or move a person to a table.</summary>
     Task<Result<SeatingDto>> SeatAsync(GameNightId night, PersonId person, int tableNo, PersonId organiser, CancellationToken ct);
     Task<Result<SeatingDto>> UnseatAsync(GameNightId night, PersonId person, PersonId organiser, CancellationToken ct);
-    /// <summary>Change a table's host and player limits (FR-027).</summary>
-    Task<Result<SeatingDto>> OverrideTableAsync(GameNightId night, int tableNo, PersonId host, int minPlayers, int maxPlayers, PersonId organiser, CancellationToken ct);
+    /// <summary>Change a table's host and player limits (FR-027); with no host given, its host stays.</summary>
+    Task<Result<SeatingDto>> OverrideTableAsync(GameNightId night, int tableNo, PersonId? host, int minPlayers, int maxPlayers, PersonId organiser, CancellationToken ct);
     /// <summary>Show members the draft. Warns about unseated people and short tables; never blocks.</summary>
     Task<Result<PublishResultDto>> PublishAsync(GameNightId night, PersonId organiser, CancellationToken ct);
     /// <summary>Each offered game's points and voters by place, under every strategy (FR-022), and the strategies offered.</summary>
@@ -121,9 +133,9 @@ public interface IArrangeSeating
     Task<Result<SeatingDto>> RestoreBuildAsync(GameNightId night, Guid buildId, PersonId organiser, CancellationToken ct);
 }
 
-/// <summary>One History entry on Build tables (data-model.md TablesBuild): when, by whom, how, seated and problems, and the draft.</summary>
+/// <summary>One History entry on Build tables (data-model.md TablesBuild): when, by whom, how, and how many are seated, tables and problems. Not its draft.</summary>
 public sealed record TablesBuildDto(
-    Guid Id, DateTimeOffset At, PersonId By, string Method, int SeatedCount, int ProblemCount, IReadOnlyList<TableDto> Draft, Guid? RestoredFrom);
+    Guid Id, DateTimeOffset At, PersonId By, string Method, int SeatedCount, int ProblemCount, int Tables, Guid? RestoredFrom);
 
 /// <summary>An organiser restored an earlier build of the draft from History (T280).</summary>
 public sealed record TablesBuildRestored(GameNightId GameNightId, Guid BuildId, Guid RestoredFrom, PersonId? Actor) : DomainEvent, IAuditableEvent
