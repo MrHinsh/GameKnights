@@ -149,8 +149,14 @@ public sealed class FakeMembership : IMembershipQueries, IMarkNewcomers
     }
     public ClubSettingsDto? Settings { get; set; }
 
-    public Task<ClubSettingsDto> GetClubSettingsAsync(CancellationToken ct) =>
-        Task.FromResult(Settings ?? throw new InvalidOperationException("Set FakeMembership.Settings first."));
+    public int ClubSettingsReads { get; private set; }
+
+    public Task<ClubSettingsDto> GetClubSettingsAsync(CancellationToken ct)
+    {
+        ClubSettingsReads++;
+        return Task.FromResult(Settings ?? throw new InvalidOperationException("Set FakeMembership.Settings first."));
+    }
+
     public Task<RoleDto?> GetRoleAsync(PersonId person, CancellationToken ct) =>
         Task.FromResult<RoleDto?>(Roles.TryGetValue(person, out var r) ? r : null);
     public Task<IReadOnlyList<PersonId>> GetOrganisersAsync(CancellationToken ct) =>

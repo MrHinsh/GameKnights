@@ -188,13 +188,14 @@ public class NightSettingsSnapshotTests
     [Theory]
     [InlineData("Democracy")]
     [InlineData("democracy")]
-    public async Task Saving_the_mode_the_club_already_runs_reads_no_nights(string same)
+    public async Task Saving_the_mode_the_club_already_runs_reads_no_nights_and_no_club_settings(string same)
     {
         AddNight(7);
 
         await SetDefaultModeAsync(same);
 
         Assert.Equal((0, 0), (_nights.OpenOrRestorableReads, _nights.NightReads));
+        Assert.Equal(0, _membership.ClubSettingsReads);
         Assert.Empty(_repo.Settings);
     }
 
@@ -214,9 +215,12 @@ public class NightSettingsSnapshotTests
         Assert.Equal(
             [(open.Id, "Democracy"), (own.Id, "AnotherMode"), (cancelled.Id, "Democracy"), (kept.Id, "KeptMode")],
             _repo.Settings.OrderBy(s => _nights.All.Single(n => n.Id == s.GameNightId).Date).Select(s => (s.GameNightId, s.ToSettings().Mode)));
-        // Once for the settings still in force and once for the row to change, however many nights there are; and one read
-        // says which of the nights have settings already.
-        Assert.Equal((2, 0), (_repo.ClubDefaultsReads, _nights.NightReads));
+        // The club's defaults are asked for to compare the mode, for the settings still in force and for the row to change (the
+        // store answers the later two from the row it holds), however many nights there are; and one read says which of the
+        // nights have settings already.
+        Assert.Equal((3, 0), (_repo.ClubDefaultsReads, _nights.NightReads));
+        // Once here, and once by GameNights, for the club's date.
+        Assert.Equal(2, _membership.ClubSettingsReads);
         Assert.Equal((1, 0), (_repo.NightsWithSettingsReads, _repo.SettingsReads));
     }
 

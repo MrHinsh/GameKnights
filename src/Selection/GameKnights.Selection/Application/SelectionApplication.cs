@@ -216,6 +216,9 @@ public sealed class NightSettingsSnapshot(ISelectionRepository repo, IMembership
     public async Task<SelectionClubSettings> ClubNowAsync(CancellationToken ct) =>
         Resolved(SelectionOptions.ToSelection(await membership.GetClubSettingsAsync(ct), await ClubModeAsync(repo, ct)));
 
+    /// <summary>The name of the mode the resolver picks for the club, from Selection's own defaults alone.</summary>
+    public async Task<string> ClubModeNowAsync(CancellationToken ct) => Resolved(new SelectionClubSettings(await ClubModeAsync(repo, ct))).Mode;
+
     private SelectionClubSettings Resolved(SelectionClubSettings club) =>
         modes is null ? club : club with { Mode = new SelectionModeForNight(modes).ModeFor(club.Mode).Name };
 
@@ -242,10 +245,10 @@ internal sealed class SetClubSelectionDefaults(ISelectionRepository repo, IMembe
         // In one turn: a night opens before it and is fixed with the mode in force, or after it and takes the new one.
         return await repo.InTurnAsync(async () =>
         {
-            // Only a change of mode can move a night, so a save that keeps the mode the club runs reads no nights.
-            var current = await snapshots.ClubNowAsync(ct);
-            if (!mode.Equals(current.Mode, StringComparison.OrdinalIgnoreCase))
+            // Only a change of mode can move a night, so a save that keeps the mode the club runs reads no nights and no club settings.
+            if (!mode.Equals(await snapshots.ClubModeNowAsync(ct), StringComparison.OrdinalIgnoreCase))
             {
+                var current = await snapshots.ClubNowAsync(ct);
                 await snapshots.FixOpenNightsAsync(current, ct);
             }
 
