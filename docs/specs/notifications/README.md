@@ -20,7 +20,7 @@ club, and messages for day-of changes.
 
 | Page | Route | Who |
 | --- | --- | --- |
-| Notifications | `/me/notifications` (`/me/emails` and `/me/channels` redirect here) | Signed-in members and name-only participants |
+| Notifications | `/me/notifications` (`/me/emails` and `/me/channels` redirect here) | Members, with an account or name-only |
 | Email | `/admin/email` | System admins |
 
 The organisers' ready-to-paste WhatsApp reminder is on Organise, composed in the API.

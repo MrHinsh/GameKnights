@@ -28,7 +28,7 @@ Open `/dev/sign-in` (the **Sign in** link goes there). It stands in for Auth0:
 - **Sample members** lists the club's account holders; click one to sign in as them. The first is an organiser
   and system admin, so you can reach Organise and Admin.
 - **Someone new** signs in with any email and name, as if its one-time code had been entered, to try the app as a
-  new member.
+  new account, which is not a member until it uses the club link.
 
 ### The club's data
 

@@ -60,7 +60,7 @@ The Night page has two lists, side by side on a desktop and as two tabs on a pho
 
 **Who's coming** shows everyone signed up, with hosts marked **Hosting**, and their picks in order or "No picks
 yet". Your own row comes first, with **Edit my picks** while picking is open. Search it with **Find a person or game**. Picks are open:
-everyone with the club link can see them, by their "Your name".
+every member can see them, by their "Your name".
 
 **Games offered** shows every game a host is bringing: its card with the host, details and a tutorial link if the host added one, and how many picked it
 1st, 2nd and 3rd; **who** lists them. Search with **Find a game or host**. On a desktop, filter and sort with the
@@ -104,13 +104,14 @@ People with no seat, and those who got none of their picks, may go first; then e
 
 ## Past nights and stats
 
-Club members can look back:
+Members with an account can look back:
 
 - **Past nights**: every past night with its tables, games, hosts and players. Search by game, host or player, or
   by year.
 - **Stats**: the club's year (most played games, attendance, top hosts and more) and your own (your games, whether
   you got your picks, who you played with most).
-- **Collection**: the games members own, with who owns each and who wants to play it. Everyone with the club link sees it too.
+
+**Collection** shows the games members own, with who owns each and who wants to play it. Every member sees it, with or without an account.
 
 ## Having an account (optional)
 
@@ -146,7 +147,7 @@ can see nights, sign up, pick games and ask where you are sitting.
 ## Your privacy
 
 - Everyone sees you by your "Your name", exactly as you typed it. Use a first name or nickname if you'd rather not show your surname.
-- Your picks are open to everyone with the club link.
+- Your picks are open to every member.
 - Organisers cannot open or change your account settings.
 
 ## Feedback, issues and bugs

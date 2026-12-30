@@ -4,7 +4,7 @@
 
 ## Why it exists
 
-The club meets on set nights, and people need to say they are coming. GameNights keeps each night and who is coming; the club link anyone can use with just a name opens every night.
+The club meets on set nights, and people need to say they are coming. GameNights keeps each night and who is coming; the club link, which makes anyone who uses it a member, opens every night.
 
 ## What it owns
 
@@ -24,7 +24,7 @@ Projects: `GameKnights.GameNights` (Domain/, Application/, Data/ and Api/), `Gam
 
 ## Shared screens
 
-Design boards: [the Night page](../../docs/design-canvas/game-nights/core/NightPage.html) (Who's coming first, then Games offered), with hosting in place from [Host games](../../docs/design-canvas/selection/game-offering/host-picks/HostGames.html) and ranking on [My picks](../../docs/design-canvas/selection/participant-choice/ranked-choice/MyPicks.html); Night control [board 14](../../docs/design-canvas/game-nights/core/NightControl.dc.html); series [board 12](../../docs/design-canvas/game-nights/core/Series.dc.html); New night [board 13](../../docs/design-canvas/game-nights/core/NewNight.dc.html). The Nights page (`/n/{link}`, anyone with the link) lists the upcoming nights, with search and the All and Coming filter.
+Design boards: [the Night page](../../docs/design-canvas/game-nights/core/NightPage.html) (Who's coming first, then Games offered), with hosting in place from [Host games](../../docs/design-canvas/selection/game-offering/host-picks/HostGames.html) and ranking on [My picks](../../docs/design-canvas/selection/participant-choice/ranked-choice/MyPicks.html); Night control [board 14](../../docs/design-canvas/game-nights/core/NightControl.dc.html); series [board 12](../../docs/design-canvas/game-nights/core/Series.dc.html); New night [board 13](../../docs/design-canvas/game-nights/core/NewNight.dc.html). The Nights page (`/n/{link}`, for members) lists the upcoming nights, with search and the All and Coming filter.
 
 - The club link (`/n/{link}`, one link for the club, the same until an organiser resets it): the full system for members with no account. It lists every upcoming night (all series and one-offs); the person types or picks their name once, then registers for, withdraws from, votes on (the "Players choose" area) and nominates for any night, and sees its tables once published (`/n/{link}/nights/{nightId}`, or `?night=`).
 - The attendee cookie: the link is the key. Opening the link sets a first-party cookie (`club_link`: HttpOnly, SameSite=Lax, protected with Data Protection, one year, renewed on each visit) holding the link and, once given, the name-only member id. A later visit to the home page goes straight back in; resetting the link ends that, because the cookie holds the link token itself. "Not you? Forget me on this device" clears it. A browser with neither the cookie nor a link, not signed in, sees only the message to get the link from an organiser.
