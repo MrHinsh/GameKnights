@@ -159,7 +159,7 @@ else is refused), and the answer's `total` (`matching` on the Collection). A pag
 gives its whole list, except where its system's page says otherwise. Exports are not paged.
 
 The club link's host call passes Selection who acts and how: the person signed in, or the chosen name when nobody
-is, through the club link. The club import nominates on the Import channel as the organiser who ran it, and the
+is, through the club link. The club import nominates on the Import channel as the system admin who ran it, and the
 sample and sheet seeds as the app (System), so every nomination is audited with its channel.
 
 How the hosts name phases, modes and strategies:
