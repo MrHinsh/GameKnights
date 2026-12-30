@@ -47,7 +47,7 @@ GK.board({
       { label: 'Phone · Kim, member with no account, name given · Me (the name-only menu)', html: GK.phone({ who: 'visitorNamed', tab: 'Me', open: 'me', body: blank('Nights') }) },
       { label: 'Phone · member with no account, no name yet · Me', html: GK.phone({ who: 'visitor', tab: 'Me', open: 'me', body: blank('Nights') }) }
     ], notes: `<h3>Who sees what</h3><ul>
-      <li>A member: header Nights · Past nights · Collection · Stats · name ▾; tabs Nights · Me; Me holds ${D.roles.member.me.join(', ')}.</li>
+      <li>A member with an account: header Nights · Past nights · Collection · Stats · name ▾; tabs Nights · Me; Me holds ${D.roles.member.me.join(', ')}.</li>
       <li>An organiser also gets Organise (tabs Nights · Organise · Me). A system admin is also an organiser, and gets Admin in the header and in Me. Robin and Martin are both.</li>
       <li>A <b>member with no account</b> came by the club link: header Nights · Collection · Sign in; tabs Nights · Me. With no name yet, Me holds Collection and Sign in. With a name given on this device (name-only) ${GK.newTag()}, the header has name ▾ in place of Sign in, and Me holds their name, Notifications, Collection, "Forget me on this device" and Sign in. Past nights and Stats are for members with an account.</li>
       <li>Someone with neither the club link nor an account gets only the header with Sign in: no tabs, no menus.</li>

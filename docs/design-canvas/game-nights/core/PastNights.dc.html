@@ -24,6 +24,7 @@ const desk = `${head}
 <p class="gk-muted gk-small" style="margin:0" hidden data-pn-empty><span data-pn-none></span> <button type="button" class="gk-btn" data-pn-clear>Clear search</button></p>`;
 const phoneRows = L.slice(0, 25).map(r => ({ title: r[0], sub: line(r), detail: r[1] ? `${r[3]}… · ${GK.a('Past night', 'Open this night ›')}` : 'Cancelled: no tables.' }));
 const phone = `${head.replace('gk-muted" style', 'gk-muted gk-small" style')}${GK.compactList({ phone: true, total: L.length, rows: phoneRows, search: 'Game, host or player', chips })}`;
+GK.D.help.pastNights += ' ' + GK.newTag();
 GK.board({ help: 'pastNights',
   page: 'Past nights',
   title: 'Past nights',
