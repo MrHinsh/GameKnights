@@ -763,6 +763,60 @@ public sealed class OfferedGameFilterTests(ApiApp app) : IClassFixture<ApiApp>
         await app.Organiser.Put($"/api/game-nights/{app.Night.Value}/registrations/{id}", new { registered = false }).Ok();
     }
 
+    /// <summary>
+    /// The club link lets anyone in, signed in or not: someone signed in who is not a member does on a night, with the
+    /// current link, what they are refused without it. An old link is refused.
+    /// </summary>
+    [Fact]
+    [Covers("POST", "/api/n/{link}/nights/{nightId:guid}/registrations")]
+    [Covers("DELETE", "/api/n/{link}/nights/{nightId:guid}/registrations/{personId:guid}")]
+    [Covers("GET", "/api/n/{link}/nights/{nightId:guid}/ballots/{personId:guid}")]
+    [Covers("PUT", "/api/n/{link}/nights/{nightId:guid}/ballots/{personId:guid}")]
+    [Covers("PUT", "/api/nights/{nightId:guid}/wait")]
+    public async Task With_the_club_link_an_account_that_is_not_a_member_signs_up_picks_waits_and_withdraws()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var (client, id) = await app.NewAccountAsync("with-the-link@example.test", "Newcomer Link");
+        var current = Uri.EscapeDataString(app.ClubLink);
+        var byLink = $"/api/n/{current}/nights/{app.Night.Value}";
+        var wait = $"/api/nights/{app.Night.Value}/wait";
+        var picks = new BallotInput([await app.GameAsync("CATAN")], [], []);
+        async Task<(bool Coming, bool Waiting, PersonId[] Registered)> StandsAsync()
+        {
+            using var scope = app.Services.CreateScope();
+            var nights = scope.ServiceProvider.GetRequiredService<IGameNightQueries>();
+            var registered = (await nights.GetRegistrationsAsync(app.Night, ct)).Select(r => r.PersonId).ToArray();
+            return (registered.Any(p => p.Value == id), (await nights.GetWaitingListAsync(app.Night, ct)).Any(w => w.PersonId.Value == id), registered);
+        }
+
+        await client.Put($"{Night}/registration").Refused(HttpStatusCode.Forbidden, "members-only");
+        await client.Post($"/api/n/an-old-link/nights/{app.Night.Value}/registrations", new { personId = id }).Refused(HttpStatusCode.NotFound, "link-invalid");
+        Assert.False((await StandsAsync()).Coming);
+
+        await client.Post($"{byLink}/registrations", new { personId = id }).Ok();
+        Assert.True((await StandsAsync()).Coming);
+        await client.Get($"{Night}/ballot").Refused(HttpStatusCode.Forbidden, "members-only");
+        await client.Get($"{byLink}/ballots/{id}").Ok();
+        await client.Put($"{Night}/ballot", picks).Refused(HttpStatusCode.Forbidden, "members-only");
+        Assert.False(await HasBallotAsync(id));
+        Assert.Equal(picks.Ranks, (await client.Put($"{byLink}/ballots/{id}", picks).Ok<BallotView>()).Ranks);
+
+        await client.Delete($"{Night}/registration").Refused(HttpStatusCode.Forbidden, "members-only");
+        await client.Delete($"{byLink}/registrations/{id}").Ok();
+        Assert.False((await StandsAsync()).Coming);
+
+        // A full night: they wait with the link they came by.
+        await app.Organiser.Put($"/api/game-nights/{app.Night.Value}/settings", new { capacity = (await StandsAsync()).Registered.Length }).Ok();
+        await client.Put(wait, new { }).Refused(HttpStatusCode.Forbidden, "members-only");
+        await client.Put($"{wait}?link=an-old-link", new { }).Refused(HttpStatusCode.NotFound, "link-invalid");
+        Assert.False((await StandsAsync()).Waiting);
+        await client.Put($"{wait}?link={current}", new { }).NoContent();
+        Assert.True((await StandsAsync()).Waiting);
+        await client.Delete($"{byLink}/registrations/{id}").Ok();
+        Assert.False((await StandsAsync()).Waiting);
+        await app.Organiser.Put($"/api/game-nights/{app.Night.Value}/settings", new { capacity = 0 }).Ok();
+    }
+
     /// <summary>A host's points so far are for that host and the organisers: another host's id in the address of a withdrawal gets neither the withdrawal nor their points.</summary>
     [Fact]
     [Covers("DELETE", "/api/game-nights/{id:guid}/nominations/for/{personId:guid}/{nid:guid}")]

@@ -391,7 +391,7 @@ else
     private async Task<string?> WaitAsync(AttendeeNightView n, string? named)
     {
         var error = SignedIn is not null
-            ? (await Api.WaitForPlaceAsync(n.GameNightId)) is { Ok: false } r ? r.Message : null
+            ? (await Api.WaitForPlaceAsync(n.GameNightId, Link)) is { Ok: false } r ? r.Message : null
             : await JS.InvokeAsync<string?>("gkWaitForPlace", n.GameNightId);
         if (error is null || named is not null)
         {
@@ -417,7 +417,7 @@ else
 
     private async Task SignUpAsync(AttendeeNightView n, Guid person) => await Run(async () =>
     {
-        var r = SignedIn == person ? await Api.RegisterMeAsync(n.GameNightId) : await Api.RegisterExistingAsync(Link, n.GameNightId, person);
+        var r = await Api.RegisterExistingAsync(Link, n.GameNightId, person);
         if (!r.Ok)
         {
             return r.Message;

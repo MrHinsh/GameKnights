@@ -574,14 +574,18 @@ public sealed class SheetRefusalsApiTests(ApiApp app) : IClassFixture<ApiApp>
     public async Task An_account_that_has_not_joined_is_given_the_codes_it_is_then_refused_with()
     {
         var night = await NightAsync("games being offered", coming: false);
-        var (client, _) = await app.NewAccountAsync("not-joined-sheet@example.com", "Nora Notjoined");
+        var (client, id) = await app.NewAccountAsync("not-joined-sheet@example.com", "Nora Notjoined");
 
         var said = (await client.Get($"/api/nights/{night}/democracy?includeRefusals=true&link={Uri.EscapeDataString(app.ClubLink)}").Ok()).GetProperty("refusals");
 
         Assert.Equal("members-only", said.GetProperty("nomination").GetString());
         Assert.Equal("members-only", await CodeAsync(client.Post($"/api/game-nights/{night}/nominations", new { gameId = await app.GameAsync("Azul"), preferred = false })));
-        Assert.Equal("members-only", said.GetProperty("ballot").GetString());
-        Assert.Equal("members-only", await CodeAsync(client.Put($"/api/me/nights/{night}/ballot", new { ranks = Array.Empty<Guid>(), ok = Array.Empty<Guid>(), no = Array.Empty<Guid>() })));
+
+        // Picks are theirs to change with the link they came by, so the code is the one the link's own operation gives.
+        var none = new { ranks = Array.Empty<Guid>(), ok = Array.Empty<Guid>(), no = Array.Empty<Guid>() };
+        Assert.Equal("voting-not-open", said.GetProperty("ballot").GetString());
+        Assert.Equal("voting-not-open", await CodeAsync(client.Put($"/api/n/{Uri.EscapeDataString(app.ClubLink)}/nights/{night}/ballots/{id}", none)));
+        Assert.Equal("members-only", await CodeAsync(client.Put($"/api/me/nights/{night}/ballot", none)));
     }
 
     /// <summary>The night's reads for a member need the caller to be of the club, or to hold its current link.</summary>

@@ -109,7 +109,7 @@ public sealed class DemocracyNightScreen(
         var tables = await seatingScreen.PublishedTablesAsync(nightId, ct);
         var votingOpen = !cancelled && tables is null && phases.Any(p => p.Kind == Democracy.Voting && p.State == PhaseStateDto.Open);
         var hostCallOpen = !cancelled && tables is null && phases.Any(p => p.Kind == Democracy.HostCall && p.State == PhaseStateDto.Open);
-        var refusals = includeRefusals ? await RefusalsAsync(nightId, me, ct) : null;
+        var refusals = includeRefusals ? await RefusalsAsync(nightId, me, link, ct) : null;
 
         return ApiResult<DemocracyNight>.Success(new DemocracyNight(
             new DemocracyNightFacts(nightId.Value, settings.Name, details.Name, details.Date, details.StartTime, details.ClosingTime, details.Venue,
@@ -134,7 +134,7 @@ public sealed class DemocracyNightScreen(
     /// The codes Selection would refuse the caller's own changes with now, asked of Selection. A visitor nobody knows yet is
     /// asked for a name before either.
     /// </summary>
-    private async Task<DemocracyNightRefusals> RefusalsAsync(GameNightId night, PersonId? caller, CancellationToken ct)
+    private async Task<DemocracyNightRefusals> RefusalsAsync(GameNightId night, PersonId? caller, string? link, CancellationToken ct)
     {
         if (caller is not { } me)
         {
@@ -145,7 +145,7 @@ public sealed class DemocracyNightScreen(
         var nameOnly = await people.GetAsync(me, ct) is { Kind: PersonKindDto.NameOnly };
         var (actor, channel) = nameOnly ? ((PersonId?)null, Channel.OpenLink) : (me, Channel.SignedIn);
         return new DemocracyNightRefusals(
-            (await access.CheckAsync(null, ct) ?? await rank.MayCastAsync(night, me, actor, channel, ct))?.Code,
+            (await access.CheckAsync(link, ct) ?? await rank.MayCastAsync(night, me, actor, channel, ct))?.Code,
             (await nominate.MayNominateAsync(night, me, actor, channel, null, ct))?.Code);
     }
 }

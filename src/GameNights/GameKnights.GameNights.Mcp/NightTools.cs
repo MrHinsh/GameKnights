@@ -87,7 +87,7 @@ public sealed class NightTools
         [Description("The night's gameNightId from list_upcoming_nights.")] Guid gameNightId,
         CancellationToken ct)
     {
-        Answer.From(await api.WaitForPlaceAsync(gameNightId, ct));
+        Answer.From(await api.WaitForPlaceAsync(gameNightId, ct: ct));
         return $"You are on the waiting list for the night {gameNightId}.";
     }
 

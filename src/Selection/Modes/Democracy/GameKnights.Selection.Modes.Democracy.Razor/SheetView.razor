@@ -597,7 +597,7 @@ else
 
         await RunOnce(async () =>
         {
-            var r = SignedIn is not null ? await Api.RegisterMeAsync(NightId) : await Api.RegisterExistingAsync(Link, NightId, who);
+            var r = await Api.RegisterExistingAsync(Link, NightId, who);
             if (r.Ok)
             {
                 await Reload();
@@ -622,7 +622,7 @@ else
         {
             // A name-only member joins by the browser's own call, so the club-link cookie says who it is.
             var error = SignedIn is not null
-                ? (await Api.WaitForPlaceAsync(NightId)) is { Ok: false } r ? r.Message : null
+                ? (await Api.WaitForPlaceAsync(NightId, Link)) is { Ok: false } r ? r.Message : null
                 : await JS.InvokeAsync<string?>("gkWaitForPlace", NightId);
             await Reload();
             // Refused because the name just given already has its place here, or its place on the list: Sheet view shows it as theirs.
@@ -716,7 +716,7 @@ else
 
         // The ballot is read straight before the change is saved. It comes with any game its host has withdrawn already gone and
         // that place empty, so it can be saved again as it is.
-        var current = SignedIn is not null ? await Api.GetMyBallotAsync(NightId) : await Api.GetBallotAsync(Link, NightId, who);
+        var current = await Api.GetBallotAsync(Link, NightId, who);
         if (current is not { Ok: true, Value: { } ballot })
         {
             return current.Message;
@@ -724,7 +724,7 @@ else
 
         // A host's default picks are their own games until they change them (FR-016a): a change starts from those.
         var input = change(BallotChanges.From(ballot, (ballot.Places ?? ballot.Ranks).Concat(ballot.Ok).Concat(ballot.No).ToHashSet()));
-        var saved = SignedIn is not null ? await Api.SaveMyBallotAsync(NightId, input) : await Api.SaveBallotAsync(Link, NightId, who, input);
+        var saved = await Api.SaveBallotAsync(Link, NightId, who, input);
         if (saved.Ok)
         {
             SavedAt = DateTimeOffset.Now;

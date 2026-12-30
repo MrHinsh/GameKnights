@@ -1048,7 +1048,7 @@ else
         }
 
         var error = SignedIn is not null
-            ? (await Api.WaitForPlaceAsync(NightId)) is { Ok: false } r ? r.Message : null
+            ? (await Api.WaitForPlaceAsync(NightId, Link)) is { Ok: false } r ? r.Message : null
             : await JS.InvokeAsync<string?>("gkWaitForPlace", NightId);
         if (error is null || named is not null)
         {

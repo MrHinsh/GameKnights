@@ -37,14 +37,15 @@ public sealed class WithdrawFromNightScreen(IRegister register, ISelectionQuerie
 /// </summary>
 public sealed class WaitingListScreen(NightViewer viewer, IRegister register, CurrentMember current, ClubAccess access)
 {
-    public async Task<ApiResult<bool>> WaitAsync(Guid night, CancellationToken ct)
+    /// <param name="link">The club link the page was opened by; someone signed in who is not a member needs the current one.</param>
+    public async Task<ApiResult<bool>> WaitAsync(Guid night, string? link, CancellationToken ct)
     {
         if (await viewer.CallerAsync(ct) is not { } me)
         {
             return ApiResult<bool>.Fail(NightViewer.SignInOrNameRequired, "Give your name through the club link, or sign in, to join the reserves.");
         }
 
-        if (await access.CheckAsync(null, ct) is { } refusal)
+        if (await access.CheckAsync(link, ct) is { } refusal)
         {
             return ApiResult<bool>.Fail(refusal);
         }
