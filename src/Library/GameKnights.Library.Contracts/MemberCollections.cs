@@ -8,7 +8,7 @@ public sealed record CollectionItem(int BggId, string Name, bool Owned, bool Wan
 /// <summary>
 /// Driven port (docs/archive/design.md, Integrations: Collection import): a member's BGG collection by their BGG
 /// username. Expansions are left out (FR-012c). Null when BGG knows no such user. A failure to read it
-/// is an exception: <see cref="HttpRequestException"/> for a network failure or a request BGG keeps queued (HTTP 202).
+/// is an exception: <see cref="BggUnavailableException"/> when BGG did not answer, or kept the request queued.
 /// The sync treats any exception as a failed read.
 /// </summary>
 public interface IMemberCollectionImport

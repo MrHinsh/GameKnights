@@ -11,8 +11,10 @@ While the host call is open:
 2. Press **Offer a game**. Host games opens on the page above Who's coming: **Find a game**, with its filters, and
    your nominations, with the other hosts' games still in view. Once you host, the button reads **Hosting · n ✓**;
    **Close** folds it.
-3. Find your game by name, or paste its BoardGameGeek (BGG) link. Each result shows how many members want to play
-   it and how many own it.
+3. Find your game by name, or paste its BoardGameGeek (BGG) link. The club's own games show at once, and BGG's other
+   matches join the end of the list; you can offer one before the rest arrive. Each result shows how many members want
+   to play it and how many own it. If BGG doesn't answer, the club's games stay: press **Try again**. Expansions
+   aren't listed: offer the main game, then add the expansion to it.
 4. Nominate it.
 
 On **Sheet view**, press **Host games** to find your first game; it goes into Game 1 on your Host card. Tap Game 1, 2 or 3 to

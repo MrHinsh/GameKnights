@@ -46,7 +46,7 @@ public partial interface IClubApi
     /// asks for each game's points so far, how many need a teach for it and the club's table-teach default.
     /// </summary>
     Task<ApiResult<HostCallView>> GetHostCallAsync(string link, Guid nightId, Guid personId, bool includePoints = false, CancellationToken ct = default);
-    Task<ApiResult<IReadOnlyList<GameSearchHitView>>> SearchGamesAsync(string link, string query, IReadOnlyCollection<string>? gameTypes = null, string? sort = null, CancellationToken ct = default);
+    Task<ApiResult<IReadOnlyList<GameSearchHitView>>> SearchGamesAsync(string link, string query, IReadOnlyCollection<string>? gameTypes = null, string? sort = null, bool clubGamesOnly = false, bool otherBggGamesOnly = false, CancellationToken ct = default);
     Task<ApiResult<HostCallView>> WithdrawNominationAsync(string link, Guid nightId, Guid personId, Guid nominationId, bool includePoints = false, CancellationToken ct = default);
     Task<ApiResult<HostCallView>> MarkPreferredAsync(string link, Guid nightId, Guid personId, Guid nominationId, bool includePoints = false, CancellationToken ct = default);
     Task<ApiResult<HostCallView>> SetPlayersAsync(string link, Guid nightId, Guid personId, Guid nominationId, int minPlayers, int maxPlayers, bool includePoints = false, CancellationToken ct = default);
@@ -74,8 +74,12 @@ public partial interface IClubApi
 
     /// <summary>The current night's host call and the signed-in member's own nominations.</summary>
     Task<ApiResult<HostCallView>> GetHostCallAsync(bool includePoints = false, CancellationToken ct = default);
-    /// <summary>Search cached games, then BGG, by name or a pasted BGG link.</summary>
-    Task<ApiResult<IReadOnlyList<GameSearchHitView>>> SearchGamesAsync(string query, IReadOnlyCollection<string>? gameTypes = null, string? sort = null, CancellationToken ct = default);
+    /// <summary>
+    /// Search the club's own games and BGG by name or a pasted BGG link; with <paramref name="clubGamesOnly"/>, the club's own
+    /// games alone, without waiting for BGG; with <paramref name="otherBggGamesOnly"/>, BGG's other games alone, as many as would
+    /// follow the club's games within the 10. Asking for both is refused.
+    /// </summary>
+    Task<ApiResult<IReadOnlyList<GameSearchHitView>>> SearchGamesAsync(string query, IReadOnlyCollection<string>? gameTypes = null, string? sort = null, bool clubGamesOnly = false, bool otherBggGamesOnly = false, CancellationToken ct = default);
     Task<ApiResult<HostCallView>> WithdrawNominationAsync(Guid gameNightId, Guid nominationId, bool includePoints = false, CancellationToken ct = default);
     Task<ApiResult<HostCallView>> MarkPreferredAsync(Guid gameNightId, Guid nominationId, bool includePoints = false, CancellationToken ct = default);
     /// <summary>Set the players a nomination runs for (FR-037).</summary>

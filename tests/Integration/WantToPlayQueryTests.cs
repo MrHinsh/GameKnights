@@ -146,14 +146,17 @@ public sealed class WantToPlayQueryTests : IDisposable
     {
         await using var db = NewContext();
         var migrator = db.GetService<IMigrator>();
-        var all = db.Database.GetMigrations().ToList();
-        var adds = all.FindIndex(m => m.EndsWith("_GameNameIndex", StringComparison.Ordinal));
-        await migrator.MigrateAsync(all[adds - 1], Ct);
+        var adds = db.Database.GetMigrations().Single(m => m.EndsWith("_GameNameIndex", StringComparison.Ordinal));
+        // A database with every other migration, later ones too: today's code writes columns that came after the index.
+        await migrator.MigrateAsync(null, Ct);
+        await db.Database.ExecuteSqlRawAsync("DROP INDEX \"IX_games_Game_BggId_Name\"", Ct);
+        await db.Database.ExecuteSqlRawAsync("DELETE FROM \"games___Migrations\" WHERE \"MigrationId\" = {0}", [adds], Ct);
         await SeedAsync(db);
         var before = await RowsAsync(db);
+        Assert.Equal([adds], await db.Database.GetPendingMigrationsAsync(Ct));
 
         var clock = Stopwatch.StartNew();
-        await migrator.MigrateAsync(all[adds], Ct);
+        await migrator.MigrateAsync(null, Ct);
         TestContext.Current.TestOutputHelper!.WriteLine($"{before.Count} rows, index added in {clock.ElapsedMilliseconds} ms");
 
         Assert.Equal(before, await RowsAsync(db));

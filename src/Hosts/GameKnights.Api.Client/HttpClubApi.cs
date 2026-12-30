@@ -66,8 +66,8 @@ public sealed partial class HttpClubApi(HttpClient http, IApiIdentity identity, 
     public Task<ApiResult<HostCallView>> GetHostCallAsync(string link, Guid nightId, Guid personId, bool includePoints = false, CancellationToken ct = default) =>
         HostCallAsync(HttpMethod.Get, $"api/n/{Seg(link)}/nights/{nightId}/host-call/{personId}", null, includePoints, ct);
 
-    public Task<ApiResult<IReadOnlyList<GameSearchHitView>>> SearchGamesAsync(string link, string query, IReadOnlyCollection<string>? gameTypes = null, string? sort = null, CancellationToken ct = default) =>
-        SendAsync<IReadOnlyList<GameSearchHitView>>(HttpMethod.Get, $"api/n/{Seg(link)}/games/search?q={Uri.EscapeDataString(query)}{TypesQuery(gameTypes)}{SortQuery(sort)}", null, ct);
+    public Task<ApiResult<IReadOnlyList<GameSearchHitView>>> SearchGamesAsync(string link, string query, IReadOnlyCollection<string>? gameTypes = null, string? sort = null, bool clubGamesOnly = false, bool otherBggGamesOnly = false, CancellationToken ct = default) =>
+        SendAsync<IReadOnlyList<GameSearchHitView>>(HttpMethod.Get, $"api/n/{Seg(link)}/games/search?{SearchQuery(query, gameTypes, sort, clubGamesOnly, otherBggGamesOnly)}", null, ct);
 
     /// <summary>The game type filter (T248) as repeated query values.</summary>
     internal static string TypesQuery(IReadOnlyCollection<string>? gameTypes) =>
@@ -128,8 +128,11 @@ public sealed partial class HttpClubApi(HttpClient http, IApiIdentity identity, 
     public Task<ApiResult<HostCallView>> GetHostCallAsync(bool includePoints = false, CancellationToken ct = default) =>
         HostCallAsync(HttpMethod.Get, "api/host-call", null, includePoints, ct);
 
-    public Task<ApiResult<IReadOnlyList<GameSearchHitView>>> SearchGamesAsync(string query, IReadOnlyCollection<string>? gameTypes = null, string? sort = null, CancellationToken ct = default) =>
-        SendAsync<IReadOnlyList<GameSearchHitView>>(HttpMethod.Get, $"api/games/search?q={Uri.EscapeDataString(query)}{TypesQuery(gameTypes)}{SortQuery(sort)}", null, ct);
+    public Task<ApiResult<IReadOnlyList<GameSearchHitView>>> SearchGamesAsync(string query, IReadOnlyCollection<string>? gameTypes = null, string? sort = null, bool clubGamesOnly = false, bool otherBggGamesOnly = false, CancellationToken ct = default) =>
+        SendAsync<IReadOnlyList<GameSearchHitView>>(HttpMethod.Get, $"api/games/search?{SearchQuery(query, gameTypes, sort, clubGamesOnly, otherBggGamesOnly)}", null, ct);
+
+    private static string SearchQuery(string query, IReadOnlyCollection<string>? gameTypes, string? sort, bool clubGamesOnly, bool otherBggGamesOnly) =>
+        $"q={Uri.EscapeDataString(query)}{TypesQuery(gameTypes)}{SortQuery(sort)}{(clubGamesOnly ? "&clubGamesOnly=true" : "")}{(otherBggGamesOnly ? "&otherBggGamesOnly=true" : "")}";
 
     /// <summary>The finders' order (GameSorts) as a query parameter; empty when none is chosen.</summary>
     private static string SortQuery(string? sort) => string.IsNullOrWhiteSpace(sort) ? "" : $"&sort={Uri.EscapeDataString(sort)}";

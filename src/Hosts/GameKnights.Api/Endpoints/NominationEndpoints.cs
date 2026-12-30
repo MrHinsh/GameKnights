@@ -9,7 +9,7 @@ namespace GameKnights.Api.Endpoints;
 public static class NominationEndpoints
 {
     /// <summary>
-    /// A nomination by BGG id (fetched into the cache if needed), a club game by id, or a game not on BGG (FR-012d). Number
+    /// A nomination by BGG id (loaded from BGG and saved if needed), a club game by id, or a game not on BGG (FR-012d). Number
     /// (FR-019): which of the host's games it is; one in use replaces the game there, left out it is the lowest free one.
     /// </summary>
     public sealed record NominateBody(int? BggId, bool Preferred, int? MinPlayers, int? MaxPlayers, Guid? GameId = null, OwnGameInput? NotOnBgg = null, int? Number = null)

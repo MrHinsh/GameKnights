@@ -18,7 +18,7 @@ namespace GameKnights.Api.Screens;
 public sealed record HostCallRequest(PersonId Host, PersonId? Actor, Channel Channel, bool IncludePoints);
 
 /// <summary>
-/// The host call: a member, signed in or name-only through the club's link, finds games (cache, then
+/// The host call: a member, signed in or name-only through the club's link, finds games (the club's own, then
 /// BGG) and nominates up to the club's limit. The open link calls the *For* methods with the person acting. Composes Games, Selection, GameNights and Membership; the rules live in the modules.
 /// </summary>
 public sealed class HostCallScreen(
@@ -125,6 +125,7 @@ public sealed class HostCallScreen(
     public async Task<ApiResult<HostCallView>> NominateForAsync(GameNightId night, GameChoiceInput choice, bool preferred, int? minPlayers, int? maxPlayers, int? number, HostCallRequest by, CancellationToken ct)
     {
         // Asked first: choosing a game can add it to the club's games, and a refused offer saves nothing (FR-008, FR-019).
+        // Only an expansion or accessory chosen by its BGG id is saved, with its mark, and refused after that.
         if (await nominate.MayNominateAsync(night, by.Host, by.Actor, by.Channel, number, ct, PlayersOfNew(choice), minPlayers, maxPlayers) is { } refused)
         {
             return OpenLinkScreen.Fail<HostCallView>(refused);
@@ -163,7 +164,7 @@ public sealed class HostCallScreen(
     }
 
     /// <summary>
-    /// The game a nomination is for: a BGG game (fetched into the cache if needed), a game already in the
+    /// The game a nomination is for: a BGG game (loaded from BGG and saved if needed), a game already in the
     /// club's games, or a new game not on BGG, saved in the club's games with the host as who added it (FR-012d).
     /// </summary>
     private async Task<Result<GameDto>> ChooseAsync(GameChoiceInput choice, PersonId me, CancellationToken ct)

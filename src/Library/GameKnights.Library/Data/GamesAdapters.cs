@@ -61,6 +61,8 @@ public sealed class GamesDbContext(DbContextOptions<GamesDbContext> options) : O
             e.Property(g => g.Description).HasMaxLength(Game.DescriptionLength);
             e.Property(g => g.Weight).HasPrecision(4, 2);
             e.Property(g => g.BggRating).HasPrecision(4, 2);
+            // The default is in the database too: the version before this one saves games without the column.
+            e.Property(g => g.AddOn).HasDefaultValue(false);
         });
         modelBuilder.Entity<MemberCollection>(e =>
         {
@@ -110,15 +112,64 @@ public sealed class GameRepository(GamesDbContext db, RequestReads? reads = null
             ? new Dictionary<GameId, string>()
             : await db.Games.Where(g => EF.Parameter(ids.ToList()).Contains(g.Id)).Select(g => new { g.Id, g.Name }).ToDictionaryAsync(g => g.Id, g => g.Name, ct);
 
-    public async Task<IReadOnlyList<Game>> SearchByNameAsync(string text, int take, CancellationToken ct) =>
-        await db.Games.Where(g => g.Name.Contains(text)).OrderBy(g => g.Name).Take(take).ToListAsync(ct);
+    public async Task<IReadOnlyList<GameDto>> SearchByNameAsync(string text, int take, CancellationToken ct) =>
+        await WithoutExpansionList(await NamedAsync(text, take, ct)).ToListAsync(ct);
 
-    public async Task<IReadOnlyList<Game>> GetStaleAsync(DateTimeOffset now, int take, CancellationToken ct)
+    public async Task<IReadOnlyList<int?>> GetBggIdsByNameAsync(string text, int take, CancellationToken ct) =>
+        await (await NamedAsync(text, take, ct)).Select(g => g.BggId).ToListAsync(ct);
+
+    /// <summary>The first games by name whose name holds the text, in any letter case, expansions and accessories left out.</summary>
+    private async Task<IQueryable<Game>> NamedAsync(string text, int take, CancellationToken ct)
     {
-        var cutoff = now - Game.StaleAfter;
-        var all = await db.Games.ToListAsync(ct);
-        return all.Where(g => g.BggId != null && g.FetchedAt < cutoff).OrderBy(g => g.FetchedAt).Take(take).ToList();
+        // SQLite's LIKE ignores letter case for A to Z only: any other letter matches anything there, and is compared here.
+        // Split only where there is one: with no separators given, Split would split at spaces.
+        char[] others = [.. text.Where(c => !char.IsAscii(c))];
+        var pattern = string.Join('%', (others.Length == 0 ? [text] : text.Split(others)).Select(MemberCollectionRepository.Escaped).Prepend("").Append(""));
+        var named = db.Games.Where(g => !g.AddOn && EF.Functions.Like(g.Name, pattern, "\\"));
+        if (others.Length == 0)
+        {
+            return named.OrderBy(g => g.Name).Take(take);
+        }
+
+        var ids = (await named.OrderBy(g => g.Name).Select(g => new { g.Id, g.Name }).ToListAsync(ct))
+            .Where(g => g.Name.Contains(text, StringComparison.OrdinalIgnoreCase)).Take(take).Select(g => g.Id).ToList();
+        return db.Games.Where(g => ids.Contains(g.Id)).OrderBy(g => g.Name);
     }
+
+    public async Task<IReadOnlyList<GameDto>> GetWithoutExpansionListAsync(IReadOnlyCollection<int> bggIds, CancellationToken ct)
+    {
+        var ids = bggIds.ToArray();
+        return await WithoutExpansionList(db.Games.Where(g => g.BggId != null && ids.Contains(g.BggId.Value))).ToListAsync(ct);
+    }
+
+    public async Task<bool?> FindAddOnMarkAsync(int bggId, CancellationToken ct) =>
+        await db.Games.Where(g => g.BggId == bggId).Select(g => (bool?)g.AddOn).FirstOrDefaultAsync(ct);
+
+    public async Task<(string Name, int MaxPlayers)?> FindNameAndMaxPlayersAsync(int bggId, CancellationToken ct) =>
+        await db.Games.Where(g => g.BggId == bggId).Select(g => new { g.Name, g.MaxPlayers }).FirstOrDefaultAsync(ct) is { } saved
+            ? (saved.Name, saved.MaxPlayers)
+            : null;
+
+    /// <summary>A game as a search answers it: its list of expansions, long for some games, is not read.</summary>
+    private static IQueryable<GameDto> WithoutExpansionList(IQueryable<Game> games) =>
+        games.Select(g => new GameDto(
+            g.Id, g.BggId, g.Name, g.ImageUrl, g.MinPlayers, g.MaxPlayers, g.BestPlayers, g.PlayingTimeMinutes, g.Weight, g.BggRating, null,
+            EF.Property<List<string>>(g, "_mechanisms"), g.Description, g.Link, g.AddedBy, g.TutorialLink, EF.Property<List<string>>(g, "_gameTypes"), g.AddOn));
+
+    public async Task MarkAddOnsAsync(IReadOnlyCollection<int> bggIds, CancellationToken ct)
+    {
+        // BGG can list thousands: one parameter holds them all. Most searches find none to mark, and then nothing is written.
+        var ids = bggIds.ToArray();
+        var unmarked = ids.Length == 0 ? [] : await db.Games
+            .Where(g => g.BggId != null && !g.AddOn && EF.Parameter(ids).Contains(g.BggId.Value)).Select(g => g.Id).ToListAsync(ct);
+        if (unmarked.Count > 0)
+        {
+            await db.Games.Where(g => unmarked.Contains(g.Id)).ExecuteUpdateAsync(s => s.SetProperty(g => g.AddOn, true), ct);
+        }
+    }
+
+    public async Task<IReadOnlyList<int>> GetNotLoadedAsync(int afterBggId, int take, CancellationToken ct) =>
+        await db.Games.Where(g => g.BggId > afterBggId && g.BggAnsweredAt == null).OrderBy(g => g.BggId).Take(take).Select(g => g.BggId!.Value).ToListAsync(ct);
 
     public async Task<IReadOnlyList<Game>> GetByBggIdsAsync(IReadOnlyCollection<int> bggIds, CancellationToken ct) =>
         await db.Games.Where(g => g.BggId != null && bggIds.Contains(g.BggId.Value)).ToListAsync(ct);
@@ -133,6 +184,8 @@ public sealed class GameRepository(GamesDbContext db, RequestReads? reads = null
         db.Games.Where(g => g.BggId != null).Select(g => g.BggId).Distinct().CountAsync(ct);
 
     public void Add(Game game) => db.Games.Add(game);
+
+    public Task<T> InTurnAsync<T>(Func<Task<T>> change, CancellationToken ct) => db.InTurnAsync(change, ct);
 
     public Task SaveAsync(CancellationToken ct) => db.SaveChangesAsync(ct);
 }
@@ -175,14 +228,17 @@ public sealed class MemberCollectionRepository(GamesDbContext db, RequestReads? 
     public async Task<IReadOnlyList<CollectionEntry>> GetEntriesForAsync(IReadOnlyCollection<int> bggIds, CancellationToken ct) =>
         await db.CollectionEntries.AsNoTracking().Where(e => bggIds.Contains(e.BggId)).ToListAsync(ct);
 
-    public async Task<IReadOnlyList<int>> GetMissingDetailsAsync(int take, CancellationToken ct) =>
-        await db.CollectionEntries
+    public async Task<IReadOnlyList<int>> GetMissingDetailsAsync(IReadOnlyCollection<int> except, int take, CancellationToken ct)
+    {
+        var leftOut = except.ToArray();
+        return await db.CollectionEntries
             .Select(e => e.BggId).Distinct()
-            .Where(id => !db.Games.Any(g => g.BggId == id))
+            .Where(id => !EF.Parameter(leftOut).Contains(id) && !db.Games.Any(g => g.BggId == id))
             .OrderBy(id => id).Take(take).ToListAsync(ct);
+    }
 
     /// <summary>
-    /// The Collection's page in SQL (board 21): owned BGG games (one row per BGG id, its cached game if any) and games not
+    /// The Collection's page in SQL (board 21): owned BGG games (one row per BGG id, its saved game if any) and games not
     /// on BGG, filtered, ordered and paged. How many there are in all is counted from the lists, with no game read.
     /// </summary>
     public async Task<CollectionSlice> FindAsync(CollectionSearch q, CancellationToken ct)
@@ -304,7 +360,7 @@ public sealed class MemberCollectionRepository(GamesDbContext db, RequestReads? 
         }
 
         // Game list filters (FR-312-2): a game for at least this many players, and no longer than this many minutes; a
-        // game with no details (not cached yet) matches neither.
+        // game with no details (not saved yet) matches neither.
         if (q.Players is { } players)
         {
             rows = rows.Where(r => db.Games.Any(g => g.Id == r.GameId && g.MaxPlayers >= players));
@@ -350,8 +406,9 @@ public sealed class MemberCollectionRepository(GamesDbContext db, RequestReads? 
     }
 
     /// <summary>The LIKE pattern for a name holding this text, its own wildcards taken as written.</summary>
-    private static string Holding(string text) =>
-        "%" + text.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_") + "%";
+    private static string Holding(string text) => "%" + Escaped(text) + "%";
+
+    internal static string Escaped(string text) => text.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_");
 
     public async Task<IReadOnlyList<PersonId>> GetCollectionOwnersAsync(CancellationToken ct)
     {
@@ -487,7 +544,9 @@ public static class GamesModule
         services.AddScoped<IRecordGames, RecordGames>();
         services.AddScoped<IListClubGames, ListClubGames>();
         services.AddScoped<ILease, SqlLease>();
-        services.AddScoped<RefreshGames>();
+        services.AddScoped<ILoadImportedGames, LoadImportedGames>();
+        services.AddSingleton<IRememberedBggSearches, MemoryRememberedBggSearches>();
+        services.AddSingleton<IGameLoadingProgress, MemoryGameLoadingProgress>();
         services.AddScoped<IMemberCollectionRepository, MemberCollectionRepository>();
         services.AddScoped<ISyncMemberCollections, SyncMemberCollections>();
         services.AddScoped<IClubCollection, ClubCollection>();

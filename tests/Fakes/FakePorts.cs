@@ -16,23 +16,41 @@ public sealed class FakeGameReference : IGameReference
     /// <summary>How reading BGG goes wrong, when it does so other than by not answering.</summary>
     public Func<Exception>? Breaks { get; set; }
 
-    public Task<IReadOnlyList<ReferenceSearchHit>> SearchAsync(string query, CancellationToken ct)
-    {
-        ThrowIfDown();
-        if (SearchHits is not null)
-        {
-            return Task.FromResult<IReadOnlyList<ReferenceSearchHit>>(SearchHits);
-        }
+    /// <summary>Every call holds until this finishes, as BGG's gate does; it is set anew by <see cref="Hold"/>.</summary>
+    private Task _gate = Task.CompletedTask;
 
-        return Task.FromResult<IReadOnlyList<ReferenceSearchHit>>(Games.Values
-            .Where(g => g.Name.Contains(query, StringComparison.OrdinalIgnoreCase))
-            .Select(g => new ReferenceSearchHit(g.BggId, g.Name, null)).ToList());
+    /// <summary>Holds every call from now on, as a long BGG call at the gate does, until the source returned is completed.</summary>
+    public TaskCompletionSource Hold()
+    {
+        var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _gate = gate.Task;
+        return gate;
     }
 
-    public Task<GameReferenceData?> GetAsync(int bggId, CancellationToken ct)
+    /// <summary>Each search call, with the text asked for.</summary>
+    public List<string> SearchCalls { get; } = [];
+
+    /// <summary>Each call for one game, with its id.</summary>
+    public List<int> GetCalls { get; } = [];
+
+    public int Calls => SearchCalls.Count + GetCalls.Count + ManyCalls.Count;
+
+    public async Task<IReadOnlyList<ReferenceSearchHit>> SearchAsync(string query, CancellationToken ct)
     {
+        SearchCalls.Add(query);
+        await _gate.WaitAsync(ct);
         ThrowIfDown();
-        return Task.FromResult(Games.GetValueOrDefault(bggId));
+        return SearchHits ?? [.. Games.Values
+            .Where(g => g.Name.Contains(query, StringComparison.OrdinalIgnoreCase))
+            .Select(g => new ReferenceSearchHit(g.BggId, g.Name, null))];
+    }
+
+    public async Task<GameReferenceData?> GetAsync(int bggId, CancellationToken ct)
+    {
+        GetCalls.Add(bggId);
+        await _gate.WaitAsync(ct);
+        ThrowIfDown();
+        return Games.GetValueOrDefault(bggId);
     }
 
     /// <summary>Each batched details call, with the ids asked for.</summary>
@@ -41,18 +59,24 @@ public sealed class FakeGameReference : IGameReference
     /// <summary>Search hits as BGG gives them, when set (for example an alternate name).</summary>
     public List<ReferenceSearchHit>? SearchHits { get; set; }
 
-    public Task<IReadOnlyList<GameReferenceData>> GetManyAsync(IReadOnlyCollection<int> bggIds, CancellationToken ct)
+    /// <summary>BGG answers searches but not calls for details.</summary>
+    public bool DetailsDown { get; set; }
+
+    public async Task<IReadOnlyList<GameReferenceData>> GetManyAsync(IReadOnlyCollection<int> bggIds, CancellationToken ct)
     {
-        ThrowIfDown();
         ManyCalls.Add(bggIds);
-        return Task.FromResult<IReadOnlyList<GameReferenceData>>(bggIds.Select(Games.GetValueOrDefault).OfType<GameReferenceData>().ToList());
+        await _gate.WaitAsync(ct);
+        ThrowIfDown();
+        return DetailsDown
+            ? throw new BggUnavailableException("BGG gave no details (fake).")
+            : [.. bggIds.Select(Games.GetValueOrDefault).OfType<GameReferenceData>()];
     }
 
     private void ThrowIfDown()
     {
         if (Down)
         {
-            throw new HttpRequestException("BGG is down (fake).");
+            throw new BggUnavailableException("BGG is down (fake).");
         }
 
         if (Breaks is { } broken)

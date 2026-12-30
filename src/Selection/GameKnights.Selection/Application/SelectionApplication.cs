@@ -591,6 +591,12 @@ public sealed class Nominate(
             return Refuse.NotFound("game-not-found", "Look the game up first, then nominate it.");
         }
 
+        // A club file's nominations are records of what happened, so none is left out.
+        if (found.AddOn && channel != Channel.Import)
+        {
+            return Refuse.NotFound("game-not-found", "That's an expansion or accessory, so it can't be offered as a game. Offer the main game, then add the expansion to it.");
+        }
+
         var game = Result<GameDto>.Ok(found);
 
         var hostsActive = await ActiveOfAsync(request.NightId, host, ct);
