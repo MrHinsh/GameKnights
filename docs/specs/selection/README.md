@@ -45,11 +45,11 @@ The checked list is `tests/Architecture/ParityTests.cs`.
 | Withdraw; mark preferred; set players | `withdraw_nomination`, `mark_preferred_nomination`, `set_nomination_players` |
 | Add or remove an expansion; `bgg-unavailable` when BGG has to be asked for the game and doesn't answer | `add_expansion`, `remove_expansion` |
 | Give a tutorial link | `set_tutorial_link` |
-| Organiser: nominate or withdraw for a member; `game-not-found` for an add-on or a game BGG doesn't know; `bgg-unavailable` when BGG has to be asked for the game and doesn't answer | `nominate_for_member` (no screen) |
+| Organiser: nominate or withdraw for a member; `nomination-not-found` when the nomination isn't that member's; `game-not-found` for an add-on or a game BGG doesn't know; `bgg-unavailable` when BGG has to be asked for the game and doesn't answer | `nominate_for_member` (no screen) |
 | Organiser: see every strategy by stage, and each selection mode's phases (`modePhases`) | `list_strategies` (no screen) |
 | See the whole of a Democracy night at once | `get_democracy_night` |
 
-Two operations are for the member's own nights, as the ballot is:
+Two operations, like the ballot's, are for members of the club; anyone else is refused with `members-only`:
 
 | Need | API | Used by |
 | --- | --- | --- |
