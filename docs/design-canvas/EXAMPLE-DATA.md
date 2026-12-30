@@ -47,7 +47,7 @@ Monday meetup: every Monday from **Monday 29 June 2026**, 18:30 to 22:30, no end
 
 Older past nights (Past nights list) use only the 28 Dec game list and first names from this file; for example Mon 8 Dec 2025: Terraforming Mars, Takenoko (Alex, Daisy, Sam, Jasmine); Mon 15 Dec 2025: Lords of Waterdeep, Codenames: Critical Role Adventures. All 6 tables of each 2025 night: 8 Dec Terraforming Mars, Takenoko, Camel Up, Forbidden Desert, Flamme Rouge, Amun-Re; 15 Dec Lords of Waterdeep, Codenames: Critical Role Adventures, Santa's Workshop (Second Edition), Glass Road, Takenoko, Flamme Rouge. Robin came to neither.
 
-Navigation without an account: someone who arrived by the club link (name-only, or no name yet) is a **member with no account**: desktop header Nights · Collection · Sign in; phone tabs Nights · Me. With no name yet, Me holds Collection and Sign in. With a name given (name-only, the example is Kim), Me holds the name, Notifications, Collection, "Forget me on this device" and Sign in. Past nights and Stats are for members with an account. Someone signed in who has never used the club link is not a member and sees none of them. Only someone with neither the club link nor an account (Welcome, or a signed-out page reached without the link) gets no tabs.
+Navigation without an account: someone who arrived by the club link (name-only, or no name yet) is a **member with no account**: desktop header Nights · Collection · Sign in; phone tabs Nights · Me. With no name yet, Me holds Collection and Sign in. With a name given (name-only, the example is Kim), Me holds the name, Notifications, Collection, "Forget me on this device" and Sign in. Past nights and Stats are for members with an account. Someone signed in who has never used the club link is **not a member** and sees none of the club's pages; the example is Jo, who has an account and is in none of the member or account counts: desktop header Nights · Past nights · name ▾; phone tabs Nights · Me; Me holds My account, Past nights and Sign out. Nights opens Home, which says how to join. Only someone with neither the club link nor an account (Welcome, or a signed-out page reached without the link) gets no tabs.
 
 Accounts are Martin, Robin, Sam, the 43 people coming on 28 Dec less those who are name-only, and Ellis (a
 member not coming on 28 Dec). Series: 3, Monday meetup (every Monday, active), Big game Saturday (ended) and
@@ -118,7 +118,7 @@ Democracy view: the club's Default view (Club settings › Democracy) is **Sheet
 
 ## Help notes
 
-Drawn with the one Help card in every frame of their page.
+Drawn with the one Help card in every frame of their page, except Collection for someone who is not a member.
 
 - Night page: "This is the club's page for this night. Tap I'm coming and give your name once; this browser remembers you. Pick your 1st, 2nd and 3rd games, offer to host one if you like, and come back when the tables are published to see where you're sitting. You don't need an account."
 - Sheet view: "This is the club's sign-up sheet for this night. Tap "+ Attending this week" and give your name once; this browser remembers you. Then tap your own 1st, 2nd and 3rd Choice to pick from this week's games, and "Also happy to play" to tick any others you'd play. Hosting? Tap "Host games" to add up to 3 games. Everything saves as you go. Can't come? Tap your own name. Tables appear in the Tables column once they're published."
@@ -128,7 +128,7 @@ Drawn with the one Help card in every frame of their page.
 - AI assistant: "An AI assistant can do what you can do here, for you: sign up for a night, offer games, pick games. It acts as you, and only as you."
 - Collection: "Built by syncing members' BGG collections; games not on BGG come from hosts, labelled "Not on BGG", with no BGG link. Expansions are not listed as games. A chip with choices shows them. Choose several in one filter to see games with any of them. A game not on BGG has the game types its host set."
 - Nights: "Every coming night of the club. Tap I'm coming to sign up, or open a night to pick your games and see who's coming. You don't need an account."
-- Home (signed out): "This is the start page. If you have the club's link, open it to sign up for game night; no account is needed. If you host or organise, sign in to see your own pages."
+- Home (signed out), and Home for someone signed in who is not a member: "This is the start page. If you have the club's link, open it to sign up for game night; no account is needed. If you host or organise, sign in to see your own pages."
 - Home (signed in): "This is your start page: your next night, and every page you use, one tap away."
 - Organise: "Everything an organiser runs: the next night, nights and series, tables, members, policies and the club's settings. Once tables are out, you can open the spare seats so people take one themselves."
 - Night control: "Every coming night, the step it is on and when each step opens and closes. Change one night's times, open a night, or add a New night."

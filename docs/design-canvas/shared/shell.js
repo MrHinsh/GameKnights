@@ -94,8 +94,10 @@ window.GK = (function () {
   const a = (name, text, attrs) => `<a href="${href(name)}"${attrs || ''}>${text == null ? name : text}</a>`;
 
   /* who: 'sam' (member), 'robin' (organiser and system admin), 'martin' (system admin), 'visitor' (member with no account, no name yet),
-     'visitorNamed' (member with no account who has given a name on this device: Kim), 'signedOut' */
-  const roleOf = who => who === 'sam' || who === 'ellis' || (D.people[who] && D.people[who].role === 'member') ? 'member' : who === 'robin' || who === 'martin' ? 'admin' : who === 'visitor' ? 'visitor' : who === 'visitorNamed' ? 'visitorNamed' : 'signedOut';
+     'visitorNamed' (member with no account who has given a name on this device: Kim), 'jo' (signed in, not a member), 'signedOut' */
+  const roleOf = who => who === 'jo' ? 'notMember' : who === 'sam' || who === 'ellis' || (D.people[who] && D.people[who].role === 'member') ? 'member' : who === 'robin' || who === 'martin' ? 'admin' : who === 'visitor' ? 'visitor' : who === 'visitorNamed' ? 'visitorNamed' : 'signedOut';
+  /* Someone who is not a member has no club link, so Nights opens Home. */
+  const nightsOf = who => roleOf(who) === 'notMember' ? 'Home' : 'Nights';
   const nameOf = who => D.people[who] && D.people[who].name;
 
   const newTag = () => '<span class="gk-new">NEW</span>';
@@ -105,7 +107,7 @@ window.GK = (function () {
   /* Desktop header: brand · Nights · Past nights · Collection · Stats · Organise · Admin (system admins) · name ▾ */
   function header(who, current) {
     const r = D.roles[roleOf(who)];
-    const items = r.header.map(n => `<a href="${href(n)}"${n === current ? ' aria-current="page"' : ''}>${n}</a>`).join('');
+    const items = r.header.map(n => `<a href="${href(n === 'Nights' ? nightsOf(who) : n)}"${n === current ? ' aria-current="page"' : ''}>${n}</a>`).join('');
     const right = r.signIn && who !== 'visitorNamed' ? a('Sign in', 'Sign in', ' class="gk-who"') : `<a class="gk-who" href="${href(who === 'visitorNamed' ? 'Notifications' : 'My account')}">${nameOf(who)} ▾</a>`;
     return `<header class="gk-header">${brand(who)}<nav class="gk-nav" aria-label="Main">${items}</nav>${right}</header>`;
   }
@@ -117,7 +119,7 @@ window.GK = (function () {
     if (!r.tabs.length) return '';
     return `<nav class="gk-tabs" aria-label="Tabs">${r.tabs.map(t => {
       const cur = t === current ? ' aria-current="page"' : '';
-      return t === 'Nights' ? `<a href="${href('Nights')}"${cur}>Nights</a>` : `<button type="button" data-gk-open="${t === 'Me' ? 'me' : 'organise'}"${cur}>${t}</button>`;
+      return t === 'Nights' ? `<a href="${href(nightsOf(who))}"${cur}>Nights</a>` : `<button type="button" data-gk-open="${t === 'Me' ? 'me' : 'organise'}"${cur}>${t}</button>`;
     }).join('')}</nav>`;
   }
 

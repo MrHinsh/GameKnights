@@ -65,6 +65,8 @@ const outDesk = `<div class="gk-line" style="gap:40px;flex-wrap:nowrap"><span cl
 <section class="gk-stack"><h2 class="gk-h1" style="font-size:24px">Your pages</h2><ul class="hm-grid">${yours(0, null)}</ul></section>`;
 const outPhone = next(1, true) + `<h2 class="gk-h2" style="font-size:20px">Your pages</h2><ul class="hm-grid">${yours(1, null)}</ul>`;
 const phone = next(1) + `<h2 class="gk-h2" style="font-size:20px">Your pages</h2><ul class="hm-grid">${yours(1, '3 of 3 picked')}</ul>`;
+/* Jo, signed in, who has never used the club link. */
+const notMember = big => `<h1 class="gk-h1" style="font-size:${big ? 40 : 28}px">Game night</h1>${GK.helpCard('Home', D.help.homeOut)}<p style="margin:0;font-size:${big ? 17 : 16}px">You're signed in but not a club member yet. To join, open the club's link that the organisers share in the WhatsApp group. ${GK.newTag()}</p><p class="gk-muted" style="margin:0">To sign up and pick games, use the club link the organisers share in WhatsApp. ${GK.newTag()}</p>`;
 GK.board({ help: 'homeIn',
   page: 'Home',
   title: 'Home (signed in)',
@@ -72,7 +74,8 @@ GK.board({ help: 'homeIn',
   rows: [
     { frames: [{ label: 'Desktop · system admin Martin (also an organiser) · Home', html: GK.desktop({ who: 'martin', body: desk }) }] },
     { frames: [{ label: 'Phone · member Sam · Home', html: GK.phone({ who: 'sam', body: phone }) }] },
-    { label: 'Tables are out, and Sam has no table yet ' + GK.newTag(), frames: [{ label: 'Phone · member Sam · Home', html: GK.phone({ who: 'sam', body: outPhone }) }, { label: 'Desktop · member Sam · Home', html: GK.desktop({ who: 'sam', body: outDesk }) }] }
+    { label: 'Tables are out, and Sam has no table yet ' + GK.newTag(), frames: [{ label: 'Phone · member Sam · Home', html: GK.phone({ who: 'sam', body: outPhone }) }, { label: 'Desktop · member Sam · Home', html: GK.desktop({ who: 'sam', body: outDesk }) }] },
+    { label: 'Signed in, not a member', frames: [{ label: 'Phone · Jo, signed in, has never used the club link · Home', html: GK.phone({ who: 'jo', body: notMember(false) }) }, { label: 'Desktop · Jo, signed in, has never used the club link · Home', html: GK.desktop({ who: 'jo', body: notMember(true) }) }] }
   ]
 });
 }

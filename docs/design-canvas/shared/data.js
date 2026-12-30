@@ -38,6 +38,7 @@ window.GKD = (function () {
     ellis: { name: 'Ellis', role: 'member', account: true },
     zach: { name: 'Zach', role: 'member', account: true }, ben: { name: 'Ben', role: 'member', account: true }, olivia: { name: 'Olivia', role: 'member', account: true },
     hannah: { name: 'Hannah', full: 'Hannah Hughes', role: 'member', account: true },
+    jo: { name: 'Jo', role: 'notMember', account: true },
     visitor: { name: null, role: 'visitor', account: false },
     visitorNamed: { name: 'Kim', role: 'visitor', account: false }
   };
@@ -51,6 +52,8 @@ window.GKD = (function () {
        (the name-only page), Collection, "Forget me on this device" and Sign in. */
     visitor: { header: ['Nights', 'Collection'], tabs: ['Nights', 'Me'], me: ['Collection', 'Sign in'], signIn: true },
     visitorNamed: { header: ['Nights', 'Collection'], tabs: ['Nights', 'Me'], me: ['{name}', 'Notifications', 'Collection', 'Forget me on this device', 'Sign in'], signIn: true },
+    /* Signed in, and has never used the club link: not a member. */
+    notMember: { header: ['Nights', 'Past nights'], tabs: ['Nights', 'Me'], me: ['My account', 'Past nights', 'Sign out'] },
     signedOut: { header: [], tabs: [], me: [], signIn: true }
   };
   const organiseMenu = ['Organise', 'Night control', 'Series', 'Build tables', 'Members', 'Policies', 'Club settings', 'Audit trail'];
