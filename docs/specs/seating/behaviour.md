@@ -58,7 +58,7 @@ Build tables calls a table building strategy a method: By hand, Borda or STV.
 - **What a kept draft remembers.** Its tables and analyses never change when pairs, newcomer marks or the newcomer
   nights limit change later, because it keeps the pairs, and the newcomers as worked out then, that it was built with.
   The next draft is built with the change. A draft with no stored rule data reads them as they are at the time.
-- **People on any game** are first used to bring a table short of players up to its fewest, before it is dropped, then
+- **People on any game** first bring a table short of players up to its fewest, before it is dropped, then
   seated wherever there is room. Hard rules hold for them too. Someone who said how heavy is seated
   [by weight](../rules.md#any-game-how-heavy) first.
 

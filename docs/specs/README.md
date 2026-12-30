@@ -3,7 +3,7 @@
 > **If you are editing a design, you MUST read [the design canvas rules](../../docs/design-canvas/README.md#reconcile) first.** No design is ever edited without a full reconcile of every page the change touches: one uniform design, with no contradictions, no duplicates and no inconsistencies.
 
 This folder describes GameKnights. It is the source of truth for what the product does. An approved change is written
-into it as if it had always been there, in place of what it replaces, and the code is then changed to match. It never
+into it as if it had always been there, in place of what it replaces, and the code then changes to match. It never
 mentions work items, dates, approvals or what is built. What isn't built yet is on its GitHub issue.
 
 ## What is here
