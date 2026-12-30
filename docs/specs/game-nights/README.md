@@ -8,7 +8,7 @@ Code: `src/GameNights/` ([README](../../../src/GameNights/README.md)). Behaviour
 
 - Game nights and the series they come from.
 - Each night's registrations and its waiting list.
-- The club's phase schedule (`ClubPhaseSchedule`): when each phase opens and closes, counted back from the night.
+- The club's phase schedule (`ClubPhaseSchedule`), from which it works out a new night's times.
 - The read of past nights.
 - The club link's pages. The link itself is Membership's.
 
@@ -59,27 +59,31 @@ Operations are under `/api`; the checked list is `tests/Architecture/ParityTests
 | Moment | API | MCP tool |
 | --- | --- | --- |
 | See upcoming nights; open one | The club link's and members' night reads; `GET /api/me/nights` ([paged](#lists)) | `list_upcoming_nights` (same parameters), `get_night`; resource `club://nights/upcoming` |
-| Register; withdraw (409 `hosting` for [a host withdrawing themself](../rules.md#withdrawing)) | Registration operations | `register_for_night`, `withdraw_from_night` |
+| Register, with an optional [`ballot`](behaviour.md#registering-with-a-ballot); withdraw (409 `hosting` for [a host withdrawing themself](../rules.md#withdrawing)) | `PUT /api/me/nights/{id}/registration`; through the club link `POST /api/n/{link}/nights/{nightId}/registrations`; the withdraw operations | `register_for_night`, `withdraw_from_night` |
 | Wait for a place on a full night | `PUT /api/nights/{nightId}/wait` (optional `link`, the club link) | `wait_for_place` |
 | Join by name through the club link | Join and register by name | None: name-only members have no account |
 | Find my name to join: club names starting like what is typed | `GET /api/n/{link}/people/suggest?q=` ([limits](behaviour.md#giving-a-name)) | `suggest_names` |
 | Past nights; Past night | `GET /api/past-nights` ([paged](#lists)); past-night read | `list_past_nights` (same parameters), `get_past_night` |
 | The night at a glance (during voting: how many have picked) | `GET /api/night-control`, Organise read | `get_organiser_dashboard`, `get_night_control` |
 | See, create, edit, end a series | `GET /api/series` ([paged](#lists)), `POST /api/series`, `PUT /api/series/{id}`, `POST /api/series/{id}/end` | `list_series`, `create_series`, `edit_series`, `end_series` |
+| The nights ending a series would cancel (`nightsCancelled`) and keep (`nightsKept`), a `SeriesEndingDto`; organisers only | `GET /api/series/{id}/ending` | `end_series`, without `confirm` |
 | Skip or unskip a date | `POST /api/series/{id}/skipped`, `DELETE /api/series/{id}/skipped/{date}` | `skip_date`, `unskip_date` |
 | Create a one-off night | `POST /api/game-nights` | `create_one_off_night` |
-| Close the current phase (Organise) | `POST /api/game-nights/{id}/phases/{kind}/close` | `close_phase` |
-| Change one night's times: each phase's open and close, and tables out by (Night control) | `PUT /api/game-nights/{id}/phase-schedule` | `set_night_phase_schedule` |
+| Close the current phase (Organise, which asks first); the answer is the closed phase only | `POST /api/game-nights/{id}/phases/{kind}/close` | `close_phase`, with `confirm` |
+| What closing this phase now would leave, a `PhaseClosingView`; organisers only | `GET /api/game-nights/{id}/phases/{kind}/closing` (`GetPhaseClosingAsync`) | `close_phase`, without `confirm` |
+| Change one night's times (Night control) | `PUT /api/game-nights/{id}/phase-schedule` | `set_night_phase_schedule` |
 | Reopen a closed phase (Night control) | `POST /api/game-nights/{id}/phases/{kind}/reopen` | `reopen_phase` |
 | Open a phase early (no screen) | `POST /api/game-nights/{id}/phases/{kind}/open` | `open_phase` |
 | Move or cancel a night | `POST /api/game-nights/{id}/move`, `/cancel` | `move_night`, `cancel_night` |
 | Change an open night's venue, end time or limits | `PUT /api/game-nights/{id}/settings` | `change_night` (no screen) |
-| Sign a member up or off, set their picks (`picks`: ranked games only) | `PUT /api/game-nights/{id}/registrations/{personId}`, `PUT …/ballots/{personId}` | `sign_up_for_member` (no screen) |
+| Sign a member up or off, set their ballot (`ballot`) | `PUT /api/game-nights/{id}/registrations/{personId}`, `PUT …/ballots/{personId}` | `sign_up_for_member` (no screen) |
 | Export registrations as CSV | `GET /api/game-nights/{id}/exports/registrations.csv` | `export_registrations_csv` |
 
 - **`end_series`, `cancel_night`, `close_phase` and `sign_up_for_member` need `confirm`.**
-- **Closing a phase without `confirm`** changes nothing and answers with what the question shows: for the host call,
-  how many games and hosts; for voting, how many have picked and who hasn't.
+- **`end_series` and `close_phase` without `confirm`** change nothing and answer with what the question shows.
+- **What closing a phase would leave:** for the host call, how many games are `offered` and how many `hosts`; for voting,
+  how many have `picked`, and who has not (`notPicked`: the people coming with no picks who did not choose any game).
+  It is read only when an organiser asks to close.
 
 ### Lists
 
@@ -105,8 +109,9 @@ Operations are under `/api`; the checked list is `tests/Architecture/ParityTests
 - The answers to creating, moving, changing, cancelling and putting back a night, and their tools' answers, don't give
   how many are coming.
 - `GetUpcomingNightAsync` gives one night if it is upcoming, and `IsRegisteredAsync` whether one person is coming.
-- `GetWithdrawalsOnTheirWayAsync` gives, for one night or many, who has withdrawn when Selection has not yet heard.
-  Only Selection reads it, to leave their ballots out.
+- `GetWithdrawalsOnTheirWayAsync` gives, for one night or many, who has withdrawn while that event is still to be
+  delivered. Selection reads it to leave their ballots out, and Seating to leave their seats empty.
+- `LastNightRegisteredAsync` gives the last night each person came to, in one query, for the members list.
 - Each nomination in a night's answer names its host by id (`hostId`), so the "Hosting · n ✓" button counts the
   viewer's own from the night while the host call is open. The page reads their details (`GetHostCallAsync`) only
   while Host games is open.
@@ -118,6 +123,7 @@ Operations are under `/api`; the checked list is `tests/Architecture/ParityTests
 | --- | --- | --- | --- |
 | A night | `includeWaitingList` | Its waiting list | `get_night` |
 | A night | `includeTables` | Its published tables | `get_night` |
+| A night | `includePreviousSeat` | Where the caller sat before the latest publish ([`previousSeat`](../seating/README.md#what-the-queries-give)) | The Night page |
 | A night | `includeShownMarks` | Which marks are used | My picks, `get_night` |
 | A night | `includeNightPresentation` | How Democracy nights are presented to the caller | `get_night` |
 | Organise, Night control | `includeTablesPublished` | Whether tables are published | `get_organiser_dashboard`, `get_night_control` |

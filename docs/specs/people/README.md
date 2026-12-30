@@ -33,8 +33,6 @@ seeing each other's profiles.
   are asked "Are you one of these people?" or "None of these, I'm new". Before typing they see up to 5 names
   closest to their sign-in name; typing shows up to 8 matches; never the whole list. A pick is confirmed first and
   merges that record into their account. Organisers get a line on Organise and an email, and can undo it.
-- **Merge and undo.** The account's entries win a clash. Each system keeps a record of what it moved and what lost
-  a clash, so "Undo merge" brings back what came with the name, and anything changed since stays as it is; nothing is deleted for good. A merge with no record can't be undone. A member's own claim and an organiser's merge can both be undone, each merged name on its own. The account's BGG username stays as it is.
 - **Night presentation.** How Democracy nights are presented to each person: `whole-night` (Sheet view on the
   screens) or `guided` (the Night page), kept for a known person; without one the club's applies.
 - **App feedback.** Anyone the app knows (signed in, or a name-only member through the club-link cookie) can say how the
@@ -44,6 +42,30 @@ seeing each other's profiles.
   given.
 - **Import.** A club data file adds name-only members for names nobody has (matched ignoring case) and BGG
   usernames for members who have none.
+
+### Merge and undo
+
+- **Clashes.** The account's entries win a clash, with two exceptions: a sign-up wins over a withdrawal or a place on the
+  waiting list, and the later of two OK or Not for me marks on one game wins. Each system keeps
+  [merge records](../lexicon.md#code) of what it moved and what lost a clash; nothing is deleted for good.
+- **What can be undone.** A member's own claim and an organiser's merge, each merged name on its own and in any order. The
+  other names stay merged. Undoing a claimed name also clears the claim.
+- **An undo reverses only its own merge:**
+  - What the name brought goes back to it: from the account, if the account still has it, or from the merge record, if it
+    lost a clash in this merge or a later one.
+  - What the name's entry won over goes back to the account, unless the account has one of its own since or the name that
+    brought it has been undone.
+  - A name's BGG collection always comes back, because the account's follows its own BGG username, which stays as it is.
+  - What the account or an organiser has done since stays, and so does everything from another name still merged.
+- **Refusals.** A merge made before the app kept what a merge moves can't be undone (`merge-record-missing`), and a name that
+  isn't merged into that account is refused (`not-merged`). `no-claim` is for dismissing a claim.
+- **How.** `UndoMerge` (`IUndoMerge.UndoAsync(nameOnly, account, organiser)`) undoes one name, however it was merged, and raises `PeopleMergeUndone` (`From`, the name;
+  `To`, the account; `Actor`; `Channel`), as `PeopleMerged` does for a merge. Each system handles it and puts back its own
+  part.
+- **Whether it can be undone** is whether People has its own merge record of the person. The upgrade step
+  `FillPeopleMergeRecords` adds one for each merge made since the other systems began keeping them (10 December 2026;
+  People began on 22 December), from the `PeopleMerged` events in its outbox. The event doesn't say whether the account
+  took the name's night presentation, so undoing one of these leaves the account's presentation as it is.
 
 ## Screens
 
@@ -64,7 +86,7 @@ People has no `.Razor` project of its own; its operations are in screens compose
 | Set, change or clear my notifications email | `PUT /api/me/notifications-email` | `set_notifications_email` |
 | Say which name is me, or that I'm new | `GET /api/me/claim-name?q=`, `POST /api/me/claim-name` (both take the optional `link`, the club link) | `claim_name` (also takes `link`) |
 | Organiser: see and dismiss name claims | `GET /api/members/claims`, `DELETE /api/members/{id}/claim-notice` | `list_name_claims`, `dismiss_name_claim` |
-| Organiser: undo a member's claim or an organiser's merge | `POST /api/members/{id}/undo-merge` | `undo_member_merge` |
+| Organiser: undo a member's claim or an organiser's merge, naming the one to undo (`nameOnlyId`, required, as on the merge and on `ClaimNoticeView`); the answer is only that it is done (`204`) | `POST /api/members/{id}/undo-merge` | `undo_member_merge` |
 | Choose how Democracy nights are presented to me | `PUT /api/me/night-presentation` | `set_my_night_presentation` |
 | Give app feedback when choosing the whole-night presentation again | `POST /api/app-feedback` | `give_app_feedback` |
 | System admin: read the app feedback | `GET /api/app-feedback`, with optional `from` and `to` dates, both included, in the club's local time as in the audit trail (403 `not-system-admin` for anyone else) | `list_app_feedback` |
@@ -81,6 +103,10 @@ The API host answers the first two operations below, because each also needs Mem
 - The sign-in check finds a person by their sign-in (`GetBySignInAsync`), and by their id only when that finds nobody.
   `CountPeopleAsync` counts accounts and name-only members. Sign-in emails (`GetEmailsAsync`) and notifications emails
   (`GetNotificationsEmailsAsync`) are read for many people at once.
+- `GetMergedNamesWithUndoAsync` (`IPeopleQueries`), for the members list, gives each merged name as a `MergedNameWithUndo`:
+  the name-only member (`NameOnly`) and their name (`DisplayName`), the account (`Into`), whether the member claimed it
+  (`Claimed`), and whether it can be undone (`CanUndo`), found in the database in the same read. `GetMergedNamesAsync`, for
+  the import, gives each merged name and its account.
 
 ## Extension points
 

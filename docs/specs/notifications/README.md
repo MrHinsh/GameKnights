@@ -7,11 +7,12 @@ Code: `src/Notifications/` ([README](../../../src/Notifications/README.md)). Beh
 
 ## What it owns
 
-Messages, each person's choices of which messages they get and how (email, browser notification or both; a name-only
-participant has browser notifications only),
-browser push subscriptions, and the club's email setup. It handles other systems' domain events and is called by
-none. It reads the club's phase schedule from GameNights (`IGameNightQueries.GetClubPhaseScheduleAsync`), not
-from Membership.
+Messages, each member's choices of which messages they get and how (email, browser notification or both; a name-only
+member has browser notifications only), the browsers that receive messages, each belonging to one person at a time, and
+the club's email setup. It handles other
+systems' domain events and is called by none. It reads each night's times and reminders from Selection
+(`ISelectionQueries`), and the club's reminder times, for the list of a person's messages, from GameNights
+(`IGameNightQueries.GetClubPhaseScheduleAsync`).
 
 Not here: the "closes soon" reminder times (set in Club settings), organiser messages to the
 club, and messages for day-of changes.
@@ -29,12 +30,27 @@ The organisers' ready-to-paste WhatsApp reminder is on Organise, composed in the
 
 | Moment | API | MCP tool |
 | --- | --- | --- |
-| Choose which notifications I get, by email and in the browser | my channel operations | `get_my_emails`, `set_my_email`, `set_my_browser_notification` |
-| Turn browser notifications on or off in this browser | browser subscription operations | none (only a browser can subscribe) |
+| Choose which notifications I get, by email and in the browser | my notification channel operations (`GET`, `PUT /api/me/notifications`) | `get_my_emails`, `set_my_email`, `set_my_browser_notification` |
+| See my browsers that receive messages | `GET /api/me/notifications/browsers` | `list_my_browsers` |
+| Turn messages on or off in this browser | `POST`, `DELETE /api/me/notifications/browsers` | none (only a browser can do it) |
 | See the club's email setup | `GET /api/club/email` | `get_email_setup` |
 | Set up the mail account; switch email on or off | `PUT /api/club/email` | `set_email_setup` |
 | Send a test email | `POST /api/club/email/test` | `send_test_email` |
 | Copy the WhatsApp reminder | `GET /api/game-nights/{id}/reminder/whatsapp` | part of `get_organiser_dashboard` |
+
+- **My browsers** (a `BrowserPushDto`; the API's is a `BrowserPushView`) gives the `publicKey` a browser needs to turn
+  messages on, and `browsers`, a list of `BrowserDto`:
+  - `kind` is `Desktop` or `Phone`, worked out by the API when the browser is turned on, and kept (`Kind` on
+    `PushSubscription`). It is empty for a browser turned on before kinds were kept, until it is turned on again.
+  - `isThisBrowser` is known by the endpoint the browser sends, so it is false for all when none is sent, as from
+    `list_my_browsers`.
+- **Whose they are.** Turning a browser on for someone else moves it to them. Who the caller of these operations and of
+  `GET` and `PUT /api/me/notifications` is comes from the host through the port `IBrowserOwner` (in Notifications'
+  Contracts, answered from `NightViewer`): the signed-in person, or the name-only member the current club link's cookie
+  remembers. Nobody else is accepted. A name-only member is given, and can set, only browser choices.
+- **`set_my_browser_notification`** is for account holders, as every tool is.
+- **The links in messages,** and in the reminder Organise copies, come from the host through `IMessageLinks`, because the
+  host knows the site's address and the club link. The host call's is `HostCallLinkAsync`.
 
 ## Extension points
 

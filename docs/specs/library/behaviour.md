@@ -65,7 +65,7 @@ them, and the shared finder filters by them. Several chosen in one filter, such 
 
 - A member who saves a BGG username on My account has their collection queued to be read: owned games and
   want-to-play. From the moment they save or change it, their own want-to-play read gives the new username as waiting to be
-  read, with no games. If an organiser then undoes their claim of a name, their account keeps the
+  read, with no games. If an organiser then undoes their claim of a name, or any merge into their account, their account keeps the
   username it has at that moment, or none, and a username saved since is read again. An account with no username keeps a
   collection that came with another name still merged into it. With several names merged in, it has the collection of the first; when that claim is undone, it
   has that of the name merged in latest.
@@ -80,7 +80,9 @@ them, and the shared finder filters by them. Several chosen in one filter, such 
 - `/collection` lists every game members own, a page at a time, with each game's owners and who wants to play it.
 - Filters: search, game type, players, playing time, complexity (Light, Medium, Heavy, Very heavy or Not rated), owner and mechanism. Within a filter a game matches any value chosen;
   across filters it must match every one.
-- The shared Sort (Most wanted, By name, Complexity, Playing time) orders the list. It opens By name.
+- The shared Sort (Most wanted, By name, Complexity, Playing time) orders the list. It opens By name. A game with no
+  weight, or no playing time, comes last in that order. The API and `get_collection` also take `host`. The orders are
+  defined once, in `GameSorts` in Library's Contracts (`ByComplexity` and `ByPlayingTime` among them).
 - The search box keeps every letter while results are still coming, however slow the connection.
 - The filters, the counts, the order and the paging run in the database. The mechanism and
   owner choices are given only when asked for (`includeMechanisms`, `includeOwners`).

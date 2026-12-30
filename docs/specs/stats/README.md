@@ -15,7 +15,7 @@ Not here: a published yearly summary, and a true record of who played built from
 ## Behaviour
 
 - **Stored, never computed per visit.** The page and the tools show the stats as last computed.
-- **Recomputed in the background.** Tables published or republished, past nights or tables imported, and a night
+- **Recomputed in the background.** Tables published or republished, a published seat freed by a withdrawal (`PublishedSeatFreed`), past nights or tables imported, and a night
   cancelled or moved mark that night's year and all time out of date. People merged, or a merge undone, mark every
   period. The stats worker recomputes the marked periods every few seconds. A finished year is recomputed only
   when a change touches it.

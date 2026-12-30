@@ -11,6 +11,8 @@ stays until it is renamed. A screen may show another word, set by the [design ca
 | Deployment | One running copy of the app, serving one club | Instance, platform |
 | Member | A person who has used the club link, with an account or name-only | Attendee, user |
 | Name-only member | A member without an account, known by name, who takes part through the club link | Anonymous user |
+| Merged name | A name-only member who is now part of an account, because the member claimed the name or an organiser merged it (`mergedNames`). Undoing the merge makes them a name-only member again (`PeopleMergeUndone`) | |
+| Matching account | The account that looks like the same person as a name-only member (`matchingAccount`) | |
 | Visitor | Someone on Home who is not a member, signed in or not | Guest |
 | Role | Member or organiser. Participant and host are facts about one game night, not roles. System admin is a flag beside the role | |
 | Organiser | A member who runs the club. Needs an account | Operator, admin |
@@ -28,8 +30,7 @@ stays until it is renamed. A screen may show another word, set by the [design ca
 | Club link | The club's one shared link (`/n/{link}`), the same until an organiser resets it. Using it makes a person a member, who sees every upcoming night, signs up, hosts, picks games and sees the tables with no account | Open link, invite link |
 | Game night | One dated occurrence, from a series or one-off | Event (a domain event in the code) |
 | Current night | The next night that is not closed or cancelled, by date and then start time | |
-| Active night | A night whose host call has opened and which has not yet happened or been cancelled | |
-| The file's night | The one night whose nominations, registrations and ballots a club file carries. An export takes the soonest upcoming night that has any, or else the current night; an import takes the night on the date the file gives, or else on the next of the file's own meeting day | |
+| Active night | A night whose host call has opened and which has not yet happened or been cancelled. A club data file carries each with its nominations, registrations and ballots (`activeNights`) | |
 | Game night series | A repeating pattern that game nights come from, with its own day, times and venue | Schedule |
 | Registration | A member's place on a game night's list | RSVP, booking |
 | Sign-up | Adding your name to a game night | Registration window |
@@ -53,8 +54,8 @@ stays until it is renamed. A screen may show another word, set by the [design ca
 | Step | One of the four parts every night runs, in every selection mode: host call, voting, table building and published tables. Screens say "Offering games", "Picking games", "Building tables" and "Tables out" | Stage |
 | Phase | A timed part of selection: the host call, then voting. Table building is not a phase | Stage |
 | Phase purpose | What a phase is for: the host call or voting, whatever id its selection mode gives it (`purpose`: `HostCall` or `Voting`) | |
-| Phase schedule | When each phase opens and closes and when tables are out by, counted back from the night. Required for the club, and changeable for one night | |
-| Tables out by | The time members are told tables will be published; if it passes unpublished, organisers get a reminder | |
+| Phase schedule | When the host call opens, when voting opens and closes, and the tables out by time, counted back from the night. Voting opening closes the host call. The club's is GameNights'; one night's own times are Selection's (`phaseSchedule` on both) | |
+| Tables out by | The time members are told tables will be published (`tablesOutBy`). If it passes unpublished, organisers get a reminder (`TablesOutByPassed`) | |
 | Offered game | A game nominated for a night by one or more hosts | |
 | Nomination | One game a host brings to a night, with its number (from 1). To nominate is to bring a game. Screens say offer | |
 | Tutorial link | A web address for learning a nominated game, given by its host or by an organiser for them | |
@@ -76,7 +77,11 @@ stays until it is renamed. A screen may show another word, set by the [design ca
 | Seat | A place at a table, held by one player | Spot, slot |
 | Spare seat | A seat nobody holds at a published table. Once an organiser opens them, people can take one themselves | |
 | Draft | The tables as the organiser is working on them, unseen by members | |
-| Published tables | The tables members see | |
+| Published tables | The tables members see. A withdrawal frees the person's seat at once | |
+| Previous seat | Where a person sat before the latest publish (`previousSeat`) | |
+| Unseated | Coming, with no seat (`unseated`). Build tables says "Not seated"; the person's own message says "No table yet" | |
+| Games not run | The offered games that got no table (`gamesNotRun`) | |
+| First choices | How many people got the game they ranked first, in a draft, a proposal or a build (`firstChoices`) | |
 | Checks | Build tables' list of problems and suggestions in the draft, each with its fix | |
 | Build | One entry in Build tables' History: an auto build, a use of a method, a clear or a restore | |
 | Points | Each offered game's score from the ballots and the points per rank. A view: it chooses no game | |
@@ -104,7 +109,11 @@ stays until it is renamed. A screen may show another word, set by the [design ca
 | Term | Meaning | Not |
 | --- | --- | --- |
 | Audit trail | Who did what, when and how, kept by Membership | Audit log |
-| Origin | Where a change came from: signed in, the club link, for someone else, or the app | |
+| Audit kind | What sort of change an audit entry is: through the club link, done for someone else, an organiser's override, a phase change or a settings change (`AuditKind`). Some entries have none. The action is the exact change | |
+| Channel | How a change was made: signed in, through the club link, for someone else, by an import, or by the app | Notification channel |
+| Notification channel | A way messages reach a person: email or web push | Channel |
+| Browser | One of a person's browsers that receives messages, shown by its kind: Desktop or Phone | Device |
+| Origin | Where a change came from: a screen, the API, an AI assistant or the app | |
 | Home | The first page: the club's own text and links for a visitor who is not signed in; how to join for one who is; for a member, tiles for the current night, their picks, table and account, and for organisers and system admins, theirs | |
 | Page frame | The header, menus and theme around every page | |
 | Theme | The club's colours, fonts and logo, chosen from the themes the app ships | Skin |
@@ -136,3 +145,4 @@ stays until it is renamed. A screen may show another word, set by the [design ca
 | Domain event | A fact one module publishes for others; "event" on its own means this | Message |
 | Contracts | A module's requests, responses, events, queries and extension point interfaces, the only part others reference | |
 | Upgrade step | A module's fill of values its older data lacks (`IUpgradeStep`), run at each start | Migration |
+| Merge record | What one handler changed when a name was merged into an account, kept in its system's own data so that the merge can be undone (`MergeRecord`) | |

@@ -12,6 +12,10 @@ One workspace for the organiser, at `/organiser/build-tables`.
 - **The header** counts people seated, tables against the limit and first choices, says draft or published, and has
   the one Publish.
 - **Every change is saved to the draft** as it is made.
+- **A draft made while voting is open** is kept, and shown again once voting closes. Until then a change to it is refused
+  with `voting-open`.
+- **First choices** are counted in one place, for the draft, proposals and builds. Each build keeps its number; an older
+  build has none.
 
 ### Layout
 
@@ -109,13 +113,17 @@ Print the night, the registrations CSV and the tables CSV.
 Who is told, and what publishing refuses, are in [rules.md](../rules.md#table-rules-every-draft-keeps).
 
 - **Publish asks first.** It counts and lists the problems and reads "Publish anyway". Problems warn and never block.
-- **If anyone coming is still not seated,** Publish names them ("3 people have no seat yet: …"). They are sent "No
-  table yet", and their Night page says an organiser is sorting it out. An organiser can seat everyone first by
+- **If anyone coming is still not seated,** Publish names them ("3 people have no seat yet: …"). They are told as
+  [the rules](../rules.md#table-rules-every-draft-keeps) say, and their Night page says an organiser is sorting it out. An organiser can seat everyone first by
   swapping a game, adding a table or asking someone to host at the last minute.
 - **With nothing to publish,** Publish is off, with the reason.
 - **Publishing makes the tables visible to members,** on pages already open too, and
   [locks the night's phases](../rules.md#phases).
-- **Afterwards a banner** names who was told, and who the app can't reach.
+- **What it checks and keeps.** It checks only the hard placement rules that are on, and reads only what those need. It
+  keeps where each person sat before (`previousSeat`) and gives the people left without a seat (`unseated`).
+- **Who to tell** is on its event, `TablesPublished`: `Changed`, about their table, and `NewlyUnseated`, that they have no
+  seat. For `NewlyUnseated`, Seating keeps who has been named, for each night, until they have a published seat.
+- **Afterwards a banner** names who was told (`told`, which holds both), and who the app can't reach.
 - **The organiser's later changes** stay a draft until Publish is pressed again. Seats people take themselves need no
   publishing.
 - **The audit trail** records building tables with the strategy and, for STV, the seed of its draw.
@@ -141,7 +149,8 @@ Who may take a seat, and who goes first, is in [rules.md](../rules.md#table-rule
 - **Someone not coming** signs up first
   ([Once picking has closed](../game-nights/behaviour.md#once-picking-has-closed)). Someone on the waiting list can
   take a seat only once an organiser has given them a place.
-- **Withdrawing** once tables are out makes the person's seat a spare seat at once. A host asks an organiser instead.
+- **[Withdrawing](#withdrawing)** once tables are out makes the person's seat a spare seat at once. A host asks an
+  organiser instead.
 - **Full or short tables.** With no spare seat left, Organise says "Every table is full." and names anyone with no
   seat. If a move leaves a table below its minimum, Organise says so, with a link to Build tables.
 - **The organiser keeps the final say.** They can still move anyone and publish. If their draft had already filled a
@@ -153,6 +162,18 @@ Who may take a seat, and who goes first, is in [rules.md](../rules.md#table-rule
 - **Where.** On the club link's Night page and on Tables, with no account needed.
 - **Each table** shows its game, host, players by their "Your name" and the tutorial link.
 - **A member's own table** is answered by `where_am_i_sitting`.
+- **After a merge,** `previousSeat` and who has been named in `NewlyUnseated` move to the account with the seats; where
+  both people have one, the account's stays. Undoing the merge gives the name-only member theirs back, and the account
+  keeps what it has had since.
+
+### Withdrawing
+
+- **When GameNights' `RegistrationChanged` says someone has withdrawn,** Seating frees their published seat, Build tables
+  says "changes not published", and Seating raises `PublishedSeatFreed` (`GameNightId`, `PersonId`) with that change, so
+  Stats reads the tables with the seat already empty. A repeat changes nothing.
+- **The seat is empty before the event arrives:** Seating's reads that give a night's seats leave out anyone who is not
+  registered, or whose withdrawal has not reached Seating yet (`GetWithdrawalsOnTheirWayAsync`). Publishing, which needs
+  only table numbers and games, doesn't read registrations for it, and the reads across past nights are not checked.
 
 ## Policies
 
@@ -166,9 +187,12 @@ What each policy does, and its three levels, are in [rules.md](../rules.md#place
 - **Four groups:** Keep apart, Stronger preference (keep newcomers off heavy games), Table size (prefer tables of at
   least N) and Policy order.
 - **Organisers turn each policy on or off** and change its settings: the heavy-game weight limit, from 1 to 5 (anything
-  else is refused with `settings-invalid`), and N. The order is set on the club's policies.
+  else is refused with `settings-invalid`), and N. The order is set on the club's policies,
+  and starts as Keep-apart pairs, Newcomers off heavy games, Prefer tables of at least N.
 - **On a series' or a night's policies,** each policy that differs from the club's says "Changed", with the club's
-  value, and has its own Reset.
+  value, at either level. A policy has its own Reset only where it differs from the level it goes back to: the club for a
+  series or a one-off night, the series for a night in a series. A series or a night also has one reset for the whole
+  page.
 - **Changes wait in the save bar** until saved. On the club's policies "Manage pairs" expands in place to add and
   remove keep-apart pairs, and pairs save at once.
 
@@ -181,7 +205,7 @@ What each policy does, and its three levels, are in [rules.md](../rules.md#place
 - **On Build tables each seat shows** its warnings (hard rules) and hints (soft rules).
   [Seating someone against a rule](../rules.md#placement-rules-policies) keeps the warning on the seat.
 - **After a merge,** keep-apart pairs, and the pairs and newcomers each kept draft stored, follow the person into the
-  other record. Undoing the merge puts them back as they were.
+  other record. Undoing the merge gives the name-only member theirs back, and leaves pairs made since as they are.
 
 ## Newcomers
 

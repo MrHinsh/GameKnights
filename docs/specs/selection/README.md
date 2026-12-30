@@ -7,8 +7,8 @@ Code: `src/Selection/` ([README](../../../src/Selection/README.md)). Behaviour: 
 ## What it owns
 
 - The selection mode, and the club's default one (`ClubSelectionDefaults`).
-- Each night's phases, the host call and then voting, with their times and state. The club's phase schedule is
-  GameNights'.
+- Each night's phases, the host call and then voting, with their times and state, and its tables out by time
+  (`phaseSchedule`). The club's phase schedule is GameNights'.
 - Hosts and their nominations, each with its tutorial link.
 - Ballots. Selection collects them and scores nothing: the games that run are decided at table building, in Seating.
 
@@ -27,7 +27,8 @@ Selection's screens are areas shown on GameNights' pages.
 | Sheet view (Democracy) | In place on `/n/{link}/nights/{nightId}` (`?view=whole-night`), from `GameKnights.Selection.Modes.Democracy.Razor` | Members |
 | View line and the app feedback question | Top of Sheet view, the Night page and My picks | Everyone, unless the club turns the view switch off |
 
-`/host-call` and `/n/{link}/nights/{nightId}/host` go to the Night page with hosting open (`?host=1`).
+`/host-call` goes to the current night's Night page, and `/n/{link}/nights/{nightId}/host` to that of the night it names,
+each with hosting open (`?host=1`).
 
 ## API and MCP tools
 
@@ -38,8 +39,8 @@ The checked list is `tests/Architecture/ParityTests.cs`.
 | See the games offered; search, filter and sort them | `list_offered_games` ([filters](#filters-on-the-games-offered)) |
 | See and set my picks: the places, the OK and Not for me marks, and the marks remembered from last time | `get_my_picks`, `set_my_picks` (my own picks only) |
 | Say I will play any game, in place of picks | `set_my_picks` (`anyGame`, `preferredComplexity`) |
-| Find a game on BGG, among the games the club already knows (`clubGamesOnly`), or among BGG's other games (`otherBggGamesOnly`), with how many members own or want it | `search_games` |
-| See my nominations | `get_my_nominations` |
+| Find a game on BGG, among the games the club already knows (`clubGamesOnly`), or among BGG's other games (`otherBggGamesOnly`), with how many members own or want it. Optional `sort`: `wanted`, `host`, `name`, `complexity` or `time` ([the orders](../library/behaviour.md#collection)); left out, the club's cached games come first, then BGG's others | `search_games` |
+| See my nominations for a night (`GET /api/game-nights/{id}/host-call`), or for the current one when `gameNightId` is left out (`GET /api/host-call`) | `get_my_nominations` (optional `gameNightId`) |
 | Nominate a game: on BGG, not on BGG, or a club game added before | `nominate_game` |
 | Put a game at Game 1, 2 or 3, in place of the one there | `nominate_game` (`number`) |
 | Change a game I added that is not on BGG | `edit_game` |
@@ -71,8 +72,9 @@ These are particular to nominating. Those for phases, voting and any game are in
 
 - `list_offered_games` and `GET /api/me/nights/{id}` take optional `players`, `playTime` (`short`, `medium` or `long`)
   and `hidePicked`, which hides what I've picked.
-- `list_offered_games` also takes `complexity` (Light, Medium, Heavy, Very heavy or Not rated), which the tool applies
-  itself, and gives each game's.
+- `list_offered_games` also takes `sort` (`wanted`, `host`, `name`, `complexity` or `time`), and `complexity` (Light,
+  Medium, Heavy, Very heavy or Not rated), which the tool applies itself, and gives each game's. Sorted by `complexity`
+  or `time`, a game with no weight or no playing time comes last.
 
 ### What the queries give
 
@@ -108,6 +110,9 @@ Given only when asked:
   (`GetRankedCountsAsync`) are separate. `GetHostsAsync` gives nights' hosts, `GetPeopleWhoHaveChosenAsync` who has
   picks or any game, and `GetBallotAsync` one person's ballot. The offered games, the ballots (`GetBallotsAsync`) and
   the phases (`GetPhasesAsync`) are read for one night or many.
+- **Whether a ballot would be accepted.** `WouldAcceptBallotAsync` (`ISelectionQueries`) says so before its person is
+  registered. It reads the night's phases and offered games once, and is asked only when a `ballot` is sent with a
+  registration. `IRankOfferedGames.MayCastAsync` says so for someone who is registered.
 
 ## Extension points
 

@@ -13,7 +13,10 @@ The few things every system needs in the same form:
 - `ApiResult` and its HTTP mapping, used by both front ends.
 - The current member port: who is making the request.
 - Domain events and the outbox: each system saves its events in the same transaction as its change, and the
-  outbox dispatcher delivers them to other systems' handlers.
+  outbox dispatcher delivers them to other systems' handlers. `IAuditableEvent` also says the change's `AuditKind`, when
+  it has one of its own.
+- Merge records: what one handler changed when a name was merged into an account (`MergeRecord`), kept through the port
+  `IMergeRecords` in the system's own database context, one kind for each handler, so that the merge can be undone.
 - Turns: a change that must be decided on what is stored now takes a turn (`OutboxDbContextBase.InTurnAsync`), one writer
   at a time, and is saved whole or not at all.
 - `RequestReads` holds the rows an API request has read, by query and by id, so the same request

@@ -32,11 +32,11 @@ The capabilities are listed in query order: each may read only the ones above it
 | Membership | Club details, settings and theme, the club's venue, times and limits for new nights, welcome content, members and roles, system admins, newcomer marks, the club link, the club night presentation and presentation choice, the audit trail, backups, import and export screens | [membership](membership/README.md) |
 | Library | Games (each loaded from BGG once and kept, plus games not on BGG), game search, members' BGG collections and want-to-play lists, the Collection page | [library](library/README.md) |
 | GameNights | Game nights, series, registrations, waiting lists, the club's phase schedule, past nights | [game-nights](game-nights/README.md) |
-| Selection | The club's default selection mode, each night's phases with their times and state, nominations and ballots | [selection](selection/README.md) |
-| Seating | Tables, seats, the draft and the published tables, the build history, table building strategies, the club's default strategy, points per rank and newcomer nights, placement rules and their data, table analyses | [seating](seating/README.md) |
-| Notifications | Messages, each member's channel choices, browser subscriptions, the club's email setup | [notifications](notifications/README.md) |
+| Selection | The club's default selection mode, each night's phases and times (tables out by among them), nominations and ballots. It scores nothing | [selection](selection/README.md) |
+| Seating | Tables, seats, previous seats, the draft and the published tables, the build history, table building strategies, the club's default strategy, points per rank and newcomer nights, placement rules and their data, table analyses | [seating](seating/README.md) |
+| Notifications | Messages, each member's notification channel choices, the browsers that receive messages, the club's email setup | [notifications](notifications/README.md) |
 | Stats | The club's and each member's stats | [stats](stats/README.md) |
-| SharedKernel | Ids, results and refusals, domain events, the outbox, the live-updates port, upgrade steps | [shared-kernel](shared-kernel/README.md) |
+| SharedKernel | Ids, results and refusals, domain events, the outbox, merge records (`IMergeRecords`), the live-updates port, upgrade steps | [shared-kernel](shared-kernel/README.md) |
 
 ### Inside a capability
 
@@ -65,15 +65,24 @@ Each capability folder, `src/<Capability>/`, holds:
 An earlier capability works with a later one in three ways:
 
 - **It handles the later one's domain events,** and uses nothing else from it. GameNights handles Selection's
-  `HostNominated` and `PhaseOpenedOrReopened`. Selection handles Seating's `TablesPublished`, to refresh open pages.
+  `HostNominated` and `PhaseOpenedOrReopened`. Selection handles Seating's `TablesPublished`, to
+  [lock the night's phases](selection/behaviour.md#phases-and-messages) and refresh open pages.
 - **It declares a port in its own Contracts, and the later one or the host provides it.** Selection provides GameNights'
   `INightPhaseState` (whether any phase is open). The host provides GameNights' `IOfferedNightStrategies` from Selection
-  and Seating (the strategies a night may be given, and a selection mode's phases).
+  and Seating (the strategies a night may be given).
 - **A composed screen passes the check in,** where it must happen in the same turn as the change.
   `WithdrawFromNightScreen` gives `IRegister.WithdrawAsync` Selection's hosting check.
 
-Selection asks GameNights' `INightPlaces` whether there is a place before it takes a nomination, and handles GameNights'
-`HostRegistrationRefused`.
+A later capability asks an earlier one through its queries and ports, and handles its events:
+
+- Selection asks GameNights' `INightPlaces` whether there is a place before it takes a nomination. It handles GameNights'
+  `HostRegistrationRefused` and `GameNightMoved`: the night's times to come move with it.
+- Seating handles GameNights' `RegistrationChanged`: a withdrawal frees the person's published seat, and Seating raises
+  `PublishedSeatFreed`, which Stats handles.
+- Notifications handles Seating's `TablesPublished`, which carries who to tell about their table (`Changed`) and who to
+  tell that they have no seat (`NewlyUnseated`; none in an event stored by an older version), Selection's
+  `TablesOutByPassed`, Membership's `ClubLinkReset`, which removes name-only members' browsers, and People's
+  `PeopleMerged` and `PeopleMergeUndone`, which move a person's browsers with them.
 
 ### Boundaries the tests enforce
 
@@ -148,8 +157,9 @@ All under `src/Hosts/` ([hosts](hosts/README.md)):
   name-only members have no account, so no MCP).
 - **Composed screens.** A screen or journey that spans capabilities is composed in `GameKnights.Api/Screens/` from each
   capability's Contracts: Home, the page frame, Organise, Night control, Club settings, the club import and export, the
-  whole Democracy night, night presentation, app feedback, the waiting list and withdrawing from a night. No capability
-  writes another's tables.
+  whole Democracy night, night presentation, app feedback, the waiting list, registering with a ballot, an
+  organiser's sign-ups and picks for a member, withdrawing from a night, what closing a phase would leave and the
+  Tables page's read. No capability writes another's tables.
 
 ### Request flow
 
@@ -232,22 +242,32 @@ All under `src/Hosts/` ([hosts](hosts/README.md)):
 
   | Step | Capability | What it fills |
   | --- | --- | --- |
-  | `CopyClubPhaseSchedule` | GameNights | The club's phase schedule, from Membership's club settings |
+  | `FillPeopleMergeRecords` | People | [The merge records](people/README.md#merge-and-undo) its older data lacks |
+  | `FillAuditKinds` | Membership | The kind of older audit entries that should have one, from their channel, their action and, for a merge, who did it |
+  | `CopyClubPhaseSchedule` | GameNights | The text of the club's phase schedule, from Membership's club settings (`IMembershipQueries.GetStoredPhaseScheduleAsync`, which only this step uses; a boundary test checks it) |
+  | `FillClubPhaseSchedule` | GameNights | The club's times and reminders, from that text or the defaults |
+  | `FillOpenNightPhaseSchedules` | Selection | The missing times of open nights with no published tables, from the times GameNights works out for them (`IGameNightQueries.GetNightPhaseSchedulesAsync`) |
   | `CopyClubSelectionDefaults` | Selection | The default selection mode, from Membership's club settings |
   | `RaisePendingHostNominated` | Selection | `HostNominated` in its outbox for each pending `GamesOffered` without one, so the host is signed up |
   | `CopyClubTableBuildingDefaults` | Seating | The club's table building defaults, from Membership's club settings |
   | `FillNightTableBuilding` | Seating | The table building strategy of an open night with none fixed: the one an organiser chose, else Seating's default |
   | `FreezeOpenNightPolicies` | Seating | The policy list of an open night that has none: its series', else the club's |
 
+  The three phase schedule steps run in that order, and none of them closes a phase. `ClubPhaseSchedule` keeps each of the
+  club's times and each phase's reminders in a column of its own. `FillClubPhaseSchedule` fills the empty ones from the
+  older text column, `Schedule`, which stays as it was and only the first two steps use. It turns a weekday and time into
+  days before the club's usual night (Membership's `MeetingDay`) and keeps the reminders. It uses the default for a time
+  that isn't set, for every time when the club has no usual night, and for all four when they come out of order.
 - **Restore keeps pending messages:** a restored backup's pending outbox messages stay pending, and the upgrade
   steps run while they are, so every handler that changes the club's data still runs after the restore. Only handlers
   marked `IMessagesPeople` (their effect leaves the app, such as the Notifications emails and pushes) are recorded in their
-  own inbox as having handled them, since the site told people after the backup was taken.
+  own inbox as having handled them, since the site told people after the backup was taken. People handles a
+  pending `NameClaimUndone`, stored by an older version, by raising `PeopleMergeUndone`.
 - **Club defaults have owners:** Seating holds the club's points per rank, default table building strategy
   and newcomer nights (`ClubTableBuildingDefaults`); Selection the default selection mode (`ClubSelectionDefaults`);
   GameNights the phase schedule (`ClubPhaseSchedule`). Each owner has a query and a set use case. Club defaults
-  (`ClubDefaultsScreen`) checks every value, then writes each owner, then Membership's own copy. No module but the owner
-  reads these values from `ClubSettingsDto`; a boundary test checks it.
+  (`ClubDefaultsScreen`) checks every value, then writes each owner, then Membership's own copy, except the
+  phase schedule's, which nothing writes. No module but the owner reads these values from `ClubSettingsDto`; a boundary test checks it.
 - **A night runs from its own settings:** its table building strategy, points and policy list are fixed when it opens, and
   each kept draft stores the rule data it was built with. Seating fixes the strategy and points (`GameNightOpened`): the
   night's own, else Seating's default then. GameNights stores only a strategy an organiser chose.
@@ -260,6 +280,7 @@ All under `src/Hosts/` ([hosts](hosts/README.md)):
 - **Stats:** stored sheets, recomputed by a worker when something they count changes; never computed per visit.
 - **Remembered searches:** Library keeps BGG's answers to game searches in memory until the site restarts
   (`IRememberedBggSearches`), at most 1,000.
+- **Import runs:** kept in memory, each person's last run only, until the site restarts (`ImportRuns`).
 - **Secrets:** in the deployment's Key Vault. The club's mail password is stored encrypted in the database with
   Data Protection.
 
@@ -268,14 +289,14 @@ All under `src/Hosts/` ([hosts](hosts/README.md)):
 | Worker | What it does |
 | --- | --- |
 | Minute worker | The timed work listed below |
-| Message worker | Sends queued messages through each person's channels |
+| Message worker | Sends queued messages through each person's notification channels |
 | Outbox dispatcher | Delivers each capability's domain events to their handlers |
 | Stats worker | Recomputes the stats periods marked out of date |
 | Backup worker | Takes the backup that is due and removes those past the kept period, always keeping the newest |
 
 Each minute, the minute worker:
 
-- opens each active series' next night when it is due
+- opens each active series' next night when its host call is due
 - opens and closes phases on their schedule, announces each opening and sends "closes soon" reminders
 - tells organisers when a night's tables out by time passes with no tables published
 - loads from BGG the details of imported games and of the games in members' collections, and re-reads members'

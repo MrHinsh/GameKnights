@@ -14,14 +14,14 @@ Which rules apply to a night's seating, and in what order. Each rule is hard (st
 
 ## How the choices differ
 
-Hard rules keep a strategy from a seat: Borda tries the person's next choice, STV's backers skip it. Soft rules order a contested seat: earlier rules in the organiser's order weigh more. A strategy's proposal lists what it could not satisfy, with the rule and its reason. On the Build tables screen each seat shows its warnings (hard) and hints (soft).
+Hard rules keep a strategy from a seat: Borda tries the person's next choice, STV's backers skip it. A soft rule prefers a seat or is against it, by its place in the organiser's order: earlier rules weigh more. STV follows soft rules when it seats someone at a game they marked OK. Newcomers off heavy games answers `Avoid` for a seat it is against. A strategy's proposal lists what it could not satisfy, with the rule and its reason. On the Build tables screen each seat shows its warnings (hard) and hints (soft).
 
 ## Strategies
 
 | Name | In one line | Status |
 | --- | --- | --- |
 | [KeepApart](KeepApart/README.md) | Two people the organisers have paired are never seated at the same table. | Hard |
-| [NewcomersOffHeavyGames](NewcomersOffHeavyGames/README.md) | Avoids seating a newcomer at a game at or above the weight limit where it can, unless they ranked it or asked for heavy. | Soft |
-| Prefer tables of at least N | Prefers tables of at least the number of players the club sets, the host included. | Soft |
-| [NewcomersAtTeachingTables](NewcomersAtTeachingTables/README.md) | Prefers a newcomer at a table whose host is willing to teach. | Soft |
-| [NeedsATeachAtTeachingTables](NeedsATeachAtTeachingTables/README.md) | Prefers someone who said Needs a teach at a table of that game whose host will teach. | Soft |
+| [NewcomersOffHeavyGames](NewcomersOffHeavyGames/README.md) | Avoids seating a newcomer at a game at or above the weight limit unless they ranked it, or are on any game and said heavy. | Soft |
+| Prefer tables of at least N | Prefers tables of at least N people, the host counted once. Off unless the club turns it on. | Soft |
+
+Prefer tables of at least N is `PreferTablesOfAtLeast`, with one setting, `minimumPlayers`: a whole number of 2 or more, 4 by default. The rules are listed in their starting order.

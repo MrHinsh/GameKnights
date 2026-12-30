@@ -12,7 +12,9 @@ workers, and the one deployable that runs them. Only hosts reference strategies.
 [architecture.md](../architecture.md) for each project's role.
 
 Club settings (`ClubDefaultsScreen`) composes the club's defaults from their owners: it checks every value,
-then writes Seating, Selection, GameNights and Membership's copy. The night operations' answers take their selection
+then writes Seating, Selection, GameNights and Membership's copy, except the phase schedule's, which nothing writes.
+Its answer (`ClubDefaultsView`) is in `GameKnights.Api.Client/Screens`, with the other composed views, because its
+facts belong to Membership, GameNights, Selection and Seating. The night operations' answers take their selection
 mode and table building strategy from Selection and Seating. A restore runs the same upgrade steps as a start-up.
 A restore keeps the backup's pending messages for delivery: the upgrade steps run while they are pending, then
 each handler marked `IMessagesPeople` is recorded as having handled them, so nobody is told twice.
@@ -126,6 +128,24 @@ with GameNights' last-came dates), the audit trail, past nights, your nights and
 (`DemocracyNightScreen`, `AppFeedbackScreen`, `WaitingListScreen` and `WithdrawFromNightScreen` among them). `NightViewer` finds
 who is asking, by account or by the name the browser remembers.
 The minute worker deletes app feedback 365 days after it was given.
+
+What some of them are composed from:
+
+- **Registering with a ballot** (`RegisterWithBallotScreen`) registers someone and saves their ballot in one step, for
+  every registration operation and tool. It asks Selection whether the ballot would be accepted
+  (`WouldAcceptBallotAsync`), registers through GameNights, then saves the ballot through Selection. If Selection refuses
+  then, it withdraws only the registration it made, and no message goes out for it.
+- **An organiser's sign-ups and picks for a member** (`ForMemberScreen`) go through GameNights and Selection, on the
+  channel for someone else. When it signs a member up with a ballot it uses `RegisterWithBallotScreen` on that channel.
+- **What closing a phase would leave** (`NightControlScreen`, organisers only) comes from GameNights' registrations,
+  Selection's offered games and who has chosen, and People's names. Night control asks Seating whether a night's tables
+  are published with `GetNightsWithPublishedTablesAsync`, which reads no tables.
+- **The members read** (`MembersScreen`) comes from People's accounts, name-only members and merged names
+  (`GetMergedNamesWithUndoAsync`), Membership's roles and matching accounts, Seating's newcomers and GameNights' last
+  night each came to (`LastNightRegisteredAsync`).
+- **The Export page's counts** come from each owner's count query: People's (`CountPeopleAsync`), GameNights' and
+  Library's. No file is built to show them. The file itself (`GET /api/admin/export/club.json`) comes with its own counts
+  in the `Export-Counts` header, which `export_club_data` gives beside the file's text.
 
 Two more each make one sign-in check:
 

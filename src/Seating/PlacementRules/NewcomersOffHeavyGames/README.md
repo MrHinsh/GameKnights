@@ -8,13 +8,13 @@ A first night at the club at a heavy game nobody warned you about is a poor welc
 
 ## What it allows
 
-- Organisers keep people new to the club off heavy games they did not choose.
+- Organisers prefer to seat people new to the club away from heavy games they did not choose. It never keeps anyone from a seat.
 - Organisers set the weight limit.
 
 ## How it works
 
 1. A person is new for their first nights (three by default), or when an organiser has marked them new on Members.
-2. The rule steers a newcomer away from a game whose BoardGameGeek weight is at the limit or above, unless they ranked that game themselves, or are on any game and asked for heavy, whatever the limit. A game not on BGG given no weight is left alone, and Build tables hints that it has no weight.
+2. The rule avoids seating a newcomer at a game whose BoardGameGeek weight is at the limit or above (`Avoid`), unless they ranked it, or are on any game and said heavy, whatever the limit. A game with no weight is not avoided, and Build tables hints that it has no weight.
 3. A host is never moved from their own game.
 
 ---
@@ -25,7 +25,7 @@ From NewcomersOffHeavyGamesSettings:
 
 | Setting | What it changes | Default |
 | --- | --- | --- |
-| WeightLimit | The BoardGameGeek weight at or above which newcomers are kept off a game they did not rank, unless they are on any game and asked for heavy; from 1 to 5 | 3.0 |
+| WeightLimit | The BoardGameGeek weight at or above which the rule avoids seating newcomers at a game they did not rank, unless they are on any game and said heavy; from 1 to 5 | 3.0 |
 
 ## Journeys
 

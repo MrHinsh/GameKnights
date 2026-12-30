@@ -15,7 +15,7 @@ Borda runs the most popular games but can leave a popular game oversubscribed. S
 
 1. Each nomination is its own table. Its quota is the seats left once its host has one: the host's maximum players, less one.
 2. Each person backs their highest-ranked game still running; an empty place is passed over. Their OK marks are an equal last choice: once all their ranked games are out, their vote is split equally across their OK games still running. The split is for counting only: seats go to whole people, nobody is seated twice, and the count is exact and the same whatever order the ballots come in.
-3. A table whose backers fill its seats is elected. Who stays: those who ranked it higher, by the place it holds on their ballot (a 3rd alone is a 3rd; OK backers come after everyone who ranked it), then those with no other choice left, then soft policies in the organiser's order, then a seeded draw. The rest move on, as whole people, to their next choice. A split backer seated at one table no longer counts for another; a table that falls short without them waits for the next round, and a split backer still waiting at the end takes one seat at the emptiest of their OK tables with room.
+3. A table whose backers fill its seats is elected. Who stays: those who ranked it higher, by the place it holds on their ballot (a 3rd alone is a 3rd; OK backers come after everyone who ranked it), then those with no other choice left, then soft policies in the organiser's order, then a seeded draw. The rest move on, as whole people, to their next choice. A split backer seated at one table no longer counts for another; a table that falls short without them waits for the next round, and a split backer still waiting at the end takes one seat at the one of their OK tables with room that the soft rules prefer for them, else the emptiest.
 4. A host runs one game: once one of their tables is elected, their other nominations drop out.
 5. When no table fills, the weakest (fewest backers) drops out; a tie goes to the seeded draw. A table short of players that people who will play any game can bring up to its minimum, the best backed first, is not the one to drop.
 6. It stops when the games left all reach their minimum players and are no more than the number of games to run (the organiser's number and the table limit, where set).
@@ -60,4 +60,4 @@ STV runs on ballots with OK marks, counting them as an equal last choice. A nigh
 - **Messages:** none.
 - **Data:** none of its own.
 - **Projects:** GameKnights.Seating.TableBuilding.Stv (core).
-- **Placement rules:** Hard placement rules keep a person from a seat; soft rules order who stays at a full table.
+- **Placement rules:** Hard placement rules keep a person from a seat; soft rules order who stays at a full table and choose between a person's OK tables.
