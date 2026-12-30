@@ -309,6 +309,126 @@ public class StrategySnapshotTests(StrategySnapshotTests.App app) : IClassFixtur
         Assert.Equal(new PointsPerRank(9, 8, 7, 6), await sp.GetRequiredService<ISeatingQueries>().GetNightOpeningPointsAsync(holding, Ct));
     }
 
+    /// <summary>
+    /// #115: no night opens between the reading of the open nights and the saving of a new club default. One that is opening
+    /// waits and takes the new default, whichever module's default is changing.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    [Trait("Category", "Integration")]
+    public async Task A_night_opening_while_a_club_default_changes_waits_and_takes_the_new_one(bool tableBuilding)
+    {
+        using var organiser = await app.SignedInAsync("Alex Organiser");
+        await SetDefaultsAsync(organiser, "Democracy", "Borda", OpenedPoints);
+        await app.DeliverAsync();
+        var date = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(tableBuilding ? 131 : 130);
+        Task<GameNightId>? opening = null;
+        var openedMeanwhile = false;
+
+        async Task<GameNightId> OpenAsync()
+        {
+            using var other = app.Services.CreateScope();
+            var opened = await other.ServiceProvider.GetRequiredService<IScheduleNights>().CreateOneOffAsync(new OneOffNightRequest(date, new TimeOnly(19, 0), null, "Opening meanwhile", null, null), Organiser, CancellationToken.None);
+            return opened.Value!.Id;
+        }
+
+        using (var changing = app.Services.CreateScope())
+        {
+            var sp = changing.ServiceProvider;
+            var nights = OpensAfterReading.Wrap(sp.GetRequiredService<IGameNightQueries>(), async () =>
+            {
+                // Another request: nothing of the change's own turn goes with it.
+                using (ExecutionContext.SuppressFlow())
+                {
+                    opening = Task.Run(OpenAsync, CancellationToken.None);
+                }
+
+                openedMeanwhile = await Task.WhenAny(opening, Task.Delay(TimeSpan.FromSeconds(2), Ct)) == opening;
+            });
+            if (tableBuilding)
+            {
+                var set = (ISetClubTableBuildingDefaults)ActivatorUtilities.CreateInstance(sp, sp.GetRequiredService<ISetClubTableBuildingDefaults>().GetType(), nights);
+                Assert.True((await set.SetAsync(new ClubTableBuildingDefaults("ByHand", Points(OpenedPoints), 3), Organiser, Ct)).IsSuccess);
+            }
+            else
+            {
+                var snapshots = ActivatorUtilities.CreateInstance<NightSettingsSnapshot>(sp, nights);
+                var set = (ISetClubSelectionDefaults)ActivatorUtilities.CreateInstance(sp, sp.GetRequiredService<ISetClubSelectionDefaults>().GetType(), snapshots);
+                Assert.True((await set.SetAsync("KitMode", Organiser, Ct)).IsSuccess);
+            }
+        }
+
+        var night = await opening!;
+        Assert.False(openedMeanwhile, "The night opened between the reading of the open nights and the saving of the new default.");
+        await app.DeliverAsync();
+        using var scope = app.Services.CreateScope();
+        if (tableBuilding)
+        {
+            var key = $"night:{night.Value}:table-building";
+            Assert.Equal("ByHand", (await scope.ServiceProvider.GetRequiredService<SeatingDbContext>().PlacementSettings.SingleAsync(s => s.Key == key, Ct)).Value);
+        }
+        else
+        {
+            Assert.Equal("KitMode", await ModeNameAsync(scope.ServiceProvider, night));
+        }
+    }
+
+    /// <summary>#115: a night's settings already stored are kept when they are added again in a turn, and the rest of the turn still saves.</summary>
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task Settings_added_again_in_a_turn_keep_the_first_and_the_turn_still_saves()
+    {
+        var (first, second) = (GameNightId.New(), GameNightId.New());
+        static GameKnights.Selection.Domain.Settings.NightSettings Of(GameNightId night, string mode) =>
+            GameKnights.Selection.Domain.Settings.NightSettings.Take(night, new SelectionClubSettings(mode, 3, 3), DateTimeOffset.UtcNow);
+        using (var before = app.Services.CreateScope())
+        {
+            await before.ServiceProvider.GetRequiredService<ISelectionRepository>().AddNightSettingsOnceAsync(Of(first, "Democracy"), Ct);
+        }
+
+        using (var turn = app.Services.CreateScope())
+        {
+            var repo = turn.ServiceProvider.GetRequiredService<ISelectionRepository>();
+            Assert.Equal("Democracy", await repo.InTurnAsync(async () =>
+            {
+                var kept = await repo.AddNightSettingsOnceAsync(Of(first, "KitMode"), Ct);
+                await repo.AddNightSettingsOnceAsync(Of(second, "KitMode"), Ct);
+                return kept.ToSettings().Mode;
+            }, Ct));
+        }
+
+        using var scope = app.Services.CreateScope();
+        var stored = scope.ServiceProvider.GetRequiredService<ISelectionRepository>();
+        Assert.Equal("Democracy", (await stored.GetNightSettingsAsync(first, Ct))!.ToSettings().Mode);
+        Assert.Equal("KitMode", (await stored.GetNightSettingsAsync(second, Ct))!.ToSettings().Mode);
+    }
+
+    /// <summary>GameNights' answers, with something done straight after the open nights are read.</summary>
+    public class OpensAfterReading : System.Reflection.DispatchProxy
+    {
+        private IGameNightQueries _inner = null!;
+        private Func<Task> _then = null!;
+
+        public static IGameNightQueries Wrap(IGameNightQueries inner, Func<Task> then)
+        {
+            var proxy = Create<IGameNightQueries, OpensAfterReading>();
+            ((OpensAfterReading)(object)proxy)._inner = inner;
+            ((OpensAfterReading)(object)proxy)._then = then;
+            return proxy;
+        }
+
+        protected override object? Invoke(System.Reflection.MethodInfo? targetMethod, object?[]? args) =>
+            targetMethod!.Name == nameof(IGameNightQueries.GetOpenOrRestorableAsync) ? ReadThenAsync() : targetMethod.Invoke(_inner, args);
+
+        private async Task<IReadOnlyList<(GameNightId Id, string? SelectionMode, string? TableBuilding)>> ReadThenAsync()
+        {
+            var open = await _inner.GetOpenOrRestorableAsync(CancellationToken.None);
+            await _then();
+            return open;
+        }
+    }
+
     [Fact]
     [Trait("Category", "Integration")]
     public async Task The_app_does_not_start_without_a_selection_mode()

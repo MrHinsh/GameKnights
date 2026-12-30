@@ -239,24 +239,28 @@ internal sealed class SetClubSelectionDefaults(ISelectionRepository repo, IMembe
             return Refuse.Invalid("option-invalid", "Choose one of the options offered.");
         }
 
-        // Only a change of mode can move a night, so a save that keeps the mode the club runs reads no nights.
-        var current = await snapshots.ClubNowAsync(ct);
-        if (!mode.Equals(current.Mode, StringComparison.OrdinalIgnoreCase))
+        // In one turn: a night opens before it and is fixed with the mode in force, or after it and takes the new one.
+        return await repo.InTurnAsync(async () =>
         {
-            await snapshots.FixOpenNightsAsync(current, ct);
-        }
+            // Only a change of mode can move a night, so a save that keeps the mode the club runs reads no nights.
+            var current = await snapshots.ClubNowAsync(ct);
+            if (!mode.Equals(current.Mode, StringComparison.OrdinalIgnoreCase))
+            {
+                await snapshots.FixOpenNightsAsync(current, ct);
+            }
 
-        if (await repo.GetClubDefaultsAsync(ct) is { } stored)
-        {
-            stored.Set(mode);
-        }
-        else
-        {
-            repo.AddClubDefaults(ClubSelectionDefaults.Start(mode));
-        }
+            if (await repo.GetClubDefaultsAsync(ct) is { } stored)
+            {
+                stored.Set(mode);
+            }
+            else
+            {
+                repo.AddClubDefaults(ClubSelectionDefaults.Start(mode));
+            }
 
-        await repo.SaveAsync(ct);
-        return Result<string>.Ok(mode);
+            await repo.SaveAsync(ct);
+            return Result<string>.Ok(mode);
+        }, ct);
     }
 }
 

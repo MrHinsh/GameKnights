@@ -145,16 +145,14 @@ internal sealed class SetClubTableBuildingDefaults(
             return refused;
         }
 
-        await SaveAsync(repo, defaults, ct);
-        return Result<ClubTableBuildingDefaults>.Ok(defaults);
-    }
-
-    /// <summary>Unfixed open nights keep the defaults in force until now; they and the new defaults save in one transaction.</summary>
-    private async Task SaveAsync(IPlacementSettingsRepository store, ClubTableBuildingDefaults defaults, CancellationToken ct)
-    {
-        await TableBuildingData.FixOpenNightsAsync(store, nights, selection, ct);
-        await TableBuildingData.SetClubAsync(store, defaults, ct);
-        await store.SaveAsync(ct);
+        // In one turn: a night opens before it and is fixed with the defaults in force, or after it and takes the new ones.
+        return await repo.InTurnAsync(async () =>
+        {
+            await TableBuildingData.FixOpenNightsAsync(repo, nights, selection, ct);
+            await TableBuildingData.SetClubAsync(repo, defaults, ct);
+            await repo.SaveAsync(ct);
+            return Result<ClubTableBuildingDefaults>.Ok(defaults);
+        }, ct);
     }
 
     public static Refusal? Problem(ClubTableBuildingDefaults d) =>

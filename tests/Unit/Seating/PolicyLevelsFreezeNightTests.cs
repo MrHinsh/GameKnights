@@ -95,6 +95,7 @@ public class PolicyLevelsFreezeNightTests
     {
         public List<(string Key, string? Value)> Writes { get; } = [];
         public IOutbox Outbox { get; } = new ListOutbox();
+        public Task<T> InTurnAsync<T>(Func<Task<T>> change, CancellationToken ct) => change();
         public Task<IReadOnlyDictionary<string, string>> GetAllAsync(CancellationToken ct) => Task.FromResult<IReadOnlyDictionary<string, string>>(stored);
         public Task SetAsync(string key, string? value, CancellationToken ct)
         {

@@ -266,6 +266,8 @@ public sealed class PlacementSettingsRepository(SeatingDbContext db, IServiceSco
         }
     }
 
+    public Task<T> InTurnAsync<T>(Func<Task<T>> change, CancellationToken ct) => db.InTurnAsync(change, ct);
+
     /// <summary>
     /// Saves; a night's fixed value (a <c>night:</c> key) is insert-once (#117): one another scope saved meanwhile is
     /// kept, this one dropped, and the rest saved, so a save never fails because a read fixed the same night first.
