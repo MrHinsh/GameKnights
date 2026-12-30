@@ -91,8 +91,8 @@ public sealed class NightTools
         return $"You are on the waiting list for the night {gameNightId}.";
     }
 
-    [McpServerTool(Name = "suggest_names", ReadOnly = true, Idempotent = true)]
-    [Description("Club names that start like what is typed (a first name or a surname, ignoring case and accents), as the club link's \"Join the club\" field suggests them: at most 5, each with its person id and lastCame, the date of the last night they came to (null if never). Needs at least 2 letters (else the error suggest-too-short); limited to 20 calls a minute (else suggest-rate-limited). People who sign in with an account are not listed.")]
+    [McpServerTool(Name = "suggest_names", Destructive = false, Idempotent = true)]
+    [Description("Club names that start like what is typed (a first name or a surname, ignoring case and accents), as the club link's \"Join the club\" field suggests them: at most 5, each with its person id and lastCame, the date of the last night they came to (null if never). Needs at least 2 letters (else the error suggest-too-short); limited to 20 calls a minute (else suggest-rate-limited). People who sign in with an account are not listed. Giving the club's current link makes the signed-in person a member if they are not one yet.")]
     public static async Task<IReadOnlyList<NameSuggestion>> SuggestNames(
         IClubApi api,
         [Description("The club link's token, the part after /n/ in the club link.")] string link,

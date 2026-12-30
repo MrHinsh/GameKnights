@@ -1,6 +1,7 @@
 using System.Net;
 using System.Security.Claims;
 using GameKnights.Api.Client.Screens;
+using GameKnights.GameNights.Mcp;
 using GameKnights.Library.Mcp;
 using GameKnights.Membership.Contracts;
 using GameKnights.People.Contracts;
@@ -88,6 +89,22 @@ public sealed class ClubLinkMakesMembersTests(ApiApp app) : IClassFixture<ApiApp
 
         Assert.Equal(RoleDto.Member, await RoleAsync(id));
         Assert.NotNull((await CollectionTools.GetCollection(tools, Ct)).Games);
+    }
+
+    /// <summary>Looking up a name by the link joins them, so an assistant is not told the tool only reads.</summary>
+    [Fact]
+    public async Task Suggesting_names_by_the_link_makes_them_a_member_and_is_not_marked_as_only_reading()
+    {
+        var (client, id) = await SomeoneNewAsync();
+
+        await NightTools.SuggestNames(ToolApi.For(client), app.ClubLink, "gus", Ct);
+
+        Assert.Equal(RoleDto.Member, await RoleAsync(id));
+        var mark = typeof(NightTools).GetMethod(nameof(NightTools.SuggestNames))!
+            .GetCustomAttributes(typeof(ModelContextProtocol.Server.McpServerToolAttribute), false)
+            .Cast<ModelContextProtocol.Server.McpServerToolAttribute>().Single();
+        Assert.False(mark.ReadOnly);
+        Assert.False(mark.Destructive);
     }
 
     /// <summary>The order makes no difference: this browser used the link, then they signed in from another page.</summary>
