@@ -3,11 +3,9 @@ using GameKnights.SharedKernel;
 
 namespace GameKnights.Library.Domain;
 
-/// <summary>A game, stored once, filled from BGG and refreshed on a schedule, never on page load.</summary>
+/// <summary>A game, stored once and loaded from BGG once, never on page load; it does not expire.</summary>
 public sealed class Game
 {
-    public static readonly TimeSpan StaleAfter = TimeSpan.FromDays(7);
-
     private Game() { }
 
     public GameId Id { get; private set; }
@@ -33,7 +31,19 @@ public sealed class Game
     public int PlayingTimeMinutes { get; private set; }
     public decimal Weight { get; private set; }
     public decimal BggRating { get; private set; }
+    /// <summary>When the game was last saved. Nothing reads it: the version of the site before this one needs it.</summary>
     public DateTimeOffset FetchedAt { get; private set; }
+
+    /// <summary>
+    /// When BGG itself answered for the game: from then on it is never asked for again. Empty for a game from a club file
+    /// until it is loaded, and always for a game not on BGG.
+    /// </summary>
+    public DateTimeOffset? BggAnsweredAt { get; private set; }
+
+    /// <summary>BGG lists it as an expansion or accessory, so it is never a game to host.</summary>
+    public bool AddOn { get; private set; }
+
+    public void MarkAddOn() => AddOn = true;
 
     private List<ExpansionLink> _expansions = [];
 
@@ -42,10 +52,10 @@ public sealed class Game
 
     private List<string> _mechanisms = [];
 
-    /// <summary>BGG's mechanisms for the game, cached with it (FR-013).</summary>
+    /// <summary>BGG's mechanisms for the game, kept with it (FR-013).</summary>
     public IReadOnlyList<string> Mechanisms => _mechanisms;
 
-    /// <summary>BGG's description, as plain text, cached with the game (FR-013).</summary>
+    /// <summary>BGG's description, as plain text, kept with the game (FR-013).</summary>
     public string? Description { get; private set; }
 
     private List<string> _gameTypes = [];
@@ -66,8 +76,32 @@ public sealed class Game
         return g;
     }
 
+    /// <summary>BGG answered for the game: its details are filled in, unless BGG had already answered for it.</summary>
+    public void LoadFromBgg(GameReferenceData data, DateTimeOffset now)
+    {
+        Update(data, now);
+        if (data.AddOn)
+        {
+            MarkAddOn();
+        }
+
+        MarkBggAnswered(now);
+    }
+
+    /// <summary>BGG has answered, whether or not it knew the game: what is saved stays, and it is not asked for again.</summary>
+    public void MarkBggAnswered(DateTimeOffset now) => BggAnsweredAt ??= now;
+
+    /// <summary>
+    /// Fill the game in, unless BGG has already answered for it. The details may come from a club file, so this alone does
+    /// not say that BGG answered.
+    /// </summary>
     public void Update(GameReferenceData data, DateTimeOffset now)
     {
+        if (BggAnsweredAt is not null)
+        {
+            return;
+        }
+
         Name = data.Name;
         ImageUrl = data.ImageUrl;
         MinPlayers = Math.Max(1, data.MinPlayers);
@@ -83,7 +117,7 @@ public sealed class Game
         FetchedAt = now;
     }
 
-    /// <summary>A game not on BGG, as its host describes it (FR-012d); the BGG refresh skips it.</summary>
+    /// <summary>A game not on BGG, as its host describes it (FR-012d); it is never asked for on BGG.</summary>
     public static Game NotOnBgg(OwnGameInput input, PersonId by, DateTimeOffset now)
     {
         var g = new Game { Id = GameId.New(), AddedBy = by };
@@ -104,8 +138,6 @@ public sealed class Game
         _gameTypes = Contracts.GameTypes.Normalise(input.GameTypes).ToList();
         FetchedAt = now;
     }
-
-    public bool IsStale(DateTimeOffset now) => BggId is not null && now - FetchedAt > StaleAfter;
 }
 
 

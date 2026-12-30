@@ -45,7 +45,8 @@ public sealed class MemberCollectionStorageTests : IDisposable
             var mine = (await store.GetAsync(bella, ct))!;
             Assert.Equal(("bella", CollectionSyncState.Synced, 2), (mine.BggUsername, mine.State, mine.Entries.Count));
             Assert.Equal([13], (await store.GetEntriesForAsync([13], ct)).Where(e => e.WantToPlay).Select(e => e.BggId));
-            Assert.Equal([5, 13], await store.GetMissingDetailsAsync(10, ct));
+            Assert.Equal([5, 13], await store.GetMissingDetailsAsync([], 10, ct));
+            Assert.Equal([13], await store.GetMissingDetailsAsync([5], 1, ct)); // left out before the limit
             Assert.Empty(await store.GetDueAsync(now, 10, ct));
 
             // Re-read: Acquire kept, Catan gone, Bohnanza new.
@@ -110,7 +111,7 @@ public sealed class MemberCollectionStorageTests : IDisposable
     }
 
     private static SyncMemberCollections Sync(GamesDbContext db, IMemberCollectionImport bgg) =>
-        new(new MemberCollectionRepository(db), new GameRepository(db), bgg, new NoDetails(), new SqlLease(db, TimeProvider.System), new NoAccounts(), TimeProvider.System,
+        new(new MemberCollectionRepository(db), new GameRepository(db), bgg, new NoDetails(), new SqlLease(db, TimeProvider.System), new MemoryGameLoadingProgress(), new NoAccounts(), TimeProvider.System,
             Microsoft.Extensions.Logging.Abstractions.NullLogger<SyncMemberCollections>.Instance);
 
     /// <summary>BGG, which answers that the member owns Acquire once <paramref name="meanwhile"/> has happened.</summary>

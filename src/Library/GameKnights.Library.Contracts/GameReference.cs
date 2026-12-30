@@ -2,11 +2,27 @@ namespace GameKnights.Library.Contracts;
 
 /// <summary>
 /// A search hit from a game reference source. AddOn: BGG lists it as an expansion or accessory (promos are
-/// either), never a game to host; it is kept so a cached copy of it is left out of the results too.
+/// either), never a game to host; it is kept so a saved copy of it is marked and left out of the results too.
 /// </summary>
 public sealed record ReferenceSearchHit(int BggId, string Name, int? Year, bool AddOn = false);
 
-/// <summary>Slot: a game reference source (BGG XML API, or the recorded stand-in).</summary>
+/// <summary>
+/// The game reference source (BGG) did not answer: a failed connection, an error, no answer in time, an answer that
+/// can't be read, or a request it kept queued. Someone who stops waiting is not this: their cancellation passes through.
+/// </summary>
+public sealed class BggUnavailableException : Exception
+{
+    public BggUnavailableException() { }
+
+    public BggUnavailableException(string message) : base(message) { }
+
+    public BggUnavailableException(string message, Exception inner) : base(message, inner) { }
+}
+
+/// <summary>
+/// Slot: a game reference source (BGG XML API, or the recorded stand-in). When it does not answer, each of these throws
+/// <see cref="BggUnavailableException"/>.
+/// </summary>
 public interface IGameReference
 {
     Task<IReadOnlyList<ReferenceSearchHit>> SearchAsync(string query, CancellationToken ct);

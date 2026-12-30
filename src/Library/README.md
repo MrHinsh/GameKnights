@@ -8,7 +8,7 @@ Every night is about games. Library keeps game details from BoardGameGeek close 
 
 ## What it owns
 
-Games, as a cache of BGG data; game search; and the club's Collection, built by syncing members' BGG collections, with search, filters and each game's owners. It is designed for thousands of games: it is read a page at a time, search and filters run in the database, and sync goes through the one throttled BGG queue.
+Games, loaded from BGG once and kept; game search, from the club's own games at once and then with BGG's other matches; and the club's Collection, built by syncing members' BGG collections, with search, filters and each game's owners. It is designed for thousands of games: it is read a page at a time, search and filters run in the database, and sync goes through the one throttled BGG queue.
 
 What every member wants to play, most wanted first with who wants each (`GET /api/want-to-play`, `get_club_want_to_play`) is what Sheet view's Useful links shows. Who may read it and the Collection is asked of `ICollectionAccess`, which the API host answers (`ClubAccess`).
 

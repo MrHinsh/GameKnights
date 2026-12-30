@@ -42,9 +42,9 @@ public class MemberCollectionSyncTests
         public Task<IReadOnlyList<CollectionEntry>> GetEntriesAsync(CancellationToken ct) => Task.FromResult<IReadOnlyList<CollectionEntry>>(All.SelectMany(c => c.Entries).ToList());
         public Task<IReadOnlyList<CollectionEntry>> GetEntriesForAsync(IReadOnlyCollection<int> bggIds, CancellationToken ct) =>
             Task.FromResult<IReadOnlyList<CollectionEntry>>(All.SelectMany(c => c.Entries).Where(e => bggIds.Contains(e.BggId)).ToList());
-        public Task<IReadOnlyList<int>> GetMissingDetailsAsync(int take, CancellationToken ct) =>
+        public Task<IReadOnlyList<int>> GetMissingDetailsAsync(IReadOnlyCollection<int> except, int take, CancellationToken ct) =>
             Task.FromResult<IReadOnlyList<int>>(All.SelectMany(c => c.Entries).Select(e => e.BggId).Distinct()
-                .Where(id => Games is null || Games.All.All(g => g.BggId != id)).Take(take).ToList());
+                .Where(id => !except.Contains(id) && (Games is null || Games.All.All(g => g.BggId != id))).Order().Take(take).ToList());
         public Task<IReadOnlyList<(PersonId Person, DateTimeOffset? LastSyncedAt)>> GetLinkedAsync(CancellationToken ct) =>
             Task.FromResult<IReadOnlyList<(PersonId Person, DateTimeOffset? LastSyncedAt)>>([.. All.Select(c => (c.PersonId, c.LastSyncedAt))]);
         public void Add(MemberCollection collection) => All.Add(collection);
@@ -93,31 +93,6 @@ public class MemberCollectionSyncTests
         }
     }
 
-    private sealed class FakeBggCollections : IMemberCollectionImport
-    {
-        public Dictionary<string, IReadOnlyList<CollectionItem>> Users { get; } = new(StringComparer.OrdinalIgnoreCase);
-        public bool Queued { get; set; }
-        /// <summary>How reading each username goes wrong, for those that do.</summary>
-        public Dictionary<string, Func<Exception>> Breaks { get; } = new(StringComparer.OrdinalIgnoreCase);
-        /// <summary>What happens in the club while BGG is being read, once.</summary>
-        public Func<Task>? Meanwhile { get; set; }
-        public async Task<IReadOnlyList<CollectionItem>?> ReadAsync(string bggUsername, CancellationToken ct)
-        {
-            if (Meanwhile is { } meanwhile)
-            {
-                Meanwhile = null;
-                await meanwhile();
-            }
-
-            if (Breaks.TryGetValue(bggUsername, out var broken))
-            {
-                throw broken();
-            }
-
-            return Queued ? throw new HttpRequestException("BGG kept the request queued.") : Users.GetValueOrDefault(bggUsername);
-        }
-    }
-
     private sealed class AlwaysLease : ILease
     {
         public Task<bool> TryAcquireAsync(string name, TimeSpan duration, CancellationToken ct) => Task.FromResult(true);
@@ -154,6 +129,7 @@ public class MemberCollectionSyncTests
         public FindAGameTests.Games Games { get; } = new();
         public FakeBggCollections Bgg { get; } = new();
         public FakeGameReference Reference { get; } = new();
+        public FakeGameLoadingProgress Progress { get; } = new();
         public Accounts Accounts { get; } = new();
         public RecordingLog Log { get; } = new();
         public SyncMemberCollections Sync { get; }
@@ -167,7 +143,7 @@ public class MemberCollectionSyncTests
                 Reference.Games[id] = new GameReferenceData(id, name, null, 2, 5, 4, 60, 2.3m, 7.2m);
             }
 
-            Sync = new SyncMemberCollections(Collections, Games, Bgg, Reference, new AlwaysLease(), Accounts, Clock, Log);
+            Sync = new SyncMemberCollections(Collections, Games, Bgg, Reference, new AlwaysLease(), Progress, Accounts, Clock, Log);
             Club = new ClubCollection(Collections, Games, new Names());
         }
     }
@@ -624,6 +600,42 @@ public class MemberCollectionSyncTests
         w.Reference.Breaks = null;
         await w.Sync.RunDueAsync(5, Ct);
         Assert.Equal("Acquire", Assert.Single(w.Games.All).Name);
+    }
+
+    [Fact]
+    public async Task A_collection_game_BGG_does_not_know_is_asked_for_once_and_a_failed_ask_marks_nothing()
+    {
+        var w = new World();
+        w.Bgg.Users["daisy"] = [Own((999, "Not on BGG any more")), Own(Acquire)];
+        await w.Sync.UsernameChangedAsync(Daisy, "daisy", Ct);
+        w.Reference.Down = true;
+        await w.Sync.RunDueAsync(5, Ct);
+        Assert.Empty(w.Progress.UnknownBggIds);
+
+        w.Reference.Down = false;
+        await w.Sync.RunDueAsync(5, Ct);
+        Assert.Equal([999], w.Progress.UnknownBggIds);
+        Assert.Equal("Acquire", Assert.Single(w.Games.All).Name);
+        Assert.NotNull(w.Games.All[0].BggAnsweredAt);
+
+        // The minute worker's next runs, each with its own scope: nothing is left to ask for.
+        var calls = w.Reference.ManyCalls.Count;
+        var next = new SyncMemberCollections(w.Collections, w.Games, w.Bgg, w.Reference, new AlwaysLease(), w.Progress, w.Accounts, w.Clock, w.Log);
+        await next.RunDueAsync(5, Ct);
+        Assert.Equal(calls, w.Reference.ManyCalls.Count);
+    }
+
+    [Fact]
+    public async Task An_expansion_in_a_collection_is_saved_with_its_mark()
+    {
+        var w = new World();
+        w.Reference.Games[926] = new GameReferenceData(926, "Catan: Cities & Knights", null, 3, 4, 4, 90, 3m, 7m, AddOn: true);
+        w.Bgg.Users["daisy"] = [Own((926, "Catan: Cities & Knights"))];
+        await w.Sync.UsernameChangedAsync(Daisy, "daisy", Ct);
+
+        await w.Sync.RunDueAsync(5, Ct);
+
+        Assert.True(Assert.Single(w.Games.All).AddOn);
     }
 
     [Fact]
