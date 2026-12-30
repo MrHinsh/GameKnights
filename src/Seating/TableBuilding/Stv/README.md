@@ -13,7 +13,7 @@ Borda runs the most popular games but can leave a popular game oversubscribed. S
 
 ## How it works
 
-1. Each nomination is its own table. Its quota is its seat limit: the host's maximum players (the host takes one seat).
+1. Each nomination is its own table. Its quota is the seats left once its host has one: the host's maximum players, less one.
 2. Each person backs their highest-ranked game still running; an empty place is passed over. Their OK marks are an equal last choice: once all their ranked games are out, their vote is split equally across their OK games still running. The split is for counting only: seats go to whole people, nobody is seated twice, and the count is exact and the same whatever order the ballots come in.
 3. A table whose backers fill its seats is elected. Who stays: those who ranked it higher, by the place it holds on their ballot (a 3rd alone is a 3rd; OK backers come after everyone who ranked it), then those with no other choice left, then soft policies in the organiser's order, then a seeded draw. The rest move on, as whole people, to their next choice. A split backer seated at one table no longer counts for another; a table that falls short without them waits for the next round, and a split backer still waiting at the end takes one seat at the emptiest of their OK tables with room.
 4. A host runs one game: once one of their tables is elected, their other nominations drop out.
@@ -32,7 +32,7 @@ From StvSettings:
 
 | Setting | What it changes | Default |
 | --- | --- | --- |
-| None | StvSettings has no settings; the quota is each table's seat limit | — |
+| None | StvSettings has no settings; the quota is the seats left at each table once its host has one | — |
 
 ## OK marks
 
