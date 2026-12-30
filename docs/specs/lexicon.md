@@ -27,7 +27,7 @@ These are the system's terms, set by the API and system spec. What a screen show
 
 | Term | Meaning | Not |
 | --- | --- | --- |
-| Club link | The club's one shared link (`/n/{link}`), the same until an organiser resets it. Anyone not signed in who has it sees every upcoming night, signs up, hosts, picks games and sees the tables with no account | Open link, invite link |
+| Club link | The club's one shared link (`/n/{link}`), the same until an organiser resets it. Anyone with it, signed in or not, sees every upcoming night, signs up, hosts, picks games and sees the tables with no account | Open link, invite link |
 | Game night | One dated occurrence, from a series or one-off | Event (a domain event in the code) |
 | Current night | The next night that is not closed or cancelled, by date and then start time (`GetCurrentAsync`) | |
 | Active night | A night whose host call has opened and which has not yet happened or been cancelled | |
