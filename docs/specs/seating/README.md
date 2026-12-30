@@ -6,35 +6,36 @@ Code: `src/Seating/` ([README](../../../src/Seating/README.md)). Behaviour: [beh
 
 ## What it owns
 
-Tables, seats, the draft and the published tables; the organiser's changes by hand; the history of every build;
-the table building strategies (By hand, Borda, STV); the placement rules people see as Policies, which are on and
-in what order at each level, and each rule's own data such as the keep-apart pairs; the table analyses; the tables
-CSV and the print view. It is the only system that writes seats, and it works out each game's points.
+- Tables, seats, the draft and the published tables, and the organiser's changes by hand. It is the only system that
+  writes seats.
+- The history of every build.
+- The table building strategies: By hand, Borda and STV.
+- Each game's points, which it works out.
+- The placement rules people see as Policies: which are on and in what order at each level, and each rule's own data,
+  such as the keep-apart pairs.
+- The table analyses, the tables CSV and the print view.
+- The club's points per rank, default table building strategy and newcomer nights (`ClubTableBuildingDefaults`).
 
-A night runs from what it opened with: Build tables reads the strategy Seating fixed when the night opened (By hand
-when the night has none the club offers; never the club's live default) and the night's own policy list, frozen when it opened. Each kept draft stores the
-keep-apart pairs and newcomers it was built with (`SeatingSnapshot.RuleData` in the proposals JSON), and merges
-repoint them. It owns the club's points per rank, default table building strategy and newcomer nights
-(`ClubTableBuildingDefaults`) and fixes each night's strategy and points when it opens. Before saving new
-defaults it fixes, in the same save, every night from `GetOpenOrRestorableAsync` (open nights and every cancelled
-night dated today or later) not fixed yet, with the values still in force. Its upgrade steps
-`CopyClubTableBuildingDefaults` and `FillNightTableBuilding` copy the club's values from Membership and fix the
-strategy of an open night that has none. `FreezeOpenNightPolicies` gives an open night with no policy list its list, once, at
-start-up.
+The app has no swaps between players and no Fairness rule, and tables are not filled by players claiming seats. People
+can take a [spare seat](behaviour.md#spare-seats) themselves once tables are out.
 
-People can take a spare seat themselves once tables are out ([behaviour.md](behaviour.md), "Spare seats").
+### What a night keeps
 
-Not here: players claiming seats as the way tables are filled, swaps between players, a Fairness rule, and a screen
-for the analyses.
+Seating fixes what each night builds with when it opens, and keeps it: the strategy, the points and the night's own
+policy list ([a night runs from its own settings](../architecture.md#data)). Each kept draft stores its
+[rule data](../lexicon.md#seating) (`SeatingSnapshot.RuleData` in the proposals JSON), and merges repoint the people
+in it.
 
 ## Screens
 
 | Page | Route | Who |
 | --- | --- | --- |
 | Tables | `/n/{link}/nights/{nightId}/tables`, and on the Night page | Members |
-| Build tables | `/organiser/build-tables` (`/organiser/seating` redirects here) | Organisers |
-| Policies (one page; Club, Series and This night scopes; Series and Night control open it at their scope) | `/organiser/policies` | Organisers |
+| Build tables | `/organiser/build-tables` | Organisers |
+| Policies | `/organiser/policies`; for a series `/organiser/series/{id}/policies`; for a night `/organiser/nights/{id}/policies` | Organisers |
 | Print the night | `/organiser/nights/{nightId}/print` | Organisers |
+
+`/organiser/seating` redirects to Build tables, and `/organiser/placement-rules` redirects permanently to Policies.
 
 ## API and MCP tools
 
@@ -62,36 +63,74 @@ The checked list is `tests/Architecture/ParityTests.cs`. Seating's operations ar
 | Mark someone new or not new | `mark_newcomer` |
 | Export the tables as CSV | `export_tables_csv` |
 
-Every Build tables tool except `get_build_tables` finds the night with `GET /api/game-nights/current`; a table's `hostId` is
-optional on `PUT /api/game-nights/{id}/seating/draft/tables/{tableNo}`, and left out the host stays.
+- **Until voting has closed,** every building and publishing operation and tool is refused with
+  [`voting-open`](../rules.md#phases).
+- **Every Build tables tool except `get_build_tables`** finds the night with `GET /api/game-nights/current`.
+- **A table's `hostId` is optional** on `PUT /api/game-nights/{id}/seating/draft/tables/{tableNo}`; left out, the host
+  stays.
+- **The print view has no tool:** an assistant gets the same lists as CSV.
 
-Other modules and the API read Seating through `ISeatingQueries`. It gives the published tables of
-one night or many (`GetPublishedAsync`), the table one person is at (`GetTableOfAsync`), which nights have published tables
-(`GetNightsWithPublishedTablesAsync`), how many a night has (`CountPublishedTablesAsync`) and the points an organiser set
-for the night, if any (`GetNightPointsAsync`; the points it opened with are `GetNightOpeningPointsAsync`). None of these
-reads a draft or a proposal. The Tables page reads `GET /api/n/{link}/nights/{id}/tables` (`GetNightTablesAsync`, a
-`NightTablesView`): the night's date, start time and venue, its published tables and the viewer's own table. An id sent as
-`you` counts only when it is the signed-in person, or the name-only member this browser's cookie remembers; anyone else
-gets the page without a table of their own. The policies answer names its series (`seriesName`) or its night
-(`nightDate`); the answer to a change leaves both out. The placement rules and policies answers, and every change that answers with them, give Keep-apart pairs,
-everyone a pair can be chosen from, and the people marked new only when asked (`includePairs`, `includePeople`,
-`includeNewcomers`). The Policies page for the club asks for pairs and people, and the tools for all three; the policies list
-on Build tables and Club settings, and a series' or a night's policies, ask for none. Who is new comes from `IManagePlacementRules.GetNewcomersAsync`, which Members and Home use. Only the API's own Build tables
-screen reads the draft (`IArrangeSeating`), with the voters by game in the same answer. History gives each build's number of
-tables, counted in the database, and not its draft.
+### What the queries give
 
-Every building and publishing operation and tool is refused with "voting-open" until the night's voting has
-closed. The print view has no tool: an assistant gets the same lists as CSV.
+**Published tables**
+
+- Other modules and the API read Seating through `ISeatingQueries`. None of its queries reads a draft or a proposal.
+
+| Query | Gives |
+| --- | --- |
+| `GetPublishedAsync` | The published tables of one night or many |
+| `GetTableOfAsync` | The table one person is at |
+| `GetNightsWithPublishedTablesAsync` | Which nights have published tables |
+| `CountPublishedTablesAsync` | How many published tables a night has |
+| `GetNightPointsAsync` | The points an organiser set for the night, if any |
+| `GetNightOpeningPointsAsync` | The points the night opened with |
+
+**The Tables page**
+
+- It reads `GET /api/n/{link}/nights/{id}/tables` (`GetNightTablesAsync`, a `NightTablesView`): the night's date,
+  start time and venue, its published tables and the viewer's own table.
+- An id sent as `you` counts only when it is the signed-in person, or the name-only member this browser's cookie
+  remembers. Anyone else gets the page without a table of their own.
+
+**Build tables**
+
+- Only the API's own Build tables screen reads the draft (`IArrangeSeating`), with the voters by game in the same
+  answer.
+- History gives each build's number of tables, counted in the database, and not its draft.
+- Each person not seated, each person seated and each person who wants a game has `anyGame`, `no` (the ids of the
+  games they marked "Not for me") and `preferredComplexity`: Light, Medium or Heavy, or null where they didn't say.
+  `anyGame` false with nothing ranked or OK means no picks.
+- A table and an offered game each have a `gameId`, which the ids in `no` match, and a table has its game's BGG
+  `weight` (0 when none is known).
+- Games' weights come from Library (`GetWeightsAsync`). They are read when a strategy other than By hand runs and
+  someone on any game said how heavy, and for Newcomers off heavy games when that rule is on.
+
+**Policies**
+
+- The policies answer names its series (`seriesName`) or its night (`nightDate`); the answer to a change leaves both
+  out.
+- The placement rules and policies answers, and every change that answers with them, give these only when asked:
+
+| Parameter | Gives | Who asks |
+| --- | --- | --- |
+| `includePairs` | Keep-apart pairs | The club's Policies page; the tools |
+| `includePeople` | Everyone a pair can be chosen from | The club's Policies page; the tools |
+| `includeNewcomers` | The people marked new | The tools |
+
+- The policies list on Build tables and Club settings, and a series' or a night's policies, ask for none of them.
+- Who is new comes from `IManagePlacementRules.GetNewcomersAsync`, which Members and Home use.
 
 ## Extension points
 
 | Point | Strategies | Folder |
 | --- | --- | --- |
 | Table building | By hand (default), Borda, STV | `src/Seating/TableBuilding/` |
-| Placement rules | Keep-apart pairs, Newcomers off heavy games, Prefer tables of at least N. Each rule says whether it needs games' weights, who is new, both or neither (`IPlacementRule.Needs`, a `PlacementRuleNeeds`: `Weights`, `Newcomers`, `None`), and Seating reads only that | `src/Seating/PlacementRules/` |
+| Placement rules | Keep-apart pairs, Newcomers off heavy games, Prefer tables of at least N | `src/Seating/PlacementRules/` |
 | Table analyses | Demand vs seats, Forecast tables | `src/Seating/Analyses/` |
 
-Each strategy's README gives its steps and settings.
+Each placement rule says whether it needs games' weights, who is new, both or neither (`IPlacementRule.Needs`, a
+`PlacementRuleNeeds`: `Weights`, `Newcomers`, `None`), and Seating reads only that. Each strategy's README gives its
+steps and settings.
 
 ## Related
 
