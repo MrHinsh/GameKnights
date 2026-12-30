@@ -417,14 +417,16 @@
 
     private int Last => First + View!.Games.Count - 1;
 
-    // What the shown games were found with: the hint describes the result, not what is being typed.
+    // What the shown games were found with: the hint describes the result, not what is being typed. They can be filtered by an
+    // owner whose name is still on its way, with nothing to say of it yet.
+    private bool ShownFiltered;
     private string? ShownFilters;
     private Func<string>? FiltersInWords;
 
     private static readonly System.Globalization.CultureInfo En = System.Globalization.CultureInfo.GetCultureInfo("en-GB");
 
     // Collection.dc.html: "2,730 games", or "31 of 2,730 games" with a search or filter on.
-    private string Summary => ShownFilters is not { Length: > 0 }
+    private string Summary => !ShownFiltered
         ? $"{View!.Total.ToString("N0", En)} {(View.Total == 1 ? "game" : "games")}"
         : $"{View!.Matching.ToString("N0", En)} of {View.Total.ToString("N0", En)} games";
 
@@ -472,8 +474,28 @@
     public static int? PlayersCount(string? players) =>
         int.TryParse(players, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var n) ? n : null;
 
+    /// <summary>
+    /// Takes off a filter by anyone who is no longer among the owners: nothing here could name them, or take it off alone.
+    /// True when there was one. Nobody is taken off before the owners are in.
+    /// </summary>
+    private bool TakeOffOwnersGone()
+    {
+        if (OwnerChoices is not { } known)
+        {
+            return false;
+        }
+
+        bool Gone(string id) => known.All(o => o.Id.ToString() != id);
+        Draft?["owner"].RemoveAll(Gone);
+        var kept = Owners.Where(o => !Gone(o)).ToList();
+        var any = kept.Count < Owners.Count;
+        Owners = kept;
+        return any;
+    }
+
     private async Task Load(int page)
     {
+        TakeOffOwnersGone();
         var name = string.IsNullOrWhiteSpace(Name) ? null : Name.Trim();
         var owners = Owners.Select(o => Guid.TryParse(o, out var g) ? g : (Guid?)null).OfType<Guid>().ToList();
         var types = Types.ToList();
@@ -494,10 +516,23 @@
 
         OwnerChoices ??= r.Value?.Owners;
         MechanismChoices ??= r.Value?.Mechanisms;
+        if (choices && TakeOffOwnersGone())
+        {
+            await Load(1);
+            await CountDraft();
+            return;
+        }
+
         if (ask != Asked)
         {
             // A newer search has been asked for; its answer is the one to show, now with its owners' names if this brought them.
             Describe();
+            if (choices && !r.Ok && Answered == Asked)
+            {
+                // It has been shown already, and left the choices to this read.
+                await Load(View!.Page);
+            }
+
             return;
         }
 
@@ -513,6 +548,7 @@
         if (r.Ok)
         {
             Answered = ask;
+            ShownFiltered = Filtered;
             var (players, playTime, complexities, mechanisms) = (Players, PlayTime, Complexities.ToList(), Mechanisms.ToList());
             FiltersInWords = () => string.Join(" · ", new[]
             {
@@ -535,6 +571,11 @@
         }
 
         Describe();
+        if (r.Ok && !choices && !AskingForChoices && (OwnerChoices is null || MechanismChoices is null))
+        {
+            // The read that was to bring the choices has failed meanwhile.
+            await Load(page);
+        }
     }
 
     // Says what is shown, and nothing while the last read failed or none has come.

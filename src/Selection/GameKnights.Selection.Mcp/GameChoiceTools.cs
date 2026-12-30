@@ -208,7 +208,6 @@ public sealed class GameChoiceTools
         [Description("How heavy you would like any game: Light, Medium, or Heavy, which takes in very heavy. Only with anyGame true, else refused with complexity-without-any-game; any other value is refused with complexity-unknown. Left out with anyGame true, no preference is stated and any you had is cleared.")] string? preferredComplexity = null,
         CancellationToken ct = default)
     {
-        // Read before saving: whoever may not see what can be picked is refused here, with nothing saved.
         var toPick = Answer.From(await api.GetOfferedGamesToPickAsync(gameNightId, ct));
         var ballot = Answer.From(await api.SaveMyBallotAsync(gameNightId, new BallotInput(ranked, ok ?? [], no ?? [], AnyGame: anyGame, PreferredComplexity: preferredComplexity), ct));
         return Named(gameNightId, toPick, ballot);

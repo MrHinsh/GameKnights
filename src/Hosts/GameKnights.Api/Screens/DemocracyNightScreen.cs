@@ -145,7 +145,7 @@ public sealed class DemocracyNightScreen(
         var nameOnly = await people.GetAsync(me, ct) is { Kind: PersonKindDto.NameOnly };
         var (actor, channel) = nameOnly ? ((PersonId?)null, Channel.OpenLink) : (me, Channel.SignedIn);
         return new DemocracyNightRefusals(
-            (await rank.MayCastAsync(night, me, actor, channel, ct))?.Code,
+            (await access.CheckAsync(null, ct) ?? await rank.MayCastAsync(night, me, actor, channel, ct))?.Code,
             (await nominate.MayNominateAsync(night, me, actor, channel, null, ct))?.Code);
     }
 }

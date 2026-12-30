@@ -32,16 +32,21 @@ public sealed class WithdrawFromNightScreen(IRegister register, ISelectionQuerie
 }
 
 /// <summary>
-/// Join a full night's waiting list (#113, User Story 4): anyone the app knows (signed in, or the name the club-link
+/// Join a full night's waiting list (#113, User Story 4): anyone of the club (signed in, or the name the club-link
 /// cookie remembers) joins as themself; the first person waiting gets the next place.
 /// </summary>
-public sealed class WaitingListScreen(NightViewer viewer, IRegister register, CurrentMember current)
+public sealed class WaitingListScreen(NightViewer viewer, IRegister register, CurrentMember current, ClubAccess access)
 {
     public async Task<ApiResult<bool>> WaitAsync(Guid night, CancellationToken ct)
     {
         if (await viewer.CallerAsync(ct) is not { } me)
         {
             return ApiResult<bool>.Fail(NightViewer.SignInOrNameRequired, "Give your name through the club link, or sign in, to join the reserves.");
+        }
+
+        if (await access.CheckAsync(null, ct) is { } refusal)
+        {
+            return ApiResult<bool>.Fail(refusal);
         }
 
         var signedIn = await current.GetPersonIdAsync();

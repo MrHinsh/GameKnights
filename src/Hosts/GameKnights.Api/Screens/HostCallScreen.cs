@@ -227,9 +227,12 @@ public sealed class HostCallScreen(
             return await AnsweredAsync(night, by with { Host = member }, r, ct);
         });
 
-    /// <summary>An organiser withdraws a member's nomination for them (M21).</summary>
+    /// <summary>An organiser withdraws a member's nomination for them (M21). The answer is that member's, so the nomination must be theirs.</summary>
     public Task<ApiResult<HostCallView>> WithdrawForMemberAsync(GameNightId night, PersonId member, Guid nominationId, bool includePoints, CancellationToken ct) =>
-        AsMeAsync(includePoints, by => WithdrawForAsync(night, nominationId, by with { Host = member }, ct));
+        AsMeAsync(includePoints, async by =>
+            (await selection.GetOfferedGamesAsync(night, ct)).Any(o => o.Hosts.Any(h => h.NominationId == nominationId && h.Host == member))
+                ? await WithdrawForAsync(night, nominationId, by with { Host = member }, ct)
+                : ApiResult<HostCallView>.Fail(Refuse.NotFound("nomination-not-found", "That nomination doesn't exist.")));
 
     public Task<ApiResult<HostCallView>> WithdrawAsync(GameNightId night, Guid nominationId, bool includePoints, CancellationToken ct) =>
         AsMeAsync(includePoints, by => WithdrawForAsync(night, nominationId, by, ct));

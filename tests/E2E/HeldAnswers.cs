@@ -30,6 +30,15 @@ public sealed class HeldAnswers : IStartupFilter
 
         /// <summary>Lets it through.</summary>
         public void Deliver() => Go.TrySetResult();
+
+        internal string? Refusal { get; private set; }
+
+        /// <summary>Gives a refusal with this message in its place, as a server that got too busy would.</summary>
+        public void Refuse(string title)
+        {
+            Refusal = title;
+            Go.TrySetResult();
+        }
     }
 
     /// <summary>Holds the next GET of this path.</summary>
@@ -104,6 +113,14 @@ public sealed class HeldAnswers : IStartupFilter
             held.Worked.TrySetResult();
             await held.Go.Task.WaitAsync(TimeSpan.FromSeconds(30));
             context.Response.Body = body;
+            if (held.Refusal is { } title)
+            {
+                context.Response.Clear();
+                context.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
+                await context.Response.WriteAsJsonAsync(new { code = "not-now", title });
+                return;
+            }
+
             await body.WriteAsync(answer.ToArray());
         });
         next(app);

@@ -708,16 +708,77 @@ public sealed class OfferedGameFilterTests(ApiApp app) : IClassFixture<ApiApp>
     public async Task The_picks_tools_are_for_the_clubs_members()
     {
         var ct = TestContext.Current.CancellationToken;
-        var (client, _) = await app.NewAccountAsync("picks-tools@example.test", "Newcomer Tools");
-        await client.Put($"{Night}/registration").Ok();
+        var (client, id) = await app.NewAccountAsync("picks-tools@example.test", "Newcomer Tools");
+        await app.Organiser.Put($"/api/game-nights/{app.Night.Value}/registrations/{id}", new { registered = true }).Ok();
         var api = ToolApi.For(client);
 
         var read = await Assert.ThrowsAsync<ModelContextProtocol.McpException>(() => GameChoiceTools.GetMyPicks(api, app.Night.Value, ct));
         var save = await Assert.ThrowsAsync<ModelContextProtocol.McpException>(() => GameChoiceTools.SetMyPicks(api, app.Night.Value, [], null, null, anyGame: true, ct: ct));
 
-        Assert.All([read, save], refused => Assert.Contains("not a club member yet", refused.Message, StringComparison.Ordinal));
-        Assert.False((await api.GetMyBallotAsync(app.Night.Value, ct: ct)).Value!.AnyGame);
-        await client.Delete($"{Night}/registration").Ok();
+        var teach = await Assert.ThrowsAsync<ModelContextProtocol.McpException>(() => TeachTools.SetTeachAnswers(api, app.Night.Value, [], [], ct));
+
+        Assert.All([read, save, teach], refused => Assert.Contains("not a club member yet", refused.Message, StringComparison.Ordinal));
+        Assert.False(await HasBallotAsync(id));
+        await app.Organiser.Put($"/api/game-nights/{app.Night.Value}/registrations/{id}", new { registered = false }).Ok();
+    }
+
+    private async Task<bool> HasBallotAsync(Guid person)
+    {
+        using var scope = app.Services.CreateScope();
+        var ballots = await scope.ServiceProvider.GetRequiredService<ISelectionQueries>().GetBallotsAsync(app.Night, TestContext.Current.CancellationToken);
+        return ballots.Any(b => b.PersonId.Value == person);
+    }
+
+    /// <summary>Signing up, withdrawing, the ballot, the table and the reserves are for the club's members: anyone else signed in is refused, and nothing changes.</summary>
+    [Fact]
+    [Covers("PUT", "/api/me/nights/{id:guid}/registration")]
+    [Covers("DELETE", "/api/me/nights/{id:guid}/registration")]
+    [Covers("GET", "/api/me/nights/{id:guid}/ballot")]
+    [Covers("PUT", "/api/me/nights/{id:guid}/ballot")]
+    [Covers("GET", "/api/me/nights/{id:guid}/table")]
+    [Covers("PUT", "/api/nights/{nightId:guid}/wait")]
+    public async Task What_a_member_does_on_a_night_is_refused_to_an_account_that_is_not_a_member()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        async Task<bool> ComingAsync(Guid person)
+        {
+            using var scope = app.Services.CreateScope();
+            var coming = await scope.ServiceProvider.GetRequiredService<GameKnights.GameNights.Contracts.IGameNightQueries>().GetRegistrationsAsync(app.Night, ct);
+            return coming.Any(r => r.PersonId.Value == person);
+        }
+
+        var (client, id) = await app.NewAccountAsync("night-actions@example.test", "Newcomer Actions");
+        await client.Put($"{Night}/registration").Refused(HttpStatusCode.Forbidden, "members-only");
+        await client.Put($"/api/nights/{app.Night.Value}/wait", new { }).Refused(HttpStatusCode.Forbidden, "members-only");
+        Assert.False(await ComingAsync(id));
+
+        // An organiser signs them up: they are coming, and still not a member.
+        await app.Organiser.Put($"/api/game-nights/{app.Night.Value}/registrations/{id}", new { registered = true }).Ok();
+        await client.Delete($"{Night}/registration").Refused(HttpStatusCode.Forbidden, "members-only");
+        await client.Get($"{Night}/ballot").Refused(HttpStatusCode.Forbidden, "members-only");
+        await client.Put($"{Night}/ballot", new BallotInput([], [], [], AnyGame: true)).Refused(HttpStatusCode.Forbidden, "members-only");
+        await client.Get($"{Night}/table").Refused(HttpStatusCode.Forbidden, "members-only");
+        Assert.True(await ComingAsync(id));
+        Assert.False(await HasBallotAsync(id));
+        await app.Organiser.Put($"/api/game-nights/{app.Night.Value}/registrations/{id}", new { registered = false }).Ok();
+    }
+
+    /// <summary>A host's points so far are for that host and the organisers: another host's id in the address of a withdrawal gets neither the withdrawal nor their points.</summary>
+    [Fact]
+    [Covers("DELETE", "/api/game-nights/{id:guid}/nominations/for/{personId:guid}/{nid:guid}")]
+    public async Task Withdrawing_for_someone_needs_the_nomination_to_be_theirs()
+    {
+        var splendor = await app.GameAsync("Splendor");
+        var forNight = $"/api/game-nights/{app.Night.Value}/nominations/for";
+        var ellis = await app.Organiser.Post($"{forNight}/{app.Ellis.Value}", new { gameId = splendor, preferred = false }).Ok<HostCallView>();
+        var dana = await app.Organiser.Post($"{forNight}/{app.Dana.Value}", new { gameId = splendor, preferred = false }).Ok<HostCallView>();
+        var danas = Assert.Single(dana.Mine).NominationId;
+
+        await app.Member.Delete($"{forNight}/{app.Ellis.Value}/{danas}?includePoints=true").Refused(HttpStatusCode.NotFound, "nomination-not-found");
+
+        // Still there, for its own host to withdraw.
+        Assert.Empty((await app.Member.Delete($"{forNight}/{app.Dana.Value}/{danas}?includePoints=true").Ok<HostCallView>()).Mine);
+        await app.Organiser.Delete($"{forNight}/{app.Ellis.Value}/{Assert.Single(ellis.Mine).NominationId}").Ok();
     }
 
     [Fact]

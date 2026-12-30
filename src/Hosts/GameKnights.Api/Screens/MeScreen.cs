@@ -141,7 +141,7 @@ public sealed class MeScreen(
             return ApiResult<OpenLinkView>.Fail("invalid-filter", problem);
         }
 
-        var result = await AsMemberAsync(link => openLink.GetAsync(link, night, parts, openAs: null, ct), ct);
+        var result = await AsMemberAsync((link, _) => openLink.GetAsync(link, night, parts, openAs: null, ct), ct);
         if (!result.Ok || result.Value is not { OfferedGames: { } offered } view || !filter.Any)
         {
             return result;
@@ -182,16 +182,16 @@ public sealed class MeScreen(
         : null;
 
     public Task<ApiResult<PersonView>> RegisterAsync(Guid night, CancellationToken ct) =>
-        AsMeAsync((link, me) => openLink.RegisterExistingAsync(link, night, me.Id.Value, ct), ct);
+        AsMemberAsync((link, me) => openLink.RegisterExistingAsync(link, night, me.Id.Value, ct), ct);
 
     public Task<ApiResult<bool>> WithdrawAsync(Guid night, CancellationToken ct) =>
-        AsMeAsync((link, me) => openLink.WithdrawAsync(link, night, me.Id.Value, ct), ct);
+        AsMemberAsync((link, me) => openLink.WithdrawAsync(link, night, me.Id.Value, ct), ct);
 
     public Task<ApiResult<BallotView>> GetBallotAsync(Guid night, bool includeRemembered, CancellationToken ct) =>
-        AsMeAsync((link, me) => openLink.GetBallotAsync(link, night, me.Id.Value, includeRemembered, ct), ct);
+        AsMemberAsync((link, me) => openLink.GetBallotAsync(link, night, me.Id.Value, includeRemembered, ct), ct);
 
     public Task<ApiResult<BallotView>> SaveBallotAsync(Guid night, BallotInput ballot, CancellationToken ct) =>
-        AsMeAsync((link, me) => openLink.SaveBallotAsync(link, night, me.Id.Value, ballot, ct), ct);
+        AsMemberAsync((link, me) => openLink.SaveBallotAsync(link, night, me.Id.Value, ballot, ct), ct);
 
     /// <summary>Where the person sits on a night, once its tables are published.</summary>
     public async Task<ApiResult<MyTableView>> GetMyTableAsync(Guid night, CancellationToken ct)
@@ -199,6 +199,11 @@ public sealed class MeScreen(
         if (await AccountAsync(ct) is not { } me)
         {
             return MembersOnly<MyTableView>();
+        }
+
+        if (await access.CheckAsync(null, ct) is { } refusal)
+        {
+            return ApiResult<MyTableView>.Fail(refusal);
         }
 
         var nightId = new GameNightId(night);
@@ -259,12 +264,11 @@ public sealed class MeScreen(
 
     private static NotificationsEmailView NotificationsEmailOf(MyAccountDto a) => new(a.NotificationsEmail, a.NotificationsEmailConfirmed);
 
-    private async Task<ApiResult<T>> AsMeAsync<T>(Func<string, PersonSummary, Task<ApiResult<T>>> action, CancellationToken ct) =>
-        await AccountAsync(ct) is { } me ? await action(await clubLink.GetTokenAsync(ct), me) : MembersOnly<T>();
-
-    /// <summary>For the reads that show who else is coming: the caller must be of the club, as signing in alone is not joining.</summary>
-    private Task<ApiResult<T>> AsMemberAsync<T>(Func<string, Task<ApiResult<T>>> action, CancellationToken ct) =>
-        AsMeAsync(async (link, _) => await access.CheckAsync(null, ct) is { } refused ? ApiResult<T>.Fail(refused) : await action(link), ct);
+    /// <summary>What a member does on a night, or reads of it: signing in alone does not make someone a member.</summary>
+    private async Task<ApiResult<T>> AsMemberAsync<T>(Func<string, PersonSummary, Task<ApiResult<T>>> action, CancellationToken ct) =>
+        await AccountAsync(ct) is not { } me ? MembersOnly<T>()
+        : await access.CheckAsync(null, ct) is { } refusal ? ApiResult<T>.Fail(refusal)
+        : await action(await clubLink.GetTokenAsync(ct), me);
 
     private async Task<PersonSummary?> AccountAsync(CancellationToken ct) =>
         await current.GetPersonIdAsync() is { } id && await people.GetAsync(id, ct) is { Kind: PersonKindDto.Account } p ? p : null;

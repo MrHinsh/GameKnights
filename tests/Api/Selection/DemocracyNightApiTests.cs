@@ -580,8 +580,8 @@ public sealed class SheetRefusalsApiTests(ApiApp app) : IClassFixture<ApiApp>
 
         Assert.Equal("members-only", said.GetProperty("nomination").GetString());
         Assert.Equal("members-only", await CodeAsync(client.Post($"/api/game-nights/{night}/nominations", new { gameId = await app.GameAsync("Azul"), preferred = false })));
-        Assert.Equal("voting-not-open", said.GetProperty("ballot").GetString());
-        Assert.Equal("voting-not-open", await CodeAsync(client.Put($"/api/me/nights/{night}/ballot", new { ranks = Array.Empty<Guid>(), ok = Array.Empty<Guid>(), no = Array.Empty<Guid>() })));
+        Assert.Equal("members-only", said.GetProperty("ballot").GetString());
+        Assert.Equal("members-only", await CodeAsync(client.Put($"/api/me/nights/{night}/ballot", new { ranks = Array.Empty<Guid>(), ok = Array.Empty<Guid>(), no = Array.Empty<Guid>() })));
     }
 
     /// <summary>The night's reads for a member need the caller to be of the club, or to hold its current link.</summary>

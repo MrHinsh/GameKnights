@@ -127,6 +127,53 @@ public class SheetChoicesTests(RunningApp app)
     private const string Empty = "Choose…";
     private const string NoneTicked = "Tap to tick other games you'd play…";
 
+    /// <summary>
+    /// Someone signed in who is not a club member and holds the club's link: signing up on Nights and on Sheet view, and
+    /// choosing a game, say why not and what to do, and change nothing (#45).
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Sizes))]
+    public async Task Someone_signed_in_who_is_not_a_member_is_told_so_and_nothing_changes(int width, int height)
+    {
+        const string told = "You're signed in but not a club member yet. Sign out, open the club link an organiser shared, then press Sign in there to join.";
+        var night = await NightAsync();
+        await NightAsync(); // With one night open, Nights would go straight to it.
+        var name = "Nomember" + Guid.NewGuid().ToString("N")[..6];
+        var page = await (await app.Browser.NewContextAsync(new() { ViewportSize = new() { Width = width, Height = height }, IsMobile = width < 768, HasTouch = width < 768 })).NewPageAsync();
+        await page.GotoAsync(app.BaseUrl + "/dev/sign-in");
+        await page.GetByLabel("Email").FillAsync(name + "@example.test");
+        await page.GetByLabel("Name").FillAsync(name);
+        await page.GetByRole(AriaRole.Button, new() { Name = "Sign in" }).ClickAsync();
+        await page.WaitForURLAsync(app.BaseUrl + "/");
+        var person = await UseAsync(async sp => (await sp.GetRequiredService<IPeopleQueries>().GetAccountsAsync(Ct)).Single(p => p.DisplayName == name).Id);
+        Task<bool> ComingAsync() => UseAsync(async sp => (await sp.GetRequiredService<IGameNightQueries>().GetRegistrationsAsync(night.Id, Ct)).Any(r => r.PersonId == person));
+
+        await page.GotoAsync(app.BaseUrl + app.ClubLinkPath);
+        await Assertions.Expect(page.Locator(".sr-status[data-live=true]")).ToBeAttachedAsync();
+        await page.Locator(".nl-cards li").Filter(new() { Has = page.Locator($"a[href*='{night.Id.Value}']") })
+            .GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^I'm coming") }).ClickAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Alert)).ToHaveTextAsync(told);
+        Assert.False(await ComingAsync());
+
+        await page.GotoAsync($"{app.BaseUrl}{app.ClubLinkPath}/nights/{night.Id.Value}?view=whole-night");
+        await Assertions.Expect(page.Locator("[data-sheet-live=true]")).ToBeAttachedAsync();
+        // A new account is asked once which of the club's names it is.
+        await page.GetByRole(AriaRole.Button, new() { Name = "None of these, I'm new" }).ClickAsync();
+        await Assertions.Expect(page.Locator("[data-test=claim-sheet]")).ToHaveCountAsync(0);
+        await page.GetByRole(AriaRole.Button, new() { Name = "+ Attending this week" }).ClickAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Alert)).ToHaveTextAsync(told);
+        Assert.False(await ComingAsync());
+
+        // Signed up by an organiser, and still not a member: a choice is not saved.
+        await UseAsync(async sp => (await sp.GetRequiredService<IRegister>().RegisterAsync(night.Id, person, night.Organiser, Channel.Proxy, Ct)).IsSuccess);
+        await ReloadAsync(page);
+        await page.Locator("[data-mine=true]").GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^1st Choice") }).ClickAsync();
+        var dialog = page.GetByRole(AriaRole.Dialog, new() { Name = "Your 1st choice" });
+        await dialog.GetByRole(AriaRole.Button, new() { Name = $"Choose {night.Games[0].Name} as your 1st choice" }).ClickAsync();
+        await Assertions.Expect(dialog.GetByRole(AriaRole.Alert)).ToHaveTextAsync(told);
+        Assert.False(await UseAsync(async sp => (await sp.GetRequiredService<ISelectionQueries>().GetBallotsAsync(night.Id, Ct)).Any(b => b.PersonId == person)));
+    }
+
     [Theory]
     [MemberData(nameof(Sizes))]
     public async Task Each_choice_stays_in_the_cell_it_was_made_in(int width, int height)
