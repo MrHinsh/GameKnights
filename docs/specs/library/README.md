@@ -17,9 +17,9 @@ suggestions, For sale, ratings and notes.
 
 | Page | Route | Who |
 | --- | --- | --- |
-| Collection | `/collection` | Club members, and everyone with the club link |
+| Collection | `/collection` | Club members, and anyone not signed in who has the link |
 | My want to play | A section of `/me` | The member |
-| What members want to play | The Useful links column of Sheet view | Club members, and everyone with the club link |
+| What members want to play | The Useful links column of Sheet view | Club members, and anyone not signed in who has the link |
 | The game card and game finder | Shared components on the Night page, My picks, Host games and Collection | Everyone who sees a game |
 
 ## API and MCP tools

@@ -37,7 +37,7 @@ seeing each other's profiles.
   a clash, so "Undo merge" brings back what came with the name, and anything changed since stays as it is; nothing is deleted for good. A merge with no record can't be undone. A member's own claim and an organiser's merge can both be undone, each merged name on its own. The account's BGG username stays as it is.
 - **Night presentation.** How Democracy nights are presented to each person: `whole-night` (Sheet view on the
   screens) or `guided` (the Night page), kept for a known person; without one the club's applies.
-- **App feedback.** Anyone the app knows (signed in, or a name-only member through the club-link cookie) can say how the
+- **App feedback.** Any member (signed in, or a name-only member through the club-link cookie) can say how the
   app could be better: the question, the moment it was asked (in the system's own words, never a page's name), the answer (at most 1000 characters), whether they're happy
   to be contacted, who and when. Empty text with no tick keeps nothing. Only system admins read it, newest first. It
   goes with the club export, moves with a merge, is deleted with the person and is purged 365 days after it was
@@ -51,7 +51,7 @@ seeing each other's profiles.
 | --- | --- | --- |
 | My account | `/me` (in the Web host) | Signed-in members |
 | AI assistant | `/me/ai-assistant` (in the Web host) | Signed-in members; anyone else goes straight to Sign in |
-| Claim my name | A card over the Night page (a bottom sheet on a phone) | Signed-in people, once |
+| Claim my name | A card over the Night page (a bottom sheet on a phone) | Signed-in members, once |
 
 People has no `.Razor` project of its own; its operations are in screens composed in the API.
 
@@ -77,7 +77,7 @@ The API host answers the first two operations below, because each also needs Mem
   name this browser remembers.
 - `GET /api/me/night-presentation` (`GetMyNightPresentationAsync`) gives how Democracy nights are presented to the caller
   (`nightPresentation`), the club's choice when they have none; someone neither signed in nor known by name is refused with
-  `sign-in-or-name-required`. An assistant reads the choice with `get_my_account`.
+  `sign-in-or-name-required`, and someone signed in who is not a member is refused with `members-only`. An assistant reads the choice with `get_my_account`.
 - The sign-in check finds a person by their sign-in (`GetBySignInAsync`), and by their id only when that finds nobody.
   `CountPeopleAsync` counts accounts and name-only members. Sign-in emails (`GetEmailsAsync`) and notifications emails
   (`GetNotificationsEmailsAsync`) are read for many people at once.

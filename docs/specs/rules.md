@@ -249,8 +249,8 @@ Not a rule's data: Membership keeps the marks and Seating works out the flag.
 
 - **Your name.** People show everywhere by their "Your name", exactly as they typed it. It is unique in the club. Use a
   first name or nickname if you'd rather not show your surname.
-- **Who has an account.** A padlock after a name shows everyone with the club link that the person has an account.
-- **Picks are open.** Everyone with the club link sees who picked what.
+- **Who has an account.** A padlock after a name shows everyone who can see the club's pages that the person has an account.
+- **Picks are open.** Club members, and anyone not signed in who has the club link, see who picked what.
 - **Keep-apart pairs are for organisers only.** Anyone else sees a neutral reason that names no one. Audit entries
   about pairs are restricted.
 - **A visitor sees no nights**; one who is not signed in sees only the current night's date on Home.
@@ -259,7 +259,7 @@ Not a rule's data: Membership keeps the marks and Seating works out the flag.
   emails. Email addresses are hidden in audit entries. Assistant tokens carry no email.
 - **Stats.** Top hosts lists five only. "Played with most" is in a member's own stats and returned only to them. No
   stat lists who sat apart.
-- **The Collection, and who wants to play what,** are for club members and everyone with the club link.
+- **The Collection, and who wants to play what,** are for club members, and anyone not signed in who has the club link.
 
 ## Audit
 
