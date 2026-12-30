@@ -29,6 +29,10 @@ public interface IGameRepository
     Task<IReadOnlyList<int?>> GetBggIdsByNameAsync(string text, int take, CancellationToken ct);
     /// <summary>The saved games with these BGG ids, for a search: each without its list of expansions.</summary>
     Task<IReadOnlyList<GameDto>> GetWithoutExpansionListAsync(IReadOnlyCollection<int> bggIds, CancellationToken ct);
+    /// <summary>Whether the saved game with this BGG id is an expansion or accessory; null when the club has no such game.</summary>
+    Task<bool?> FindAddOnMarkAsync(int bggId, CancellationToken ct);
+    /// <summary>The name and most players of the saved game with this BGG id, and nothing else of it; null when the club has none.</summary>
+    Task<(string Name, int MaxPlayers)?> FindNameAndMaxPlayersAsync(int bggId, CancellationToken ct);
     /// <summary>Marks the saved games among these BGG ids as expansions or accessories, writing only that, at once.</summary>
     Task MarkAddOnsAsync(IReadOnlyCollection<int> bggIds, CancellationToken ct);
     /// <summary>The BGG ids of the next games, by BGG id after the one given, that BGG has not answered for yet.</summary>
@@ -126,7 +130,11 @@ public sealed class FindAGame(IGameRepository games, IGameReference reference, I
             return Found(await ClubGamesAsync(query, ct));
         }
 
-        // BGG first, so a search it doesn't answer reads none of the club's games.
+        // Where BGG's other games are all that is asked for, what the club has is read before the wait, and only by id: a game
+        // saved meanwhile was not in the club's own answer, so it is still one to give here.
+        var clubBefore = otherBggGamesOnly ? await games.GetBggIdsByNameAsync(query, GameSearchHitView.MaxHits, ct) : null;
+
+        // For the whole search BGG comes first, so one it doesn't answer reads none of the club's games.
         RememberedSearch search;
         var key = RememberedSearch.KeyOf(query);
         try
@@ -141,9 +149,9 @@ public sealed class FindAGame(IGameRepository games, IGameReference reference, I
         // Expansions and accessories are never games to host (FR-012c): saved copies are marked, and left out from now on.
         await games.MarkAddOnsAsync([.. search.Matches.Where(m => m.AddOn).Select(m => m.BggId).Union(search.AddOns)], ct);
 
-        if (otherBggGamesOnly)
+        if (clubBefore is not null)
         {
-            return Found(await OtherBggGamesAsync(await games.GetBggIdsByNameAsync(query, GameSearchHitView.MaxHits, ct)));
+            return Found(await OtherBggGamesAsync(clubBefore));
         }
 
         var club = await ClubGamesAsync(query, ct);
@@ -159,9 +167,16 @@ public sealed class FindAGame(IGameRepository games, IGameReference reference, I
 
     private async Task<Result<IReadOnlyList<GameSearchHit>>> FindByLinkAsync(int bggId, bool clubGamesOnly, bool otherBggGamesOnly, CancellationToken ct)
     {
-        if (await games.GetWithoutExpansionListAsync([bggId], ct) is [var saved, ..])
+        if (otherBggGamesOnly)
         {
-            return saved.AddOn ? LinkToAddOn : Found(otherBggGamesOnly ? [] : [Hit(saved)]);
+            if (await games.FindAddOnMarkAsync(bggId, ct) is { } addOn)
+            {
+                return addOn ? LinkToAddOn : Found([]);
+            }
+        }
+        else if (await games.GetWithoutExpansionListAsync([bggId], ct) is [var saved, ..])
+        {
+            return saved.AddOn ? LinkToAddOn : Found([Hit(saved)]);
         }
 
         if (clubGamesOnly)
@@ -262,7 +277,7 @@ public sealed class FindAGame(IGameRepository games, IGameReference reference, I
 
     public async Task<Result<ExpansionInfoDto>> GetExpansionAsync(int bggId, CancellationToken ct)
     {
-        if (await games.GetWithoutExpansionListAsync([bggId], ct) is [var saved, ..])
+        if (await games.FindNameAndMaxPlayersAsync(bggId, ct) is { } saved)
         {
             // BGG's 0, "not given", is saved as 1, and 1 raises no maximum: both are answered as none.
             return Result<ExpansionInfoDto>.Ok(new ExpansionInfoDto(bggId, saved.Name, saved.MaxPlayers > 1 ? saved.MaxPlayers : null));

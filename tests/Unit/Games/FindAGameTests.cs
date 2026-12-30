@@ -47,6 +47,11 @@ public class FindAGameTests
             return Task.FromResult<IReadOnlyList<GameDto>>([.. All.Where(g => g.BggId is { } id && bggIds.Contains(id)).Select(Read)]);
         }
 
+        public Task<bool?> FindAddOnMarkAsync(int bggId, CancellationToken ct) => Task.FromResult(All.FirstOrDefault(g => g.BggId == bggId)?.AddOn);
+
+        public Task<(string Name, int MaxPlayers)?> FindNameAndMaxPlayersAsync(int bggId, CancellationToken ct) =>
+            Task.FromResult(All.FirstOrDefault(g => g.BggId == bggId) is { } g ? (g.Name, g.MaxPlayers) : ((string, int)?)null);
+
         private static GameDto Read(Game g) => new(g.Id, g.BggId, g.Name, g.ImageUrl, g.MinPlayers, g.MaxPlayers, g.BestPlayers, g.PlayingTimeMinutes,
             g.Weight, g.BggRating, null, g.Mechanisms, g.Description, g.Link, g.AddedBy, g.TutorialLink, g.GameTypes, g.AddOn);
 
@@ -421,6 +426,20 @@ public class FindAGameTests
 
         Assert.Equal([2, 3], others.Select(h => h.BggId!.Value));
         Assert.Equal((await Club().SearchAsync("azul")).Select(h => h.Name), club.Concat(others).Select(h => h.Name));
+    }
+
+    [Fact]
+    public async Task A_game_someone_else_saves_while_BGGs_other_games_are_waited_for_is_still_one_of_them()
+    {
+        var w = new World().Saved(Data(1, "Azul")).OnBgg(Data(1, "Azul"), Data(2, "Azul: Duel"));
+        var bgg = w.Bgg.Hold();
+        var others = w.Find.SearchAsync("azul", false, true, Ct);
+
+        w.Saved(Data(2, "Azul: Duel"));
+        bgg.SetResult();
+
+        Assert.Equal("Azul: Duel", Assert.Single((await others).Value!).Name);
+        Assert.Empty(w.Bgg.ManyCalls);
     }
 
     [Fact]

@@ -135,6 +135,22 @@ public sealed class GameSearchStorageTests
     }
 
     [Fact]
+    public async Task A_link_to_a_saved_game_without_BGGs_others_and_an_expansion_to_add_read_only_what_they_answer()
+    {
+        await using var store = await StoreAsync(Saved(1, "Azul"), Saved(2, "Azul: Tiles", addOn: true));
+        var sent = new Commands();
+        await using var db = store.NewContext(sent);
+        var find = new FindAGame(new GameRepository(db), new FakeGameReference(), new MemoryRememberedBggSearches(), TimeProvider.System);
+
+        Assert.Empty((await find.SearchAsync("https://boardgamegeek.com/boardgame/1", false, true, Ct)).Value!);
+        Assert.Equal("game-not-found", (await find.SearchAsync("https://boardgamegeek.com/boardgame/2", false, true, Ct)).Refusal!.Code);
+        Assert.Equal(new ExpansionInfoDto(2, "Azul: Tiles", 4), (await find.GetExpansionAsync(2, Ct)).Value);
+
+        Assert.Equal(3, sent.All.Count);
+        Assert.All(sent.All, sql => Assert.DoesNotContain("Description", sql, StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
     public async Task Marking_takes_thousands_of_ids_and_changes_only_the_mark_of_saved_games()
     {
         await using var store = await StoreAsync(Saved(1, "Azul"), Saved(4000, "Azul: Tiles"));

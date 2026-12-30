@@ -133,6 +133,14 @@ public sealed class GameRepository(GamesDbContext db) : IGameRepository
         return await WithoutExpansionList(db.Games.Where(g => g.BggId != null && ids.Contains(g.BggId.Value))).ToListAsync(ct);
     }
 
+    public async Task<bool?> FindAddOnMarkAsync(int bggId, CancellationToken ct) =>
+        await db.Games.Where(g => g.BggId == bggId).Select(g => (bool?)g.AddOn).FirstOrDefaultAsync(ct);
+
+    public async Task<(string Name, int MaxPlayers)?> FindNameAndMaxPlayersAsync(int bggId, CancellationToken ct) =>
+        await db.Games.Where(g => g.BggId == bggId).Select(g => new { g.Name, g.MaxPlayers }).FirstOrDefaultAsync(ct) is { } saved
+            ? (saved.Name, saved.MaxPlayers)
+            : null;
+
     /// <summary>A game as a search answers it: its list of expansions, long for some games, is not read.</summary>
     private static IQueryable<GameDto> WithoutExpansionList(IQueryable<Game> games) =>
         games.Select(g => new GameDto(

@@ -313,9 +313,6 @@
     /// <summary>BoardGameGeek has not answered this search yet.</summary>
     private bool AskingBgg;
 
-    /// <summary>The club's own games answered this search, so only BoardGameGeek's others are still to be asked for.</summary>
-    private bool ClubAnswered;
-
     /// <summary>BoardGameGeek didn't answer this search: the club's games stay, and it can be asked again.</summary>
     private bool BggFailed;
 
@@ -338,8 +335,7 @@
         Error = null;
         Searched = Query!.Trim();
         Hits = null;
-        ClubAnswered = false;
-        // The club's own games first, which ask BoardGameGeek nothing, and then its others alone.
+        // The club's own games first, which ask BoardGameGeek nothing, and then the rest.
         var ct = StartAsking();
         var club = await FindAsync(clubGamesOnly: true, otherBggGamesOnly: false, ct);
         if (ct.IsCancellationRequested)
@@ -349,23 +345,26 @@
 
         if (club is { Ok: true })
         {
-            ClubAnswered = true;
             Hits = club.Value;
             StateHasChanged();
             await SayAsync(LineWords);
         }
 
-        await AddTheRestAsync(ct);
+        // With games listed, only the others, so the club's aren't loaded twice. With none there is nothing to load twice, and
+        // the whole search also has a game someone else saves meanwhile.
+        await AddTheRestAsync(otherBggGamesOnly: Hits is { Count: > 0 }, ct);
     }
 
-    /// <summary>Asks BoardGameGeek alone again: the games found stay.</summary>
+    /// <summary>
+    /// Asks BoardGameGeek again, with the whole search, which also has any game someone else saved since: the games found stay.
+    /// </summary>
     private async Task TryAgain()
     {
         var ct = StartAsking();
         // The button goes with the message, so the focus moves to the line it was on.
         await FoundLine.FocusAsync();
         await SayAsync(LineWords);
-        await AddTheRestAsync(ct);
+        await AddTheRestAsync(otherBggGamesOnly: false, ct);
     }
 
     /// <summary>A search takes the place of the one before it, which is dropped.</summary>
@@ -402,13 +401,10 @@
         }
     }
 
-    /// <summary>
-    /// Adds BoardGameGeek's other games at the end: a game already listed keeps its place, so nothing moves. Where the club's own
-    /// games didn't answer, the whole search is asked for instead.
-    /// </summary>
-    private async Task AddTheRestAsync(CancellationToken ct)
+    /// <summary>Adds the games not listed yet at the end: a game already listed keeps its place, so nothing moves.</summary>
+    private async Task AddTheRestAsync(bool otherBggGamesOnly, CancellationToken ct)
     {
-        var rest = await FindAsync(clubGamesOnly: false, otherBggGamesOnly: ClubAnswered, ct);
+        var rest = await FindAsync(clubGamesOnly: false, otherBggGamesOnly, ct);
         if (rest is null || ct.IsCancellationRequested)
         {
             return;
@@ -419,7 +415,6 @@
         var shownBefore = Found.Count;
         if (rest.Ok)
         {
-            ClubAnswered = true;
             var listed = before.Select(KeyOf).ToHashSet();
             Hits = [.. before, .. rest.Value!.Where(h => !listed.Contains(KeyOf(h)))];
         }
