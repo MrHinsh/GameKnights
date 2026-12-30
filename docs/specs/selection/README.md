@@ -37,7 +37,7 @@ The checked list is `tests/Architecture/ParityTests.cs`.
 | See the games offered; search, filter and sort them, by players, playing time and hiding what I've picked among the filters | `list_offered_games` (optional `players`, `playTime` short, medium or long, `hidePicked`; the same filters on `GET /api/me/nights/{id}`; and on `list_offered_games` only, `complexity` Light, Medium, Heavy, Very heavy or Not rated) |
 | See and set my picks: the places, the OK and Not for me marks, and the marks remembered from last time | `get_my_picks`, `set_my_picks` (my own picks only) |
 | Say I will play any game, in place of picks | `set_my_picks` (`anyGame`, `preferredComplexity`) |
-| Find a game on BGG, or among the games the club already knows (`clubGamesOnly`), with how many members own or want it | `search_games` |
+| Find a game on BGG, among the games the club already knows (`clubGamesOnly`), or among BGG's other games (`otherBggGamesOnly`), with how many members own or want it | `search_games` |
 | See my nominations | `get_my_nominations` |
 | Nominate a game (on BGG, not on BGG, or a club game added before); `night-full`, `already-waiting` or `people-waiting` for someone who isn't coming and has no place; `game-not-found` for an add-on or a game BGG doesn't know; `bgg-unavailable` when BGG has to be asked for the game and doesn't answer | `nominate_game` |
 | Put a game at Game 1, 2 or 3, in place of the one there (`nomination-number-invalid`) | `nominate_game` (`number`) |

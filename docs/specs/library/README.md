@@ -30,7 +30,7 @@ suggestions, For sale, ratings and notes.
 | See every game members want to play, with who wants it | `GET /api/want-to-play` (optional `search`, `page`, `pageSize`; with no account, `link`) | `get_club_want_to_play` (same, without `link`) |
 | See my BGG want-to-play list | member read | `get_my_want_to_play` |
 | Ask for my BGG collection to be read again | `POST /api/me/bgg-collection/sync` | `sync_my_bgg_collection` (no screen) |
-| Find a game; `clubGamesOnly` answers from the games the club already knows, without asking BGG | `GET /api/games/search`, `GET /api/n/{link}/games/search` (optional `clubGamesOnly`, `gameTypes`, `sort` `wanted`, `host` or `name`; at most 10 games) | `search_games` (in Selection's tools; same parameters) |
+| Find a game; `clubGamesOnly` answers from the games the club already knows, without asking BGG; `otherBggGamesOnly` gives BGG's other games alone | `GET /api/games/search`, `GET /api/n/{link}/games/search` (optional `clubGamesOnly`, `otherBggGamesOnly`, `gameTypes`, `sort` `wanted`, `host` or `name`; at most 10 games) | `search_games` (in Selection's tools; same parameters) |
 | Change a game not on BGG | game edit | `edit_game` (in Selection's tools) |
 
 - `GET /api/collection` and `get_collection` give the mechanism choices (`includeMechanisms`) and the owner choices
