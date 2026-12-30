@@ -50,7 +50,7 @@ public sealed class DashboardScreen(
         var ballots = await selection.GetBallotsAsync(night.Id, ct);
         var published = await seating.GetPublishedAsync(night.Id, ct) is not null;
 
-        var stages = phases.Select(p => new StageView(
+        var shown = phases.Select(p => new DashboardPhaseView(
             p.Purpose.Words(p.Kind),
             p.State.ToString(),
             p.State == PhaseStateDto.Open ? (p.ClosesAt is null ? "until you close it" : $"closes {Local(p.ClosesAt)}")
@@ -60,7 +60,7 @@ public sealed class DashboardScreen(
         var reminder = await ReminderAsync(night, phases, Local, ct);
         return ApiResult<DashboardView>.Success(new DashboardView(
             night.Id.Value, settings.Name, night.Date, night.StartTime, night.Venue,
-            stages, published, night.Registered, night.Capacity, offered.Count,
+            shown, published, night.Registered, night.Capacity, offered.Count,
             ballots.Count(b => b.HasChosen), reminder,
             offered.SelectMany(o => o.Hosts).Select(h => h.Host).Distinct().Count()));
     }

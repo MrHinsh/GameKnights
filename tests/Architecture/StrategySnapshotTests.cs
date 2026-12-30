@@ -412,6 +412,19 @@ public class StrategySnapshotTests
         Assert.All(bringing, m => Assert.Equal($"{m.Assembly}.Razor", areas.For(area, m.Name)!.Assembly.GetName().Name));
     }
 
+    /// <summary>The web host registers a mode's screens without writing the mode's name again: the mode's own project says it.</summary>
+    [Fact]
+    public void The_screen_registration_never_writes_a_strategys_name()
+    {
+        var names = Strategies().Select(s => s.Name).Distinct().ToList();
+        Assert.NotEmpty(names);
+        var written = CodeLines(Path.Combine(RepositoryRoot(), "src", "Hosts", "GameKnights.Web", "ScreenAssemblies.cs"))
+            .Where(l => names.Any(n => l.Code.Contains($"\"{n}\"", StringComparison.Ordinal)))
+            .Select(l => $"{l.Line}: {l.Code}")
+            .ToList();
+        Assert.True(written.Count == 0, "ScreenAssemblies.cs writes a strategy's name:\n  " + string.Join("\n  ", written));
+    }
+
     /// <summary>Every phase id a registered selection mode declares: only the mode names them (FR-003).</summary>
     private static List<string> PhaseIds() =>
         Directory.GetFiles(AppContext.BaseDirectory, "GameKnights.*.dll")

@@ -306,8 +306,10 @@ public class StrategyKitTests(StrategyKitTests.App app) : IClassFixture<Strategy
     {
         public HttpClient Client { get; set; } = null!;
         public PersonId Person { get; set; }
-        /// <summary>The night page refuses, so the tool has only the ballot.</summary>
+        /// <summary>The night page refuses, so what can be picked can't be read.</summary>
         public bool NightRefused { get; set; }
+        /// <summary>A ballot was sent to be saved.</summary>
+        public bool Saved { get; private set; }
 
         protected override object? Invoke(MethodInfo? targetMethod, object?[]? args)
         {
@@ -315,28 +317,35 @@ public class StrategyKitTests(StrategyKitTests.App app) : IClassFixture<Strategy
             return targetMethod!.Name switch
             {
                 "GetMyBallotAsync" => Task.FromResult(new ApiResult<BallotView>(new BallotView(Person.Value, [], [], [], null))),
+                "SaveMyBallotAsync" => Save(),
                 "GetMyNightAsync" => NightRefused ? Task.FromResult(ApiResult<OpenLinkView>.Fail("not-found", "No such night.")) : NightAsync(night),
                 _ => throw new NotSupportedException(targetMethod.Name),
             };
+        }
+
+        private Task<ApiResult<BallotView>> Save()
+        {
+            Saved = true;
+            return Task.FromResult(new ApiResult<BallotView>(new BallotView(Person.Value, [], [], [], null)));
         }
 
         private async Task<ApiResult<OpenLinkView>> NightAsync(Guid night) =>
             new((await Client.GetFromJsonAsync<OpenLinkView>($"/api/me/nights/{night}"))!);
     }
 
-    /// <summary>How My picks fills places is the night's mode's to say: with no night read, get_my_picks leaves it out and guesses nothing.</summary>
+    /// <summary>When what can be picked can't be read, get_my_picks and set_my_picks are refused with the night's own reason, and nothing is saved.</summary>
     [Fact]
     [Trait("Category", "Integration")]
-    public async Task Get_my_picks_leaves_out_how_picks_fill_when_the_night_cannot_be_read()
+    public async Task The_picks_tools_are_refused_and_save_nothing_when_the_night_cannot_be_read()
     {
         var api = System.Reflection.DispatchProxy.Create<GameKnights.Api.Client.IClubApi, PicksApi>();
         ((PicksApi)(object)api).NightRefused = true;
 
-        var picks = await GameKnights.Selection.Mcp.GameChoiceTools.GetMyPicks(api, Guid.NewGuid(), Ct);
-
-        var json = System.Text.Json.JsonSerializer.SerializeToElement(picks, System.Text.Json.JsonSerializerOptions.Web);
-        Assert.True(json.TryGetProperty("isDefault", out _));
-        Assert.False(json.TryGetProperty("picksFillInOrder", out _));
+        var read = await Assert.ThrowsAnyAsync<Exception>(() => GameKnights.Selection.Mcp.GameChoiceTools.GetMyPicks(api, Guid.NewGuid(), Ct));
+        Assert.Contains("No such night.", read.Message, StringComparison.Ordinal);
+        var set = await Assert.ThrowsAnyAsync<Exception>(() => GameKnights.Selection.Mcp.GameChoiceTools.SetMyPicks(api, Guid.NewGuid(), [], null, ct: Ct));
+        Assert.Contains("No such night.", set.Message, StringComparison.Ordinal);
+        Assert.False(((PicksApi)(object)api).Saved);
     }
 
     [Fact]

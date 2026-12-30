@@ -120,11 +120,12 @@ public sealed record HostCallView(
     IReadOnlyList<MyNominationView> Mine,
     Guid? ReplacedNominationId = null);
 
-public sealed record StageView(string Name, string State, string? When, PhasePurpose? Purpose = null);
+/// <summary>One of the night's phases on the organiser's dashboard: its words, whether it is open, and when.</summary>
+public sealed record DashboardPhaseView(string Name, string State, string? When, PhasePurpose? Purpose = null);
 
 public sealed record DashboardView(
     Guid GameNightId, string ClubName, DateOnly Date, TimeOnly StartTime, string Venue,
-    IReadOnlyList<StageView> Stages, bool TablesPublished, int Registered, int? Capacity, int Offered, int Picked,
+    IReadOnlyList<DashboardPhaseView> Phases, bool TablesPublished, int Registered, int? Capacity, int Offered, int Picked,
     string WhatsAppReminder, int Hosts = 0);
 
 /// <summary>

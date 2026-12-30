@@ -24,8 +24,11 @@ public static class ScreenAssemblies
         typeof(GameKnights.Stats.Razor.Pages.Stats).Assembly,
     ];
 
-    /// <summary>The selection mode that brings Sheet view and its view line.</summary>
-    private const string SheetViewMode = "Democracy";
+    /// <summary>
+    /// The selection mode a screen belongs to: the one whose own screens project it is in
+    /// (GameKnights.Selection.Modes.&lt;mode&gt;.Razor), so the mode's name is never written here.
+    /// </summary>
+    private static string ModeOf(Type screen) => screen.Assembly.GetName().Name!.Split('.')[^2];
 
     /// <summary>
     /// The components options bring to shared screens' areas: one option per slot today. A selection mode's own screens
@@ -34,7 +37,7 @@ public static class ScreenAssemblies
     public static ScreenAreas Areas() => new ScreenAreas()
         .Add(ScreenAreas.GameOffering, typeof(GameKnights.Selection.GameOffering.HostPicks.Razor.NominateGames))
         .Add(ScreenAreas.ParticipantChoice, typeof(GameKnights.Selection.ParticipantChoice.RankedChoice.Razor.EditPicks))
-        .Add(ScreenAreas.NightView, typeof(GameKnights.Selection.Modes.Democracy.Razor.SheetView), SheetViewMode)
-        .Add(ScreenAreas.NightViewSwitch, typeof(GameKnights.Selection.Modes.Democracy.Razor.ViewLine), SheetViewMode)
+        .Add(ScreenAreas.NightView, typeof(GameKnights.Selection.Modes.Democracy.Razor.SheetView), ModeOf(typeof(GameKnights.Selection.Modes.Democracy.Razor.SheetView)))
+        .Add(ScreenAreas.NightViewSwitch, typeof(GameKnights.Selection.Modes.Democracy.Razor.ViewLine), ModeOf(typeof(GameKnights.Selection.Modes.Democracy.Razor.ViewLine)))
         .Add(ScreenAreas.JoinName, typeof(GameKnights.GameNights.Razor.Pages.OpenLink.JoinName));
 }

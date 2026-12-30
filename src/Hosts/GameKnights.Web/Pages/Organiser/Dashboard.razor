@@ -136,7 +136,7 @@ else
         get
         {
             var day = View!.Date.ToString("dddd d MMMM", System.Globalization.CultureInfo.GetCultureInfo("en-GB"));
-            return View.Stages.FirstOrDefault(s => s.State == "Open")?.Purpose switch
+            return View.Phases.FirstOrDefault(s => s.State == "Open")?.Purpose switch
             {
                 PhasePurpose.Voting => $"Voting is open for {day}. Open the club link to pick your games.",
                 PhasePurpose.HostCall => $"Nominations are open for {day}. Open the club link to offer a game.",
@@ -145,7 +145,7 @@ else
         }
     }
     /// <summary>The phase pill (Organise.html): "Voting open · until an organiser closes it", or its close time.</summary>
-    private string? PhasePill => View!.Stages.FirstOrDefault(s => s.State == "Open") is { } s
+    private string? PhasePill => View!.Phases.FirstOrDefault(s => s.State == "Open") is { } s
         ? $"{(s.Purpose == PhasePurpose.HostCall ? "Nominations" : s.Name)} open · " + (s.When is { } w && w.StartsWith("closes", StringComparison.Ordinal) ? w : s.Purpose == PhasePurpose.HostCall ? "until an organiser closes them" : "until an organiser closes it")
         : null;
 }
