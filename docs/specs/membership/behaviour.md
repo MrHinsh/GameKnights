@@ -5,7 +5,8 @@ What the system does. Role, audit and data-safety rules are in [rules.md](../rul
 ## The club link
 
 - One link for the club, `/n/{link}`, the same until an organiser resets it. Using it is the only way to become a member: no
-  sign-in is needed. "Sign in instead" (`/join/{link}`) makes them a member with an account.
+  sign-in is needed. Someone signed in who uses it becomes a member at once, and so does someone who signs in on a
+  browser that remembers it. "Sign in instead" (`/join/{link}`) makes them a member with an account.
 - Organisers see and copy it on Members and on Club settings.
 - "Reset link" asks for confirmation. The old link, and every browser that remembered it, stop working.
 

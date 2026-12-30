@@ -37,9 +37,11 @@ Placement rules (Seating) say where a person may or should sit. The organiser ch
 1. A person opens a page. `GameKnights.Web` routes it to a page in one of the `.Razor` projects. (An AI
    assistant calls a tool at `/mcp` instead; `GameKnights.Mcp` routes it to a tool in one of the `.Mcp` projects.)
 2. The page calls `IClubApi` (`GameKnights.Api.Client`), which sends an HTTP request to the API,
-   carrying the signed-in member in a short-lived `club` cookie, or nothing on the club link.
-3. `GameKnights.Api` checks sign-in, then either a capability's own endpoint (its `Api/` folder,
-   mapped by `Map<Capability>Api`) or a screen composed across capabilities (`Screens/`) handles it.
+   carrying the signed-in person in a short-lived `club` cookie, and which browser it is for in a sealed
+   header: for a member with no account, who they are and the club link they used.
+3. `GameKnights.Api` checks sign-in, makes someone signed in who is using the club link a member, and
+   checks access. Then either a capability's own endpoint (its `Api/` folder, mapped by
+   `Map<Capability>Api`) or a screen composed across capabilities (`Screens/`) handles it.
 4. The endpoint calls the capability's use cases and queries through its Contracts; each use case
    commits to its own module's database context with its outbox.
 5. The result returns as JSON, or as RFC 9457 problem details with a `code`, which the client turns
