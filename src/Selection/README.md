@@ -18,7 +18,7 @@ A ballot holds each choice in its own place, on every kind of night (`Ballot.Pla
 
 Projects: `GameKnights.Selection` (Domain/, Application/, Data/ and Api/), `GameKnights.Selection.Contracts` (requests, responses, events, queries and extension point interfaces), and `GameKnights.Selection.Razor` (screens). The Democracy mode's own screens (Sheet view) are in `Modes/Democracy/GameKnights.Selection.Modes.Democracy.Razor`, referenced only by `GameKnights.Web`.
 
-Selection sends ranked counts, a saved ballot and "the night is out of date" through its own port, `INightLiveUpdates`, and the offered games, the ranked counts and one person's ballot are separate queries ([behaviour](../../docs/specs/selection/behaviour.md)). Refusals, the night presentation, a host's points and remembered marks are given when asked for ([the parameters](../../docs/specs/selection/README.md)).
+Selection sends ranked counts, a saved ballot and "the night is out of date" through its own port, `INightLiveUpdates` ([behaviour](../../docs/specs/selection/behaviour.md#live-updates)), and the offered games, the ranked counts and one person's ballot are separate queries ([what the queries give](../../docs/specs/selection/README.md#what-the-queries-give)). Refusals, the night presentation, a host's points and remembered marks are given when asked for ([the parameters](../../docs/specs/selection/README.md)).
 
 ## Extension points
 
