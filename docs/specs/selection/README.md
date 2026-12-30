@@ -109,7 +109,8 @@ Given only when asked:
 - **Separate queries.** The offered games (`GetOfferedGamesAsync`) and how many people ranked each
   (`GetRankedCountsAsync`) are separate. `GetHostsAsync` gives nights' hosts, `GetPeopleWhoHaveChosenAsync` who has
   picks or any game, and `GetBallotAsync` one person's ballot. The offered games, the ballots (`GetBallotsAsync`) and
-  the phases (`GetPhasesAsync`) are read for one night or many.
+  the phases (`GetPhasesAsync`) are read for one night or many. `CountNightsOfferedAsync` gives how many of a set of
+  nights each game was offered at, counted in the database. Several hosts offering a game for one night count once.
 - **Whether a ballot would be accepted.** `WouldAcceptBallotAsync` (`ISelectionQueries`) says so before its person is
   registered. It reads the night's phases and offered games once, and is asked only when a `ballot` is sent with a
   registration. `IRankOfferedGames.MayCastAsync` says so for someone who is registered.

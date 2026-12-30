@@ -39,7 +39,7 @@ suggestions, For sale, ratings and notes.
   shows only the BGG username and how the collection's last read went.
 - `GET /api/collection/count` (`GetCollectionCountAsync`, a `CollectionCountView`) says how many games these filters would
   show (`matching`), for the same people as the Collection. The button on Collection's filter sheet uses it.
-- `IGameQueries` gives games' names by id (`GetNamesAsync`) and how many games there are (`CountGamesAsync`).
+- `IGameQueries` gives games' names by id (`GetNamesAsync`).
 - The `Game` table has an index on BGG id and name (`IX_games_Game_BggId_Name`), which gives want to play its names.
 
 ## Extension points

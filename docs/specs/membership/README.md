@@ -64,13 +64,15 @@ matching account (`matchingAccount`: `id`, `name`) and last night (`lastCame`, a
 People's names (`IMembershipQueries.GetMatchingAccountsAsync`).
 
 **Kinds in a club data file.** An export and an import count by one list, `ClubFileKind`, in the API client's screen views:
-`members`, `accounts`, `nameOnlyMembers`, `bggUsernames`, `games`, `series`, `nights` (every night in the file, once each),
-`pastNights`, `pastTables`, `pastNominations`, `pastBallots`, `activeNights`, `oneOffNights`, `nominations`,
-`registrations` and `ballots`. The pages turn a kind into the words they show.
+`members`, `accounts`, `nameOnlyMembers`, `bggUsernames`, `games`, `offeredGames`, `series`, `nights` (every night in the
+file, once each), `pastNights`, `pastTables`, `pastOfferedGames`, `pastBallots`, `activeNights`, `oneOffNights`, `nominations`,
+`registrations` and `ballots`. The pages turn a kind into the words they show. `offeredGames` counts a game once for each
+night it was offered at, however many hosts offered it, and `pastOfferedGames` does the same for past nights. A game not
+on BGG isn't in the file, so it isn't counted.
 
 **An export's answer** (`ClubExportSummaryView`) gives its `counts`, each an `ExportCountView` with its `kind` and `count`.
-It counts `members`, `accounts`, `nameOnlyMembers`, `nights`, `series` and `games`. `members` is the other two together;
-`accounts` and `nameOnlyMembers` are counted by an export only, because the file lists members by name.
+It counts `members`, `accounts`, `nameOnlyMembers`, `nights`, `series` and `offeredGames`. `members` is the next
+two together. `accounts`, `nameOnlyMembers` and `offeredGames` are counted by an export only.
 
 **An import's answer** (`ImportSummaryView`) gives:
 

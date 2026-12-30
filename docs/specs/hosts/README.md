@@ -143,8 +143,9 @@ What some of them are composed from:
 - **The members read** (`MembersScreen`) comes from People's accounts, name-only members and merged names
   (`GetMergedNamesWithUndoAsync`), Membership's roles and matching accounts, Seating's newcomers and GameNights' last
   night each came to (`LastNightRegisteredAsync`).
-- **The Export page's counts** come from each owner's count query: People's (`CountPeopleAsync`), GameNights' and
-  Library's. No file is built to show them. The file itself (`GET /api/admin/export/club.json`) comes with its own counts
+- **The Export page's counts** come from each owner's count query: People's (`CountPeopleAsync`), GameNights'
+  (`CountNightsAsync` and `CountSeriesAsync`) and Selection's (`CountNightsOfferedAsync`, for the nights the file holds).
+  Library says which of those games are on BGG. No file is built to show them. The file itself (`GET /api/admin/export/club.json`) comes with its own counts
   in the `Export-Counts` header, which `export_club_data` gives beside the file's text.
 
 Two more each make one sign-in check:
