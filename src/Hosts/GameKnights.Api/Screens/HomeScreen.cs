@@ -12,7 +12,7 @@ namespace GameKnights.Api.Screens;
 /// <summary>
 /// Home, in one answer: exactly what the page shows the caller, each fact from the module that owns it. Someone not signed in
 /// gets the public welcome; a member their own part, with an organiser's and a system admin's beside it where they are one;
-/// someone signed in who is not a member gets no club data.
+/// someone signed in who has not joined gets no club data.
 /// </summary>
 public sealed class HomeScreen(
     CurrentMember current,

@@ -568,20 +568,23 @@ public sealed class SheetRefusalsApiTests(ApiApp app) : IClassFixture<ApiApp>
         Assert.Null(await CodeAsync(Nominate(games[most], 1)));
     }
 
-    /// <summary>Someone signed in who is not a member: the night, a nomination and a ballot are all refused the same way, with the link too.</summary>
+    /// <summary>Someone signed in who hasn't joined the club: room and an open host call are not enough (Selection asks the night's host selection).</summary>
     [Fact]
     [Covers("GET", "/api/nights/{nightId:guid}/democracy")]
-    public async Task An_account_that_is_not_a_member_is_refused_the_night_a_nomination_and_a_ballot()
+    public async Task An_account_that_has_not_joined_is_given_the_codes_it_is_then_refused_with()
     {
         var night = await NightAsync("games being offered", coming: false);
-        var (client, _) = await app.NewAccountAsync("not-a-member-sheet@example.com", "Nora Nomember");
+        var (client, _) = await app.NewAccountAsync("not-joined-sheet@example.com", "Nora Notjoined");
 
-        await client.Get($"/api/nights/{night}/democracy?includeRefusals=true&link={Uri.EscapeDataString(app.ClubLink)}").Refused(HttpStatusCode.Forbidden, "members-only");
+        var said = (await client.Get($"/api/nights/{night}/democracy?includeRefusals=true&link={Uri.EscapeDataString(app.ClubLink)}").Ok()).GetProperty("refusals");
+
+        Assert.Equal("members-only", said.GetProperty("nomination").GetString());
         Assert.Equal("members-only", await CodeAsync(client.Post($"/api/game-nights/{night}/nominations", new { gameId = await app.GameAsync("Azul"), preferred = false })));
+        Assert.Equal("members-only", said.GetProperty("ballot").GetString());
         Assert.Equal("members-only", await CodeAsync(client.Put($"/api/me/nights/{night}/ballot", new { ranks = Array.Empty<Guid>(), ok = Array.Empty<Guid>(), no = Array.Empty<Guid>() })));
     }
 
-    /// <summary>The night's reads need a member, or someone not signed in who has the club's current link.</summary>
+    /// <summary>The night's reads for a member need the caller to be of the club, or to hold its current link.</summary>
     [Fact]
     [Covers("GET", "/api/nights/{nightId:guid}/democracy")]
     [Covers("GET", "/api/me/nights")]
@@ -589,14 +592,12 @@ public sealed class SheetRefusalsApiTests(ApiApp app) : IClassFixture<ApiApp>
     public async Task A_night_is_read_by_members_and_with_the_current_link()
     {
         var night = await NightAsync("games being offered", coming: false);
-        var (client, _) = await app.NewAccountAsync("reads-not-a-member@example.com", "Rhea Nomember");
+        var (client, _) = await app.NewAccountAsync("reads-not-joined@example.com", "Rhea Notjoined");
         var read = $"/api/nights/{night}/democracy";
 
         await client.Get(read).Refused(HttpStatusCode.Forbidden, "members-only");
-        await client.Get($"{read}?link=an-old-link").Refused(HttpStatusCode.Forbidden, "members-only");
-        await client.Get($"{read}?link={Uri.EscapeDataString(app.ClubLink)}").Refused(HttpStatusCode.Forbidden, "members-only");
-        await app.Anonymous.Get($"{read}?link=an-old-link").Refused(HttpStatusCode.NotFound, "link-invalid");
-        await app.Anonymous.Get($"{read}?link={Uri.EscapeDataString(app.ClubLink)}").Ok();
+        await client.Get($"{read}?link=an-old-link").Refused(HttpStatusCode.NotFound, "link-invalid");
+        await client.Get($"{read}?link={Uri.EscapeDataString(app.ClubLink)}").Ok();
         await client.Get("/api/me/nights").Refused(HttpStatusCode.Forbidden, "members-only");
         await client.Get($"/api/me/nights/{night}").Refused(HttpStatusCode.Forbidden, "members-only");
 

@@ -122,7 +122,7 @@ public sealed class WantToPlayApiTests(ApiApp app) : IClassFixture<ApiApp>
     [Fact]
     [Covers("GET", "/api/collection")]
     [Covers("GET", "/api/want-to-play")]
-    public async Task Members_and_anyone_not_signed_in_with_the_current_club_link_read_both_lists()
+    public async Task Members_and_everyone_with_the_current_club_link_read_both_lists()
     {
         await RecordAsync();
         var frankie = await app.AttendeeAsAsync(app.NameOnly["Frankie"]);
@@ -133,15 +133,15 @@ public sealed class WantToPlayApiTests(ApiApp app) : IClassFixture<ApiApp>
             await app.Member.Get(read).Ok();
             await frankie.Get(read).Ok();
             await app.Anonymous.Get($"{read}?link={app.ClubLink}").Ok();
+            await newcomer.Get($"{read}?link={app.ClubLink}").Ok();
 
             await app.Anonymous.Get($"{read}?link=an-old-link").Refused(HttpStatusCode.NotFound, "link-invalid");
             await newcomer.Get(read).Refused(HttpStatusCode.Forbidden, "members-only");
-            await newcomer.Get($"{read}?link={app.ClubLink}").Refused(HttpStatusCode.Forbidden, "members-only");
             await app.Anonymous.Get(read).Refused(HttpStatusCode.Unauthorized, "sign-in-or-name-required");
 
             // Who asks comes first: a member keeps it whatever link they send, and a refusal never says anything of the page asked for.
             await app.Member.Get($"{read}?link=an-old-link").Ok();
-            await newcomer.Get($"{read}?link=an-old-link").Refused(HttpStatusCode.Forbidden, "members-only");
+            await newcomer.Get($"{read}?link=an-old-link").Refused(HttpStatusCode.NotFound, "link-invalid");
             await newcomer.Get($"{read}?pageSize=7").Refused(HttpStatusCode.Forbidden, "members-only");
         }
     }
@@ -151,7 +151,7 @@ public sealed class WantToPlayApiTests(ApiApp app) : IClassFixture<ApiApp>
     [Covers("GET", "/api/me/claim-name")]
     [Covers("POST", "/api/me/claim-name")]
     [Covers("GET", "/api/games/search")]
-    public async Task Someone_signed_in_who_is_not_a_member_needs_the_current_link_to_claim_a_name_and_cannot_search_games()
+    public async Task Someone_signed_in_who_has_not_joined_needs_the_current_link_to_claim_a_name_and_cannot_search_games()
     {
         var (newcomer, _) = await app.NewAccountAsync("claims-not-joined@example.test", "Claims Notjoined");
         const string claim = "/api/me/claim-name";
@@ -171,7 +171,7 @@ public sealed class WantToPlayApiTests(ApiApp app) : IClassFixture<ApiApp>
     /// <summary>Someone already signed in has to sign out first: only Sign in on the club link joins them.</summary>
     [Fact]
     [Covers("GET", "/api/game-nights/{id:guid}/host-call")]
-    public async Task Someone_signed_in_who_is_not_a_member_is_told_every_step_to_join()
+    public async Task Someone_signed_in_who_has_not_joined_is_told_every_step_to_join()
     {
         const string steps = "You're signed in but not a club member yet. Sign out, open the club link an organiser shared, then press Sign in there to join.";
         var (client, _) = await app.NewAccountAsync("steps-not-joined@example.test", "Steps Notjoined");

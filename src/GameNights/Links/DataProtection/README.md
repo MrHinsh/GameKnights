@@ -4,13 +4,13 @@
 
 ## Why it exists
 
-Members, and anyone not signed in, can take part from one link with just a name, as with the sheet. The club link and the setup link must not be guessable or changeable. DataProtection signs them so the app can trust them.
+Anyone can take part from one link with just a name, as with the sheet. The club link and the setup link must not be guessable or changeable. DataProtection signs them so the app can trust them.
 
 ## What it allows
 
 - Organisers share the club's one link, which stays the same until they reset it.
 - Members register, vote, host and nominate from the club link without an account.
-- Members, and anyone not signed in, see the published tables with the club link. Someone signed in who is not a member is refused.
+- Anyone with the club link sees the published tables.
 - New members join from the club link; the first organiser sets up the club from the setup link.
 
 ## How it works

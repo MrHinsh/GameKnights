@@ -4,7 +4,7 @@
 
 ## Why it exists
 
-The club meets on set nights, and people need to say they are coming. GameNights keeps each night and who is coming; the club link opens every night, to members and to anyone not signed in, who needs just a name. Someone signed in who is not a member sees nothing of the club, with or without it.
+The club meets on set nights, and people need to say they are coming. GameNights keeps each night and who is coming; the club link anyone can use with just a name opens every night.
 
 ## What it owns
 

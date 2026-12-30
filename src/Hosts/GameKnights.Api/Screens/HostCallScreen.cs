@@ -56,7 +56,7 @@ public sealed class HostCallScreen(
         var me = by.Host;
         var settings = await membership.GetClubSettingsAsync(ct);
         var role = await membership.GetRoleAsync(me, ct);
-        // A name-only member hosts without an account (decided 2026-12-09); someone signed in must be a member.
+        // A name-only member hosts without an account (decided 2026-12-09); an account must have joined.
         if (role is null && await people.GetAsync(me, ct) is not { Kind: GameKnights.People.Contracts.PersonKindDto.NameOnly })
         {
             return ApiResult<HostCallView>.Fail("members-only", "You're signed in but not a club member yet. Sign out, open the club link an organiser shared, then press Sign in there to join.");

@@ -14,7 +14,7 @@ namespace GameKnights.Api.Screens;
 
 /// <summary>
 /// The club link as the full attendee system, with no account: the club's one link shows every
-/// upcoming game night (and, once published, each night's tables), and members, and anyone not signed in, with it can register a name, rank games, nominate games
+/// upcoming game night (and, once published, each night's tables), and anyone with it can register a name, rank games, nominate games
 /// and nominate, withdraw, and change entries of name-only members, on any of those nights. The link is
 /// resolved here to the night(s), the person acting and the channel before the capabilities' use cases
 /// are called. Composes People, GameNights, Selection and Games; holds no rules.
@@ -29,7 +29,6 @@ public sealed class OpenLinkScreen(
     IRegister register,
     IRankOfferedGames rank,
     IClubLink clubLink,
-    ClubAccess clubAccess,
     SeatingScreen seatingScreen,
     IFindAGame find,
     IClubCollection collection,
@@ -547,9 +546,11 @@ public sealed class OpenLinkScreen(
     private async Task<Guid?> SignedInAccountAsync(CancellationToken ct) =>
         await current.GetPersonIdAsync() is { } me && await people.GetAsync(me, ct) is { Kind: PersonKindDto.Account } p ? p.Id.Value : null;
 
-    /// <summary>The club link gives access to every upcoming night. Someone signed in who is not a member, and a reset or unknown link, are refused.</summary>
+    /// <summary>The club link gives access to every upcoming night. Reset or unknown links are refused.</summary>
     private async Task<Result<bool>> ResolveLinkAsync(string link, CancellationToken ct) =>
-        await clubAccess.CheckLinkAsync(link, ct) is { } refused ? refused : Result<bool>.Ok(true);
+        await clubLink.IsCurrentAsync(link, ct)
+            ? Result<bool>.Ok(true)
+            : Refuse.NotFound("link-invalid", "This link isn't valid any more. Ask an organiser for the club's latest link.");
 
     /// <summary>The night asked for, any upcoming night.</summary>
     private async Task<Result<GameNightDto>> ResolveNightAsync(string link, Guid night, CancellationToken ct)

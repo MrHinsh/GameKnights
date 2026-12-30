@@ -18,8 +18,8 @@ namespace GameKnights.Api.Screens;
 /// </summary>
 /// <remarks>
 /// The caller is the signed-in person, else the name-only member the club-link cookie remembers. With neither, a
-/// visitor holding the club link (<c>?link=</c>) sees the night with nothing marked theirs, as on the Night page.
-/// Someone signed in who is not a member is refused with <c>members-only</c>, with the link too.
+/// visitor holding the club link (<c>?link=</c>) sees the night with nothing marked theirs, as on the Night page;
+/// so does an account that has not joined the club, which needs the link too.
 /// No person id is ever taken from the request. A night that is not coming up, or not a Democracy night, is refused with
 /// <c>night-not-found</c>, as the Night page refuses a past night.
 /// </remarks>
@@ -145,7 +145,7 @@ public sealed class DemocracyNightScreen(
         var nameOnly = await people.GetAsync(me, ct) is { Kind: PersonKindDto.NameOnly };
         var (actor, channel) = nameOnly ? ((PersonId?)null, Channel.OpenLink) : (me, Channel.SignedIn);
         return new DemocracyNightRefusals(
-            (await rank.MayCastAsync(night, me, actor, channel, ct))?.Code,
+            (await access.CheckAsync(null, ct) ?? await rank.MayCastAsync(night, me, actor, channel, ct))?.Code,
             (await nominate.MayNominateAsync(night, me, actor, channel, null, ct))?.Code);
     }
 }
