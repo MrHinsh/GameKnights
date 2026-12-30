@@ -48,8 +48,8 @@ What the system does. Rules it shares with other systems are in [rules.md](../ru
 - Who's coming comes first: on a phone the first of two tabs, "Who's coming (n)" and "Games offered (n)"; on
   desktop the left column, with Games offered on the right. It lists everyone registered, "Hosting" marked, with
   their picks in order or "No picks yet" (a host's own games until they pick; "Any Game (No Preference)" for someone on any game, or "Any Game (Light)" and so on where they said how heavy); the viewer's row is first and highlighted, with "Edit my picks" (only while picking is open, and in the hero too; and once offering closes, a host's own row has "Your games", which opens Host games in place, to read). "Find a
-  person or game" searches people and the games in anyone's picks. Lists show 25 on a phone and 50 on a desktop, with "Showing 25 of 42" and "Show more". Anyone with the
-  link sees it before saying they are coming.
+  person or game" searches people and the games in anyone's picks. Lists show 25 on a phone and 50 on a desktop, with "Showing 25 of 42" and "Show more". Every
+  member sees it before saying they are coming.
 - Games offered: each game's card with its host and details, how many picked it 1st, 2nd and 3rd, and "who (n)",
   which lists them by place (a sheet on a phone, a pop-over on desktop). "Find a game or host" searches; on desktop
   the chips Game type, Players, Playing time, Complexity, Host, Mechanisms and "Most wanted" filter and sort, and on a phone Filters opens
@@ -59,7 +59,7 @@ What the system does. Rules it shares with other systems are in [rules.md](../ru
   no ranking and no Pick, OK or Not for me: choosing and ranking happen on My picks.
 - "Offer a game" (its words are in [Hosting](../selection/behaviour.md#hosting)) opens Selection's Host games in place above Who's coming; once hosting the button reads
   "Hosting · n ✓", and Close folds it. Nominating signs the host up: GameNights handles Selection's `HostNominated`
-  and registers the host unless they are already coming (a name-only host by the open link). A refused sign-up,
+  and registers the host unless they are already coming (a name-only host by the club link). A refused sign-up,
   such as on a cancelled night, is logged and the nomination stands, except when the night has no place for the host: then the nomination is taken back ([rules.md](../rules.md)). On a full night, or while anyone is on the
   Reserves List, someone who isn't coming is told they can't offer a game, with "+ Join the reserves" under it. Before offering opens it
   says "Offering isn't open yet, so no game can be added."
