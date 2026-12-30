@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using GameKnights.GameNights.Contracts;
 using GameKnights.Library.Contracts;
 using GameKnights.People.Contracts;
@@ -12,7 +13,7 @@ namespace GameKnights.Api.Client.Screens;
 /// <summary>
 /// The whole of a Democracy night: the night, everyone coming with what they chose (to everyone, with <c>IsCaller</c> on the
 /// caller's own), the waiting list, the hosts and their nominations, the published tables (or none yet), how the night is
-/// presented, and what the caller may do now.
+/// presented, and what the caller may do now. How it is presented, and the refusals, are left out of the answer unless asked for.
 /// </summary>
 /// <param name="NightPresentation">As the caller chose, else as the club does.</param>
 /// <param name="NightOpened">False while the night is not open for sign-up yet (its Host call has not started, FR-055d).</param>
@@ -28,12 +29,12 @@ public sealed record DemocracyNight(
     IReadOnlyList<PersonView> WaitingList,
     IReadOnlyList<DemocracyNightHost> Hosts,
     IReadOnlyList<PublicTableView>? Tables,
-    NightPresentation NightPresentation,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] NightPresentation? NightPresentation,
     bool OfferNightPresentationChoice,
     bool NightOpened,
     bool VotingOpen,
     bool HostCallOpen,
-    DemocracyNightRefusals Refusals,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DemocracyNightRefusals? Refusals,
     Guid? CallerId = null,
     int MaxRanks = 3,
     int MaxNominationsPerHost = 3)
@@ -61,10 +62,11 @@ public sealed record DemocracyNightFacts(
 /// Someone coming: their name, the games they ranked by place (1st to 3rd, null where a place is empty) and the other games they
 /// marked OK; or <c>AnyGame</c>, when they will play any game in place of picks (FR-021), with
 /// <c>PreferredComplexity</c> for how heavy ("Light", "Medium" or "Heavy"), null for no preference (FR-027).
+/// <c>BallotUpdatedAt</c>: when their ballot was saved, null when none was (a host's untouched picks included).
 /// </summary>
 public sealed record DemocracyNightParticipant(
     Guid Id, string Name, bool IsCaller, IReadOnlyList<GameView?> Ranks, IReadOnlyList<GameView> OkGames, bool Hosting = false, bool AnyGame = false,
-    string? PreferredComplexity = null);
+    string? PreferredComplexity = null, DateTimeOffset? BallotUpdatedAt = null);
 
 /// <summary>A host and the games they nominated, by number.</summary>
 public sealed record DemocracyNightHost(Guid PersonId, string Name, bool IsCaller, IReadOnlyList<DemocracyNightNomination> Nominations);

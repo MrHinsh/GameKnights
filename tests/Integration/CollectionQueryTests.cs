@@ -71,8 +71,30 @@ public sealed class CollectionQueryTests : IDisposable
 
         Assert.Equal(["acquire", "Bohnanza", "Catan (details on the way)", "Club-made game", "Tigris & Euphrates"], names);
         Assert.Equal((5, 5), (all.Total, all.Matching));
-        Assert.Equal(new[] { Bella, Callum, Daisy }.OrderBy(p => p.Value), all.Owners.OrderBy(p => p.Value));
-        Assert.Equal(["Hand Management", "Stock Holding", "Tile Placement", "Trading"], all.Mechanisms);
+        await using var db = NewContext();
+        var store = new MemberCollectionRepository(db);
+        Assert.Equal(new[] { Bella, Callum, Daisy }.OrderBy(p => p.Value), (await store.GetCollectionOwnersAsync(Ct)).OrderBy(p => p.Value));
+        Assert.Equal(["Hand Management", "Stock Holding", "Tile Placement", "Trading"], await store.GetCollectionMechanismsAsync(Ct));
+    }
+
+    /// <summary>#45: a member's own status and want-to-play names are read without loading their collection.</summary>
+    [Fact]
+    public async Task A_members_status_and_wanted_names_are_the_same_as_their_whole_collection_gives_and_load_none_of_it()
+    {
+        await SeedAsync();
+        await using var whole = NewContext();
+        await using var db = NewContext();
+        var store = new MemberCollectionRepository(db);
+        foreach (var person in new[] { Bella, Callum })
+        {
+            var mine = await whole.MemberCollections.Include(c => c.Entries).SingleAsync(c => c.PersonId == person, Ct);
+            Assert.Equal(mine.ToDto(), await store.GetStatusAsync(person, Ct));
+            Assert.Equal(mine.Entries.Where(e => e.WantToPlay).Select(e => e.Name).Order(), (await store.GetWantedNamesAsync(person, Ct)).Order());
+        }
+
+        Assert.Null(await store.GetStatusAsync(Daisy, Ct));
+        Assert.Empty(await store.GetWantedNamesAsync(Daisy, Ct));
+        Assert.Empty(db.ChangeTracker.Entries());
     }
 
     /// <summary>#113: owned or not, most wanted first and then by name ignoring case, a page at a time, narrowed by name.</summary>

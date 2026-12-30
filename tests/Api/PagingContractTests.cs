@@ -44,6 +44,20 @@ public sealed class PagingContractTests(ApiApp app) : IClassFixture<ApiApp>
         Assert.Equal(0, none.GetProperty("total").GetInt32());
 
         await app.Organiser.Get("/api/audit?pageSize=10").Refused(HttpStatusCode.BadRequest, "page-size");
+
+        // The choices to filter by are left out unless asked for, on any page.
+        foreach (var choice in (string[])["kinds", "nights", "people"])
+        {
+            Assert.False(first.TryGetProperty(choice, out _));
+        }
+
+        foreach (var page in (int[])[1, 9999])
+        {
+            var asked = await app.Organiser.Get($"/api/audit?page={page}&pageSize=25&includeChoices=true").Ok();
+            Assert.Contains(kind, asked.GetProperty("kinds").EnumerateArray().Select(k => k.GetString()));
+            Assert.True(asked.GetProperty("nights").GetArrayLength() > 0);
+            Assert.True(asked.GetProperty("people").GetArrayLength() > 0);
+        }
     }
 
     [Fact]
@@ -67,12 +81,14 @@ public sealed class PagingContractTests(ApiApp app) : IClassFixture<ApiApp>
     [Covers("GET", "/api/past-nights/")]
     public async Task Past_nights_check_the_page_size_even_when_the_year_and_filter_disagree()
     {
-        var plain = await app.Member.Get("/api/past-nights").Ok();
+        var plain = await app.Member.Get("/api/past-nights?includeYears=true").Ok();
         var years = plain.GetProperty("years").GetArrayLength();
+        // The years are given only when asked.
+        Assert.False((await app.Member.Get("/api/past-nights").Ok()).TryGetProperty("years", out _));
 
         await app.Member.Get("/api/past-nights?year=2025&filter=2026&pageSize=10").Refused(HttpStatusCode.BadRequest, "page-size");
 
-        var clash = await app.Member.Get("/api/past-nights?year=2025&filter=2026&page=1&pageSize=50").Ok();
+        var clash = await app.Member.Get("/api/past-nights?year=2025&filter=2026&page=1&pageSize=50&includeYears=true").Ok();
         Assert.Equal(0, clash.GetProperty("total").GetInt32());
         Assert.Equal(50, clash.GetProperty("pageSize").GetInt32());
         Assert.Equal(1, clash.GetProperty("page").GetInt32());
@@ -110,6 +126,24 @@ public sealed class PagingContractTests(ApiApp app) : IClassFixture<ApiApp>
 
         var coming = await app.Member.Get("/api/me/nights?filter=coming").Ok();
         Assert.True(coming.GetProperty("total").GetInt32() <= page.GetProperty("total").GetInt32());
+
+        // Each list gives what its readers show, and leaves out the rest: the member's gives the hosts and whether tables are published, the link's who is waiting.
+        Assert.All(plain.GetProperty("nights").EnumerateArray(), n =>
+        {
+            Assert.Equal(JsonValueKind.Array, n.GetProperty("hostIds").ValueKind);
+            Assert.NotEqual(JsonValueKind.Null, n.GetProperty("tablesPublished").ValueKind);
+            Assert.False(n.TryGetProperty("waitingList", out _));
+            // Whether a place must be waited for can't be told without that list, unless the night is full.
+            Assert.Equal(n.GetProperty("full").GetBoolean(), n.TryGetProperty("mustWaitForPlace", out _));
+        });
+        var link = await app.Anonymous.Get($"/api/n/{app.ClubLink}/nights").Ok();
+        Assert.All(link.GetProperty("nights").EnumerateArray(), n =>
+        {
+            Assert.False(n.TryGetProperty("hostIds", out _));
+            Assert.False(n.TryGetProperty("tablesPublished", out _));
+            Assert.Equal(JsonValueKind.Array, n.GetProperty("waitingList").ValueKind);
+            Assert.NotEqual(JsonValueKind.Null, n.GetProperty("mustWaitForPlace").ValueKind);
+        });
 
         await app.Member.Get("/api/me/nights?pageSize=100").Refused(HttpStatusCode.BadRequest, "page-size");
         await app.Member.Get("/api/me/nights?filter=sometimes").Refused(HttpStatusCode.BadRequest, "filter-invalid");

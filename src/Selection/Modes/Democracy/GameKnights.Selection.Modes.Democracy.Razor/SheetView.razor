@@ -1,5 +1,6 @@
 @inject IClubApi Api
 @inject IJSRuntime JS
+@inject TimeProvider Clock
 @* The name given in this live session, so the web host forwards it and the person's own saves are theirs (FR-305-9). *@
 @inject AttendeeSession Session
 @implements IDisposable
@@ -273,6 +274,15 @@ else
     /// <summary>When picking opens, where the night has a time for it.</summary>
     [Parameter] public DateTimeOffset? PickingOpens { get; set; }
 
+    /// <summary>When each of the night's phases opens and closes: the sheet reads its night again as each comes.</summary>
+    [Parameter] public IReadOnlyList<DateTimeOffset?> PhaseTimes { get; set; } = [];
+
+    /// <summary>Raised by the Night page when the viewer changed something there that the sheet shows.</summary>
+    [Parameter] public int Reads { get; set; }
+
+    /// <summary>Told after each read of the night: the <see cref="Reads"/> it was asked for with, and who is coming, or null when it failed.</summary>
+    [Parameter] public Action<int, IReadOnlyCollection<Guid>?>? OnRead { get; set; }
+
     /// <summary>Open Host games at once, for a hosting link (?host=1); once only, so closing it is final.</summary>
     [Parameter] public bool OpenHosting { get; set; }
 
@@ -373,14 +383,27 @@ else
     private string Place(Guid person) =>
         Data!.Participants.Select((p, i) => (p.Id, At: i + 1)).FirstOrDefault(x => x.Id == person) is { At: > 0 } found ? $" · Participant {Two(found.At)}" : "";
 
+    /// <summary>What the night on show was read for. The Night page draws this again whenever it changes itself, which is no reason to read again.</summary>
+    private (string Link, Guid Night, Guid? SignedIn, Guid? Me, int Reads)? _readFor;
+
     protected override async Task OnParametersSetAsync()
     {
-        // The Night page draws this again after each update it reads, the same update Sheet view is reading for.
-        await _nights.UpdateAsync(async () =>
+        if (!PhaseTimes.SequenceEqual(_watchedTimes))
         {
-            await Reload();
-            StateHasChanged();
-        });
+            WatchTimes();
+        }
+
+        if (_readFor != (Link, NightId, SignedIn, Me, Reads))
+        {
+            _readFor = (Link, NightId, SignedIn, Me, Reads);
+            Watch();
+            await _nights.UpdateAsync(async () =>
+            {
+                await Reload();
+                StateHasChanged();
+            });
+        }
+
         // A visitor with nothing to offer yet is not asked their name for a closed Host call.
         if (OpenHosting && !_hostingOpened && Data is { Night.Cancelled: false } && (Who is not null || CanHostNow))
         {
@@ -406,29 +429,93 @@ else
     }
 
     private readonly NewestAnswer _nights = new();
+    private ChangesWhileReading<BallotSaved>? _ballots;
+    private ChangesWhileReading<BallotSaved> Ballots => _ballots ??= new(_nights);
+    private NextPhaseTime? _phases;
+    /// <summary>When the night on show was asked for: a phase time since then may not be in it.</summary>
+    private DateTimeOffset? _readAt;
 
     private async Task Reload()
     {
-        var asked = _nights.Ask();
+        var (asked, askedAt, reads) = (_nights.Ask(), Clock.GetUtcNow(), Reads);
         var r = await Api.GetDemocracyNightAsync(NightId, Link);
-        if (!_nights.Take(asked))
+        if (!_nights.Take(asked, r.Ok))
         {
             return;
         }
 
-        Data = r.Value ?? Data;
+        Data = r.Value is { } night ? Ballots.Into(night, SavedBallots.WithBallot) : Data;
         LoadError = r.Ok ? null : r.Message ?? "This game night can't be shown.";
-        // Closed while the night was being read: updates asked for now would never end.
-        if (_watch is null && Data is not null && !_closed)
+        _readAt = askedAt;
+        WatchTimes();
+        OnRead?.Invoke(reads, r.Value?.Participants.Select(p => p.Id).ToList());
+    }
+
+    private IReadOnlyList<DateTimeOffset?> _watchedTimes = [];
+
+    /// <summary>A phase opens or closes at its time, whenever the message that says so comes.</summary>
+    private void WatchTimes()
+    {
+        // Nothing has been read yet, or closed meanwhile: updates asked for now would never end.
+        if (_readAt is not { } readAt || _closed)
         {
-            // Someone's picks or games changed: reload so everyone's cards are current.
-            _watch = Api.WatchRankedCounts(NightId, changed => _ = InvokeAsync(() => _nights.UpdateAsync(async () =>
-            {
-                await Reload();
-                StateHasChanged();
-            })));
+            return;
+        }
+
+        _watchedTimes = PhaseTimes;
+        (_phases ??= new NextPhaseTime(Clock, Update)).Watch(PhaseTimes, readAt);
+    }
+
+    private Guid? _watchedNight;
+
+    /// <summary>The night is followed from before it is read, so nothing that happens in between is missed.</summary>
+    private void Watch()
+    {
+        // Closed meanwhile: updates asked for now would never end.
+        if (_closed || _watchedNight == NightId)
+        {
+            return;
+        }
+
+        _watch?.Dispose();
+        _watchedNight = NightId;
+        Ballots.Forget();
+        _watch = Api.WatchNight(NightId, Update, saved => _ = InvokeAsync(() =>
+        {
+            Put(saved);
+            StateHasChanged();
+        }));
+    }
+
+    /// <summary>Someone's picks go onto their card; the night is read again only when they have none here yet.</summary>
+    private void Put(BallotSaved saved)
+    {
+        Ballots.Heard(saved);
+        if (Data is null)
+        {
+            return;
+        }
+
+        if (Data.WithBallot(saved) is { } night)
+        {
+            Data = night;
+        }
+        else
+        {
+            Update();
         }
     }
+
+    /// <summary>The night changed in some other way: it is read again.</summary>
+    private void Update() => _ = InvokeAsync(() =>
+    {
+        Ballots.Forget();
+        return _nights.UpdateAsync(async () =>
+        {
+            await Reload();
+            StateHasChanged();
+        });
+    });
 
     private bool _closed;
 
@@ -436,6 +523,7 @@ else
     {
         _closed = true;
         _watch?.Dispose();
+        _phases?.Dispose();
     }
 
     private void Close() => OnTop = null;
@@ -509,7 +597,7 @@ else
 
         await RunOnce(async () =>
         {
-            var r = SignedIn is not null ? await Api.RegisterMeAsync(NightId) : await Api.RegisterExistingAsync(Link, NightId, who);
+            var r = await Api.RegisterExistingAsync(Link, NightId, who);
             if (r.Ok)
             {
                 await Reload();
@@ -534,7 +622,7 @@ else
         {
             // A name-only member joins by the browser's own call, so the club-link cookie says who it is.
             var error = SignedIn is not null
-                ? (await Api.WaitForPlaceAsync(NightId)) is { Ok: false } r ? r.Message : null
+                ? (await Api.WaitForPlaceAsync(NightId, Link)) is { Ok: false } r ? r.Message : null
                 : await JS.InvokeAsync<string?>("gkWaitForPlace", NightId);
             await Reload();
             // Refused because the name just given already has its place here, or its place on the list: Sheet view shows it as theirs.
@@ -626,31 +714,29 @@ else
             return "Give your name first.";
         }
 
-        // A game its host has withdrawn is still on the saved ballot, and a ballot holding one is refused whole: its cell is
-        // empty, as Sheet view shows it, and the others keep their places. The nominations are read now, as one may have just gone.
-        var night = await Api.GetDemocracyNightAsync(NightId, Link);
-        if (!night.Ok)
-        {
-            return night.Message ?? "This game night can't be shown.";
-        }
-
-        var offered = SheetNomination.From(night.Value!.Hosts).Select(n => n.Game.Id).ToHashSet();
-        // The ballot is read last, straight before the change is saved.
-        var current = SignedIn is not null ? await Api.GetMyBallotAsync(NightId) : await Api.GetBallotAsync(Link, NightId, who);
-        if (!current.Ok)
+        // The ballot is read straight before the change is saved. It comes with any game its host has withdrawn already gone and
+        // that place empty, so it can be saved again as it is.
+        var current = await Api.GetBallotAsync(Link, NightId, who);
+        if (current is not { Ok: true, Value: { } ballot })
         {
             return current.Message;
         }
 
         // A host's default picks are their own games until they change them (FR-016a): a change starts from those.
-        var input = change(BallotChanges.From(current.Value!, offered));
-        var saved = SignedIn is not null ? await Api.SaveMyBallotAsync(NightId, input) : await Api.SaveBallotAsync(Link, NightId, who, input);
+        var input = change(BallotChanges.From(ballot, (ballot.Places ?? ballot.Ranks).Concat(ballot.Ok).Concat(ballot.No).ToHashSet()));
+        var saved = await Api.SaveBallotAsync(Link, NightId, who, input);
         if (saved.Ok)
         {
             SavedAt = DateTimeOffset.Now;
             Status = "Saved.";
+            if (saved.Value?.AsSaved() is { } mine)
+            {
+                Put(mine);
+                return null;
+            }
         }
 
+        // Refused, so what Sheet view shows may be out of date.
         await Reload();
         return saved.Ok ? null : saved.Message;
     });

@@ -59,7 +59,7 @@ else
         {
             <p class="org-pills"><span class="pill org-phase">@phase</span></p>
         }
-        <p class="org-counts"><strong>@View.Registered coming</strong> · @View.Picked of @View.Registered have picked · @View.Offered games offered</p>
+        <p class="org-counts"><strong>@View.Registered coming</strong> · @SavedBallots.PickedSummary(View.Picked, View.Registered) · @View.Offered games offered</p>
         <div class="row org-actions">
             <a class="button primary" href="@($"/organiser/build-tables?night={View.GameNightId}")">Build tables</a>
             <a class="button" href="@($"/organiser/nights?night={View.GameNightId}")">Night control</a>
@@ -111,7 +111,7 @@ else
         {
             View = r.Value;
         }
-        else if (r.Code == "no-game-night")
+        else if (r.Code == "night-not-found")
         {
             NoNight = r.Message;
         }

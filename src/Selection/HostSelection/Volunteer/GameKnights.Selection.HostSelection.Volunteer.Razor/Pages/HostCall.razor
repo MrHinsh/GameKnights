@@ -2,9 +2,8 @@
 @attribute [Microsoft.AspNetCore.Authorization.Authorize]
 @inject IClubApi Api
 @inject NavigationManager Nav
-@inject TimeProvider Clock
 @* There is no separate hosting page (T231, FR-012c): hosting happens on the night's page. This address goes to the
-   current night's page with hosting open (current night first, T230). *@
+   current night's page with hosting open, or to Nights when no night is coming up. *@
 
 <PageTitle>Host games</PageTitle>
 
@@ -24,10 +23,7 @@
         }
 
         var path = club.Link.TrimEnd('/');
-        var nights = (await Api.GetAttendeeNightsAsync(path[(path.LastIndexOf('/') + 1)..])).Value?.Nights ?? [];
-        var now = Clock.GetLocalNow().DateTime;
-        // The current night, as this address always meant: the soonest night not yet past.
-        var night = nights.FirstOrDefault(n => n.IsActive(now)) ?? nights.FirstOrDefault();
+        var night = (await Api.GetCurrentNightAsync()).Value;
         Nav.NavigateTo(night is null ? path : $"{path}/nights/{night.GameNightId}?host=1", replace: true);
     }
 }

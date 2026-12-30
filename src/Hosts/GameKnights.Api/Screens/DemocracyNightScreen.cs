@@ -37,7 +37,7 @@ public sealed class DemocracyNightScreen(
 {
     public const string SignInOrNameRequired = NightViewer.SignInOrNameRequired;
 
-    public async Task<ApiResult<DemocracyNight>> GetAsync(Guid night, string? link, CancellationToken ct)
+    public async Task<ApiResult<DemocracyNight>> GetAsync(Guid night, string? link, bool includeRefusals, bool includeNightPresentation, CancellationToken ct)
     {
         if (await access.CheckAsync(link, ct) is { } refused)
         {
@@ -48,9 +48,9 @@ public sealed class DemocracyNightScreen(
         var nightId = new GameNightId(night);
         // The same nights as the Night page: a past night's names are never shown here.
         var coming = await OpenLinkScreen.ComingNightAsync(nights, nightId, ct);
-        if (!coming.IsSuccess || await nights.GetAsync(nightId, ct) is not { } details)
+        if (coming.Value is not { } details)
         {
-            return ApiResult<DemocracyNight>.Fail(coming.Refusal ?? Refuse.NotFound("night-not-found", "That game night isn't coming up."));
+            return ApiResult<DemocracyNight>.Fail(coming.Refusal!);
         }
 
         var nightSettings = await selection.GetNightSettingsAsync(nightId, ct);
@@ -84,7 +84,7 @@ public sealed class DemocracyNightScreen(
             var ranks = Enumerable.Range(0, maxRanks).Select(i => i < places.Count ? Game(places[i]) : null).ToList();
             var ok = (b?.Ok ?? []).Select(Game).OfType<GameView>().ToList();
             return new DemocracyNightParticipant(r.PersonId.Value, shown(r.PersonId), r.PersonId == me, ranks, ok, hostIds.Contains(r.PersonId), b?.AnyGame ?? false,
-                b?.PreferredComplexity?.ToString());
+                b?.PreferredComplexity?.ToString(), OpenLinkScreen.SavedAt(b));
         }).ToList();
 
         var hostOrder = ordered.Select(r => r.PersonId).Where(hostIds.Contains)
@@ -109,16 +109,16 @@ public sealed class DemocracyNightScreen(
         var tables = await seatingScreen.PublishedTablesAsync(nightId, ct);
         var votingOpen = !cancelled && tables is null && phases.Any(p => p.Kind == Democracy.Voting && p.State == PhaseStateDto.Open);
         var hostCallOpen = !cancelled && tables is null && phases.Any(p => p.Kind == Democracy.HostCall && p.State == PhaseStateDto.Open);
-        var refusals = await RefusalsAsync(nightId, me, ct);
+        var refusals = includeRefusals ? await RefusalsAsync(nightId, me, link, ct) : null;
 
         return ApiResult<DemocracyNight>.Success(new DemocracyNight(
             new DemocracyNightFacts(nightId.Value, settings.Name, details.Name, details.Date, details.StartTime, details.ClosingTime, details.Venue,
-                details.Capacity, details.Registered, cancelled),
+                details.Capacity, registrations.Count, cancelled),
             participants,
             waitingList,
             hosts,
             tables,
-            await viewer.PresentationForAsync(me, settings, ct),
+            includeNightPresentation ? await viewer.PresentationForAsync(me, settings, ct) : null,
             settings.OfferNightPresentationChoice,
             // Not opened yet: its Host call has not started (FR-055d), as the Night page's NotOpenYet; nobody signs up.
             phases.Any(p => p.Kind == Democracy.HostCall && p.State != PhaseStateDto.Pending),
@@ -134,7 +134,7 @@ public sealed class DemocracyNightScreen(
     /// The codes Selection would refuse the caller's own changes with now, asked of Selection. A visitor nobody knows yet is
     /// asked for a name before either.
     /// </summary>
-    private async Task<DemocracyNightRefusals> RefusalsAsync(GameNightId night, PersonId? caller, CancellationToken ct)
+    private async Task<DemocracyNightRefusals> RefusalsAsync(GameNightId night, PersonId? caller, string? link, CancellationToken ct)
     {
         if (caller is not { } me)
         {
@@ -145,7 +145,7 @@ public sealed class DemocracyNightScreen(
         var nameOnly = await people.GetAsync(me, ct) is { Kind: PersonKindDto.NameOnly };
         var (actor, channel) = nameOnly ? ((PersonId?)null, Channel.OpenLink) : (me, Channel.SignedIn);
         return new DemocracyNightRefusals(
-            (await rank.MayCastAsync(night, me, actor, channel, ct))?.Code,
+            (await access.CheckAsync(link, ct) ?? await rank.MayCastAsync(night, me, actor, channel, ct))?.Code,
             (await nominate.MayNominateAsync(night, me, actor, channel, null, ct))?.Code);
     }
 }

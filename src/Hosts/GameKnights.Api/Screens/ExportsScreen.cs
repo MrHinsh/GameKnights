@@ -29,7 +29,11 @@ public sealed class ExportsScreen(
     private static readonly string[] RegistrationColumns = ["Name", "Registered at", "Through"];
     private static readonly string[] TableColumns = ["Table", "Game", "Host", "Player", "Role", "Teaching", "Tutorial link"];
 
-    public async Task<ApiResult<NightSheetView>> GetAsync(Guid nightId, CancellationToken ct)
+    public Task<ApiResult<NightSheetView>> GetAsync(Guid nightId, CancellationToken ct) =>
+        ReadAsync(nightId, withRegistrations: true, withTables: true, ct);
+
+    /// <summary>The sheet, or the one part of it a CSV writes: a part not asked for is empty, and nothing is read for it.</summary>
+    private async Task<ApiResult<NightSheetView>> ReadAsync(Guid nightId, bool withRegistrations, bool withTables, CancellationToken ct)
     {
         if (await current.GetPersonIdAsync() is not { } me || await membership.GetRoleAsync(me, ct) != RoleDto.Organiser)
         {
@@ -42,16 +46,17 @@ public sealed class ExportsScreen(
             return ApiResult<NightSheetView>.Fail("night-not-found", "There's no such game night.");
         }
 
-        var settings = await membership.GetClubSettingsAsync(ct);
-        var zone = TimeZoneInfo.FindSystemTimeZoneById(settings.TimeZone);
-        var registrations = await nights.GetRegistrationsAsync(id, ct);
-        var ballots = (await selection.GetBallotsAsync(id, ct)).ToDictionary(b => b.PersonId);
-        var offered = await selection.GetOfferedGamesAsync(id, ct);
-        var tables = await seating.GetPublishedAsync(id, ct);
+        // The club's name and time zone go with the registrations; the tables have neither.
+        var settings = withRegistrations ? await membership.GetClubSettingsAsync(ct) : null;
+        var zone = settings is null ? TimeZoneInfo.Utc : TimeZoneInfo.FindSystemTimeZoneById(settings.TimeZone);
+        var registrations = withRegistrations ? await nights.GetRegistrationsAsync(id, ct) : [];
+        var ballots = (withRegistrations ? await selection.GetBallotsAsync(id, ct) : []).ToDictionary(b => b.PersonId);
+        var tables = withTables ? await seating.GetPublishedAsync(id, ct) : null;
+        var offered = withTables ? await selection.GetOfferedGamesAsync(id, ct) : [];
 
         var gameIds = ballots.Values.SelectMany(b => b.Ranks.Concat(b.Ok).Concat(b.No))
             .Concat(tables?.Select(t => t.GameId) ?? []).Distinct().ToList();
-        var gameNames = (await games.GetManyAsync(gameIds, ct)).ToDictionary(kv => kv.Key, kv => kv.Value.Name);
+        var gameNames = await games.GetNamesAsync(gameIds, ct);
         var names = await people.GetManyAsync(
             registrations.Select(r => r.PersonId).Concat(tables?.SelectMany(t => t.Seats.Append(t.Host)) ?? []), ct);
 
@@ -91,13 +96,13 @@ public sealed class ExportsScreen(
             .ToList();
 
         return ApiResult<NightSheetView>.Success(new NightSheetView(
-            night.Id.Value, settings.Name, night.Name, night.Date, night.StartTime, night.ClosingTime, night.Venue, rows, tables is not null, sheetTables));
+            night.Id.Value, settings?.Name ?? "", night.Name, night.Date, night.StartTime, night.ClosingTime, night.Venue, rows, tables is not null, sheetTables));
     }
 
     /// <summary>Registrations with votes: one row per person, each pick in its own place's column up to the club's ranks, then OK, not for me and any game ("Yes", or how heavy where they said).</summary>
     public async Task<ApiResult<CsvFile>> RegistrationsCsvAsync(Guid nightId, CancellationToken ct)
     {
-        var sheet = await GetAsync(nightId, ct);
+        var sheet = await ReadAsync(nightId, withRegistrations: true, withTables: false, ct);
         if (!sheet.Ok)
         {
             return sheet.As<CsvFile>();
@@ -117,7 +122,7 @@ public sealed class ExportsScreen(
     /// <summary>The published tables: one row per player, the host first at each table, with the game's teaching choice and tutorial link (T151, T166).</summary>
     public async Task<ApiResult<CsvFile>> TablesCsvAsync(Guid nightId, CancellationToken ct)
     {
-        var sheet = await GetAsync(nightId, ct);
+        var sheet = await ReadAsync(nightId, withRegistrations: false, withTables: true, ct);
         if (!sheet.Ok)
         {
             return sheet.As<CsvFile>();

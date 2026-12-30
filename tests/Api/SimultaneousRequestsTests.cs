@@ -443,7 +443,7 @@ public sealed class SimultaneousRequestsTests(ApiApp app) : IClassFixture<ApiApp
         Assert.Equal((await LiveAsync(night, host)).Length > 0, (await ComingAsync(night)).Contains(host));
     }
 
-    /// <summary>Selection's queries, doing something once the offered games have been read.</summary>
+    /// <summary>Selection's queries, doing something once the night's hosts have been read.</summary>
     public class AfterAsking : System.Reflection.DispatchProxy
     {
         private ISelectionQueries _inner = null!;
@@ -460,14 +460,14 @@ public sealed class SimultaneousRequestsTests(ApiApp app) : IClassFixture<ApiApp
         protected override object? Invoke(System.Reflection.MethodInfo? targetMethod, object?[]? args)
         {
             var answer = targetMethod!.Invoke(_inner, args);
-            return targetMethod.Name == nameof(ISelectionQueries.GetOfferedGamesAsync) ? Then((Task<IReadOnlyList<OfferedGameDto>>)answer!) : answer;
+            return answer is Task<IReadOnlyList<PersonId>> hosts && targetMethod.Name == nameof(ISelectionQueries.GetHostsAsync) ? Then(hosts) : answer;
         }
 
-        private async Task<IReadOnlyList<OfferedGameDto>> Then(Task<IReadOnlyList<OfferedGameDto>> answer)
+        private async Task<IReadOnlyList<PersonId>> Then(Task<IReadOnlyList<PersonId>> answer)
         {
-            var games = await answer;
+            var hosts = await answer;
             await _then();
-            return games;
+            return hosts;
         }
     }
 

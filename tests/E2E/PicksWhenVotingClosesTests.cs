@@ -24,7 +24,16 @@ public class PicksWhenVotingClosesTests(RunningApp app) : IClassFixture<RunningA
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Level = 1, NameRegex = new Regex("^My picks") })).ToBeVisibleAsync();
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
 
-        // Voting closes while the page is open.
+        // A pick is made while voting is open, and its save is still on its way when voting closes. The page hears of the
+        // closing by itself, so a tap made after it could find the choices disabled already, and nothing would be refused.
+        var link = Uri.UnescapeDataString(app.ClubLinkPath[3..]);
+        var me = Guid.Parse(new Uri(page.Url).Segments[^1]);
+        var save = app.Answers.NextSave($"/api/n/{link}/nights/{app.CurrentNight.Value}/ballots/{me}");
+        var pick = page.GetByRole(AriaRole.Group, new() { Name = "Your choice for Pandemic" }).GetByRole(AriaRole.Button).First;
+        await pick.ClickAsync();
+        await save.WorkedOut;
+        await Assertions.Expect(pick).ToHaveAttributeAsync("aria-pressed", "true");
+
         using (var scope = app.Services.CreateScope())
         {
             var sp = scope.ServiceProvider;
@@ -34,13 +43,16 @@ public class PicksWhenVotingClosesTests(RunningApp app) : IClassFixture<RunningA
             await phases.CloseAsync(app.CurrentNight, "Voting", organiser, ct);
         }
 
-        var pick = page.GetByRole(AriaRole.Group, new() { Name = "Your choice for Pandemic" }).GetByRole(AriaRole.Button).First;
-        await pick.ClickAsync();
-        await Assertions.Expect(page.GetByRole(AriaRole.Alert)).ToBeVisibleAsync();
+        // The open page hears that voting has closed, and disables the choice without being read again.
+        await Assertions.Expect(pick).ToBeDisabledAsync();
+
+        // The save reaches the API with voting closed: refused, the change is taken back and the page says why.
+        save.Deliver();
+        await Assertions.Expect(page.GetByRole(AriaRole.Alert)).ToHaveTextAsync("Voting has closed for this game night.");
         await Assertions.Expect(pick).ToHaveAttributeAsync("aria-pressed", "false");
         await Assertions.Expect(page.GetByText("No picks yet.")).ToBeAttachedAsync();
 
-        // Read again, the page knows voting is closed: the choices cannot be pressed.
+        // Read again, the page still knows voting is closed: none of the choices can be pressed.
         await page.ReloadAsync();
         await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
         var choices = page.GetByRole(AriaRole.Group, new() { Name = "Your choice for Pandemic" });

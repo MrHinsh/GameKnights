@@ -72,8 +72,10 @@ public sealed class MembershipDbContext(DbContextOptions<MembershipDbContext> op
     }
 }
 
-public sealed class MembershipRepository(MembershipDbContext db) : IMembershipRepository
+public sealed class MembershipRepository(MembershipDbContext db, RequestReads? reads = null) : IMembershipRepository
 {
+    private readonly RequestReads _reads = reads ?? new();
+
     public IOutbox Outbox => db;
 
     public async Task<ClubSettings> GetSettingsAsync(CancellationToken ct)
@@ -88,11 +90,15 @@ public sealed class MembershipRepository(MembershipDbContext db) : IMembershipRe
         return settings;
     }
 
-    public Task<ClubMembership?> GetMembershipAsync(PersonId person, CancellationToken ct) =>
-        db.Memberships.FirstOrDefaultAsync(m => m.PersonId == person, ct);
+    public async Task<ClubMembership?> GetMembershipAsync(PersonId person, CancellationToken ct) => await GetMembershipsAsync([person], ct) is [var membership] ? membership : null;
+
+    public Task<IReadOnlyList<ClubMembership>> GetMembershipsAsync(IReadOnlyCollection<PersonId> people, CancellationToken ct) =>
+        _reads.RowsAsync(this, people, missing => db.Memberships.Where(m => missing.Contains(m.PersonId)).ToListAsync(ct), m => m.PersonId);
 
     public async Task<IReadOnlyList<ClubMembership>> GetActiveOrganisersAsync(CancellationToken ct) =>
         await db.Memberships.Where(m => m.Role == Role.Organiser).ToListAsync(ct);
+
+    public Task<int> CountSystemAdminsAsync(CancellationToken ct) => db.Memberships.CountAsync(m => m.IsSystemAdmin, ct);
 
     public async Task<IReadOnlyList<ClubMembership>> GetNewcomerMarkedAsync(CancellationToken ct) =>
         await db.Memberships.Where(m => m.NewcomerMark != null).ToListAsync(ct);

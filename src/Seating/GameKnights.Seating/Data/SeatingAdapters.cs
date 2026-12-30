@@ -148,13 +148,36 @@ public sealed class SeatingDbContext(DbContextOptions<SeatingDbContext> options)
     }
 }
 
-public sealed class SeatingRepository(SeatingDbContext db) : ISeatingRepository
+public sealed class SeatingRepository(SeatingDbContext db, RequestReads? reads = null) : ISeatingRepository
 {
+    private readonly RequestReads _reads = reads ?? new();
+
     public IOutbox Outbox => db;
 
-    public Task<SeatingPlan?> GetAsync(GameNightId night, CancellationToken ct) => db.Plans.FirstOrDefaultAsync(p => p.GameNightId == night, ct);
+    public Task<SeatingPlan?> GetAsync(GameNightId night, CancellationToken ct) =>
+        _reads.OnceAsync(this, night, () => db.Plans.FirstOrDefaultAsync(p => p.GameNightId == night, ct));
 
     public async Task<IReadOnlyList<SeatingPlan>> GetAllAsync(CancellationToken ct) => await db.Plans.ToListAsync(ct);
+
+    private IQueryable<SeatingPlan> Published(IReadOnlyCollection<GameNightId> nights) =>
+        db.Plans.AsNoTracking().Where(p => EF.Parameter(nights.ToList()).Contains(p.GameNightId) && EF.Property<List<Table>?>(p, "_published") != null);
+
+    public Task<IReadOnlyDictionary<GameNightId, IReadOnlyList<Table>>> GetPublishedAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct) =>
+        _reads.ForEachAsync<GameNightId, IReadOnlyList<Table>>(this, nights, async ids =>
+            (await Published(ids).Select(p => new { p.GameNightId, Tables = EF.Property<List<Table>?>(p, "_published") }).ToListAsync(ct))
+                .Where(p => p.Tables is not null).ToDictionary(p => p.GameNightId, p => (IReadOnlyList<Table>)p.Tables!));
+
+    public Task<int?> CountPublishedTablesAsync(GameNightId night, CancellationToken ct) =>
+        // The published tables are one JSON column, so they are counted there.
+        _reads.OnceAsync(this, night, async () => (await db.Database.SqlQuery<int?>($"""
+            SELECT json_array_length("Published") AS "Value" FROM "seating_SeatingPlan" WHERE "GameNightId" = {night.Value}
+            """).ToListAsync(ct)).SingleOrDefault());
+
+    public Task<PointsPerRank?> GetPointsAsync(GameNightId night, CancellationToken ct) =>
+        _reads.OnceAsync(this, night, () => db.Plans.AsNoTracking().Where(p => p.GameNightId == night).Select(p => p.Points).FirstOrDefaultAsync(ct));
+
+    public async Task<IReadOnlySet<GameNightId>> GetNightsWithPublishedTablesAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct) =>
+        nights.Count == 0 ? new HashSet<GameNightId>() : (await Published(nights).Select(p => p.GameNightId).ToListAsync(ct)).ToHashSet();
 
     public void Add(SeatingPlan plan) => db.Plans.Add(plan);
 
@@ -186,12 +209,20 @@ public sealed class SeatingRepository(SeatingDbContext db) : ISeatingRepository
         }
     }
 
-    public async Task<IReadOnlyList<TablesBuild>> GetBuildsAsync(GameNightId night, CancellationToken ct)
-    {
-        // Loaded and tracked, so a build added in this request but not saved yet is read back too.
-        await db.Builds.Where(b => b.NightId == night).LoadAsync(ct);
-        return db.Builds.Local.Where(b => b.NightId == night).OrderBy(b => b.At).ToList();
-    }
+    /// <summary>A History entry as it is counted in the database: the draft is one JSON column, so its tables are counted there.</summary>
+    private sealed record BuildRow(Guid Id, DateTimeOffset At, Guid By, string Method, int SeatedCount, int ProblemCount, int Tables, Guid? RestoredFrom);
+
+    public async Task<IReadOnlyList<TablesBuildDto>> GetBuildsAsync(GameNightId night, CancellationToken ct) =>
+        // SQLite cannot order by DateTimeOffset in SQL.
+        (await db.Database.SqlQuery<BuildRow>($"""
+            SELECT "Id", "At", "By", "Method", "SeatedCount", "ProblemCount", COALESCE(json_array_length(NULLIF("Draft", '')), 0) AS "Tables", "RestoredFrom"
+            FROM "seating_TablesBuild" WHERE "NightId" = {night.Value}
+            """).ToListAsync(ct))
+            .OrderByDescending(b => b.At)
+            .Select(b => new TablesBuildDto(b.Id, b.At, new PersonId(b.By), b.Method, b.SeatedCount, b.ProblemCount, b.Tables, b.RestoredFrom)).ToList();
+
+    public Task<TablesBuild?> GetBuildAsync(GameNightId night, Guid build, CancellationToken ct) =>
+        db.Builds.FirstOrDefaultAsync(b => b.Id == build && b.NightId == night, ct);
 
     public void AddBuild(TablesBuild build) => db.Builds.Add(build);
 
@@ -199,19 +230,28 @@ public sealed class SeatingRepository(SeatingDbContext db) : ISeatingRepository
 }
 
 /// <summary>Placement rule data: one row per key (FR-043).</summary>
-public sealed class PlacementSettingsRepository(SeatingDbContext db, IServiceScopeFactory? scopes = null) : IPlacementSettingsRepository
+public sealed class PlacementSettingsRepository(SeatingDbContext db, IServiceScopeFactory? scopes = null, RequestReads? reads = null) : IPlacementSettingsRepository
 {
+    private readonly RequestReads _reads = reads ?? new();
+
     public IOutbox Outbox => db;
+
+    /// <summary>Loaded and tracked, so changes not saved yet are read back (Local leaves out removed rows).</summary>
+    private Task<bool> LoadAsync(CancellationToken ct) => _reads.OnceAsync(this, null, async () =>
+    {
+        await db.PlacementSettings.LoadAsync(ct);
+        return true;
+    });
 
     public async Task<IReadOnlyDictionary<string, string>> GetAllAsync(CancellationToken ct)
     {
-        // Loaded and tracked, so changes not saved yet are read back (Local leaves out removed rows).
-        await db.PlacementSettings.LoadAsync(ct);
+        await LoadAsync(ct);
         return db.PlacementSettings.Local.ToDictionary(s => s.Key, s => s.Value);
     }
+
     public async Task<string> AddOnceAsync(string key, string value, CancellationToken ct)
     {
-        await db.PlacementSettings.LoadAsync(ct);
+        await LoadAsync(ct);
         if (db.PlacementSettings.Local.FirstOrDefault(s => s.Key == key) is { } tracked)
         {
             return tracked.Value;
@@ -247,7 +287,7 @@ public sealed class PlacementSettingsRepository(SeatingDbContext db, IServiceSco
 
     public async Task SetAsync(string key, string? value, CancellationToken ct)
     {
-        await db.PlacementSettings.LoadAsync(ct);
+        await LoadAsync(ct);
         var row = db.PlacementSettings.Local.FirstOrDefault(s => s.Key == key);
         if (value is null)
         {
@@ -312,7 +352,7 @@ public static class SeatingModule
         services.AddScoped<SeatingOptions>();
         services.AddScoped<ISeatingQueries, SeatingQueries>();
         services.AddScoped<IArrangeSeating, ArrangeSeating>();
-        services.AddScoped<IPlacementSettingsRepository>(sp => new PlacementSettingsRepository(sp.GetRequiredService<SeatingDbContext>(), sp.GetRequiredService<IServiceScopeFactory>()));
+        services.AddScoped<IPlacementSettingsRepository>(sp => new PlacementSettingsRepository(sp.GetRequiredService<SeatingDbContext>(), sp.GetRequiredService<IServiceScopeFactory>(), sp.GetService<RequestReads>()));
         services.AddScoped<OfferedGameWeights>();
         services.AddScoped<ManagePlacementRules>();
         services.AddScoped<IManagePlacementRules>(sp => sp.GetRequiredService<ManagePlacementRules>());

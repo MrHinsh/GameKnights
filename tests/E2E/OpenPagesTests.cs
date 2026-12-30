@@ -61,7 +61,7 @@ public class OpenPagesTests(RunningApp app) : IClassFixture<RunningApp>
             int coming;
             using (var scope = app.Services.CreateScope())
             {
-                coming = (await scope.ServiceProvider.GetRequiredService<IGameNightQueries>().GetAsync(night, Ct))!.Registered;
+                coming = (await scope.ServiceProvider.GetRequiredService<IGameNightQueries>().GetRegistrationsAsync(night, Ct)).Count;
             }
 
             await Assertions.Expect(page.Locator(".sv-more-note")).ToContainTextAsync($"of {coming}");

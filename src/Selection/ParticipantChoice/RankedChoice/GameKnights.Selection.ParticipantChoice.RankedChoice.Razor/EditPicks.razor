@@ -11,8 +11,8 @@
 <div class="mp-grid">
     <section class="np-card mp-games" aria-labelledby="mp-offered">
         <div class="np-line">
-            <h2 id="mp-offered" class="np-h2">Games offered<span class="np-phone-only np-muted np-small"> · @Visible.Count of @View.OfferedGames.Count</span></h2>
-            <span class="np-muted np-small np-desk-only">(@Visible.Count of @View.OfferedGames.Count)</span>
+            <h2 id="mp-offered" class="np-h2">Games offered<span class="np-phone-only np-muted np-small"> · @Visible.Count of @Offered.Count</span></h2>
+            <span class="np-muted np-small np-desk-only">(@Visible.Count of @Offered.Count)</span>
             @if (ShowNo || HiddenNo > 0)
             {
                 <button type="button" class="np-link mp-toggle" @onclick="() => ShowNo = !ShowNo">@(ShowNo ? "Hide Not for me" : $"Show Not for me ({HiddenNo})")</button>
@@ -28,7 +28,8 @@
             {
                 var id = g.Game.Id;
                 var rank = Ranks.IndexOf(id);
-                <li class="@($"np-game mp-game{(No.Contains(id) ? " mp-no" : "")}")" id="@($"game-{id:N}")">
+                @* Keyed: a game can leave the list while a tap is on its way, which then still means the game it was made on. *@
+                <li @key="id" class="@($"np-game mp-game{(No.Contains(id) ? " mp-no" : "")}")" id="@($"game-{id:N}")">
                     @if (!string.IsNullOrEmpty(g.Game.ImageUrl))
                     {
                         <img class="np-art" src="@g.Game.ImageUrl" alt="" loading="lazy" />
@@ -66,12 +67,12 @@
                                 <button type="button" class="@(on ? "np-btn np-primary" : "np-btn")" aria-pressed="@(on ? "true" : "false")" disabled="@Closed" aria-label="@($"{Ordinal(place + 1)}: {g.Game.Name}")" @onclick="() => Place(id, place)">@Ordinal(place + 1)@(on ? " ✓" : "")</button>
                             }
                         }
-                        @if (View.ShowOkMarks)
+                        @if (TakesOk)
                         {
                             <button type="button" class="@(Ok.Contains(id) ? "np-btn np-on" : "np-btn")" aria-pressed="@(Ok.Contains(id) ? "true" : "false")" disabled="@Closed" aria-label="@($"OK: {g.Game.Name}")" @onclick="() => MarkOk(id)">OK@(Ok.Contains(id) ? " ✓" : "")</button>
                         }
                         @* A night that starts as STV shows OK but hides the no mark (FR-016b, T297). *@
-                        @if (View.ShowOkMarks && View.ShowNoMarks)
+                        @if (TakesNo)
                         {
                             <button type="button" class="@(No.Contains(id) ? "np-btn np-on" : "np-btn")" aria-pressed="@(No.Contains(id) ? "true" : "false")" disabled="@Closed" aria-label="@($"Not for me: {g.Game.Name}")" @onclick="() => MarkNo(id)">Not for me@(No.Contains(id) ? " ✓" : "")</button>
                         }
@@ -138,7 +139,7 @@
 <TeachAnswers Games="Listed" PersonId="Who.Id" Answers="Teach" OnAnswer="a => Change(b => b.Answer(a.Game, a.Answer))" />
 
 @* Who picked it, a sheet on a phone (the desktop pop-over sits beside the card). *@
-@if (WhoFor is { } whoGame && View.OfferedGames.FirstOrDefault(g => g.Game.Id == whoGame) is { } picked)
+@if (WhoFor is { } whoGame && Offered.FirstOrDefault(g => g.Game.Id == whoGame) is { } picked)
 {
     <div class="np-ov np-phone-only">
         <div class="np-scrim" @onclick="() => WhoFor = null"></div>
@@ -149,7 +150,12 @@
     </div>
 }
 @code {
+    /// <summary>The night, read with the marks it shows (<see cref="NightParts.IncludeShownMarks"/>).</summary>
     [Parameter, EditorRequired] public OpenLinkView View { get; set; } = default!;
+
+    private bool TakesOk => View.ShowOkMarks == true;
+
+    private bool TakesNo => TakesOk && View.ShowNoMarks == true;
 
     /// <summary>The participant whose picks are being edited.</summary>
     [Parameter, EditorRequired] public ParticipantView Who { get; set; } = default!;
@@ -197,8 +203,8 @@
     /// <summary>The taps not saved yet, in order, each made on the ballot as it is when it is saved.</summary>
     private readonly List<Func<BallotInput, BallotInput>> _taps = [];
 
-    /// <summary>Something was tapped since this person's ballot was opened.</summary>
-    private bool _tapped;
+    /// <summary>Of two reads of the ballot, the later asked is shown; a tap reads it itself, later than any before it.</summary>
+    private readonly NewestAnswer _reads = new();
 
     /// <summary>The 1st, 2nd and 3rd places as the ballot holds them, an empty one kept as an empty id: a change to anything else saves them so (FR-017).</summary>
     private List<Guid> Ranks => [.. Ballot.Ranks];
@@ -239,7 +245,8 @@
         ? all[..all.LastIndexOf(", ", StringComparison.Ordinal)] + " and " + Ordinal(View.MaxRanks)
         : Ordinal(1);
 
-    private IReadOnlyList<OfferedGameView> Shown => Games ?? View.OfferedGames;
+    private IReadOnlyList<OfferedGameView> Offered => View.OfferedGames ?? [];
+    private IReadOnlyList<OfferedGameView> Shown => Games ?? Offered;
 
     /// <summary>The games listed: Not for me games are hidden until "Show Not for me".</summary>
     private IReadOnlyList<OfferedGameView> Visible => ShowNo ? Shown : Shown.Where(g => !No.Contains(g.Game.Id)).ToList();
@@ -253,42 +260,53 @@
         if (_editing?.Id != Who.Id)
         {
             _editing = Who;
-            // Each pick in the place it holds, on every kind of night: a 3rd choice made on Sheet view is saved back as the 3rd.
-            Ballot = Allowed(new(RankPlaces.Trim((Who.Places ?? Who.Picks).ToList()), Who.Ok.ToList(), (Who.No ?? []).ToList(), null, Who.AnyGame, Who.PreferredComplexity));
+            Ballot = OnTheNight(teach: null);
             Last = [];
             _saved = (Ballot, Last);
             _taps.Clear();
-            _tapped = false;
             // The saved teach answers are private to the voter and organisers, so they come from the ballot itself.
-            if ((await ReadAsync()).Ballot is { } ballot && _editing?.Id == Who.Id)
+            var asked = _reads.Ask();
+            if ((await ReadAsync(includeRemembered: TakesOk)).Ballot is { } ballot && _editing?.Id == Who.Id)
             {
-                // A tap made meanwhile reads the ballot itself, and later than this.
-                if (!_tapped)
-                {
-                    Ballot = AsItIs(ballot);
-                }
+                var newest = _reads.Take(asked);
+                var read = AsItIs(ballot);
+                // Picks shown since are newer than this answer; it still has the teach answers they came without.
+                Ballot = newest ? read : Ballot with { Teach = Ballot.Teach ?? read.Teach };
 
-                Last = View.ShowOkMarks ? ballot.RememberedOk ?? [] : [];
-                _saved = (_tapped ? _saved.Ballot : Ballot, Last);
+                Last = TakesOk ? ballot.RememberedOk ?? [] : [];
+                _saved = (newest ? read : _saved.Ballot with { Teach = _saved.Ballot.Teach ?? read.Teach }, Last);
             }
+        }
+        else if (_editing.BallotUpdatedAt != Who.BallotUpdatedAt)
+        {
+            // This person's picks were saved on another page: the night has them, so the ballot isn't read for them. The teach
+            // answers, which only the ballot has, stay as they were last read. The page hands nothing over while a tap is saved.
+            _editing = Who;
+            Ballot = OnTheNight(Ballot.Teach);
+            _saved = (Ballot, _saved.Last);
+            _reads.Take(_reads.Ask());
         }
     }
 
+    /// <summary>The person's picks as the night has them, each in the place it holds, on every kind of night: a 3rd choice made on Sheet view is saved back as the 3rd.</summary>
+    private BallotInput OnTheNight(IReadOnlyDictionary<Guid, string>? teach) => Allowed(new(
+        RankPlaces.Trim((Who.Places ?? Who.Picks).ToList()), Who.Ok.ToList(), (Who.No ?? []).ToList(), teach, Who.AnyGame, Who.PreferredComplexity));
+
     /// <summary>The ballot as it is saved now; null when it can't be read, with why.</summary>
-    private async Task<(BallotView? Ballot, string? Problem)> ReadAsync()
+    private async Task<(BallotView? Ballot, string? Problem)> ReadAsync(bool includeRemembered = false)
     {
-        var r = Link is { } link ? await Api.GetBallotAsync(link, View.GameNightId, Who.Id) : await Api.GetMyBallotAsync(View.GameNightId);
+        var r = Link is { } link ? await Api.GetBallotAsync(link, View.GameNightId, Who.Id, includeRemembered) : await Api.GetMyBallotAsync(View.GameNightId, includeRemembered);
         return (r.Ok && r.Value?.PersonId == Who.Id ? r.Value : null, r.Message);
     }
 
-    private BallotInput AsItIs(BallotView ballot) => Allowed(BallotChanges.From(ballot, View.OfferedGames.Select(g => g.Game.Id).ToHashSet()));
+    private BallotInput AsItIs(BallotView ballot) => Allowed(BallotChanges.From(ballot, Offered.Select(g => g.Game.Id).ToHashSet()));
 
     /// <summary>As many places, and the marks, that this night takes.</summary>
     private BallotInput Allowed(BallotInput ballot) => ballot with
     {
         Ranks = RankPlaces.Trim(ballot.Ranks.Take(View.MaxRanks).ToList()),
-        Ok = View.ShowOkMarks ? ballot.Ok : [],
-        No = View.ShowOkMarks && View.ShowNoMarks ? ballot.No : [],
+        Ok = TakesOk ? ballot.Ok : [],
+        No = TakesNo ? ballot.No : [],
     };
 
     /// <summary>The club link when the page is on it (/n/{link}/…); null when signed in.</summary>
@@ -304,7 +322,7 @@
     /// <summary>The games the teach answers are asked for: the picks being edited, in place order (FR-016d, MyPicks.html).</summary>
     private IReadOnlyList<OfferedGameView> Listed =>
         Ranks
-            .Select(id => View.OfferedGames.FirstOrDefault(g => g.Game.Id == id)).OfType<OfferedGameView>().ToList();
+            .Select(id => Offered.FirstOrDefault(g => g.Game.Id == id)).OfType<OfferedGameView>().ToList();
 
     /// <summary>
     /// Saved as you go. A tap shows at once and is made on the ballot as it is now, not on this page's copy, so what another tab
@@ -314,7 +332,7 @@
     private async Task Change(Func<BallotInput, BallotInput> tap)
     {
         Ballot = tap(Ballot);
-        _tapped = true;
+        _reads.Take(_reads.Ask());
         _taps.Add(tap);
         if (_saving)
         {
@@ -358,13 +376,14 @@
         finally
         {
             _saving = false;
+            // The page hands over what was saved elsewhere since, if anything was.
             Saving?.Invoke(false);
         }
     }
 
     private static string Ordinal(int n) => n switch { 1 => "1st", 2 => "2nd", 3 => "3rd", _ => $"{n}th" };
 
-    private string NameOf(Guid id) => View.OfferedGames.FirstOrDefault(g => g.Game.Id == id)?.Game.Name ?? "?";
+    private string NameOf(Guid id) => Offered.FirstOrDefault(g => g.Game.Id == id)?.Game.Name ?? "?";
 
     private static string Meta(OfferedGameView g) =>
         (g.HostNames.Count > 0 ? $"Host {string.Join(" and ", g.HostNames)} · " : "")

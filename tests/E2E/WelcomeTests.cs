@@ -119,7 +119,7 @@ public class WelcomeTests(OwnClubApp app) : IClassFixture<OwnClubApp>
         DateOnly? next;
         using (var scope = app.Services.CreateScope())
         {
-            next = await scope.ServiceProvider.GetRequiredService<IClubNextNight>().GetNextNightDateAsync(TestContext.Current.CancellationToken);
+            next = await scope.ServiceProvider.GetRequiredService<IClubCurrentNight>().GetCurrentNightDateAsync(TestContext.Current.CancellationToken);
         }
 
         Assert.NotNull(next);

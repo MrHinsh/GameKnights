@@ -39,11 +39,11 @@ public sealed class NameSuggestScreen(IClubLink clubLink, IPeopleQueries people,
     /// <summary>The last night before today (not cancelled) each of them was registered for.</summary>
     private async Task<IReadOnlyDictionary<PersonId, DateOnly>> LastCameAsync(List<PersonId> ids, CancellationToken ct)
     {
-        if (ids.Count == 0 || (await nights.GetPastAsync(ct)) is not { Count: > 0 } past)
+        if (ids.Count == 0 || await nights.GetLastNightAsync(ct) is not { } last)
         {
             return new Dictionary<PersonId, DateOnly>();
         }
 
-        return await nights.LastNightRegisteredAsync(ids, past.Max(n => n.Date), ct);
+        return await nights.LastNightRegisteredAsync(ids, last.Date, ct);
     }
 }

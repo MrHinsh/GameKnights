@@ -3,6 +3,7 @@ using GameKnights.Notifications.Contracts;
 using GameKnights.People.Application;
 using GameKnights.Seating.Contracts;
 using GameKnights.Selection.Application;
+using GameKnights.Selection.Contracts;
 using GameKnights.SharedKernel;
 
 namespace GameKnights.Tests.Fakes;
@@ -105,13 +106,27 @@ public sealed class RecordingNotificationChannel : INotificationChannel
     }
 }
 
-public sealed class RecordingLiveVotes : ILiveVotes
+public sealed class RecordingNightLiveUpdates : INightLiveUpdates
 {
-    public List<(GameNightId Night, IReadOnlyList<RankedCount> Counts)> Published { get; } = [];
+    public List<(GameNightId Night, IReadOnlyList<RankedCount> Counts)> Counts { get; } = [];
+    public List<(GameNightId Night, BallotSaved Ballot)> Ballots { get; } = [];
+    public List<GameNightId> OutOfDate { get; } = [];
 
     public Task RankedCountsChangedAsync(GameNightId night, IReadOnlyList<RankedCount> counts, CancellationToken ct)
     {
-        Published.Add((night, counts));
+        Counts.Add((night, counts));
+        return Task.CompletedTask;
+    }
+
+    public Task BallotSavedAsync(GameNightId night, BallotSaved ballot, CancellationToken ct)
+    {
+        Ballots.Add((night, ballot));
+        return Task.CompletedTask;
+    }
+
+    public Task NightOutOfDateAsync(GameNightId night, CancellationToken ct)
+    {
+        OutOfDate.Add(night);
         return Task.CompletedTask;
     }
 }

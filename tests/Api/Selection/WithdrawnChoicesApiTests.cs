@@ -59,7 +59,7 @@ public sealed class WithdrawnChoicesApiTests(ApiApp app) : IClassFixture<ApiApp>
         await app.Organiser.Put($"/api/game-nights/{night.Value}/registrations/{person.Value}", new { registered }).Ok();
 
     private async Task<int> RankedAsync(GameNightId night, Guid game) =>
-        (await UseAsync(sp => sp.GetRequiredService<ISelectionQueries>().GetOfferedGamesAsync(night, Ct))).Single(o => o.GameId.Value == game).RankedCount;
+        (await UseAsync(sp => sp.GetRequiredService<ISelectionQueries>().GetRankedCountsAsync(night, Ct))).Single(c => c.GameId == game).Count;
 
     private static void AssertNoChoices(BallotView ballot)
     {
@@ -105,7 +105,7 @@ public sealed class WithdrawnChoicesApiTests(ApiApp app) : IClassFixture<ApiApp>
 
         // Coming back while voting is open: they choose again. What the app remembers for later nights is unchanged, and only offered.
         await app.Member.Put($"{mine}/registration", new { }).Ok();
-        var back = await app.Member.Get($"{mine}/ballot").Ok<BallotView>();
+        var back = await app.Member.Get($"{mine}/ballot?includeRemembered=true").Ok<BallotView>();
         AssertNoChoices(back);
         Assert.Equal([games[1]], back.RememberedOk);
         Assert.Equal([games[2]], back.RememberedNo);
@@ -178,15 +178,17 @@ public sealed class WithdrawnChoicesApiTests(ApiApp app) : IClassFixture<ApiApp>
         await SetComingAsync(night, host, false);
 
         var selection = await UseAsync(async sp => (
-            Offered: await sp.GetRequiredService<ISelectionQueries>().GetOfferedGamesAsync(night, Ct),
+            Offered: await sp.GetRequiredService<ISelectionQueries>().GetRankedCountsAsync(night, Ct),
+            Chosen: await sp.GetRequiredService<ISelectionQueries>().GetPeopleWhoHaveChosenAsync(night, Ct),
             Ballots: await sp.GetRequiredService<ISelectionQueries>().GetBallotsAsync(night, Ct),
             Theirs: await sp.GetRequiredService<ISelectionQueries>().GetBallotAsync(night, host, Ct)));
         Assert.Equal(3, selection.Offered.Count);
-        Assert.All(selection.Offered, o => Assert.Equal(0, o.RankedCount));
+        Assert.All(selection.Offered, o => Assert.Equal(0, o.Count));
+        Assert.Empty(selection.Chosen);
         Assert.Empty(selection.Ballots);
         Assert.Null(selection.Theirs);
         var page = await app.Organiser.Get(NightPage(night)).Ok<OpenLinkView>();
-        Assert.Equal(3, page.OfferedGames.Count);
+        Assert.Equal(3, page.OfferedGames!.Count);
         Assert.All(page.OfferedGames, g => Assert.Empty(g.PickedBy ?? []));
         Assert.Contains("0 of 1 have picked", (await app.Organiser.Get($"/api/night-control?night={night.Value}").Ok()).GetRawText(), StringComparison.Ordinal);
 

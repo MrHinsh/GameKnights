@@ -135,33 +135,44 @@ public sealed class SelectionDbContext(DbContextOptions<SelectionDbContext> opti
     }
 }
 
-public sealed class SelectionRepository(SelectionDbContext db) : ISelectionRepository
+public sealed class SelectionRepository(SelectionDbContext db, RequestReads? reads = null) : ISelectionRepository
 {
+    private readonly RequestReads _reads = reads ?? new();
+
     public IOutbox Outbox => db;
 
-    public async Task<IReadOnlyList<Phase>> GetPhasesAsync(GameNightId night, CancellationToken ct) =>
-        await db.Phases.Where(p => p.GameNightId == night).ToListAsync(ct);
+    public Task<IReadOnlyList<Phase>> GetPhasesAsync(GameNightId night, CancellationToken ct) => GetPhasesAsync([night], ct);
+
+    // Each list of nights goes to SQLite as one JSON parameter, so no number of nights is too many for one query.
+    public Task<IReadOnlyList<Phase>> GetPhasesAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct) =>
+        _reads.RowsAsync(this, nights, ids => db.Phases.Where(p => EF.Parameter(ids.ToList()).Contains(p.GameNightId)).ToListAsync(ct), p => p.GameNightId);
+
+    public Task<IReadOnlyList<Nomination>> GetNominationsAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct) =>
+        _reads.RowsAsync(this, nights, ids => db.Nominations.Where(n => EF.Parameter(ids.ToList()).Contains(n.GameNightId)).ToListAsync(ct), n => n.GameNightId);
+
+    public Task<IReadOnlyList<Ballot>> GetBallotsAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct) =>
+        _reads.RowsAsync(this, nights, ids => db.Ballots.Where(b => EF.Parameter(ids.ToList()).Contains(b.GameNightId)).ToListAsync(ct), b => b.GameNightId);
+
+    public Task<IReadOnlyList<NightSettings>> GetNightSettingsAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct) =>
+        _reads.RowsAsync(this, nights, ids => db.NightSettings.Where(s => EF.Parameter(ids.ToList()).Contains(s.GameNightId)).ToListAsync(ct), s => s.GameNightId);
 
     public async Task<IReadOnlyList<Phase>> GetUnsettledPhasesAsync(CancellationToken ct) =>
         await db.Phases.Where(p => p.Announced != PhaseState.Closed || !p.Locked).ToListAsync(ct);
 
     public void AddPhase(Phase phase) => db.Phases.Add(phase);
 
-    public async Task<IReadOnlyList<Nomination>> GetNominationsAsync(GameNightId night, CancellationToken ct) =>
-        await db.Nominations.Where(n => n.GameNightId == night).ToListAsync(ct);
+    public Task<IReadOnlyList<Nomination>> GetNominationsAsync(GameNightId night, CancellationToken ct) => GetNominationsAsync([night], ct);
 
     public void AddNomination(Nomination nomination) => db.Nominations.Add(nomination);
 
-    public async Task<IReadOnlyList<Ballot>> GetBallotsAsync(GameNightId night, CancellationToken ct) =>
-        await db.Ballots.Where(b => b.GameNightId == night).ToListAsync(ct);
+    public Task<IReadOnlyList<Ballot>> GetBallotsAsync(GameNightId night, CancellationToken ct) => GetBallotsAsync([night], ct);
 
     public Task<Ballot?> GetBallotAsync(GameNightId night, PersonId person, CancellationToken ct) =>
-        db.Ballots.FirstOrDefaultAsync(b => b.GameNightId == night && b.PersonId == person, ct);
+        _reads.OnceAsync(this, (night, person), () => db.Ballots.FirstOrDefaultAsync(b => b.GameNightId == night && b.PersonId == person, ct));
 
     public void AddBallot(Ballot ballot) => db.Ballots.Add(ballot);
 
-    public Task<NightSettings?> GetNightSettingsAsync(GameNightId night, CancellationToken ct) =>
-        db.NightSettings.FirstOrDefaultAsync(s => s.GameNightId == night, ct);
+    public async Task<NightSettings?> GetNightSettingsAsync(GameNightId night, CancellationToken ct) => await GetNightSettingsAsync([night], ct) is [var settings] ? settings : null;
 
     public async Task<NightSettings> AddNightSettingsOnceAsync(NightSettings settings, CancellationToken ct)
     {

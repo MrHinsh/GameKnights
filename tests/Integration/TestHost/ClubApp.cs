@@ -57,6 +57,9 @@ public class ClubApp : IAsyncLifetime
 
     public string NightPath => $"/api/n/{Uri.EscapeDataString(Link)}/nights/{Night.Value}";
 
+    /// <summary>The night with every part given only when asked for, so a privacy check misses none.</summary>
+    public string WholeNightPath => $"{NightPath}?includeWaitingList=true&includeTables=true&includeShownMarks=true&includeNightPresentation=true";
+
     public Task DeliverAsync() => Services.GetRequiredService<OutboxDispatcher>().DispatchPendingAsync(default);
 
     /// <summary>The host's default log level; Warning keeps test output short.</summary>

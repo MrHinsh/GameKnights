@@ -7,6 +7,7 @@ using GameKnights.Seating.Contracts;
 using GameKnights.Selection.Contracts;
 using GameKnights.SharedKernel;
 using GameKnights.SharedKernel.Events;
+using GameKnights.SharedKernel.Options;
 using GameKnights.Api.Client;
 
 namespace GameKnights.Api.Screens;
@@ -25,6 +26,7 @@ public sealed class SeatingScreen(
     IPeopleQueries people,
     IGameQueries games,
     IClubLink clubLink,
+    OptionRegistry<ITableBuildingStrategy> strategies,
     CurrentMember current)
 {
     public async Task<ApiResult<SeatingView>> GetCurrentAsync(CancellationToken ct)
@@ -97,7 +99,7 @@ public sealed class SeatingScreen(
     public Task<ApiResult<SeatingView>> UnseatAsync(GameNightId night, PersonId person, CancellationToken ct) =>
         ChangeAsync(organiser => seating.UnseatAsync(night, person, organiser, ct), ct);
 
-    public Task<ApiResult<SeatingView>> OverrideTableAsync(GameNightId night, int tableNo, PersonId host, int min, int max, CancellationToken ct) =>
+    public Task<ApiResult<SeatingView>> OverrideTableAsync(GameNightId night, int tableNo, PersonId? host, int min, int max, CancellationToken ct) =>
         ChangeAsync(organiser => seating.OverrideTableAsync(night, tableNo, host, min, max, organiser, ct), ct);
 
     public async Task<ApiResult<PublishView>> PublishAsync(GameNightId night, CancellationToken ct)
@@ -146,17 +148,24 @@ public sealed class SeatingScreen(
         var named = WarningText.Named(lines);
         var names = await people.GetManyAsync(named.People, ct);
         var gameNames = await GameNamesAsync(named.Games, ct);
-        var strategies = (await seating.GetVotersAsync(night, organiser, ct)).Value?.Strategies ?? [];
         string Words(string text) => WarningText.Resolve(text, p => names.TryGetValue(p, out var x) ? x.DisplayName : "someone", g => gameNames.GetValueOrDefault(g, "a game"));
         return ApiResult<TableAnalysesView>.Success(new TableAnalysesView(night.Value, result.Value.Drafts.Select(d => new DraftAnalysesView(
             d.ProposalId,
-            d.ProposalId is null ? "Your draft" : strategies.FirstOrDefault(s => s.Name == d.Strategy)?.DisplayName ?? d.Strategy,
+            d.ProposalId is null ? "Your draft" : strategies.All.FirstOrDefault(s => s.Name == d.Strategy)?.Description.Name ?? d.Strategy,
             d.Analyses.Select(a => new TableAnalysisView(a.Name, a.DisplayName, a.Lines.Select(l => l with { Label = Words(l.Label), Value = Words(l.Value) }).ToList())).ToList())).ToList()));
     }
 
     /// <summary>A night's published tables as members see them through the club link: each person by "Your name", no sign-in; null until published.</summary>
     public async Task<IReadOnlyList<PublicTableView>?> PublishedTablesAsync(GameNightId nightId, CancellationToken ct) =>
-        await published.GetPublishedAsync(nightId, ct) is { } tables ? await PublicAsync(nightId, tables, ct) : null;
+        (await PublicAsync(await published.GetPublishedAsync([nightId], ct), ct)).GetValueOrDefault(nightId);
+
+    /// <summary>The same for the published tables of many nights, with one query for each kind of data.</summary>
+    public Task<IReadOnlyDictionary<GameNightId, IReadOnlyList<PublicTableView>>> PublishedTablesAsync(
+        IReadOnlyDictionary<GameNightId, IReadOnlyList<TableDto>> tables, CancellationToken ct) => PublicAsync(tables, ct);
+
+    /// <summary>One table's game as its members see it: "Game + Expansion".</summary>
+    public async Task<string> GameNameAsync(GameNightId night, TableDto table, CancellationToken ct) =>
+        TableNames(await selection.GetOfferedGamesAsync(night, ct), await GameNamesAsync([table.GameId], ct))(table.GameId, table.Host);
 
     /// <summary>Where members see a night's tables: the club link, opened on that night.</summary>
     public async Task<string> TablesLinkAsync(GameNightDto night, CancellationToken ct) =>
@@ -355,12 +364,11 @@ public sealed class SeatingScreen(
 
         var builds = result.Value!;
         var names = await people.GetManyAsync(builds.Select(b => b.By), ct);
-        var strategies = (await seating.GetVotersAsync(night, organiser, ct)).Value?.Strategies ?? [];
         string Method(TablesBuildDto b) => b.Method == "Restore"
             ? "Restored"
-            : strategies.FirstOrDefault(s => s.Name == b.Method) is { } s ? s.PlainName ?? s.DisplayName : b.Method;
+            : strategies.All.FirstOrDefault(s => s.Name == b.Method)?.PlainName ?? b.Method;
         return ApiResult<IReadOnlyList<TablesBuildView>>.Success(builds.Select(b => new TablesBuildView(
-            b.Id, b.At, names.TryGetValue(b.By, out var p) ? p.DisplayName : "someone", Method(b), b.SeatedCount, b.Draft.Count, b.ProblemCount, b.RestoredFrom)).ToList());
+            b.Id, b.At, names.TryGetValue(b.By, out var p) ? p.DisplayName : "someone", Method(b), b.SeatedCount, b.Tables, b.ProblemCount, b.RestoredFrom)).ToList());
     }
 
     /// <summary>Restore an earlier build from History: it becomes the draft; after publishing, it only leaves changes to publish.</summary>
@@ -401,13 +409,20 @@ public sealed class SeatingScreen(
             s.AdoptedStrategy ?? "ByHand", s.AdoptedProposal, s.HandChanges, met, firsts.Count,
             items.Where(i => i.IsProblem).Select(View).ToList(), items.Where(i => !i.IsProblem).Select(View).ToList());
     }
-    private async Task<IReadOnlyList<PublicTableView>> PublicAsync(GameNightId nightId, IReadOnlyList<TableDto> tables, CancellationToken ct)
+    private async Task<IReadOnlyDictionary<GameNightId, IReadOnlyList<PublicTableView>>> PublicAsync(
+        IReadOnlyDictionary<GameNightId, IReadOnlyList<TableDto>> nights, CancellationToken ct)
     {
-        var offered = await selection.GetOfferedGamesAsync(nightId, ct);
-        var tableName = TableNames(offered, await GameNamesAsync(tables.Select(t => t.GameId), ct));
-        var names = await people.GetManyAsync(tables.SelectMany(t => t.Seats.Append(t.Host)), ct);
-        var First = OpenLinkScreen.ShownNames(names);
-        return Public(tables, tableName, Learning(offered), First);
+        if (nights.Count == 0)
+        {
+            return new Dictionary<GameNightId, IReadOnlyList<PublicTableView>>();
+        }
+
+        var all = nights.Values.SelectMany(t => t).ToList();
+        var offered = await selection.GetOfferedGamesAsync(nights.Keys.ToList(), ct);
+        var gameNames = await GameNamesAsync(all.Select(t => t.GameId), ct);
+        var First = OpenLinkScreen.ShownNames(await people.GetManyAsync(all.SelectMany(t => t.Seats.Append(t.Host)), ct));
+        return nights.ToDictionary(n => n.Key, n => (IReadOnlyList<PublicTableView>)
+            Public(n.Value, TableNames(offered[n.Key], gameNames), Learning(offered[n.Key]), First));
     }
 
     private static List<PublicTableView> Public(
@@ -425,7 +440,7 @@ public sealed class SeatingScreen(
         };
 
     /// <summary>A table's game as "Game + Expansion", with the expansions its host brings (FR-037).</summary>
-    private static Func<GameId, PersonId, string> TableNames(IReadOnlyList<OfferedGameDto> offered, Dictionary<GameId, string> gameNames) =>
+    private static Func<GameId, PersonId, string> TableNames(IReadOnlyList<OfferedGameDto> offered, IReadOnlyDictionary<GameId, string> gameNames) =>
         (game, host) =>
         {
             var name = gameNames.GetValueOrDefault(game, "?");
@@ -434,8 +449,7 @@ public sealed class SeatingScreen(
             return expansions.Count == 0 ? name : $"{name} + {string.Join(" + ", expansions.Select(e => e.Name))}";
         };
 
-    private async Task<Dictionary<GameId, string>> GameNamesAsync(IEnumerable<GameId> ids, CancellationToken ct) =>
-        (await games.GetManyAsync(ids.Distinct().ToList(), ct)).ToDictionary(kv => kv.Key, kv => kv.Value.Name);
+    private Task<IReadOnlyDictionary<GameId, string>> GameNamesAsync(IEnumerable<GameId> ids, CancellationToken ct) => games.GetNamesAsync(ids, ct);
 
     private static ApiResult<T> SignInFirst<T>() => ApiResult<T>.Fail("organisers-only", "Sign in as an organiser to seat people.");
 }

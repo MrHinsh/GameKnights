@@ -13,8 +13,8 @@ public static class DemocracyNightEndpoints
         var api = app.MapGroup("/api/nights").WithTags("Democracy night").DisableAntiforgery();
 
         // The caller is the signed-in person or the club-link cookie's name; a visitor may pass the club link (?link=).
-        api.MapGet("/{nightId:guid}/democracy", async (Guid nightId, string? link, DemocracyNightScreen s, CancellationToken ct) =>
-            Http.From(await s.GetAsync(nightId, link, ct)));
+        api.MapGet("/{nightId:guid}/democracy", async (Guid nightId, string? link, bool? includeRefusals, bool? includeNightPresentation, DemocracyNightScreen s, CancellationToken ct) =>
+            Http.From(await s.GetAsync(nightId, link, includeRefusals == true, includeNightPresentation == true, ct)));
         return app;
     }
 

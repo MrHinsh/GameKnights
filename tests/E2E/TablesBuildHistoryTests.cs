@@ -77,14 +77,14 @@ public class TablesBuildHistoryTests(OwnClubApp app) : IClassFixture<OwnClubApp>
         List<(Guid, int, int)> before;
         using (var scope = app.Services.CreateScope())
         {
-            before = [.. (await scope.ServiceProvider.GetRequiredService<IArrangeSeating>().GetBuildsAsync(night, alex, Ct)).Value!.Select(b => (b.Id, b.Draft.Count, b.SeatedCount))];
+            before = [.. (await scope.ServiceProvider.GetRequiredService<IArrangeSeating>().GetBuildsAsync(night, alex, Ct)).Value!.Select(b => (b.Id, b.Tables, b.SeatedCount))];
         }
 
         // A redeploy: a new app over the same database, which runs the migrations again on start.
         await using var redeployed = app.Redeploy();
         using var again = redeployed.Services.CreateScope();
         var after = (await again.ServiceProvider.GetRequiredService<IArrangeSeating>().GetBuildsAsync(night, alex, Ct)).Value!;
-        Assert.Equal(before, after.Select(b => (b.Id, b.Draft.Count, b.SeatedCount)));
+        Assert.Equal(before, after.Select(b => (b.Id, b.Tables, b.SeatedCount)));
     }
     [Fact]
     public async Task The_assistant_lists_builds_and_restores_one()

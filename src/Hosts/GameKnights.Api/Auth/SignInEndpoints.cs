@@ -5,6 +5,7 @@ using GameKnights.People.SignIn.Auth0;
 using GameKnights.People.SignIn.Development;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.StaticAssets;
 
 namespace GameKnights.Api.Auth;
 
@@ -81,6 +82,13 @@ public static class RoleRefresh
 {
     public static async Task ValidateAsync(CookieValidatePrincipalContext context)
     {
+        // The site's own scripts, styles and pictures are the same for everyone: nothing about who is asking is read.
+        // Asked of the endpoint and not of the address, so a page whose address looks like a file is still checked.
+        if (context.HttpContext.GetEndpoint()?.Metadata.GetMetadata<StaticAssetDescriptor>() is not null)
+        {
+            return;
+        }
+
         if (CurrentMember.Read(context.Principal) is not { } me)
         {
             return;
@@ -89,14 +97,12 @@ public static class RoleRefresh
         var services = context.HttpContext.RequestServices;
         var ct = context.HttpContext.RequestAborted;
         // The cookie's person must still exist and match the sign-in it was issued for. After the database
-        // was replaced the id is stale: the sign-in identity finds the person it now belongs to.
+        // was replaced the id is stale: the sign-in identity finds the person it now belongs to. So the sign-in is asked
+        // first, and the id only when it finds nobody.
         var people = services.GetRequiredService<IPeopleQueries>();
-        var person = await people.GetAsync(me, ct);
         var identity = SignInIdentityClaims.Read(context.Principal);
-        if (identity is { } signIn && await people.GetBySignInAsync(signIn.Provider, signIn.Subject, ct) is { } linked && linked.Id != person?.Id)
-        {
-            person = linked;
-        }
+        var person = identity is { } signIn ? await people.GetBySignInAsync(signIn.Provider, signIn.Subject, ct) : null;
+        person ??= await people.GetAsync(me, ct);
 
         if (person is null)
         {
@@ -107,8 +113,7 @@ public static class RoleRefresh
         }
 
         var membership = services.GetRequiredService<IMembershipQueries>();
-        var role = await membership.GetRoleAsync(person.Id, ct);
-        var systemAdmin = role is not null && await membership.IsSystemAdminAsync(person.Id, ct);
+        var (role, systemAdmin) = await membership.RoleOfAsync(person.Id, ct);
         var had = context.Principal!.FindAll(ClaimTypes.Role).Select(c => c.Value).Order(StringComparer.Ordinal).ToList();
         var now = SignInEndpoints.ClubPrincipal(new PersonSummary(person.Id, "", PersonKindDto.Account), role, systemAdmin)
             .FindAll(ClaimTypes.Role).Select(c => c.Value).Order(StringComparer.Ordinal).ToList();
@@ -132,6 +137,16 @@ public static class RoleRefresh
 /// <summary>The club's claims for a person: their id, name and role in the club (IClubPrincipals).</summary>
 public sealed class ClubPrincipals(IMembershipQueries membership) : IClubPrincipals
 {
-    public async Task<ClaimsPrincipal> ForAsync(PersonSummary person, CancellationToken ct) =>
-        SignInEndpoints.ClubPrincipal(person, await membership.GetRoleAsync(person.Id, ct), await membership.IsSystemAdminAsync(person.Id, ct));
+    public async Task<ClaimsPrincipal> ForAsync(PersonSummary person, CancellationToken ct)
+    {
+        var (role, systemAdmin) = await membership.RoleOfAsync(person.Id, ct);
+        return SignInEndpoints.ClubPrincipal(person, role, systemAdmin);
+    }
+}
+
+internal static class RoleOf
+{
+    /// <summary>One person's role, null when they are not a member, and whether they are a system admin, from one query.</summary>
+    public static async Task<(RoleDto? Role, bool IsSystemAdmin)> RoleOfAsync(this IMembershipQueries membership, PersonId person, CancellationToken ct) =>
+        (await membership.GetRolesAsync([person], ct)).TryGetValue(person, out var r) ? (r.Role, r.IsSystemAdmin) : (null, false);
 }

@@ -61,9 +61,10 @@ public sealed class SendMessages(
             ? MessageText.ForPhase(declared, settings.Name, night.Date, night.StartTime, night.Venue, by, link, links.Channels())
             : MessageText.For(kind, settings.Name, night.Date, night.StartTime, night.Venue, by, link, links.Channels(), movedFrom);
 
+        var emails = to.Count == 0 ? new Dictionary<PersonId, string>() : await people.GetNotificationsEmailsAsync(to, ct);
         foreach (var person in to)
         {
-            if (await repo.WasSentAsync(eventId, person, ct) || await people.GetNotificationsEmailAsync(person, ct) is not { } email)
+            if (!emails.TryGetValue(person, out var email) || await repo.WasSentAsync(eventId, person, ct))
             {
                 continue;
             }
@@ -96,16 +97,9 @@ public sealed class SendMessages(
     /// <summary>Active members with an account: the people phase messages go to.</summary>
     public async Task<IReadOnlyList<PersonId>> AccountMembersAsync(CancellationToken ct)
     {
-        var result = new List<PersonId>();
-        foreach (var a in await people.GetAccountsAsync(ct))
-        {
-            if (await membership.GetRoleAsync(a.Id, ct) is not null)
-            {
-                result.Add(a.Id);
-            }
-        }
-
-        return result;
+        var accounts = await people.GetAccountsAsync(ct);
+        var members = await membership.GetRolesAsync([.. accounts.Select(a => a.Id)], ct);
+        return [.. accounts.Select(a => a.Id).Where(members.ContainsKey)];
     }
 
     /// <summary>The account holders among the given people.</summary>

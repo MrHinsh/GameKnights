@@ -285,12 +285,20 @@ public sealed class SettingsTests(ApiApp app) : IClassFixture<ApiApp>
     [Covers("GET", "/api/import/last")]
     public async Task A_system_admin_exports_the_club()
     {
-        await app.SystemAdmin.Get("/api/admin/export").Ok();
+        var summary = await app.SystemAdmin.Get("/api/admin/export").Ok();
         using (var file = await app.SystemAdmin.Get("/api/admin/export/club.json"))
         {
             Assert.Equal(HttpStatusCode.OK, file.StatusCode);
             var json = await file.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
             Assert.Contains("Sample Board Game Club", json, StringComparison.Ordinal);
+
+            // The summary is counted without building the file, and says what the file holds.
+            var root = JsonDocument.Parse(json).RootElement;
+            int Held(string part) => root.TryGetProperty(part, out var list) ? list.GetArrayLength() : 0;
+            int Said(string count) => summary.GetProperty(count).GetInt32();
+            Assert.Equal((Held("members"), Held("history") + Held("oneOffs"), Held("series"), Held("games")),
+                (Said("people"), Said("nights"), Said("series"), Said("games")));
+            Assert.True(Said("people") > 0 && Said("nights") > 0 && Said("games") > 0);
         }
 
         var last = await app.SystemAdmin.Get("/api/import/last").Status();

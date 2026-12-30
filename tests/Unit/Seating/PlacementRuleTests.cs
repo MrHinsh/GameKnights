@@ -36,6 +36,36 @@ public class PlacementRuleTests
     private static string Pair(PersonId a, PersonId b) =>
         $"{{\"pairs\":[{{\"id\":\"{Guid.NewGuid()}\",\"personA\":\"{a.Value}\",\"personB\":\"{b.Value}\"}}]}}";
 
+    public static TheoryData<string> EveryRule => new(Rules.Select(r => r.Name));
+
+    private static readonly IPlacementRule[] Rules =
+        [new KeepApart(), new NewcomersOffHeavyGames(), new NewcomersAtTeachingTables(), new NeedsATeachAtTeachingTables()];
+
+    [Theory]
+    [MemberData(nameof(EveryRule))]
+    public void A_rule_given_only_what_it_says_it_needs_answers_as_it_does_given_everything(string name)
+    {
+        var rule = Rules.Single(r => r.Name == name);
+        VoterBallot[][] ballots = [[], [new VoterBallot(Ann, [Heavy], [])], [new VoterBallot(Ann, [], [], new Dictionary<GameId, bool> { [Heavy] = true })]];
+        var said = new HashSet<PlacementVerdict>();
+        foreach (var voted in ballots)
+        {
+            foreach (var teaches in new[] { true, false })
+            {
+                var everything = Snapshot([Ann], voted, data: Pair(Ann, Ben), rule: name);
+                var needed = rule.Needs.HasFlag(PlacementRuleNeeds.Newcomers) ? everything : everything with { Newcomers = new HashSet<PersonId>() };
+                var table = new PlacementTable(Heavy, Host1, 3.4m, teaches, [Ben]);
+
+                var answer = rule.Check(Ann, table, everything);
+                Assert.Equal(answer, rule.Check(Ann, rule.Needs.HasFlag(PlacementRuleNeeds.Weights) ? table : table with { Weight = 0 }, needed));
+                said.Add(answer.Verdict);
+            }
+        }
+
+        // The seats tried make every rule speak, so the comparison is not of silence with silence.
+        Assert.Contains(said, v => v != PlacementVerdict.Allow);
+    }
+
     [Fact]
     public void Keep_apart_blocks_a_seat_next_to_the_other_person_and_names_no_one_in_the_neutral_reason()
     {
@@ -158,7 +188,7 @@ public class NewcomersSplitTests
 
         _membership.Marks[_cat] = true;
         _membership.Marks[_ben] = false;
-        _rules = new ManagePlacementRules(_settings, _membership, new GameNightQueries(_nights, _membership, _clock), new NoSelection(), new OfferedGameWeights(new NoGames()),
+        _rules = new ManagePlacementRules(_settings, _membership, new GameNightQueries(_nights, _membership, _clock), new InMemorySelection(), new OfferedGameWeights(new NoGames()),
             new OptionRegistry<IPlacementRule>([new GameKnights.Seating.PlacementRules.KeepApart.KeepApart()]), _clock);
     }
 
@@ -213,21 +243,14 @@ public class NewcomersSplitTests
 
     private sealed class NoGames : GameKnights.Library.Contracts.IGameQueries
     {
+        public Task<int> CountGamesAsync(CancellationToken ct) => Task.FromResult(0);
         public Task<GameKnights.Library.Contracts.GameDto?> GetAsync(GameId id, CancellationToken ct) => Task.FromResult<GameKnights.Library.Contracts.GameDto?>(null);
         public Task<IReadOnlyDictionary<GameId, GameKnights.Library.Contracts.GameDto>> GetManyAsync(IEnumerable<GameId> ids, CancellationToken ct) =>
             Task.FromResult<IReadOnlyDictionary<GameId, GameKnights.Library.Contracts.GameDto>>(new Dictionary<GameId, GameKnights.Library.Contracts.GameDto>());
+        public Task<IReadOnlyDictionary<GameId, string>> GetNamesAsync(IEnumerable<GameId> ids, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyDictionary<GameId, string>>(new Dictionary<GameId, string>());
         public Task<IReadOnlyDictionary<GameId, decimal>> GetWeightsAsync(IEnumerable<GameId> ids, CancellationToken ct) =>
             Task.FromResult<IReadOnlyDictionary<GameId, decimal>>(new Dictionary<GameId, decimal>());
         public bool FitsTheNight(GameKnights.Library.Contracts.GameDto game, int teachAllowanceMinutes, bool willingToTeach, TimeOnly start, TimeOnly closing) => true;
-    }
-
-    private sealed class NoSelection : ISelectionQueries
-    {
-        public Task<IReadOnlyList<PhaseDto>> GetPhasesAsync(GameNightId night, CancellationToken ct) => Task.FromResult<IReadOnlyList<PhaseDto>>([]);
-        public Task<IReadOnlyList<OfferedGameDto>> GetOfferedGamesAsync(GameNightId night, CancellationToken ct) => Task.FromResult<IReadOnlyList<OfferedGameDto>>([]);
-        public Task<BallotDto?> GetBallotAsync(GameNightId night, PersonId person, CancellationToken ct) => Task.FromResult<BallotDto?>(null);
-        public Task<IReadOnlyList<BallotDto>> GetBallotsAsync(GameNightId night, CancellationToken ct) => Task.FromResult<IReadOnlyList<BallotDto>>([]);
-        public Task<SelectionClubSettings> GetNightSettingsAsync(GameNightId night, CancellationToken ct) => Task.FromResult(new SelectionClubSettings());
-        public Task<RememberedMarksDto> GetRememberedMarksAsync(GameNightId night, PersonId person, CancellationToken ct) => Task.FromResult(new RememberedMarksDto([], []));
     }
 }

@@ -238,7 +238,7 @@ public class StatsCalculatorTests
             new BallotDto(P[3], [A], [], [], Channel.SignedIn, false, at, Places: [empty, empty, A]),
         };
         var clock = new Microsoft.Extensions.Time.Testing.FakeTimeProvider(new DateTimeOffset(2026, 2, 1, 12, 0, 0, TimeSpan.Zero));
-        var h = await new ReadClubHistory(new GameNightQueries(nights, membership, clock), new Tables(new TableDto(1, A, P[1], 2, 4, [P[2], P[3]])), new Ballots(ballots), new Named(), new InMemoryPeople())
+        var h = await new ReadClubHistory(new GameNightQueries(nights, membership, clock), new Tables(new TableDto(1, A, P[1], 2, 4, [P[2], P[3]])), new InMemorySelection { Ballots = ballots }, new Named(), new InMemoryPeople())
             .ReadAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(P[3], Assert.Single(Assert.Single(h.Nights).Votes).Person);
@@ -257,26 +257,22 @@ public class StatsCalculatorTests
     private sealed class Tables(TableDto table) : ISeatingQueries
     {
         public Task<IReadOnlyList<TableDto>?> GetPublishedAsync(GameNightId night, CancellationToken ct) => Task.FromResult<IReadOnlyList<TableDto>?>([table]);
+        public Task<IReadOnlyDictionary<GameNightId, IReadOnlyList<TableDto>>> GetPublishedAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct) =>
+            EachNight.Of(nights, _ => Task.FromResult<IReadOnlyList<TableDto>>([table]));
+        public Task<IReadOnlySet<GameNightId>> GetNightsWithPublishedTablesAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct) =>
+            Task.FromResult<IReadOnlySet<GameNightId>>(nights.ToHashSet());
+        public Task<int?> CountPublishedTablesAsync(GameNightId night, CancellationToken ct) => throw new NotSupportedException();
+        public Task<TableDto?> GetTableOfAsync(GameNightId night, PersonId person, CancellationToken ct) => throw new NotSupportedException();
         public Task<PointsPerRank?> GetNightPointsAsync(GameNightId night, CancellationToken ct) => throw new NotSupportedException();
-    }
-
-    private sealed class Ballots(IReadOnlyList<BallotDto> ballots) : ISelectionQueries
-    {
-        public Task<IReadOnlyList<OfferedGameDto>> GetOfferedGamesAsync(GameNightId night, CancellationToken ct) => Task.FromResult<IReadOnlyList<OfferedGameDto>>([]);
-        public Task<IReadOnlyList<BallotDto>> GetBallotsAsync(GameNightId night, CancellationToken ct) => Task.FromResult(ballots);
-
-        // Not read for the stats.
-        public Task<IReadOnlyList<PhaseDto>> GetPhasesAsync(GameNightId night, CancellationToken ct) => throw new NotSupportedException();
-        public Task<BallotDto?> GetBallotAsync(GameNightId night, PersonId person, CancellationToken ct) => throw new NotSupportedException();
-        public Task<SelectionClubSettings> GetNightSettingsAsync(GameNightId night, CancellationToken ct) => throw new NotSupportedException();
-        public Task<RememberedMarksDto> GetRememberedMarksAsync(GameNightId night, PersonId person, CancellationToken ct) => throw new NotSupportedException();
     }
 
     private sealed class Named : IGameQueries
     {
+        public Task<int> CountGamesAsync(CancellationToken ct) => throw new NotSupportedException();
         public Task<GameDto?> GetAsync(GameId id, CancellationToken ct) => throw new NotSupportedException();
         public Task<IReadOnlyDictionary<GameId, GameDto>> GetManyAsync(IEnumerable<GameId> ids, CancellationToken ct) =>
             Task.FromResult<IReadOnlyDictionary<GameId, GameDto>>(ids.ToDictionary(g => g, g => new GameDto(g, null, g == A ? "Azul" : "Brass", null, 2, 4, null, 30, 2m, 7m)));
+        public Task<IReadOnlyDictionary<GameId, string>> GetNamesAsync(IEnumerable<GameId> ids, CancellationToken ct) => throw new NotSupportedException();
         public Task<IReadOnlyDictionary<GameId, decimal>> GetWeightsAsync(IEnumerable<GameId> ids, CancellationToken ct) => throw new NotSupportedException();
         public bool FitsTheNight(GameDto game, int teachAllowanceMinutes, bool willingToTeach, TimeOnly start, TimeOnly closing) => throw new NotSupportedException();
     }

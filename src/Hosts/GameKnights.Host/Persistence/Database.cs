@@ -43,6 +43,7 @@ public static class Database
 
         services.TryAddSingleton<Maintenance>();
         services.TryAddSingleton<MaintenanceWrites>();
+        services.TryAddScoped<RequestReads>();
         services.AddDbContext<TContext>((sp, o) =>
         {
             // MaintenanceWrites: no saves while a backup is restored (T264).

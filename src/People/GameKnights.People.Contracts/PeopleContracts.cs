@@ -40,7 +40,7 @@ public static class NightPresentationName
     };
 }
 
-/// <summary>Set how Democracy nights are presented to me (#113, <c>PUT /api/me/night-presentation</c>): <c>{ "nightPresentation": "whole-night" | "guided" }</c>.</summary>
+/// <summary>How Democracy nights are presented to me (#113), as <c>PUT /api/me/night-presentation</c> takes it and <c>GET</c> gives it: <c>{ "nightPresentation": "whole-night" | "guided" }</c>.</summary>
 public sealed record NightPresentationRequest(NightPresentation NightPresentation);
 
 /// <summary>
@@ -94,10 +94,16 @@ public interface IPeopleQueries
     Task<IReadOnlyList<PersonSummary>> GetNameOnlyMembersAsync(CancellationToken ct);
     /// <summary>Account holders, for an organiser choosing whom to merge a name-only member into.</summary>
     Task<IReadOnlyList<PersonSummary>> GetAccountsAsync(CancellationToken ct);
+    /// <summary>How many people the club has: accounts, and name-only members not merged into one.</summary>
+    Task<int> CountPeopleAsync(CancellationToken ct);
     /// <summary>A member's sign-in email (the verified one from Auth0), kept for linking; emails go to <see cref="GetNotificationsEmailAsync"/>.</summary>
     Task<string?> GetEmailAsync(PersonId id, CancellationToken ct);
+    /// <summary>The sign-in emails of these people, in one query; someone with none is left out.</summary>
+    Task<IReadOnlyDictionary<PersonId, string>> GetEmailsAsync(IEnumerable<PersonId> ids, CancellationToken ct);
     /// <summary>Where a member's emails go (FR-027b, T251); null means send them none. For Notifications only.</summary>
     Task<string?> GetNotificationsEmailAsync(PersonId id, CancellationToken ct);
+    /// <summary>Where these people's emails go, in one query; someone who gets none is left out. For Notifications only.</summary>
+    Task<IReadOnlyDictionary<PersonId, string>> GetNotificationsEmailsAsync(IEnumerable<PersonId> ids, CancellationToken ct);
     /// <summary>The person a sign-in identity (provider and subject) belongs to, if any.</summary>
     Task<PersonSummary?> GetBySignInAsync(string provider, string subject, CancellationToken ct);
     /// <summary>The names of name-only members merged into accounts, each with its account: those names are still taken.</summary>

@@ -127,6 +127,49 @@ public class SheetChoicesTests(RunningApp app)
     private const string Empty = "Choose…";
     private const string NoneTicked = "Tap to tick other games you'd play…";
 
+    /// <summary>
+    /// The club link lets anyone in: someone signed in who is not a club member signs up on Nights, picks a game on Sheet
+    /// view, and signs up on Sheet view too.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(Sizes))]
+    public async Task With_the_club_link_someone_signed_in_who_is_not_a_member_signs_up_and_picks(int width, int height)
+    {
+        var night = await NightAsync();
+        await NightAsync(); // With one night open, Nights would go straight to it.
+        var name = "Nomember" + Guid.NewGuid().ToString("N")[..6];
+        var page = await (await app.Browser.NewContextAsync(new() { ViewportSize = new() { Width = width, Height = height }, IsMobile = width < 768, HasTouch = width < 768 })).NewPageAsync();
+        await page.GotoAsync(app.BaseUrl + "/dev/sign-in");
+        await page.GetByLabel("Email").FillAsync(name + "@example.test");
+        await page.GetByLabel("Name").FillAsync(name);
+        await page.GetByRole(AriaRole.Button, new() { Name = "Sign in" }).ClickAsync();
+        await page.WaitForURLAsync(app.BaseUrl + "/");
+        var person = await UseAsync(async sp => (await sp.GetRequiredService<IPeopleQueries>().GetAccountsAsync(Ct)).Single(p => p.DisplayName == name).Id);
+        Task<bool> ComingAsync() => UseAsync(async sp => (await sp.GetRequiredService<IGameNightQueries>().GetRegistrationsAsync(night.Id, Ct)).Any(r => r.PersonId == person));
+
+        await page.GotoAsync(app.BaseUrl + app.ClubLinkPath);
+        await Assertions.Expect(page.Locator(".sr-status[data-live=true]")).ToBeAttachedAsync();
+        await page.Locator(".nl-cards li").Filter(new() { Has = page.Locator($"a[href*='{night.Id.Value}']") })
+            .GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^I'm coming") }).ClickAsync();
+        await Assertions.Expect(page.Locator(".nl-cards li").Filter(new() { Has = page.Locator($"a[href*='{night.Id.Value}']") })).ToContainTextAsync("You're coming ✓");
+        Assert.True(await ComingAsync());
+
+        await page.GotoAsync($"{app.BaseUrl}{app.ClubLinkPath}/nights/{night.Id.Value}?view=whole-night");
+        await Assertions.Expect(page.Locator("[data-sheet-live=true]")).ToBeAttachedAsync();
+        // A new account is asked once which of the club's names it is.
+        await page.GetByRole(AriaRole.Button, new() { Name = "None of these, I'm new" }).ClickAsync();
+        await Assertions.Expect(page.Locator("[data-test=claim-sheet]")).ToHaveCountAsync(0);
+        await ChooseAsync(page, "1st", night.Games[0].Name);
+        Assert.True(await UseAsync(async sp => (await sp.GetRequiredService<ISelectionQueries>().GetBallotsAsync(night.Id, Ct)).Any(b => b.PersonId == person)));
+
+        // Taken off the night by an organiser, they sign up again on Sheet view itself.
+        await UseAsync(async sp => (await sp.GetRequiredService<IRegister>().WithdrawAsync(night.Id, person, night.Organiser, Channel.Proxy, Ct)).IsSuccess);
+        await ReloadAsync(page);
+        await page.GetByRole(AriaRole.Button, new() { Name = "+ Attending this week" }).ClickAsync();
+        await Assertions.Expect(page.Locator("[data-mine=true]")).ToBeVisibleAsync();
+        Assert.True(await ComingAsync());
+    }
+
     [Theory]
     [MemberData(nameof(Sizes))]
     public async Task Each_choice_stays_in_the_cell_it_was_made_in(int width, int height)
@@ -169,10 +212,12 @@ public class SheetChoicesTests(RunningApp app)
 
     /// <summary>
     /// The person's picks as another tab saved them, with the event that would tell this page taken away: the page still shows
-    /// what it showed, however quickly live updates come.
+    /// what it showed, however quickly live updates come. Those on their way go first: a saved ballot's message gives it as it is
+    /// when the message is sent, so one still to come would bring the other tab's change with it.
     /// </summary>
     private Task<bool> InAnotherTabAsync(Night night, IReadOnlyList<Guid> places, IReadOnlyList<Guid>? ok = null, bool? anyGame = null, PreferredComplexity? heavy = null) => UseAsync(async sp =>
     {
+        await sp.GetRequiredService<OutboxDispatcher>().DispatchPendingAsync(Ct);
         var db = sp.GetRequiredService<SelectionDbContext>();
         return await db.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
         {
@@ -196,9 +241,6 @@ public class SheetChoicesTests(RunningApp app)
     });
 
     private static ILocator Saved(IPage page) => page.Locator("[data-mine=true] .sv-saved");
-
-    /// <summary>Holds the page's next reading of the night, so the other tab's change does not reach it before the tap.</summary>
-    private HeldAnswers.Held Behind(Night night) => app.Answers.Next($"/api/nights/{night.Id.Value}/democracy");
 
     /// <summary>On paper too: each pick keeps the number of its own place, with an empty one left out, and any game is said in words.</summary>
     [Fact]
@@ -238,17 +280,18 @@ public class SheetChoicesTests(RunningApp app)
         var names = night.Games.Select(g => g.Name).ToList();
         var id = await IdsAsync(night);
         var (a, b, c, d) = (id[names[0]], id[names[1]], id[names[2]], id[names[3]]);
+        await UseAsync(sp => sp.GetRequiredService<OutboxDispatcher>().DispatchPendingAsync(Ct));
         var page = await OpenAsync(night, 1280, 800, asThem: true);
         var mine = page.Locator("[data-mine=true]");
-        HeldAnswers.Held behind;
+        // The live page has its night, so its own reading is counted already.
+        await Assertions.Expect(mine).ToBeVisibleAsync();
+        var asked = app.Answers.Asked($"/api/nights/{night.Id.Value}/democracy");
 
         // OK tapped for a game the other tab has just marked OK: it is OK, not taken off.
         await mine.GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^Also happy to play") }).ClickAsync();
         var happy = page.GetByRole(AriaRole.Dialog, new() { Name = "Also happy to play" });
-        behind = Behind(night);
         await InAnotherTabAsync(night, [a], ok: [d]);
         await happy.GetByRole(AriaRole.Button, new() { Name = $"OK: {names[3]}" }).ClickAsync();
-        behind.Deliver();
         await Assertions.Expect(Saved(page)).ToBeAttachedAsync();
         await happy.GetByRole(AriaRole.Button, new() { Name = "Close" }).ClickAsync();
         await ShowsAsync(page, night, names[0], Empty, Empty, names[3]);
@@ -256,31 +299,27 @@ public class SheetChoicesTests(RunningApp app)
         // Clear tapped on the 1st the page shows, which the other tab has changed: that new 1st stays.
         await mine.GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^1st Choice") }).ClickAsync();
         var first = page.GetByRole(AriaRole.Dialog, new() { Name = "Your 1st choice" });
-        behind = Behind(night);
         await InAnotherTabAsync(night, [b, a], ok: [d]);
         await first.GetByRole(AriaRole.Button, new() { Name = "Clear" }).ClickAsync();
-        behind.Deliver();
         await ShowsAsync(page, night, names[1], names[0], Empty, names[3]);
 
         // The same game chosen for the same cell in both: it is there, not freed.
         await first.GetByRole(AriaRole.Button, new() { Name = "Close" }).ClickAsync();
         await mine.GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^3rd Choice") }).ClickAsync();
         var third = page.GetByRole(AriaRole.Dialog, new() { Name = "Your 3rd choice" });
-        behind = Behind(night);
         await InAnotherTabAsync(night, [b, a, c], ok: [d]);
         await third.GetByRole(AriaRole.Button, new() { Name = $"Choose {names[2]} as your 3rd choice" }).ClickAsync();
-        behind.Deliver();
         await ShowsAsync(page, night, names[1], names[0], names[2], names[3]);
+        // Every tap shows from its own answer: the night was not read again for any of them.
+        Assert.Equal(asked, app.Answers.Asked($"/api/nights/{night.Id.Value}/democracy"));
 
         // Any game cleared after the other tab has replaced it with picks: the picks stay.
         await third.GetByRole(AriaRole.Button, new() { Name = "Close" }).ClickAsync();
         await InAnotherTabAsync(night, [], anyGame: true);
         await ReloadAsync(page);
         await mine.GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^1st Choice") }).ClickAsync();
-        behind = Behind(night);
         await InAnotherTabAsync(night, [c]);
         await first.GetByRole(AriaRole.Button, new() { Name = "Clear" }).ClickAsync();
-        behind.Deliver();
         await ShowsAsync(page, night, names[2], Empty, Empty, NoneTicked);
     }
 
@@ -333,6 +372,43 @@ public class SheetChoicesTests(RunningApp app)
         ballot = await BallotAsync(night);
         Assert.Equal([b, a], ballot.Ranks.Select(g => g.Value));
         Assert.Equal([(b, TeachAnswer.KnowsGame)], ballot.Teach!.Select(t => (t.Key.Value, t.Value)));
+    }
+
+    /// <summary>A pick made elsewhere shows on the open page, and no game moves for it: a tap never lands on another game. They sort again when the search changes, or the page is opened again.</summary>
+    [Theory]
+    [InlineData("/picks/", 375, 812)]
+    [InlineData("/picks/", 1280, 800)]
+    [InlineData("?view=guided", 1280, 800)]
+    public async Task The_games_keep_their_order_as_people_pick(string path, int width, int height)
+    {
+        var night = await NightAsync();
+        var id = await IdsAsync(night);
+        var last = night.Games.Select(g => g.Name).Last();
+        var page = await OpenAsync(night, width, height, asThem: true);
+        var address = $"{app.BaseUrl}{app.ClubLinkPath}/nights/{night.Id.Value}{path}{(path == "/picks/" ? night.Person.Value : "")}";
+        await page.GotoAsync(address);
+        await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
+        var cards = page.Locator("li[id^=game-]");
+        var card = $"game-{id[last]:N}";
+        await Assertions.Expect(cards.Last).ToHaveAttributeAsync("id", card);
+        var before = await OrderAsync();
+        Assert.Equal(night.Games.Count, before.Length);
+
+        await UseAsync(async sp => (await sp.GetRequiredService<IRankOfferedGames>().CastAsync(night.Id, night.Person, [new GameId(id[last])], [], [], null, Channel.OpenLink, Ct)).IsSuccess);
+        await UseAsync(sp => sp.GetRequiredService<OutboxDispatcher>().DispatchPendingAsync(Ct));
+        await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = $"Who picked {last}", Exact = true })).ToHaveTextAsync("who (2)");
+        Assert.Equal(before, await OrderAsync());
+
+        // The search that finds them all still sorts them again.
+        await page.Locator("#gn-search").FillAsync("organiser");
+        await Assertions.Expect(cards.First).ToHaveAttributeAsync("id", card);
+        await Assertions.Expect(cards).ToHaveCountAsync(before.Length);
+
+        await page.GotoAsync(address);
+        await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
+        await Assertions.Expect(cards.First).ToHaveAttributeAsync("id", card);
+
+        Task<string[]> OrderAsync() => cards.EvaluateAllAsync<string[]>("cards => cards.map(c => c.id)");
     }
 
     [Theory]

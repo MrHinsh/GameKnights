@@ -29,6 +29,8 @@ public class FindAGameTests
             Task.FromResult<IReadOnlyList<Game>>(All.Where(g => ids.Contains(g.Id)).ToList());
         public Task<IReadOnlyDictionary<GameId, decimal>> GetWeightsAsync(IReadOnlyCollection<GameId> ids, CancellationToken ct) =>
             Task.FromResult<IReadOnlyDictionary<GameId, decimal>>(All.Where(g => ids.Contains(g.Id)).ToDictionary(g => g.Id, g => g.Weight));
+        public Task<IReadOnlyDictionary<GameId, string>> GetNamesAsync(IReadOnlyCollection<GameId> ids, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyDictionary<GameId, string>>(All.Where(g => ids.Contains(g.Id)).ToDictionary(g => g.Id, g => g.Name));
 
         // The store's queries in memory; the SQL ones are tested against SQLite in Integration (GameSearchStorageTests).
         public Task<IReadOnlyList<GameDto>> SearchByNameAsync(string text, int take, CancellationToken ct)
@@ -67,6 +69,7 @@ public class FindAGameTests
             Task.FromResult<IReadOnlyList<Game>>(All.Where(g => g.BggId is { } id && bggIds.Contains(id)).ToList());
         public Task<IReadOnlyList<Game>> GetNotOnBggAsync(CancellationToken ct) => Task.FromResult<IReadOnlyList<Game>>(All.Where(g => g.BggId is null).ToList());
         public Task<IReadOnlyList<Game>> GetAllAsync(CancellationToken ct) => Task.FromResult<IReadOnlyList<Game>>(All.ToList());
+        public Task<int> CountGamesAsync(CancellationToken ct) => Task.FromResult(All.Select(g => g.BggId).OfType<int>().Distinct().Count());
         public void Add(Game game) => All.Add(game);
 
         private readonly Lock _turns = new();

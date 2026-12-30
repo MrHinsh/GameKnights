@@ -20,6 +20,8 @@ public interface IGameRepository
     Task<IReadOnlyList<Game>> GetManyAsync(IReadOnlyCollection<GameId> ids, CancellationToken ct);
     /// <summary>Each game's weight, reading only that and its id; a game the club doesn't have is left out.</summary>
     Task<IReadOnlyDictionary<GameId, decimal>> GetWeightsAsync(IReadOnlyCollection<GameId> ids, CancellationToken ct);
+    /// <summary>Each game's name, reading only that and its id; a game the club doesn't have is left out.</summary>
+    Task<IReadOnlyDictionary<GameId, string>> GetNamesAsync(IReadOnlyCollection<GameId> ids, CancellationToken ct);
     /// <summary>
     /// The first games by name whose name holds the text, in any letter case, for a search: expansions and accessories are
     /// left out, and each game comes without its list of expansions.
@@ -42,6 +44,8 @@ public interface IGameRepository
     Task<IReadOnlyList<Game>> GetNotOnBggAsync(CancellationToken ct);
     /// <summary>Every game the club has, played or not (the club export, FR-053).</summary>
     Task<IReadOnlyList<Game>> GetAllAsync(CancellationToken ct);
+    /// <summary>How many BGG games the club has.</summary>
+    Task<int> CountGamesAsync(CancellationToken ct);
     void Add(Game game);
     IOutbox Outbox { get; }
     /// <summary>A change decided on what is stored now, one at a time: saved whole or not at all. BGG is never asked inside it.</summary>
@@ -420,6 +424,11 @@ public sealed class GameQueries(IGameRepository games) : IGameQueries
 
     public Task<IReadOnlyDictionary<GameId, decimal>> GetWeightsAsync(IEnumerable<GameId> ids, CancellationToken ct) =>
         games.GetWeightsAsync(ids.Distinct().ToList(), ct);
+
+    public Task<IReadOnlyDictionary<GameId, string>> GetNamesAsync(IEnumerable<GameId> ids, CancellationToken ct) =>
+        games.GetNamesAsync(ids.Distinct().ToList(), ct);
+
+    public Task<int> CountGamesAsync(CancellationToken ct) => games.CountGamesAsync(ct);
 
     public bool FitsTheNight(GameDto game, int teachAllowanceMinutes, bool willingToTeach, TimeOnly start, TimeOnly closing) =>
         PlayingTimeFit.Fits(game.PlayingTimeMinutes, teachAllowanceMinutes, willingToTeach, start, closing);

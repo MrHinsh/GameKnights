@@ -84,13 +84,15 @@ internal static class HandSeating
     }
 
     /// <summary>Organiser override: change a table's host and player limits (FR-027).</summary>
-    public static Result<IReadOnlyList<TableDto>> OverrideTable(IReadOnlyList<TableDto> draft, int tableNo, PersonId host, int minPlayers, int maxPlayers)
+    public static Result<IReadOnlyList<TableDto>> OverrideTable(IReadOnlyList<TableDto> draft, int tableNo, PersonId? newHost, int minPlayers, int maxPlayers)
     {
         var table = draft.FirstOrDefault(t => t.TableNo == tableNo);
         if (table is null)
         {
             return Refuse.NotFound("table-not-found", $"There is no table {tableNo}.");
         }
+
+        var host = newHost ?? table.Host;
 
         if (minPlayers < 1 || maxPlayers < minPlayers)
         {

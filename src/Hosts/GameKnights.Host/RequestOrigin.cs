@@ -30,6 +30,11 @@ public static class RequestOrigin
                     nameof(Origin.Mcp) => Origin.Mcp,
                     _ => Origin.Api,
                 };
+
+                // An API request reads the same rows once.
+                using var reads = context.RequestServices.GetRequiredService<GameKnights.SharedKernel.Data.RequestReads>().Begin();
+                await next(context);
+                return;
             }
 
             await next(context);

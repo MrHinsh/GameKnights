@@ -19,9 +19,17 @@ public interface IMemberCollectionRepository
     Task<IReadOnlyList<int>> GetMissingDetailsAsync(IReadOnlyCollection<int> except, int take, CancellationToken ct);
     /// <summary>
     /// One page of the club's collection (owned BGG games and games not on BGG), filtered, counted and ordered by name in
-    /// the store, with the owners and mechanisms the whole collection has for the filters.
+    /// the store.
     /// </summary>
     Task<CollectionSlice> FindAsync(CollectionSearch q, CancellationToken ct);
+    /// <summary>How many games of the club's collection these filters leave; its page and order don't count.</summary>
+    Task<int> CountMatchingAsync(CollectionSearch q, CancellationToken ct);
+    /// <summary>Every BGG mechanism the collection's games have, A to Z.</summary>
+    Task<IReadOnlyList<string>> GetCollectionMechanismsAsync(CancellationToken ct);
+    /// <summary>How a member's collection sync stands; null when they have none.</summary>
+    Task<CollectionSyncDto?> GetStatusAsync(PersonId person, CancellationToken ct);
+    /// <summary>The names of the games on a member's want-to-play list, in no order.</summary>
+    Task<IReadOnlyList<string>> GetWantedNamesAsync(PersonId person, CancellationToken ct);
     /// <summary>
     /// One page of the games on members' want-to-play lists whose name holds <paramref name="name"/> (all with none), the
     /// most wanted first and then by name, counted and ordered in the store.
@@ -45,7 +53,17 @@ public interface IMemberCollectionRepository
 public sealed record CollectionSearch(
     string? Name, IReadOnlyList<WeightRange> Weights, bool MatchesNothing,
     IReadOnlyList<PersonId> Owners, IReadOnlyList<string> Mechanisms, IReadOnlyList<string> Types, bool Unclassified, int Skip, int Take,
-    string Sort = GameSorts.ByName, IReadOnlyList<PersonId>? HostOrder = null, int? Players = null, int? MaxMinutes = null);
+    string Sort = GameSorts.ByName, IReadOnlyList<PersonId>? HostOrder = null, int? Players = null, int? MaxMinutes = null)
+{
+    /// <summary>A filter is on, so fewer games may match than the collection has.</summary>
+    public bool Filters => Name is not null || MatchesNothing || FiltersByDetails;
+
+    /// <summary>A filter or the order looks at more of a game than its name.</summary>
+    public bool NeedsDetails => FiltersByDetails || Sort == GameSorts.ByHost;
+
+    private bool FiltersByDetails =>
+        Weights.Count > 0 || Owners.Count > 0 || Mechanisms.Count > 0 || Types.Count > 0 || Unclassified || Players is not null || MaxMinutes is not null;
+}
 
 /// <summary>
 /// One complexity band's weights: Over and Below are exclusive, From and AtMost inclusive; a game with no details has
@@ -56,14 +74,13 @@ public sealed record WeightRange(decimal? Over = null, decimal? From = null, dec
     public bool Holds(decimal w) => (Over is not { } o || w > o) && (From is not { } f || w >= f) && (Below is not { } b || w < b) && (AtMost is not { } m || w <= m);
 }
 
-/// <summary>A game in the collection: by BGG id, or (for a game not on BGG) by its game id.</summary>
+/// <summary>A game in the collection: by BGG id, or, only for a game not on BGG, by its game id.</summary>
 public sealed record CollectionKey(int? BggId, GameId? GameId);
 
 /// <summary>A page of the games members want to play, by BGG id, and how many there are in all.</summary>
 public sealed record WantToPlaySlice(IReadOnlyList<int> Page, int Total);
 
-public sealed record CollectionSlice(
-    IReadOnlyList<CollectionKey> Page, int Total, int Matching, IReadOnlyList<PersonId> Owners, IReadOnlyList<string> Mechanisms);
+public sealed record CollectionSlice(IReadOnlyList<CollectionKey> Page, int Total, int Matching);
 
 /// <summary>
 /// Keeps members' BGG collections in the library (T236, T240). A sync is a queued job: the minute worker runs
@@ -143,8 +160,7 @@ public sealed class SyncMemberCollections(
         return Result<CollectionSyncDto>.Ok(mine.ToDto());
     }
 
-    public async Task<CollectionSyncDto?> GetStatusAsync(PersonId person, CancellationToken ct) =>
-        (await collections.GetAsync(person, ct))?.ToDto();
+    public Task<CollectionSyncDto?> GetStatusAsync(PersonId person, CancellationToken ct) => collections.GetStatusAsync(person, ct);
 
     public async Task<int> RunDueAsync(int batch, CancellationToken ct)
     {
@@ -243,15 +259,15 @@ public sealed class ClubCollection(IMemberCollectionRepository collections, IGam
     /// The filters, counts, order and paging run in the store (board 21); only the page's games are read in full, with
     /// their owners and want-to-play.
     /// </summary>
-    public async Task<CollectionPageDto> GetPageAsync(CollectionFilter filter, CancellationToken ct)
+    public async Task<CollectionPageDto> GetPageAsync(CollectionFilter filter, bool includeMechanisms, bool includeOwners, CancellationToken ct)
     {
         var page = Math.Max(1, filter.Page);
         var sort = GameSorts.Parse(filter.Sort);
+        IReadOnlyList<PersonId> everyone = sort == GameSorts.ByHost || includeOwners ? await collections.GetCollectionOwnersAsync(ct) : [];
         IReadOnlyList<PersonId>? hostOrder = null;
         if (sort == GameSorts.ByHost)
         {
             // By host: the store orders by each game's first owner in this order, everyone by name.
-            var everyone = await collections.GetCollectionOwnersAsync(ct);
             var byName = await NamesAsync(everyone, ct);
             hostOrder = [.. everyone.OrderBy(p => byName.TryGetValue(p, out var n) ? n : "", StringComparer.OrdinalIgnoreCase)];
         }
@@ -273,7 +289,7 @@ public sealed class ClubCollection(IMemberCollectionRepository collections, IGam
         var cached = (await games.GetByBggIdsAsync(bggIds, ct)).ToDictionary(g => g.BggId!.Value);
         var own = (await games.GetManyAsync(slice.Page.Select(k => k.GameId).OfType<GameId>().ToList(), ct)).ToDictionary(g => g.Id);
         var entries = bggIds.Count == 0 ? [] : await collections.GetEntriesForAsync(bggIds, ct);
-        var names = await NamesAsync(entries.Select(e => e.PersonId).Concat(own.Values.Select(g => g.AddedBy).OfType<PersonId>()).Concat(slice.Owners), ct);
+        var names = await NamesAsync(entries.Select(e => e.PersonId).Concat(own.Values.Select(g => g.AddedBy).OfType<PersonId>()).Concat(everyone), ct);
         var wanted = entries.Where(e => e.WantToPlay).ToLookup(e => e.BggId);
         var owners = entries.Where(e => e.Owned).ToLookup(e => e.BggId);
 
@@ -290,10 +306,15 @@ public sealed class ClubCollection(IMemberCollectionRepository collections, IGam
                 g.AddedBy is { } by && names.TryGetValue(by, out var n) ? new PersonSummaryName(by, n) : null);
         }).ToList();
 
-        var everyOwner = slice.Owners.Select(id => new PersonSummaryName(id, names.TryGetValue(id, out var n) ? n : "A member"))
-            .OrderBy(p => p.Name, StringComparer.OrdinalIgnoreCase).ToList();
-        return new CollectionPageDto(shown, slice.Total, slice.Matching, page, everyOwner, slice.Mechanisms, size);
+        var everyOwner = includeOwners
+            ? everyone.Select(id => new PersonSummaryName(id, names.TryGetValue(id, out var n) ? n : "A member"))
+                .OrderBy(p => p.Name, StringComparer.OrdinalIgnoreCase).ToList()
+            : null;
+        return new CollectionPageDto(shown, slice.Total, slice.Matching, page, size,
+            includeMechanisms ? await collections.GetCollectionMechanismsAsync(ct) : null, everyOwner);
     }
+
+    public Task<int> CountMatchingAsync(CollectionFilter filter, CancellationToken ct) => collections.CountMatchingAsync(Query(filter, 0, 0), ct);
 
     /// <summary>
     /// The page's filters as the store runs them. A game matches any complexity band chosen; an unknown band matches
@@ -362,7 +383,7 @@ public sealed class ClubCollection(IMemberCollectionRepository collections, IGam
     private static int SkipTo(int page, int size) => (int)Math.Min(int.MaxValue, ((long)page - 1) * size);
 
     public async Task<IReadOnlyList<string>> WantToPlayOfAsync(PersonId person, CancellationToken ct) =>
-        (await collections.GetAsync(person, ct))?.Entries.Where(e => e.WantToPlay).Select(e => e.Name).Order(StringComparer.OrdinalIgnoreCase).ToList() ?? [];
+        [.. (await collections.GetWantedNamesAsync(person, ct)).Order(StringComparer.OrdinalIgnoreCase)];
 
     public async Task<MembersCollectionsDto> GetMembersCollectionsAsync(CancellationToken ct)
     {

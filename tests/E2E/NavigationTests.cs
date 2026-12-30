@@ -134,7 +134,7 @@ public class NavigationTests(RunningApp app)
     public async Task With_two_active_nights_the_club_link_Home_and_Nights_show_the_list(bool phone)
     {
         // T230: the sample club has two active nights (voting on one, the Host call on the next), so every way in
-        // shows the nights list rather than one night. One and none are covered in CurrentNightTests.
+        // shows the nights list rather than one night. One and none are covered in ActiveNightsTests.
         var page = await SignInAsync("Dana Player", "/sign-in", phone);
         var nights = phone ? Tabs(page).GetByRole(AriaRole.Link, new() { Name = "Nights" }) : Header(page).GetByRole(AriaRole.Link, new() { Name = "Nights" });
         await nights.ClickAsync();

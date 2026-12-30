@@ -41,7 +41,7 @@ public class NightStrategyTests
     {
         var night = GameNight.Schedule(new DateOnly(2026, 12, 7), new TimeOnly(19, 0), new TimeOnly(23, 0), "Hall", 0, null, tableBuilding: stored);
         _nights.Add(night);
-        var seating = new ArrangeSeating(new Plans(), _membership, new GameNightQueries(_nights, _membership, _clock), new NoSelection(),
+        var seating = new ArrangeSeating(new Plans(), _membership, new GameNightQueries(_nights, _membership, _clock), new InMemorySelection(),
             new SeatingOptions(new OptionRegistry<ITableBuildingStrategy>([new ByHand(), new Borda()])), _clock);
         _membership.ClubSettingsReads = 0;
         var voters = (await seating.GetVotersAsync(night.Id, _organiser, Ct)).Value!;
@@ -75,7 +75,9 @@ public class NightStrategyTests
 
         public Task<RoleDto?> GetRoleAsync(PersonId person, CancellationToken ct) => Inner.GetRoleAsync(person, ct);
         public Task<IReadOnlyList<PersonId>> GetOrganisersAsync(CancellationToken ct) => Inner.GetOrganisersAsync(ct);
+        public Task<int> CountSystemAdminsAsync(CancellationToken ct) => Inner.CountSystemAdminsAsync(ct);
         public Task<bool> IsSystemAdminAsync(PersonId person, CancellationToken ct) => Inner.IsSystemAdminAsync(person, ct);
+        public Task<IReadOnlyDictionary<PersonId, (RoleDto Role, bool IsSystemAdmin)>> GetRolesAsync(IReadOnlyCollection<PersonId> people, CancellationToken ct) => Inner.GetRolesAsync(people, ct);
         public Task<IReadOnlyList<AuditEntryDto>> GetAuditTrailAsync(int take, CancellationToken ct) => Inner.GetAuditTrailAsync(take, ct);
         public Task<AuditPageDto> FindAuditAsync(AuditFilter filter, CancellationToken ct) => Inner.FindAuditAsync(filter, ct);
         public Task<IReadOnlyCollection<string>> FindAuditIdsAsync(AuditFilter filter, CancellationToken ct) => Inner.FindAuditIdsAsync(filter, ct);
@@ -88,6 +90,13 @@ public class NightStrategyTests
         public IOutbox Outbox { get; } = new ListOutbox();
         public Task<SeatingPlan?> GetAsync(GameNightId night, CancellationToken ct) => Task.FromResult(_all.FirstOrDefault(p => p.GameNightId == night));
         public Task<IReadOnlyList<SeatingPlan>> GetAllAsync(CancellationToken ct) => Task.FromResult<IReadOnlyList<SeatingPlan>>(_all.ToList());
+        public Task<IReadOnlyDictionary<GameNightId, IReadOnlyList<Table>>> GetPublishedAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyDictionary<GameNightId, IReadOnlyList<Table>>>(
+                _all.Where(p => nights.Contains(p.GameNightId) && p.Published is not null).ToDictionary(p => p.GameNightId, p => p.Published!));
+        public Task<int?> CountPublishedTablesAsync(GameNightId night, CancellationToken ct) => Task.FromResult(_all.FirstOrDefault(p => p.GameNightId == night)?.Published?.Count);
+        public Task<IReadOnlySet<GameNightId>> GetNightsWithPublishedTablesAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct) =>
+            Task.FromResult<IReadOnlySet<GameNightId>>(_all.Where(p => nights.Contains(p.GameNightId) && p.Published is not null).Select(p => p.GameNightId).ToHashSet());
+        public Task<PointsPerRank?> GetPointsAsync(GameNightId night, CancellationToken ct) => Task.FromResult(_all.FirstOrDefault(p => p.GameNightId == night)?.Points);
         public void Add(SeatingPlan plan) => _all.Add(plan);
         public async Task<SeatingPlan> GetOrStartAsync(GameNightId night, CancellationToken ct)
         {
@@ -100,18 +109,9 @@ public class NightStrategyTests
             _all.Add(plan);
             return plan;
         }
-        public Task<IReadOnlyList<TablesBuild>> GetBuildsAsync(GameNightId night, CancellationToken ct) => Task.FromResult<IReadOnlyList<TablesBuild>>([]);
+        public Task<IReadOnlyList<TablesBuildDto>> GetBuildsAsync(GameNightId night, CancellationToken ct) => Task.FromResult<IReadOnlyList<TablesBuildDto>>([]);
+        public Task<TablesBuild?> GetBuildAsync(GameNightId night, Guid build, CancellationToken ct) => Task.FromResult<TablesBuild?>(null);
         public void AddBuild(TablesBuild build) { }
         public Task SaveAsync(CancellationToken ct) => Task.CompletedTask;
-    }
-
-    private sealed class NoSelection : ISelectionQueries
-    {
-        public Task<IReadOnlyList<PhaseDto>> GetPhasesAsync(GameNightId night, CancellationToken ct) => Task.FromResult<IReadOnlyList<PhaseDto>>([]);
-        public Task<IReadOnlyList<OfferedGameDto>> GetOfferedGamesAsync(GameNightId night, CancellationToken ct) => Task.FromResult<IReadOnlyList<OfferedGameDto>>([]);
-        public Task<BallotDto?> GetBallotAsync(GameNightId night, PersonId person, CancellationToken ct) => Task.FromResult<BallotDto?>(null);
-        public Task<IReadOnlyList<BallotDto>> GetBallotsAsync(GameNightId night, CancellationToken ct) => Task.FromResult<IReadOnlyList<BallotDto>>([]);
-        public Task<SelectionClubSettings> GetNightSettingsAsync(GameNightId night, CancellationToken ct) => Task.FromResult(new SelectionClubSettings());
-        public Task<RememberedMarksDto> GetRememberedMarksAsync(GameNightId night, PersonId person, CancellationToken ct) => Task.FromResult(new RememberedMarksDto([], []));
     }
 }

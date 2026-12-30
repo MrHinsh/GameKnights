@@ -24,13 +24,9 @@ public sealed class ScheduleNights(
         }
 
         var today = await TodayAsync(ct);
-        var list = new List<GameNightSeriesDto>();
-        foreach (var s in (await nights.GetSeriesAsync(ct)).OrderBy(s => s.Ended).ThenBy(s => s.Name))
-        {
-            list.Add(await ToDtoAsync(s, today, ct));
-        }
-
-        return Result<IReadOnlyList<GameNightSeriesDto>>.Ok(list);
+        var next = await nights.GetNextOpenNightDatesAsync(today, ct);
+        return Result<IReadOnlyList<GameNightSeriesDto>>.Ok(
+            (await nights.GetSeriesAsync(ct)).OrderBy(s => s.Ended).ThenBy(s => s.Name).Select(s => ToDto(s, today, next)).ToList());
     }
 
     public async Task<Result<GameNightSeriesDto>> CreateSeriesAsync(SeriesRequest request, PersonId organiser, CancellationToken ct)
@@ -224,7 +220,7 @@ public sealed class ScheduleNights(
         var night = NightOpener.Open(nights, settings, schedule, request.Date, start,
             request.ClosingTime ?? settings.ClosingTime, venue, settings.Tables, capacity, null, request.Name, Now, mode, tableBuilding);
         await nights.SaveAsync(ct);
-        return Result<GameNightDto>.Ok(night.ToDto(Now));
+        return Result<GameNightDto>.Ok(night.ToDto());
     }
 
     public async Task<Result<GameNightDto>> CancelAsync(GameNightId nightId, PersonId organiser, CancellationToken ct)
@@ -350,7 +346,7 @@ public sealed class ScheduleNights(
         }
 
         await nights.SaveAsync(ct);
-        return Result<GameNightDto>.Ok(night.ToDto(Now));
+        return Result<GameNightDto>.Ok(night.ToDto());
     }
 
     private async Task<Result<GameNightSeriesDto>> ChangeSeriesAsync(
@@ -387,12 +383,15 @@ public sealed class ScheduleNights(
         return Result<GameNightSeriesDto>.Ok(await ToDtoAsync(series, await TodayAsync(ct), ct));
     }
 
-    private async Task<GameNightSeriesDto> ToDtoAsync(GameNightSeries s, DateOnly today, CancellationToken ct)
+    private async Task<GameNightSeriesDto> ToDtoAsync(GameNightSeries s, DateOnly today, CancellationToken ct) =>
+        ToDto(s, today, await nights.GetNextOpenNightDatesAsync(today, ct));
+
+    /// <summary>The series with its next night: its earliest open one, else the next date it meets.</summary>
+    private static GameNightSeriesDto ToDto(GameNightSeries s, DateOnly today, IReadOnlyDictionary<Guid, DateOnly> nextOpen)
     {
-        var open = (await nights.GetOfSeriesAsync(s.Id, ct)).Where(n => n.Status == GameNightStatus.Open && n.Date >= today).OrderBy(n => n.Date).FirstOrDefault();
         var schedule = s.PhaseSchedule is null ? null : PhaseSchedule.Parse(s.PhaseSchedule).Rules;
         return new GameNightSeriesDto(s.Id, s.Name, s.Weekday, s.EveryWeeks, s.StartTime, s.ClosingTime, s.Venue, s.Capacity, s.FirstNight,
-            s.LastNight, s.SkippedDates, schedule, s.RRule, open?.Date ?? s.NextDate(today), s.Ended, s.WeekOfMonth,
+            s.LastNight, s.SkippedDates, schedule, s.RRule, nextOpen.TryGetValue(s.Id, out var open) ? open : s.NextDate(today), s.Ended, s.WeekOfMonth,
             s.SkippedDates.Select(d => new SkippedDateDto(d, s.SkipReasonsByDate.GetValueOrDefault(d))).ToList(),
             s.SelectionMode, s.TableBuilding, s.Tables);
     }
@@ -469,15 +468,11 @@ public sealed class OpenNextNights(IGameNightRepository nights, IMembershipQueri
         var now = clock.GetUtcNow();
         var today = ClubClock.Today(settings, now);
         var opened = 0;
-        foreach (var series in (await nights.GetSeriesAsync(ct)).Where(s => !s.Ended))
+        // Only a series with no open night has its nights read, so a run with nothing to open reads the same however many there are.
+        var nextOpen = await nights.GetNextOpenNightDatesAsync(today, ct);
+        foreach (var series in (await nights.GetSeriesAsync(ct)).Where(s => !s.Ended && !nextOpen.ContainsKey(s.Id)))
         {
-            var ofSeries = await nights.GetOfSeriesAsync(series.Id, ct);
-            if (ofSeries.Any(n => n.Status == GameNightStatus.Open && n.Date >= today))
-            {
-                continue;
-            }
-
-            var taken = ofSeries.Select(n => n.Date).ToHashSet();
+            var taken = (await nights.GetOfSeriesAsync(series.Id, ct)).Select(n => n.Date).ToHashSet();
             var date = series.NextDate(today);
             while (date is { } d && taken.Contains(d))
             {

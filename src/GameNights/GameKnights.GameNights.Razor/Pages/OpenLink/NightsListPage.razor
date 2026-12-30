@@ -162,31 +162,38 @@ else
         await Reload();
     }
 
-    private async Task Reload()
+    /// <param name="isUpdate">Not the person's doing: the nights on show stay when it can't be read.</param>
+    private async Task Reload(bool isUpdate = false)
     {
         if (Auth is not null && Guid.TryParse((await Auth).User.FindFirst("person_id")?.Value, out var account))
         {
             SignedIn = account;
         }
         if (Me is null && Pass.Read() is { PersonId: { } remembered } pass
-            && (pass.Link == Link || (await Api.GetAttendeeNightsAsync(pass.Link)).Ok))
+            && (pass.Link == Link || (await Api.GetMyNameAsync(pass.Link)).Ok))
         {
             // The club has one link: a remembered token still current is this same link, whatever its signature.
             Me = remembered;
         }
+        foreach (var night in FirstShown ?? [])
+        {
+            // Watched before they are read, so nothing that happens in between is missed.
+            Watch(night);
+        }
+
         var (asked, askedAt) = (_answers.Ask(), Clock.GetUtcNow());
         var r = await Api.GetAttendeeNightsAsync(Link, Me);
-        if (!_answers.Take(asked))
+        if (!_answers.Take(asked, r.Ok))
         {
             return;
         }
 
-        Nights = r.Value;
+        Nights = r.Value ?? (isUpdate ? Nights : null);
         Account = SignedIn is null && Nights?.You is { HasAccount: true } you && you.Id != Me ? you.Id : null;
         Error = r.Ok ? null : r.Message;
         Watch(askedAt);
         if (Nights is not null && !_arrived
-            && CurrentNight.OnlyActive(Nights.Nights, Clock.GetLocalNow().DateTime) is { } only)
+            && ActiveNights.OnlyOne(Nights.Nights, Clock.GetLocalNow().DateTime) is { } only)
         {
             // Current night first (T230): exactly one active night opens directly.
             _arrived = true;
@@ -200,6 +207,12 @@ else
     private NextPhaseTime? _phases;
     private bool _closed;
 
+    /// <summary>The nights the first draw on the server listed, for the live page to watch before it reads.</summary>
+    [PersistentState(AllowUpdates = true)] public List<Guid>? FirstShown { get; set; }
+
+    /// <summary>Not of picks: the list shows none.</summary>
+    private bool Watch(Guid night) => !_closed && !_watches.ContainsKey(night) && _watches.TryAdd(night, Api.WatchNight(night, Update));
+
     /// <summary>Every night listed is kept current while the page is open (#113): its phases, who is coming and its reserves.</summary>
     private void Watch(DateTimeOffset asked)
     {
@@ -209,15 +222,17 @@ else
             return;
         }
 
-        foreach (var gone in _watches.Keys.Except(Nights.Nights.Select(n => n.GameNightId)).ToList())
+        FirstShown = [.. Nights.Nights.Select(n => n.GameNightId)];
+        foreach (var gone in _watches.Keys.Except(FirstShown).ToList())
         {
             _watches.Remove(gone, out var watch);
             watch?.Dispose();
         }
 
-        foreach (var night in Nights.Nights.Where(n => !_watches.ContainsKey(n.GameNightId)))
+        if (FirstShown.Count(Watch) > 0 && RendererInfo.IsInteractive)
         {
-            _watches[night.GameNightId] = Api.WatchRankedCounts(night.GameNightId, changed => Update());
+            // These were read before they were watched, so what happened in between was not heard: the list is read once more.
+            Update();
         }
 
         (_phases ??= new NextPhaseTime(Clock, Update)).Watch(Nights.Nights.SelectMany(n => n.Phases).SelectMany(p => new[] { p.OpensAt, p.ClosesAt }), asked);
@@ -225,10 +240,9 @@ else
 
     private void Update() => _ = InvokeAsync(() => _answers.UpdateAsync(async () =>
     {
-        // An update is not the person's doing: the nights and a refused change's message stay if it can't be read.
-        var (shown, said) = (Nights, Error);
-        await Reload();
-        Nights ??= shown;
+        // An update is not the person's doing: a refused change's message stays.
+        var said = Error;
+        await Reload(isUpdate: true);
         Error ??= said;
         StateHasChanged();
     }));
@@ -306,7 +320,7 @@ else
                     {
                         <span class="pill p1" data-reserve>You're on the Reserves List</span>
                     }
-                    else if (n.MustWaitForPlace)
+                    else if (n.MustWaitForPlace == true)
                     {
                         @* A full night, or anyone on the Reserves List (#113, FR-008): "+ Join the reserves"; a browser with no name gives it in the Join name sheet first. *@
                         <button type="button" class="primary nl-im-coming" disabled="@Busy" aria-label="@($"+ Join the reserves: {NightName(n)}")" @onclick="() => JoinReserves(n)">+ Join the reserves</button>
@@ -377,7 +391,7 @@ else
     private async Task<string?> WaitAsync(AttendeeNightView n, string? named)
     {
         var error = SignedIn is not null
-            ? (await Api.WaitForPlaceAsync(n.GameNightId)) is { Ok: false } r ? r.Message : null
+            ? (await Api.WaitForPlaceAsync(n.GameNightId, Link)) is { Ok: false } r ? r.Message : null
             : await JS.InvokeAsync<string?>("gkWaitForPlace", n.GameNightId);
         if (error is null || named is not null)
         {
@@ -403,7 +417,7 @@ else
 
     private async Task SignUpAsync(AttendeeNightView n, Guid person) => await Run(async () =>
     {
-        var r = SignedIn == person ? await Api.RegisterMeAsync(n.GameNightId) : await Api.RegisterExistingAsync(Link, n.GameNightId, person);
+        var r = await Api.RegisterExistingAsync(Link, n.GameNightId, person);
         if (!r.Ok)
         {
             return r.Message;

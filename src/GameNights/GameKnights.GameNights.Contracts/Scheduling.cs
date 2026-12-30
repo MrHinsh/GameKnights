@@ -42,6 +42,10 @@ public sealed record GameNightSeriesDto(
     string? TableBuilding = null,
     int? Tables = null);
 
+/// <summary>A series as another module needs it: what it is called, when and where it meets, its skipped dates and whether it has ended.</summary>
+public sealed record GameNightSeriesSummaryDto(
+    Guid Id, string Name, DayOfWeek Weekday, TimeOnly StartTime, TimeOnly ClosingTime, string? Venue, IReadOnlyList<DateOnly> SkippedDates, bool Ended);
+
 /// <summary>A skipped date of a series and the reason given for it ("Christmas week"), if any.</summary>
 public sealed record SkippedDateDto(DateOnly Date, string? Reason);
 

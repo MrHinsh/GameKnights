@@ -24,7 +24,7 @@ public class BuildTablesUseCaseTests
 {
     private readonly InMemoryGameNights _nights = new();
     private readonly FakeMembership _membership = new();
-    private readonly FakeSelection _selection = new();
+    private readonly InMemorySelection _selection = new();
     private readonly Plans _plans = new();
     private readonly FakeTimeProvider _clock = new(new DateTimeOffset(2026, 12, 1, 12, 0, 0, TimeSpan.Zero));
     private readonly PersonId _organiser = PersonId.New();
@@ -50,8 +50,8 @@ public class BuildTablesUseCaseTests
 
         _selection.Offered =
         [
-            new OfferedGameDto(_ark, [new OfferedHostDto(_arkOffer, _rachel, false, 2, 4, [])], 2),
-            new OfferedGameDto(_azul, [new OfferedHostDto(_azulOffer, _duncan, false, 2, 4, [])], 1),
+            new OfferedGameDto(_ark, [new OfferedHostDto(_arkOffer, _rachel, false, 2, 4, [])]),
+            new OfferedGameDto(_azul, [new OfferedHostDto(_azulOffer, _duncan, false, 2, 4, [])]),
         ];
         _selection.Ballots =
         [
@@ -291,10 +291,12 @@ public class BuildTablesUseCaseTests
 
         var history = (await _seating.GetBuildsAsync(_night, _organiser, Ct)).Value!;
         Assert.Equal(["ByHand", "ByHand", "Borda"], history.Select(b => b.Method));
-        Assert.Empty(history[0].Draft);
+        Assert.Equal(0, history[0].Tables);
         var borda = history[2];
-        Assert.Equal(_ark, Assert.Single(borda.Draft).GameId);
-        Assert.Equal(borda.Draft.Sum(t => t.Seats.Count), borda.SeatedCount);
+        Assert.Equal(1, borda.Tables);
+        var draft = _plans.Builds.Single(b => b.Id == borda.Id).Draft;
+        Assert.Equal(_ark, Assert.Single(draft).GameId);
+        Assert.Equal(draft.Sum(t => t.Seats.Count), borda.SeatedCount);
         Assert.Equal(_organiser, borda.By);
         Assert.Null(borda.RestoredFrom);
     }
@@ -310,7 +312,7 @@ public class BuildTablesUseCaseTests
         _clock.Advance(TimeSpan.FromMinutes(1));
         var restored = (await _seating.RestoreBuildAsync(_night, borda.Id, _organiser, Ct)).Value!;
 
-        Assert.Equal(borda.Draft.Single().Seats, Assert.Single(restored.Draft).Seats);
+        Assert.Equal(_plans.Builds.Single(b => b.Id == borda.Id).Draft.Single().Seats, Assert.Single(restored.Draft).Seats);
         Assert.Null(restored.AdoptedStrategy);
         var history = (await _seating.GetBuildsAsync(_night, _organiser, Ct)).Value!;
         Assert.Equal(3, history.Count);
@@ -383,6 +385,13 @@ public class BuildTablesUseCaseTests
         public IOutbox Outbox => Events;
         public Task<SeatingPlan?> GetAsync(GameNightId night, CancellationToken ct) => Task.FromResult(_all.FirstOrDefault(p => p.GameNightId == night));
         public Task<IReadOnlyList<SeatingPlan>> GetAllAsync(CancellationToken ct) => Task.FromResult<IReadOnlyList<SeatingPlan>>(_all.ToList());
+        public Task<IReadOnlyDictionary<GameNightId, IReadOnlyList<Table>>> GetPublishedAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyDictionary<GameNightId, IReadOnlyList<Table>>>(
+                _all.Where(p => nights.Contains(p.GameNightId) && p.Published is not null).ToDictionary(p => p.GameNightId, p => p.Published!));
+        public Task<int?> CountPublishedTablesAsync(GameNightId night, CancellationToken ct) => Task.FromResult(_all.FirstOrDefault(p => p.GameNightId == night)?.Published?.Count);
+        public Task<IReadOnlySet<GameNightId>> GetNightsWithPublishedTablesAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct) =>
+            Task.FromResult<IReadOnlySet<GameNightId>>(_all.Where(p => nights.Contains(p.GameNightId) && p.Published is not null).Select(p => p.GameNightId).ToHashSet());
+        public Task<PointsPerRank?> GetPointsAsync(GameNightId night, CancellationToken ct) => Task.FromResult(_all.FirstOrDefault(p => p.GameNightId == night)?.Points);
         public void Add(SeatingPlan plan) => _all.Add(plan);
         public async Task<SeatingPlan> GetOrStartAsync(GameNightId night, CancellationToken ct)
         {
@@ -396,21 +405,10 @@ public class BuildTablesUseCaseTests
             return plan;
         }
         public List<TablesBuild> Builds { get; } = [];
-        public Task<IReadOnlyList<TablesBuild>> GetBuildsAsync(GameNightId night, CancellationToken ct) => Task.FromResult<IReadOnlyList<TablesBuild>>(Builds.Where(b => b.NightId == night).OrderBy(b => b.At).ToList());
+        public Task<IReadOnlyList<TablesBuildDto>> GetBuildsAsync(GameNightId night, CancellationToken ct) => Task.FromResult<IReadOnlyList<TablesBuildDto>>(Builds.Where(b => b.NightId == night).OrderByDescending(b => b.At)
+            .Select(b => new TablesBuildDto(b.Id, b.At, b.By, b.Method, b.SeatedCount, b.ProblemCount, b.Draft.Count, b.RestoredFrom)).ToList());
+        public Task<TablesBuild?> GetBuildAsync(GameNightId night, Guid build, CancellationToken ct) => Task.FromResult(Builds.FirstOrDefault(b => b.Id == build && b.NightId == night));
         public void AddBuild(TablesBuild build) => Builds.Add(build);
         public Task SaveAsync(CancellationToken ct) => Task.CompletedTask;
-    }
-
-    private sealed class FakeSelection : ISelectionQueries
-    {
-        public IReadOnlyList<OfferedGameDto> Offered { get; set; } = [];
-        public IReadOnlyList<BallotDto> Ballots { get; set; } = [];
-        public Task<IReadOnlyList<PhaseDto>> GetPhasesAsync(GameNightId night, CancellationToken ct) => Task.FromResult<IReadOnlyList<PhaseDto>>([]);
-        public Task<IReadOnlyList<OfferedGameDto>> GetOfferedGamesAsync(GameNightId night, CancellationToken ct) => Task.FromResult(Offered);
-        public Task<BallotDto?> GetBallotAsync(GameNightId night, PersonId person, CancellationToken ct) => Task.FromResult(Ballots.FirstOrDefault(b => b.PersonId == person));
-        public Task<IReadOnlyList<BallotDto>> GetBallotsAsync(GameNightId night, CancellationToken ct) => Task.FromResult(Ballots);
-        public SelectionClubSettings NightSettings { get; set; } = new();
-        public Task<SelectionClubSettings> GetNightSettingsAsync(GameNightId night, CancellationToken ct) => Task.FromResult(NightSettings);
-        public Task<RememberedMarksDto> GetRememberedMarksAsync(GameNightId night, PersonId person, CancellationToken ct) => Task.FromResult(new RememberedMarksDto([], []));
     }
 }

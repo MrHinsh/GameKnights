@@ -81,6 +81,32 @@ public sealed class LoadingIndicatorTests : IAsyncLifetime
         }
     }
 
+    /// <summary>#45: the script is loaded once, so what it watches must still be there on a page reached by a link.</summary>
+    [Fact]
+    public async Task A_slow_button_shows_its_spinner_on_a_page_reached_by_a_link()
+    {
+        var page = await _browser.NewPageAsync();
+        _slow = false;
+        await page.GotoAsync(_baseUrl + "/organiser/policies");
+        await page.GetByRole(AriaRole.Button, new() { Name = "Alex Organiser" }).ClickAsync();
+        await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync(new() { Timeout = 15000 });
+
+        await page.EvaluateAsync("() => { window.firstPage = true; }");
+        await page.EvaluateAsync("() => document.querySelector(\"a[href$='/organiser/members']\").click()");
+        await page.WaitForURLAsync("**/organiser/members");
+        var button = page.Locator("button[aria-label^='Mark new: '], button[aria-label^='Not new: ']").First;
+        await Assertions.Expect(button).ToBeVisibleAsync(new() { Timeout = 15000 });
+        await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync(new() { Timeout = 15000 });
+        Assert.True(await page.EvaluateAsync<bool>("() => window.firstPage === true"), "The link loaded the whole page again, so this proves nothing.");
+
+        var held = await button.ElementHandleAsync();
+        _slow = true;
+        await held.ClickAsync();
+        await page.WaitForFunctionAsync("b => b.disabled && b.getAttribute('aria-busy') === 'true'", held, new() { Timeout = 5000 });
+        _slow = false;
+        await page.WaitForFunctionAsync("b => !b.disabled && !b.hasAttribute('aria-busy')", held, new() { Timeout = 20000 });
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

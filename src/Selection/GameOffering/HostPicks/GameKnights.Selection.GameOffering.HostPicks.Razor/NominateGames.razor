@@ -25,7 +25,7 @@
         {
             var edit = EditFor(n);
             var ro = !View.CanNominate;
-            <li class="@(n.Preferred ? "hg-card hg-pref" : "hg-card")">
+            <li @key="n.NominationId" class="@(n.Preferred ? "hg-card hg-pref" : "hg-card")">
                 <div class="hg-line">
                     @if (!string.IsNullOrEmpty(n.Game.ImageUrl))
                     {
@@ -102,16 +102,19 @@
                             <button type="button" class="hg-chip" aria-pressed="@(n.Teaching == value ? "true" : "false")" disabled="@Busy" @onclick="() => SetTeaching(n, value, words)">@words</button>
                         }
                     </div>
-                    <p class="hg-muted hg-small hg-flat" data-points="@n.Points.ToString(System.Globalization.CultureInfo.InvariantCulture)">Points so far: @n.Points.ToString("0.##", System.Globalization.CultureInfo.CurrentCulture)</p>
-                    <p class="hg-muted hg-small hg-flat" data-needs-teach="@n.NeedsTeach">@(n.NeedsTeach switch { 0 => "No one has said they need a teach yet.", 1 => "1 person says they need a teach.", var c => $"{c} people say they need a teach." })</p>
+                    @if (n is { Points: { } points, NeedsTeach: { } needsTeach })
+                    {
+                        <p class="hg-muted hg-small hg-flat" data-points="@points.ToString(System.Globalization.CultureInfo.InvariantCulture)">Points so far: @points.ToString("0.##", System.Globalization.CultureInfo.CurrentCulture)</p>
+                        <p class="hg-muted hg-small hg-flat" data-needs-teach="@needsTeach">@(needsTeach switch { 0 => "No one has said they need a teach yet.", 1 => "1 person says they need a teach.", var c => $"{c} people say they need a teach." })</p>
+                    }
                     <div class="hg-line table-teach">
                         <label class="hg-check">
-                            <input type="checkbox" role="switch" checked="@n.TableTeachOn" disabled="@Busy"
+                            <input type="checkbox" role="switch" checked="@(n.TableTeachOn == true)" disabled="@Busy"
                                    aria-label="@($"Table teach at my {n.Game.Name} table")"
                                    @onchange="e => SaveTableTeach(n, e.Value is true)" />
                             Table teach at my table
                         </label>
-                        <span class="hg-muted hg-small">@(n.TableTeach is null ? $"The club's policy: {(n.TableTeachByDefault ? "on" : "off")}." : "Your choice for this table.")</span>
+                        <span class="hg-muted hg-small">@(n.TableTeach is null ? $"The club's policy: {(n.TableTeachByDefault == true ? "on" : "off")}." : "Your choice for this table.")</span>
                         @if (n.TableTeach is not null)
                         {
                             <button type="button" class="hg-link" disabled="@Busy" @onclick="() => SaveTableTeach(n, null)">Use the club's policy</button>
@@ -251,7 +254,7 @@
                     </details>
                     <div class="np-sheet-foot">
                         <button type="button" class="np-btn" @onclick="() => FindOpen = null">Cancel</button>
-                        <button type="button" class="np-btn np-primary np-grow" @onclick="ApplyFind">Show @Filtered(draft).Count @(Filtered(draft).Count == 1 ? "game" : "games")</button>
+                        <ShowGamesButton Count="@(Hits is null ? null : Filtered(draft).Count)" OnShow="ApplyFind" />
                     </div>
                 </div>
             }
@@ -551,7 +554,7 @@
         h.BggId is { } bggId ? GameChoiceInput.Bgg(bggId) : new GameChoiceInput(GameId: h.Game!.Id), $"{h.Name} nominated.");
 
     private Task Nominate(GameChoiceInput game, string done) =>
-        Run(() => ByLink ? Api.NominateAsync(Link!, View.GameNightId, PersonId!.Value, game, Preferred, Number) : Api.NominateAsync(View.GameNightId, game, Preferred, Number), done);
+        Run(() => ByLink ? Api.NominateAsync(Link!, View.GameNightId, PersonId!.Value, game, Preferred, Number, includePoints: !FinderOnly) : Api.NominateAsync(View.GameNightId, game, Preferred, Number, includePoints: !FinderOnly), done);
 
     /// <summary>The "Not on BGG" form (FR-012d, NM-28): name, players and playing time; weight, a link and a picture optional.</summary>
     private sealed class OwnGame
@@ -593,7 +596,7 @@
         var own = Own!;
         if (EditingId is { } id)
         {
-            await Run(() => ByLink ? Api.EditGameAsync(Link!, View.GameNightId, PersonId!.Value, id, own.Input) : Api.EditGameAsync(View.GameNightId, id, own.Input), $"{own.Name.Trim()} changed.");
+            await Run(() => ByLink ? Api.EditGameAsync(Link!, View.GameNightId, PersonId!.Value, id, own.Input, includePoints: !FinderOnly) : Api.EditGameAsync(View.GameNightId, id, own.Input, includePoints: !FinderOnly), $"{own.Name.Trim()} changed.");
         }
         else
         {
@@ -641,7 +644,7 @@
         </form>
     };
 
-    private Task Withdraw(MyNominationView n) => Run(() => ByLink ? Api.WithdrawNominationAsync(Link!, View.GameNightId, PersonId!.Value, n.NominationId) : Api.WithdrawNominationAsync(View.GameNightId, n.NominationId), $"{n.Game.Name} withdrawn.");
+    private Task Withdraw(MyNominationView n) => Run(() => ByLink ? Api.WithdrawNominationAsync(Link!, View.GameNightId, PersonId!.Value, n.NominationId, includePoints: !FinderOnly) : Api.WithdrawNominationAsync(View.GameNightId, n.NominationId, includePoints: !FinderOnly), $"{n.Game.Name} withdrawn.");
 
     // What the host is typing for each nomination, until saved.
     private sealed class Edit
@@ -657,14 +660,14 @@
         [("WatchVideo", "Watch a video"), ("WillingToTeach", "Willing to teach"), ("MustWatchVideo", "Must watch a video")];
 
     private Task SetTeaching(MyNominationView n, string value, string words) =>
-        Run(() => ByLink ? Api.SetTeachingAsync(Link!, View.GameNightId, PersonId!.Value, n.NominationId, value) : Api.SetTeachingAsync(View.GameNightId, n.NominationId, value), $"{n.Game.Name}: {words}.");
+        Run(() => ByLink ? Api.SetTeachingAsync(Link!, View.GameNightId, PersonId!.Value, n.NominationId, value, includePoints: !FinderOnly) : Api.SetTeachingAsync(View.GameNightId, n.NominationId, value, includePoints: !FinderOnly), $"{n.Game.Name}: {words}.");
 
     private Task SaveTableTeach(MyNominationView n, bool? on) =>
-        Run(() => ByLink ? Api.SetTableTeachAsync(Link!, View.GameNightId, PersonId!.Value, n.NominationId, on) : Api.SetTableTeachAsync(View.GameNightId, n.NominationId, on),
+        Run(() => ByLink ? Api.SetTableTeachAsync(Link!, View.GameNightId, PersonId!.Value, n.NominationId, on, includePoints: !FinderOnly) : Api.SetTableTeachAsync(View.GameNightId, n.NominationId, on, includePoints: !FinderOnly),
             on is null ? $"{n.Game.Name}: table teach follows the club's policy." : $"{n.Game.Name}: table teach {(on.Value ? "on" : "off")}.");
 
     private Task SaveTutorial(MyNominationView n, Edit e) =>
-        Run(() => ByLink ? Api.SetTutorialLinkAsync(Link!, View.GameNightId, PersonId!.Value, n.NominationId, e.Tutorial) : Api.SetTutorialLinkAsync(View.GameNightId, n.NominationId, e.Tutorial), string.IsNullOrWhiteSpace(e.Tutorial) ? $"Tutorial link removed from {n.Game.Name}." : $"Tutorial link saved for {n.Game.Name}.");
+        Run(() => ByLink ? Api.SetTutorialLinkAsync(Link!, View.GameNightId, PersonId!.Value, n.NominationId, e.Tutorial, includePoints: !FinderOnly) : Api.SetTutorialLinkAsync(View.GameNightId, n.NominationId, e.Tutorial, includePoints: !FinderOnly), string.IsNullOrWhiteSpace(e.Tutorial) ? $"Tutorial link removed from {n.Game.Name}." : $"Tutorial link saved for {n.Game.Name}.");
 
     private readonly Dictionary<Guid, Edit> Edits = [];
 
@@ -679,19 +682,19 @@
     }
 
     private Task SavePlayers(MyNominationView n, Edit e) =>
-        Run(() => ByLink ? Api.SetPlayersAsync(Link!, View.GameNightId, PersonId!.Value, n.NominationId, e.Min, e.Max) : Api.SetPlayersAsync(View.GameNightId, n.NominationId, e.Min, e.Max), $"{n.Game.Name}: {e.Min}–{e.Max} players.");
+        Run(() => ByLink ? Api.SetPlayersAsync(Link!, View.GameNightId, PersonId!.Value, n.NominationId, e.Min, e.Max, includePoints: !FinderOnly) : Api.SetPlayersAsync(View.GameNightId, n.NominationId, e.Min, e.Max, includePoints: !FinderOnly), $"{n.Game.Name}: {e.Min}–{e.Max} players.");
 
     private Task AddExpansion(MyNominationView n, Edit e)
     {
         var fromBgg = int.TryParse(e.Choice, out var id) ? id : (int?)null;
         var name = fromBgg is null ? e.Text!.Trim() : n.Available.First(a => a.BggId == id).Name;
-        return Run(() => ByLink ? Api.AddExpansionAsync(Link!, View.GameNightId, PersonId!.Value, n.NominationId, fromBgg, name) : Api.AddExpansionAsync(View.GameNightId, n.NominationId, fromBgg, name), $"{name} added to {n.Game.Name}.");
+        return Run(() => ByLink ? Api.AddExpansionAsync(Link!, View.GameNightId, PersonId!.Value, n.NominationId, fromBgg, name, includePoints: !FinderOnly) : Api.AddExpansionAsync(View.GameNightId, n.NominationId, fromBgg, name, includePoints: !FinderOnly), $"{name} added to {n.Game.Name}.");
     }
 
     private Task RemoveExpansion(MyNominationView n, string name) =>
-        Run(() => ByLink ? Api.RemoveExpansionAsync(Link!, View.GameNightId, PersonId!.Value, n.NominationId, name) : Api.RemoveExpansionAsync(View.GameNightId, n.NominationId, name), $"{name} removed from {n.Game.Name}.");
+        Run(() => ByLink ? Api.RemoveExpansionAsync(Link!, View.GameNightId, PersonId!.Value, n.NominationId, name, includePoints: !FinderOnly) : Api.RemoveExpansionAsync(View.GameNightId, n.NominationId, name, includePoints: !FinderOnly), $"{name} removed from {n.Game.Name}.");
 
-    private Task Prefer(MyNominationView n) => Run(() => ByLink ? Api.MarkPreferredAsync(Link!, View.GameNightId, PersonId!.Value, n.NominationId) : Api.MarkPreferredAsync(View.GameNightId, n.NominationId), $"{n.Game.Name} is now your preferred game.");
+    private Task Prefer(MyNominationView n) => Run(() => ByLink ? Api.MarkPreferredAsync(Link!, View.GameNightId, PersonId!.Value, n.NominationId, includePoints: !FinderOnly) : Api.MarkPreferredAsync(View.GameNightId, n.NominationId, includePoints: !FinderOnly), $"{n.Game.Name} is now your preferred game.");
 
     private async Task Run(Func<Task<ApiResult<HostCallView>>> action, string done)
     {

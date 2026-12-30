@@ -82,6 +82,8 @@
     private const string All = "all";
 
     private IReadOnlyList<CompactListFilter>? Chips;
+    /// <summary>The first page, from the call that gave the chips, until the list takes it.</summary>
+    private PastNightsView? First;
     private readonly HashSet<Guid> Open = [];
     private string? Error;
     private string? Status;
@@ -90,9 +92,11 @@
     protected override async Task OnInitializedAsync()
     {
         // The chips: All, each year with past nights (newest first), then Cancelled (PastNights.dc.html).
-        var r = await Api.GetPastNightsAsync(page: 1, pageSize: Paging.DefaultPageSize);
+        // The same call gives the list its first page.
+        var r = await Api.GetPastNightsAsync(page: 1, pageSize: Paging.DefaultPageSize, includeYears: true);
         if (r.Ok)
         {
+            First = r.Value;
             Chips = [new(All, "All"), .. (r.Value!.Years ?? []).Select(y => new CompactListFilter(y.ToString(En), y.ToString(En))), new("cancelled", "Cancelled")];
         }
         else
@@ -112,14 +116,20 @@
 
     private async Task<PagedResult<PastNightView>> LoadAsync(CompactListQuery q)
     {
-        var r = await Api.GetPastNightsAsync(page: q.Page, pageSize: q.PageSize, search: q.Search.Length == 0 ? null : q.Search, filter: q.Filter);
-        if (!r.Ok)
+        var v = First;
+        First = null;
+        if (v is null || q != new CompactListQuery("", All, 1, Paging.DefaultPageSize))
         {
-            Error = r.Message;
-            return new PagedResult<PastNightView>([], 0, 1, q.PageSize);
+            var r = await Api.GetPastNightsAsync(page: q.Page, pageSize: q.PageSize, search: q.Search.Length == 0 ? null : q.Search, filter: q.Filter);
+            if (!r.Ok)
+            {
+                Error = r.Message;
+                return new PagedResult<PastNightView>([], 0, 1, q.PageSize);
+            }
+
+            v = r.Value!;
         }
 
-        var v = r.Value!;
         Status = $"{v.Total} past {(v.Total == 1 ? "night" : "nights")}.";
         return new PagedResult<PastNightView>(v.Nights, v.Total, v.Page, v.PageSize);
     }

@@ -90,23 +90,23 @@ services.AddDataProtection();
 
 // Live updates: one SignalR hub for clients, and in-process watchers for server-rendered pages.
 services.AddSignalRLiveUpdates();
-services.AddSingleton<ILiveVotes, LiveVotesOverLiveUpdates>();
-services.AddScoped<PublishRankedCounts>();
-services.AddScoped<IDomainEventHandler<VotesChanged>>(sp => sp.GetRequiredService<PublishRankedCounts>());
-services.AddScoped<IDomainEventHandler<GamesOffered>>(sp => sp.GetRequiredService<PublishRankedCounts>());
-services.AddScoped<IDomainEventHandler<NominationWithdrawn>>(sp => sp.GetRequiredService<PublishRankedCounts>());
-services.AddScoped<IDomainEventHandler<NominationChanged>>(sp => sp.GetRequiredService<PublishRankedCounts>());
-services.AddScoped<IDomainEventHandler<GameKnights.GameNights.Contracts.RegistrationChanged>>(sp => sp.GetRequiredService<PublishRankedCounts>());
-services.AddScoped<IDomainEventHandler<GameKnights.GameNights.Contracts.WaitingListChanged>>(sp => sp.GetRequiredService<PublishRankedCounts>());
-services.AddScoped<IDomainEventHandler<TablesPublished>>(sp => sp.GetRequiredService<PublishRankedCounts>());
-services.AddScoped<IDomainEventHandler<NominationPreferred>>(sp => sp.GetRequiredService<PublishRankedCounts>());
-services.AddScoped<IDomainEventHandler<PhaseChanged>>(sp => sp.GetRequiredService<PublishRankedCounts>());
-services.AddScoped<IDomainEventHandler<PhaseOpened>>(sp => sp.GetRequiredService<PublishRankedCounts>());
-services.AddScoped<IDomainEventHandler<PhaseClosed>>(sp => sp.GetRequiredService<PublishRankedCounts>());
-services.AddScoped<IDomainEventHandler<GameKnights.GameNights.Contracts.GameNightCancelled>>(sp => sp.GetRequiredService<PublishRankedCounts>());
-services.AddScoped<IDomainEventHandler<GameKnights.GameNights.Contracts.GameNightRestored>>(sp => sp.GetRequiredService<PublishRankedCounts>());
-services.AddScoped<IDomainEventHandler<GameKnights.GameNights.Contracts.GameNightMoved>>(sp => sp.GetRequiredService<PublishRankedCounts>());
-services.AddScoped<IDomainEventHandler<GameKnights.GameNights.Contracts.GameNightChanged>>(sp => sp.GetRequiredService<PublishRankedCounts>());
+services.AddSingleton<INightLiveUpdates, NightLiveUpdates>();
+services.AddScoped<PublishNightChanges>();
+services.AddScoped<IDomainEventHandler<VotesChanged>>(sp => sp.GetRequiredService<PublishNightChanges>());
+services.AddScoped<IDomainEventHandler<GamesOffered>>(sp => sp.GetRequiredService<PublishNightChanges>());
+services.AddScoped<IDomainEventHandler<NominationWithdrawn>>(sp => sp.GetRequiredService<PublishNightChanges>());
+services.AddScoped<IDomainEventHandler<NominationChanged>>(sp => sp.GetRequiredService<PublishNightChanges>());
+services.AddScoped<IDomainEventHandler<GameKnights.GameNights.Contracts.RegistrationChanged>>(sp => sp.GetRequiredService<PublishNightChanges>());
+services.AddScoped<IDomainEventHandler<GameKnights.GameNights.Contracts.WaitingListChanged>>(sp => sp.GetRequiredService<PublishNightChanges>());
+services.AddScoped<IDomainEventHandler<TablesPublished>>(sp => sp.GetRequiredService<PublishNightChanges>());
+services.AddScoped<IDomainEventHandler<NominationPreferred>>(sp => sp.GetRequiredService<PublishNightChanges>());
+services.AddScoped<IDomainEventHandler<PhaseChanged>>(sp => sp.GetRequiredService<PublishNightChanges>());
+services.AddScoped<IDomainEventHandler<PhaseOpened>>(sp => sp.GetRequiredService<PublishNightChanges>());
+services.AddScoped<IDomainEventHandler<PhaseClosed>>(sp => sp.GetRequiredService<PublishNightChanges>());
+services.AddScoped<IDomainEventHandler<GameKnights.GameNights.Contracts.GameNightCancelled>>(sp => sp.GetRequiredService<PublishNightChanges>());
+services.AddScoped<IDomainEventHandler<GameKnights.GameNights.Contracts.GameNightRestored>>(sp => sp.GetRequiredService<PublishNightChanges>());
+services.AddScoped<IDomainEventHandler<GameKnights.GameNights.Contracts.GameNightMoved>>(sp => sp.GetRequiredService<PublishNightChanges>());
+services.AddScoped<IDomainEventHandler<GameKnights.GameNights.Contracts.GameNightChanged>>(sp => sp.GetRequiredService<PublishNightChanges>());
 // Email from configuration is for development only (smtp4dev under Aspire); a deployment's email
 // comes only from the club's own account, set up in the app.
 var emailFromConfig = builder.Environment.IsDevelopment();

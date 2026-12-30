@@ -43,7 +43,7 @@ else
 {
     var actions = !View.NotOpenYet && !View.Cancelled;
     var me = MeAsParticipant;
-    var full = NightPlaceRules.IsFull(View.Capacity, View.Registered);
+    var full = NightPlaceRules.IsFull(View.Capacity, View.Registered ?? 0);
     @if (IsDemocracy && Areas.For(ScreenAreas.NightViewSwitch) is { } viewLine)
     {
         <DynamicComponent Type="viewLine" Parameters="ViewLineParameters" />
@@ -66,7 +66,7 @@ else
         <Line>
             @if (HeroLine() is { } line)
             {
-                <p class="np-note" data-hero-line>@line@if (View.Tables is not null && !View.Cancelled) {@(" ")<a href="@TablesHref">See the tables</a>}</p>
+                <p class="np-note" data-hero-line>@line@if (View.PublishedTableCount is not null && !View.Cancelled) {@(" ")<a href="@TablesHref">See the tables</a>}</p>
             }
         </Line>
         <Actions>
@@ -88,18 +88,18 @@ else
                             <a class="np-btn np-second" href="@PicksHref(me.Id)">Pick your games →</a>
                         }
                     }
-                    else if (View.CallerIsWaiting)
+                    else if (View.CallerIsWaiting == true)
                     {
                         @* #113: on the Reserves List; a reserve gets the next place that frees up until voting closes (NightPage.html). *@
                         <p class="np-note" data-reserve>@ScreenWords.OnTheReservesList(NoPhaseGivesPlaces)</p>
                         <button type="button" class="np-btn" disabled="@(Busy || !Live)" @onclick="OpenLeave">Leave the Reserves List</button>
                     }
-                    else if (View.CallerMayWait)
+                    else if (View.CallerMayWait == true)
                     {
                         @* A full night, or anyone on the Reserves List (FR-008): "+ Join the reserves" instead of "I'm coming" (#113). *@
                         <button type="button" class="np-btn np-primary" disabled="@(Busy || !Live)" @onclick="StartJoiningReserves">+ Join the reserves</button>
                     }
-                    else if (!NightPlaceRules.MustWaitForPlace(View.Capacity, View.Registered, View.WaitingList?.Count ?? 0))
+                    else if (!NightPlaceRules.MustWaitForPlace(View.Capacity, View.Registered ?? 0, View.WaitingList?.Count ?? 0))
                     {
                         @if (Who is not null)
                         {
@@ -163,8 +163,8 @@ else
                 @if (NoPlaceToHost)
                 {
                     @* Hosts count towards the limit (FR-008): they can join the reserves instead. *@
-                    <p class="np-flat" data-no-place>@ScreenWords.NoPlaceToOffer(View.CallerIsWaiting, full)</p>
-                    @if (!View.CallerIsWaiting)
+                    <p class="np-flat" data-no-place>@ScreenWords.NoPlaceToOffer(View.CallerIsWaiting == true, full)</p>
+                    @if (View.CallerIsWaiting != true)
                     {
                         <div class="np-line"><button type="button" class="np-btn np-primary" disabled="@(Busy || !Live)" @onclick="StartJoiningReserves">+ Join the reserves</button></div>
                     }
@@ -184,13 +184,13 @@ else
 
         @* A phone opens on Who's coming; the switch shows one list at a time. *@
         <div class="np-seg" role="group" aria-label="Show">
-            <button type="button" aria-pressed="@(Show == PeopleTab ? "true" : "false")" disabled="@(!Live)" @onclick="() => Show = PeopleTab">Who's coming (@View.Participants.Count)</button>
-            <button type="button" aria-pressed="@(Show == GamesTab ? "true" : "false")" disabled="@(!Live)" @onclick="() => Show = GamesTab">Games offered (@View.OfferedGames.Count)</button>
+            <button type="button" aria-pressed="@(Show == PeopleTab ? "true" : "false")" disabled="@(!Live)" @onclick="() => Show = PeopleTab">Who's coming (@Coming.Count)</button>
+            <button type="button" aria-pressed="@(Show == GamesTab ? "true" : "false")" disabled="@(!Live)" @onclick="() => Show = GamesTab">Games offered (@Offered.Count)</button>
         </div>
 
         <div class="np-grid" data-show="@Show">
             <section aria-labelledby="who" class="np-card np-who">
-                <div class="np-line np-desk-only"><h2 id="who" class="np-h2">Who's coming</h2><span class="np-muted">(@View.Participants.Count)</span></div>
+                <div class="np-line np-desk-only"><h2 id="who" class="np-h2">Who's coming</h2><span class="np-muted">(@Coming.Count)</span></div>
                 <label for="whosearch" class="sr-only">Find a person or game</label>
                 <input id="whosearch" class="np-input" type="search" placeholder="Find a person or game" @bind="PeopleSearch" @bind:event="oninput" />
                 <table class="np-table np-desk-only">
@@ -214,7 +214,7 @@ else
                         </li>
                     }
                 </ul>
-                @if (View.Participants.Count == 0)
+                @if (Coming.Count == 0)
                 {
                     <p class="np-muted np-small np-flat">Nobody yet.</p>
                 }
@@ -230,7 +230,7 @@ else
             </section>
 
             <section aria-labelledby="games" class="np-card np-games">
-                <div class="np-line np-desk-only"><h2 id="games" class="np-h2">Games offered</h2><span class="np-muted">(@View.OfferedGames.Count)</span></div>
+                <div class="np-line np-desk-only"><h2 id="games" class="np-h2">Games offered</h2><span class="np-muted">(@Offered.Count)</span></div>
                 <div class="np-line np-find">
                     <label for="gn-search" class="sr-only">Find a game or host</label>
                     <input id="gn-search" class="np-input" type="search" placeholder="Find a game or host" disabled="@(!Live)" @bind:get="Finder.Search" @bind:set="s => SetFinder(Finder with { Search = s })" @bind:event="oninput" />
@@ -252,14 +252,14 @@ else
                     <button type="button" class="np-chip np-sort np-phone-only np-end" aria-label="@($"Sort: {OfferedGameFilters.SortLabel(Finder.Sort)}")" disabled="@(!Live)" @onclick="() => Open = SortSheet">@OfferedGameFilters.SortLabel(Finder.Sort) ▾</button>
                     @if (Finder.AnyFilter)
                     {
-                        <span class="np-muted np-small np-desk-only">@Matching.Count of @View.OfferedGames.Count games</span>
+                        <span class="np-muted np-small np-desk-only">@Matching.Count of @Offered.Count games</span>
                     }
                 </div>
                 @if (Finder.AnyFilter)
                 {
-                    <p class="np-muted np-small np-flat np-phone-only">@Matching.Count of @View.OfferedGames.Count games</p>
+                    <p class="np-muted np-small np-flat np-phone-only">@Matching.Count of @Offered.Count games</p>
                 }
-                @if (Matching.Count == 0 && View.OfferedGames.Count > 0)
+                @if (Matching.Count == 0 && Offered.Count > 0)
                 {
                     <p class="np-muted np-small np-flat">Nothing matches. <button type="button" class="np-link" @onclick="() => SetFinder(new OfferedGameFinder())">Clear filters</button></p>
                 }
@@ -299,7 +299,7 @@ else
     </div>
 
     @* Who picked it, a sheet on a phone (the desktop pop-over sits beside the card). *@
-    @if (WhoFor is { } whoGame && View.OfferedGames.FirstOrDefault(g => g.Game.Id == whoGame) is { } picked)
+    @if (WhoFor is { } whoGame && Offered.FirstOrDefault(g => g.Game.Id == whoGame) is { } picked)
     {
         <div class="np-ov np-phone-only">
             <div class="np-scrim" @onclick="() => WhoFor = null"></div>
@@ -310,7 +310,7 @@ else
         </div>
     }
 
-    @if (Open == ChangeSheet && (me is not null || View.CallerIsWaiting))
+    @if (Open == ChangeSheet && (me is not null || View.CallerIsWaiting == true))
     {
         @* The one "Can't come?" sheet (shell.js leaveSheet), as on Sheet view: a host is told what to do first, and a reserve leaves the Reserves List. *@
         <LeaveSheet Date="View.Date" Hosting="me?.Hosting == true" ReservePlace="@ScreenWords.ReservePlace((View.WaitingList ?? []).Select(r => r.Id), Who)" PlaceIsKept="View.WaitingList is { Count: > 0 }" Busy="Busy" Error="@Error"
@@ -335,7 +335,7 @@ else
 
     @if (Open is { } filterKey && filterKey != ChangeSheet && filterKey != SortSheet && Draft is { } draft)
     {
-        var count = draft.Apply(View.OfferedGames).Count;
+        var count = draft.Apply(Offered).Count;
         <div class="np-ov">
             <div class="np-scrim" @onclick="LeaveFilter"></div>
             @if (filterKey == AllFilters)
@@ -404,9 +404,16 @@ else
     /// <summary>Sheet view and its view line are a Democracy night's alone: another mode's night is only this page.</summary>
     private bool IsDemocracy => NightPresentationRules.IsDemocracy(View?.Mode);
 
-    /// <summary>Sheet view shows in place of this page's own content when the night opens in it and a mode brings it.</summary>
-    private bool ShowSheet => View is not null && Areas.For(ScreenAreas.NightView) is not null
-        && NightPresentationRules.OpensWholeNight(View.Mode, ViewQuery, RememberedPresentation, View.NightPresentation);
+    /// <summary>Sheet view shows in place of this page's own content when the night opened in it: the answer then holds the night's heading alone.</summary>
+    private bool ShowSheet => View?.OpensAs == NightPresentation.WholeNight;
+
+    /// <summary>How this page asks for the night: as this visit says, else as this browser remembers, else as the API works out. Guided when no mode brings Sheet view.</summary>
+    private string OpenAs => Areas.For(ScreenAreas.NightView) is null ? NightPresentationName.Guided
+        : (NightPresentationName.Parse(ViewQuery) ?? RememberedPresentation) is { } asked ? NightPresentationName.Of(asked)
+        : "default";
+
+    /// <summary>The night opened one way and this browser turned out to remember the other.</summary>
+    private bool OpenedOtherwise => IsDemocracy && NightPresentationName.Parse(OpenAs) is { } asked && View!.OpensAs != asked;
 
     /// <summary>
     /// A name-only member's own view, read by the browser's own call once the page is live (the club-link cookie goes
@@ -436,6 +443,9 @@ else
         ["MyName"] = MyName,
         ["PickingNotOpenYet"] = View?.Phases.Any(p => p.Kind == "Voting" && p.State == "Pending") ?? false,
         ["PickingOpens"] = View?.Phases.FirstOrDefault(p => p.Kind == "Voting")?.OpensAt,
+        ["PhaseTimes"] = View?.Phases.SelectMany(p => new[] { p.OpensAt, p.ClosesAt }).ToList() ?? [],
+        ["Reads"] = SheetReads,
+        ["OnRead"] = (Action<int, IReadOnlyCollection<Guid>?>)SheetWasRead,
         // ?host=1 (and the old hosting pages, which come here): Sheet view opens its own Host games.
         ["OpenHosting"] = HostQuery is "1" or "true",
         // The shared hero, its facts only; Sheet view's own count follows its own sign-ups.
@@ -450,6 +460,8 @@ else
     private readonly NewestAnswer _nights = new();
     private readonly NewestAnswer _hostCalls = new();
     private bool Hosting;
+    /// <summary>The host's games are open or being opened, so every read of them asks for the points they show.</summary>
+    private bool _showsPoints;
     private OfferedGameFinder Finder = new();
     private string PeopleSearch = "";
 
@@ -476,14 +488,22 @@ else
     private int PeoplePages = 1;
     private int GamePages = 1;
 
-    private ParticipantView? MeAsParticipant => View?.Participants.FirstOrDefault(IsViewer);
-    private IReadOnlyList<OfferedGameView> Matching => View is null ? [] : Finder.Apply(View.OfferedGames);
+    // Left out of the answer when the night opens in Sheet view, which reads its own.
+    private IReadOnlyList<ParticipantView> Coming => View?.Participants ?? [];
+    private IReadOnlyList<OfferedGameView> Offered => View?.OfferedGames ?? [];
+
+    private ParticipantView? MeAsParticipant => Coming.FirstOrDefault(IsViewer);
+    private readonly OfferedGameOrder _order = new();
+    private IReadOnlyList<OfferedGameView> Matching => View is { } v ? _order.Apply(v.GameNightId, Finder, Offered) : [];
     private IReadOnlyList<OfferedGameView> ShownGames => Matching.Take(GamePages * PageSize).ToList();
     private IReadOnlyList<ParticipantView> ShownPeople =>
         PeopleSearch.Trim().Length > 0 ? People().ToList() : People().Take(PeoplePages * PageSize).ToList();
 
     private int FilterCount => Chosen.Count();
-    private int HostingCount => HostCall?.Mine.Count ?? 0;
+    /// <summary>"Hosting · 3 ✓": the viewer's own games, counted from the night while nominations are open.</summary>
+    private int HostingCount => View is { HostCallOpen: true } && Who is { } host
+        ? Offered.Sum(g => g.Nominations?.Count(n => n.HostId == host) ?? 0)
+        : HostCall?.Mine.Count ?? 0;
 
     private string? Error;
     private string? Status;
@@ -515,17 +535,17 @@ else
         {
             return null;
         }
-        if (View.Tables is not null)
+        if (View.PublishedTableCount is not null)
         {
             return "Tables are out.";
         }
-        if (View.CallerMayWait && MeAsParticipant is null && View.Phases.Any(p => p.State == "Open"))
+        if (View.CallerMayWait == true && MeAsParticipant is null && View.Phases.Any(p => p.State == "Open"))
         {
             return ScreenWords.JoinTheReserves;
         }
         return !VotingClosed ? null
-            : View.CallerIsWaiting || MeAsParticipant is not null ? "Voting has closed."
-            : View.CallerMayWait ? "Voting has closed. Join the reserves, and an organiser can give you a place if one frees up."
+            : View.CallerIsWaiting == true || MeAsParticipant is not null ? "Voting has closed."
+            : View.CallerMayWait == true ? "Voting has closed. Join the reserves, and an organiser can give you a place if one frees up."
             : "Voting has closed. You can still sign up; you'll come with no picks and be fitted in at a table.";
     }
 
@@ -588,7 +608,7 @@ else
     /// <summary>"You · Sam" for the viewer, as the board draws it; everyone else by their name.</summary>
     private string ShownName(ParticipantView p) => IsViewer(p) ? $"You · {p.Name}" : p.Name;
 
-    private IEnumerable<string> ChoicesFor(string key) => OfferedGameFilters.Choices(key, View!.OfferedGames);
+    private IEnumerable<string> ChoicesFor(string key) => OfferedGameFilters.Choices(key, Offered);
 
     private static string FilterLabel(string key) => OfferedGameFilters.Label(key);
 
@@ -655,21 +675,30 @@ else
     {
         if (firstRender)
         {
+            // Only a Democracy night has two views; while the night is still being read, nobody knows yet that it isn't one.
+            var asksPresentation = SignedIn is null && Me is not null && ViewQuery is null && (View is null || IsDemocracy);
+            // All this page needs of the browser, asked once.
+            BrowserHolds held;
             try
             {
-                IsPhone = await JS.InvokeAsync<bool>("eval", "window.matchMedia('(max-width: 767px)').matches");
+                held = await JS.InvokeAsync<BrowserHolds>("gkNightPageHolds", FiltersKey, asksPresentation);
             }
             catch (JSException)
             {
-                IsPhone = false;
+                held = new(false, null, null);
             }
 
+            IsPhone = held.IsPhone;
             // The filters and sort are remembered in this browser (FR-101-3); the search text is not.
-            Finder = await RememberedChoice.ReadAsync(JS, FiltersKey, new OfferedGameFinder());
-            if (SignedIn is null && Me is not null && ViewQuery is null
-                && NightPresentationName.Parse(await JS.InvokeAsync<string?>("gkNightPresentation", NightId)) is { } own)
+            Finder = RememberedChoice.Parse(held.Filters, new OfferedGameFinder());
+            if (NightPresentationName.Parse(held.NightPresentation) is { } own)
             {
                 RememberedPresentation = own;
+                if (OpenedOtherwise)
+                {
+                    await Reload();
+                    await OpenHostingAskedFor();
+                }
             }
 
             // "Can't come?" on Nights opens this page with its sheet (NightsList.dc.html).
@@ -683,8 +712,67 @@ else
         }
     }
 
+    /// <summary>What the browser holds for this page: whether it is phone wide, the filters it remembers, and, where asked for, the view a name-only member chose.</summary>
+    private sealed record BrowserHolds(bool IsPhone, string? Filters, string? NightPresentation);
+
     private IDisposable? _watch;
     private Guid? _watchedNight;
+    private ChangesWhileReading<BallotSaved>? _ballots;
+    private ChangesWhileReading<BallotSaved> Ballots => _ballots ??= new(_nights);
+
+    /// <summary>
+    /// The night is followed from before it is read, so nothing that happens in between is missed: someone's picks go into it
+    /// (FR-018), and any other change reads it again.
+    /// </summary>
+    private void Watch()
+    {
+        // Closed meanwhile: updates asked for now would never end.
+        if (_closed || _watchedNight == NightId)
+        {
+            return;
+        }
+
+        _watch?.Dispose();
+        _watchedNight = NightId;
+        Ballots.Forget();
+        _watch = Api.WatchNight(NightId, Update, Picked);
+    }
+
+    /// <summary>Someone's picks go into the night on show; it is read again only when they aren't on it yet. Sheet view hears of them itself.</summary>
+    private void Picked(BallotSaved saved) => _ = InvokeAsync(async () =>
+    {
+        Ballots.Heard(saved);
+        if (View is null || ShowSheet)
+        {
+            return;
+        }
+
+        if (View.WithBallot(saved) is not { } night)
+        {
+            Update();
+            return;
+        }
+
+        View = night;
+        StateHasChanged();
+        // A pick changes the points a host sees on their games.
+        await ReadHostGames();
+        StateHasChanged();
+    });
+
+    /// <summary>The host's own games, while Host games is open.</summary>
+    private Task ReadHostGames() => Who is { } host && _showsPoints && !ShowSheet && View is { Cancelled: false }
+        ? _hostCalls.UpdateAsync(async () =>
+        {
+            var asked = _hostCalls.Ask();
+            var call = (await Api.GetHostCallAsync(Link, NightId, host, includePoints: true)).Value;
+            if (_hostCalls.Take(asked, call is not null))
+            {
+                HostCall = call ?? HostCall;
+            }
+        })
+        : Task.CompletedTask;
+
     /// <summary>The name this device remembers, when the night doesn't show it (they aren't coming yet).</summary>
     private string? MyName;
 
@@ -695,8 +783,13 @@ else
         {
             Status = $"{saved}'s picks saved.";
         }
-        // Sheet view opens its own Host games sheet instead (OpenHosting).
-        if (HostQuery is "1" or "true" && !Hosting && Who is not null && View is { Cancelled: false })
+        await OpenHostingAskedFor();
+    }
+
+    /// <summary>?host=1 opens the Host games part. Sheet view opens its own Host games sheet instead (OpenHosting).</summary>
+    private async Task OpenHostingAskedFor()
+    {
+        if (HostQuery is "1" or "true" && !ShowSheet && !Hosting && Who is not null && View is { Cancelled: false })
         {
             await ToggleHosting();
         }
@@ -710,18 +803,73 @@ else
     {
         Status = person is null ? "Welcome to the club." : "That name is yours now.";
         await Reload();
-        // The name's sign-ups move across as each module handles the merge: look again until they show as mine.
-        for (var tries = 0; person is not null && tries < 20 && View?.Participants.Any(p => p.Id == person) == true; tries++)
+        if (person is { } name)
         {
-            await Task.Delay(500);
-            await Reload();
+            // The name's sign-ups move across as each module handles the merge, and nothing tells a page when they have: look
+            // again until they show as mine. In Sheet view the sheet does the looking, and the heading is read again once after.
+            var inSheet = ShowSheet;
+            for (var tries = 0; tries < 20 && !_closed && await StillOnTheNight(name); tries++)
+            {
+                await Task.Delay(500);
+                if (!ShowSheet)
+                {
+                    await Reload();
+                }
+            }
+
+            if (inSheet)
+            {
+                await Reload();
+            }
+        }
+
+        SheetReads++;
+    }
+
+    /// <summary>Raised when the viewer changed something here that Sheet view shows, so that it reads its night again.</summary>
+    private int SheetReads;
+
+    /// <summary>Whether a name is still coming. A read that failed doesn't know, so the name has not gone by it.</summary>
+    private async Task<bool> StillOnTheNight(Guid name) =>
+        (ShowSheet ? await ReadBySheet() : View is null ? null : Coming.Select(p => p.Id).ToList()) is not { } coming || coming.Contains(name);
+
+    /// <summary>The next read by Sheet view this page waits for: at least the one <see cref="SheetReads"/> asks for.</summary>
+    private (int Reads, TaskCompletionSource<IReadOnlyCollection<Guid>?> Coming)? _sheetRead;
+
+    /// <summary>Has Sheet view read its night again, and gives who is coming by that read; null when it failed or never came.</summary>
+    private async Task<IReadOnlyCollection<Guid>?> ReadBySheet()
+    {
+        var coming = new TaskCompletionSource<IReadOnlyCollection<Guid>?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _sheetRead = (++SheetReads, coming);
+        StateHasChanged();
+        try
+        {
+            return await coming.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        }
+        catch (TimeoutException)
+        {
+            // The sheet was left while it read.
+            return null;
+        }
+        finally
+        {
+            _sheetRead = null;
+        }
+    }
+
+    /// <summary>Sheet view has read its night: who is coming, or null when it could not be read.</summary>
+    private void SheetWasRead(int reads, IReadOnlyCollection<Guid>? coming)
+    {
+        if (_sheetRead is { } waiting && reads >= waiting.Reads)
+        {
+            waiting.Coming.TrySetResult(coming);
         }
     }
 
     private IEnumerable<ParticipantView> People()
     {
         var text = PeopleSearch.Trim();
-        return View!.Participants
+        return Coming
             .Where(p => text.Length == 0
                 || p.Name.Contains(text, StringComparison.CurrentCultureIgnoreCase)
                 || p.Picks.Any(g => NameOf(g).Contains(text, StringComparison.CurrentCultureIgnoreCase)))
@@ -736,7 +884,7 @@ else
             SignedIn = account;
         }
         if (Me is null && Pass.Read() is { PersonId: { } remembered } pass
-            && (pass.Link == Link || (await Api.GetAttendeeNightsAsync(pass.Link)).Ok))
+            && (pass.Link == Link || (await Api.GetMyNameAsync(pass.Link)).Ok))
         {
             // The club has one link: a remembered token still current is this same link, whatever its signature.
             Me = remembered;
@@ -745,18 +893,28 @@ else
         // A name given during this live session (to send feedback on switching view, #113): the circuit's cookie is older than it.
         Me ??= Session.PersonId;
 
+        Watch();
         var (asked, askedAt) = (_nights.Ask(), Clock.GetUtcNow());
-        var r = await Api.GetNightAsync(Link, NightId);
-        if (!_nights.Take(asked))
+        var openAs = OpenAs;
+        var r = await Api.GetNightAsync(Link, NightId, openAs: openAs);
+        if (!_nights.Take(asked, r.Ok))
         {
             return;
         }
 
         // Gone from the night since it was last read: withdrawn, or merged into an account that has their place now.
-        var gone = View?.Participants.Any(p => p.Id == Me) == true && r.Value?.Participants.Any(p => p.Id == Me) == false;
-        View = r.Value;
-        // The night names only who is coming; the name this device remembers comes back alone (no list of names: FR-314-2).
-        if (View?.Participants.FirstOrDefault(p => p.Id == Me) is { } shown)
+        var wasComing = Coming.Any(p => p.Id == Me);
+        View = r.Value is { } night ? Ballots.Into(night, SavedBallots.WithBallot) : null;
+        if (View is not null && openAs != OpenAs && OpenedOtherwise)
+        {
+            // The browser said which view it remembers while the night was being read.
+            await Reload();
+            return;
+        }
+
+        // The night names only who is coming, and Sheet view's heading nobody; the name this device remembers comes back alone (no list of names: FR-314-2).
+        var askAgain = wasComing || ShowSheet;
+        if (Coming.FirstOrDefault(p => p.Id == Me) is { } shown)
         {
             (MyName, Account) = (shown.Name, null);
         }
@@ -764,47 +922,33 @@ else
         {
             (MyName, Account) = (null, null);
         }
-        else if (MyName is null || gone)
+        else if (MyName is null || askAgain)
         {
-            var you = (await Api.GetAttendeeNightsAsync(Link, me)).Value?.You;
+            var you = (await Api.GetMyNameAsync(Link, me)).Value?.Person;
             (MyName, Account) = (you?.Name ?? MyName, you is not null && you.Id != me ? you.Id : null);
         }
         // Never left on the loading skeleton: a night that can't be shown (gone, past, or any refusal) says so.
         Error = r.Ok && View is not null ? null : r.Message ?? "This game night can't be shown. Choose a night from the list.";
-        // The host's own games, for "Hosting · 3 ✓" in the hero.
-        if (Who is { } host && View is { Cancelled: false } v && (v.HostCallOpen || Hosting || HostCall is not null))
-        {
-            var askedHostCall = _hostCalls.Ask();
-            var call = (await Api.GetHostCallAsync(Link, NightId, host)).Value;
-            if (_hostCalls.Take(askedHostCall))
-            {
-                HostCall = call ?? HostCall;
-            }
-        }
-        // Closed while the night was being read: updates asked for now would never end.
-        if (View is not null && _watchedNight != View.GameNightId && !_closed)
-        {
-            _watch?.Dispose();
-            _watchedNight = View.GameNightId;
-            // Someone's picks or games changed: reload so everyone's picks are current (FR-018).
-            _watch = Api.WatchRankedCounts(View.GameNightId, changed => Update());
-        }
-
+        await ReadHostGames();
         if (View is not null && !_closed)
         {
-            // A phase opens or closes at its time, whenever the message that says so comes; Sheet view is drawn again with this page.
+            // A phase opens or closes at its time, whenever the message that says so comes.
             (_phases ??= new NextPhaseTime(Clock, Update)).Watch(View.Phases.SelectMany(p => new[] { p.OpensAt, p.ClosesAt }), askedAt);
         }
     }
 
-    private void Update() => _ = InvokeAsync(() => _nights.UpdateAsync(async () =>
+    private void Update() => _ = InvokeAsync(() =>
     {
-        // A refused change's message stays until the person acts again: an update is not their doing (#113).
-        var said = View is null ? null : Error;
-        await Reload();
-        Error ??= said;
-        StateHasChanged();
-    }));
+        Ballots.Forget();
+        return _nights.UpdateAsync(async () =>
+        {
+            // A refused change's message stays until the person acts again: an update is not their doing (#113).
+            var said = View is null ? null : Error;
+            await Reload();
+            Error ??= said;
+            StateHasChanged();
+        });
+    });
 
     private NextPhaseTime? _phases;
 
@@ -817,7 +961,7 @@ else
         _phases?.Dispose();
     }
 
-    private string NameOf(Guid game) => View?.OfferedGames.FirstOrDefault(g => g.Game.Id == game)?.Game.Name ?? "?";
+    private string NameOf(Guid game) => Offered.FirstOrDefault(g => g.Game.Id == game)?.Game.Name ?? "?";
 
     private string PicksHref(Guid person) => $"/n/{Link}/nights/{NightId}/picks/{person}";
 
@@ -830,10 +974,10 @@ else
             HostCall = v;
             // The night's games offered and its hosts change with the host's nominations.
             var asked = _nights.Ask();
-            var night = (await Api.GetNightAsync(Link, NightId)).Value;
-            if (_nights.Take(asked))
+            var night = (await Api.GetNightAsync(Link, NightId, openAs: OpenAs)).Value;
+            if (_nights.Take(asked) && night is not null)
             {
-                View = night ?? View;
+                View = Ballots.Into(night, SavedBallots.WithBallot);
             }
         }),
         ["StatusChanged"] = EventCallback.Factory.Create<string>(this, s => Status = s),
@@ -845,18 +989,19 @@ else
     {
         if (Hosting)
         {
-            Hosting = false;
+            Hosting = _showsPoints = false;
             return null;
         }
 
+        _showsPoints = true;
         var asked = _hostCalls.Ask();
-        var r = await Api.GetHostCallAsync(Link, NightId, Who!.Value);
-        if (_hostCalls.Take(asked))
+        var r = await Api.GetHostCallAsync(Link, NightId, Who!.Value, includePoints: true);
+        if (_hostCalls.Take(asked, r.Ok))
         {
             HostCall = r.Value;
         }
 
-        Hosting = r.Ok;
+        Hosting = _showsPoints = r.Ok;
         return r.Ok ? null : r.Message;
     });
 
@@ -903,7 +1048,7 @@ else
         }
 
         var error = SignedIn is not null
-            ? (await Api.WaitForPlaceAsync(NightId)) is { Ok: false } r ? r.Message : null
+            ? (await Api.WaitForPlaceAsync(NightId, Link)) is { Ok: false } r ? r.Message : null
             : await JS.InvokeAsync<string?>("gkWaitForPlace", NightId);
         if (error is null || named is not null)
         {
@@ -1003,7 +1148,7 @@ else
     /// <summary>"Withdraw from this night" and "Leave the Reserves List" in the "Can't come?" sheet: the viewer takes their own name off this night.</summary>
     private async Task NotComing() => await Run(async () =>
     {
-        var wasReserve = View!.CallerIsWaiting;
+        var wasReserve = View!.CallerIsWaiting == true;
         var r = await Api.WithdrawAsync(Link, NightId, Who!.Value);
         if (r.Ok)
         {

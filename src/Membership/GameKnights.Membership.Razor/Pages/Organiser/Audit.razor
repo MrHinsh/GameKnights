@@ -100,6 +100,8 @@
 @code {
     private const string All = "all";
     private IReadOnlyList<CompactListFilter>? Kinds;
+    /// <summary>The first page, from the call that gave the filters' choices, until the list takes it.</summary>
+    private AuditView? First;
     private readonly HashSet<AuditRowView> Open = [];
     private string? Error;
     private string? Status;
@@ -121,12 +123,14 @@
     protected override async Task OnInitializedAsync()
     {
         // The kinds recorded become the chips, All first (AuditTrail.dc.html).
-        var r = await Api.GetAuditLogAsync(new AuditQuery(PageSize: Paging.DefaultPageSize));
+        // The same call gives the list its first page.
+        var r = await Api.GetAuditLogAsync(new AuditQuery(PageSize: Paging.DefaultPageSize, IncludeChoices: true));
         if (r.Ok)
         {
-            Kinds = [new(All, "All"), .. r.Value!.Kinds.Select(k => new CompactListFilter(k, KindLabel(k)))];
-            Nights = r.Value.Nights;
-            People = r.Value.People;
+            First = r.Value;
+            Kinds = [new(All, "All"), .. (r.Value!.Kinds ?? []).Select(k => new CompactListFilter(k, KindLabel(k)))];
+            Nights = r.Value.Nights ?? [];
+            People = r.Value.People ?? [];
         }
         else
         {
@@ -160,14 +164,20 @@
         }
 
         Error = null;
-        var r = await Api.GetAuditLogAsync(new AuditQuery(NightId: NightId, PersonId: personId, From: From, To: To, Page: q.Page, PageSize: q.PageSize, Search: q.Search, Filter: q.Filter == All ? null : q.Filter));
-        if (!r.Ok)
+        var v = First;
+        First = null;
+        if (v is null || (NightId, personId, From, To) is not (null, null, null, null) || q != new CompactListQuery("", All, 1, Paging.DefaultPageSize))
         {
-            Error = r.Message;
-            return new PagedResult<AuditRowView>([], 0, 1, q.PageSize);
+            var r = await Api.GetAuditLogAsync(new AuditQuery(NightId: NightId, PersonId: personId, From: From, To: To, Page: q.Page, PageSize: q.PageSize, Search: q.Search, Filter: q.Filter == All ? null : q.Filter));
+            if (!r.Ok)
+            {
+                Error = r.Message;
+                return new PagedResult<AuditRowView>([], 0, 1, q.PageSize);
+            }
+
+            v = r.Value!;
         }
 
-        var v = r.Value!;
         Status = $"{v.Total} {(v.Total == 1 ? "entry" : "entries")}.";
         return new PagedResult<AuditRowView>(v.Entries, v.Total, v.Page, v.PageSize);
     }

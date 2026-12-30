@@ -35,6 +35,10 @@ public class PrivacyTests(AuditApp app)
 
     private HttpClient Client() => new() { BaseAddress = new Uri(app.BaseUrl + "/") };
 
+    /// <summary>The night with every part given only when asked for, so no check here misses one.</summary>
+    private static string WholeNight(string link, GameNightId night) =>
+        $"api/n/{Uri.EscapeDataString(link)}/nights/{night.Value}?includeWaitingList=true&includeTables=true&includeShownMarks=true&includeNightPresentation=true";
+
     /// <summary>People show by their "Your name" (rules.md, Your name; #42); no email reaches the club link.</summary>
     private static void NoEmails(string json) => Assert.DoesNotContain("@example.test", json, StringComparison.Ordinal);
 
@@ -44,7 +48,7 @@ public class PrivacyTests(AuditApp app)
         var (link, night, _, _, _) = await SeedAsync();
         using var http = Client();
 
-        var json = await http.GetStringAsync($"api/n/{Uri.EscapeDataString(link)}/nights/{night.Value}", Ct);
+        var json = await http.GetStringAsync(WholeNight(link, night), Ct);
 
         Assert.Contains("Dana", json, StringComparison.Ordinal);
         Assert.Contains("Frankie", json, StringComparison.Ordinal);
@@ -80,7 +84,7 @@ public class PrivacyTests(AuditApp app)
         }
 
         using var http = Client();
-        var json = await http.GetStringAsync($"api/n/{Uri.EscapeDataString(link)}/nights/{night.Value}", Ct);
+        var json = await http.GetStringAsync(WholeNight(link, night), Ct);
 
         Assert.Contains("Casey", json, StringComparison.Ordinal);
         NoEmails(json);

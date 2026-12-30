@@ -19,8 +19,8 @@ public sealed class BlindReviewFixTests(ApiApp app) : IClassFixture<ApiApp>
         await app.Organiser.Put(ballots, new BallotInput([], [splendor], [])).Ok();
         await app.Organiser.Put(ballots, new BallotInput([], [], [])).Ok();
 
-        var read = await app.Member.Get($"/api/me/nights/{app.Night.Value}/ballot").Ok<BallotView>();
-        Assert.DoesNotContain(splendor, read.RememberedOk ?? []);
+        var read = await app.Member.Get($"/api/me/nights/{app.Night.Value}/ballot?includeRemembered=true").Ok<BallotView>();
+        Assert.DoesNotContain(splendor, read.RememberedOk!);
     }
 
     [Fact]

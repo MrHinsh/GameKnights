@@ -21,7 +21,7 @@ public sealed class TeachTools
         [Description("gameIds you already know; may be empty.")] Guid[]? knowsGame,
         CancellationToken ct)
     {
-        var ballot = Answer.From(await api.GetMyBallotAsync(gameNightId, ct));
+        var ballot = Answer.From(await api.GetMyBallotAsync(gameNightId, ct: ct));
         var teach = new Dictionary<Guid, string>();
         foreach (var g in knowsGame ?? [])
         {

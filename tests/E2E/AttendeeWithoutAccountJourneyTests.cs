@@ -143,6 +143,46 @@ public class AttendeeWithoutAccountJourneyTests(RunningApp app)
         Assert.Equal(HttpStatusCode.OK, (await http.GetAsync("/api" + app.ClubLinkPath + "/nights", TestContext.Current.CancellationToken)).StatusCode);
     }
 
+    /// <summary>
+    /// #45: Home first asks whether the club link this browser came through is current. While it is, the browser goes straight to it
+    /// and nothing of Home is read; once it is not, Home shows its welcome. Either way the link is asked about once.
+    /// </summary>
+    [Fact]
+    public async Task Home_asks_about_a_remembered_link_first_and_once_and_is_read_only_when_it_is_shown()
+    {
+        var context = await app.Browser.NewContextAsync();
+        var page = await context.NewPageAsync();
+        await page.GotoAsync(app.BaseUrl + app.ClubLinkPath);
+        await WaitUntilLive(page);
+        await page.CloseAsync();
+        var link = $"/api{Uri.UnescapeDataString(app.ClubLinkPath)}/my-name";
+
+        async Task<(System.Net.HttpStatusCode Status, string Html, int Homes, int Links)> OpenHomeAsync()
+        {
+            using var http = new HttpClient(new HttpClientHandler { UseCookies = false, AllowAutoRedirect = false }) { BaseAddress = new Uri(app.BaseUrl) };
+            using var asked = new HttpRequestMessage(HttpMethod.Get, "/");
+            asked.Headers.Add("Cookie", string.Join("; ", (await context.CookiesAsync()).Select(c => $"{c.Name}={c.Value}")));
+            var (homes, links) = (app.Answers.Asked("/api/home"), app.Answers.Asked(link));
+            using var answer = await http.SendAsync(asked, TestContext.Current.CancellationToken);
+            var html = await answer.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+            return (answer.StatusCode, html, app.Answers.Asked("/api/home") - homes, app.Answers.Asked(link) - links);
+        }
+
+        var current = await OpenHomeAsync();
+        Assert.Equal((HttpStatusCode.Redirect, 0, 1), (current.Status, current.Homes, current.Links));
+
+        using (var scope = app.Services.CreateScope())
+        {
+            var organiser = (await scope.ServiceProvider.GetRequiredService<IMembershipQueries>().GetOrganisersAsync(TestContext.Current.CancellationToken))[0];
+            Assert.True((await scope.ServiceProvider.GetRequiredService<IClubLink>().ResetAsync(organiser, TestContext.Current.CancellationToken)).IsSuccess);
+        }
+
+        var old = await OpenHomeAsync();
+        Assert.Equal((HttpStatusCode.OK, 1, 1), (old.Status, old.Homes, old.Links));
+        Assert.Contains("Get the link from an organiser", old.Html);
+        Assert.Contains("wl-join", old.Html);
+    }
+
     private static Task WaitUntilLive(IPage page) =>
         Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
 }

@@ -19,6 +19,8 @@ public sealed class WaitingListApiTests(ApiApp app) : IClassFixture<ApiApp>
 
     private string NightPage(GameNightId night) => $"/api/n/{Uri.EscapeDataString(app.ClubLink)}/nights/{night.Value}";
 
+    private string WithWaitingList(GameNightId night) => $"{NightPage(night)}?includeWaitingList=true";
+
     private async Task<T> UseAsync<T>(Func<IServiceProvider, Task<T>> use)
     {
         using var scope = app.Services.CreateScope();
@@ -34,7 +36,7 @@ public sealed class WaitingListApiTests(ApiApp app) : IClassFixture<ApiApp>
             Assert.True((await sp.GetRequiredService<IRegister>().RegisterAsync(night, person.Id, app.Alex, Channel.Proxy, Ct)).IsSuccess);
             return person.Id;
         });
-        var coming = await UseAsync(async sp => (await sp.GetRequiredService<IGameNightQueries>().GetAsync(night, Ct))!.Registered);
+        var coming = await UseAsync(async sp => (await sp.GetRequiredService<IGameNightQueries>().GetRegistrationsAsync(night, Ct)).Count);
         await app.Organiser.Put($"/api/game-nights/{night.Value}/settings", new { capacity = coming }).Ok();
         return filler;
     }
@@ -52,7 +54,7 @@ public sealed class WaitingListApiTests(ApiApp app) : IClassFixture<ApiApp>
         await app.Member.Put($"/api/nights/{night.Value}/wait", new { }).NoContent();
         await app.Member.Put($"/api/nights/{night.Value}/wait", new { }).Refused(HttpStatusCode.Conflict, "already-waiting");
 
-        var page = await app.Member.Get(NightPage(night)).Ok();
+        var page = await app.Member.Get(WithWaitingList(night)).Ok();
         Assert.Equal([app.Dana.Value], Ids(page.GetProperty("waitingList")));
         Assert.True(page.GetProperty("callerIsWaiting").GetBoolean());
         Assert.False(page.GetProperty("callerMayWait").GetBoolean());
@@ -121,6 +123,27 @@ public sealed class WaitingListApiTests(ApiApp app) : IClassFixture<ApiApp>
         Assert.DoesNotContain(app.Casey, await UseAsync(async sp => (await sp.GetRequiredService<IGameNightQueries>().GetRegistrationsAsync(night, Ct)).Select(r => r.PersonId).ToList()));
     }
 
+    [Fact]
+    public async Task Someone_whose_games_are_all_withdrawn_is_not_hosting_and_can_withdraw()
+    {
+        var night = await UseAsync(async sp => (await sp.GetRequiredService<IScheduleNights>().CreateOneOffAsync(
+            new OneOffNightRequest(DateOnly.FromDateTime(DateTime.UtcNow).AddDays(163), new TimeOnly(19, 0), null, "Games withdrawn", null, null), app.Alex, Ct)).Value!.Id);
+        var offer = await UseAsync(async sp =>
+        {
+            var game = (await sp.GetRequiredService<ISelectionQueries>().GetOfferedGamesAsync(app.Night, Ct))[0].GameId;
+            await sp.GetRequiredService<IRegister>().RegisterAsync(night, app.Casey, app.Alex, Channel.Proxy, Ct);
+            return (await sp.GetRequiredService<INominate>().NominateForAsync(new NominateRequest(night, game, false, null, null), app.Casey, app.Alex, Channel.SignedIn, Ct)).Value!;
+        });
+        await app.Host.Delete($"/api/me/nights/{night.Value}/registration").Refused(HttpStatusCode.Conflict, "hosting");
+
+        var withdrawn = await UseAsync(sp => sp.GetRequiredService<INominate>().WithdrawAsync(night, offer.NominationId, app.Alex, Channel.SignedIn, Ct));
+        Assert.True(withdrawn.IsSuccess, withdrawn.Refusal?.Message);
+        Assert.Empty(await UseAsync(sp => sp.GetRequiredService<ISelectionQueries>().GetHostsAsync(night, Ct)));
+
+        await app.Host.Delete($"/api/me/nights/{night.Value}/registration").Ok();
+        Assert.Empty(await UseAsync(sp => sp.GetRequiredService<IGameNightQueries>().GetRegistrationsAsync(night, Ct)));
+    }
+
     /// <summary>FR-009: an organiser hosting is refused too, by every way of taking themself off; another organiser can do it.</summary>
     [Fact]
     public async Task An_organiser_cant_withdraw_themself_while_hosting_but_another_organiser_can()
@@ -157,7 +180,7 @@ public sealed class WaitingListApiTests(ApiApp app) : IClassFixture<ApiApp>
         var protection = app.Services.GetRequiredService<Microsoft.AspNetCore.DataProtection.IDataProtectionProvider>();
         async Task<bool> IsWaitingAsync(string header)
         {
-            using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(NightPage(night), UriKind.Relative));
+            using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(WithWaitingList(night), UriKind.Relative));
             request.Headers.Add(ForwardedCaller.Header, header);
             using var response = await app.Anonymous.SendAsync(request, Ct);
             using var page = JsonDocument.Parse(await response.Content.ReadAsStringAsync(Ct));
@@ -168,7 +191,7 @@ public sealed class WaitingListApiTests(ApiApp app) : IClassFixture<ApiApp>
         Assert.False(await IsWaitingAsync(ForwardedCaller.AttendeeKey(waiting.Value, app.ClubLink)));
         Assert.False(await IsWaitingAsync(waiting.Value.ToString()));
         Assert.False(await IsWaitingAsync(GameKnights.Web.Api.ForwardBrowser.Seal(protection, ForwardedCaller.AttendeeKey(waiting.Value, "an-old-link"))));
-        Assert.False((await app.Anonymous.Get(NightPage(night)).Ok()).GetProperty("callerIsWaiting").GetBoolean());
+        Assert.False((await app.Anonymous.Get(WithWaitingList(night)).Ok()).GetProperty("callerIsWaiting").GetBoolean());
     }
 
     [Fact]
@@ -197,7 +220,7 @@ public sealed class WaitingListApiTests(ApiApp app) : IClassFixture<ApiApp>
         await app.Anonymous.Post($"{NightPage(night)}/registrations", new { name = $"Late {Guid.NewGuid():N}"[..13] }).Refused(HttpStatusCode.Conflict, "people-waiting");
         var outsider = await UseAsync(async sp => (await sp.GetRequiredService<IAddNameOnlyMember>().AddAsync($"Out {Guid.NewGuid():N}"[..12], null, Channel.OpenLink, Ct)).Value!.Id);
         await app.Anonymous.Post($"{NightPage(night)}/registrations", new { personId = outsider.Value }).Refused(HttpStatusCode.Conflict, "people-waiting");
-        var page = await app.Anonymous.Get(NightPage(night)).Ok();
+        var page = await app.Anonymous.Get(WithWaitingList(night)).Ok();
         Assert.Equal([waiting.Value], Ids(page.GetProperty("waitingList")));
         Assert.True(page.GetProperty("callerMayWait").GetBoolean());
         Assert.True((await UseAsync(sp => sp.GetRequiredService<IRegister>().RegisterAsync(night, outsider, app.Alex, Channel.Proxy, Ct))).IsSuccess);
@@ -262,7 +285,7 @@ public sealed class WaitingListApiTests(ApiApp app) : IClassFixture<ApiApp>
         {
             await who.Put($"/api/me/nights/{night.Value}/registration", new { }).Refused(HttpStatusCode.Conflict, code);
             await who.Post($"/api/game-nights/{night.Value}/nominations", new { bggId = 13, preferred = false }).Refused(HttpStatusCode.Conflict, code);
-            Assert.Equal(code, (await who.Get($"/api/nights/{night.Value}/democracy").Ok()).GetProperty("refusals").GetProperty("nomination").GetString());
+            Assert.Equal(code, (await who.Get($"/api/nights/{night.Value}/democracy?includeRefusals=true").Ok()).GetProperty("refusals").GetProperty("nomination").GetString());
             var tool = await Assert.ThrowsAnyAsync<Exception>(() => GameKnights.GameNights.Mcp.NightTools.RegisterForNight(ToolApi.For(who), night.Value, Ct));
             Assert.Contains(code, tool.Message, StringComparison.Ordinal);
         }

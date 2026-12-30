@@ -1,6 +1,4 @@
 @inherits LayoutComponentBase
-@implements IDisposable
-@inject IClubApi Api
 @inject IAttendeePassReader Pass
 @inject NavigationManager Nav
 
@@ -172,7 +170,8 @@
         <p>Built with <a href="https://github.com/MrHinsh/GameKnights">GameKnights</a> · open source on GitHub · <AppVersionText /></p>
     </div></footer>;
 
-    [CascadingParameter] private Task<AuthenticationState>? Auth { get; set; }
+    /// <summary>The club as the caller sees it, asked for once by App for the page and its frame.</summary>
+    [CascadingParameter] private Task<MyClubView> Club { get; set; } = default!;
 
     private string ClubName = "Game night";
     private string NightsHref = "/";
@@ -217,8 +216,8 @@
 
     protected override async Task OnInitializedAsync()
     {
-        LastUri = Nav.Uri; Nav.LocationChanged += Changed;
-        ClubName = (await Api.GetClubLookAsync()).ClubName;
+        var club = await Club;
+        (ClubName, MyName) = (club.ClubName, club.Name);
 
         // Nights opens the club's nights through the club link (/n/{link}): the one this browser came
         // through, or for any signed-in member the club's current one, resolved by the app (T228).
@@ -233,32 +232,9 @@
             NightsHref = "/n/" + arrived;
             ClubVisitor = true;
         }
-        else if (Auth is not null && (await Auth).User.Identity?.IsAuthenticated == true && await Api.GetMyClubLinkAsync() is { Ok: true, Value: { } link })
+        else if (club.ClubLink is { } link)
         {
-            NightsHref = link.Link;
-        }
-
-        await LoadMyNameAsync();
-    }
-
-    private async Task LoadMyNameAsync()
-    {
-        // When it can't be read the menu keeps the name it had.
-        if (Auth is not null && (await Auth).User.Identity?.IsAuthenticated == true && await Api.GetMyAccountAsync() is { Ok: true, Value: { } me })
-        {
-            MyName = me.Name;
+            NightsHref = link;
         }
     }
-
-    // A rename on My account shows in the menu on the next page.
-    // Re-read "Your name" only on leaving My account, where it is changed, not on every page.
-    private string LastUri = "";
-    private void Changed(object? sender, LocationChangedEventArgs e)
-    {
-        var left = LastUri; LastUri = e.Location;
-        if (new Uri(left, UriKind.RelativeOrAbsolute) is { IsAbsoluteUri: true } u && u.AbsolutePath.TrimEnd('/').Equals("/me", StringComparison.OrdinalIgnoreCase))
-            InvokeAsync(async () => { await LoadMyNameAsync(); StateHasChanged(); });
-    }
-
-    public void Dispose() => Nav.LocationChanged -= Changed;
 }

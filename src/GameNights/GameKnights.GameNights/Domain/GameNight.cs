@@ -47,7 +47,9 @@ public sealed class GameNight
     public IReadOnlyList<WaitingListEntry> WaitingList => _waitingList;
 
     /// <summary>The people waiting, first in line first; two that share a place in the order go by when they asked.</summary>
-    public IEnumerable<WaitingListEntry> WaitingInOrder => _waitingList.OrderBy(r => r.Sequence).ThenBy(r => r.AskedAt);
+    public IEnumerable<WaitingListEntry> WaitingInOrder => InOrder(_waitingList);
+
+    public static IEnumerable<WaitingListEntry> InOrder(IEnumerable<WaitingListEntry> waiting) => waiting.OrderBy(r => r.Sequence).ThenBy(r => r.AskedAt);
 
     /// <summary>Full only when a limit is set and reached; a night with no limit (the default) never fills.</summary>
     public bool IsFull => NightPlaceRules.IsFull(Capacity, Active.Count());

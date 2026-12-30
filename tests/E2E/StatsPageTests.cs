@@ -55,6 +55,8 @@ public sealed class StatsApp : IAsyncLifetime, ISharedBrowser
         public override DateTimeOffset GetUtcNow() => start + System.GetElapsedTime(_started);
     }
 
+    /// <summary>Counts what the pages ask the API for.</summary>
+    public HeldAnswers Answers { get; } = new();
     public IServiceProvider Services => _factory.Services;
     public IPlaywright Playwright { get; private set; } = null!;
     public IBrowser Browser { get; private set; } = null!;
@@ -69,7 +71,7 @@ public sealed class StatsApp : IAsyncLifetime, ISharedBrowser
             .UseSetting("Bgg:UseRecordedStub", "true")
             .UseSetting("Seed:Club", "Sheet")
             .UseSetting("Seed:SheetFile", Path.Combine(AppContext.BaseDirectory, "assets", "senario-democracy-01.json"))
-            .ConfigureTestServices(s => s.AddSingleton<TimeProvider>(new ClockFrom(Starts))));
+            .ConfigureTestServices(s => s.AddSingleton<IStartupFilter>(Answers).AddSingleton<TimeProvider>(new ClockFrom(Starts))));
         _factory.UseKestrel(0);
         _factory.StartServer();
         BaseUrl = _factory.ClientOptions.BaseAddress.ToString().TrimEnd('/');
@@ -117,8 +119,9 @@ public sealed class StatsApp : IAsyncLifetime, ISharedBrowser
                 .Append(new CollectionItem(999_991, ShelfOnly, true, false)).ToList();
             OwnedPlayed = [.. games.Values.Where(g => g.BggId is not null).Select(g => g.Name)];
             var repo = sp.GetRequiredService<IMemberCollectionRepository>();
-            var mine = MemberCollection.Start(OrganiserId, "stats-tester", DateTimeOffset.UtcNow);
-            mine.Merge(items, DateTimeOffset.UtcNow);
+            var now = sp.GetRequiredService<TimeProvider>().GetUtcNow();
+            var mine = MemberCollection.Start(OrganiserId, "stats-tester", now);
+            mine.Merge(items, now);
             repo.Add(mine);
             await repo.SaveAsync(ct);
         }
@@ -513,6 +516,113 @@ public class StatsPageTests(StatsApp app)
         await Assertions.Expect(page.Locator(".st-spark polyline")).ToBeAttachedAsync();
         await MyPagesTests.NoSideScrollAsync(page);
         await MyPagesTests.Shot(page, phone ? "stats-me-375.png" : "stats-me-1280.png");
+    }
+
+    [Fact]
+    public async Task A_tab_is_loaded_when_it_is_first_chosen_and_again_only_for_another_year()
+    {
+        const string Club = "/api/stats/club", Mine = "/api/stats/me", Collection = "/api/stats/my-collection";
+        (int Club, int Mine, int Collection) Asked() => (app.Answers.Asked(Club), app.Answers.Asked(Mine), app.Answers.Asked(Collection));
+        async Task Choose(IPage on, string tab)
+        {
+            await on.GetByRole(AriaRole.Tab, new() { Name = tab, Exact = true }).ClickAsync();
+            await Assertions.Expect(on.GetByRole(AriaRole.Tab, new() { Name = tab, Exact = true })).ToHaveAttributeAsync("aria-selected", "true");
+            await Assertions.Expect(on.GetByRole(AriaRole.Tabpanel, new() { Name = tab, Exact = true })).ToBeVisibleAsync();
+        }
+
+        var before = Asked();
+        var page = await SignInAsync("/stats", phone: true);
+        await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
+        await Assertions.Expect(page.GetByText($"Tables run, in {app.Year}.")).ToBeVisibleAsync();
+        var opened = Asked();
+        Assert.True(opened.Club > before.Club);
+        Assert.Equal((before.Mine, before.Collection), (opened.Mine, opened.Collection));
+
+        await Choose(page, "Me");
+        await Assertions.Expect(page.GetByText($"Signed in as {app.Organiser}. Only you see this tab.")).ToBeVisibleAsync();
+        await Choose(page, "My collection");
+        await Choose(page, "Club");
+        await Choose(page, "Me");
+        Assert.Equal((opened.Club, opened.Mine + 1, opened.Collection + 1), Asked());
+
+        // Another year loads the club's stats and the tab shown, for that year.
+        await page.GetByLabel("Year").SelectOptionAsync("all");
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Your weight · All time", Exact = true })).ToBeVisibleAsync();
+        Assert.Equal((opened.Club + 1, opened.Mine + 2, opened.Collection + 1), Asked());
+    }
+
+    /// <summary>#45: a tab whose stats are slow is chosen at once and says it is loading; the one before it never looks like it.</summary>
+    [Theory]
+    [InlineData("Me", "/api/stats/me")]
+    [InlineData("My collection", "/api/stats/my-collection")]
+    public async Task A_tab_is_chosen_at_once_while_its_stats_load(string tab, string path)
+    {
+        var page = await SignInAsync("/stats", phone: true);
+        await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
+        var club = page.GetByRole(AriaRole.Tabpanel, new() { Name = "Club", Exact = true });
+        await Assertions.Expect(club).ToBeVisibleAsync();
+
+        var held = app.Answers.Next(path);
+        await page.GetByRole(AriaRole.Tab, new() { Name = tab, Exact = true }).ClickAsync();
+        await held.WorkedOut;
+        await Assertions.Expect(page.GetByRole(AriaRole.Tab, new() { Name = tab, Exact = true })).ToHaveAttributeAsync("aria-selected", "true");
+        await Assertions.Expect(page.Locator(".st-page").GetByText("Loading…", new() { Exact = true })).ToBeVisibleAsync();
+        await Assertions.Expect(club).ToHaveCountAsync(0);
+
+        held.Deliver();
+        await Assertions.Expect(page.GetByRole(AriaRole.Tabpanel, new() { Name = tab, Exact = true })).ToBeVisibleAsync();
+        await Assertions.Expect(page.Locator(".st-page").GetByText("Loading…", new() { Exact = true })).ToHaveCountAsync(0);
+
+        // A tab that could not be read says why, and says it is loading when it is tried again.
+        await page.GetByLabel("Year").SelectOptionAsync("all");
+        await Assertions.Expect(page.Locator(".sr-status")).ToContainTextAsync("for all time.");
+        await page.GetByRole(AriaRole.Tab, new() { Name = "Club", Exact = true }).ClickAsync();
+        await page.GetByLabel("Year").SelectOptionAsync("2025");
+        await Assertions.Expect(page.Locator(".sr-status")).ToContainTextAsync("for 2025.");
+        app.Answers.RefuseNext(path, "Busy just now.");
+        await page.GetByRole(AriaRole.Tab, new() { Name = tab, Exact = true }).ClickAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Alert)).ToHaveTextAsync("Busy just now.");
+        held = app.Answers.Next(path);
+        await page.GetByRole(AriaRole.Tab, new() { Name = tab, Exact = true }).ClickAsync();
+        await held.WorkedOut;
+        await Assertions.Expect(page.Locator(".st-page").GetByText("Loading…", new() { Exact = true })).ToBeVisibleAsync();
+        held.Deliver();
+        await Assertions.Expect(page.GetByRole(AriaRole.Tabpanel, new() { Name = tab, Exact = true })).ToBeVisibleAsync();
+    }
+
+    /// <summary>#45: of two tabs chosen one after the other, the later stays, whichever stats arrive last.</summary>
+    [Fact]
+    public async Task A_late_tab_never_takes_the_place_of_the_one_chosen_after_it()
+    {
+        var page = await SignInAsync("/stats", phone: true);
+        await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
+        var first = app.Answers.Next("/api/stats/me");
+        await page.GetByRole(AriaRole.Tab, new() { Name = "Me", Exact = true }).ClickAsync();
+        await first.WorkedOut;
+
+        await page.GetByRole(AriaRole.Tab, new() { Name = "My collection", Exact = true }).ClickAsync();
+        var shown = page.GetByRole(AriaRole.Tabpanel, new() { Name = "My collection", Exact = true });
+        await Assertions.Expect(shown).ToBeVisibleAsync();
+
+        first.Deliver();
+        await page.WaitForTimeoutAsync(1000);
+        await Assertions.Expect(shown).ToBeVisibleAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Tab, new() { Name = "My collection", Exact = true })).ToHaveAttributeAsync("aria-selected", "true");
+        await Assertions.Expect(page.GetByRole(AriaRole.Tabpanel, new() { Name = "Me", Exact = true })).ToHaveCountAsync(0);
+    }
+
+    [Fact]
+    public async Task Past_nights_fills_its_first_page_from_the_call_that_gives_its_years()
+    {
+        const string Path = "/api/past-nights";
+        var before = app.Answers.Asked(Path);
+        var page = await SignInAsync("/past-nights", phone: true);
+        await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "2025", Exact = true })).ToBeVisibleAsync();
+        await Assertions.Expect(page.Locator(".compact-list-count")).ToContainTextAsync("Showing ");
+
+        // Once for the page as first sent, and once when it goes live.
+        Assert.Equal(2, app.Answers.Asked(Path) - before);
     }
 
     [Theory]
