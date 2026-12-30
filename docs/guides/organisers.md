@@ -9,7 +9,7 @@ You always have the final say. The app proposes; you decide. Every change you ma
 
 **Members** shows everyone in the club, with or without an account, and the club link.
 
-- **Copy** the club link and share it, for example in WhatsApp. Anyone with it can take part with just a name.
+- **Copy** the club link and share it, for example in WhatsApp. Anyone not signed in can take part with it, with just a name.
 - **Reset link** if it leaks. The old link, and every browser that remembered it, stop working. Share the new one.
 - **Add a name-only member** for someone who has not opened the link yet.
 - **Merge** a name-only member into their account once they sign in, so their history follows them. A member can
