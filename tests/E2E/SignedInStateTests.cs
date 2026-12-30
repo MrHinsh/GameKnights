@@ -95,11 +95,14 @@ public class SignedInStateTests(RunningApp app)
         await Assertions.Expect(page.GetByText("not a club member yet")).ToHaveCountAsync(0);
     }
 
-    [Fact]
-    public async Task Someone_who_opened_the_club_link_and_then_signs_in_elsewhere_is_a_member()
+    /// <summary>The address is read the same way whatever its case, by what joins them and by what remembers the link.</summary>
+    [Theory]
+    [InlineData("/n/")]
+    [InlineData("/N/")]
+    public async Task Someone_who_opened_the_club_link_and_then_signs_in_elsewhere_is_a_member(string typed)
     {
         var page = await (await app.Browser.NewContextAsync()).NewPageAsync();
-        await page.GotoAsync(app.BaseUrl + app.ClubLinkPath);
+        await page.GotoAsync(app.BaseUrl + typed + app.ClubLinkPath["/n/".Length..]);
         await page.GotoAsync(app.BaseUrl + "/dev/sign-in");
         await page.GetByLabel("Email").FillAsync($"after-{Guid.NewGuid():N}@example.test");
         await page.GetByLabel("Name").FillAsync("Newcomer " + Guid.NewGuid().ToString("N")[..6]);

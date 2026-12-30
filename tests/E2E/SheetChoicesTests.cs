@@ -128,12 +128,12 @@ public class SheetChoicesTests(RunningApp app)
     private const string NoneTicked = "Tap to tick other games you'd play…";
 
     /// <summary>
-    /// The club link lets anyone in: someone signed in who is not a club member signs up on Nights, picks a game on Sheet
-    /// view, and signs up on Sheet view too.
+    /// The club link makes someone signed in a member: they sign up on Nights, pick a game on Sheet view, and sign up on
+    /// Sheet view too.
     /// </summary>
     [Theory]
     [MemberData(nameof(Sizes))]
-    public async Task With_the_club_link_someone_signed_in_who_is_not_a_member_signs_up_and_picks(int width, int height)
+    public async Task With_the_club_link_someone_signed_in_who_was_not_a_member_signs_up_and_picks(int width, int height)
     {
         var night = await NightAsync();
         await NightAsync(); // With one night open, Nights would go straight to it.

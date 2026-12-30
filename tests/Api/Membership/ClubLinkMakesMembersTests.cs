@@ -40,6 +40,14 @@ public sealed class ClubLinkMakesMembersTests(ApiApp app) : IClassFixture<ApiApp
         using var opened = await client.GetAsync(new Uri(page, UriKind.Relative), Ct);
     }
 
+    /// <summary>Signs someone new in on a browser that is already in use.</summary>
+    private static async Task SignInAsync(HttpClient browser)
+    {
+        using var form = new FormUrlEncodedContent(new Dictionary<string, string> { ["email"] = $"after-{Guid.NewGuid():N}@example.test", ["name"] = $"After {Guid.NewGuid():N}"[..14] });
+        using var signedIn = await browser.PostAsync(new Uri("/dev/sign-in/new", UriKind.Relative), form, Ct);
+        Assert.Equal(HttpStatusCode.Redirect, signedIn.StatusCode);
+    }
+
     [Theory]
     [InlineData("")]
     [InlineData("/nights/{night}")]
@@ -91,11 +99,7 @@ public sealed class ClubLinkMakesMembersTests(ApiApp app) : IClassFixture<ApiApp
     {
         // By the page that remembers a name, as a page that is not drawn here loses the cookie it sets.
         var client = await app.AttendeeAsAsync(app.NameOnly["Gus"]);
-        using var form = new FormUrlEncodedContent(new Dictionary<string, string> { ["email"] = $"after-{Guid.NewGuid():N}@example.test", ["name"] = $"After {Guid.NewGuid():N}"[..14] });
-        using (var signedIn = await client.PostAsync(new Uri("/dev/sign-in/new", UriKind.Relative), form, Ct))
-        {
-            Assert.Equal(HttpStatusCode.Redirect, signedIn.StatusCode);
-        }
+        await SignInAsync(client);
 
         await client.Get("/api/me/nights").Refused(HttpStatusCode.Forbidden, "members-only");
         await OpenAsync(client, page);
@@ -138,6 +142,72 @@ public sealed class ClubLinkMakesMembersTests(ApiApp app) : IClassFixture<ApiApp
         await client.Get("/api/collection?link=an-old-link").Refused(HttpStatusCode.NotFound, "link-invalid");
         Assert.Null(await RoleAsync(id));
         await client.Get("/api/me/nights").Refused(HttpStatusCode.Forbidden, "members-only");
+    }
+
+    /// <summary>The browser remembers a link an organiser then reset: signing in with it joins nobody.</summary>
+    [Fact]
+    public async Task A_remembered_link_that_was_reset_makes_nobody_a_member()
+    {
+        await using var club = new ApiApp();
+        await club.InitializeAsync();
+        var client = await club.AttendeeAsAsync(club.NameOnly["Gus"]);
+        await club.Organiser.Post("/api/club-link/reset").Ok();
+        await SignInAsync(client);
+
+        await OpenAsync(client, "/collection");
+
+        await client.Get("/api/me/nights").Refused(HttpStatusCode.Forbidden, "members-only");
+    }
+
+    /// <summary>What a page fetches for itself is not someone opening a page: it neither joins them nor reads for it.</summary>
+    [Theory]
+    [InlineData("/push-sw.js")]
+    [InlineData("/_blazor")]
+    public async Task Only_a_page_uses_the_link_the_browser_remembers(string fetched)
+    {
+        var client = await app.AttendeeAsAsync(app.NameOnly["Gus"]);
+        await SignInAsync(client);
+
+        await OpenAsync(client, fetched);
+
+        await client.Get("/api/me/nights").Refused(HttpStatusCode.Forbidden, "members-only");
+    }
+
+    /// <summary>Nothing is saved while a backup is restored: what they read is answered as before they joined, and they join once it is done.</summary>
+    [Theory]
+    [InlineData("/api/n/{link}/nights")]
+    [InlineData("/api/collection?link={link}")]
+    public async Task While_a_backup_is_restored_the_link_still_reads_and_joins_them_afterwards(string read)
+    {
+        var (client, id) = await SomeoneNewAsync();
+        var address = read.Replace("{link}", Link, StringComparison.Ordinal);
+        await using (app.Services.GetRequiredService<GameKnights.Host.Persistence.Maintenance>().Enter())
+        {
+            await client.Get(address).Ok();
+            Assert.Null(await RoleAsync(id));
+        }
+
+        await client.Get(address).Ok();
+        Assert.Equal(RoleDto.Member, await RoleAsync(id));
+    }
+
+    /// <summary>"Sign in instead" while a backup is restored opens the link's page, which can be read, and joins them once it is done.</summary>
+    [Fact]
+    public async Task While_a_backup_is_restored_signing_in_by_the_link_opens_its_page_and_joins_them_afterwards()
+    {
+        var (client, id) = await SomeoneNewAsync();
+        var join = new Uri($"/join/{Link}", UriKind.Relative);
+        await using (app.Services.GetRequiredService<GameKnights.Host.Persistence.Maintenance>().Enter())
+        {
+            using var paused = await client.GetAsync(join, Ct);
+            Assert.Equal(HttpStatusCode.Redirect, paused.StatusCode);
+            Assert.Equal($"/n/{Link}", paused.Headers.Location?.OriginalString);
+            Assert.Null(await RoleAsync(id));
+        }
+
+        using var opened = await client.GetAsync(join, Ct);
+        Assert.Equal("/?joined=1", opened.Headers.Location?.OriginalString);
+        Assert.Equal(RoleDto.Member, await RoleAsync(id));
     }
 
     /// <summary>An account alone gives nothing, whatever pages they open and whatever the app reads for them.</summary>
