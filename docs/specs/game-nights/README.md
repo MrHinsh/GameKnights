@@ -30,9 +30,9 @@ Not here: guests, check-in and the Going, Maybe, Can't make it answer.
 
 | Page | Route | Who |
 | --- | --- | --- |
-| Nights (the club link) | `/n/{link}` | Anyone with the link |
-| Night page | `/n/{link}/nights/{nightId}` (a Democracy night may open as Sheet view, see [selection](../selection/behaviour.md)) | Anyone with the link |
-| My picks (hosts Selection's vote area) | `/n/{link}/nights/{nightId}/picks/{personId}` | Anyone with the link |
+| Nights (the club link) | `/n/{link}` | Club members, and anyone not signed in who has the link |
+| Night page | `/n/{link}/nights/{nightId}` (a Democracy night may open as Sheet view, see [selection](../selection/behaviour.md)) | Club members, and anyone not signed in who has the link |
+| My picks (hosts Selection's vote area) | `/n/{link}/nights/{nightId}/picks/{personId}` | Club members, and anyone not signed in who has the link |
 | Past nights | `/past-nights` | Club members |
 | Past night | `/past-nights/{date}` | Club members |
 | Night control | `/organiser/nights` | Organisers |
