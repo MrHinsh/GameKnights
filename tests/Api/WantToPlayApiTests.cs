@@ -133,7 +133,9 @@ public sealed class WantToPlayApiTests(ApiApp app) : IClassFixture<ApiApp>
             await app.Member.Get(read).Ok();
             await frankie.Get(read).Ok();
             await app.Anonymous.Get($"{read}?link={app.ClubLink}").Ok();
-            await newcomer.Get($"{read}?link={app.ClubLink}").Ok();
+            var (joining, _) = await app.NewAccountAsync($"joining-{Guid.NewGuid():N}@example.test", $"Joining {Guid.NewGuid():N}"[..16]);
+            await joining.Get($"{read}?link={app.ClubLink}").Ok();
+            await joining.Get(read).Ok();
 
             await app.Anonymous.Get($"{read}?link=an-old-link").Refused(HttpStatusCode.NotFound, "link-invalid");
             await newcomer.Get(read).Refused(HttpStatusCode.Forbidden, "members-only");
@@ -168,12 +170,12 @@ public sealed class WantToPlayApiTests(ApiApp app) : IClassFixture<ApiApp>
         Assert.False((await newcomer.Post($"{claim}?link={app.ClubLink}", new ClaimNameInput(null, true)).Ok<ClaimStepView>()).Show);
     }
 
-    /// <summary>Someone already signed in has to sign out first: only Sign in on the club link joins them.</summary>
+    /// <summary>Someone already signed in only has to open the club link (#190).</summary>
     [Fact]
     [Covers("GET", "/api/game-nights/{id:guid}/host-call")]
-    public async Task Someone_signed_in_who_has_not_joined_is_told_every_step_to_join()
+    public async Task Someone_signed_in_who_has_not_joined_is_told_how_to_join()
     {
-        const string steps = "You're signed in but not a club member yet. Sign out, open the club link an organiser shared, then press Sign in there to join.";
+        const string steps = "You're signed in but not a club member yet. To join, open the club link an organiser shared.";
         var (client, _) = await app.NewAccountAsync("steps-not-joined@example.test", "Steps Notjoined");
 
         foreach (var read in Reads.Append($"/api/game-nights/{app.Night.Value}/host-call"))

@@ -10,7 +10,7 @@ namespace GameKnights.Tests.E2E;
 
 /// <summary>
 /// The signed-in state is always the real one: a cookie left over from a replaced database is re-resolved
-/// from its sign-in, a signed-in account that isn't a member can open a night, and the club link's
+/// from its sign-in, a signed-in account becomes a member by opening the club link, before or after signing in, and the club link's
 /// account boxes show the signed-in links.
 /// </summary>
 [Collection(AppCollection.Name)]
@@ -79,26 +79,39 @@ public class SignedInStateTests(RunningApp app)
     [Fact]
     public async Task Home_tells_an_account_that_is_not_a_member_how_to_join_and_doing_it_joins_them()
     {
-        var email = $"joins-{Guid.NewGuid():N}@example.test";
-        var page = await SignInAsSomeoneNewAsync(email);
+        var page = await SignInAsSomeoneNewAsync($"joins-{Guid.NewGuid():N}@example.test");
 
-        await Assertions.Expect(page.GetByText("You're signed in but not a club member yet. Sign out, open the club's link that the organisers share in the WhatsApp group, then press Sign in there to join.", new() { Exact = true })).ToBeVisibleAsync();
+        await Assertions.Expect(page.GetByText("You're signed in but not a club member yet. To join, open the club's link that the organisers share in the WhatsApp group.", new() { Exact = true })).ToBeVisibleAsync();
 
-        // Exactly what the sentence says: sign out, the link, then Sign in there.
-        await page.GetByRole(AriaRole.Banner).Locator("[popovertarget=me-menu]").ClickAsync();
-        await page.GetByRole(AriaRole.Navigation, new() { Name = "Me" }).GetByRole(AriaRole.Button, new() { Name = "Sign out" }).ClickAsync();
-        await Assertions.Expect(page.GetByRole(AriaRole.Banner).GetByRole(AriaRole.Link, new() { Name = "Sign in", Exact = true })).ToBeVisibleAsync();
+        // Exactly what the sentence says: open the link. That page already has them as a member (#190).
         await page.GotoAsync(app.BaseUrl + app.ClubLinkPath);
-        await page.GetByRole(AriaRole.Banner).GetByRole(AriaRole.Link, new() { Name = "Sign in", Exact = true }).ClickAsync();
-        await page.GetByLabel("Email").FillAsync(email);
-        await page.GetByRole(AriaRole.Button, new() { Name = "Sign in", Exact = true }).ClickAsync();
-        await page.WaitForURLAsync(app.BaseUrl + "/?joined=1");
         await Assertions.Expect(page.GetByRole(AriaRole.Banner).GetByRole(AriaRole.Link, new() { Name = "Stats", Exact = true })).ToBeVisibleAsync(); // only members have it
+
+        await page.GotoAsync(app.BaseUrl + "/");
+        await Assertions.Expect(page.GetByRole(AriaRole.Banner).GetByRole(AriaRole.Link, new() { Name = "Stats", Exact = true })).ToBeVisibleAsync();
+        await Assertions.Expect(page.GetByText("not a club member yet")).ToHaveCountAsync(0);
+        await page.GotoAsync(app.BaseUrl + "/collection");
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Collection", Exact = true })).ToBeVisibleAsync();
         await Assertions.Expect(page.GetByText("not a club member yet")).ToHaveCountAsync(0);
     }
 
     [Fact]
-    public async Task A_signed_in_account_that_is_not_a_member_sees_the_night()
+    public async Task Someone_who_opened_the_club_link_and_then_signs_in_elsewhere_is_a_member()
+    {
+        var page = await (await app.Browser.NewContextAsync()).NewPageAsync();
+        await page.GotoAsync(app.BaseUrl + app.ClubLinkPath);
+        await page.GotoAsync(app.BaseUrl + "/dev/sign-in");
+        await page.GetByLabel("Email").FillAsync($"after-{Guid.NewGuid():N}@example.test");
+        await page.GetByLabel("Name").FillAsync("Newcomer " + Guid.NewGuid().ToString("N")[..6]);
+        await page.GetByRole(AriaRole.Button, new() { Name = "Sign in", Exact = true }).ClickAsync();
+        await page.WaitForURLAsync(app.BaseUrl + "/");
+
+        await Assertions.Expect(page.GetByRole(AriaRole.Banner).GetByRole(AriaRole.Link, new() { Name = "Stats", Exact = true })).ToBeVisibleAsync();
+        await Assertions.Expect(page.GetByText("not a club member yet")).ToHaveCountAsync(0);
+    }
+
+    [Fact]
+    public async Task A_signed_in_account_that_was_not_a_member_sees_the_night()
     {
         var page = await SignInAsSomeoneNewAsync($"night-{Guid.NewGuid():N}@example.test");
 

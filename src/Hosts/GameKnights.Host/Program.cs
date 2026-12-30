@@ -246,6 +246,8 @@ app.UseMaintenanceAnswers();
 app.UseRequestOrigin();
 app.UseHttpsRedirection();
 app.UseAuthentication();
+// Using the club link makes someone signed in a member, before anything asks whether they are one (docs/specs/rules.md).
+app.UseJoinByClubLink();
 app.UseAuthorization();
 // The link is the key: remember a browser that came through the club link (docs/archive/design.md, Club link).
 app.UseAttendeeCookie();

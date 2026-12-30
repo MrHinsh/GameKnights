@@ -7,8 +7,9 @@ namespace GameKnights.Membership.Application.Joining;
 
 /// <summary>
 /// The club link (FR-001, FR-006): one link that organisers share and that stays the same until one of
-/// them resets it. Anyone with it can do everything that needs no sign-in; a person who opens it and
-/// signs in joins the club as a member. Signing in without it creates an account but no membership.
+/// them resets it. Anyone with it can do everything that needs no sign-in; a person with an account who
+/// uses it, signed in before or after, joins the club as a member. Signing in without it creates an
+/// account but no membership.
 /// </summary>
 public sealed class ClubLink(IClubLinks links, IMembershipRepository repo, IJoinTheClub join, TimeProvider clock) : IClubLink
 {

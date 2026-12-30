@@ -568,24 +568,26 @@ public sealed class SheetRefusalsApiTests(ApiApp app) : IClassFixture<ApiApp>
         Assert.Null(await CodeAsync(Nominate(games[most], 1)));
     }
 
-    /// <summary>Someone signed in who hasn't joined the club: room and an open host call are not enough (Selection asks the night's host selection).</summary>
+    /// <summary>Someone signed in who hasn't joined the club is refused, however much room there is; opening the night with the link joins them, and they are answered as a member (#190).</summary>
     [Fact]
     [Covers("GET", "/api/nights/{nightId:guid}/democracy")]
-    public async Task An_account_that_has_not_joined_is_given_the_codes_it_is_then_refused_with()
+    public async Task An_account_that_has_not_joined_is_refused_until_it_uses_the_link_and_is_then_given_a_members_codes()
     {
         var night = await NightAsync("games being offered", coming: false);
         var (client, id) = await app.NewAccountAsync("not-joined-sheet@example.com", "Nora Notjoined");
 
+        var none = new { ranks = Array.Empty<Guid>(), ok = Array.Empty<Guid>(), no = Array.Empty<Guid>() };
+        var azul = new { gameId = await app.GameAsync("Azul"), preferred = false };
+        Assert.Equal("members-only", await CodeAsync(client.Post($"/api/game-nights/{night}/nominations", azul)));
+        Assert.Equal("members-only", await CodeAsync(client.Put($"/api/me/nights/{night}/ballot", none)));
+
         var said = (await client.Get($"/api/nights/{night}/democracy?includeRefusals=true&link={Uri.EscapeDataString(app.ClubLink)}").Ok()).GetProperty("refusals");
 
-        Assert.Equal("members-only", said.GetProperty("nomination").GetString());
-        Assert.Equal("members-only", await CodeAsync(client.Post($"/api/game-nights/{night}/nominations", new { gameId = await app.GameAsync("Azul"), preferred = false })));
-
-        // Picks are theirs to change with the link they came by, so the code is the one the link's own operation gives.
-        var none = new { ranks = Array.Empty<Guid>(), ok = Array.Empty<Guid>(), no = Array.Empty<Guid>() };
+        Assert.Null(said.GetProperty("nomination").GetString());
+        Assert.Null(await CodeAsync(client.Post($"/api/game-nights/{night}/nominations", azul)));
         Assert.Equal("voting-not-open", said.GetProperty("ballot").GetString());
         Assert.Equal("voting-not-open", await CodeAsync(client.Put($"/api/n/{Uri.EscapeDataString(app.ClubLink)}/nights/{night}/ballots/{id}", none)));
-        Assert.Equal("members-only", await CodeAsync(client.Put($"/api/me/nights/{night}/ballot", none)));
+        Assert.Equal("voting-not-open", await CodeAsync(client.Put($"/api/me/nights/{night}/ballot", none)));
     }
 
     /// <summary>The night's reads for a member need the caller to be of the club, or to hold its current link.</summary>
@@ -601,9 +603,14 @@ public sealed class SheetRefusalsApiTests(ApiApp app) : IClassFixture<ApiApp>
 
         await client.Get(read).Refused(HttpStatusCode.Forbidden, "members-only");
         await client.Get($"{read}?link=an-old-link").Refused(HttpStatusCode.NotFound, "link-invalid");
-        await client.Get($"{read}?link={Uri.EscapeDataString(app.ClubLink)}").Ok();
         await client.Get("/api/me/nights").Refused(HttpStatusCode.Forbidden, "members-only");
         await client.Get($"/api/me/nights/{night}").Refused(HttpStatusCode.Forbidden, "members-only");
+
+        // The current link makes them a member, so each is theirs from then on.
+        await client.Get($"{read}?link={Uri.EscapeDataString(app.ClubLink)}").Ok();
+        await client.Get(read).Ok();
+        await client.Get("/api/me/nights").Ok();
+        await client.Get($"/api/me/nights/{night}").Ok();
 
         await app.Member.Get(read).Ok();
         await app.Member.Get("/api/me/nights").Ok();

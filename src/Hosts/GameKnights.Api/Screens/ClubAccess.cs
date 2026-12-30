@@ -6,7 +6,7 @@ namespace GameKnights.Api.Screens;
 
 /// <summary>
 /// Whether the caller is of the club: someone with a role in it, a name-only member this browser remembers, or anyone
-/// holding the club's current link. An account that has not joined counts only with the link.
+/// holding the club's current link. An account that has not joined does not count; using the link joins it first (JoinByClubLink).
 /// </summary>
 public sealed class ClubAccess(ICurrentMember current, IMembershipQueries membership, NightViewer viewer, IClubLink clubLink) : ICollectionAccess
 {
@@ -27,6 +27,6 @@ public sealed class ClubAccess(ICurrentMember current, IMembershipQueries member
 
         return signedIn is null
             ? Refuse.Forbidden(NightViewer.SignInOrNameRequired, "This is for the club's members. Use the club link an organiser shared, or sign in.")
-            : Refuse.Forbidden("members-only", "You're signed in but not a club member yet. Sign out, open the club link an organiser shared, then press Sign in there to join.");
+            : Refuse.Forbidden("members-only", "You're signed in but not a club member yet. To join, open the club link an organiser shared.");
     }
 }

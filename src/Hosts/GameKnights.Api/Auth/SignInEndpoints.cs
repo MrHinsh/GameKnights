@@ -12,11 +12,26 @@ namespace GameKnights.Api.Auth;
 /// <summary>The club's cookie sign-in, shared by every sign-in option (Auth0 and the development sign-in).</summary>
 public static class SignInEndpoints
 {
+    /// <summary>The role claim every member's cookie carries, an organiser's included.</summary>
+    public const string MemberRole = "Member";
+
     /// <summary>The role claim a system admin's cookie carries.</summary>
     public const string SystemAdminRole = "SystemAdmin";
 
-    public static Task SignInPersonAsync(HttpContext http, PersonSummary person, RoleDto? role, bool systemAdmin = false) =>
-        http.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, ClubPrincipal(person, role, systemAdmin));
+    /// <summary>
+    /// A new cookie for the person signed in on this request, carrying their role. It keeps the sign-in it was issued for, which
+    /// finds them again after the database is replaced (RoleRefresh).
+    /// </summary>
+    public static Task SignInPersonAsync(HttpContext http, PersonSummary person, RoleDto? role, bool systemAdmin = false)
+    {
+        var principal = ClubPrincipal(person, role, systemAdmin);
+        if (CurrentMember.Read(http.User) == person.Id && SignInIdentityClaims.Read(http.User) is { } signIn)
+        {
+            SignInIdentityClaims.Add(principal, signIn.Provider, signIn.Subject);
+        }
+
+        return http.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, principal);
+    }
 
     public static ClaimsPrincipal ClubPrincipal(PersonSummary person, RoleDto? role, bool systemAdmin = false)
     {
@@ -25,15 +40,7 @@ public static class SignInEndpoints
             new(CurrentMember.PersonIdClaim, person.Id.Value.ToString()),
             new(ClaimTypes.Name, person.DisplayName),
         };
-        if (role is not null)
-        {
-            claims.Add(new Claim(ClaimTypes.Role, "Member"));
-        }
-
-        if (role == RoleDto.Organiser)
-        {
-            claims.Add(new Claim(ClaimTypes.Role, "Organiser"));
-        }
+        claims.AddRange(RoleClaims(role));
 
         // The System admin area (FR-050): its pages and the header's Admin link check this role.
         if (systemAdmin && role is not null)
@@ -42,6 +49,20 @@ public static class SignInEndpoints
         }
 
         return new ClaimsPrincipal(new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme));
+    }
+
+    /// <summary>The claims for a role in the club: none for someone who is not a member.</summary>
+    public static IEnumerable<Claim> RoleClaims(RoleDto? role)
+    {
+        if (role is not null)
+        {
+            yield return new Claim(ClaimTypes.Role, MemberRole);
+        }
+
+        if (role == RoleDto.Organiser)
+        {
+            yield return new Claim(ClaimTypes.Role, "Organiser");
+        }
     }
 
     public static IEndpointRouteBuilder MapSignInEndpoints(this IEndpointRouteBuilder app, bool development)

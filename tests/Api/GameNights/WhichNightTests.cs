@@ -41,7 +41,7 @@ public sealed class WhichNightTests(ApiApp app) : IClassFixture<ApiApp>
         {
             await newcomer.Get(read).Refused(HttpStatusCode.Forbidden, "members-only");
             using var refused = await newcomer.GetAsync(new Uri(read, UriKind.Relative), TestContext.Current.CancellationToken);
-            Assert.Contains("Sign out, open the club link an organiser shared, then press Sign in there to join.", await refused.Content.ReadAsStringAsync(TestContext.Current.CancellationToken), StringComparison.Ordinal);
+            Assert.Contains("To join, open the club link an organiser shared.", await refused.Content.ReadAsStringAsync(TestContext.Current.CancellationToken), StringComparison.Ordinal);
         }
 
         await app.Anonymous.Get("/api/game-nights/current").Refused(HttpStatusCode.Forbidden, "members-only");
