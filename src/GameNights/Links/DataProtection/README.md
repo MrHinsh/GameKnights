@@ -10,7 +10,7 @@ Anyone can take part from one link with just a name, as with the sheet. The club
 
 - Organisers share the club's one link, which stays the same until they reset it.
 - Members register, vote, host and nominate from the club link without an account.
-- Anyone with the club link sees the published tables.
+- Members see the published tables from the club link without an account.
 - New members join from the club link; the first organiser sets up the club from the setup link.
 
 ## How it works
@@ -42,7 +42,7 @@ Anyone can take part from one link with just a name, as with the sheet. The club
 
 - Register and vote → the club link (`/n/{link}`). Works without an account.
 - See the tables → the club link, on the night (`/n/{link}/nights/{nightId}`). Works without an account.
-- Join the club → the club link; "Sign in instead" (`/join/{link}`) joins with an account.
+- Join the club → the club link; "Sign in instead" (`/join/{link}`) makes them a member with an account.
 
 ## Technical
 

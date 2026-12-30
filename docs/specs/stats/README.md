@@ -39,7 +39,7 @@ Not here: a published yearly summary, and a true record of who played built from
 
 | Page | Route | Who |
 | --- | --- | --- |
-| Stats | `/stats` | Club members |
+| Stats | `/stats` | Members with an account |
 
 The weight trend shows one bar for each month that had nights in the year. The columns shrink to fit (short month letters at 22.5rem and below), so the chart does not scroll sideways on a 320px phone.
 

@@ -30,11 +30,11 @@ Not here: guests, check-in and the Going, Maybe, Can't make it answer.
 
 | Page | Route | Who |
 | --- | --- | --- |
-| Nights (the club link) | `/n/{link}` | Anyone with the link |
-| Night page | `/n/{link}/nights/{nightId}` (a Democracy night may open as Sheet view, see [selection](../selection/behaviour.md)) | Anyone with the link |
-| My picks (hosts Selection's vote area) | `/n/{link}/nights/{nightId}/picks/{personId}` | Anyone with the link |
-| Past nights | `/past-nights` | Club members |
-| Past night | `/past-nights/{date}` | Club members |
+| Nights (the club link) | `/n/{link}` | Members |
+| Night page | `/n/{link}/nights/{nightId}` (a Democracy night may open as Sheet view, see [selection](../selection/behaviour.md)) | Members |
+| My picks (hosts Selection's vote area) | `/n/{link}/nights/{nightId}/picks/{personId}` | Members |
+| Past nights | `/past-nights` | Members with an account |
+| Past night | `/past-nights/{date}` | Members with an account |
 | Night control | `/organiser/nights` | Organisers |
 | Series | `/organiser/series` | Organisers |
 | New night | `/organiser/nights/new` | Organisers |
@@ -49,7 +49,7 @@ Operations are under `/api`; the checked list is `tests/Architecture/ParityTests
 | --- | --- | --- |
 | See upcoming nights; open one | the club link's and members' night reads; `GET /api/me/nights` takes the paging contract (`search`, `filter` all or coming, `page`, `pageSize`, `total`) | `list_upcoming_nights` (same parameters), `get_night`; resource `club://nights/upcoming` |
 | Register, withdraw (anyone withdrawing themself while hosting, an organiser included: 409 `hosting`; never for an organiser withdrawing someone else) | registration operations | `register_for_night`, `withdraw_from_night` |
-| Wait for a place on a full night | `PUT /api/nights/{nightId}/wait` (optional `link`, the club link, for someone signed in who is not a member) | `wait_for_place` (members) |
+| Wait for a place on a full night | `PUT /api/nights/{nightId}/wait` (optional `link`, the club link) | `wait_for_place` |
 | Join by name through the club link | join and register by name | none (name-only members have no account) |
 | Find my name to join: club names starting like what is typed | `GET /api/n/{link}/people/suggest?q=` (2 letters or more, at most 5, each with the date they last came, 20 calls a minute per link and caller) | `suggest_names` |
 | Past nights; Past night | `GET /api/past-nights` with the paging contract (`search`, `filter`, `year`, `page`, `pageSize`, `total`); past-night read | `list_past_nights` (same parameters), `get_past_night` |
@@ -75,9 +75,9 @@ Operations are under `/api`; the checked list is `tests/Architecture/ParityTests
   `GetRegistrationsAsync` gives who, and `GetWaitingListAsync` who is waiting, each for one night or many.
   The answers to creating, moving, changing, cancelling and putting back a night, and their tools' answers, don't give how
   many are coming.
-- A member reads the current night's id and date with `GET /api/game-nights/current` (`GetCurrentNightAsync`, a
+- A member with an account reads the current night's id and date with `GET /api/game-nights/current` (`GetCurrentNightAsync`, a
   `CurrentNightView`: `gameNightId`, `date`), and anyone else is refused with `members-only`; every Build tables tool except `get_build_tables`, and `/host-call`, use it.
-- `GET /api/me/nights/next` (`GetMyNextNightAsync`, a `MyNextNightView`: `gameNightId`, `date`) gives a member the next
+- `GET /api/me/nights/next` (`GetMyNextNightAsync`, a `MyNextNightView`: `gameNightId`, `date`) gives a member with an account the next
   night they are registered for, else the current night, from `GetNextNightOfAsync`. Anyone else is refused with
   `members-only`. `where_am_i_sitting` uses it.
 - With no night coming up, a read that is about the current night alone is refused with `night-not-found`: these two,

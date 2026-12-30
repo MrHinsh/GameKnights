@@ -149,7 +149,7 @@ All under `src/Hosts/` ([hosts](hosts/README.md)):
 - Upcoming nights, series and one night's offered games are short lists, filtered, ordered and paged in the API once read.
 - The frame around every page makes one API call (`GET /api/me/club`), and so does Home's own content (`GET /api/home`),
   which is not asked for when someone signed in is not a member.
-  For a visitor whose browser remembers a club link, Home first asks whether the link is current.
+  For a member with no account, whose browser remembers a club link, Home first asks whether the link is current.
 - The sign-in check makes two DB calls, or three when a sign-in finds nobody and the person is found by their id, and
   does not run for the site's static files.
 - A saved pick is sent to open pages inside the app (`BallotSaved`), which show it without reading the night again. A

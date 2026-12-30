@@ -30,7 +30,7 @@ same sign-ups, picks and nominations.
   and Useful links. "+ Attending this week" signs you up; with no name on this browser, Join name comes first. Your
   own cards open sheets to pick; everyone else's are read-only. It is read in one call (`GET
   /api/nights/{nightId}/democracy`, `get_democracy_night`), and refuses the same nights as the Night page: a past night, or one
-  that isn't a Democracy night, is 404 `night-not-found`. The answer's `refusals`, given only when asked for (`includeRefusals`), as `get_democracy_night` does, holds the code a change would be refused with (`sign-in-or-name-required` for a visitor nobody knows yet), or null for a change the caller may make now. For a nomination null does not cover the most games per host: at that limit one with no number is refused `nomination-limit`, and one with a number in use replaces that game. Useful links holds the
+  that isn't a Democracy night, is 404 `night-not-found`. The answer's `refusals`, given only when asked for (`includeRefusals`), as `get_democracy_night` does, holds the code a change would be refused with (`sign-in-or-name-required` for someone neither signed in nor known by name), or null for a change the caller may make now. For a nomination null does not cover the most games per host: at that limit one with no number is refused `nomination-limit`, and one with a number in use replaces that game. Useful links holds the
   club link, with Copy, and the games members want to play, with how to update your own list on BoardGameGeek; the games
   come from Library, not from this call. If your own list doesn't load, the column says so with "Try again", which asks for that list only and says it is loading meanwhile. On a full night, or while anyone is on the list, the Voting column ends with the Reserves List and
   "+ Join the reserves" in place of "+ Attending this week". A night not open yet (its Host call has not started)
@@ -59,8 +59,8 @@ same sign-ups, picks and nominations.
   into view; and closing it gives focus back to the cell it was opened from (or to your own card, when that cell is new).
 - **Sheet view opens at your own card** when it knows who you are, and once you give your name or sign up.
 - **"Host games"** opens the shared game finder alone; the game goes into the lowest free cell (Game 1), which is then the one open. A
-  game's players, expansions and tutorial link are set in Host games on the Night page. With no place on the night it says so instead, before asking a
-  visitor for a name, and offers "+ Join the reserves": it says the night is full only when it is. The hosting links (`/host-call` and `?host=1`) open it
+  game's players, expansions and tutorial link are set in Host games on the Night page. With no place on the night it says so instead, before asking
+  for a name, and offers "+ Join the reserves": it says the night is full only when it is. The hosting links (`/host-call` and `?host=1`) open it
   at once, on Sheet view as on the Night page.
 - **Three cells, whatever the night ranks.** A night may let people rank more than three games (My picks); Sheet view
   shows and changes the first three, and a game ranked 4th or lower can be chosen into a cell.
@@ -69,13 +69,13 @@ same sign-ups, picks and nominations.
 - **Which view opens:** a `?view=` in the Night page's address for the visit (the page reads it, not the API), else the
   person's own presentation (`whole-night` is Sheet view, `guided` the Night page), else the club's. "Can't come?" on Nights and the "You have a place" message open the
   Night page this way (`?view=guided`), for that visit; nothing is kept.
-  A known person's choice is kept (`PUT /api/me/night-presentation`, `set_my_night_presentation`, and My account); a
-  visitor's lasts for the visit.
+  A known person's choice is kept (`PUT /api/me/night-presentation`, `set_my_night_presentation`, and My account);
+  with no name given yet, it lasts for the visit.
 - **The view line** "Democracy night · view  Sheet view | Night page" sits at the top of Sheet view, the Night page
   and My picks, unless the club turns the view switch off.
 - **Switching back to Sheet view always asks** "How can we make the app better?" (a bottom sheet on a phone, a
-  dialog on desktop). "Just switch" sends nothing; "Send and switch" keeps the answer first, and a visitor gives
-  their name first. Switching to the Night page asks nothing.
+  dialog on desktop). "Just switch" sends nothing; "Send and switch" keeps the answer first, and someone with no name yet gives
+  it first. Switching to the Night page asks nothing.
 
 ## A host's games by number
 
@@ -170,7 +170,7 @@ same sign-ups, picks and nominations.
 - A host's picks start as their own nominations, the preferred one first and then by number, from the 1st down, and count as picks until they change one. A host an organiser takes off the night
   keeps their games on offer, but those stand in for nobody and score nothing until the host comes back; then they stand in again, whatever the host had chosen before. A night the club import brought in was never opened
   for voting, so it counts only the ballots cast on the sheet; no default is added.
-- Everyone with the club link sees who picked what.
+- Every member sees who picked what.
 
 ## Phases and messages
 
