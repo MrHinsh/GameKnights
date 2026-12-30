@@ -27,7 +27,7 @@ public sealed class ClaimNameScreen(
             return MembersOnly<ClaimStepView>();
         }
 
-        if (await access.CheckAsync(link, ct) is { } refused)
+        if (await MayClaimAsync(link, ct) is { } refused)
         {
             return ApiResult<ClaimStepView>.Fail(refused);
         }
@@ -49,7 +49,7 @@ public sealed class ClaimNameScreen(
             return MembersOnly<ClaimStepView>();
         }
 
-        if (await access.CheckAsync(link, ct) is { } refused)
+        if (await MayClaimAsync(link, ct) is { } refused)
         {
             return ApiResult<ClaimStepView>.Fail(refused);
         }
@@ -102,6 +102,12 @@ public sealed class ClaimNameScreen(
             ? null
             : ApiResult<IReadOnlyList<ClaimNoticeView>>.Fail("organisers-only", "Only organisers can see or undo claims.");
     }
+
+    /// <summary>A member, or anyone signed in with the club's current link: the one thing the link gives someone who is not a member.</summary>
+    private async Task<Refusal?> MayClaimAsync(string? link, CancellationToken ct) =>
+        await access.CheckAsync(null, ct) is not { } refused ? null
+        : string.IsNullOrWhiteSpace(link) ? refused
+        : await access.CheckCurrentAsync(link, ct);
 
     private async Task<PersonSummary?> AccountAsync(CancellationToken ct) =>
         await current.GetPersonIdAsync() is { } id && await people.GetAsync(id, ct) is { Kind: PersonKindDto.Account } p ? p : null;

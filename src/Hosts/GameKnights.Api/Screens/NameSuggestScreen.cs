@@ -13,16 +13,16 @@ namespace GameKnights.Api.Screens;
 /// merged into an account is no longer listed), each with the date they last came to a night, from GameNights.
 /// Only the id, the name and that date. Composes the two capabilities' contracts; holds no rules.
 /// </summary>
-public sealed class NameSuggestScreen(IClubLink clubLink, IPeopleQueries people, IGameNightQueries nights)
+public sealed class NameSuggestScreen(ClubAccess access, IPeopleQueries people, IGameNightQueries nights)
 {
     public const string TooShortCode = "suggest-too-short";
     public const string RateLimitedCode = "suggest-rate-limited";
 
     public async Task<ApiResult<IReadOnlyList<NameSuggestion>>> SuggestAsync(string link, string? typed, CancellationToken ct)
     {
-        if (!await clubLink.IsCurrentAsync(link, ct))
+        if (await access.CheckLinkAsync(link, ct) is { } refused)
         {
-            return ApiResult<IReadOnlyList<NameSuggestion>>.Fail(Refuse.NotFound("link-invalid", "This link isn't valid any more. Ask an organiser for the club's latest link."));
+            return ApiResult<IReadOnlyList<NameSuggestion>>.Fail(refused);
         }
 
         if (NameSuggestions.TooShort(typed))

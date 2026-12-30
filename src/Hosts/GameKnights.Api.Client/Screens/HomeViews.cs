@@ -6,7 +6,7 @@ namespace GameKnights.Api.Client.Screens;
 
 /// <summary>
 /// Home as the caller sees it: the welcome for someone not signed in, and a part each for a member, an organiser and a system
-/// admin. A part the caller's role does not allow is left out of the answer; someone signed in who has not joined gets none.
+/// admin. A part the caller's role does not allow is left out of the answer; someone signed in who is not a member gets none.
 /// </summary>
 public sealed record HomeView(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] WelcomeView? Welcome = null,

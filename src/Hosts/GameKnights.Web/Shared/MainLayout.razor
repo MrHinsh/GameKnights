@@ -84,11 +84,20 @@
                 </select></label>
             }
             <main id="main" tabindex="-1">
-                @if (Crumb is { } crumb)
+                @if (OnClubPage && !context.User.IsInRole("Member"))
                 {
-                    <p class="crumb">@crumb</p>
+                    @* The page itself is never drawn, so it reads nothing. *@
+                    <PageTitle>@ClubName</PageTitle>
+                    <NotAMember />
                 }
-                @Body
+                else
+                {
+                    @if (Crumb is { } crumb)
+                    {
+                        <p class="crumb">@crumb</p>
+                    }
+                    @Body
+                }
             </main>
         </div>
         @SiteFooter
@@ -206,6 +215,10 @@
 
     private bool OnPastNights => Path == "/past-nights" || Path.StartsWith("/past-nights/", StringComparison.Ordinal);
     private bool OnCollection => Path == "/collection";
+
+    /// <summary>A page that shows the club: everything under the club link, and the signed-in pages but Home and the person's own account. A page refused for a role is told of at /notice/not-….</summary>
+    private bool OnClubPage => Path.StartsWith("/n/", StringComparison.Ordinal) || Area != "" || Path.StartsWith("/notice/not-", StringComparison.Ordinal)
+        || OnPastNights || OnCollection || Path is "/stats" or "/host-call";
 
     // The boards mark the Me tab on the pages its menu opens: My account and its pages, Past nights, Collection and Stats.
     private bool OnMePage => OnPastNights || OnCollection || Path == "/stats" || Path == "/me" || Path.StartsWith("/me/", StringComparison.Ordinal);

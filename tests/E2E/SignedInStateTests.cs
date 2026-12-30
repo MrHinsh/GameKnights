@@ -10,7 +10,7 @@ namespace GameKnights.Tests.E2E;
 
 /// <summary>
 /// The signed-in state is always the real one: a cookie left over from a replaced database is re-resolved
-/// from its sign-in, a signed-in account that isn't a member can open a night, and the club link's
+/// from its sign-in, a signed-in account that isn't a member is shown nothing of the club, and the club link's
 /// account boxes show the signed-in links.
 /// </summary>
 [Collection(AppCollection.Name)]
@@ -97,17 +97,40 @@ public class SignedInStateTests(RunningApp app)
         await Assertions.Expect(page.GetByText("not a club member yet")).ToHaveCountAsync(0);
     }
 
-    [Fact]
-    public async Task A_signed_in_account_that_is_not_a_member_sees_the_night()
+    /// <summary>Someone signed in who is not a member sees nothing of the club (rules.md, Taking part): each page of it says so, in Home's words, and shows nothing else.</summary>
+    [Theory]
+    [InlineData(1280, 900)]
+    [InlineData(375, 812)]
+    public async Task Every_page_of_the_club_shows_someone_who_is_not_a_member_only_that(int width, int height)
     {
+        const string told = "You're signed in but not a club member yet. Sign out, open the club's link that the organisers share in the WhatsApp group, then press Sign in there to join.";
         var page = await SignInAsSomeoneNewAsync($"night-{Guid.NewGuid():N}@example.test");
+        await page.SetViewportSizeAsync(width, height);
+        var (link, night) = (app.ClubLinkPath, app.NightPath);
 
-        await page.GotoAsync(app.BaseUrl + app.NightPath);
+        foreach (var path in new[]
+        {
+            link, link + "?night=" + night.Split('/')[^1], night, night + "?view=whole-night", night + "?view=guided", night + "/tables", night + "/host",
+            night + "/picks/" + Guid.NewGuid(), link + "/nights/" + Guid.NewGuid(), "/n/an-old-link", link + "/no-such-page",
+            "/past-nights", "/past-nights/2026-11-30", "/collection", "/stats", "/host-call", "/organiser", "/organiser/build-tables", "/admin/theme",
+        })
+        {
+            await page.GotoAsync(app.BaseUrl + path);
+            Assert.True(told == (await page.InnerTextAsync("main")).Trim(), $"{path} shows: {await page.InnerTextAsync("main")}");
+            await Assertions.Expect(page.Locator("main button, main a, main input")).ToHaveCountAsync(0);
+        }
 
-        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Who's coming" })).ToBeVisibleAsync();
-        await Assertions.Expect(page.GetByRole(AriaRole.Status).Filter(new() { HasText = "Loading" })).Not.ToBeVisibleAsync();
+        // Reached by a link on the site, not only by its address.
+        await page.GotoAsync(app.BaseUrl + "/me");
+        await page.EvaluateAsync("href => { const a = document.createElement('a'); a.href = href; a.textContent = 'To the night'; document.querySelector('main').prepend(a); }", night);
+        await page.GetByRole(AriaRole.Link, new() { Name = "To the night" }).ClickAsync();
+        await Assertions.Expect(page.Locator("main")).ToHaveTextAsync(told);
+    }
 
-        // A night that isn't coming up says so instead of loading for ever.
+    [Fact]
+    public async Task A_night_that_is_not_coming_up_says_so_instead_of_loading_for_ever()
+    {
+        var page = await (await app.Browser.NewContextAsync()).NewPageAsync();
         await page.GotoAsync(app.BaseUrl + app.ClubLinkPath + "/nights/" + Guid.NewGuid());
         await Assertions.Expect(page.GetByRole(AriaRole.Alert)).ToContainTextAsync("isn't coming up");
         await Assertions.Expect(page.GetByRole(AriaRole.Status).Filter(new() { HasText = "Loading" })).Not.ToBeVisibleAsync();
@@ -121,7 +144,7 @@ public class SignedInStateTests(RunningApp app)
 
         await page.GotoAsync(app.BaseUrl + app.ClubLinkPath);
 
-        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Nights", Exact = true })).ToBeVisibleAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Banner).GetByRole(AriaRole.Link, new() { Name = "Nights", Exact = true })).ToBeVisibleAsync();
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Join name" })).ToHaveCountAsync(0);
         await Assertions.Expect(page.GetByRole(AriaRole.Region, new() { Name = "With an account" })).ToHaveCountAsync(0);
         await Assertions.Expect(page.GetByRole(AriaRole.Banner).GetByRole(AriaRole.Link, new() { Name = "Organise" })).ToHaveCountAsync(0);

@@ -264,11 +264,9 @@ public sealed class MeScreen(
 
     private static NotificationsEmailView NotificationsEmailOf(MyAccountDto a) => new(a.NotificationsEmail, a.NotificationsEmailConfirmed);
 
-    /// <summary>What a member does on a night, or reads of it: signing in alone does not make someone a member.</summary>
+    /// <summary>What a member does on a night, or reads of it, by the club link's own operations: they refuse someone signed in who is not a member.</summary>
     private async Task<ApiResult<T>> AsMemberAsync<T>(Func<string, PersonSummary, Task<ApiResult<T>>> action, CancellationToken ct) =>
-        await AccountAsync(ct) is not { } me ? MembersOnly<T>()
-        : await access.CheckAsync(null, ct) is { } refusal ? ApiResult<T>.Fail(refusal)
-        : await action(await clubLink.GetTokenAsync(ct), me);
+        await AccountAsync(ct) is { } me ? await action(await clubLink.GetTokenAsync(ct), me) : MembersOnly<T>();
 
     private async Task<PersonSummary?> AccountAsync(CancellationToken ct) =>
         await current.GetPersonIdAsync() is { } id && await people.GetAsync(id, ct) is { Kind: PersonKindDto.Account } p ? p : null;

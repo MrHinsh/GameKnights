@@ -10,7 +10,7 @@ public sealed record VolunteerSettings;
 /// <summary>
 /// Open host call (built as Volunteer, NM-27): any club member, name-only through the club's link or signed in, may nominate games
 /// while the host call is open; an organiser may add a host at any time. Only someone the club doesn't
-/// know as a member (an account that hasn't joined) is refused.
+/// know as a member is refused.
 /// </summary>
 public sealed class Volunteer : IHostSelectionPolicy
 {

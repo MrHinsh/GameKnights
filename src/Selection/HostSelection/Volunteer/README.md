@@ -49,7 +49,7 @@ From `VolunteerSettings`:
 
 ## Technical
 
-- **Extension point interface:** `IHostSelectionPolicy` in `GameKnights.Selection.Contracts`. `MayHost` refuses people the club doesn't know as members (`members-only`: an account that hasn't joined; name-only members count as members) and, for anyone but an organiser, a closed host call (`host-call-closed`).
+- **Extension point interface:** `IHostSelectionPolicy` in `GameKnights.Selection.Contracts`. `MayHost` refuses people the club doesn't know as members (`members-only`: someone signed in who is not a member; name-only members count as members) and, for anyone but an organiser, a closed host call (`host-call-closed`).
 - **Phases:** Host call: opens when the game night opens and closes on the club's host-call deadline.
 - **Messages:** declares "offering opens" (`NominationsOpen`) for the phase it runs (in Democracy, the host call), with its wording, its "Nominate games" link and its row on My messages (`Messages`). Notifications sends it.
 - **Data:** none of its own. Nominations are Selection's data.

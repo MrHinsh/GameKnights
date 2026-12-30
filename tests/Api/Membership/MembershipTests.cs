@@ -58,7 +58,7 @@ public sealed class MembersTests(ApiApp app) : IClassFixture<ApiApp>
         var visitor = await app.Anonymous.Get("/api/me/club").Ok();
         Assert.Equal(["clubName", "theme"], visitor.EnumerateObject().Select(p => p.Name));
 
-        // Someone who signed in but has not joined has a name and no club link.
+        // Someone signed in who is not a member has a name and no club link.
         var (newcomer, _) = await app.NewAccountAsync("frame-not-joined@example.test", "Not Joined Yet");
         var theirs = await newcomer.Get("/api/me/club").Ok();
         Assert.Equal(["clubName", "theme", "name"], theirs.EnumerateObject().Select(p => p.Name));

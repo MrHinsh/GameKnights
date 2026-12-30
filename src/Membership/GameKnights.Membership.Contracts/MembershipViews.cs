@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 namespace GameKnights.Membership.Contracts;
 
 /// <summary>
-/// A club member; Role is null for an account holder who hasn't joined. IsNew: new to the club for the
+/// A person on the Members page; Role is null for an account holder who is not a member. IsNew: new to the club for the
 /// current night, automatically for their first nights or as an organiser marked them (FR-022b).
 /// </summary>
 /// <param name="ClaimedName">The name-only member this account claimed as itself (FR-006a, T234), until an organiser undoes it.</param>
