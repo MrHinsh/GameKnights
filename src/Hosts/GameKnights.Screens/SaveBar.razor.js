@@ -116,17 +116,37 @@ function check(state) {
   state.checks++;
   arm(state);
   setTimeout(async () => {
-    let changes = null;
-    try {
-      changes = await state.ref.invokeMethodAsync('HasUnsavedChanges');
-    } catch {
-      // The page has gone, or its connection has: what was held goes on unless changes are already known.
-    }
+    const lost = connectionLost();
+    // null: the page has gone. Blazor leaves the question waiting while the connection is down, so an answer that comes
+    // after the person was let go on still says whether anything is unsaved.
+    const answer = state.ref.invokeMethodAsync('HasUnsavedChanges').catch(() => null);
+    let waiting = true;
+    answer.then(changes => {
+      if (!waiting && changes !== null && guarded === state) setDirty(changes);
+    });
+    const changes = await Promise.race([answer, lost.promise]);
+    waiting = false;
+    lost.stop();
     if (guarded !== state) return;
     state.checks--;
     if (changes !== null) setDirty(changes);
+    // With no answer, what was held goes on unless changes are already known.
     if (!state.checks) release(state, changes !== null);
   });
+}
+
+// Gives null once the page has lost its connection, as Blazor marks it on the reconnect banner (App.razor).
+function connectionLost() {
+  const banner = document.getElementById('components-reconnect-modal');
+  const down = () => /\bcomponents-reconnect-(show|retrying|failed|rejected|paused|resume-failed)\b/.test(banner?.className ?? '');
+  let watch = null;
+  const promise = new Promise(resolve => {
+    if (down()) { resolve(null); return; }
+    if (!banner) return;
+    watch = new MutationObserver(() => { if (down()) resolve(null); });
+    watch.observe(banner, { attributes: true, attributeFilter: ['class'] });
+  });
+  return { promise, stop: () => watch?.disconnect() };
 }
 
 // The last answer is in: a held link or back asks, or goes on.

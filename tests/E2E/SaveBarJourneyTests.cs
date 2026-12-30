@@ -378,6 +378,102 @@ public class SaveBarJourneyTests(OwnClubApp app) : IClassFixture<OwnClubApp>
         await Assertions.Expect(page).ToHaveURLAsync(new Regex("/organiser/policies$"));
     }
 
+    /// <summary>A page that has lost its connection can't say what is unsaved, so a link or back pressed after a change goes on.</summary>
+    [Theory]
+    [InlineData(PoliciesLink)]
+    [InlineData("back")]
+    public async Task Leaving_with_the_connection_lost_goes_on(string leave)
+    {
+        var page = await app.OrganiserAtAsync("/organiser/policies", "/organiser/policies");
+        var connections = new System.Collections.Concurrent.ConcurrentBag<IWebSocketRoute>();
+        var lost = false;
+        await page.RouteWebSocketAsync(new Regex("/_blazor"), ws =>
+        {
+            if (Volatile.Read(ref lost))
+            {
+                _ = ws.CloseAsync();
+                return;
+            }
+
+            ws.ConnectToServer();
+            connections.Add(ws);
+        });
+        await page.GotoAsync(app.BaseUrl + "/organiser/club");
+        await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
+        var was = await page.Locator("#cvenue").InputValueAsync();
+        Assert.NotEmpty(connections);
+        Volatile.Write(ref lost, true);
+        foreach (var ws in connections)
+        {
+            await ws.CloseAsync();
+        }
+
+        await ChangeAndAsync(page, "#cvenue", was + " (lost)", leave);
+        await Assertions.Expect(page).ToHaveURLAsync(new Regex("/organiser/policies$"));
+    }
+
+    /// <summary>Back straight after a button changes something is held for the answer, then asks.</summary>
+    [Fact]
+    public async Task Back_the_moment_a_button_changes_something_still_asks()
+    {
+        var page = await app.OrganiserAtAsync("/organiser/club", "/organiser/club");
+        await page.GotoAsync(app.BaseUrl + "/organiser/policies");
+        await GuardedAsync(page);
+        await page.EvaluateAsync("""
+            () => {
+              document.querySelector("main button[aria-label^='Move down']:not(:disabled)").click();
+              history.back();
+            }
+            """);
+        await Assertions.Expect(page.GetByRole(AriaRole.Dialog, new() { Name = "Leave without saving?" })).ToBeVisibleAsync();
+        await Assertions.Expect(page).ToHaveURLAsync(new Regex("/organiser/policies$"));
+    }
+
+    /// <summary>A reload while a field is still being typed in asks the browser's own question.</summary>
+    [Fact]
+    public async Task Reloading_while_still_typing_asks()
+    {
+        var page = await app.OrganiserAtAsync("/organiser/club", "/organiser/club");
+        await GuardedAsync(page);
+        // A field the page hears of only when it is left, so nothing but the typing says there may be a change.
+        var newcomers = page.Locator("#cnew");
+        await newcomers.ClickAsync();
+        var asked = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        page.Dialog += async (_, d) => { asked.TrySetResult(d.Type); await d.DismissAsync(); };
+
+        await page.Keyboard.TypeAsync("1");
+        await Assertions.Expect(Bar(page)).ToBeHiddenAsync();
+        await page.EvaluateAsync("() => { location.reload(); }");
+        Assert.Equal("beforeunload", await asked.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken));
+    }
+
+    /// <summary>A change made after the page is live, while the save bar's script still loads, is asked about once it has.</summary>
+    [Fact]
+    public async Task A_change_made_while_the_save_bar_starts_is_not_missed()
+    {
+        var page = await app.OrganiserAtAsync("/organiser/nights", "/organiser/nights");
+        var asked = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var letGo = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        await page.RouteAsync("**/SaveBar.razor*.js*", async route =>
+        {
+            asked.TrySetResult();
+            await letGo.Task;
+            await route.ContinueAsync();
+        });
+        await page.Locator("a[href='/organiser/club']").First.EvaluateAsync("a => a.click()");
+        await asked.Task.WaitAsync(TimeSpan.FromSeconds(15), TestContext.Current.CancellationToken);
+        var venue = page.Locator("#cvenue");
+        await venue.FillAsync(await venue.InputValueAsync() + " (early)");
+        await Assertions.Expect(Bar(page)).ToContainTextAsync("1 unsaved change");
+        letGo.SetResult();
+        await GuardedAsync(page);
+        await AsksBeforeLeavingAsync(page);
+
+        await page.Locator("a[href='/organiser/policies']").First.EvaluateAsync("a => a.click()");
+        await Assertions.Expect(page.GetByRole(AriaRole.Dialog, new() { Name = "Leave without saving?" })).ToBeVisibleAsync();
+        await Assertions.Expect(page).ToHaveURLAsync(new Regex("/organiser/club$"));
+    }
+
     /// <summary>Leaving while the save bar's script is still loading leaves nothing behind: the next page works and never asks.</summary>
     [Fact]
     public async Task Leaving_while_the_save_bar_starts_leaves_no_question_behind()
