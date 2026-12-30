@@ -30,7 +30,7 @@ const phoneCard = v => c => `<article class="gk-card"><div class="gk-art" style=
 const chip = (label, on) => `<button type="button" class="gk-chip${on ? ' gk-on' : ''}"${label.startsWith('Complexity') ? ' data-gk-open="cx"' : ''}>${label} ▾</button>`;
 const deskFilters = on => `<div class="gk-card" style="flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px"><span class="gk-input gk-ph" style="flex:0 0 260px">Search games</span>${on ? chip('Game type: Family, Strategy', 1) : chip('Game type')}${chip('Players')}${chip('Playing time')}${on ? chip('Complexity: Medium (2–3)', 1) : chip('Complexity')}${chip('Owner')}${on ? chip('Mechanisms: Tile Placement', 1) : chip('Mechanisms')}${on ? '<button type="button" class="gk-link">Clear</button>' : ''}<div class="gk-line" style="flex-basis:100%"><span class="gk-muted gk-small" style="flex:1">${on ? D.collection.filtered + ' · Game type: Family, Strategy · Complexity: Medium (2–3) · Mechanisms: Tile Placement' : D.collection.total}</span>${sort}</div></div>`;
 const head = `<h1 class="gk-h1">Collection</h1><p class="gk-muted" style="margin:0">Every game in members' collections, and who owns it. ${D.collection.total}.</p>`;
-/* v: a club visitor, who owns nothing here. */
+/* v: a member with no account, who owns nothing here. */
 const desk = (on, v) => `${head}${deskFilters(on)}<div class="gk-grid3">${(on ? filtered : cards).map(card(v)).join('')}</div><div class="gk-line"><span class="gk-muted gk-small">1–24 of ${on ? 31 : '2,730'}</span><button type="button" class="gk-btn">Next page</button></div>`;
 const sheet = GK.filterSheet({ groups: GK.gameFilterGroups({ type: F.type, weight: F.weight, all: true }).concat([['Owner', D.collection.owners]]), more: [['Mechanisms', ['Tile Placement', 'Hand Management', 'Worker Placement', 'Cooperative Game'], F.mech]], count: 'Show 31 games' });
 const phone = v => `${head.replace('gk-muted" style', 'gk-muted gk-small" style')}<div class="gk-line" style="flex-wrap:nowrap"><span class="gk-input gk-ph" style="flex:1">Search games</span><button type="button" class="gk-btn gk-on" data-gk-open="fs">Filters · 3</button></div><div class="gk-chips"><button type="button" class="gk-chip gk-on">Family, Strategy ✕</button><button type="button" class="gk-chip gk-on">Medium (2–3) ✕</button><button type="button" class="gk-chip gk-on">Tile Placement ✕</button></div><div class="gk-line"><span class="gk-muted gk-small" style="flex:1">${D.collection.filtered}</span>${sort}</div>${filtered.map(phoneCard(v)).join('')}`;
@@ -40,7 +40,7 @@ GK.board({
   page: 'Collection',
   title: 'Collection',
   help: 'collection',
-  intro: 'For club members and everyone with the club link. Anyone else sees nothing of it, even signed in: an account that has not joined the club through its link does not count. Everyone reaches Collection from the header and, on a phone, from the Me menu; a member from Home too. Each desktop chip opens a dialog of tick boxes, with Clear and Close; Complexity, Mechanisms and Owner each take several. "By name ▾" opens the shared Sort sheet: Most wanted (the games most people want to play first), By name, Complexity, Playing time; the chip shows the order in use. Your own games say "Owned by you". From page 2, "Previous page" is beside "Next page". A game that is not on BGG shows "Rules link" only when a link is set. On a phone the filters are the filter sheet (Game type, Players, Playing time, Complexity, Owner; Mechanisms under More filters).',
+  intro: 'For members. Someone signed in who has never used the club link is not a member and sees nothing of it. Everyone reaches Collection from the header and, on a phone, from the Me menu; a member with an account from Home too. Each desktop chip opens a dialog of tick boxes, with Clear and Close; Complexity, Mechanisms and Owner each take several. "By name ▾" opens the shared Sort sheet: Most wanted (the games most people want to play first), By name, Complexity, Playing time; the chip shows the order in use. Your own games say "Owned by you". From page 2, "Previous page" is beside "Next page". A game that is not on BGG shows "Rules link" only when a link is set. On a phone the filters are the filter sheet (Game type, Players, Playing time, Complexity, Owner; Mechanisms under More filters).',
   rows: [
     { frames: [{ label: 'Desktop · member Sam · no filters', html: GK.desktop({ who: 'sam', current: 'Collection', body: desk(false), overlay: cx([]) + sortOv() }) }] },
     { frames: [{ label: 'Desktop · member Sam · Game type Family, Strategy · Complexity Medium (2–3) · Mechanisms Tile Placement', html: GK.desktop({ who: 'sam', current: 'Collection', body: desk(true), overlay: cx(F.weight) + sortOv() }) }] },
@@ -50,10 +50,10 @@ GK.board({
       { label: 'Phone · member Sam · the filter sheet open', html: GK.phone({ who: 'sam', tab: 'Me', body: phone(), overlay: sheet, open: 'fs' }) }
     ]},
     { frames: [
-      { label: 'Phone · club visitor, no account · Collection', html: GK.phone({ who: 'visitor', tab: 'Me', body: phone(true), overlay: sheet + sortOv() }) },
-      { label: 'Phone · club visitor, no account · Me', html: GK.phone({ who: 'visitor', tab: 'Me', meCurrent: 'Collection', open: 'me', body: phone(true), overlay: sheet }) }
+      { label: 'Phone · member with no account · Collection', html: GK.phone({ who: 'visitor', tab: 'Me', body: phone(true), overlay: sheet + sortOv() }) },
+      { label: 'Phone · member with no account · Me', html: GK.phone({ who: 'visitor', tab: 'Me', meCurrent: 'Collection', open: 'me', body: phone(true), overlay: sheet }) }
     ]},
-    { frames: [{ label: 'Desktop · club visitor, no account · Game type Family, Strategy · Complexity Medium (2–3) · Mechanisms Tile Placement · the Complexity dialog open', html: GK.desktop({ who: 'visitor', current: 'Collection', body: desk(true, true), overlay: cx(F.weight) + sortOv(), open: 'cx' }) }] }
+    { frames: [{ label: 'Desktop · member with no account · Game type Family, Strategy · Complexity Medium (2–3) · Mechanisms Tile Placement · the Complexity dialog open', html: GK.desktop({ who: 'visitor', current: 'Collection', body: desk(true, true), overlay: cx(F.weight) + sortOv(), open: 'cx' }) }] }
   ]
 });
 }

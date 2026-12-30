@@ -85,7 +85,7 @@ function sheet(o) {
   if (o.tables) { o.tables.forEach(([g, s, max], i) => { const m = s.includes(me) || !!o.noSit, own = s.includes(me); t += `<div class="sv-card${own ? ' sv-mine' : ''}">${r(`Table ${n2(i + 1)}:`, g, 'sv-t')}${[1, 2, 3, 4, 5, 6].map(p => r(`Player ${p}:`, s[p - 1] || (p <= max && !m ? 'Sit here' : ''), (p > max ? 'sv-dim' : '') + (!s[p - 1] && p <= max && !m ? ' sv-sit' : ''))).join('')}</div>`; }); }
   else for (let i = 1; i <= 3; i++) t += `<div class="sv-card">${r(`Table ${n2(i)}:`, '', 'sv-t')}${[1, 2, 3, 4, 5, 6].map(p => r(`Player ${p}:`, '', p > 4 ? 'sv-dim' : '')).join('')}</div>`;
   t += '</div>';
-  /* Useful links: the same for everyone with the club link, except how you add your own games. o.noWants: nobody has a list yet. */
+  /* Useful links: the same for every member, except how you add your own games. o.noWants: nobody has a list yet. */
   const W = D.wants, person = me && D.people[me.toLowerCase()], member = !!person && !!person.account, BGG = '<a href="https://boardgamegeek.com" target="_blank" rel="noopener noreferrer">BoardGameGeek ↗</a>';
   const how = member && person.bgg
     ? '<p class="sv-ln"><b>To change your list:</b> mark games "Want to Play" in your collection on ' + BGG + '. Changes show here by the next day.</p>'
@@ -158,7 +158,7 @@ const p5 = GK.phone({ who: 'sam', tab: 'Nights', before: GK.viewLine('Sheet view
 const d2 = GK.desktop({ who: 'sam', current: 'Nights', before: GK.viewLine('Sheet view') + GK.hero({ bare: true, coming: true }) + '<div style="display:flex;flex-direction:column">' + GK.helpCard('Sheet view', D.help.sheetView) + '</div>' + sw('Tap your own cards to fill them in; changes save as you go.') + meLine,
   body: sheet({ day: 'Monday', me: 'Sam', saved: true, hosts: SH.hosts, att: third, total: n28.coming }) });
 
-/* The Useful links column. k: 'robin' (has a BGG username), 'copied' (Robin, after Copy), 'none' (nobody has a list yet) or 'visitor' (not signed in); otherwise Sam, with no BGG username. */
+/* The Useful links column. k: 'robin' (has a BGG username), 'copied' (Robin, after Copy), 'none' (nobody has a list yet) or 'visitor' (a member with no account); otherwise Sam, with no BGG username. */
 const linksF = (desk, k) => { const vis = k === 'visitor', rob = k === 'robin' || k === 'copied'; return GK[desk ? 'desktop' : 'phone']({ who: vis ? 'visitor' : rob ? 'robin' : 'sam', tab: 'Nights', current: 'Nights', before: GK.viewLine('Sheet view') + GK.hero({ bare: true, phone: !desk, coming: !vis }) + '<div style="display:flex;flex-direction:column">' + GK.helpCard('Sheet view', D.help.sheetView) + '</div>' + sw(desk ? 'Tap your own cards to fill them in; changes save as you go.' : 'swipe sideways') + (vis ? '' : rob ? meLine.replace('<b>Sam</b> · Participant 05', '<b>Robin</b>') : meLine),
   body: sheet({ day: 'Monday', me: vis ? undefined : rob ? 'Robin' : 'Sam', noWants: k === 'none', hosts: SH.hosts, att: vis ? SH.participants.filter(x => x[0] !== 'Sam') : SH.participants, total: vis ? n28.comingWithoutSam : n28.coming }).replace('class="sv-sheet"', 'class="sv-sheet sv-at-links"'), overlay: GK.toast('Club link copied.', { k: 'copied', open: k === 'copied' }) }); };
 
@@ -173,9 +173,9 @@ GK.board({
   intro: 'The Night page on a Democracy night, laid out as the sign-up sheet. You fill in only your own cards; tapping one of your cells opens a sheet to choose from, and every choice saves at once. Everyone else\'s cards are read only.',
   rows: [
     { frames: [
-      { label: 'Phone 1 · club visitor from the club link · "+ Attending this week" tapped with no name', html: p1 },
+      { label: 'Phone 1 · member with no account, from the club link · "+ Attending this week" tapped with no name', html: p1 },
       { label: 'Phone 2 · Sam · tapping your 2nd Choice', html: p2 },
-      { label: 'Phone 3 · Thursday 31 December one-off · full · club visitor, no name yet', html: p3 },
+      { label: 'Phone 3 · Thursday 31 December one-off · full · member with no account, no name yet', html: p3 },
       { label: 'Phone 4 · Sam · 31 December, hosts offering · tapping "Host games" · the shared game finder', html: p4 }
     ], notes: `<h3>The point: replace the Google Sheet with the app</h3><ul>
       <li>The club link goes to the app instead of the Google Sheet. Sheet view makes the move painless: it looks like the sheet, so nobody has to learn anything on day one.</li>
@@ -215,7 +215,7 @@ GK.board({
       <li><b>Want to play</b> lists the games on members' BoardGameGeek want-to-play lists, the most wanted first, then by name, with how many want each and who. It shows 6, then "Showing 6 of 48" and "Show more", which adds more in place (Phone 15). It can't be changed here: each person changes their own on BoardGameGeek, and the app reads each list again about once a day.</li><li><b>How to change it</b> comes before the list, so nobody has to scroll for it: mark games "Want to Play" on BoardGameGeek, and they show here by the next day.</li>
       <li>Someone signed in with no BGG username is told to add it on My account first (Phone 16). While your own list is first being read, a line above the steps says "Reading your BGG collection: it shows here in a few minutes." If BoardGameGeek can't give your list, that line says why, for example "BoardGameGeek has no user called "[your BGG username]". Check your BGG username on My account."</li><li>If the app can't load your list for this page, a line above "To change your list" says "Your list didn't load." with "Try again", which asks for your list again and nothing else. The rest of the column stays, as ${GK.a('Loading')} says for every page. ${GK.newTag()}</li>
       <li>With nobody's list to show, it says "Nobody has a want-to-play list yet." (Phone 17).</li>
-      <li>Everyone with the club link sees the whole column, names included, as they see names and choices on the rest of the sheet. ${GK.a('Collection')} is open to the same people. Anyone else sees neither, even signed in: an account that has not joined the club through its link does not count. Signing in or creating an account from here joins the club, because the visitor came by its link. A visitor, or someone with only a name, is told to create an account or sign in first, to add their own games (Phone 18).</li>
+      <li>Every member sees the whole column, names included, as they see names and choices on the rest of the sheet. They see ${GK.a('Collection')} too. Someone signed in who has never used the club link is not a member and sees neither. A member with no account is told to create an account or sign in first, to add their own games (Phone 18).</li>
       <li>The one link, "BoardGameGeek ↗", opens in a new tab, so the sheet stays open: your own want-to-play list there, or BoardGameGeek's home page if you have no BGG username. Each game's details and tutorial are on its card in the popups.</li></ul>
       <h3>Colours</h3><ul>
       <li>The sheet's colours are the theme roles: the gold Nominations column is --accent on --accent-ink, the blue Voting column --accent-2 on --accent-2-ink, Tables --surface and Useful links --bar.</li></ul>` },
@@ -230,7 +230,7 @@ GK.board({
     { frames: [{ label: 'Phone 15 · Robin, with a BGG username · Useful links ' + GK.newTag(), html: linksF(0, 'robin') }, { label: 'Desktop · Robin, with a BGG username · after tapping Copy ' + GK.newTag(), html: linksF(1, 'copied') }] },
     { frames: [{ label: 'Phone 16 · Sam, with no BGG username · Useful links ' + GK.newTag(), html: linksF(0) }, { label: 'Desktop · Sam, with no BGG username · Useful links ' + GK.newTag(), html: linksF(1) }] },
     { frames: [{ label: 'Phone 17 · Sam · nobody has a want-to-play list yet ' + GK.newTag(), html: linksF(0, 'none') }, { label: 'Desktop · Sam · nobody has a want-to-play list yet ' + GK.newTag(), html: linksF(1, 'none') }] },
-    { frames: [{ label: 'Phone 18 · club visitor, not signed in · Useful links ' + GK.newTag(), html: linksF(0, 'visitor') }, { label: 'Desktop · club visitor, not signed in · Useful links ' + GK.newTag(), html: linksF(1, 'visitor') }] }
+    { frames: [{ label: 'Phone 18 · member with no account · Useful links ' + GK.newTag(), html: linksF(0, 'visitor') }, { label: 'Desktop · member with no account · Useful links ' + GK.newTag(), html: linksF(1, 'visitor') }] }
   ]
 });
 document.querySelectorAll('.sv-at-join').forEach(e => { const b = [...e.querySelectorAll('.sv-vote .sv-add')].pop(); e.scrollLeft = e.querySelector('.sv-vote').offsetLeft - e.querySelector('.sv-host').offsetLeft; if (!e.closest('.gk-phone')) return; let s = e.parentElement; while (s && !(s.scrollHeight > s.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(s).overflowY))) s = s.parentElement; if (s) s.scrollTop += b.getBoundingClientRect().top - s.getBoundingClientRect().top - 300; });

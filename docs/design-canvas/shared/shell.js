@@ -93,13 +93,13 @@ window.GK = (function () {
   const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const a = (name, text, attrs) => `<a href="${href(name)}"${attrs || ''}>${text == null ? name : text}</a>`;
 
-  /* who: 'sam' (member), 'robin' (organiser and system admin), 'martin' (system admin), 'visitor' (club visitor, no name yet),
-     'visitorNamed' (club visitor who has given a name on this device: Kim), 'signedOut' */
+  /* who: 'sam' (member), 'robin' (organiser and system admin), 'martin' (system admin), 'visitor' (member with no account, no name yet),
+     'visitorNamed' (member with no account who has given a name on this device: Kim), 'signedOut' */
   const roleOf = who => who === 'sam' || who === 'ellis' || (D.people[who] && D.people[who].role === 'member') ? 'member' : who === 'robin' || who === 'martin' ? 'admin' : who === 'visitor' ? 'visitor' : who === 'visitorNamed' ? 'visitorNamed' : 'signedOut';
   const nameOf = who => D.people[who] && D.people[who].name;
 
   const newTag = () => '<span class="gk-new">NEW</span>';
-  /* The brand goes to Home: signed in, Home (signed in); signed out or a visitor, Home (signed out). */
+  /* The brand goes to Home: signed in, Home (signed in); signed out or with no account, Home (signed out). */
   const brand = who => `<a class="gk-brand" href="${href(who && D.roles[roleOf(who)] && !D.roles[roleOf(who)].signIn ? 'Home' : 'Home (signed out)')}"><span class="gk-mark">${D.club.mark}</span>${D.club.name}</a>`;
 
   /* Desktop header: brand · Nights · Past nights · Collection · Stats · Organise · Admin (system admins) · name ▾ */

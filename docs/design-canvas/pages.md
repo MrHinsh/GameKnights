@@ -7,17 +7,17 @@ approval of the change to this file.
 | Page | Route | Parent | Who | Board |
 |---|---|---|---|---|
 | Home | `/` | — | Everyone (signed out it welcomes; signed in it is your home) | `game-nights/core/Welcome.dc.html`, `Home.dc.html` |
-| Nights | `/n/{link}` | Home | Anyone with the link | `game-nights/core/NightsList.dc.html` |
-| Night page | `/n/{link}/nights/{nightId}` | Nights | Anyone with the link | `game-nights/core/NightPage.html`, `selection/modes/democracy/SheetView.dc.html` |
-| My picks | `/n/{link}/nights/{nightId}/picks/{personId}` | Night page | Anyone with the link | `selection/participant-choice/ranked-choice/MyPicks.html` |
-| Tables | `/n/{link}/nights/{nightId}/tables` | Night page, Past night (its back link returns to whichever opened it) | Anyone with the link | `game-nights/core/Tables.dc.html` |
-| Past nights | `/past-nights` | Home | Club members | `game-nights/core/PastNights.dc.html` |
-| Past night | `/past-nights/{date}` | Past nights | Club members | `game-nights/core/PastNight.dc.html` |
-| Collection | `/collection` | Home | Anyone with the link, and club members | `library/core/Collection.dc.html` |
-| Stats | `/stats` | Home | Club members | `stats/core/Stats.dc.html` |
-| My account | `/me` | Home | Signed-in members | `hosts/core/MyAccount.dc.html` |
-| Notifications | `/me/notifications` | My account | Signed-in members, and visitors who have given a name (name-only) | `notifications/core/Notifications.html` |
-| AI assistant | `/me/ai-assistant` | My account | Signed-in members | `hosts/core/AiAssistant.dc.html` |
+| Nights | `/n/{link}` | Home | Members | `game-nights/core/NightsList.dc.html` |
+| Night page | `/n/{link}/nights/{nightId}` | Nights | Members | `game-nights/core/NightPage.html`, `selection/modes/democracy/SheetView.dc.html` |
+| My picks | `/n/{link}/nights/{nightId}/picks/{personId}` | Night page | Members | `selection/participant-choice/ranked-choice/MyPicks.html` |
+| Tables | `/n/{link}/nights/{nightId}/tables` | Night page, Past night (its back link returns to whichever opened it) | Members | `game-nights/core/Tables.dc.html` |
+| Past nights | `/past-nights` | Home | Members with an account | `game-nights/core/PastNights.dc.html` |
+| Past night | `/past-nights/{date}` | Past nights | Members with an account | `game-nights/core/PastNight.dc.html` |
+| Collection | `/collection` | Home | Members | `library/core/Collection.dc.html` |
+| Stats | `/stats` | Home | Members with an account | `stats/core/Stats.dc.html` |
+| My account | `/me` | Home | Members with an account | `hosts/core/MyAccount.dc.html` |
+| Notifications | `/me/notifications` | My account | Members, with an account or name-only | `notifications/core/Notifications.html` |
+| AI assistant | `/me/ai-assistant` | My account | Members with an account | `hosts/core/AiAssistant.dc.html` |
 | Organise | `/organiser` | Home | Organisers | `game-nights/core/Organise.html` |
 | Night control | `/organiser/nights` | Organise | Organisers | `game-nights/core/NightControl.dc.html` |
 | New night | `/organiser/nights/new` | Night control, Series | Organisers | `game-nights/core/NewNight.dc.html` (Cancel returns to whichever page opened it) |

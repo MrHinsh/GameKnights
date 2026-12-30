@@ -46,7 +46,7 @@ window.GKD = (function () {
     member: { header: ['Nights', 'Past nights', 'Collection', 'Stats'], tabs: ['Nights', 'Me'], me: ['My account', 'Past nights', 'Collection', 'Stats', 'Sign out'] },
     organiser: { header: ['Nights', 'Past nights', 'Collection', 'Stats', 'Organise'], tabs: ['Nights', 'Organise', 'Me'], me: ['My account', 'Past nights', 'Collection', 'Stats', 'Sign out'] },
     admin: { header: ['Nights', 'Past nights', 'Collection', 'Stats', 'Organise', 'Admin'], tabs: ['Nights', 'Organise', 'Me'], me: ['My account', 'Past nights', 'Collection', 'Stats', 'Admin', 'Sign out'] },
-    /* A club visitor has the club link and no account: they see Collection; Past nights and Stats are members only and never shown.
+    /* A member with no account came by the club link: they see Collection; Past nights and Stats are for members with an account.
        With no name yet the Me menu is Collection and Sign in; with a name given it is the name, Notifications
        (the name-only page), Collection, "Forget me on this device" and Sign in. */
     visitor: { header: ['Nights', 'Collection'], tabs: ['Nights', 'Me'], me: ['Collection', 'Sign in'], signIn: true },
@@ -88,8 +88,8 @@ window.GKD = (function () {
     nightControl: "Every coming night, the step it is on and when each step opens and closes. Change one night's times, open a night, or add a New night.",
     myPicks: "Pick your 1st, 2nd and 3rd games, and mark others OK or Not for me. Choices save as you go. Hover, focus or tap a game's name to see its BGG mechanisms and description.",
     tables: "These are the night's tables. When an organiser opens the spare seats, you can take one here. Your own table is at the top when this browser knows who you are; every table shows its game, its host and the people at it.",
-    pastNight: "Read-only. Members and organisers see this page; visitors do not. A table's players include its host, once.",
-    pastNights: "Members and organisers see this page; visitors do not. A cancelled night stays in the list, marked cancelled. Search by a game, a host or a player.",
+    pastNight: "Read-only. Members with an account see this page. A table's players include its host, once.",
+    pastNights: "Members with an account see this page. A cancelled night stays in the list, marked cancelled. Search by a game, a host or a player.",
     myAccount: "Change the name the club sees and, if you like, add your BoardGameGeek and Board Game Arena usernames. Your sign-in is shown as it is and not changed here; choose where the club's emails go, or leave it empty for none. Sign out is in the Me menu.",
     notifications: "Tick Email, Browser or both for each notification and press Save. Browser notifications come only to the phones and computers where you pressed Enable notifications. The reminder times are the club's. You can change this at any time.",
     buildTables: "Build the night's tables here. Use How to build, or tick games in Games by points and seat people yourself: click a name to pick a table, focus a table to seat from Not seated with one click, or drag names on a computer. Checks lists problems with a fix; History keeps every build so you can restore one. Members see nothing until you publish, and nothing blocks publishing.",
@@ -102,7 +102,7 @@ window.GKD = (function () {
     export: "Export gives you the whole club's data as one JSON file, in the same shape as the club import file. A night's registrations and tables as CSV or on paper are in Night control.",
     backups: "Backups are copies of all the club's data, kept in the club's storage. They are taken on the schedule below, and you can take one now.",
     systemAdmins: "System admins can use these Admin pages. Pick them from the club's members who have an account. There is always at least one.",
-    stats: "Members see this page. Club shows what the club has played, offered and picked; My stats shows your own nights, and only you see it; My collection shows the games you own on BGG, and only you see it. Pick a year or All time. The stats are worked out again shortly after tables are published, a night is imported or cancelled, or people are merged, and \"Updated\" says when. A table's players are its host and the people seated, the host counted once."
+    stats: "Members with an account see this page. Club shows what the club has played, offered and picked; My stats shows your own nights, and only you see it; My collection shows the games you own on BGG, and only you see it. Pick a year or All time. The stats are worked out again shortly after tables are published, a night is imported or cancelled, or people are merged, and \"Updated\" says when. A table's players are its host and the people seated, the host counted once."
   };
   /* Notifications: one row for each message the club sends, in this order, each with Email and Browser, so any
      email can be turned off. Organisers have two more; a name-only participant has no role to change. */

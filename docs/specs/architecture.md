@@ -160,8 +160,8 @@ All under `src/Hosts/` ([hosts](hosts/README.md)):
   Sheet view reads the rest. It reads how many tables are published, never the tables, and a host's nominations only while
   Host games is open.
 - The Night page asks the browser for its width, the filters and the remembered presentation in one round trip.
-- A live page loads its data for the first draw and again when it goes live. The Tables page keeps the night from its
-  first draw.
+- A live page loads its data for the first draw and again when it goes live. What the first draw showed stays on screen
+  until the second load is in. The Tables page keeps the night from its first draw.
 - A page that shows what another capability does about a change waits 1.5 seconds, then reads once: Members after a
   merge is undone, and Night control when a new night has no phases yet.
 - No page's data is cached from one visit to the next. Stats' stored sheets and the remembered BGG searches are the only
@@ -206,7 +206,8 @@ All under `src/Hosts/` ([hosts](hosts/README.md)):
   a boundary test checks it. Saving Seating's defaults first fixes, in the same save, every open night and every
   cancelled night dated today or later (`IGameNightQueries.GetOpenOrRestorableAsync`) that Seating has not fixed,
   with the values still in force. Before the club's selection mode changes, Selection fixes the
-  same nights' own settings, saving each night by itself, and then saves the new mode.
+  same nights' own settings, in the same save as the new mode. Each of these two saves is one turn: a night that
+  opens meanwhile waits, then takes the new default.
 - **A night runs from its own settings:** its table building strategy and policy list are fixed when it opens, and
   each kept draft stores the rule data it was built with. Seating fixes a night's strategy and points when it opens
   (`GameNightOpened`): the night's own, else Seating's default then; GameNights stores only a strategy an organiser chose.

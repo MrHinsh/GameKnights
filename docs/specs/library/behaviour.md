@@ -17,7 +17,7 @@ What the system does.
 - `FetchedAt` is when a game's details were last saved, whether from BGG, the club import or a host. Nothing reads it.
 - When a host looks for a game to offer, the games the club already knows show at once, whatever the case typed. BGG's
   other games are added at the end when it answers. If it doesn't answer, the club's games stay, with "Try again", which
-  asks BGG again. The API and `search_games` refuse with `bgg-unavailable`, and answer when asked for `clubGamesOnly`.
+  searches the club's games and BGG again. The API and `search_games` refuse with `bgg-unavailable`, and answer when asked for `clubGamesOnly`.
   `otherBggGamesOnly` gives BGG's other games alone: those that would follow the club's games in the whole answer, and
   none for a pasted link to a game the club knows. Asking for both is refused with `invalid-filter`.
 - BGG's answer to a search is remembered until the site restarts; past 1,000 searches the oldest goes first. The same search
