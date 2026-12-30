@@ -62,7 +62,7 @@ People has no `.Razor` project of its own; its operations are in screens compose
 | See who I am signed in as | me read | `who_am_i` |
 | See and change my account | account read and save | `get_my_account`, `set_my_account` |
 | Set, change or clear my notifications email | `PUT /api/me/notifications-email` | `set_notifications_email` |
-| Say which name is me, or that I'm new | `GET /api/me/claim-name?q=`, `POST /api/me/claim-name` (both take the optional `link`, the club link, for someone who has not joined) | `claim_name` (also takes `link`) |
+| Say which name is me, or that I'm new | `GET /api/me/claim-name?q=`, `POST /api/me/claim-name` (both take the optional `link`, the club link, for someone who is not a member) | `claim_name` (also takes `link`) |
 | Organiser: see and dismiss name claims | `GET /api/members/claims`, `DELETE /api/members/{id}/claim-notice` | `list_name_claims`, `dismiss_name_claim` |
 | Organiser: undo a member's claim or an organiser's merge | `POST /api/members/{id}/undo-merge` | `undo_member_merge` |
 | Choose how Democracy nights are presented to me | `PUT /api/me/night-presentation` | `set_my_night_presentation` |

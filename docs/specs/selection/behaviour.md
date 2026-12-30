@@ -141,7 +141,7 @@ same sign-ups, picks and nominations.
   Sheet view does. An organiser can set anyone's picks at any time, audited: `PUT /api/game-nights/{id}/ballots/{personId}`, or
   `sign_up_for_member` with `picks` (ranked games only; it signs the person up if they aren't coming). On a cancelled night nobody can: `night-not-open`.
 - `get_my_picks` returns the places, the marks, the remembered marks and
-  `picksFillInOrder`, which the night's own answer and `set_my_picks` give too; both tools leave it out when the night can't be read. `list_offered_games` (and
+  `picksFillInOrder`, which the night's own answer and `set_my_picks` give too; when what can be picked can't be read, both tools are refused and `set_my_picks` saves nothing. `list_offered_games` (and
   `GET /api/me/nights/{id}`) takes optional `players`, `playTime` (`short`, `medium` or `long`) and
   `hidePicked`. `list_offered_games` also takes `complexity` (Light, Medium, Heavy, Very heavy or Not rated) and gives each game's. On My
   picks and the Night page the complexity filter offers Light, Medium and Heavy, and Heavy takes in very heavy; a game with no weight matches none of them.

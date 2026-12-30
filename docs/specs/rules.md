@@ -8,8 +8,12 @@ Words are used as in the [lexicon](lexicon.md).
 
 ## Taking part
 
-- **No account needed.** Anyone with the club link can sign up, host, pick games and see the tables, by typing or
-  picking a name. An account only protects a person's own entries. (GameNights, Membership; constitution I.)
+- **No account needed.** Members, and anyone not signed in who has the club link, can sign up, host, pick games and see
+  the tables; with the link, by typing or picking a name. An account only protects a person's own entries. (GameNights,
+  Membership; constitution I.)
+- **Someone signed in who is not a member sees nothing of the club.** Every page tells them they are not a member and
+  shows nothing else, and the API refuses them with `members-only` (403), with or without the club link. With the link
+  they can still say which name is theirs (`claim_name`).
 - **One name each.** A new name that someone in the club already uses is refused; the person is asked to add an
   initial or a nickname. (People.)
 - **Sign-up has no phase of its own.** People sign up while the host call or voting is open, and still can after
@@ -21,9 +25,9 @@ Words are used as in the [lexicon](lexicon.md).
   is full; when it has room, `already-waiting` for someone on the list and `people-waiting` for anyone else. Once the
   list is empty, anyone may take a free place. Lowering the limit keeps everyone already in. An organiser can add anyone
   past the limit or ahead of the list, and is never refused for want of a place. (`GameNight.NoPlaceFor`.)
-- **A full night has a waiting list.** Anyone the app knows (signed in, or a name-only member through the club link) may
-  join it, for themself only (`PUT /api/nights/{nightId}/wait`, `wait_for_place`); anyone else gets 401
-  `sign-in-or-name-required`. Joining is refused, in order: `night-not-found`, `night-not-open`, `already-registered`,
+- **A full night has a waiting list.** Any member (signed in, or a name-only member through the club link) may
+  join it, for themself only (`PUT /api/nights/{nightId}/wait`, `wait_for_place`); a visitor who is not signed in gets
+  401 `sign-in-or-name-required`. Joining is refused, in order: `night-not-found`, `night-not-open`, `already-registered`,
   `already-waiting`, and `night-has-room` when the night has room and nobody is waiting. (`GameNight.WaitForPlace`.)
 - **Free places go to the waiting list, in order.** While the host call or voting is open, when a place frees up or the
   limit is raised or removed, the first on the list gets it at once and is told by email and in the browser, as they

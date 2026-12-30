@@ -133,9 +133,9 @@ Two more each make one sign-in check:
 
 `currentNight` (`HomeCurrentNightView`) gives the night's `gameNightId` and `date`, how many are coming (`registered`), its attendee limit (`capacity`), its `phases` (each a `PhaseView`), its tables out by time (`tablesOutBy`), whether tables are published (`tablesPublished`) and the caller's own table (`table`, a `HomeTableView`: `tableNo`, `gameName`). While voting is open it also gives how many games the caller has ranked (`pickCount`), how many they can rank (`maxRanks`) and whether they said any game (`anyGame`); while the host call is open, how many games they are bringing (`nominationCount`). An open phase with no closing time in `phases` stays open until an organiser closes it, and Home says so.
 
-An organiser or system admin who is a member gets the member part as well. The API leaves out each part the caller's role doesn't allow. The welcome text is read only for someone not signed in; a visitor who is signed in but has not joined
+An organiser or system admin who is a member gets the member part as well. The API leaves out each part the caller's role doesn't allow. The welcome text is read only for someone not signed in; a visitor who is signed in but not a member
 gets the page's own text and no club data. How many are new is counted by the rule the Members page uses
-(`IManagePlacementRules.GetNewcomersAsync`). A Home page is 2 API calls in all, or 1 for someone signed in who has not joined, because Home's own content is not asked for. For a visitor who is not signed in and
+(`IManagePlacementRules.GetNewcomersAsync`). A Home page is 2 API calls in all, or 1 for someone signed in who is not a member, because Home's own content is not asked for. For a visitor who is not signed in and
 whose browser remembers a club link, Home first asks whether that link is current (`GetMyNameAsync`): if it is, they go
 straight to the club and Home's own content is not asked for; if it is not, Home makes 3 calls. The parity list names
 `GetHomeAsync` with `get_welcome_content` for the visitor's part. It exempts the member, organiser and system admin parts,
