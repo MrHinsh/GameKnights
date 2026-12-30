@@ -82,6 +82,7 @@ public class SignedInStateTests(RunningApp app)
         var page = await SignInAsSomeoneNewAsync($"joins-{Guid.NewGuid():N}@example.test");
 
         await Assertions.Expect(page.GetByText("You're signed in but not a club member yet. To join, open the club's link that the organisers share in the WhatsApp group.", new() { Exact = true })).ToBeVisibleAsync();
+        await Assertions.Expect(page.GetByText("To sign up and pick games, use the club link the organisers share in WhatsApp.", new() { Exact = true })).ToBeVisibleAsync();
 
         // Exactly what the sentence says: open the link. That page already has them as a member (#190).
         await page.GotoAsync(app.BaseUrl + app.ClubLinkPath);
