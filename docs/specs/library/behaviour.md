@@ -67,7 +67,7 @@ them, and the shared finder filters by them. Several chosen in one filter, such 
   want-to-play. From the moment they save or change it, their own want-to-play read gives the new username as waiting to be
   read, with no games. If an organiser then undoes their claim of a name, or any merge into their account, their account keeps the
   username it has at that moment, or none, and a username saved since is read again. An account with no username keeps a
-  collection that came with another name still merged into it. With several names merged in, it has the collection of the first; when that claim is undone, it
+  collection that came with another name still merged into it. With several names merged in, it has the collection of the first; when that merge is undone, it
   has that of the name merged in latest.
 - Collections are read again by the minute worker, each about a day after it was last read. A username changed or removed while
   it is being read takes nothing from that read. A read asked for while one is running is done again after it. A collection

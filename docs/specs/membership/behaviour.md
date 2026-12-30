@@ -64,7 +64,7 @@ The club's defaults for new nights, on `/organiser/club`. Nights already open ke
 
 - `/organiser/audit`: who did what, when and how, newest first, in the compact list: 25 on a phone and 50 on a desktop,
   then "Show more". An entry keeps its channel (signed in, the club link, for someone else, an import, or the app) and its
-  origin; the page shows how as Club link, AI assistant, The app or Website.
+  origin; the page shows how as Club link, AI assistant, The app, Website or, for a change on the schedule, Automatic.
 - Filters: night, person (who did it or whom it was about), kind, and a date range in the club's local dates.
 - `get_audit_log` and `GET /api/audit` also take the paging contract: `search` (words in who, when, the action or the change),
   `filter` (a kind), `page` and `pageSize` (25 or 50; left out, 50), with `total` in the answer and a page past the

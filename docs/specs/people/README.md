@@ -57,15 +57,15 @@ seeing each other's profiles.
     brought it has been undone.
   - A name's BGG collection always comes back, because the account's follows its own BGG username, which stays as it is.
   - What the account or an organiser has done since stays, and so does everything from another name still merged.
-- **Refusals.** A merge made before the app kept what a merge moves can't be undone (`merge-record-missing`), and a name that
-  isn't merged into that account is refused (`not-merged`). `no-claim` is for dismissing a claim.
+- **Refusals.** A merge made before 10 December 2026 can't be undone, because no system has a record of what it moved
+  (`merge-record-missing`), and a name that isn't merged into that account is refused (`not-merged`). `no-claim` is for dismissing a claim.
 - **How.** `UndoMerge` (`IUndoMerge.UndoAsync(nameOnly, account, organiser)`) undoes one name, however it was merged, and raises `PeopleMergeUndone` (`From`, the name;
   `To`, the account; `Actor`; `Channel`), as `PeopleMerged` does for a merge. Each system handles it and puts back its own
   part.
 - **Whether it can be undone** is whether People has its own merge record of the person. The upgrade step
-  `FillPeopleMergeRecords` adds one for each merge the other systems have a record of and People has not, from the
-  `PeopleMerged` events in its outbox. The event doesn't say whether the account
-  took the name's night presentation, so undoing one of these leaves the account's presentation as it is.
+  `FillPeopleMergeRecords` adds the missing one for each merge made on or after that date, from the `PeopleMerged` events
+  in People's own outbox. The event doesn't say whether the account took the name's night presentation, so undoing one of
+  these leaves the account's presentation as it is.
 
 ## Screens
 
