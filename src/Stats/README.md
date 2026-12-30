@@ -10,7 +10,7 @@ page loads the tab it shows, and each other tab when it is first chosen for a ye
   Contracts (nights, published tables, sign-ups, nominations, ballots, game weights, names), computes the club's and every
   member's stats for each year and for all time (`Domain/StatsCalculator`), and stores them as sheets in its own
   tables (`stats_StatsSheet`).
-- **Recomputed in the background.** Tables published or republished, past nights or tables imported, a night
+- **Recomputed in the background.** Tables published or republished, a published seat freed by a withdrawal (`PublishedSeatFreed`), past nights or tables imported, a night
   cancelled, restored or moved mark that night's year and all time out of date (`stats_StaleStats`); people merged or a
   merge undone mark every period. The workers' `StatsWorker` recomputes the marked periods every few seconds; with
   nothing ever computed it computes every period. A finished year is recomputed only when a change touches it.

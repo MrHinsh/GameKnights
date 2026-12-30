@@ -63,8 +63,8 @@ seeing each other's profiles.
   `To`, the account; `Actor`; `Channel`), as `PeopleMerged` does for a merge. Each system handles it and puts back its own
   part.
 - **Whether it can be undone** is whether People has its own merge record of the person. The upgrade step
-  `FillPeopleMergeRecords` adds one for each merge made since the other systems began keeping them (10 December 2026;
-  People began on 22 December), from the `PeopleMerged` events in its outbox. The event doesn't say whether the account
+  `FillPeopleMergeRecords` adds one for each merge the other systems have a record of and People has not, from the
+  `PeopleMerged` events in its outbox. The event doesn't say whether the account
   took the name's night presentation, so undoing one of these leaves the account's presentation as it is.
 
 ## Screens
