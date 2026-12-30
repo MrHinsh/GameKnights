@@ -29,7 +29,7 @@
         <p class="skeleton" role="status">Loading…</p>
     }
 }
-else if (ShowSheet && Areas.For(ScreenAreas.NightView) is { } nightView)
+else if (ShowSheet && Areas.For(ScreenAreas.NightView, View.Mode) is { } nightView)
 {
     @* #113: a Democracy night opens in Sheet view, the mode's own layout of this same night (no route of its own).
        This page only chooses the view; Sheet view has its own hero and help. *@
@@ -44,7 +44,7 @@ else
     var actions = !View.NotOpenYet && !View.Cancelled;
     var me = MeAsParticipant;
     var full = NightPlaceRules.IsFull(View.Capacity, View.Registered ?? 0);
-    @if (IsDemocracy && Areas.For(ScreenAreas.NightViewSwitch) is { } viewLine)
+    @if (Areas.For(ScreenAreas.NightViewSwitch, View.Mode) is { } viewLine)
     {
         <DynamicComponent Type="viewLine" Parameters="ViewLineParameters" />
     }
@@ -401,19 +401,17 @@ else
     /// </summary>
     [SupplyParameterFromQuery(Name = "view")] public string? ViewQuery { get; set; }
 
-    /// <summary>Sheet view and its view line are a Democracy night's alone: another mode's night is only this page.</summary>
-    private bool IsDemocracy => NightPresentationRules.IsDemocracy(View?.Mode);
+    /// <summary>The night's mode brings its own view of the night, so the night has two.</summary>
+    private bool HasOwnView => Areas.For(ScreenAreas.NightView, View?.Mode) is not null;
 
-    /// <summary>Sheet view shows in place of this page's own content when the night opened in it: the answer then holds the night's heading alone.</summary>
+    /// <summary>The mode's own view shows in place of this page's content when the night opened in it: the answer then holds the night's heading alone.</summary>
     private bool ShowSheet => View?.OpensAs == NightPresentation.WholeNight;
 
-    /// <summary>How this page asks for the night: as this visit says, else as this browser remembers, else as the API works out. Guided when no mode brings Sheet view.</summary>
-    private string OpenAs => Areas.For(ScreenAreas.NightView) is null ? NightPresentationName.Guided
-        : (NightPresentationName.Parse(ViewQuery) ?? RememberedPresentation) is { } asked ? NightPresentationName.Of(asked)
-        : "default";
+    /// <summary>How this page asks for the night: as this visit says, else as this browser remembers, else as the API works out.</summary>
+    private string OpenAs => (NightPresentationName.Parse(ViewQuery) ?? RememberedPresentation) is { } asked ? NightPresentationName.Of(asked) : "default";
 
     /// <summary>The night opened one way and this browser turned out to remember the other.</summary>
-    private bool OpenedOtherwise => IsDemocracy && NightPresentationName.Parse(OpenAs) is { } asked && View!.OpensAs != asked;
+    private bool OpenedOtherwise => HasOwnView && NightPresentationName.Parse(OpenAs) is { } asked && View!.OpensAs != asked;
 
     /// <summary>
     /// A name-only member's own view, read by the browser's own call once the page is live (the club-link cookie goes
@@ -441,8 +439,8 @@ else
         ["SignedIn"] = SignedIn,
         // The one remembered-name line, for a name that is not on the night yet.
         ["MyName"] = MyName,
-        ["PickingNotOpenYet"] = View?.Phases.Any(p => p.Kind == "Voting" && p.State == "Pending") ?? false,
-        ["PickingOpens"] = View?.Phases.FirstOrDefault(p => p.Kind == "Voting")?.OpensAt,
+        ["PickingNotOpenYet"] = View?.Phases.Any(p => p.Purpose == PhasePurpose.Voting && p.State == "Pending") ?? false,
+        ["PickingOpens"] = View?.Phases.FirstOrDefault(p => p.Purpose == PhasePurpose.Voting)?.OpensAt,
         ["PhaseTimes"] = View?.Phases.SelectMany(p => new[] { p.OpensAt, p.ClosesAt }).ToList() ?? [],
         ["Reads"] = SheetReads,
         ["OnRead"] = (Action<int, IReadOnlyCollection<Guid>?>)SheetWasRead,
@@ -524,7 +522,7 @@ else
     /// <summary>Offering has not opened, and this person can't offer before it does: one line says so, with no game finder (HostGames.html). A game an organiser offered for them already shows under it, read only.</summary>
     private bool OfferingNotOpenYet => HostCall is { CanNominate: false, HostCall.State: "Pending" };
 
-    private string OpensText => View!.Phases.FirstOrDefault(p => p.Kind == "HostCall")?.OpensAt is { } opens
+    private string OpensText => View!.Phases.FirstOrDefault(p => p.Purpose == PhasePurpose.HostCall)?.OpensAt is { } opens
         ? opens.ToLocalTime().ToString("dddd d MMMM 'at' HH:mm")
         : "soon";
 
@@ -549,7 +547,7 @@ else
             : "Voting has closed. You can still sign up; you'll come with no picks and be fitted in at a table.";
     }
 
-    private bool VotingClosed => View!.Phases.Any(p => p.Kind == "Voting" && p.State == "Closed");
+    private bool VotingClosed => View!.Phases.Any(p => p.Purpose == PhasePurpose.Voting && p.State == "Closed");
 
     /// <summary>Voting has closed and the host call is not open again, so a place that frees up is an organiser's to give.</summary>
     private bool NoPhaseGivesPlaces => VotingClosed && View!.Phases.All(p => p.State != "Open");
@@ -675,8 +673,8 @@ else
     {
         if (firstRender)
         {
-            // Only a Democracy night has two views; while the night is still being read, nobody knows yet that it isn't one.
-            var asksPresentation = SignedIn is null && Me is not null && ViewQuery is null && (View is null || IsDemocracy);
+            // Only a night whose mode brings its own view has two; while the night is still being read, nobody knows yet that it has one.
+            var asksPresentation = SignedIn is null && Me is not null && ViewQuery is null && (View is null || HasOwnView);
             // All this page needs of the browser, asked once.
             BrowserHolds held;
             try

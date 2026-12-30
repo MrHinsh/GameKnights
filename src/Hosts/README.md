@@ -2,7 +2,7 @@
 
 > **If you are editing a design, you MUST read [the design canvas rules](../../docs/design-canvas/README.md#reconcile) first.** No design is ever edited without a full reconcile of every page the change touches: one uniform design, with no contradictions, no duplicates and no inconsistencies.
 
-The projects that run the app and wire it together. Only hosts reference strategies.
+The projects that run the app and wire it together. Only hosts reference strategies. Club settings' "(default)" mark (`GameKnights.Web`) and Build tables' strategy when none is adopted (`GameKnights.Api`, `SeatingScreen`) take Seating's default, `ClubTableBuildingDefaults.Unset.TableBuilding`, never their own string; the screens find a phase by its purpose (`PhasePurpose`) on the phases from `ISelectionQueries.GetPhasesAsync`, and the seeds on the phase list (`GetPhaseListAsync`, then `ModePhase.WithPurpose`), never by a phase id; a selection mode's own screens are registered with their mode in `ScreenAssemblies.cs`, which `Program.cs` gives the mode's name, and a shared page asks `ScreenAreas` for them with the night's mode, never comparing its name; `tests/Architecture/StrategySnapshotTests.cs`, `tests/Integration/StrategySnapshotTests.cs` and `tests/Integration/StrategyKitTests.cs` prove every strategy of an opened night comes from the night's snapshot.
 
 | Project | What it does |
 | --- | --- |

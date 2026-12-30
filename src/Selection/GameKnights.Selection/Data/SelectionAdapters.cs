@@ -174,6 +174,16 @@ public sealed class SelectionRepository(SelectionDbContext db, RequestReads? rea
 
     public async Task<NightSettings?> GetNightSettingsAsync(GameNightId night, CancellationToken ct) => await GetNightSettingsAsync([night], ct) is [var settings] ? settings : null;
 
+    public async Task<IReadOnlySet<GameNightId>> GetNightsWithSettingsAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct) => nights.Count == 0
+        ? new HashSet<GameNightId>()
+        : (await db.NightSettings.Where(s => nights.Contains(s.GameNightId)).Select(s => s.GameNightId).ToListAsync(ct)).ToHashSet();
+
+    public async Task<IReadOnlySet<GameNightId>> GetNightsWithCompleteOwnPointsPerRankAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct) => nights.Count == 0
+        ? new HashSet<GameNightId>()
+        : (await db.NightSettings
+            .Where(s => nights.Contains(s.GameNightId) && s.PointsFirst != null && s.PointsSecond != null && s.PointsThird != null && s.PointsOk != null)
+            .Select(s => s.GameNightId).ToListAsync(ct)).ToHashSet();
+
     public async Task<NightSettings> AddNightSettingsOnceAsync(NightSettings settings, CancellationToken ct)
     {
         if (db.NightSettings.Local.FirstOrDefault(s => s.GameNightId == settings.GameNightId) is { } tracked)

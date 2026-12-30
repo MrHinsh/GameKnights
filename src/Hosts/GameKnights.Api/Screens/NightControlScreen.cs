@@ -1,4 +1,3 @@
-using GameKnights.Selection.Modes.Democracy;
 using System.Globalization;
 using GameKnights.GameNights.Contracts;
 using GameKnights.Membership.Contracts;
@@ -44,8 +43,8 @@ public sealed class NightControlScreen(
             // Its open phase; else the last one that has closed ("Voting closed"); "Not open yet" only before any opened.
             var phases = phasesOf[n.Id];
             var open = phases.FirstOrDefault(p => p.State == PhaseStateDto.Open);
-            var closed = phases.Where(p => p.State == PhaseStateDto.Closed).OrderBy(p => p.Kind).LastOrDefault();
-            var status = open is not null ? $"{PhaseName(open.Kind)} open" : closed is not null ? $"{PhaseName(closed.Kind)} closed" : "Not open yet";
+            var closed = phases.LastOrDefault(p => p.State == PhaseStateDto.Closed); // in the mode's own order
+            var status = open is not null ? $"{open.Purpose.Words(open.Kind)} open" : closed is not null ? $"{closed.Purpose.Words(closed.Kind)} closed" : "Not open yet";
             list.Add(new NightListItemView(n.Id.Value, n.Date, n.SeriesId is null ? $"{n.Name ?? "Game night"} · One-off" : $"{n.Name} · {status}", status));
         }
 
@@ -117,17 +116,15 @@ public sealed class NightControlScreen(
         };
 
         var list = selectionPhases.Select(p => new PhaseControlView(
-            p.Kind, PhaseName(p.Kind), p.State.ToString(), p.OpensAt, p.ClosesAt, When(p.State, p.OpensAt, p.ClosesAt),
-            p.Kind == Democracy.HostCall
+            p.Kind, p.Purpose.Words(p.Kind), p.State.ToString(), p.OpensAt, p.ClosesAt, When(p.State, p.OpensAt, p.ClosesAt),
+            p.Purpose == PhasePurpose.HostCall
                 ? $"{hosts} {(hosts == 1 ? "host" : "hosts")} offered {offered.Count} {(offered.Count == 1 ? "game" : "games")}"
-                : SavedBallots.PickedSummary(picked.Count, registered),
-            p.Locked)).ToList();
+                : p.Purpose == PhasePurpose.Voting ? SavedBallots.PickedSummary(picked.Count, registered) : "",
+            p.Locked, p.Purpose)).ToList();
 
         return new NightDetailView(night.Id.Value, night.Name, night.Date, night.StartTime, night.ClosingTime, night.Venue, night.Capacity,
             registered, night.SeriesId is null, picked.Count, list, published);
     }
-
-    private static string PhaseName(string kind) => kind == Democracy.HostCall ? "Host call" : Democracy.Voting;
 
     private async Task<PersonId?> OrganiserAsync(CancellationToken ct) =>
         await current.GetPersonIdAsync() is { } me && await membership.GetRoleAsync(me, ct) == RoleDto.Organiser ? me : null;

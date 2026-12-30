@@ -1,7 +1,7 @@
 @if (Current is not null)
 {
     <p class="phase @State.ToLowerInvariant()">
-        @Label(Current.Kind)
+        @Label(Current)
         @(State == "Open" ? (Current.ClosesAt is { } closes ? $"open until {closes.ToLocalTime():dddd HH:mm}" : "open until an organiser closes it") :
           State == "Pending" ? (Current.OpensAt is { } opens ? $"opens {opens.ToLocalTime():dddd HH:mm}" : "opens when the step before it closes") : "closed")
     </p>
@@ -20,5 +20,5 @@
         ?? Phases.FirstOrDefault(p => p.State == "Pending")
         ?? Phases.LastOrDefault();
 
-    private static string Label(string kind) => kind == "Voting" ? "Voting" : "Nominations";
+    private static string Label(PhaseView phase) => phase.Purpose == PhasePurpose.HostCall ? "Nominations" : phase.Purpose.Words(phase.Kind);
 }

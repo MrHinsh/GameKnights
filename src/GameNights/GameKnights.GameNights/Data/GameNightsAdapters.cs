@@ -120,6 +120,12 @@ public sealed class GameNightRepository(GameNightsDbContext db, RequestReads? re
     public Task<GameNightDto?> GetUpcomingNightAsync(GameNightId id, DateOnly today, CancellationToken ct) =>
         _reads.OnceAsync(this, (id, today), () => Open(today).Where(n => n.Id == id).Select(GameNightMap.Details).FirstOrDefaultAsync(ct));
 
+    public async Task<IReadOnlyList<(GameNightId Id, string? SelectionMode, string? TableBuilding)>> GetOpenOrRestorableAsync(DateOnly today, CancellationToken ct) =>
+        (await db.GameNights.Where(n => n.Status == GameNightStatus.Open || (n.Status == GameNightStatus.Cancelled && n.Date >= today))
+            .OrderBy(n => n.Date).ThenBy(n => n.StartTime)
+            .Select(n => new { n.Id, n.SelectionMode, n.TableBuilding }).ToListAsync(ct))
+            .Select(n => (n.Id, n.SelectionMode, n.TableBuilding)).ToList();
+
     public Task<GameNightDto?> GetNextNightOfAsync(PersonId person, DateOnly today, CancellationToken ct) =>
         Open(today, comingFirst: person).Select(GameNightMap.Details).FirstOrDefaultAsync(ct);
 
@@ -127,9 +133,6 @@ public sealed class GameNightRepository(GameNightsDbContext db, RequestReads? re
 
     public Task<IReadOnlyList<GameNightDto>> GetOpenAsync(DateOnly from, CancellationToken ct) =>
         _reads.OnceAsync<IReadOnlyList<GameNightDto>>(this, from, async () => await Open(from).Select(GameNightMap.Details).ToListAsync(ct));
-
-    public async Task<IReadOnlyList<GameNightDto>> GetCancelledFromAsync(DateOnly today, CancellationToken ct) =>
-        await db.GameNights.Where(n => n.Status == GameNightStatus.Cancelled && n.Date >= today).Select(GameNightMap.Details).ToListAsync(ct);
 
     public async Task<IReadOnlyList<GameNightDto>> GetBeforeAsync(DateOnly day, CancellationToken ct) =>
         await db.GameNights.Where(n => n.Date < day).Select(GameNightMap.Details).ToListAsync(ct);

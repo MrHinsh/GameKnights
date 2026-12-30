@@ -406,7 +406,7 @@ public sealed class SeatingScreen(
         var firsts = voters.Ballots.SelectMany(b => b.Choices.Where(c => c.Place == 0).Select(c => (b.Voter, c.Game))).ToDictionary(x => x.Voter, x => x.Game);
         var met = s.Draft.Sum(t => t.Seats.Count(p => firsts.TryGetValue(p, out var g) && g == t.GameId));
         return new BoardView(
-            s.AdoptedStrategy ?? "ByHand", s.AdoptedProposal, s.HandChanges, met, firsts.Count,
+            s.AdoptedStrategy ?? ClubTableBuildingDefaults.Unset.TableBuilding, s.AdoptedProposal, s.HandChanges, met, firsts.Count,
             items.Where(i => i.IsProblem).Select(View).ToList(), items.Where(i => !i.IsProblem).Select(View).ToList());
     }
     private async Task<IReadOnlyDictionary<GameNightId, IReadOnlyList<PublicTableView>>> PublicAsync(

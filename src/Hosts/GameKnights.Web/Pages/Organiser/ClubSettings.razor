@@ -75,7 +75,7 @@ else
     <section class="panel" aria-labelledby="sched">
         <h2 id="sched">Phase schedule <ChangedMark When="@Differs(5)" /></h2>
         <p class="note">When each phase opens and closes, counted from the night itself. You can still close, extend or reopen any phase by hand on the night.</p>
-        <PhaseScheduleEditor @bind-Value="Form.PhaseSchedule" />
+        <PhaseScheduleEditor @bind-Value="Form.PhaseSchedule" Phases="PhasesOf(Form.SelectionMode)" />
     </section>
 
     <section class="panel" aria-labelledby="mode">
@@ -100,7 +100,7 @@ else
                     <select id="cbuild" @bind="Form.TableBuilding">
                         @foreach (var s in Strategies)
                         {
-                            <option value="@s.Name">@s.DisplayName@(s.Name == "ByHand" ? " (default)" : "")</option>
+                            <option value="@s.Name">@s.DisplayName@(s.Name == ClubTableBuildingDefaults.Unset.TableBuilding ? " (default)" : "")</option>
                         }
                     </select>
                     <span class="note">Build tables opens with this; you can choose another on the night. @Strategies.FirstOrDefault(s => s.Name == Form.TableBuilding)?.HowItWorks</span>
@@ -205,6 +205,9 @@ else
 
     private IReadOnlyList<OptionChoiceView> Modes = [];
     private IReadOnlyList<OptionChoiceView> Strategies = [];
+
+    /// <summary>The phases the schedule sets: those of the selection mode chosen on this page.</summary>
+    private IReadOnlyList<SelectionModePhaseView> PhasesOf(string mode) => Modes.FirstOrDefault(m => m.Name == mode)?.ModePhases ?? [];
 
     private static readonly DayOfWeek[] Days = [DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday, DayOfWeek.Saturday, DayOfWeek.Sunday];
 
@@ -319,6 +322,7 @@ else
         // Everything is read before any of it shows: a change made between the form showing and Mark would count as what was
         // loaded, so the save bar would never offer to save it.
         var texts = await Api.GetWelcomeAsync();
+
         Fill(r.Value!);
         if (texts is { Ok: true, Value: { } welcome })
         {
@@ -444,7 +448,8 @@ else
     private async Task Save()
     {
         var r = await Api.SaveClubDefaultsAsync(new ClubDefaultsView(Form!.ClubName, Form.Venue, Form.ClosingTime,
-            Form.Tables is 0 ? null : Form.Tables, Form.Capacity is 0 ? null : Form.Capacity, Form.PhaseSchedule,
+            Form.Tables is 0 ? null : Form.Tables, Form.Capacity is 0 ? null : Form.Capacity,
+            PhaseRules.Format(PhaseRules.For(PhaseRules.Parse(Form.PhaseSchedule), PhasesOf(Form.SelectionMode).Select(p => p.Kind).ToList())),
             string.IsNullOrEmpty(Form.SelectionMode) ? null : Form.SelectionMode, string.IsNullOrEmpty(Form.TableBuilding) ? null : Form.TableBuilding,
             new BordaWeights(Form.First, Form.Second, Form.Third, Form.Ok), Form.NewcomerNights,
             MeetingDay: Form.MeetingDay, StartTime: Form.StartTime,

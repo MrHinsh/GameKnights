@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using GameKnights.Api.Client;
 using GameKnights.Api.Client.Screens;
+using GameKnights.Selection.Contracts;
 using ModelContextProtocol.Server;
 
 namespace GameKnights.GameNights.Mcp;
@@ -13,13 +14,13 @@ public sealed class NightTools
     public sealed record NightSummary(
         Guid GameNightId, DateOnly Date, TimeOnly StartTime, TimeOnly ClosingTime, string Venue,
         int? Capacity, int Registered, bool YouAreComing, bool HostCallOpen, bool VotingOpen, bool TablesPublished,
-        string? Name, string? Phase, string? PhaseState, DateTimeOffset? PhaseClosesAt, DateTimeOffset? OpensAt, bool YouAreHosting, bool Cancelled);
+        string? Name, string? Phase, string? PhaseState, DateTimeOffset? PhaseClosesAt, DateTimeOffset? OpensAt, bool YouAreHosting, bool Cancelled, PhasePurpose? PhasePurpose = null);
 
     /// <summary>The nights; Total, Page and PageSize only when a search, filter or page was asked for (FR-101-6).</summary>
     public sealed record UpcomingNights(string ClubName, IReadOnlyList<NightSummary> Nights, int? Total = null, int? Page = null, int? PageSize = null);
 
     [McpServerTool(Name = "list_upcoming_nights", ReadOnly = true, Idempotent = true)]
-    [Description("Every upcoming game night of the club, soonest first: date, times, venue, places taken, whether you are coming or hosting, the one-off's name, and its phase with when it closes (host call for nominating games, voting for picks, tables published), or when it opens if not open yet. Use a night's gameNightId with the other tools. Optionally search (name, venue or date), filter (all or coming) and page (25 or 50 a page; a page past the end gives the last; total says how many match).")]
+    [Description("Every upcoming game night of the club, soonest first: date, times, venue, places taken, whether you are coming or hosting, the one-off's name, and its phase (phase, phaseState and phasePurpose: HostCall for nominating games, Voting for picks, whatever the night's mode calls it) with when it closes, or when it opens if not open yet, or that its tables are published. Use a night's gameNightId with the other tools. Optionally search (name, venue or date), filter (all or coming) and page (25 or 50 a page; a page past the end gives the last; total says how many match).")]
     public static async Task<UpcomingNights> ListUpcomingNights(
         IClubApi api,
         [Description("Part of a night's name, venue or date, as December; empty for all.")] string? search = null,
@@ -35,7 +36,7 @@ public sealed class NightTools
     }
 
     [McpServerTool(Name = "get_night", ReadOnly = true, Idempotent = true)]
-    [Description("One game night in full: the games offered with their hosts (and BGG mechanisms and description; nominations says which of each host's games it is, by its number), who is coming with their picks (each by their \"Your name\"; you first, hosts marked Hosting, a host's untouched picks marked PicksAreDefault; places holds each pick in its own place, an all-zeros id where one is empty; anyGame when they will play any game in place of picks, preferredComplexity how heavy they would like it: Light, Medium or Heavy, null for no preference; ballotUpdatedAt when they last saved their picks, null when they never have), the most games you may rank, the tables once published, and on a full night or while anyone is on it the waiting list in order (waitingList), whether you are on it (callerIsWaiting) and whether you can join it (callerMayWait).")]
+    [Description("One game night in full: the games offered with their hosts (and BGG mechanisms and description; nominations says which of each host's games it is, by its number), who is coming with their picks (each by their \"Your name\"; you first, hosts marked Hosting, a host's untouched picks marked PicksAreDefault; places holds each pick in its own place, an all-zeros id where one is empty; anyGame when they will play any game in place of picks, preferredComplexity how heavy they would like it: Light, Medium or Heavy, null for no preference; ballotUpdatedAt when they last saved their picks, null when they never have), the most games you may rank, picksFillInOrder (how My picks fills places: true, its Pick button puts a game in the next place; false, it has 1st, 2nd and 3rd buttons), its phases, each with its purpose (HostCall or Voting; none when the night's mode doesn't name the phase), the tables once published, and on a full night or while anyone is on it the waiting list in order (waitingList), whether you are on it (callerIsWaiting) and whether you can join it (callerMayWait).")]
     public static async Task<OpenLinkView> GetNight(
         IClubApi api,
         [Description("The night's gameNightId from list_upcoming_nights.")] Guid gameNightId,
@@ -104,7 +105,7 @@ public sealed class NightTools
         n.GameNightId, n.Date, n.StartTime, n.ClosingTime, n.Venue, n.Capacity, n.Registered,
         me is { } id && n.RegisteredIds.Contains(id), n.HostCallOpen, n.VotingOpen, n.TablesPublished == true,
         n.Name, n.CurrentPhase?.Kind, n.CurrentPhase?.State, n.CurrentPhase?.ClosesAt, n.OpensAt,
-        me is { } host && (n.HostIds?.Contains(host) ?? false), n.Cancelled);
+        me is { } host && (n.HostIds?.Contains(host) ?? false), n.Cancelled, n.CurrentPhase?.Purpose);
 }
 
 /// <summary>The upcoming nights as a read-only resource, for assistants that read context before acting.</summary>

@@ -99,7 +99,13 @@ public sealed class InMemoryGameNights : IGameNightRepository
     /// <summary>Nothing delivers events here, so none is on its way.</summary>
     public Task<IReadOnlyList<RegistrationChanged>> GetUndeliveredRegistrationChangesAsync(CancellationToken ct) => Task.FromResult<IReadOnlyList<RegistrationChanged>>([]);
 
-    public Task<GameNight?> GetAsync(GameNightId id, CancellationToken ct) => Task.FromResult(All.FirstOrDefault(n => n.Id == id));
+    /// <summary>How many times one night was read by its id.</summary>
+    public int NightReads { get; private set; }
+    public Task<GameNight?> GetAsync(GameNightId id, CancellationToken ct)
+    {
+        NightReads++;
+        return Task.FromResult(All.FirstOrDefault(n => n.Id == id));
+    }
     private static List<GameNightDto> Details(IEnumerable<GameNight> nights) => nights.Select(n => n.ToDto()).ToList();
     private IEnumerable<GameNight> Open(DateOnly from) =>
         All.Where(n => n.Status == GameNightStatus.Open && n.Date >= from).OrderBy(n => n.Date).ThenBy(n => n.StartTime);
@@ -110,14 +116,24 @@ public sealed class InMemoryGameNights : IGameNightRepository
         Task.FromResult((Open(today).FirstOrDefault(n => n.Active.Any(r => r.PersonId == person)) ?? Open(today).FirstOrDefault())?.ToDto());
     public Task<IReadOnlyList<GameNightDto>> GetOpenAsync(CancellationToken ct) => GetOpenAsync(DateOnly.MinValue, ct);
     public Task<IReadOnlyList<GameNightDto>> GetOpenAsync(DateOnly from, CancellationToken ct) => Task.FromResult<IReadOnlyList<GameNightDto>>(Details(Open(from)));
+    /// <summary>How many times the nights a default change must fix were read.</summary>
+    public int OpenOrRestorableReads { get; private set; }
+    public Task<IReadOnlyList<(GameNightId Id, string? SelectionMode, string? TableBuilding)>> GetOpenOrRestorableAsync(DateOnly today, CancellationToken ct)
+    {
+        OpenOrRestorableReads++;
+        return Task.FromResult<IReadOnlyList<(GameNightId Id, string? SelectionMode, string? TableBuilding)>>(
+            All.Where(n => n.Status == GameNightStatus.Open || (n.Status == GameNightStatus.Cancelled && n.Date >= today))
+                .OrderBy(n => n.Date).ThenBy(n => n.StartTime).Select(n => (n.Id, n.SelectionMode, n.TableBuilding)).ToList());
+    }
     public Task<IReadOnlyList<GameNight>> GetWithPersonAsync(PersonId person, CancellationToken ct) =>
         Task.FromResult<IReadOnlyList<GameNight>>(All.Where(n => n.Registrations.Any(r => r.PersonId == person) || n.WaitingList.Any(r => r.PersonId == person)).ToList());
-    public Task<IReadOnlyList<GameNightDto>> GetCancelledFromAsync(DateOnly today, CancellationToken ct) =>
-        Task.FromResult<IReadOnlyList<GameNightDto>>(Details(All.Where(n => n.Status == GameNightStatus.Cancelled && n.Date >= today)));
     public Task<IReadOnlyList<GameNightDto>> GetBeforeAsync(DateOnly day, CancellationToken ct) =>
         Task.FromResult<IReadOnlyList<GameNightDto>>(Details(All.Where(n => n.Date < day)));
-    public Task<IReadOnlyList<GameNightDto>> GetManyAsync(IReadOnlyCollection<GameNightId> ids, CancellationToken ct) =>
-        Task.FromResult<IReadOnlyList<GameNightDto>>(Details(All.Where(n => ids.Contains(n.Id))));
+    public Task<IReadOnlyList<GameNightDto>> GetManyAsync(IReadOnlyCollection<GameNightId> ids, CancellationToken ct)
+    {
+        NightReads++;
+        return Task.FromResult<IReadOnlyList<GameNightDto>>(Details(All.Where(n => ids.Contains(n.Id))));
+    }
     private IEnumerable<GameNight> Held(DateOnly before) =>
         All.Where(n => n.Date < before && n.Status != GameNightStatus.Cancelled).OrderByDescending(n => n.Date).ThenByDescending(n => n.StartTime);
     public Task<(PageSlice<GameNightDto> Nights, IReadOnlyList<int>? Years)> FindPastAsync(
@@ -212,8 +228,14 @@ public sealed class FakeMembership : IMembershipQueries, IMarkNewcomers
     }
     public ClubSettingsDto? Settings { get; set; }
 
-    public Task<ClubSettingsDto> GetClubSettingsAsync(CancellationToken ct) =>
-        Task.FromResult(Settings ?? throw new InvalidOperationException("Set FakeMembership.Settings first."));
+    public int ClubSettingsReads { get; private set; }
+
+    public Task<ClubSettingsDto> GetClubSettingsAsync(CancellationToken ct)
+    {
+        ClubSettingsReads++;
+        return Task.FromResult(Settings ?? throw new InvalidOperationException("Set FakeMembership.Settings first."));
+    }
+
     public Task<RoleDto?> GetRoleAsync(PersonId person, CancellationToken ct) =>
         Task.FromResult<RoleDto?>(Roles.TryGetValue(person, out var r) ? r : null);
     public Task<IReadOnlyList<PersonId>> GetOrganisersAsync(CancellationToken ct) =>

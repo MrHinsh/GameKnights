@@ -16,7 +16,7 @@
 <div aria-live="polite" class="sr-status" data-live="@(Live ? "true" : "false")">@(Unsaved ? "Saving…" : Status)</div>
 
 @* #113: the view line, as drawn on My picks; switching back to Sheet view asks how the app could be better. *@
-@if (View is not null && NightPresentationRules.IsDemocracy(View.Mode) && Areas.For(ScreenAreas.NightViewSwitch) is { } viewLine)
+@if (View is not null && Areas.For(ScreenAreas.NightViewSwitch, View.Mode) is { } viewLine)
 {
     <DynamicComponent Type="viewLine" Parameters="ViewLineParameters" />
 }

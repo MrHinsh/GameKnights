@@ -47,6 +47,13 @@ public interface IPlacementSettingsRepository
     Task<IReadOnlyDictionary<string, string>> GetAllAsync(CancellationToken ct);
     Task SetAsync(string key, string? value, CancellationToken ct);
     IOutbox Outbox { get; }
+
+    /// <summary>
+    /// Loads, checks and saves as one change, in its turn: requests that arrive together are each decided on what the one
+    /// before saved. The change loads what it needs itself.
+    /// </summary>
+    Task<T> InTurnAsync<T>(Func<Task<T>> change, CancellationToken ct);
+
     Task SaveAsync(CancellationToken ct);
 
     /// <summary>

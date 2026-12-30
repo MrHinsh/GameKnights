@@ -39,6 +39,7 @@ public class NightSettingsSnapshotTests
     public NightSettingsSnapshotTests()
     {
         _membership.Settings = Club(maxRanks: 3, first: 3);
+        _repo.ClubDefaults = GameKnights.Selection.Domain.Settings.ClubSelectionDefaults.Start("Democracy");
         _snapshots = new NightSettingsSnapshot(_repo, _membership, new GameNightQueries(_nights, _membership, _clock), _clock);
         _options = new SelectionOptions(
             _snapshots,
@@ -121,12 +122,138 @@ public class NightSettingsSnapshotTests
 
         var (own, clubs) = (Night(7, "AnotherMode"), Night(14, null));
 
-        Assert.Equal("AnotherMode", (await _snapshots.PeekAsync(own.Id, Ct)).Mode);
-        Assert.Empty(_repo.Settings);
-        var taken = await _snapshots.GetAsync(own.Id, Ct);
+        var taken = await _snapshots.ForNightAsync(own.Id, Ct);
+        Assert.Single(_repo.Settings);
         Assert.Equal(("AnotherMode", 3), (taken.Mode, taken.MaxRanks));
         Assert.Equal("Democracy", (await _snapshots.GetAsync(clubs.Id, Ct)).Mode);
     }
+
+    /// <summary>A night GameNights does not know has not opened: reading it shows the club's settings now and stores nothing.</summary>
+    [Fact]
+    public async Task A_night_not_yet_opened_previews_the_clubs_settings_and_stores_nothing()
+    {
+        Assert.Equal(3, (await _snapshots.ForNightAsync(_night, Ct)).MaxRanks);
+        _membership.Settings = Club(maxRanks: 5, first: 3);
+
+        Assert.Equal(5, (await _snapshots.ForNightAsync(_night, Ct)).MaxRanks);
+        Assert.Empty(_repo.Settings);
+    }
+
+    private GameNight AddNight(int day, string? mode = null, bool cancelled = false)
+    {
+        var night = GameNight.Schedule(new DateOnly(2026, 12, day), new TimeOnly(19, 0), new TimeOnly(23, 0), "Hall", null, null, selectionMode: mode);
+        if (cancelled)
+        {
+            night.Cancel();
+        }
+
+        _nights.Add(night);
+        return night;
+    }
+
+    /// <summary>Set the club's default mode as the module does; the use case is internal to it.</summary>
+    private async Task SetDefaultModeAsync(string mode)
+    {
+        var organiser = PersonId.New();
+        _membership.Roles[organiser] = RoleDto.Organiser;
+        var type = typeof(NightSettingsSnapshot).Assembly.GetType("GameKnights.Selection.Application.SetClubSelectionDefaults", throwOnError: true)!;
+        var set = (ISetClubSelectionDefaults)Activator.CreateInstance(type, _repo, _membership, _snapshots)!;
+        Assert.True((await set.SetAsync(mode, organiser, Ct)).IsSuccess);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Reading_a_night_with_no_settings_saved_reads_its_settings_and_the_night_once(bool opened)
+    {
+        var night = opened ? AddNight(7).Id : _night;
+
+        await _snapshots.ForNightAsync(night, Ct);
+
+        Assert.Equal((1, 1), (_repo.SettingsReads, _nights.NightReads));
+        Assert.Equal(opened ? 1 : 0, _repo.Settings.Count);
+    }
+
+    [Fact]
+    public async Task Reading_a_night_with_its_settings_saved_does_not_read_the_night()
+    {
+        await Open();
+        var before = _nights.NightReads;
+
+        await _snapshots.ForNightAsync(_night, Ct);
+
+        Assert.Equal(before, _nights.NightReads);
+    }
+
+    [Theory]
+    [InlineData("Democracy")]
+    [InlineData("democracy")]
+    public async Task Saving_the_mode_the_club_already_runs_reads_no_nights_and_no_club_settings(string same)
+    {
+        AddNight(7);
+
+        await SetDefaultModeAsync(same);
+
+        Assert.Equal((0, 0), (_nights.OpenOrRestorableReads, _nights.NightReads));
+        Assert.Equal(0, _membership.ClubSettingsReads);
+        Assert.Empty(_repo.Settings);
+    }
+
+    [Fact]
+    public async Task Changing_the_mode_first_fixes_every_open_and_restorable_night_reading_the_clubs_settings_once()
+    {
+        // The clock says 1 December: the night cancelled in the past can't be restored, so it is left alone.
+        var past = GameNight.Schedule(new DateOnly(2026, 11, 20), new TimeOnly(19, 0), new TimeOnly(23, 0), "Hall", null, null);
+        past.Cancel();
+        _nights.Add(past);
+        var (open, own, cancelled, kept) = (AddNight(7), AddNight(14, "AnotherMode"), AddNight(21, cancelled: true), AddNight(28));
+        await _repo.AddNightSettingsOnceAsync(NightSettings.Take(kept.Id, new SelectionClubSettings("KeptMode"), _clock.GetUtcNow()), Ct);
+
+        await SetDefaultModeAsync("NewMode");
+
+        Assert.Equal("NewMode", _repo.ClubDefaults!.Mode);
+        Assert.Equal(
+            [(open.Id, "Democracy"), (own.Id, "AnotherMode"), (cancelled.Id, "Democracy"), (kept.Id, "KeptMode")],
+            _repo.Settings.OrderBy(s => _nights.All.Single(n => n.Id == s.GameNightId).Date).Select(s => (s.GameNightId, s.ToSettings().Mode)));
+        // The club's defaults are asked for to compare the mode, for the settings still in force and for the row to change (the
+        // store answers the later two from the row it holds), however many nights there are; and one read says which of the
+        // nights have settings already.
+        Assert.Equal((3, 0), (_repo.ClubDefaultsReads, _nights.NightReads));
+        // Once here, and once by GameNights, for the club's date.
+        Assert.Equal(2, _membership.ClubSettingsReads);
+        Assert.Equal((1, 0), (_repo.NightsWithSettingsReads, _repo.SettingsReads));
+    }
+
+    /// <summary>#115: every settings answer names the mode the night runs; what is stored stays as it was.</summary>
+    [Theory]
+    [InlineData("")]
+    [InlineData("Retired")]
+    public async Task A_stored_mode_that_is_not_offered_is_answered_as_the_first_registered_mode_and_stays_stored(string stored)
+    {
+        var night = AddNight(7).Id;
+        await _repo.AddNightSettingsOnceAsync(NightSettings.Take(night, new SelectionClubSettings(stored), _clock.GetUtcNow()), Ct);
+        var snapshots = WithModes();
+
+        Assert.Equal(
+            ["Democracy", "Democracy", "Democracy"],
+            [(await snapshots.GetAsync(night, Ct)).Mode, (await snapshots.ForNightAsync(night, Ct)).Mode, (await snapshots.PeekAsync(night, Ct)).Mode]);
+        Assert.Equal(stored, Assert.Single(_repo.Settings).Mode);
+    }
+
+    /// <summary>#115: the same for a night given a mode of its own that is not offered, before and after its settings are saved.</summary>
+    [Fact]
+    public async Task A_nights_own_mode_that_is_not_offered_is_answered_as_the_first_registered_mode_and_saved_as_given()
+    {
+        var night = AddNight(7, "Retired").Id;
+        var snapshots = WithModes();
+
+        Assert.Equal("Democracy", (await snapshots.PeekAsync(night, Ct)).Mode);
+        Assert.Equal("Democracy", (await snapshots.ForNightAsync(night, Ct)).Mode);
+        Assert.Equal("Retired", Assert.Single(_repo.Settings).Mode);
+    }
+
+    private NightSettingsSnapshot WithModes() =>
+        new(_repo, _membership, new GameNightQueries(_nights, _membership, _clock), _clock, new OptionRegistry<ISelectionMode>([new Democracy()]));
 
     /// <summary>Selection's store, holding only what these tests read.</summary>
     private sealed class Repo : ISelectionRepository
@@ -135,12 +262,29 @@ public class NightSettingsSnapshotTests
 
         public List<NightSettings> Settings { get; } = [];
         public IOutbox Outbox { get; } = new ListOutbox();
-        public Task<NightSettings?> GetNightSettingsAsync(GameNightId night, CancellationToken ct) => Task.FromResult(Settings.FirstOrDefault(s => s.GameNightId == night));
+        public int SettingsReads { get; private set; }
+        public int ClubDefaultsReads { get; private set; }
+        public Task<NightSettings?> GetNightSettingsAsync(GameNightId night, CancellationToken ct)
+        {
+            SettingsReads++;
+            return Task.FromResult(Settings.FirstOrDefault(s => s.GameNightId == night));
+        }
+        public int NightsWithSettingsReads { get; private set; }
+        public Task<IReadOnlySet<GameNightId>> GetNightsWithSettingsAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct)
+        {
+            NightsWithSettingsReads++;
+            return Task.FromResult<IReadOnlySet<GameNightId>>(Settings.Select(s => s.GameNightId).Where(nights.Contains).ToHashSet());
+        }
+        public Task<IReadOnlySet<GameNightId>> GetNightsWithCompleteOwnPointsPerRankAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct) => throw new NotSupportedException();
         public Task<IReadOnlyList<GameKnights.Selection.Domain.Votes.RememberedMark>> GetRememberedMarksAsync(PersonId person, CancellationToken ct) => Task.FromResult<IReadOnlyList<GameKnights.Selection.Domain.Votes.RememberedMark>>([]);
         public void AddRememberedMark(GameKnights.Selection.Domain.Votes.RememberedMark mark) { }
         public void RemoveRememberedMark(GameKnights.Selection.Domain.Votes.RememberedMark mark) { }
         public GameKnights.Selection.Domain.Settings.ClubSelectionDefaults? ClubDefaults { get; set; }
-        public Task<GameKnights.Selection.Domain.Settings.ClubSelectionDefaults?> GetClubDefaultsAsync(CancellationToken ct) => Task.FromResult(ClubDefaults);
+        public Task<GameKnights.Selection.Domain.Settings.ClubSelectionDefaults?> GetClubDefaultsAsync(CancellationToken ct)
+        {
+            ClubDefaultsReads++;
+            return Task.FromResult(ClubDefaults);
+        }
         public void AddClubDefaults(GameKnights.Selection.Domain.Settings.ClubSelectionDefaults defaults) => ClubDefaults = defaults;
 
         public Task<NightSettings> AddNightSettingsOnceAsync(NightSettings settings, CancellationToken ct)

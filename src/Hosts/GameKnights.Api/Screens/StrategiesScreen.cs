@@ -36,12 +36,23 @@ public sealed class StrategiesScreen(
 
         IReadOnlyList<SelectionStrategyView> all =
         [
-            .. modes.All.Select(o => View("Mode", o)),
+            .. modes.All.Select(Mode),
             .. hostSelection.All.Select(o => View("HostSelection", o)),
             .. gameOffering.All.Select(o => View("GameOffering", o)),
             .. participantChoice.All.Select(o => View("ParticipantChoice", o)),
         ];
         return ApiResult<IReadOnlyList<SelectionStrategyView>>.Success(all);
+    }
+
+    /// <summary>A mode, with its phases and their words both from the one list it declares (<see cref="ISelectionMode.Phases"/>).</summary>
+    private static SelectionStrategyView Mode(ISelectionMode mode)
+    {
+        var phases = mode.Phases(new SelectionClubSettings { Mode = mode.Name });
+        return View("Mode", mode) with
+        {
+            Phases = phases.Select(p => ((PhasePurpose?)p.Purpose).Words(p.Id)).ToList(),
+            ModePhases = phases.Select(p => new ModePhaseView(p.Id, p.Purpose)).ToList(),
+        };
     }
 
     private static SelectionStrategyView View(string stage, IOption option) => new(

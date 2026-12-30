@@ -7,10 +7,11 @@ namespace GameKnights.Selection.Contracts;
 /// The club's settings as Selection's options read them: which option each slot uses and the values
 /// today's options take. Selection fills it from the club's settings; options build their own typed
 /// settings record from it. The points per rank are Seating's (#117): only a night opened before then carries the
-/// points Selection stored for it; every other night has none here, and Seating holds them.
+/// points Selection stored for it; every other night has none here, and Seating holds them. An empty mode names none:
+/// Selection then runs the first mode the app registers, so no mode's name is written here.
 /// </summary>
 public sealed record SelectionClubSettings(
-    string Mode = "Democracy",
+    string Mode = "",
     int MaxNominationsPerHost = 3,
     int MaxRanks = 3,
     decimal? BordaFirst = null,
@@ -26,8 +27,15 @@ public interface ISelectionMode : IOption
 {
     SelectionStages Stages(SelectionClubSettings club);
 
-    /// <summary>The night's phases, in the order they run, each named by its id and with the stage that runs it.</summary>
+    /// <summary>The night's phases, in the order they run, one for each purpose, each named by its id and with the stage that runs it.</summary>
     IReadOnlyList<ModePhase> Phases(SelectionClubSettings club);
+
+    /// <summary>
+    /// How My picks fills places. True: its Pick button puts a game in the next place. False: it has 1st, 2nd and 3rd
+    /// buttons, so a place may stay empty. A ballot holds exact places either way. My picks and get_my_picks ask this,
+    /// never the mode's name.
+    /// </summary>
+    bool PicksFillInOrder { get; }
 }
 
 /// <summary>Who is asking to host, as host selection sees them.</summary>

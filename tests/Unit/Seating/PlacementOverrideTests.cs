@@ -456,6 +456,7 @@ public class PlacementOverrideTests
         private readonly Dictionary<string, string> _all = [];
         public ListOutbox Events { get; } = new();
         public IOutbox Outbox => Events;
+        public Task<T> InTurnAsync<T>(Func<Task<T>> change, CancellationToken ct) => change();
         public Task<IReadOnlyDictionary<string, string>> GetAllAsync(CancellationToken ct) => Task.FromResult<IReadOnlyDictionary<string, string>>(new Dictionary<string, string>(_all));
 
         public Task SetAsync(string key, string? value, CancellationToken ct)

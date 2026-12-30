@@ -24,6 +24,7 @@ public sealed class ClubDefaultsScreen(
     ISetClubSelectionDefaults setSelection,
     IGameNightQueries nights,
     ISetClubPhaseSchedule setSchedule,
+    IOfferedNightStrategies offered,
     OptionRegistry<ISelectionMode> modes,
     OptionRegistry<ITableBuildingStrategy> strategies,
     CurrentMember current)
@@ -55,7 +56,13 @@ public sealed class ClubDefaultsScreen(
             return ApiResult<ClubDefaultsView>.Fail("strategy-unavailable", $"'{strategy}' isn't a table building strategy this club offers.");
         }
 
-        if (PhaseRules.ReminderProblem(PhaseRules.Parse(body.PhaseSchedule ?? "")) is { } reminders)
+        var schedule = PhaseRules.Parse(body.PhaseSchedule ?? "");
+        if (schedule.Count > 0 && PhaseRules.UnknownPhaseProblem(schedule, await offered.PhasesOfAsync(body.SelectionMode, ct)) is { } unknown)
+        {
+            return ApiResult<ClubDefaultsView>.Fail("phase-not-found", unknown);
+        }
+
+        if (PhaseRules.ReminderProblem(schedule) is { } reminders)
         {
             return ApiResult<ClubDefaultsView>.Fail("reminders-invalid", reminders);
         }
@@ -142,7 +149,8 @@ public sealed class ClubDefaultsScreen(
             s.Name, s.Venue, s.ClosingTime, s.Tables, s.Capacity, await nights.GetClubPhaseScheduleAsync(ct),
             await selection.GetClubSelectionModeAsync(ct), tableBuilding.TableBuilding, new BordaWeights(points.First, points.Second, points.Third, points.Ok),
             tableBuilding.NewcomerNights,
-            modes.All.Select(m => new OptionChoiceView(m.Name, m.Description.Name, m.Description.HowItWorks)).ToList(),
+            modes.All.Select(m => new OptionChoiceView(m.Name, m.Description.Name, m.Description.HowItWorks,
+                m.Phases(new SelectionClubSettings { Mode = m.Name }).Select(p => new SelectionModePhaseView(p.Id, p.Purpose.ToString())).ToList())).ToList(),
             strategies.All.Select(x => new OptionChoiceView(x.Name, x.Description.Name, x.Description.HowItWorks)).ToList(),
             s.MeetingDay, s.StartTime, MaxRanks: s.MaxRanks, TimeZone: s.TimeZone,
             NightPresentation: s.NightPresentation, OfferNightPresentationChoice: s.OfferNightPresentationChoice);

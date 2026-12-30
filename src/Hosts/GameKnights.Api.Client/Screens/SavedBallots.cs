@@ -88,7 +88,7 @@ public static class SavedBallots
         Night = night with
         {
             Picked = picked,
-            Phases = night.Phases.Select(p => p.Kind == "Voting" ? p with { Summary = PickedSummary(picked, night.Registered) } : p).ToList(),
+            Phases = night.Phases.Select(p => p.Purpose == PhasePurpose.Voting ? p with { Summary = PickedSummary(picked, night.Registered) } : p).ToList(),
         },
     };
 

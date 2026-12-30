@@ -112,6 +112,8 @@ public class BuildTablesRulesJourneyTests(OwnClubApp app) : IClassFixture<OwnClu
         await Assertions.Expect(preview).ToContainTextAsync("noted in the club log");
         await preview.GetByRole(AriaRole.Button, new() { Name = "Use this" }).ClickAsync();
         var replace = page.GetByRole(AriaRole.Alertdialog, new() { Name = "Replace the tables" });
+        // Either it asks first, or it takes the tables at once: wait for one before looking.
+        await Assertions.Expect(replace.Or(page.Locator("[aria-live=polite]").Filter(new() { HasText = "Using the Runoff (STV) tables." })).First).ToBeAttachedAsync();
         if (await replace.CountAsync() > 0)
         {
             await replace.GetByRole(AriaRole.Button, new() { Name = "Replace" }).ClickAsync();

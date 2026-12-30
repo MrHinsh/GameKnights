@@ -26,7 +26,7 @@ public partial interface IClubApi
     Task<ApiResult<CurrentNightView>> GetCurrentNightAsync(CancellationToken ct = default);
     /// <summary>The upcoming nights and, for one (the next when null), its phases; whether its tables are published only when asked, here and after a phase change.</summary>
     Task<ApiResult<NightControlView>> GetNightControlAsync(Guid? nightId = null, bool includeTablesPublished = false, CancellationToken ct = default);
-    /// <summary>Close a phase now (HostCall, Voting or Registration); the next phase opens.</summary>
+    /// <summary>Close a phase now, by the kind the night's mode gives it; the next phase opens.</summary>
     Task<ApiResult<NightControlView>> ClosePhaseAsync(Guid nightId, string kind, bool includeTablesPublished = false, CancellationToken ct = default);
     /// <summary>Open a phase that hasn't opened yet, now.</summary>
     Task<ApiResult<NightControlView>> OpenPhaseAsync(Guid nightId, string kind, bool includeTablesPublished = false, CancellationToken ct = default);

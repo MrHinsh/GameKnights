@@ -314,6 +314,8 @@ public class SheetChoicesTests(RunningApp app)
         Assert.Equal(asked, app.Answers.Asked($"/api/nights/{night.Id.Value}/democracy"));
 
         // Any game cleared after the other tab has replaced it with picks: the picks stay.
+        // The save above ends first, or it could still write over the other tab's Any game.
+        await Assertions.Expect(third.GetByRole(AriaRole.Button, new() { Name = "Clear" })).ToBeEnabledAsync();
         await third.GetByRole(AriaRole.Button, new() { Name = "Close" }).ClickAsync();
         await InAnotherTabAsync(night, [], anyGame: true);
         await ReloadAsync(page);

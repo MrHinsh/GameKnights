@@ -1,4 +1,3 @@
-using GameKnights.Selection.Modes.Democracy;
 using GameKnights.Api.Auth;
 using GameKnights.Workers.Dispatch;
 using GameKnights.GameNights.Contracts;
@@ -100,10 +99,13 @@ public static class SampleClub
         await Offer(members[0], 148228, false); // Splendor
 
         var phases = sp.GetRequiredService<IControlPhases>();
-        await phases.CloseAsync(night.Id, Democracy.HostCall, a, ct);
+        // The night's phases by the purpose its mode gives each, never by a phase id.
+        var list = await sp.GetRequiredService<ISelectionQueries>().GetPhaseListAsync(night.Id, ct);
+        string Phase(PhasePurpose purpose) => ModePhase.WithPurpose(list, purpose) ?? throw new InvalidOperationException($"The night's mode has no {purpose} phase.");
+        await phases.CloseAsync(night.Id, Phase(PhasePurpose.HostCall), a, ct);
         // Voting closes the evening before, at 20:00, so the card reads "… · Voting closes Sun 20:00" (board 17c).
         var eve = date.AddDays(-1).ToDateTime(new TimeOnly(20, 0));
-        await phases.ExtendAsync(night.Id, Democracy.Voting, new DateTimeOffset(eve, zone.GetUtcOffset(eve)), a, ct);
+        await phases.ExtendAsync(night.Id, Phase(PhasePurpose.Voting), new DateTimeOffset(eve, zone.GetUtcOffset(eve)), a, ct);
 
         var register = sp.GetRequiredService<IRegister>();
         foreach (var p in new[] { a, b }.Concat(members).Concat(nameOnly.Take(3)))
@@ -133,7 +135,7 @@ public static class SampleClub
         // (#117), is set for it only: the club's schedule as it was before is put back afterwards, not blanked.
         var phaseSchedule = sp.GetRequiredService<ISetClubPhaseSchedule>();
         var before = await sp.GetRequiredService<IGameNightQueries>().GetClubPhaseScheduleAsync(ct);
-        await phaseSchedule.SetAsync("HostCall=Mon 21:00/", a, ct);
+        await phaseSchedule.SetAsync($"{Phase(PhasePurpose.HostCall)}=Mon 21:00/", a, ct);
         await sp.GetRequiredService<IScheduleGameNight>().ScheduleAsync(
             new ScheduleGameNight(date.AddDays(14), new TimeOnly(19, 0), new TimeOnly(23, 0), "The Community Hall, 1 High Street", 6, null), a, ct);
         await phaseSchedule.SetAsync(before, a, ct);

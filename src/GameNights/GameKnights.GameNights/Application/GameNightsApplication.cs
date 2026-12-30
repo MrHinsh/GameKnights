@@ -23,8 +23,11 @@ public interface IGameNightRepository
     Task<IReadOnlyList<GameNightDto>> GetOpenAsync(CancellationToken ct);
     /// <summary>Every open night from the date on, soonest first.</summary>
     Task<IReadOnlyList<GameNightDto>> GetOpenAsync(DateOnly from, CancellationToken ct);
-    /// <summary>Every cancelled night dated today or later, one-off or series.</summary>
-    Task<IReadOnlyList<GameNightDto>> GetCancelledFromAsync(DateOnly today, CancellationToken ct);
+    /// <summary>
+    /// Every open night, and every cancelled night dated today or later, one-off or series, soonest first: its id and the
+    /// selection mode and table building it was given, read without the rest of the night.
+    /// </summary>
+    Task<IReadOnlyList<(GameNightId Id, string? SelectionMode, string? TableBuilding)>> GetOpenOrRestorableAsync(DateOnly today, CancellationToken ct);
     /// <summary>Every night dated before the day, of any status.</summary>
     Task<IReadOnlyList<GameNightDto>> GetBeforeAsync(DateOnly day, CancellationToken ct);
     /// <summary>The nights among these ids, of any status, in one read.</summary>
@@ -348,13 +351,8 @@ public sealed class GameNightQueries(IGameNightRepository nights, IMembershipQue
 
     public Task<IReadOnlyList<GameNightDto>> GetOpenAsync(CancellationToken ct) => nights.GetOpenAsync(ct);
 
-    public async Task<IReadOnlyList<GameNightDto>> GetOpenOrRestorableAsync(CancellationToken ct)
-    {
-        var today = await TodayAsync(ct);
-        var open = await nights.GetOpenAsync(ct);
-        var cancelled = await nights.GetCancelledFromAsync(today, ct);
-        return open.Concat(cancelled).OrderBy(n => n.Date).ThenBy(n => n.StartTime).ToList();
-    }
+    public async Task<IReadOnlyList<(GameNightId Id, string? SelectionMode, string? TableBuilding)>> GetOpenOrRestorableAsync(CancellationToken ct) =>
+        await nights.GetOpenOrRestorableAsync(await TodayAsync(ct), ct);
 
     public async Task<IReadOnlyList<GameNightDto>> GetUpcomingAsync(CancellationToken ct) => await nights.GetOpenAsync(await TodayAsync(ct), ct);
 

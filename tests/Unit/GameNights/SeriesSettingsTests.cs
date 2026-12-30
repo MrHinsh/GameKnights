@@ -18,6 +18,7 @@ public class SeriesSettingsTests
     private readonly FakeMembership _membership = new();
     private readonly FakeTimeProvider _clock = new(new DateTimeOffset(2026, 12, 1, 12, 0, 0, TimeSpan.Zero));
     private readonly PersonId _organiser = PersonId.New();
+    private readonly Offered _offered = new();
     private readonly ScheduleNights _schedule;
 
     public SeriesSettingsTests()
@@ -26,7 +27,7 @@ public class SeriesSettingsTests
         _membership.Settings = new ClubSettingsDto(
             "Club", "The Hall", new TimeOnly(23, 0), "Europe/London", 4, null, 15,
             new BordaWeights(3, 2, 1, 0.5m), 3, 3, true, SelectionMode: "Democracy", TableBuilding: "ByHand");
-        _schedule = new ScheduleNights(_nights, _membership, new OpenNextNights(_nights, _membership, _clock), _clock, new Offered());
+        _schedule = new ScheduleNights(_nights, _membership, new OpenNextNights(_nights, _membership, _clock), _clock, _offered);
     }
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
@@ -91,12 +92,59 @@ public class SeriesSettingsTests
         Assert.Equal("series-invalid", created.Refusal!.Code);
     }
 
+    /// <summary>#115: GameNights keeps no list of phases; a schedule may name only the phases of the mode the series runs.</summary>
+    [Fact]
+    public async Task A_schedule_naming_a_phase_the_mode_does_not_have_is_refused_when_made_and_when_edited()
+    {
+        IReadOnlyList<PhaseRuleDto> other = [new("Raffle", null, new WeekTimeDto(DayOfWeek.Sunday, new TimeOnly(23, 59)), null)];
+
+        var made = await _schedule.CreateSeriesAsync(Series(schedule: other), _organiser, Ct);
+        Assert.Equal("series-invalid", made.Refusal!.Code);
+
+        var kept = await _schedule.CreateSeriesAsync(Series(schedule: Schedule), _organiser, Ct);
+        var edited = await _schedule.EditSeriesAsync(kept.Value!.Id, Series(schedule: other), _organiser, Ct);
+        Assert.Equal("series-invalid", edited.Refusal!.Code);
+    }
+
+    /// <summary>#115: the mode's phases are asked for only when there is a schedule to check, and never for someone who may not edit.</summary>
+    [Fact]
+    public async Task The_modes_phases_are_asked_for_only_to_check_a_schedule_an_organiser_sent()
+    {
+        var made = await _schedule.CreateSeriesAsync(Series(), _organiser, Ct);
+        await _schedule.EditSeriesAsync(made.Value!.Id, Series(schedule: []), _organiser, Ct);
+        var refused = await _schedule.EditSeriesAsync(made.Value.Id, Series(schedule: Schedule), PersonId.New(), Ct);
+
+        Assert.False(refused.IsSuccess);
+        Assert.Equal(0, _offered.PhasesAsked);
+
+        Assert.True((await _schedule.EditSeriesAsync(made.Value.Id, Series(schedule: Schedule), _organiser, Ct)).IsSuccess);
+        Assert.Equal(1, _offered.PhasesAsked);
+    }
+
+    /// <summary>Changing the selection mode on Club settings or Series saves only the new mode's phases; with none known, nothing is dropped.</summary>
+    [Fact]
+    public void A_schedule_keeps_only_the_rules_for_the_phases_of_the_mode_it_is_saved_for()
+    {
+        var rules = PhaseRules.Parse("HostCall=Tue 09:00/;Raffle=/Wed 20:00;Voting=/Thu 20:00");
+
+        Assert.Equal(["HostCall", "Voting"], PhaseRules.For(rules, ["HostCall", "Voting"]).Select(r => r.Phase));
+        Assert.Equal(rules, PhaseRules.For(rules, []));
+    }
+
     private sealed class Offered : IOfferedNightStrategies
     {
+        public int PhasesAsked { get; private set; }
+
         private static readonly string[] Modes = ["Democracy"];
         private static readonly string[] Strategies = ["ByHand", "Borda", "Stv"];
 
         public string? SelectionMode(string name) => Modes.FirstOrDefault(m => string.Equals(m, name, StringComparison.OrdinalIgnoreCase));
+
+        public Task<IReadOnlyList<string>?> PhasesOfAsync(string? selectionMode, CancellationToken ct)
+        {
+            PhasesAsked++;
+            return Task.FromResult<IReadOnlyList<string>?>(string.IsNullOrEmpty(selectionMode) || SelectionMode(selectionMode) is not null ? ["HostCall", "Voting"] : null);
+        }
 
         public string? TableBuilding(string name) => Strategies.FirstOrDefault(s => string.Equals(s, name, StringComparison.OrdinalIgnoreCase));
     }

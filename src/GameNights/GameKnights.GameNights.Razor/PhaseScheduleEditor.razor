@@ -1,6 +1,6 @@
 @* When each phase opens and closes, counted back from the night (FR-009). "By hand" is the default: the
    organiser closes it on Night control. Used by Club settings and the series editor.
-   Two phases: host call, then voting. Voting is how people sign up, so it has no registration row. *@
+   One row for each phase of the selection mode it is for, in the mode's order. Voting is how people sign up, so it has no registration row. *@
 <div class="table-wrap">
     <table class="scores schedule">
         <thead>
@@ -14,7 +14,7 @@
                     <td>
                         <div class="row">
                             <select aria-label="@($"{row.Name} opens on")" value="@DayValue(row.OpensDay)" @onchange="e => Set(row, opens: true, e.Value as string, null)">
-                                <option value="">@(row.Phase == "HostCall" ? "When the night opens" : "When the phase before closes")</option>
+                                <option value="">@(row == Rows[0] ? "When the night opens" : "When the phase before closes")</option>
                                 @foreach (var d in Days)
                                 {
                                     <option value="@d">@d</option>
@@ -53,6 +53,8 @@
     /// <summary>The schedule as text (PhaseRules); empty means every phase closes by hand.</summary>
     [Parameter] public string Value { get; set; } = "";
     [Parameter] public EventCallback<string> ValueChanged { get; set; }
+    /// <summary>The phases of the selection mode the schedule is for, in order (its ModePhases in the club defaults answer).</summary>
+    [Parameter, EditorRequired] public IReadOnlyList<SelectionModePhaseView> Phases { get; set; } = [];
 
     private static readonly string[] Days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
@@ -70,17 +72,19 @@
 
     private List<Row> Rows = [];
     private string? _loaded;
+    private IReadOnlyList<SelectionModePhaseView> _shown = [];
 
     protected override void OnParametersSet()
     {
-        if (_loaded == Value)
+        if (_loaded == Value && _shown.SequenceEqual(Phases))
         {
             return;
         }
 
         _loaded = Value;
+        _shown = Phases;
         var rules = PhaseRules.Parse(Value);
-        Rows = [new("HostCall", "Host call"), new("Voting", "Voting")];
+        Rows = Phases.Select(p => new Row(p.Kind, PhasePurposeWords.Words(p.Purpose, p.Kind))).ToList();
         foreach (var row in Rows)
         {
             if (rules.FirstOrDefault(r => r.Phase == row.Phase) is { } rule)

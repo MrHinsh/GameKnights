@@ -17,7 +17,8 @@ keep-apart pairs and newcomers it was built with (`SeatingSnapshot.RuleData` in 
 repoint them. It owns the club's points per rank, default table building strategy and newcomer nights
 (`ClubTableBuildingDefaults`) and fixes each night's strategy and points when it opens. Before saving new
 defaults it fixes, in the same save, every night from `GetOpenOrRestorableAsync` (open nights and every cancelled
-night dated today or later) not fixed yet, with the values still in force. Its upgrade steps
+night dated today or later) not fixed yet, with the values still in force. Seating asks Selection which of them already have all their own points
+per rank (`ISelectionQueries.GetNightsWithCompleteOwnPointsPerRankAsync`) and leaves those nights' points as they are. Its upgrade steps
 `CopyClubTableBuildingDefaults` and `FillNightTableBuilding` copy the club's values from Membership and fix the
 strategy of an open night that has none. `FreezeOpenNightPolicies` gives an open night with no policy list its list, once, at
 start-up.

@@ -694,7 +694,7 @@ public sealed class OfferedGameFilterTests(ApiApp app) : IClassFixture<ApiApp>
         Assert.Equal(night.OfferedGames!.Select(g => (g.Game.Id, g.Game.Name)), toPick.OfferedGames.Select(g => (g.Id, g.Name)));
 
         var json = await ellis.Get($"{Night}/offered-games/to-pick").Ok<JsonElement>();
-        Assert.Equal(["maxRanks", "mode", "offeredGames"], json.EnumerateObject().Select(p => p.Name).Order());
+        Assert.Equal(["maxRanks", "mode", "offeredGames", "picksFillInOrder"], json.EnumerateObject().Select(p => p.Name).Order());
         Assert.All(json.GetProperty("offeredGames").EnumerateArray(), g => Assert.Equal(["id", "name"], g.EnumerateObject().Select(p => p.Name).Order()));
 
         await ellis.Get($"/api/me/nights/{Guid.NewGuid()}/offered-games/to-pick").Refused(HttpStatusCode.NotFound, "night-not-found");
@@ -914,5 +914,7 @@ public sealed class BallotOfAnotherModeTests : IAsyncLifetime
         public Type SettingsType => Same.SettingsType;
         public SelectionStages Stages(SelectionClubSettings club) => Same.Stages(club);
         public IReadOnlyList<ModePhase> Phases(SelectionClubSettings club) => Same.Phases(club);
+        /// <summary>Each pick is an exact place, not one of an ordered list.</summary>
+        public bool PicksFillInOrder => false;
     }
 }

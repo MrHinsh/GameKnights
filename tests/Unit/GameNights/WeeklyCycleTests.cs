@@ -261,7 +261,6 @@ public class WeeklyCycleTests
         var rules = PhaseRules.Parse("HostCall=/Tue 23:59;Voting=/Wed 23:59;Registration=/Mon 17:00");
 
         Assert.Equal(["HostCall", "Voting"], rules.Select(r => r.Phase));
-        Assert.Equal(["HostCall", "Voting"], PhaseSchedule.Phases);
     }
 }
 

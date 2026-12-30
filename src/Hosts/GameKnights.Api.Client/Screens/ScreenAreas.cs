@@ -26,14 +26,24 @@ public sealed class ScreenAreas
     /// <summary>The one name field of "Join name" (the Night page, Nights and Sheet view's sheet, #113).</summary>
     public const string JoinName = "JoinName";
 
-    private readonly Dictionary<string, Type> _areas = new(StringComparer.Ordinal);
+    private readonly Dictionary<(string Area, string? Mode), Type> _areas = [];
 
-    public ScreenAreas Add(string area, Type component)
+    /// <summary>
+    /// Fills an area. A screen a selection mode brings names its <paramref name="mode"/>, so only that mode's nights show
+    /// it; one with no mode shows on every night.
+    /// </summary>
+    public ScreenAreas Add(string area, Type component, string? mode = null)
     {
-        _areas[area] = component;
+        _areas[(area, mode)] = component;
         return this;
     }
 
-    /// <summary>The component for the area, or null when no option fills it.</summary>
-    public Type? For(string area) => _areas.GetValueOrDefault(area);
+    /// <summary>The component every night shows in the area, or null when no option fills it for every night.</summary>
+    public Type? For(string area) => _areas.GetValueOrDefault((area, null));
+
+    /// <summary>
+    /// The component for the area on a night of the mode: the mode's own, else the one every night shows; null when
+    /// there is neither. The page passes the night's mode and never compares its name.
+    /// </summary>
+    public Type? For(string area, string? mode) => _areas.GetValueOrDefault((area, mode)) ?? For(area);
 }

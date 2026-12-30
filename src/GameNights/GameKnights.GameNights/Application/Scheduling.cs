@@ -36,7 +36,7 @@ public sealed class ScheduleNights(
             return refused;
         }
 
-        if (GameNightSeries.Problem(request) is { } problem)
+        if (GameNightSeries.Problem(request, await PhasesOfAsync(request, ct)) is { } problem)
         {
             return Refuse.Invalid("series-invalid", problem);
         }
@@ -57,10 +57,14 @@ public sealed class ScheduleNights(
         return Result<GameNightSeriesDto>.Ok(await ToDtoAsync(series, await TodayAsync(ct), ct));
     }
 
+    /// <summary>The phases the series' schedule may name: its own mode's, else the club's; null when it has no schedule to check or no host answers.</summary>
+    private async Task<IReadOnlyList<string>?> PhasesOfAsync(SeriesRequest request, CancellationToken ct) =>
+        offered is null || request.PhaseSchedule is not { Count: > 0 } ? null : await offered.PhasesOfAsync(request.SelectionMode, ct);
+
     public Task<Result<GameNightSeriesDto>> EditSeriesAsync(Guid seriesId, SeriesRequest request, PersonId organiser, CancellationToken ct) =>
-        ChangeSeriesAsync(seriesId, organiser, "Edited", s =>
+        ChangeSeriesAsync(seriesId, organiser, "Edited", async s =>
         {
-            if (GameNightSeries.Problem(request) is { } problem)
+            if (GameNightSeries.Problem(request, await PhasesOfAsync(request, ct)) is { } problem)
             {
                 return Refuse.Invalid("series-invalid", problem);
             }
@@ -85,7 +89,7 @@ public sealed class ScheduleNights(
         var result = await ChangeSeriesAsync(seriesId, organiser, "Ended", s =>
         {
             s.End();
-            return null;
+            return Task.FromResult<Refusal?>(null);
         }, ct);
         if (!result.IsSuccess)
         {
@@ -116,7 +120,7 @@ public sealed class ScheduleNights(
     public async Task<Result<GameNightSeriesDto>> SkipAsync(Guid seriesId, DateOnly date, string? reason, PersonId organiser, CancellationToken ct)
     {
         var result = await ChangeSeriesAsync(seriesId, organiser, "Skipped", s =>
-            s.Occurs(date) ? null : Refuse.Invalid("not-a-series-date", $"The series doesn't meet on {date:dddd d MMMM}."), ct, date, reason);
+            Task.FromResult(s.Occurs(date) ? null : Refuse.Invalid("not-a-series-date", $"The series doesn't meet on {date:dddd d MMMM}.")), ct, date, reason);
         if (!result.IsSuccess)
         {
             return result;
@@ -142,7 +146,7 @@ public sealed class ScheduleNights(
         {
             wasSkipped = s.SkippedDates.Contains(date);
             s.Unskip(date);
-            return null;
+            return Task.FromResult<Refusal?>(null);
         }, ct, date);
         if (!result.IsSuccess || !wasSkipped)
         {
@@ -350,7 +354,7 @@ public sealed class ScheduleNights(
     }
 
     private async Task<Result<GameNightSeriesDto>> ChangeSeriesAsync(
-        Guid seriesId, PersonId organiser, string change, Func<GameNightSeries, Refusal?> apply, CancellationToken ct, DateOnly? date = null, string? reason = null)
+        Guid seriesId, PersonId organiser, string change, Func<GameNightSeries, Task<Refusal?>> apply, CancellationToken ct, DateOnly? date = null, string? reason = null)
     {
         if (await NotOrganiserAsync(organiser, ct) is { } refused)
         {
@@ -363,7 +367,7 @@ public sealed class ScheduleNights(
             return Refuse.NotFound("series-not-found", "That series doesn't exist.");
         }
 
-        if (apply(series) is { } no)
+        if (await apply(series) is { } no)
         {
             return no;
         }

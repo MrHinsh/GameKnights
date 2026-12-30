@@ -48,20 +48,23 @@ internal static class TableBuildingData
     {
         var all = await repo.GetAllAsync(ct);
         var club = Club(all);
-        foreach (var night in await nights.GetOpenOrRestorableAsync(ct))
+        var open = await nights.GetOpenOrRestorableAsync(ct);
+        var unfixedPoints = open.Select(n => n.Id).Where(id => !all.ContainsKey(NightPointsKey(id))).ToList();
+        var withOwnPoints = await selection.GetNightsWithCompleteOwnPointsPerRankAsync(unfixedPoints, ct);
+        foreach (var night in open)
         {
             if (!all.ContainsKey(NightStrategyKey(night.Id)))
             {
                 await repo.SetAsync(NightStrategyKey(night.Id), night.TableBuilding ?? club.TableBuilding, ct);
             }
+        }
 
-            if (!all.ContainsKey(NightPointsKey(night.Id))
-                && await selection.GetNightSettingsAsync(night.Id, ct) is not { BordaFirst: not null, BordaSecond: not null, BordaThird: not null, BordaOk: not null })
-            {
-                await repo.SetAsync(NightPointsKey(night.Id), PointsText(club.Points), ct);
-            }
+        foreach (var night in unfixedPoints.Where(id => !withOwnPoints.Contains(id)))
+        {
+            await repo.SetAsync(NightPointsKey(night), PointsText(club.Points), ct);
         }
     }
+
     /// <summary>
     /// Points as "first;second;third;ok", each written as SQLite writes a decimal column ("4.0", "0.5"), so a value read
     /// back shows exactly as Membership's copy did (#117, SC-004).
@@ -142,16 +145,14 @@ internal sealed class SetClubTableBuildingDefaults(
             return refused;
         }
 
-        await SaveAsync(repo, defaults, ct);
-        return Result<ClubTableBuildingDefaults>.Ok(defaults);
-    }
-
-    /// <summary>Unfixed open nights keep the defaults in force until now; they and the new defaults save in one transaction.</summary>
-    private async Task SaveAsync(IPlacementSettingsRepository store, ClubTableBuildingDefaults defaults, CancellationToken ct)
-    {
-        await TableBuildingData.FixOpenNightsAsync(store, nights, selection, ct);
-        await TableBuildingData.SetClubAsync(store, defaults, ct);
-        await store.SaveAsync(ct);
+        // In one turn: a night opens before it and is fixed with the defaults in force, or after it and takes the new ones.
+        return await repo.InTurnAsync(async () =>
+        {
+            await TableBuildingData.FixOpenNightsAsync(repo, nights, selection, ct);
+            await TableBuildingData.SetClubAsync(repo, defaults, ct);
+            await repo.SaveAsync(ct);
+            return Result<ClubTableBuildingDefaults>.Ok(defaults);
+        }, ct);
     }
 
     public static Refusal? Problem(ClubTableBuildingDefaults d) =>

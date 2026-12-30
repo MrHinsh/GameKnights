@@ -76,6 +76,9 @@ public class NightStrategyChoiceTests
 
         public string? SelectionMode(string name) => Modes.FirstOrDefault(m => string.Equals(m, name, StringComparison.OrdinalIgnoreCase));
 
+        public Task<IReadOnlyList<string>?> PhasesOfAsync(string? selectionMode, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyList<string>?>(string.IsNullOrEmpty(selectionMode) || SelectionMode(selectionMode) is not null ? ["HostCall", "Voting"] : null);
+
         public string? TableBuilding(string name) => Strategies.FirstOrDefault(s => string.Equals(s, name, StringComparison.OrdinalIgnoreCase));
     }
 }

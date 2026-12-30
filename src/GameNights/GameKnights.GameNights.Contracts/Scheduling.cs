@@ -96,6 +96,12 @@ public interface IOfferedNightStrategies
     string? TableBuilding(string name);
 
     /// <summary>
+    /// The phases of a selection mode, by the ids it gives them, in order: what a phase schedule may name. An empty name is the
+    /// club's own mode; null when the club doesn't offer the mode.
+    /// </summary>
+    Task<IReadOnlyList<string>?> PhasesOfAsync(string? selectionMode, CancellationToken ct);
+
+    /// <summary>
     /// A night as the API answers it (#117, FR-007): GameNights stores a selection mode and table building strategy only
     /// when one was chosen, so the host fills the rest from Selection (the night's mode) and Seating (the night's strategy).
     /// </summary>
@@ -182,6 +188,14 @@ public static class PhaseRules
 
     /// <summary>The longest lead time: a week before the close.</summary>
     public const int MaxReminderMinutes = 7 * 24 * 60;
+
+    /// <summary>What is wrong when a schedule names a phase its selection mode doesn't declare (<paramref name="phases"/>; null when they are not known); null when it is fine.</summary>
+    public static string? UnknownPhaseProblem(IEnumerable<PhaseRuleDto>? rules, IReadOnlyList<string>? phases) =>
+        phases is not null && (rules ?? []).FirstOrDefault(r => !phases.Contains(r.Phase)) is { } unknown ? $"There's no phase called \"{unknown.Phase}\"." : null;
+
+    /// <summary>The rules for these phases only: a schedule kept from another selection mode names phases this one doesn't have. With no phases known, every rule.</summary>
+    public static IReadOnlyList<PhaseRuleDto> For(IReadOnlyList<PhaseRuleDto> rules, IReadOnlyCollection<string> phases) =>
+        phases.Count == 0 ? rules : rules.Where(r => phases.Contains(r.Phase)).ToList();
 
     /// <summary>What is wrong with a schedule's reminders; null when they are fine.</summary>
     public static string? ReminderProblem(IEnumerable<PhaseRuleDto>? rules)

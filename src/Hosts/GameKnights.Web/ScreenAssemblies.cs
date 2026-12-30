@@ -24,11 +24,15 @@ public static class ScreenAssemblies
         typeof(GameKnights.Stats.Razor.Pages.Stats).Assembly,
     ];
 
-    /// <summary>The components options bring to shared screens' areas: one option per slot today.</summary>
-    public static ScreenAreas Areas() => new ScreenAreas()
+    /// <summary>
+    /// The components options bring to shared screens' areas: one option per slot today. A selection mode's own screens
+    /// are registered with their mode, so only its nights show them.
+    /// </summary>
+    /// <param name="sheetViewMode">The name of the selection mode that brings Sheet view and its view line, from the app host, which registers the mode.</param>
+    public static ScreenAreas Areas(string sheetViewMode) => new ScreenAreas()
         .Add(ScreenAreas.GameOffering, typeof(GameKnights.Selection.GameOffering.HostPicks.Razor.NominateGames))
         .Add(ScreenAreas.ParticipantChoice, typeof(GameKnights.Selection.ParticipantChoice.RankedChoice.Razor.EditPicks))
-        .Add(ScreenAreas.NightView, typeof(GameKnights.Selection.Modes.Democracy.Razor.SheetView))
-        .Add(ScreenAreas.NightViewSwitch, typeof(GameKnights.Selection.Modes.Democracy.Razor.ViewLine))
+        .Add(ScreenAreas.NightView, typeof(GameKnights.Selection.Modes.Democracy.Razor.SheetView), sheetViewMode)
+        .Add(ScreenAreas.NightViewSwitch, typeof(GameKnights.Selection.Modes.Democracy.Razor.ViewLine), sheetViewMode)
         .Add(ScreenAreas.JoinName, typeof(GameKnights.GameNights.Razor.Pages.OpenLink.JoinName));
 }

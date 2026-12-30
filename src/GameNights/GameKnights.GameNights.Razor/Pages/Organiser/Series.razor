@@ -126,7 +126,7 @@
         </div>
         @if (!Form.UseClubSchedule)
         {
-            <PhaseScheduleEditor @bind-Value="Form.Schedule" />
+            <PhaseScheduleEditor @bind-Value="Form.Schedule" Phases="PhasesOf(Form.SelectionMode)" />
         }
         else
         {
@@ -301,16 +301,42 @@
     /// <summary>The club's phase schedule in words, for the "Use the club defaults" box.</summary>
     private string? ClubSchedule;
 
+    private IReadOnlyList<OptionChoiceView> Modes = [];
+    private string? ClubMode;
+
+    /// <summary>The phases a schedule may set: those of the series' own selection mode, else the club's.</summary>
+    private IReadOnlyList<SelectionModePhaseView> PhasesOf(string? mode)
+    {
+        var name = string.IsNullOrEmpty(mode) ? ClubMode : mode;
+        return Modes.FirstOrDefault(m => m.Name == name)?.ModePhases ?? [];
+    }
+
     protected override async Task OnInitializedAsync()
     {
         await Load();
         var defaults = await Api.GetClubDefaultsAsync();
         if (defaults.Ok)
         {
+            Modes = defaults.Value!.SelectionModes ?? [];
+            ClubMode = defaults.Value!.SelectionMode;
+            var phases = PhasesOf(null);
             ClubSchedule = string.Join(", ", PhaseRules.Parse(defaults.Value!.PhaseSchedule).Where(r => r.Opens is not null)
-                .Select(r => $"{r.Opens!.Day} {(r.Phase == "HostCall" ? "host call" : "vote")}"));
+                .Select(r => $"{r.Opens!.Day} {ScheduleWord(phases.FirstOrDefault(p => p.Kind == r.Phase)?.Purpose, r.Phase)}"));
+        }
+        else
+        {
+            // Without the modes' phases no schedule can be shown in words or edited, so say so.
+            Error = defaults.Message;
         }
     }
+
+    /// <summary>A phase as the club's schedule names it in a sentence; one the club's mode doesn't name goes by its own name.</summary>
+    private static string ScheduleWord(string? purpose, string kind) => purpose switch
+    {
+        nameof(PhasePurpose.HostCall) => "host call",
+        nameof(PhasePurpose.Voting) => "vote",
+        _ => kind,
+    };
 
     protected override void OnAfterRender(bool firstRender)
     {
@@ -392,7 +418,7 @@
 
     private SeriesRequest Request() => new(
         Form!.Name, Form.Weekday, Form.EveryWeeks, Form.StartTime!.Value, Form.ClosingTime, Form.Venue, Form.Capacity, Form.FirstNight, Form.LastNight,
-        Form.UseClubSchedule ? null : PhaseRules.Parse(Form.Schedule), Form.Monthly ? Form.WeekOfMonth : null,
+        Form.UseClubSchedule ? null : PhaseRules.For(PhaseRules.Parse(Form.Schedule), PhasesOf(Form.SelectionMode).Select(p => p.Kind).ToList()), Form.Monthly ? Form.WeekOfMonth : null,
         Form.SelectionMode, Form.TableBuilding, Form.Tables);
 
     private async Task Save()

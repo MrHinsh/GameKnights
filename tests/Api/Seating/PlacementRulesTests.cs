@@ -168,6 +168,21 @@ public sealed class PlacementRulesTests(ApiApp app) : IClassFixture<ApiApp>
         var list = await app.Organiser.Get("/api/selection/strategies").Ok();
         Assert.Contains(list.EnumerateArray(), s => s.GetProperty("name").GetString() == "Democracy" && s.GetProperty("built").GetBoolean());
 
+        // A mode gives its phases, in order, each with its purpose (#115); no other strategy has any.
+        var mode = list.EnumerateArray().Single(s => s.GetProperty("name").GetString() == "Democracy");
+        Assert.Equal([("HostCall", "HostCall"), ("Voting", "Voting")],
+            mode.GetProperty("modePhases").EnumerateArray().Select(p => (p.GetProperty("kind").GetString(), p.GetProperty("purpose").GetString())));
+        Assert.Equal(["Host call", "Voting"], mode.GetProperty("phases").EnumerateArray().Select(p => p.GetString()));
+        Assert.All(list.EnumerateArray().Where(s => s.GetProperty("stage").GetString() != "Mode"),
+            s => Assert.True(!s.TryGetProperty("modePhases", out var none) || none.ValueKind == System.Text.Json.JsonValueKind.Null));
+
+        // The club defaults answer, which Series and Club settings read, gives the same phases for the mode, and none for a table building strategy.
+        var defaults = await app.Organiser.Get("/api/club/defaults").Ok();
+        var offered = defaults.GetProperty("selectionModes").EnumerateArray().Single(m => m.GetProperty("name").GetString() == "Democracy");
+        Assert.Equal(mode.GetProperty("modePhases").GetRawText(), offered.GetProperty("modePhases").GetRawText());
+        Assert.All(defaults.GetProperty("tableBuildingStrategies").EnumerateArray(),
+            s => Assert.True(!s.TryGetProperty("modePhases", out var none) || none.ValueKind == System.Text.Json.JsonValueKind.Null));
+
         // Democracy's host selection is shown as "Open host call", and nothing offers to host or volunteers (T199, T219, NM-12).
         Assert.Contains(list.EnumerateArray(), s => s.GetProperty("name").GetString() == "Volunteer" && s.GetProperty("displayName").GetString() == "Open host call");
         Assert.All(list.EnumerateArray(), s =>

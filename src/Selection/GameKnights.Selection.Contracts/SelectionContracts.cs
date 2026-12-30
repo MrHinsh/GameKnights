@@ -12,7 +12,7 @@ public enum PhaseStateDto
 }
 
 /// <summary>A phase, named by the id its selection mode gives it (ISelectionMode.Phases); an empty OpensAt waits for the phase before it, an empty ClosesAt closes when the organiser closes it.</summary>
-public sealed record PhaseDto(string Kind, DateTimeOffset? OpensAt, DateTimeOffset? ClosesAt, PhaseStateDto State, bool Locked);
+public sealed record PhaseDto(string Kind, DateTimeOffset? OpensAt, DateTimeOffset? ClosesAt, PhaseStateDto State, bool Locked, PhasePurpose? Purpose = null);
 
 /// <summary>An expansion a host brings: from BGG (with its id) or free text.</summary>
 public sealed record ExpansionDto(int? BggId, string Name, int? MaxPlayers);
@@ -104,8 +104,16 @@ public interface ISelectionQueries
     /// The night's settings snapshot, taken when it opened (FR-040, FR-021a; T101): how many games each person
     /// ranks; for a night opened before #117 also the points per rank and for OK it opened with (Seating holds them for
     /// every later night). Read this for a night, never the club's current settings.
+    /// Its mode is always the one the night runs (<see cref="SelectionModeOf"/>), whatever name is stored.
     /// </summary>
     Task<SelectionClubSettings> GetNightSettingsAsync(GameNightId night, CancellationToken ct);
+
+    /// <summary>
+    /// Which of these nights have all four of their own points per rank stored here (1st, 2nd, 3rd and OK): only nights
+    /// opened before #117. A night with some or none of them is left out. One read for all of them, and it stores
+    /// nothing, so Seating asks it before it fixes the open nights' points.
+    /// </summary>
+    Task<IReadOnlySet<GameNightId>> GetNightsWithCompleteOwnPointsPerRankAsync(IReadOnlyCollection<GameNightId> nights, CancellationToken ct);
 
     /// <summary>
     /// The member's remembered OK and Not for me marks (FR-101-12) for games the night offers that have no mark or rank on
@@ -113,8 +121,14 @@ public interface ISelectionQueries
     /// </summary>
     Task<RememberedMarksDto> GetRememberedMarksAsync(GameNightId night, PersonId person, CancellationToken ct);
 
-    /// <summary>The club's default selection mode, Selection's own (#117): the mode a new night's snapshot takes.</summary>
-    Task<string> GetClubSelectionModeAsync(CancellationToken ct) => Task.FromResult("Democracy");
+    /// <summary>The club's default selection mode, Selection's own (#117): the mode a new night's snapshot takes; empty when no Selection is there to say.</summary>
+    Task<string> GetClubSelectionModeAsync(CancellationToken ct) => Task.FromResult("");
+
+    /// <summary>
+    /// The selection mode a night with these settings runs: the one they name, else the first mode the app registers.
+    /// Reads nothing. Screens ask it how the night behaves, such as how My picks fills places.
+    /// </summary>
+    ISelectionMode SelectionModeOf(SelectionClubSettings nightSettings) => throw new NotSupportedException();
 
     /// <summary>The night's phases as its selection mode declares them, in order, each with the stage that runs it.</summary>
     Task<IReadOnlyList<ModePhase>> GetPhaseListAsync(GameNightId night, CancellationToken ct) =>

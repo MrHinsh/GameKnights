@@ -171,6 +171,8 @@ public sealed class NightControlTests(ApiApp app) : IClassFixture<ApiApp>
     public async Task An_organiser_closes_and_reopens_voting()
     {
         var control = await app.Organiser.Get($"/api/night-control?night={app.Night.Value}").Ok<JsonElement>();
+        // Each phase carries what it is for, whatever its mode calls it (#115).
+        Assert.Equal(["HostCall", "Voting"], control.GetProperty("night").GetProperty("phases").EnumerateArray().Select(p => p.GetProperty("purpose").GetString()));
         Assert.Contains("Voting", control.GetRawText(), StringComparison.Ordinal);
 
         // Whether tables are published is given only when asked for, here and by a phase change; how many have picked always is.
@@ -212,6 +214,11 @@ public sealed class NightControlTests(ApiApp app) : IClassFixture<ApiApp>
         Assert.Equal(6, dashboard.Offered);
         Assert.False((await app.Organiser.Get("/api/dashboard").Ok()).TryGetProperty("tablesPublished", out _));
         Assert.False((await app.Organiser.Get("/api/dashboard?includeTablesPublished=true").Ok()).GetProperty("tablesPublished").GetBoolean());
+
+        // The night's phases, each with what it is for: a stage is one of a mode's four choices, never a phase (lexicon).
+        var answer = await app.Organiser.Get("/api/dashboard").Ok<JsonElement>();
+        Assert.Equal(["HostCall", "Voting"], answer.GetProperty("phases").EnumerateArray().Select(p => p.GetProperty("purpose").GetString()!));
+        Assert.False(answer.TryGetProperty("stages", out _));
 
         var reminder = await app.Organiser.Get($"/api/game-nights/{app.Night.Value}/reminder/whatsapp").Ok<JsonElement>();
         Assert.Contains("/n/", reminder.GetRawText(), StringComparison.Ordinal);

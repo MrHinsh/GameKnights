@@ -55,7 +55,7 @@ The club picks the mode by name in Selection's `ClubSelectionDefaults`; a night 
 
 ## Technical
 
-- **Extension point interface:** `ISelectionMode` in `GameKnights.Selection.Contracts`. `Stages` names the strategy for each stage; `Phases` lists the night's phases in order.
+- **Extension point interface:** `ISelectionMode` in `GameKnights.Selection.Contracts`. `Stages` names the strategy for each stage; `Phases` lists the night's phases in order, each with its purpose. `PicksFillInOrder` is true: My picks' Pick button puts a game in the next place.
 - **Phases:** declared here (`Phases`): `HostCall`, run by host selection, then `Voting`, run by participant choice. Selection sets up a night's phases from this list and takes no other phase name; the ids are the stored values and the names on the API and MCP, so they never change. Their times come from the night's phase schedule.
 - **Messages:** none of its own: each phase's messages are declared by the strategy that runs it (Volunteer: offering opens; RankedChoice: picking opens and its three "closes soon" reminders).
 - **Data:** none of its own.

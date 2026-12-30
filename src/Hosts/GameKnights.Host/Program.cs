@@ -213,9 +213,12 @@ services.AddScoped<IClubApi>(sp => new HttpClubApi(
     RequestOrigin.Mark(new HttpClient(GameKnights.Host.Diagnostics.ServerTiming.Counting(sp.GetRequiredService<SocketsHttpHandler>()), disposeHandler: false) { BaseAddress = ApiAddress.Resolve(sp), Timeout = TimeSpan.FromSeconds(100) }, sp),
     sp.GetRequiredService<IApiIdentity>(),
     sp.GetRequiredService<GameKnights.SharedKernel.LiveUpdates.ILiveUpdates>()));
-services.AddSingleton(GameKnights.Web.ScreenAssemblies.Areas());
+services.AddSingleton(GameKnights.Web.ScreenAssemblies.Areas(new Democracy().Name));
 services.AddRazorComponents().AddInteractiveServerComponents();
 var app = builder.Build();
+
+// An app with no selection mode cannot run a night, so it stops here, before it answers anything (#115).
+SelectionModeForNight.RequireAtLeastOneSelectionMode(app.Services.GetRequiredService<GameKnights.SharedKernel.Options.OptionRegistry<ISelectionMode>>());
 
 // One message kind has one owner, and Notifications knows it: two strategies declaring the same kind, or a kind
 // Notifications doesn't know, stop the app here (#114).

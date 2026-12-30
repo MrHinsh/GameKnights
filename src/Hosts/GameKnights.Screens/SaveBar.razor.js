@@ -1,33 +1,71 @@
 // The save bar's leave check (board S1): with unsaved changes, a link (a menu link or a tab) or the browser's back asks first.
 // Links and back are caught here because a page's own links are followed by the browser's enhanced navigation, which
 // the page's circuit is not told about.
+//
+// The page counts its changes on the server, one trip away. So when a field changes or a button is pressed, the browser
+// asks the page at once whether anything is unsaved, and a link or back pressed before the answer is held until it comes
+// (#115). A reload can't be held: until the answer comes, or while a field is still being typed in, the browser asks.
 let guarded = null;
 
-export function guard(dotnetRef) {
+export function guard(dotnetRef, bar) {
   unguard();
   // The sentinel may already be the current entry: one left on the history by an earlier visit, clean.
-  const state = { dirty: false, sentinel: isSentinel(history.state), ref: dotnetRef };
+  // typing: the field typed in and not left yet; checks: answers on their way; held: what waits for them.
+  const state = {
+    dirty: false, sentinel: isSentinel(history.state), ref: dotnetRef, bar, page: bar.closest('main') ?? document.body,
+    typing: null, checks: 0, held: null, pass: false,
+  };
 
   // A reload, a typed address or a script's location change (the phone Admin selector): the browser asks first.
-  state.unload = e => { e.preventDefault(); e.returnValue = ''; };
+  state.unload = e => {
+    if (!state.dirty && !state.checks && !state.typing?.isConnected) return;
+    e.preventDefault();
+    e.returnValue = '';
+  };
+
+  const onPage = el => el instanceof Element && state.page.contains(el) && !el.closest('.save-bar, .save-bar-leave');
+
+  state.input = e => {
+    if (!onPage(e.target)) return;
+    state.typing = e.target;
+    arm(state);
+  };
+
+  state.change = e => {
+    if (!onPage(e.target)) return;
+    state.typing = null;
+    check(state);
+  };
+
+  // A field left with no change event of its own (its value was put back, or filled in for the person) is asked about too.
+  state.focusout = () => leaveField(state);
 
   state.click = e => {
-    if (!state.dirty || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    if (state.pass) return;
+    const pressed = e.target instanceof Element ? e.target.closest('button') : null;
+    if (pressed && onPage(pressed)) check(state);
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     const a = e.target instanceof Element ? e.target.closest('a[href]') : null;
     if (!a || (a.target && a.target !== '_self') || a.hasAttribute('download')) return;
     const url = new URL(a.href, location.href);
     if (url.origin !== location.origin || (url.pathname === location.pathname && url.search === location.search)) return;
+    finishTyping(state);
+    if (!state.dirty && !state.checks) return;
     e.preventDefault();
     e.stopImmediatePropagation();
-    state.ref.invokeMethodAsync('Leaving', url.href);
+    if (state.checks) state.held = { link: a, url: url.href };
+    else state.ref.invokeMethodAsync('Leaving', url.href);
   };
 
-  // Back: while there are changes an extra entry for this page is on the history, so back stays here and asks.
+  // Back: while there are or may be changes an extra entry for this page is on the history, so back stays here and asks.
   state.pop = e => {
-    if (state.dirty && state.sentinel) {
-      state.sentinel = false;
+    finishTyping(state);
+    if ((state.dirty || state.checks) && state.sentinel) {
       e.stopImmediatePropagation();
-      state.ref.invokeMethodAsync('Leaving', null);
+      // The entry goes back on at once, so a second back pressed before the answer stops here too.
+      pushSentinel(state);
+      if (state.checks) state.held = { link: null, url: null };
+      else state.ref.invokeMethodAsync('Leaving', null);
       return;
     }
 
@@ -45,10 +83,89 @@ export function guard(dotnetRef) {
     state.sentinel = isSentinel(history.state);
   };
 
-
+  document.addEventListener('input', state.input, true);
+  document.addEventListener('change', state.change, true);
+  document.addEventListener('focusout', state.focusout, true);
   document.addEventListener('click', state.click, true);
   window.addEventListener('popstate', state.pop, true);
   guarded = state;
+  // Says the check is in place, as data-live says the page is; the tests wait for it.
+  bar.dataset.guarded = 'true';
+}
+
+// There are, or may be, changes: back has an entry to stop at, and a reload is asked about.
+function arm(state) {
+  window.addEventListener('beforeunload', state.unload);
+  if (!state.sentinel) pushSentinel(state);
+}
+
+// Leaves the field being typed in, so the page is told what is in it.
+function finishTyping(state) {
+  state.typing?.blur?.();
+  leaveField(state);
+}
+
+function leaveField(state) {
+  if (!state.typing) return;
+  state.typing = null;
+  check(state);
+}
+
+// Asks the page whether anything is unsaved, after it has been told of the change itself.
+function check(state) {
+  state.checks++;
+  arm(state);
+  setTimeout(async () => {
+    const lost = connectionLost();
+    // null: the page has gone. Blazor leaves the question waiting while the connection is down, so an answer that comes
+    // after the person was let go on still says whether anything is unsaved.
+    const answer = state.ref.invokeMethodAsync('HasUnsavedChanges').catch(() => null);
+    let waiting = true;
+    answer.then(changes => {
+      if (!waiting && changes !== null && guarded === state) setDirty(changes);
+    });
+    const changes = await Promise.race([answer, lost.promise]);
+    waiting = false;
+    lost.stop();
+    if (guarded !== state) return;
+    state.checks--;
+    if (changes !== null) setDirty(changes);
+    // With no answer, what was held goes on unless changes are already known.
+    if (!state.checks) release(state, changes !== null);
+  });
+}
+
+// Gives null once the page has lost its connection, as Blazor marks it on the reconnect banner (App.razor).
+function connectionLost() {
+  const banner = document.getElementById('components-reconnect-modal');
+  const down = () => /\bcomponents-reconnect-(show|retrying|failed|rejected|paused|resume-failed)\b/.test(banner?.className ?? '');
+  let watch = null;
+  const promise = new Promise(resolve => {
+    if (down()) { resolve(null); return; }
+    if (!banner) return;
+    watch = new MutationObserver(() => { if (down()) resolve(null); });
+    watch.observe(banner, { attributes: true, attributeFilter: ['class'] });
+  });
+  return { promise, stop: () => watch?.disconnect() };
+}
+
+// The last answer is in: a held link or back asks, or goes on.
+function release(state, answered) {
+  const held = state.held;
+  state.held = null;
+  if (!held) return;
+  if (state.dirty) {
+    if (answered) state.ref.invokeMethodAsync('Leaving', held.url);
+  } else if (!held.url) {
+    // From the extra entry to the page's own, and on from there (pop).
+    history.back();
+  } else if (held.link.isConnected) {
+    state.pass = true;
+    held.link.click();
+    state.pass = false;
+  } else {
+    window.Blazor.navigateTo(held.url);
+  }
 }
 
 const SENTINEL = 'gkSaveBarSentinel';
@@ -63,16 +180,14 @@ function pushSentinel(state) {
   state.sentinel = true;
 }
 
-export function setDirty(dirty, bar) {
-  if (!guarded) return;
-  guarded.dirty = dirty;
-  keepClear(dirty ? bar : null);
-  if (dirty) window.addEventListener('beforeunload', guarded.unload);
-  else window.removeEventListener('beforeunload', guarded.unload);
+export function setDirty(dirty) {
+  const state = guarded;
+  if (!state) return;
+  state.dirty = dirty;
+  keepClear(dirty ? state.bar : null);
+  if (dirty) arm(state);
   // Clean again (Save or Cancel) leaves the sentinel where it is: a later edit reuses it, and back skips it (pop).
-  if (dirty && !guarded.sentinel) {
-    pushSentinel(guarded);
-  }
+  else if (!state.checks && !state.typing) window.removeEventListener('beforeunload', state.unload);
 }
 
 /// Stay: put the extra entry back so the next back asks again.
@@ -132,6 +247,9 @@ function keepClear(bar) {
 export function unguard() {
   keepClear(null);
   if (!guarded) return;
+  document.removeEventListener('input', guarded.input, true);
+  document.removeEventListener('change', guarded.change, true);
+  document.removeEventListener('focusout', guarded.focusout, true);
   document.removeEventListener('click', guarded.click, true);
   window.removeEventListener('popstate', guarded.pop, true);
   window.removeEventListener('beforeunload', guarded.unload);

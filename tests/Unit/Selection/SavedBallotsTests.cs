@@ -96,7 +96,7 @@ public class SavedBallotsTests
     {
         var control = new NightControlView("Club", "Europe/London", [], new(
             Guid.NewGuid(), null, new(2026, 1, 5), new(19, 0), new(23, 0), "Hall", null, 8, true, 0,
-            [new("HostCall", "Host call", "Closed", null, null, "", "2 games", false), new("Voting", "Voting", "Open", null, null, "", "0 of 8 have picked", false)]));
+            [new("HostCall", "Host call", "Closed", null, null, "", "2 games", false, PhasePurpose.HostCall), new("Voting", "Voting", "Open", null, null, "", "0 of 8 have picked", false, PhasePurpose.Voting)]));
 
         var night = control.WithPicked(7).Night!;
         Assert.Equal(7, night.Picked);

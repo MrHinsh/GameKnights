@@ -223,6 +223,7 @@ public class NewcomersSplitTests
     {
         private readonly Dictionary<string, string> _all = [];
         public IOutbox Outbox { get; } = new ListOutbox();
+        public Task<T> InTurnAsync<T>(Func<Task<T>> change, CancellationToken ct) => change();
         public Task<IReadOnlyDictionary<string, string>> GetAllAsync(CancellationToken ct) => Task.FromResult<IReadOnlyDictionary<string, string>>(new Dictionary<string, string>(_all));
         public Task SetAsync(string key, string? value, CancellationToken ct)
         {

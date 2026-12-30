@@ -37,6 +37,9 @@ public sealed class DemocracyNightScreen(
 {
     public const string SignInOrNameRequired = NightViewer.SignInOrNameRequired;
 
+    /// <summary>This screen is Democracy's own: a night of any other mode is refused.</summary>
+    private static readonly string Mode = new Democracy().Name;
+
     public async Task<ApiResult<DemocracyNight>> GetAsync(Guid night, string? link, bool includeRefusals, bool includeNightPresentation, CancellationToken ct)
     {
         if (await access.CheckAsync(link, ct) is { } refused)
@@ -54,7 +57,7 @@ public sealed class DemocracyNightScreen(
         }
 
         var nightSettings = await selection.GetNightSettingsAsync(nightId, ct);
-        if (!NightPresentationRules.IsDemocracy(nightSettings.Mode))
+        if (nightSettings.Mode != Mode)
         {
             return ApiResult<DemocracyNight>.Fail(Refuse.NotFound("night-not-found", "That game night isn't a Democracy night, so it has no Sheet view."));
         }
@@ -107,8 +110,8 @@ public sealed class DemocracyNightScreen(
 
         var cancelled = details.Status == GameNightStatusDto.Cancelled;
         var tables = await seatingScreen.PublishedTablesAsync(nightId, ct);
-        var votingOpen = !cancelled && tables is null && phases.Any(p => p.Kind == Democracy.Voting && p.State == PhaseStateDto.Open);
-        var hostCallOpen = !cancelled && tables is null && phases.Any(p => p.Kind == Democracy.HostCall && p.State == PhaseStateDto.Open);
+        var votingOpen = !cancelled && tables is null && phases.Any(p => p.Purpose == PhasePurpose.Voting && p.State == PhaseStateDto.Open);
+        var hostCallOpen = !cancelled && tables is null && phases.Any(p => p.Purpose == PhasePurpose.HostCall && p.State == PhaseStateDto.Open);
         var refusals = includeRefusals ? await RefusalsAsync(nightId, me, link, ct) : null;
 
         return ApiResult<DemocracyNight>.Success(new DemocracyNight(
@@ -121,7 +124,7 @@ public sealed class DemocracyNightScreen(
             includeNightPresentation ? await viewer.PresentationForAsync(me, settings, ct) : null,
             settings.OfferNightPresentationChoice,
             // Not opened yet: its Host call has not started (FR-055d), as the Night page's NotOpenYet; nobody signs up.
-            phases.Any(p => p.Kind == Democracy.HostCall && p.State != PhaseStateDto.Pending),
+            phases.Any(p => p.Purpose == PhasePurpose.HostCall && p.State != PhaseStateDto.Pending),
             votingOpen,
             hostCallOpen,
             refusals,

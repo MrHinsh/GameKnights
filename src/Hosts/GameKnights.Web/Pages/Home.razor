@@ -357,9 +357,9 @@
         }
 
         NightHref = NightsHref == "/" ? null : $"{NightsHref}/nights/{night.GameNightId}";
-        if (NightHref is not null && Open(night, "Voting") is not null)
+        if (NightHref is not null && Open(night, PhasePurpose.Voting) is not null)
         {
-            var closes = Close(night, "Voting");
+            var closes = Close(night, PhasePurpose.Voting);
             PicksHref = $"{NightHref}/picks/{member.PersonId}";
             // Someone on any game has chosen (#113), so never "0 of 3 picked": the board's other line for this tile.
             PicksStatus = night.AnyGame == true ? "Change until picking closes"
@@ -384,17 +384,17 @@
 
         PickedStatus = SavedBallots.PickedSummary(organiser.Picked ?? 0, night.Registered);
         // The page works while voting is open, so the tile says what is true then (UX-0005).
-        BuildStatus = night.TablesPublished ? "Tables published" : Open(night, "Voting") is not null ? "Voting still open: drafts only" : null;
-        if (!night.TablesPublished && Close(night, "Voting") is { } closes)
+        BuildStatus = night.TablesPublished ? "Tables published" : Open(night, PhasePurpose.Voting) is not null ? "Voting still open: drafts only" : null;
+        if (!night.TablesPublished && Close(night, PhasePurpose.Voting) is { } closes)
         {
             VotingCloses = $"Voting closes {closes}";
         }
     }
 
-    private static PhaseView? Open(HomeCurrentNightView n, string kind) => n.Phases.FirstOrDefault(p => p.Kind == kind && p.State == "Open");
+    private static PhaseView? Open(HomeCurrentNightView n, PhasePurpose purpose) => n.Phases.FirstOrDefault(p => p.Purpose == purpose && p.State == "Open");
 
-    private static string? Close(HomeCurrentNightView n, string kind) =>
-        Open(n, kind)?.ClosesAt is { } c ? c.ToLocalTime().ToString("ddd HH:mm", En) : null;
+    private static string? Close(HomeCurrentNightView n, PhasePurpose purpose) =>
+        Open(n, purpose)?.ClosesAt is { } c ? c.ToLocalTime().ToString("ddd HH:mm", En) : null;
 
     private static string Places(HomeCurrentNightView n) =>
         n.Capacity is { } cap ? $"{n.Registered} of {cap} places taken" : $"{n.Registered} coming";
@@ -407,14 +407,14 @@
             return "tables are out";
         }
 
-        if (Open(n, "Voting") is { } voting)
+        if (Open(n, PhasePurpose.Voting) is { } voting)
         {
             return voting.ClosesAt is { } c
                 ? $"sign-up & voting open until {c.ToLocalTime().ToString("dddd HH:mm", En)}"
                 : "sign-up & voting open until an organiser closes it";
         }
 
-        if (Open(n, "HostCall") is { } hostCall)
+        if (Open(n, PhasePurpose.HostCall) is { } hostCall)
         {
             return hostCall.ClosesAt is { } c
                 ? $"hosts can offer games until {c.ToLocalTime().ToString("dddd HH:mm", En)}"

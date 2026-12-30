@@ -149,7 +149,7 @@ public class SwitchBackFeedbackTests(RunningApp app)
         try
         {
             await page.GotoAsync(app.BaseUrl + app.NightPath + "?view=whole-night");
-            await Assertions.Expect(page.Locator("[data-sheet]")).ToBeVisibleAsync();
+            await Assertions.Expect(page.Locator("[data-sheet-live=true]")).ToBeAttachedAsync(); // a press before the sheet is live is lost
             await page.Locator("[data-view-line]").GetByRole(AriaRole.Button, new() { Name = "Night page" }).ClickAsync();
 
             await Assertions.Expect(page.Locator("[data-sheet]")).ToHaveCountAsync(0);

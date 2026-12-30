@@ -38,6 +38,7 @@ public sealed class OpenLinkScreen(
     ISeatingQueries seating,
     NightViewer viewer,
     WithdrawFromNightScreen withdraw,
+    ScreenAreas areas,
     GameKnights.Api.Auth.MemberAsking asking)
 {
     /// <summary>True when the link is the club's current link: a browser that came through it may come back.</summary>
@@ -112,7 +113,7 @@ public sealed class OpenLinkScreen(
     /// <summary>What both lists of upcoming nights give of a night: its own details, its phases and who is coming.</summary>
     internal static AttendeeNightView ToView(GameNightDto n, IReadOnlyList<PhaseDto> phases, IReadOnlyList<RegistrationDto> coming) => new(
         n.Id.Value, n.Date, n.StartTime, n.ClosingTime, n.Venue, n.Capacity, coming.Count,
-        phases.Select(p => new PhaseView(p.Kind.ToString(), p.OpensAt, p.ClosesAt, p.State.ToString())).ToList(),
+        phases.Select(p => new PhaseView(p.Kind.ToString(), p.OpensAt, p.ClosesAt, p.State.ToString(), p.Purpose)).ToList(),
         coming.Select(r => r.PersonId.Value).ToList(),
         Name: n.Name,
         Cancelled: n.Status == GameNightStatusDto.Cancelled);
@@ -151,11 +152,12 @@ public sealed class OpenLinkScreen(
         int? publishedTables = null;
         if (openAs is not null)
         {
-            // The caller's own choice, else the club's, is read only when the answer turns on it.
-            var own = NightPresentationRules.IsDemocracy(nightSettings.Mode) && NightPresentationName.Parse(openAs) is null
+            // Only a night whose mode brings its own view can open in it. The caller's own choice, else the club's, is read only when the answer turns on it.
+            var hasOwnView = areas.For(ScreenAreas.NightView, nightSettings.Mode) is not null;
+            var own = hasOwnView && NightPresentationName.Parse(openAs) is null
                 ? await viewer.PresentationForAsync(await viewer.CallerAsync(ct), settings, ct)
                 : (NightPresentation?)null;
-            opensAs = NightPresentationRules.OpensWholeNight(nightSettings.Mode, openAs, own) ? NightPresentation.WholeNight : NightPresentation.Guided;
+            opensAs = hasOwnView && NightPresentationRules.OpensWholeNight(openAs, own) ? NightPresentation.WholeNight : NightPresentation.Guided;
             publishedTables = await seating.CountPublishedTablesAsync(nightId, ct);
             parts = parts with { IncludeWaitingList = opensAs == NightPresentation.Guided };
         }
@@ -170,7 +172,7 @@ public sealed class OpenLinkScreen(
             details.Venue,
             details.Capacity,
             Registered: null,
-            phases.Select(p => new PhaseView(p.Kind.ToString(), p.OpensAt, p.ClosesAt, p.State.ToString())).ToList(),
+            phases.Select(p => new PhaseView(p.Kind.ToString(), p.OpensAt, p.ClosesAt, p.State.ToString(), p.Purpose)).ToList(),
             OfferedGames: null,
             RegisteredPeople: null,
             // The ranks the night opened with (FR-040; T101), not the club's current setting.
@@ -181,8 +183,9 @@ public sealed class OpenLinkScreen(
             TableCount: details.Tables,
             Cancelled: details.Status == GameNightStatusDto.Cancelled,
             OfferNightPresentationChoice: settings.OfferNightPresentationChoice,
-            // The night's selection mode: Democracy nights rank with Pick, OK and Not for me (board 1d, FR-101-11).
+            // The mode the night runs, from its snapshot, says how My picks fills places: in order, or with 1st, 2nd and 3rd buttons (board 1d, FR-101-11).
             Mode: nightSettings.Mode,
+            PicksFillInOrder: selection.SelectionModeOf(nightSettings).PicksFillInOrder,
             OpensAs: opensAs,
             PublishedTableCount: publishedTables);
         if (opensAs == NightPresentation.WholeNight)
@@ -260,13 +263,13 @@ public sealed class OpenLinkScreen(
         var strategy = await seating.GetNightTableBuildingAsync(details.Id, ct);
         return ApiResult<OfferedGamesView>.Success(new OfferedGamesView(
             details.Id.Value, details.Date,
-            phases.Any(p => p.Kind.ToString() == "Voting" && p.State.ToString() == "Open"),
+            phases.Any(p => p.Purpose == PhasePurpose.Voting && p.State == PhaseStateDto.Open),
             (await selection.GetNightSettingsAsync(details.Id, ct)).MaxRanks,
             Uses(strategy, s => s.UsesOkMarks), Uses(strategy, s => s.UsesNoMarks),
             all.Count, shown));
     }
 
-    /// <summary>What can be picked on a night: how many places a ballot has, the night's mode and the offered games by name. Nobody's picks are read.</summary>
+    /// <summary>What can be picked on a night: how many places a ballot has, the night's mode, whether My picks fills places in order and the offered games by name. Nobody's picks are read.</summary>
     public async Task<ApiResult<OfferedGamesToPickView>> GetOfferedGamesToPickAsync(Guid night, CancellationToken ct)
     {
         var target = await ComingNightAsync(nights, new GameNightId(night), ct);
@@ -279,7 +282,7 @@ public sealed class OpenLinkScreen(
         var names = await games.GetNamesAsync((await selection.GetOfferedGamesAsync(id, ct)).Select(o => o.GameId), ct);
         var settings = await selection.GetNightSettingsAsync(id, ct);
         return ApiResult<OfferedGamesToPickView>.Success(new OfferedGamesToPickView(
-            settings.MaxRanks, settings.Mode,
+            settings.MaxRanks, settings.Mode, selection.SelectionModeOf(settings).PicksFillInOrder,
             names.Select(g => new OfferedGamesToPickView.Game(g.Key.Value, g.Value)).OrderBy(g => g.Name).ToList()));
     }
 

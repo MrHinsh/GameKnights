@@ -5,7 +5,6 @@ using GameKnights.Notifications.Contracts;
 using GameKnights.People.Contracts;
 using GameKnights.Seating.Contracts;
 using GameKnights.Selection.Contracts;
-using GameKnights.Selection.Modes.Democracy;
 
 namespace GameKnights.Api.Screens;
 
@@ -56,7 +55,7 @@ public sealed class HomeScreen(
         var last = await nights.GetLastNightAsync(ct);
         return new MemberHomeView(
             me.Value,
-            upcoming.Count(n => IsOpen(phases[n.Id], Democracy.Voting) || IsOpen(phases[n.Id], Democracy.HostCall)),
+            upcoming.Count(n => IsOpen(phases[n.Id], PhasePurpose.Voting) || IsOpen(phases[n.Id], PhasePurpose.HostCall)),
             night is null ? null : await CurrentNightAsync(me, isOrganiser, night, phases[night.Id], ct),
             last is null ? null : new LastNightView(last.Date, await seating.CountPublishedTablesAsync(last.Id, ct) ?? 0),
             (await account.GetAsync(me, ct))?.BggUsername);
@@ -70,8 +69,8 @@ public sealed class HomeScreen(
         var coming = isOrganiser ? await nights.GetRegistrationsAsync(night.Id, ct) : null;
         var view = new HomeCurrentNightView(
             night.Id.Value, night.Date, coming?.Count ?? await nights.CountRegistrationsAsync(night.Id, ct), night.Capacity,
-            phases.Select(p => new PhaseView(p.Kind, p.OpensAt, p.ClosesAt, p.State.ToString())).ToList(), published);
-        if (IsOpen(phases, Democracy.Voting))
+            phases.Select(p => new PhaseView(p.Kind, p.OpensAt, p.ClosesAt, p.State.ToString(), p.Purpose)).ToList(), published);
+        if (IsOpen(phases, PhasePurpose.Voting))
         {
             // Only someone who is coming has picks on the night.
             var isComing = coming?.Any(r => r.PersonId == me) ?? await nights.IsRegisteredAsync(night.Id, me, ct);
@@ -84,7 +83,7 @@ public sealed class HomeScreen(
             };
         }
 
-        if (IsOpen(phases, Democracy.HostCall))
+        if (IsOpen(phases, PhasePurpose.HostCall))
         {
             view = view with { NominationCount = (await selection.GetOfferedGamesAsync(night.Id, ct)).SelectMany(o => o.Hosts).Count(h => h.Host == me) };
         }
@@ -105,5 +104,5 @@ public sealed class HomeScreen(
             ? new SystemAdminHomeView((await email.GetAsync(ct)).On, await membership.CountSystemAdminsAsync(ct), schedule)
             : null;
 
-    private static bool IsOpen(IReadOnlyList<PhaseDto> phases, string kind) => phases.Any(p => p.Kind == kind && p.State == PhaseStateDto.Open);
+    private static bool IsOpen(IReadOnlyList<PhaseDto> phases, PhasePurpose purpose) => phases.Any(p => p.Purpose == purpose && p.State == PhaseStateDto.Open);
 }

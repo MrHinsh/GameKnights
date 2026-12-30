@@ -10,7 +10,7 @@ namespace GameKnights.GameNights.Mcp;
 public sealed class OrganiserNightTools
 {
     [McpServerTool(Name = "get_organiser_dashboard", ReadOnly = true, Idempotent = true)]
-    [Description("Organisers: where the current game night stands (each stage and when, places taken, games offered and picked, tables published) and the WhatsApp reminder text to post.")]
+    [Description("Organisers: where the current game night stands (each phase, its purpose, HostCall or Voting, and when, places taken, games offered and picked, tables published) and the WhatsApp reminder text to post.")]
     public static async Task<DashboardView> GetOrganiserDashboard(IClubApi api, CancellationToken ct) =>
         Answer.From(await api.GetDashboardAsync(includeTablesPublished: true, ct));
 }
