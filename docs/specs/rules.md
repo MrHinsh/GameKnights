@@ -8,12 +8,11 @@ Words are used as in the [lexicon](lexicon.md).
 
 ## Taking part
 
-- **No account needed.** Members, and anyone not signed in who has the club link, can sign up, host, pick games and see
-  the tables; with the link, by typing or picking a name. An account only protects a person's own entries. (GameNights,
-  Membership; constitution I.)
-- **Someone signed in who is not a member sees nothing of the club.** Every page tells them they are not a member and
-  shows nothing else, and the API refuses them with `members-only` (403), with or without the club link. With the link
-  they can still say which name is theirs (`claim_name`).
+- **No account needed.** Anyone with the club link can sign up, host, pick games and see the tables, by typing or
+  picking a name. An account only protects a person's own entries. (GameNights, Membership; constitution I.)
+- **The club link lets anyone in,** signed in or not, member or not. Without it, someone signed in who is not a member
+  sees nothing of the club, only that they are not a member, and the API refuses them the club's data with
+  `members-only` (403).
 - **One name each.** A new name that someone in the club already uses is refused; the person is asked to add an
   initial or a nickname. (People.)
 - **Sign-up has no phase of its own.** People sign up while the host call or voting is open, and still can after
@@ -25,9 +24,9 @@ Words are used as in the [lexicon](lexicon.md).
   is full; when it has room, `already-waiting` for someone on the list and `people-waiting` for anyone else. Once the
   list is empty, anyone may take a free place. Lowering the limit keeps everyone already in. An organiser can add anyone
   past the limit or ahead of the list, and is never refused for want of a place. (`GameNight.NoPlaceFor`.)
-- **A full night has a waiting list.** Any member (signed in, or a name-only member through the club link) may
-  join it, for themself only (`PUT /api/nights/{nightId}/wait`, `wait_for_place`); a visitor who is not signed in gets
-  401 `sign-in-or-name-required`. Joining is refused, in order: `night-not-found`, `night-not-open`, `already-registered`,
+- **A full night has a waiting list.** Any member (signed in, or a name-only member through the club link), and anyone
+  signed in who has the club link, may join it, for themself only (`PUT /api/nights/{nightId}/wait`, with the optional
+  `link`, the club link; `wait_for_place`, for members); a visitor who is not signed in gets 401 `sign-in-or-name-required`. Joining is refused, in order: `night-not-found`, `night-not-open`, `already-registered`,
   `already-waiting`, and `night-has-room` when the night has room and nobody is waiting. (`GameNight.WaitForPlace`.)
 - **Free places go to the waiting list, in order.** While the host call or voting is open, when a place frees up or the
   limit is raised or removed, the first on the list gets it at once and is told by email and in the browser, as they
@@ -249,8 +248,8 @@ Not a rule's data: Membership keeps the marks and Seating works out the flag.
 
 - **Your name.** People show everywhere by their "Your name", exactly as they typed it. It is unique in the club. Use a
   first name or nickname if you'd rather not show your surname.
-- **Who has an account.** A padlock after a name shows everyone who can see the club's pages that the person has an account.
-- **Picks are open.** Club members, and anyone not signed in who has the club link, see who picked what.
+- **Who has an account.** A padlock after a name shows everyone with the club link that the person has an account.
+- **Picks are open.** Everyone with the club link sees who picked what.
 - **Keep-apart pairs are for organisers only.** Anyone else sees a neutral reason that names no one. Audit entries
   about pairs are restricted.
 - **A visitor sees no nights**; one who is not signed in sees only the current night's date on Home.
@@ -259,7 +258,7 @@ Not a rule's data: Membership keeps the marks and Seating works out the flag.
   emails. Email addresses are hidden in audit entries. Assistant tokens carry no email.
 - **Stats.** Top hosts lists five only. "Played with most" is in a member's own stats and returned only to them. No
   stat lists who sat apart.
-- **The Collection, and who wants to play what,** are for club members, and anyone not signed in who has the club link.
+- **The Collection, and who wants to play what,** are for club members and everyone with the club link.
 
 ## Audit
 
