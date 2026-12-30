@@ -30,9 +30,9 @@ Not here: guests, check-in and the Going, Maybe, Can't make it answer.
 
 | Page | Route | Who |
 | --- | --- | --- |
-| Nights (the club link) | `/n/{link}` | Club members, and anyone not signed in who has the link |
-| Night page | `/n/{link}/nights/{nightId}` (a Democracy night may open as Sheet view, see [selection](../selection/behaviour.md)) | Club members, and anyone not signed in who has the link |
-| My picks (hosts Selection's vote area) | `/n/{link}/nights/{nightId}/picks/{personId}` | Club members, and anyone not signed in who has the link |
+| Nights (the club link) | `/n/{link}` | Anyone with the link |
+| Night page | `/n/{link}/nights/{nightId}` (a Democracy night may open as Sheet view, see [selection](../selection/behaviour.md)) | Anyone with the link |
+| My picks (hosts Selection's vote area) | `/n/{link}/nights/{nightId}/picks/{personId}` | Anyone with the link |
 | Past nights | `/past-nights` | Club members |
 | Past night | `/past-nights/{date}` | Club members |
 | Night control | `/organiser/nights` | Organisers |
@@ -49,7 +49,7 @@ Operations are under `/api`; the checked list is `tests/Architecture/ParityTests
 | --- | --- | --- |
 | See upcoming nights; open one | the club link's and members' night reads; `GET /api/me/nights` takes the paging contract (`search`, `filter` all or coming, `page`, `pageSize`, `total`) | `list_upcoming_nights` (same parameters), `get_night`; resource `club://nights/upcoming` |
 | Register, withdraw (anyone withdrawing themself while hosting, an organiser included: 409 `hosting`; never for an organiser withdrawing someone else) | registration operations | `register_for_night`, `withdraw_from_night` |
-| Wait for a place on a full night | `PUT /api/nights/{nightId}/wait` | `wait_for_place` |
+| Wait for a place on a full night | `PUT /api/nights/{nightId}/wait` (optional `link`, the club link, for someone signed in who is not a member) | `wait_for_place` (members) |
 | Join by name through the club link | join and register by name | none (name-only members have no account) |
 | Find my name to join: club names starting like what is typed | `GET /api/n/{link}/people/suggest?q=` (2 letters or more, at most 5, each with the date they last came, 20 calls a minute per link and caller) | `suggest_names` |
 | Past nights; Past night | `GET /api/past-nights` with the paging contract (`search`, `filter`, `year`, `page`, `pageSize`, `total`); past-night read | `list_past_nights` (same parameters), `get_past_night` |
