@@ -83,7 +83,7 @@ public interface IGameNightQueries
     Task<string> GetClubPhaseScheduleAsync(CancellationToken ct) => Task.FromResult("");
 }
 
-/// <summary>Set the club's phase schedule (#117); organisers only. Refuses reminders Club settings has always refused.</summary>
+/// <summary>Set the club's phase schedule (#117); organisers only. Refuses a phase the club's selection mode doesn't declare, and reminders Club settings has always refused.</summary>
 public interface ISetClubPhaseSchedule
 {
     Task<Result<string>> SetAsync(string schedule, PersonId organiser, CancellationToken ct);

@@ -121,6 +121,16 @@ public class SeriesSettingsTests
         Assert.Equal(1, _offered.PhasesAsked);
     }
 
+    /// <summary>Changing the selection mode on Club settings or Series saves only the new mode's phases; with none known, nothing is dropped.</summary>
+    [Fact]
+    public void A_schedule_keeps_only_the_rules_for_the_phases_of_the_mode_it_is_saved_for()
+    {
+        var rules = PhaseRules.Parse("HostCall=Tue 09:00/;Raffle=/Wed 20:00;Voting=/Thu 20:00");
+
+        Assert.Equal(["HostCall", "Voting"], PhaseRules.For(rules, ["HostCall", "Voting"]).Select(r => r.Phase));
+        Assert.Equal(rules, PhaseRules.For(rules, []));
+    }
+
     private sealed class Offered : IOfferedNightStrategies
     {
         public int PhasesAsked { get; private set; }

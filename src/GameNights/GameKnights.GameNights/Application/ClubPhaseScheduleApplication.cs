@@ -6,8 +6,11 @@ using GameKnights.SharedKernel.Application;
 
 namespace GameKnights.GameNights.Application;
 
-/// <summary>Set the club's phase schedule (#117); organisers only. The reminders are checked as Club settings always has.</summary>
-internal sealed class SetClubPhaseSchedule(IGameNightRepository nights, IMembershipQueries membership) : ISetClubPhaseSchedule
+/// <summary>
+/// Set the club's phase schedule (#117); organisers only. It may name only the phases the club's selection mode declares,
+/// and the reminders are checked as Club settings always has.
+/// </summary>
+internal sealed class SetClubPhaseSchedule(IGameNightRepository nights, IMembershipQueries membership, IOfferedNightStrategies? offered = null) : ISetClubPhaseSchedule
 {
     public async Task<Result<string>> SetAsync(string schedule, PersonId organiser, CancellationToken ct)
     {
@@ -16,7 +19,13 @@ internal sealed class SetClubPhaseSchedule(IGameNightRepository nights, IMembers
             return Refuse.Forbidden("organisers-only", "Only organisers can change the club's defaults.");
         }
 
-        if (PhaseRules.ReminderProblem(PhaseRules.Parse(schedule)) is { } reminders)
+        var rules = PhaseRules.Parse(schedule);
+        if (rules.Count > 0 && offered is not null && PhaseRules.UnknownPhaseProblem(rules, await offered.PhasesOfAsync(null, ct)) is { } unknown)
+        {
+            return Refuse.NotFound("phase-not-found", unknown);
+        }
+
+        if (PhaseRules.ReminderProblem(rules) is { } reminders)
         {
             return Refuse.Invalid("reminders-invalid", reminders);
         }

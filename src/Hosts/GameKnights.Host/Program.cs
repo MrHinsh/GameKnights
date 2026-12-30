@@ -210,7 +210,7 @@ services.AddScoped<IClubApi>(sp => new HttpClubApi(
     RequestOrigin.Mark(new HttpClient(GameKnights.Host.Diagnostics.ServerTiming.Counting(sp.GetRequiredService<SocketsHttpHandler>()), disposeHandler: false) { BaseAddress = ApiAddress.Resolve(sp), Timeout = TimeSpan.FromSeconds(100) }, sp),
     sp.GetRequiredService<IApiIdentity>(),
     sp.GetRequiredService<GameKnights.SharedKernel.LiveUpdates.ILiveUpdates>()));
-services.AddSingleton(GameKnights.Web.ScreenAssemblies.Areas());
+services.AddSingleton(GameKnights.Web.ScreenAssemblies.Areas(new Democracy().Name));
 services.AddRazorComponents().AddInteractiveServerComponents();
 var app = builder.Build();
 

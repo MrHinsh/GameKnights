@@ -24,6 +24,7 @@ public sealed class ClubDefaultsScreen(
     ISetClubSelectionDefaults setSelection,
     IGameNightQueries nights,
     ISetClubPhaseSchedule setSchedule,
+    IOfferedNightStrategies offered,
     OptionRegistry<ISelectionMode> modes,
     OptionRegistry<ITableBuildingStrategy> strategies,
     CurrentMember current)
@@ -55,7 +56,13 @@ public sealed class ClubDefaultsScreen(
             return ApiResult<ClubDefaultsView>.Fail("strategy-unavailable", $"'{strategy}' isn't a table building strategy this club offers.");
         }
 
-        if (PhaseRules.ReminderProblem(PhaseRules.Parse(body.PhaseSchedule ?? "")) is { } reminders)
+        var schedule = PhaseRules.Parse(body.PhaseSchedule ?? "");
+        if (schedule.Count > 0 && PhaseRules.UnknownPhaseProblem(schedule, await offered.PhasesOfAsync(body.SelectionMode, ct)) is { } unknown)
+        {
+            return ApiResult<ClubDefaultsView>.Fail("phase-not-found", unknown);
+        }
+
+        if (PhaseRules.ReminderProblem(schedule) is { } reminders)
         {
             return ApiResult<ClubDefaultsView>.Fail("reminders-invalid", reminders);
         }

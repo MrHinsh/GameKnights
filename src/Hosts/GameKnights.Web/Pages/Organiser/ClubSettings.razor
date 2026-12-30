@@ -448,7 +448,8 @@ else
     private async Task Save()
     {
         var r = await Api.SaveClubDefaultsAsync(new ClubDefaultsView(Form!.ClubName, Form.Venue, Form.ClosingTime,
-            Form.Tables is 0 ? null : Form.Tables, Form.Capacity is 0 ? null : Form.Capacity, Form.PhaseSchedule,
+            Form.Tables is 0 ? null : Form.Tables, Form.Capacity is 0 ? null : Form.Capacity,
+            PhaseRules.Format(PhaseRules.For(PhaseRules.Parse(Form.PhaseSchedule), PhasesOf(Form.SelectionMode).Select(p => p.Kind).ToList())),
             string.IsNullOrEmpty(Form.SelectionMode) ? null : Form.SelectionMode, string.IsNullOrEmpty(Form.TableBuilding) ? null : Form.TableBuilding,
             new BordaWeights(Form.First, Form.Second, Form.Third, Form.Ok), Form.NewcomerNights,
             MeetingDay: Form.MeetingDay, StartTime: Form.StartTime,

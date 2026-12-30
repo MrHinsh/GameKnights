@@ -306,8 +306,8 @@ public class StrategySnapshotTests
             $"No strategy assembly (GameKnights.<Capability>.{slot}.<Name>) was found for the {slot} slot."));
     }
 
-    /// <summary>The composition roots that register options; they may name them.</summary>
-    private static readonly string[] CompositionRoots = ["Program.cs", "ScreenAssemblies.cs"];
+    /// <summary>The composition root that registers options; it may name them.</summary>
+    private static readonly string[] CompositionRoots = ["Program.cs"];
 
     /// <summary>
     /// The lines of a mode's own screen in the host that may name their mode, each with its reason (FR-007). The host
@@ -401,7 +401,7 @@ public class StrategySnapshotTests
     [InlineData(GameKnights.Api.Client.Screens.ScreenAreas.NightViewSwitch)]
     public void A_modes_own_screen_shows_only_on_a_night_of_that_mode(string area)
     {
-        var areas = GameKnights.Web.ScreenAssemblies.Areas();
+        var areas = GameKnights.Web.ScreenAssemblies.Areas(new GameKnights.Selection.Modes.Democracy.Democracy().Name);
         Assert.Null(areas.For(area));
         Assert.Null(areas.For(area, null));
         Assert.Null(areas.For(area, "A mode no host registers"));
@@ -410,19 +410,6 @@ public class StrategySnapshotTests
         var bringing = modes.Where(m => areas.For(area, m.Name) is not null).ToList();
         Assert.NotEmpty(bringing);
         Assert.All(bringing, m => Assert.Equal($"{m.Assembly}.Razor", areas.For(area, m.Name)!.Assembly.GetName().Name));
-    }
-
-    /// <summary>The web host registers a mode's screens without writing the mode's name again: the mode's own project says it.</summary>
-    [Fact]
-    public void The_screen_registration_never_writes_a_strategys_name()
-    {
-        var names = Strategies().Select(s => s.Name).Distinct().ToList();
-        Assert.NotEmpty(names);
-        var written = CodeLines(Path.Combine(RepositoryRoot(), "src", "Hosts", "GameKnights.Web", "ScreenAssemblies.cs"))
-            .Where(l => names.Any(n => l.Code.Contains($"\"{n}\"", StringComparison.Ordinal)))
-            .Select(l => $"{l.Line}: {l.Code}")
-            .ToList();
-        Assert.True(written.Count == 0, "ScreenAssemblies.cs writes a strategy's name:\n  " + string.Join("\n  ", written));
     }
 
     /// <summary>Every phase id a registered selection mode declares: only the mode names them (FR-003).</summary>

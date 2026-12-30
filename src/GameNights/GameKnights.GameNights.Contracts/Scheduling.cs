@@ -185,6 +185,14 @@ public static class PhaseRules
     /// <summary>The longest lead time: a week before the close.</summary>
     public const int MaxReminderMinutes = 7 * 24 * 60;
 
+    /// <summary>What is wrong when a schedule names a phase its selection mode doesn't declare (<paramref name="phases"/>; null when they are not known); null when it is fine.</summary>
+    public static string? UnknownPhaseProblem(IEnumerable<PhaseRuleDto>? rules, IReadOnlyList<string>? phases) =>
+        phases is not null && (rules ?? []).FirstOrDefault(r => !phases.Contains(r.Phase)) is { } unknown ? $"There's no phase called \"{unknown.Phase}\"." : null;
+
+    /// <summary>The rules for these phases only: a schedule kept from another selection mode names phases this one doesn't have. With no phases known, every rule.</summary>
+    public static IReadOnlyList<PhaseRuleDto> For(IReadOnlyList<PhaseRuleDto> rules, IReadOnlyCollection<string> phases) =>
+        phases.Count == 0 ? rules : rules.Where(r => phases.Contains(r.Phase)).ToList();
+
     /// <summary>What is wrong with a schedule's reminders; null when they are fine.</summary>
     public static string? ReminderProblem(IEnumerable<PhaseRuleDto>? rules)
     {

@@ -20,18 +20,8 @@ public sealed record PhaseSchedule(IReadOnlyList<PhaseRuleDto> Rules)
     public static PhaseSchedule Parse(string? text) => new(PhaseRules.Parse(text));
 
     /// <summary>Checks a schedule from a request against the phases of the mode it is for (null when they are not known); null when it is fine.</summary>
-    public static string? Problem(IReadOnlyList<PhaseRuleDto>? rules, IReadOnlyList<string>? phases)
-    {
-        foreach (var r in rules ?? [])
-        {
-            if (phases is not null && !phases.Contains(r.Phase))
-            {
-                return $"There's no phase called \"{r.Phase}\".";
-            }
-        }
-
-        return PhaseRules.ReminderProblem(rules);
-    }
+    public static string? Problem(IReadOnlyList<PhaseRuleDto>? rules, IReadOnlyList<string>? phases) =>
+        PhaseRules.UnknownPhaseProblem(rules, phases) ?? PhaseRules.ReminderProblem(rules);
 
     public static PhaseSchedule From(IReadOnlyList<PhaseRuleDto>? rules) =>
         new((rules ?? []).Where(r => r.Opens is not null || r.Closes is not null).ToList());

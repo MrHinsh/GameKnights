@@ -107,6 +107,9 @@ public sealed class ClubDefaultsOwnersTests(ApiApp app) : IClassFixture<ApiApp>
             .Refused(HttpStatusCode.BadRequest, "settings-out-of-range");
         await app.Organiser.Put("/api/club/defaults", defaults with { TableBuilding = "Borda", PhaseSchedule = "Voting=/Thu 00:00/60,60" })
             .Refused(HttpStatusCode.BadRequest, "reminders-invalid");
+        // The schedule names only the phases the club's selection mode declares.
+        await app.Organiser.Put("/api/club/defaults", defaults with { TableBuilding = "Borda", PhaseSchedule = "NoSuchPhase=Tue 09:00/" })
+            .Refused(HttpStatusCode.NotFound, "phase-not-found");
         await app.Organiser.Put("/api/club/defaults", defaults with { TableBuilding = "Coin toss" })
             .Refused(HttpStatusCode.BadRequest, "strategy-unavailable");
         // A value only Membership checks is still checked before the owners are written.
@@ -171,6 +174,12 @@ public sealed class ClubDefaultsOwnersTests(ApiApp app) : IClassFixture<ApiApp>
         Assert.Equal("settings-out-of-range", refused.Code);
         await Assert.ThrowsAsync<ModelContextProtocol.McpException>(() =>
             GameKnights.Membership.Mcp.ClubDefaultsTools.SetClubDefaults(screen, tool with { TableBuilding = "Stv", TimeZone = "Middle/Earth" }, Ct));
+        var unknownPhase = await Assert.ThrowsAsync<ModelContextProtocol.McpException>(() =>
+            GameKnights.Membership.Mcp.ClubDefaultsTools.SetClubDefaults(screen, tool with { TableBuilding = "Stv", PhaseSchedule = Schedule + ";NoSuchPhase=Tue 09:00/" }, Ct));
+        Assert.Contains("NoSuchPhase", unknownPhase.Message, StringComparison.Ordinal);
+        // Its owner refuses it too, whoever asks.
+        var owner = await UseAsync(sp => sp.GetRequiredService<ISetClubPhaseSchedule>().SetAsync("NoSuchPhase=Tue 09:00/", app.Alex, Ct));
+        Assert.Equal("phase-not-found", owner.Refusal?.Code);
         var after = await StoredAsync();
         Assert.Equal((stored.Seating, stored.Mode, stored.Schedule), (after.Seating, after.Mode, after.Schedule));
         Assert.Equal(Text(stored.Membership), Text(after.Membership));

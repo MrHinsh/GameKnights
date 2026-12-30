@@ -418,7 +418,7 @@
 
     private SeriesRequest Request() => new(
         Form!.Name, Form.Weekday, Form.EveryWeeks, Form.StartTime!.Value, Form.ClosingTime, Form.Venue, Form.Capacity, Form.FirstNight, Form.LastNight,
-        Form.UseClubSchedule ? null : PhaseRules.Parse(Form.Schedule), Form.Monthly ? Form.WeekOfMonth : null,
+        Form.UseClubSchedule ? null : PhaseRules.For(PhaseRules.Parse(Form.Schedule), PhasesOf(Form.SelectionMode).Select(p => p.Kind).ToList()), Form.Monthly ? Form.WeekOfMonth : null,
         Form.SelectionMode, Form.TableBuilding, Form.Tables);
 
     private async Task Save()
