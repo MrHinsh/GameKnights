@@ -81,7 +81,7 @@ All under `src/Hosts/` ([hosts](hosts/README.md)):
 
 | Project | Role |
 | --- | --- |
-| `GameKnights.Api` | The HTTP API: maps each capability's endpoints and the screens composed across capabilities (`Screens/`). Owns cookie sign-in, `/sign-in`, the first-organiser link and the OpenAPI description at `/openapi/v1.json` |
+| `GameKnights.Api` | The HTTP API: maps each capability's endpoints and the screens composed across capabilities (`Screens/`). Owns cookie sign-in, making someone signed in who uses the club link a member, `/sign-in`, the first-organiser link and the OpenAPI description at `/openapi/v1.json` |
 | `GameKnights.Api.Client` | `IClubApi` and its HTTP implementation: the only way either front end reaches the app; and the words the API and the screens share, such as how any game reads (`AnyGameWords`) |
 | `GameKnights.Screens` | The shared screen parts every front end may use, such as the sheet (`BottomSheet`), the save bar (`SaveBar`), the compact list (`CompactList`), loading, late and failed content (`LoadingContent`) and `RememberedChoice`; references only the API client, styled only by the theme roles in `app.css`. [src/Hosts/README.md](../../src/Hosts/README.md) lists them all |
 | `GameKnights.Web` | The screen host: layout, theme, Home, notices, Organise, Club settings, My account, and every `.Razor` project's pages |
@@ -108,9 +108,14 @@ All under `src/Hosts/` ([hosts](hosts/README.md)):
   the club import and export, the whole Democracy night, night presentation, app feedback, the waiting list, withdrawing from a night, Home and the page frame) is composed in
   `GameKnights.Api/Screens/` from each capability's Contracts. No
   capability writes another's tables.
-- **Who is calling.** Screens carry the signed-in member in a short-lived cookie, or the club link's attendee
-  cookie for someone without an account. The MCP server needs an access token and forwards the caller's account to
-  the API. Tools that act for someone else take `confirm` and refuse without it.
+- **Who is calling.** A screen's call to the API carries the signed-in person in a short-lived cookie, and which
+  browser it is for in a sealed header (`X-GameKnights-Caller`): for a member with no account, who they are and the
+  club link they used. The browser itself remembers both in the club link's attendee cookie. The MCP server needs an
+  access token and forwards the caller's account to the API. Tools that act for someone else take `confirm` and
+  refuse without it.
+- **Using the club link.** Someone signed in who is not a member becomes one on the request that uses the link, after
+  sign-in is checked and before access is, so that request is already answered as a member's. Membership's
+  `IClubLink` checks the link and saves the membership.
 - **Access.** Every `/organiser/*` page needs the organiser role and every `/admin/*` page the system admin role;
   the API answers 403 without it.
 
@@ -118,7 +123,8 @@ All under `src/Hosts/` ([hosts](hosts/README.md)):
 
 1. A person opens a page (or an assistant calls a tool at `/mcp`).
 2. The page or tool calls `IClubApi`, which sends an HTTP request to the API.
-3. The API checks sign-in, then a capability's own endpoint or a composed screen handles it.
+3. The API checks sign-in, makes someone signed in who is using the club link a member, and checks access. Then a
+   capability's own endpoint or a composed screen handles it.
 4. The endpoint calls the capability's use cases and queries. Each use case commits to its own module's database
    context, with its outbox.
 5. Domain events go from the outbox to other capabilities. Changes reach open pages through the live-updates

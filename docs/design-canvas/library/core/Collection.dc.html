@@ -36,6 +36,8 @@ const sheet = GK.filterSheet({ groups: GK.gameFilterGroups({ type: F.type, weigh
 const phone = v => `${head.replace('gk-muted" style', 'gk-muted gk-small" style')}<div class="gk-line" style="flex-wrap:nowrap"><span class="gk-input gk-ph" style="flex:1">Search games</span><button type="button" class="gk-btn gk-on" data-gk-open="fs">Filters · 3</button></div><div class="gk-chips"><button type="button" class="gk-chip gk-on">Family, Strategy ✕</button><button type="button" class="gk-chip gk-on">Medium (2–3) ✕</button><button type="button" class="gk-chip gk-on">Tile Placement ✕</button></div><div class="gk-line"><span class="gk-muted gk-small" style="flex:1">${D.collection.filtered}</span>${sort}</div>${filtered.map(phoneCard(v)).join('')}`;
 /* The desktop Complexity dialog: the same five choices as the filter sheet. on: values ticked. */
 const cx = on => GK.sheet('cx', 'Complexity', GK.gameFilterGroups({ all: true })[3][1].map(v => `<label class="gk-check"><input type="checkbox"${on.includes(v) ? ' checked' : ''}> ${v}</label>`).join('') + '<div><button type="button" class="gk-btn">Clear</button></div>');
+/* Someone signed in who is not a member. */
+const refused = `<h1 class="gk-h1">Collection</h1><p class="problem" role="alert" style="margin:0">You're signed in but not a club member yet. To join, open the club link an organiser shared. ${GK.newTag()}</p>`;
 GK.board({
   page: 'Collection',
   title: 'Collection',
@@ -53,7 +55,11 @@ GK.board({
       { label: 'Phone · member with no account · Collection', html: GK.phone({ who: 'visitor', tab: 'Me', body: phone(true), overlay: sheet + sortOv() }) },
       { label: 'Phone · member with no account · Me', html: GK.phone({ who: 'visitor', tab: 'Me', meCurrent: 'Collection', open: 'me', body: phone(true), overlay: sheet }) }
     ]},
-    { frames: [{ label: 'Desktop · member with no account · Game type Family, Strategy · Complexity Medium (2–3) · Mechanisms Tile Placement · the Complexity dialog open', html: GK.desktop({ who: 'visitor', current: 'Collection', body: desk(true, true), overlay: cx(F.weight) + sortOv(), open: 'cx' }) }] }
+    { frames: [{ label: 'Desktop · member with no account · Game type Family, Strategy · Complexity Medium (2–3) · Mechanisms Tile Placement · the Complexity dialog open', html: GK.desktop({ who: 'visitor', current: 'Collection', body: desk(true, true), overlay: cx(F.weight) + sortOv(), open: 'cx' }) }] },
+    { label: 'Signed in, not a member', frames: [
+      { label: 'Phone · Jo, signed in, has never used the club link', help: false, html: GK.phone({ who: 'jo', tab: 'Me', body: refused }) },
+      { label: 'Desktop · Jo, signed in, has never used the club link', help: false, html: GK.desktop({ who: 'jo', body: refused }) }
+    ]}
   ]
 });
 }

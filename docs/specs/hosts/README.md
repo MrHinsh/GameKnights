@@ -66,7 +66,13 @@ each handler marked `IMessagesPeople` is recorded as having handled them, so nob
 - One address, `/sign-in`, goes on to the configured sign-in strategy.
 - The first-organiser link, `/setup/{token}`, signs the person in, makes them the first organiser and system
   admin, and is refused once the club is set up.
-- Sign-out is in the Me menu.
+- Someone signed in uses the club link by opening a page under `/n/{link}`, by an API call that carries it
+  (`/api/n/{link}` or `?link=`), or by opening any page in a browser that remembers it. If they are not a member they
+  become one on that request, and their sign-in cookie takes the new role on the next. Someone with a role keeps it.
+  An old link makes nobody a member.
+- While a backup is being restored nobody becomes a member. They become one the next time they use the link after it,
+  and until then `/join/{link}` opens the link's page.
+- Sign-out is in the Me menu. It also makes the browser forget the club link.
 
 ### The MCP server
 
@@ -169,7 +175,8 @@ How the hosts name phases, modes and strategies:
 - A selection mode's own screens on shared pages (Democracy's Sheet view and view line) are registered with their mode in
   `GameKnights.Web`'s `ScreenAssemblies.cs`. A shared page asks `ScreenAreas` for the area with the night's mode and gets the
   screen only on a night of that mode; it never compares a mode's name. `DemocracyNightScreen` is Democracy's own screen,
-  so it alone in the host names Democracy, to refuse a night of another mode.
+  so it names Democracy, to refuse a night of another mode. Apart from it, only `GameKnights.Host`'s `Program.cs` gives
+  the mode by name, where it registers the mode and its screens.
 - Club settings' "(default)" mark and Build tables' strategy when none is adopted take Seating's default
   (`ClubTableBuildingDefaults.Unset.TableBuilding`), never their own string.
 

@@ -90,7 +90,7 @@
       "id": "hosts/core",
       "title": "Core · Account, assistant and theme",
       "x": 0,
-      "y": 114800,
+      "y": 115700,
       "boards": [
         "hosts/core/AdminTheme.dc.html",
         "hosts/core/AiAssistant.dc.html",
@@ -101,7 +101,7 @@
       "id": "notifications/core",
       "title": "Core · Notifications",
       "x": 0,
-      "y": 118300,
+      "y": 119200,
       "boards": [
         "notifications/core/AdminEmail.dc.html",
         "notifications/core/Notifications.html"
@@ -111,7 +111,7 @@
       "id": "membership/core",
       "title": "Core · Membership and admin",
       "x": 0,
-      "y": 125900,
+      "y": 126800,
       "boards": [
         "membership/core/AdminBackups.dc.html",
         "membership/core/AdminExport.dc.html",
@@ -125,7 +125,7 @@
       "id": "stats/core",
       "title": "Core · Stats",
       "x": 0,
-      "y": 134100,
+      "y": 135000,
       "boards": [
         "stats/core/Stats.dc.html"
       ]
@@ -181,7 +181,7 @@
     "shared/Loading.dc.html": { "expand": "fill", "h": 4100, "title": "Loading, the same on every page", "w": 2690, "x": 9820, "y": 0 },
     "game-nights/core/ClubSettings.dc.html": { "expand": "fill", "h": 5100, "is_interactive": true, "title": "Club settings", "w": 1780, "x": 0, "y": 4700 },
     "game-nights/core/Organise.html": { "expand": "fill", "h": 19500, "is_interactive": true, "title": "Organise", "w": 1780, "x": 1860, "y": 4700 },
-    "game-nights/core/Home.dc.html": { "expand": "fill", "h": 4300, "title": "Home (signed in)", "w": 1360, "x": 3720, "y": 4700 },
+    "game-nights/core/Home.dc.html": { "expand": "fill", "h": 5200, "title": "Home (signed in)", "w": 1360, "x": 3720, "y": 4700 },
     "game-nights/core/JoinName.dc.html": { "expand": "fill", "h": 1300, "is_interactive": true, "title": "Join name", "w": 2780, "x": 5160, "y": 4700 },
     "game-nights/core/NightControl.dc.html": { "expand": "fill", "h": 8800, "is_interactive": true, "title": "Night control", "w": 1780, "x": 8020, "y": 4700 },
     "game-nights/core/NightPage.html": { "expand": "fill", "h": 37800, "is_interactive": true, "title": "Night page", "w": 1780, "x": 9880, "y": 4700 },
@@ -197,18 +197,18 @@
     "selection/modes/democracy/SheetView.dc.html": { "expand": "fill", "h": 41600, "is_interactive": true, "title": "Sheet view", "w": 2150, "x": 0, "y": 59200 },
     "seating/core/BuildTables.dc.html": { "expand": "fill", "h": 7200, "is_interactive": true, "title": "Build tables", "w": 1780, "x": 0, "y": 101200 },
     "seating/core/Policies.html": { "expand": "fill", "h": 6300, "is_interactive": true, "title": "Policies", "w": 1780, "x": 1860, "y": 101200 },
-    "library/core/Collection.dc.html": { "expand": "fill", "h": 5900, "is_interactive": true, "title": "Collection", "w": 1360, "x": 0, "y": 108800 },
-    "hosts/core/AdminTheme.dc.html": { "expand": "fill", "h": 1300, "is_interactive": true, "title": "Theme", "w": 1780, "x": 0, "y": 115100 },
-    "hosts/core/AiAssistant.dc.html": { "expand": "fill", "h": 2300, "title": "AI assistant", "w": 1780, "x": 1860, "y": 115100 },
-    "hosts/core/MyAccount.dc.html": { "expand": "fill", "h": 3150, "is_interactive": true, "title": "My account", "w": 1780, "x": 3720, "y": 115100 },
-    "notifications/core/AdminEmail.dc.html": { "expand": "fill", "h": 1500, "is_interactive": true, "title": "Email", "w": 1780, "x": 0, "y": 118600 },
-    "notifications/core/Notifications.html": { "expand": "fill", "h": 7200, "is_interactive": true, "title": "Notifications", "w": 2240, "x": 1860, "y": 118600 },
-    "membership/core/AdminBackups.dc.html": { "expand": "fill", "h": 3000, "is_interactive": true, "title": "Backups", "w": 1780, "x": 0, "y": 126200 },
-    "membership/core/AdminExport.dc.html": { "expand": "fill", "h": 1300, "title": "Export", "w": 1780, "x": 1860, "y": 126200 },
-    "membership/core/AdminImport.dc.html": { "expand": "fill", "h": 4000, "title": "Import", "w": 1780, "x": 3720, "y": 126200 },
-    "membership/core/AdminSystemAdmins.html": { "expand": "fill", "h": 2500, "is_interactive": true, "title": "System admins", "w": 2200, "x": 5580, "y": 126200 },
-    "membership/core/AuditTrail.dc.html": { "expand": "fill", "h": 3400, "is_interactive": true, "title": "Audit trail", "w": 1720, "x": 7860, "y": 126200 },
-    "membership/core/Members.dc.html": { "expand": "fill", "h": 7800, "is_interactive": true, "title": "Members", "w": 1790, "x": 9660, "y": 126200 },
-    "stats/core/Stats.dc.html": { "expand": "fill", "h": 11500, "is_interactive": true, "title": "Stats", "w": 1780, "x": 0, "y": 134400 }
+    "library/core/Collection.dc.html": { "expand": "fill", "h": 6800, "is_interactive": true, "title": "Collection", "w": 1360, "x": 0, "y": 108800 },
+    "hosts/core/AdminTheme.dc.html": { "expand": "fill", "h": 1300, "is_interactive": true, "title": "Theme", "w": 1780, "x": 0, "y": 116000 },
+    "hosts/core/AiAssistant.dc.html": { "expand": "fill", "h": 2300, "title": "AI assistant", "w": 1780, "x": 1860, "y": 116000 },
+    "hosts/core/MyAccount.dc.html": { "expand": "fill", "h": 3150, "is_interactive": true, "title": "My account", "w": 1780, "x": 3720, "y": 116000 },
+    "notifications/core/AdminEmail.dc.html": { "expand": "fill", "h": 1500, "is_interactive": true, "title": "Email", "w": 1780, "x": 0, "y": 119500 },
+    "notifications/core/Notifications.html": { "expand": "fill", "h": 7200, "is_interactive": true, "title": "Notifications", "w": 2240, "x": 1860, "y": 119500 },
+    "membership/core/AdminBackups.dc.html": { "expand": "fill", "h": 3000, "is_interactive": true, "title": "Backups", "w": 1780, "x": 0, "y": 127100 },
+    "membership/core/AdminExport.dc.html": { "expand": "fill", "h": 1300, "title": "Export", "w": 1780, "x": 1860, "y": 127100 },
+    "membership/core/AdminImport.dc.html": { "expand": "fill", "h": 4000, "title": "Import", "w": 1780, "x": 3720, "y": 127100 },
+    "membership/core/AdminSystemAdmins.html": { "expand": "fill", "h": 2500, "is_interactive": true, "title": "System admins", "w": 2200, "x": 5580, "y": 127100 },
+    "membership/core/AuditTrail.dc.html": { "expand": "fill", "h": 3400, "is_interactive": true, "title": "Audit trail", "w": 1720, "x": 7860, "y": 127100 },
+    "membership/core/Members.dc.html": { "expand": "fill", "h": 7800, "is_interactive": true, "title": "Members", "w": 1790, "x": 9660, "y": 127100 },
+    "stats/core/Stats.dc.html": { "expand": "fill", "h": 11500, "is_interactive": true, "title": "Stats", "w": 1780, "x": 0, "y": 135300 }
   }
 }
