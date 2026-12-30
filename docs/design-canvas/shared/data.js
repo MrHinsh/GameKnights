@@ -105,7 +105,7 @@ window.GKD = (function () {
     stats: "Members with an account see this page. Club shows what the club has played, offered and picked; My stats shows your own nights, and only you see it; My collection shows the games you own on BGG, and only you see it. Pick a year or All time. The stats are worked out again shortly after tables are published, a night is imported or cancelled, or people are merged, and \"Updated\" says when. A table's players are its host and the people seated, the host counted once."
   };
   /* Notifications: one row for each message the club sends, in this order, each with Email and Browser, so any
-     email can be turned off. Organisers have two more; a name-only participant has no role to change. */
+     email can be turned off. Organisers have two more; a name-only member has no role to change. */
   const notifyTypes = ['Offering opens', 'Picking opens', 'Picking closes soon', 'You have a place', 'Tables published', 'No table yet', 'Your seat changed', 'Night moved', 'Night cancelled', 'Your role changed'];
   /* The reminders the club sends before picking closes, up to 3 (Club settings, Schedule): [number, unit]. Notifications has a row for each: "Picking closes soon" for one, numbered from the earliest when there are more. */
   const reminders = [[24, 'hours']];

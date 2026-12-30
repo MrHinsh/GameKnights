@@ -109,7 +109,7 @@ details[open]>summary>.st-ch{transform:rotate(90deg)}
   const grid = (cs, layout) => { let out = '', i = 0; layout.forEach(n => { const part = cs.slice(i, i + n); i += n; out += n === 1 ? card(part[0]) : `<div class="gk-grid${n}">${part.map(card).join('')}</div>`; }); return out + cs.slice(i).map(card).join(''); };
   function content(tab, y, who, phone) {
     const yr = `<label class="gk-field" style="width:${phone ? '100%' : '180px'}">Year<select class="gk-select" data-st-year>${[['2026', '2026'], ['2025', '2025'], ['all', 'All time']].map(([v, n]) => `<option value="${v}"${y === v ? ' selected' : ''}>${n}</option>`).join('')}</select></label>`;
-    const head = `<div class="gk-line" style="align-items:flex-end"><div style="flex:1;min-width:200px"><p class="gk-eyebrow">${GK.D.club.name}</p><h1 class="gk-h1">Stats</h1>${GK.helpCard('Stats', GK.D.help.stats)}<p class="gk-muted" style="margin:6px 0 0">What the club has played, offered and picked, and how your own nights have gone.</p></div>${yr}</div>`;
+    const head = `<div class="gk-line" style="align-items:flex-end"><div style="flex:1;min-width:200px"><p class="gk-eyebrow">${GK.D.club.name}</p><h1 class="gk-h1">Stats</h1>${GK.helpCard('Stats', GK.D.help.stats + ' ' + GK.newTag())}<p class="gk-muted" style="margin:6px 0 0">What the club has played, offered and picked, and how your own nights have gone.</p></div>${yr}</div>`;
     const cs = cards(tab, y, who);
     return head + tabs(tab) + `<p class="gk-muted gk-small" style="margin:0">Updated ${S.updated}</p>` + (phone ? cs.map(pcard).join('') : grid(cs, who === 'sam' ? [] : LAYOUT[tab])) + '<p class="gk-muted gk-small" style="margin:0">Nights before the app went live count only if they were imported. ' + GK.newTag() + '</p>' + NOT_YET;
   }
