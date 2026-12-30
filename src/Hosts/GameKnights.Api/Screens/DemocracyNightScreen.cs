@@ -18,8 +18,8 @@ namespace GameKnights.Api.Screens;
 /// </summary>
 /// <remarks>
 /// The caller is the signed-in person, else the name-only member the club-link cookie remembers. With neither, a
-/// visitor holding the club link (<c>?link=</c>) sees the night with nothing marked theirs, as on the Night page;
-/// so does an account that has not joined the club, which needs the link too.
+/// visitor holding the club link (<c>?link=</c>) sees the night with nothing marked theirs, as on the Night page.
+/// An account that has not joined the club is refused without the link; the link joins it first (JoinByClubLink).
 /// No person id is ever taken from the request. A night that is not coming up, or not a Democracy night, is refused with
 /// <c>night-not-found</c>, as the Night page refuses a past night.
 /// </remarks>

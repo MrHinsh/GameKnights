@@ -42,7 +42,7 @@
 }
 
 @code {
-    /// <summary>The club link the page came by: it lets someone who has not joined yet answer.</summary>
+    /// <summary>The club link the page came by, passed on with each answer; it makes someone signed in a member.</summary>
     [Parameter] public string? Link { get; set; }
 
     /// <summary>After an answer: the name claimed, or null for "None of these, I'm new".</summary>

@@ -69,8 +69,7 @@ public static class AttendeeCookieEndpoints
         {
             var cookie = context.RequestServices.GetRequiredService<AttendeeCookie>();
             var held = cookie.Read(context);
-            var segments = context.Request.Path.Value?.Split('/', StringSplitOptions.RemoveEmptyEntries) ?? [];
-            if (segments is ["n", var link, ..] && link.Length > 0)
+            if (JoinByClubLink.LinkIn(context.Request.Path) is { } link)
             {
                 var screen = context.RequestServices.GetRequiredService<OpenLinkScreen>();
                 if (await screen.IsUsableLinkAsync(link, context.RequestAborted))
@@ -81,7 +80,7 @@ public static class AttendeeCookieEndpoints
                     cookie.Write(context, new AttendeePass(link, same ? held!.PersonId : null, held?.Browser ?? Guid.NewGuid()));
                 }
             }
-            else if (held is not null && segments.Length == 0)
+            else if (held is not null && context.Request.Path.Value is null or "" or "/")
             {
                 cookie.Write(context, held with { Browser = held.Browser ?? Guid.NewGuid() });
             }

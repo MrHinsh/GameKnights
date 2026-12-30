@@ -764,8 +764,8 @@ public sealed class OfferedGameFilterTests(ApiApp app) : IClassFixture<ApiApp>
     }
 
     /// <summary>
-    /// The club link lets anyone in, signed in or not: someone signed in who is not a member does on a night, with the
-    /// current link, what they are refused without it. An old link is refused.
+    /// Someone signed in who is not a member is refused until they use the current club link, which makes them one (#190): then
+    /// they do on a night, by the link or not, what a member does. An old link is refused and joins nobody.
     /// </summary>
     [Fact]
     [Covers("POST", "/api/n/{link}/nights/{nightId:guid}/registrations")]
@@ -773,7 +773,7 @@ public sealed class OfferedGameFilterTests(ApiApp app) : IClassFixture<ApiApp>
     [Covers("GET", "/api/n/{link}/nights/{nightId:guid}/ballots/{personId:guid}")]
     [Covers("PUT", "/api/n/{link}/nights/{nightId:guid}/ballots/{personId:guid}")]
     [Covers("PUT", "/api/nights/{nightId:guid}/wait")]
-    public async Task With_the_club_link_an_account_that_is_not_a_member_signs_up_picks_waits_and_withdraws()
+    public async Task With_the_club_link_an_account_that_was_not_a_member_signs_up_picks_waits_and_withdraws()
     {
         var ct = TestContext.Current.CancellationToken;
         var (client, id) = await app.NewAccountAsync("with-the-link@example.test", "Newcomer Link");
@@ -791,25 +791,25 @@ public sealed class OfferedGameFilterTests(ApiApp app) : IClassFixture<ApiApp>
 
         await client.Put($"{Night}/registration").Refused(HttpStatusCode.Forbidden, "members-only");
         await client.Post($"/api/n/an-old-link/nights/{app.Night.Value}/registrations", new { personId = id }).Refused(HttpStatusCode.NotFound, "link-invalid");
+        await client.Get($"{Night}/ballot").Refused(HttpStatusCode.Forbidden, "members-only");
+        await client.Put($"{Night}/ballot", picks).Refused(HttpStatusCode.Forbidden, "members-only");
+        await client.Put(wait, new { }).Refused(HttpStatusCode.Forbidden, "members-only");
+        await client.Put($"{wait}?link=an-old-link", new { }).Refused(HttpStatusCode.NotFound, "link-invalid");
         Assert.False((await StandsAsync()).Coming);
+        Assert.False((await StandsAsync()).Waiting);
 
         await client.Post($"{byLink}/registrations", new { personId = id }).Ok();
         Assert.True((await StandsAsync()).Coming);
-        await client.Get($"{Night}/ballot").Refused(HttpStatusCode.Forbidden, "members-only");
+        await client.Get($"{Night}/ballot").Ok();
         await client.Get($"{byLink}/ballots/{id}").Ok();
-        await client.Put($"{Night}/ballot", picks).Refused(HttpStatusCode.Forbidden, "members-only");
         Assert.False(await HasBallotAsync(id));
         Assert.Equal(picks.Ranks, (await client.Put($"{byLink}/ballots/{id}", picks).Ok<BallotView>()).Ranks);
 
-        await client.Delete($"{Night}/registration").Refused(HttpStatusCode.Forbidden, "members-only");
         await client.Delete($"{byLink}/registrations/{id}").Ok();
         Assert.False((await StandsAsync()).Coming);
 
         // A full night: they wait with the link they came by.
         await app.Organiser.Put($"/api/game-nights/{app.Night.Value}/settings", new { capacity = (await StandsAsync()).Registered.Length }).Ok();
-        await client.Put(wait, new { }).Refused(HttpStatusCode.Forbidden, "members-only");
-        await client.Put($"{wait}?link=an-old-link", new { }).Refused(HttpStatusCode.NotFound, "link-invalid");
-        Assert.False((await StandsAsync()).Waiting);
         await client.Put($"{wait}?link={current}", new { }).NoContent();
         Assert.True((await StandsAsync()).Waiting);
         await client.Delete($"{byLink}/registrations/{id}").Ok();

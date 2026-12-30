@@ -130,6 +130,7 @@
                 }
                 <p class="note">To register and vote, you can also use the link the organisers share in WhatsApp.</p>
             </div>
+            @HelpNote
         }
         else
         {
@@ -137,8 +138,12 @@
                 <div class="club-logo" aria-hidden="true"></div>
                 <h1>Game night</h1>
             </div>
-            <p>You're signed in but not a club member yet. Sign out, open the club's link that the organisers share in the WhatsApp group, then press Sign in there to join.</p>
-            <p class="note">To register and vote, use the link your organisers shared in WhatsApp.</p>
+            <details class="help-card">
+                <summary><strong>Help · Home</strong></summary>
+                @HelpNote
+            </details>
+            <p>You're signed in but not a club member yet. To join, open the club's link that the organisers share in the WhatsApp group.</p>
+            <p class="note">To sign up and pick games, use the club link the organisers share in WhatsApp.</p>
         }
     </Authorized>
     <NotAuthorized>
@@ -221,12 +226,13 @@
                 }
             }
         </div>
+        @HelpNote
     </NotAuthorized>
 </AuthorizeView>
 
-<p class="help" role="note"><strong>Help:</strong> This is the start page. If you have the club's link, open it to sign up for game night; no account is needed. If you host or organise, sign in to see your own pages.</p>
-
 @code {
+    private static readonly RenderFragment HelpNote = @<p class="help" role="note"><strong>Help:</strong> This is the start page. If you have the club's link, open it to sign up for game night; no account is needed. If you host or organise, sign in to see your own pages.</p>;
+
     private static readonly CultureInfo En = CultureInfo.GetCultureInfo("en-GB");
 
     [CascadingParameter] private Task<AuthenticationState>? Auth { get; set; }

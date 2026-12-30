@@ -174,7 +174,7 @@ public interface IJoinTheClub
 
 /// <summary>
 /// Driving port: the club's one link (docs/archive/design.md, Club link). It stays the same until an organiser
-/// resets it, and grants everything that needs no sign-in; opening it and signing in makes you a member.
+/// resets it, and grants everything that needs no sign-in; opening it makes you a member, signed in before or after.
 /// </summary>
 public interface IClubLink
 {
