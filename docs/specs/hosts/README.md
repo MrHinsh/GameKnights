@@ -50,8 +50,9 @@ each handler marked `IMessagesPeople` is recorded as having handled them, so nob
 
 ### Access
 
-- Every `/organiser/*` page needs the organiser role and every `/admin/*` page the system admin role. A signed-in
-  person without it is sent to a "Not for you" notice, and the API answers 403.
+- Every `/organiser/*` page needs the organiser role and every `/admin/*` page the system admin role. A member
+  without it is sent to a "Not for you" notice, someone signed in who is not a member sees only that they are not a
+  member, and the API answers 403.
 - When something cannot go ahead (a reset link, a failed sign-in, an unknown page) the person gets a page in the
   club's layout and theme, never a bare error.
 - An unknown `/api` path answers problem details with 404.

@@ -31,7 +31,7 @@ for the analyses.
 
 | Page | Route | Who |
 | --- | --- | --- |
-| Tables | `/n/{link}/nights/{nightId}/tables`, and on the Night page | Anyone with the link |
+| Tables | `/n/{link}/nights/{nightId}/tables`, and on the Night page | Club members, and anyone not signed in who has the link |
 | Build tables | `/organiser/build-tables` (`/organiser/seating` redirects here) | Organisers |
 | Policies (one page; Club, Series and This night scopes; Series and Night control open it at their scope) | `/organiser/policies` | Organisers |
 | Print the night | `/organiser/nights/{nightId}/print` | Organisers |

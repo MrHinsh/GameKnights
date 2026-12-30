@@ -170,7 +170,7 @@ same sign-ups, picks and nominations.
 - A host's picks start as their own nominations, the preferred one first and then by number, from the 1st down, and count as picks until they change one. A host an organiser takes off the night
   keeps their games on offer, but those stand in for nobody and score nothing until the host comes back; then they stand in again, whatever the host had chosen before. A night the club import brought in was never opened
   for voting, so it counts only the ballots cast on the sheet; no default is added.
-- Everyone with the club link sees who picked what.
+- Club members, and anyone not signed in who has the club link, see who picked what.
 
 ## Phases and messages
 

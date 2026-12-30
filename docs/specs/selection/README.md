@@ -21,9 +21,9 @@ Selection's screens are areas shown on GameNights' pages.
 | Area | Where | Who |
 | --- | --- | --- |
 | Phase banner | Night page and My picks | Everyone |
-| Host games (nominate) | In place on `/n/{link}/nights/{nightId}` | Anyone with the link, signed-in members |
-| My picks | `/n/{link}/nights/{nightId}/picks/{personId}` | Anyone with the link, signed-in members |
-| Sheet view (Democracy) | In place on `/n/{link}/nights/{nightId}` (`?view=whole-night`), from `GameKnights.Selection.Modes.Democracy.Razor` | Anyone with the link, signed-in members |
+| Host games (nominate) | In place on `/n/{link}/nights/{nightId}` | Club members, and anyone not signed in who has the link |
+| My picks | `/n/{link}/nights/{nightId}/picks/{personId}` | Club members, and anyone not signed in who has the link |
+| Sheet view (Democracy) | In place on `/n/{link}/nights/{nightId}` (`?view=whole-night`), from `GameKnights.Selection.Modes.Democracy.Razor` | Club members, and anyone not signed in who has the link |
 | View line and the switch-back question | Top of Sheet view, the Night page and My picks | Everyone, unless the club turns the view switch off |
 
 `/host-call` and `/n/{link}/nights/{nightId}/host` are old addresses that go to the Night page with hosting open.
