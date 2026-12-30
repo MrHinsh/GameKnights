@@ -23,5 +23,7 @@ Hard rules keep a strategy from a seat: Borda tries the person's next choice, ST
 | [KeepApart](KeepApart/README.md) | Two people the organisers have paired are never seated at the same table. | Hard |
 | [NewcomersOffHeavyGames](NewcomersOffHeavyGames/README.md) | Avoids seating a newcomer at a game at or above the weight limit unless they ranked it, or are on any game and said heavy. | Soft |
 | Prefer tables of at least N | Prefers tables of at least N people, the host counted once. Off unless the club turns it on. | Soft |
+| [NewcomersAtTeachingTables](NewcomersAtTeachingTables/README.md) | Prefers a newcomer at a table whose host is willing to teach. | Soft |
+| [NeedsATeachAtTeachingTables](NeedsATeachAtTeachingTables/README.md) | Prefers someone who said Needs a teach at a table of that game whose host will teach. | Soft |
 
 Prefer tables of at least N is `PreferTablesOfAtLeast`, with one setting, `minimumPlayers`: a whole number of 2 or more, 4 by default. The rules are listed in their starting order.
