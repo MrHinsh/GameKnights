@@ -111,9 +111,8 @@ public sealed class MeScreen(
 
     /// <summary>The current night's id and date, for a member of the club.</summary>
     public async Task<ApiResult<CurrentNightView>> GetCurrentNightAsync(CancellationToken ct) =>
-        await current.GetPersonIdAsync() is not { } me ? MembersOnly<CurrentNightView>()
-        : await membership.GetRoleAsync(me, ct) is null
-            ? ApiResult<CurrentNightView>.Fail("members-only", "You're signed in but not a club member yet. Open the club link an organiser shared to join.")
+        await current.GetPersonIdAsync() is null ? MembersOnly<CurrentNightView>()
+        : await access.CheckAsync(null, ct) is { } refusal ? ApiResult<CurrentNightView>.Fail(refusal)
         : await nights.GetCurrentAsync(ct) is { } night ? ApiResult<CurrentNightView>.Success(new CurrentNightView(night.Id.Value, night.Date))
         : NoNightComingUp<CurrentNightView>();
 

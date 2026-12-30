@@ -37,8 +37,13 @@ public sealed class WhichNightTests(ApiApp app) : IClassFixture<ApiApp>
 
         // Both are for the club's members.
         var (newcomer, _) = await app.NewAccountAsync("which-night@example.test", "Newcomer Night");
-        await newcomer.Get("/api/me/nights/next").Refused(HttpStatusCode.Forbidden, "members-only");
-        await newcomer.Get("/api/game-nights/current").Refused(HttpStatusCode.Forbidden, "members-only");
+        foreach (var read in (string[])["/api/me/nights/next", "/api/game-nights/current"])
+        {
+            await newcomer.Get(read).Refused(HttpStatusCode.Forbidden, "members-only");
+            using var refused = await newcomer.GetAsync(new Uri(read, UriKind.Relative), TestContext.Current.CancellationToken);
+            Assert.Contains("Sign out, open the club link an organiser shared, then press Sign in there to join.", await refused.Content.ReadAsStringAsync(TestContext.Current.CancellationToken), StringComparison.Ordinal);
+        }
+
         await app.Anonymous.Get("/api/game-nights/current").Refused(HttpStatusCode.Forbidden, "members-only");
         await app.Anonymous.Get("/api/me/nights/next").Refused(HttpStatusCode.Forbidden, "members-only");
 

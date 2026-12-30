@@ -41,7 +41,7 @@
             @foreach (var f in Fields)
             {
                 var k = f.Key;
-                <button type="button" class="np-chip@(f.Chosen.Count > 0 ? " np-on" : "")" disabled="@(!Live)" @onclick="() => OpenSheet(k)">@(f.Chosen.Count > 0 ? $"{f.Label}: {string.Join(", ", f.Chosen.Select(c => LabelOf(f, c)))}" : f.Label) ▾</button>
+                <button type="button" class="np-chip@(f.Chosen.Count > 0 ? " np-on" : "")" disabled="@(!Live)" @onclick="() => OpenSheet(k)">@(Named(f.Label, [.. Named(f).Select(c => c.Label)]) ?? f.Label) ▾</button>
             }
             @if (Filtered)
             {
@@ -51,11 +51,10 @@
         <div class="np-line np-phone-only">
             @foreach (var f in Fields)
             {
-                foreach (var c in f.Chosen)
+                foreach (var (v, label) in Named(f))
                 {
                     var k = f.Key;
-                    var v = c;
-                    <button type="button" class="np-chip np-on" aria-label="@($"Remove {LabelOf(f, c)}")" @onclick="() => Remove(k, v)">@LabelOf(f, c) ✕</button>
+                    <button type="button" class="np-chip np-on" aria-label="@($"Remove {label}")" @onclick="() => Remove(k, v)">@label ✕</button>
                 }
             }
         </div>
@@ -254,7 +253,12 @@
 
     private int ChosenCount => Fields.Sum(f => f.Chosen.Count);
 
-    private static string LabelOf(FilterBarField f, string value) => f.Choices.FirstOrDefault(c => c.Value == value)?.Label ?? value;
+    // A choice as it reads on the page. An owner is known by id until the names are in, and has nothing to show before that.
+    private static IEnumerable<(string Value, string Label)> Named(FilterBarField f) =>
+        from value in f.Chosen
+        let label = f.Choices.FirstOrDefault(c => c.Value == value)?.Label ?? (f.Key == "owner" ? null : value)
+        where label is not null
+        select (value, label);
 
     private RenderFragment Group(FilterBarField f) => @<fieldset class="np-fgroup">
         <legend>@f.Label</legend>
@@ -392,6 +396,7 @@
 
     private CollectionPageView? View;
     // What the Owner and Mechanisms filters offer: asked for once, with the first page shown.
+    private bool AskingForChoices;
     private IReadOnlyList<CollectionOwnerView>? OwnerChoices;
     private IReadOnlyList<string>? MechanismChoices;
     private string? Name;
@@ -414,6 +419,7 @@
 
     // What the shown games were found with: the hint describes the result, not what is being typed.
     private string? ShownFilters;
+    private Func<string>? FiltersInWords;
 
     private static readonly System.Globalization.CultureInfo En = System.Globalization.CultureInfo.GetCultureInfo("en-GB");
 
@@ -472,13 +478,27 @@
         var owners = Owners.Select(o => Guid.TryParse(o, out var g) ? g : (Guid?)null).OfType<Guid>().ToList();
         var types = Types.ToList();
         var ask = ++Asked;
-        var r = await Api.GetCollectionAsync(name, Complexities.ToList(), owners, Mechanisms.ToList(), page, types, Sort, players: PlayersCount(Players), playTime: PlayTime, link: Link,
-            includeMechanisms: MechanismChoices is null, includeOwners: OwnerChoices is null);
+        // One read at a time asks for what the Owner and Mechanisms filters offer; if it fails, the next one asks again.
+        var choices = !AskingForChoices && (OwnerChoices is null || MechanismChoices is null);
+        AskingForChoices |= choices;
+        ApiResult<CollectionPageView> r;
+        try
+        {
+            r = await Api.GetCollectionAsync(name, Complexities.ToList(), owners, Mechanisms.ToList(), page, types, Sort, players: PlayersCount(Players), playTime: PlayTime, link: Link,
+                includeMechanisms: choices, includeOwners: choices);
+        }
+        finally
+        {
+            AskingForChoices &= !choices;
+        }
+
         OwnerChoices ??= r.Value?.Owners;
         MechanismChoices ??= r.Value?.Mechanisms;
         if (ask != Asked)
         {
-            return; // A newer search has been asked for; its answer is the one to show.
+            // A newer search has been asked for; its answer is the one to show, now with its owners' names if this brought them.
+            Describe();
+            return;
         }
 
         if (r.Code == "sign-in-or-name-required")
@@ -493,15 +513,16 @@
         if (r.Ok)
         {
             Answered = ask;
-            ShownFilters = string.Join(" · ", new[]
+            var (players, playTime, complexities, mechanisms) = (Players, PlayTime, Complexities.ToList(), Mechanisms.ToList());
+            FiltersInWords = () => string.Join(" · ", new[]
             {
                 name is null ? null : $"\"{name}\"",
                 Named("Game type", [.. types.Select(GameTypes.Label)]),
-                Players is null ? null : $"Players: {Players}+",
-                PlayTime is null ? null : $"Playing time: {OfferedGameFinder.PlayTimeWords(PlayTime)}",
-                Named("Complexity", Complexities),
+                players is null ? null : $"Players: {players}+",
+                playTime is null ? null : $"Playing time: {OfferedGameFinder.PlayTimeWords(playTime)}",
+                Named("Complexity", complexities),
                 Named("Owner", [.. owners.Select(who => OwnerChoices?.FirstOrDefault(x => x.Id == who)?.Name).OfType<string>()]),
-                Named("Mechanisms", Mechanisms),
+                Named("Mechanisms", mechanisms),
             }.Where(s => s is not null));
             ShownTypes = types;
         }
@@ -513,7 +534,14 @@
             _ = GameKnights.Screens.RememberedChoice.WriteAsync(JS, FiltersKey, Remembered);
         }
 
-        Status = r.Ok ? Summary + (ShownFilters is { Length: > 0 } sf ? $" · {sf}" : "") + "." : null;
+        Describe();
+    }
+
+    // Says what is shown, and nothing while the last read failed or none has come.
+    private void Describe()
+    {
+        ShownFilters = FiltersInWords?.Invoke();
+        Status = Error is null && View is not null ? Summary + (ShownFilters is { Length: > 0 } sf ? $" · {sf}" : "") + "." : null;
     }
 
     private static string? NullIfEmpty(string? s) => string.IsNullOrWhiteSpace(s) ? null : s;

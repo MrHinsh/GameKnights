@@ -56,6 +56,11 @@ public sealed class HeldAnswers : IStartupFilter
     /// <summary>How many times this path has been asked for with GET.</summary>
     public int Asked(string path) => _asked.GetValueOrDefault(path);
 
+    private readonly ConcurrentQueue<(string Path, string Query)> _queries = new();
+
+    /// <summary>How many times this path has been asked for with GET and this in its query.</summary>
+    public int AskedWith(string path, string query) => _queries.Count(q => q.Path == path && q.Query.Contains(query, StringComparison.OrdinalIgnoreCase));
+
     /// <summary>How many times the API has been asked for anything with GET.</summary>
     public int AskedInAll => _asked.Where(a => a.Key.StartsWith("/api/", StringComparison.Ordinal)).Sum(a => a.Value);
 
@@ -69,6 +74,7 @@ public sealed class HeldAnswers : IStartupFilter
             if (HttpMethods.IsGet(context.Request.Method))
             {
                 _asked.AddOrUpdate(context.Request.Path.Value ?? "", 1, (_, n) => n + 1);
+                _queries.Enqueue((context.Request.Path.Value ?? "", context.Request.QueryString.Value ?? ""));
                 if (_refused.TryPeek(out var refused) && string.Equals(context.Request.Path.Value, refused.Path, StringComparison.Ordinal) && _refused.TryDequeue(out refused))
                 {
                     context.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;

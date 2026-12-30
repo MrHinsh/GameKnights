@@ -191,8 +191,9 @@ public sealed class GameChoiceTools
         [Description("The night's gameNightId.")] Guid gameNightId,
         CancellationToken ct)
     {
+        var toPick = Answer.From(await api.GetOfferedGamesToPickAsync(gameNightId, ct));
         var ballot = Answer.From(await api.GetMyBallotAsync(gameNightId, includeRemembered: true, ct));
-        return await NamedAsync(api, gameNightId, ballot, ct);
+        return Named(gameNightId, toPick, ballot);
     }
 
     [McpServerTool(Name = "set_my_picks", Idempotent = true)]
@@ -207,18 +208,18 @@ public sealed class GameChoiceTools
         [Description("How heavy you would like any game: Light, Medium, or Heavy, which takes in very heavy. Only with anyGame true, else refused with complexity-without-any-game; any other value is refused with complexity-unknown. Left out with anyGame true, no preference is stated and any you had is cleared.")] string? preferredComplexity = null,
         CancellationToken ct = default)
     {
+        // Read before saving: whoever may not see what can be picked is refused here, with nothing saved.
+        var toPick = Answer.From(await api.GetOfferedGamesToPickAsync(gameNightId, ct));
         var ballot = Answer.From(await api.SaveMyBallotAsync(gameNightId, new BallotInput(ranked, ok ?? [], no ?? [], AnyGame: anyGame, PreferredComplexity: preferredComplexity), ct));
-        return await NamedAsync(api, gameNightId, ballot, ct);
+        return Named(gameNightId, toPick, ballot);
     }
 
-    private static async Task<MyPicks> NamedAsync(IClubApi api, Guid night, BallotView ballot, CancellationToken ct)
+    private static MyPicks Named(Guid night, OfferedGamesToPickView toPick, BallotView ballot)
     {
-        var toPick = (await api.GetOfferedGamesToPickAsync(night, ct)).Value;
-        var offered = toPick?.OfferedGames ?? [];
-        string Name(Guid id) => offered.FirstOrDefault(g => g.Id == id)?.Name ?? id.ToString();
-        var places = toPick?.MaxRanks ?? ballot.Ranks.Count;
+        string Name(Guid id) => toPick.OfferedGames.FirstOrDefault(g => g.Id == id)?.Name ?? id.ToString();
+        var places = toPick.MaxRanks;
         return new MyPicks(night, ballot.Ranks.Select(Name).ToList(), ballot.Ok.Select(Name).ToList(), ballot.No.Select(Name).ToList(), ballot.IsDefault, ballot,
-            toPick?.Mode ?? "Democracy", places, Math.Max(0, places - ballot.Ranks.Count),
+            toPick.Mode, places, Math.Max(0, places - ballot.Ranks.Count),
             (ballot.RememberedOk ?? []).Select(Name).ToList(), (ballot.RememberedNo ?? []).Select(Name).ToList(),
             (ballot.Places ?? ballot.Ranks).Select(g => g == Guid.Empty ? null : Name(g)).ToList(), ballot.AnyGame, ballot.PreferredComplexity);
     }

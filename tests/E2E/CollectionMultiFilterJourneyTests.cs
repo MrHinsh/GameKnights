@@ -276,6 +276,99 @@ public class CollectionMultiFilterJourneyTests(RunningApp app)
         await Assertions.Expect(names).ToHaveTextAsync([$"{tag} light"]);
     }
 
+    /// <summary>
+    /// #45: what the Owner and Mechanisms filters offer is asked for once, however many searches are made before it arrives, and
+    /// again only when that read failed.
+    /// </summary>
+    [Fact]
+    public async Task Searching_while_the_first_games_load_asks_for_the_filters_choices_once()
+    {
+        const string tag = "Oncechoices";
+        var (signedIn, _, _) = await FiltersOfTwoGamesAsync(tag);
+        var page = await signedIn.Context.NewPageAsync();
+        await page.SetViewportSizeAsync(1280, 900);
+        int Choices() => app.Answers.AskedWith("/api/collection", "includeOwners=true");
+        var names = page.GetByRole(AriaRole.List, new() { Name = "Games" }).GetByRole(AriaRole.Heading);
+
+        var sent = app.Answers.Next("/api/collection");
+        var held = app.Answers.Next("/api/collection");
+        sent.Deliver();
+        await page.GotoAsync(app.BaseUrl + "/collection");
+        await held.WorkedOut;
+        var before = Choices();
+        await page.Locator("#co-name").FillAsync(tag);
+        await Assertions.Expect(names).ToHaveTextAsync([$"{tag} heavy", $"{tag} light"]);
+        await page.Locator("#co-name").FillAsync($"{tag} l");
+        await Assertions.Expect(names).ToHaveTextAsync([$"{tag} light"]);
+        Assert.Equal(before, Choices());
+
+        // They arrive with the first games, though a newer search is the one shown.
+        held.Deliver();
+        await ApplyFiltersAsync(page, phone: false, ("Owner", "Alex Organiser"));
+        await Assertions.Expect(page.Locator(".co-filters").GetByRole(AriaRole.Button, new() { Name = "Owner: Alex Organiser ▾" })).ToBeVisibleAsync();
+        Assert.Equal(before, Choices());
+
+        // The read that asks for them fails: the next one asks again.
+        sent = app.Answers.Next("/api/collection");
+        var going = page.GotoAsync(app.BaseUrl + $"/collection?name={tag}");
+        await sent.WorkedOut;
+        app.Answers.RefuseNext("/api/collection", "Busy.");
+        sent.Deliver();
+        await going;
+        await Assertions.Expect(page.GetByRole(AriaRole.Alert)).ToHaveTextAsync("Busy.");
+        before = Choices();
+        await page.Locator("#co-name").FillAsync($"{tag} h");
+        await Assertions.Expect(names).ToHaveTextAsync([$"{tag} heavy"]);
+        Assert.Equal(before + 1, Choices());
+    }
+
+    /// <summary>#45: a remembered or linked owner is shown by name or not yet, never as an id, while the names load and when they don't.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task An_owner_filter_never_shows_an_id_while_the_first_games_load(bool phone)
+    {
+        var tag = phone ? "Namedphone" : "Nameddesk";
+        var (signedIn, _, _) = await FiltersOfTwoGamesAsync(tag);
+        var page = await signedIn.Context.NewPageAsync();
+        if (!phone)
+        {
+            await page.SetViewportSizeAsync(1280, 900);
+        }
+
+        await page.GotoAsync(app.BaseUrl + "/collection");
+        await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
+        await ApplyFiltersAsync(page, phone, ("Owner", "Alex Organiser"));
+        await Assertions.Expect(page.Locator(".sr-status")).ToContainTextAsync("Owner: Alex Organiser");
+        var alex = (await PersonAsync("Alex Organiser")).Value.ToString();
+        var filters = page.Locator(".co-filters");
+
+        // Remembered in this browser, with the live page's own first read held.
+        var sent = app.Answers.Next("/api/collection");
+        var held = app.Answers.Next("/api/collection");
+        sent.Deliver();
+        await page.GotoAsync(app.BaseUrl + "/collection");
+        await held.WorkedOut;
+        await Assertions.Expect(page.Locator("#co-name")).ToBeEnabledAsync();
+        if (phone)
+        {
+            await Assertions.Expect(page.GetByRole(AriaRole.Button, new() { Name = "Filters · 1" })).ToBeVisibleAsync();
+        }
+
+        Assert.DoesNotContain(alex, await filters.InnerHTMLAsync(), StringComparison.OrdinalIgnoreCase);
+        await MyPagesTests.Shot(page, $"collection-owner-loading-{(phone ? "phone" : "desktop")}.png");
+
+        // A search answered before the names have arrived says the owner's name once they do.
+        await page.Locator("#co-name").FillAsync(tag);
+        await Assertions.Expect(page.GetByRole(AriaRole.List, new() { Name = "Games" }).GetByRole(AriaRole.Heading)).ToHaveCountAsync(2);
+        Assert.DoesNotContain(alex, await filters.InnerHTMLAsync(), StringComparison.OrdinalIgnoreCase);
+        held.Deliver();
+        await Assertions.Expect(page.Locator(".sr-status")).ToContainTextAsync("Owner: Alex Organiser");
+        await Assertions.Expect(phone
+            ? page.GetByRole(AriaRole.Button, new() { Name = "Remove Alex Organiser" })
+            : filters.GetByRole(AriaRole.Button, new() { Name = "Owner: Alex Organiser ▾" })).ToBeVisibleAsync();
+    }
+
     private static ILocator Complexity(ILocator sheet, string choice) =>
         sheet.GetByRole(AriaRole.Group, new() { Name = "Complexity", Exact = true }).GetByRole(AriaRole.Button, new() { Name = choice, Exact = true });
 

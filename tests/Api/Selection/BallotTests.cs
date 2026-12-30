@@ -703,6 +703,23 @@ public sealed class OfferedGameFilterTests(ApiApp app) : IClassFixture<ApiApp>
         await newcomer.Get($"{Night}/offered-games/to-pick").Refused(HttpStatusCode.Forbidden, "members-only");
     }
 
+    /// <summary>The assistant's picks tools are for the club's members, as what can be picked is: anyone else is told so, and nothing is saved.</summary>
+    [Fact]
+    public async Task The_picks_tools_are_for_the_clubs_members()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var (client, _) = await app.NewAccountAsync("picks-tools@example.test", "Newcomer Tools");
+        await client.Put($"{Night}/registration").Ok();
+        var api = ToolApi.For(client);
+
+        var read = await Assert.ThrowsAsync<ModelContextProtocol.McpException>(() => GameChoiceTools.GetMyPicks(api, app.Night.Value, ct));
+        var save = await Assert.ThrowsAsync<ModelContextProtocol.McpException>(() => GameChoiceTools.SetMyPicks(api, app.Night.Value, [], null, null, anyGame: true, ct: ct));
+
+        Assert.All([read, save], refused => Assert.Contains("not a club member yet", refused.Message, StringComparison.Ordinal));
+        Assert.False((await api.GetMyBallotAsync(app.Night.Value, ct: ct)).Value!.AnyGame);
+        await client.Delete($"{Night}/registration").Ok();
+    }
+
     [Fact]
     public async Task Hide_what_I_have_picked_leaves_out_only_the_callers_own_picks()
     {
