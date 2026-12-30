@@ -27,8 +27,9 @@ What the system does. Rules it shares with other systems are in [rules.md](../ru
 - Everyone on the night (who's coming, who picked what) shows by their "Your name", exactly as stored. A hint under the name box suggests a first name or nickname.
 - **The attendee cookie.** Opening the link sets a first-party cookie (HttpOnly, SameSite=Lax, protected, one year,
   renewed on each visit) holding the link and, once given, the name-only member's id. A later visit to the home
-  page goes straight back in. "Forget me on this device" clears it. When that member was merged into an account, the pages show
-  the account's place on the night as theirs; changing anything needs the account's sign-in.
+  page goes straight back in. Someone who signs in on that browser becomes a member, because the browser remembers
+  the link. Signing out or "Forget me on this device" clears it. When that member was merged into an account, the
+  pages show the account's place on the night as theirs; changing anything needs the account's sign-in.
 - Resetting the club link ends every remembered browser, because the cookie holds the link itself.
 - A browser with neither the cookie nor a link, and not signed in, sees only Home and how to get the
   link.
