@@ -342,7 +342,7 @@ public sealed class OpenLinkScreen(
     // The host call through the link: a name-only member nominates as themselves; an account holder's
     // nominations are changed only by them, signed in (FR-003, FR-012).
 
-    public async Task<ApiResult<IReadOnlyList<GameSearchHitView>>> SearchGamesAsync(string link, string query, IReadOnlyCollection<string>? gameTypes, string? sort, bool clubGamesOnly, CancellationToken ct)
+    public async Task<ApiResult<IReadOnlyList<GameSearchHitView>>> SearchGamesAsync(string link, string query, IReadOnlyCollection<string>? gameTypes, string? sort, bool clubGamesOnly, bool otherBggGamesOnly, CancellationToken ct)
     {
         // A search is for no night, so none is loaded.
         if (!await clubLink.IsCurrentAsync(link, ct))
@@ -350,7 +350,7 @@ public sealed class OpenLinkScreen(
             return ApiResult<IReadOnlyList<GameSearchHitView>>.Fail(LinkInvalid);
         }
 
-        var hits = await find.SearchAsync(query, clubGamesOnly, ct);
+        var hits = await find.SearchAsync(query, clubGamesOnly, otherBggGamesOnly, ct);
         return hits.IsSuccess
             ? ApiResult<IReadOnlyList<GameSearchHitView>>.Success(GameSearchHitView.Sorted(await ClubInterestView.AddToAsync(collection, GameSearchHitView.OfTypes(hits.Value!.Select(GameSearchHitView.From).ToList(), gameTypes), ct), sort))
             : ApiResult<IReadOnlyList<GameSearchHitView>>.Fail(hits.Refusal!);

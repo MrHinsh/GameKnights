@@ -1,4 +1,3 @@
-using System.Text.RegularExpressions;
 using GameKnights.Library.Contracts;
 using GameKnights.Library.Domain;
 using GameKnights.SharedKernel;
@@ -26,12 +25,14 @@ public interface IGameRepository
     /// left out, and each game comes without its list of expansions.
     /// </summary>
     Task<IReadOnlyList<GameDto>> SearchByNameAsync(string text, int take, CancellationToken ct);
+    /// <summary>The BGG ids of the games <see cref="SearchByNameAsync"/> gives, and nothing else of them; null for one not on BGG.</summary>
+    Task<IReadOnlyList<int?>> GetBggIdsByNameAsync(string text, int take, CancellationToken ct);
     /// <summary>The saved games with these BGG ids, for a search: each without its list of expansions.</summary>
     Task<IReadOnlyList<GameDto>> GetWithoutExpansionListAsync(IReadOnlyCollection<int> bggIds, CancellationToken ct);
     /// <summary>Marks the saved games among these BGG ids as expansions or accessories, writing only that, at once.</summary>
     Task MarkAddOnsAsync(IReadOnlyCollection<int> bggIds, CancellationToken ct);
-    /// <summary>The next BGG games, by BGG id after the one given, that BGG has not answered for yet.</summary>
-    Task<IReadOnlyList<Game>> GetNotLoadedAsync(int afterBggId, int take, CancellationToken ct);
+    /// <summary>The BGG ids of the next games, by BGG id after the one given, that BGG has not answered for yet.</summary>
+    Task<IReadOnlyList<int>> GetNotLoadedAsync(int afterBggId, int take, CancellationToken ct);
     Task<IReadOnlyList<Game>> GetByBggIdsAsync(IReadOnlyCollection<int> bggIds, CancellationToken ct);
     /// <summary>Hosts' games not on BGG (FR-012d), for the Collection.</summary>
     Task<IReadOnlyList<Game>> GetNotOnBggAsync(CancellationToken ct);
@@ -91,7 +92,7 @@ internal static class GamesFromBgg
         }, ct);
 }
 
-public sealed partial class FindAGame(IGameRepository games, IGameReference reference, IRememberedBggSearches remembered, TimeProvider clock) : IFindAGame
+public sealed class FindAGame(IGameRepository games, IGameReference reference, IRememberedBggSearches remembered, TimeProvider clock) : IFindAGame
 {
     private static readonly Refusal BggUnavailable =
         Refuse.Conflict("bgg-unavailable", "BoardGameGeek isn't answering right now. Try again in a minute.");
@@ -102,27 +103,22 @@ public sealed partial class FindAGame(IGameRepository games, IGameReference refe
     private static readonly Refusal LinkToAddOn =
         Refuse.NotFound("game-not-found", "That link is for an expansion or accessory, so it can't be offered as a game. Offer the main game, then add the expansion to it.");
 
-    [GeneratedRegex(@"boardgamegeek\.com/(?:boardgame|boardgameexpansion|boardgameaccessory)/(\d+)", RegexOptions.IgnoreCase)]
-    private static partial Regex BggLink();
-
-    /// <summary>Extract a BGG id from a pasted link, or null.</summary>
-    public static int? ParseBggLink(string text)
+    public async Task<Result<IReadOnlyList<GameSearchHit>>> SearchAsync(string query, bool clubGamesOnly, bool otherBggGamesOnly, CancellationToken ct)
     {
-        var m = BggLink().Match(text ?? "");
-        return m.Success && int.TryParse(m.Groups[1].Value, out var id) ? id : null;
-    }
+        if (clubGamesOnly && otherBggGamesOnly)
+        {
+            return Refuse.Invalid("invalid-filter", "Ask for clubGamesOnly or otherBggGamesOnly, not both.");
+        }
 
-    public async Task<Result<IReadOnlyList<GameSearchHit>>> SearchAsync(string query, bool clubGamesOnly, CancellationToken ct)
-    {
         query = (query ?? "").Trim();
         if (query.Length < 2)
         {
             return Refuse.Invalid("query-too-short", "Type at least two letters, or paste a BGG link.");
         }
 
-        if (ParseBggLink(query) is { } bggId)
+        if (BggLink.FindBggId(query) is { } bggId)
         {
-            return await FindByLinkAsync(bggId, clubGamesOnly, ct);
+            return await FindByLinkAsync(bggId, clubGamesOnly, otherBggGamesOnly, ct);
         }
 
         if (clubGamesOnly)
@@ -145,20 +141,27 @@ public sealed partial class FindAGame(IGameRepository games, IGameReference refe
         // Expansions and accessories are never games to host (FR-012c): saved copies are marked, and left out from now on.
         await games.MarkAddOnsAsync([.. search.Matches.Where(m => m.AddOn).Select(m => m.BggId).Union(search.AddOns)], ct);
 
-        var hits = await ClubGamesAsync(query, ct);
-        hits.AddRange(await WithDetailsAsync(key, search, OnlyOnBgg(search, hits), ct));
-        return Found(hits);
+        if (otherBggGamesOnly)
+        {
+            return Found(await OtherBggGamesAsync(await games.GetBggIdsByNameAsync(query, GameSearchHitView.MaxHits, ct)));
+        }
+
+        var club = await ClubGamesAsync(query, ct);
+        return Found([.. club, .. await OtherBggGamesAsync([.. club.Select(h => h.BggId)])]);
+
+        Task<IReadOnlyList<GameSearchHit>> OtherBggGamesAsync(IReadOnlyList<int?> clubGames) =>
+            WithDetailsAsync(key, search, OnlyOnBgg(search, clubGames), ct);
     }
 
     private static Result<IReadOnlyList<GameSearchHit>> Found(IReadOnlyList<GameSearchHit> hits) => Result<IReadOnlyList<GameSearchHit>>.Ok(hits);
 
     private static GameSearchHit Hit(GameDto game, int? year = null) => new(game.BggId, game.Name, year, game);
 
-    private async Task<Result<IReadOnlyList<GameSearchHit>>> FindByLinkAsync(int bggId, bool clubGamesOnly, CancellationToken ct)
+    private async Task<Result<IReadOnlyList<GameSearchHit>>> FindByLinkAsync(int bggId, bool clubGamesOnly, bool otherBggGamesOnly, CancellationToken ct)
     {
         if (await games.GetWithoutExpansionListAsync([bggId], ct) is [var saved, ..])
         {
-            return saved.AddOn ? LinkToAddOn : Found([Hit(saved)]);
+            return saved.AddOn ? LinkToAddOn : Found(otherBggGamesOnly ? [] : [Hit(saved)]);
         }
 
         if (clubGamesOnly)
@@ -181,16 +184,16 @@ public sealed partial class FindAGame(IGameRepository games, IGameReference refe
             : Found([Hit((await SaveAsync([data], ct))[data.BggId])]);
     }
 
-    private async Task<List<GameSearchHit>> ClubGamesAsync(string query, CancellationToken ct) =>
+    private async Task<IReadOnlyList<GameSearchHit>> ClubGamesAsync(string query, CancellationToken ct) =>
         [.. (await games.SearchByNameAsync(query, GameSearchHitView.MaxHits, ct)).Select(g => Hit(g))];
 
     /// <summary>
     /// BGG's matches that the club's games by name don't already hold, up to the limit. One that turns out to be an expansion
     /// or accessory keeps its place here, so a repeat of the search doesn't reach further down BGG's list than the first did.
     /// </summary>
-    private static List<ReferenceSearchHit> OnlyOnBgg(RememberedSearch search, List<GameSearchHit> clubGames)
+    private static List<ReferenceSearchHit> OnlyOnBgg(RememberedSearch search, IReadOnlyList<int?> clubGames)
     {
-        var listed = clubGames.Select(h => h.BggId).ToHashSet();
+        var listed = clubGames.ToHashSet();
         return [.. search.Matches.Where(m => !m.AddOn && !listed.Contains(m.BggId)).Take(GameSearchHitView.MaxHits - clubGames.Count)];
     }
 
@@ -276,6 +279,7 @@ public sealed partial class FindAGame(IGameRepository games, IGameReference refe
             return BggUnavailable;
         }
     }
+
     public async Task<Result<GameDto>> AddNotOnBggAsync(OwnGameInput input, PersonId by, CancellationToken ct)
     {
         if (Check(input) is { } refusal)
@@ -388,9 +392,10 @@ public sealed class LoadImportedGames(
             next = await games.GetNotLoadedAsync(0, GamesPerRun, ct);
         }
 
-        return [.. next.Select(g => g.BggId!.Value)];
+        return next;
     }
 }
+
 public sealed class GameQueries(IGameRepository games) : IGameQueries
 {
     public async Task<GameDto?> GetAsync(GameId id, CancellationToken ct) => (await games.GetAsync(id, ct))?.ToDto();

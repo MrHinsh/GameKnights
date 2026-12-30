@@ -313,6 +313,9 @@
     /// <summary>BoardGameGeek has not answered this search yet.</summary>
     private bool AskingBgg;
 
+    /// <summary>The club's own games answered this search, so only BoardGameGeek's others are still to be asked for.</summary>
+    private bool ClubAnswered;
+
     /// <summary>BoardGameGeek didn't answer this search: the club's games stay, and it can be asked again.</summary>
     private bool BggFailed;
 
@@ -335,10 +338,10 @@
         Error = null;
         Searched = Query!.Trim();
         Hits = null;
-        // The club's own games and the full answer are asked for together, so neither waits for the other.
+        ClubAnswered = false;
+        // The club's own games first, which ask BoardGameGeek nothing, and then its others alone.
         var ct = StartAsking();
-        var everything = FindAsync(clubGamesOnly: false, ct);
-        var club = await FindAsync(clubGamesOnly: true, ct);
+        var club = await FindAsync(clubGamesOnly: true, otherBggGamesOnly: false, ct);
         if (ct.IsCancellationRequested)
         {
             return;
@@ -346,12 +349,13 @@
 
         if (club is { Ok: true })
         {
+            ClubAnswered = true;
             Hits = club.Value;
             StateHasChanged();
             await SayAsync(LineWords);
         }
 
-        await ShowEverythingAsync(everything, ct);
+        await AddTheRestAsync(ct);
     }
 
     /// <summary>Asks BoardGameGeek alone again: the games found stay.</summary>
@@ -361,7 +365,7 @@
         // The button goes with the message, so the focus moves to the line it was on.
         await FoundLine.FocusAsync();
         await SayAsync(LineWords);
-        await ShowEverythingAsync(FindAsync(clubGamesOnly: false, ct), ct);
+        await AddTheRestAsync(ct);
     }
 
     /// <summary>A search takes the place of the one before it, which is dropped.</summary>
@@ -384,13 +388,13 @@
     public void Dispose() => StopAsking();
 
     /// <summary>One answer to the search; null once a later search, or leaving the page, has dropped it.</summary>
-    private async Task<ApiResult<IReadOnlyList<GameSearchHitView>>?> FindAsync(bool clubGamesOnly, CancellationToken ct)
+    private async Task<ApiResult<IReadOnlyList<GameSearchHitView>>?> FindAsync(bool clubGamesOnly, bool otherBggGamesOnly, CancellationToken ct)
     {
         try
         {
             return ByLink
-                ? await Api.SearchGamesAsync(Link!, Searched!, clubGamesOnly: clubGamesOnly, ct: ct)
-                : await Api.SearchGamesAsync(Searched!, clubGamesOnly: clubGamesOnly, ct: ct);
+                ? await Api.SearchGamesAsync(Link!, Searched!, clubGamesOnly: clubGamesOnly, otherBggGamesOnly: otherBggGamesOnly, ct: ct)
+                : await Api.SearchGamesAsync(Searched!, clubGamesOnly: clubGamesOnly, otherBggGamesOnly: otherBggGamesOnly, ct: ct);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
@@ -398,11 +402,14 @@
         }
     }
 
-    /// <summary>Adds what BoardGameGeek found at the end: a game already listed keeps its place, so nothing moves.</summary>
-    private async Task ShowEverythingAsync(Task<ApiResult<IReadOnlyList<GameSearchHitView>>?> asked, CancellationToken ct)
+    /// <summary>
+    /// Adds BoardGameGeek's other games at the end: a game already listed keeps its place, so nothing moves. Where the club's own
+    /// games didn't answer, the whole search is asked for instead.
+    /// </summary>
+    private async Task AddTheRestAsync(CancellationToken ct)
     {
-        var all = await asked;
-        if (all is null || ct.IsCancellationRequested)
+        var rest = await FindAsync(clubGamesOnly: false, otherBggGamesOnly: ClubAnswered, ct);
+        if (rest is null || ct.IsCancellationRequested)
         {
             return;
         }
@@ -410,19 +417,21 @@
         AskingBgg = false;
         var before = Hits ?? [];
         var shownBefore = Found.Count;
-        if (all.Ok)
+        if (rest.Ok)
         {
+            ClubAnswered = true;
             var listed = before.Select(KeyOf).ToHashSet();
-            Hits = [.. before, .. all.Value!.Where(h => !listed.Contains(KeyOf(h)))];
+            Hits = [.. before, .. rest.Value!.Where(h => !listed.Contains(KeyOf(h)))];
         }
-        else if (all.Code is "bgg-unavailable" or "http-503" or "http-504")
+        else if (rest.Code is "game-not-found")
         {
-            Hits = before;
-            BggFailed = true;
+            Refused = rest.Message;
         }
         else
         {
-            Refused = all.Message;
+            // Whatever went wrong, the games found stay and it can be asked again.
+            Hits = before;
+            BggFailed = true;
         }
 
         StateHasChanged();
@@ -441,7 +450,7 @@
     /// <summary>A game by its BGG id, or by its own when it isn't on BGG.</summary>
     private static object KeyOf(GameSearchHitView h) => h.BggId is { } bggId ? bggId : h.Game!.Id;
 
-    private bool ByBggLink => Searched?.Contains("boardgamegeek.com/", StringComparison.OrdinalIgnoreCase) == true;
+    private bool ByBggLink => BggLink.FindBggId(Searched) is not null;
 
     /// <summary>{shown} of {found}: "1 of 1 game found."; nothing where the words after it say it all.</summary>
     private string CountWords =>

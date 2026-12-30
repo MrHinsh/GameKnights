@@ -103,29 +103,38 @@ public sealed class GameRepository(GamesDbContext db) : IGameRepository
     public async Task<IReadOnlyDictionary<GameId, decimal>> GetWeightsAsync(IReadOnlyCollection<GameId> ids, CancellationToken ct) =>
         await db.Games.Where(g => ids.Contains(g.Id)).Select(g => new { g.Id, g.Weight }).ToDictionaryAsync(g => g.Id, g => g.Weight, ct);
 
-    public async Task<IReadOnlyList<GameDto>> SearchByNameAsync(string text, int take, CancellationToken ct)
+    public async Task<IReadOnlyList<GameDto>> SearchByNameAsync(string text, int take, CancellationToken ct) =>
+        await WithoutExpansionList(await NamedAsync(text, take, ct)).ToListAsync(ct);
+
+    public async Task<IReadOnlyList<int?>> GetBggIdsByNameAsync(string text, int take, CancellationToken ct) =>
+        await (await NamedAsync(text, take, ct)).Select(g => g.BggId).ToListAsync(ct);
+
+    /// <summary>The first games by name whose name holds the text, in any letter case, expansions and accessories left out.</summary>
+    private async Task<IQueryable<Game>> NamedAsync(string text, int take, CancellationToken ct)
     {
         // SQLite's LIKE ignores letter case for A to Z only: any other letter matches anything there, and is compared here.
-        var pattern = string.Join('%', text.Split([.. text.Where(c => !char.IsAscii(c))]).Select(MemberCollectionRepository.Escaped).Prepend("").Append(""));
+        // Split only where there is one: with no separators given, Split would split at spaces.
+        char[] others = [.. text.Where(c => !char.IsAscii(c))];
+        var pattern = string.Join('%', (others.Length == 0 ? [text] : text.Split(others)).Select(MemberCollectionRepository.Escaped).Prepend("").Append(""));
         var named = db.Games.Where(g => !g.AddOn && EF.Functions.Like(g.Name, pattern, "\\"));
-        if (text.All(char.IsAscii))
+        if (others.Length == 0)
         {
-            return await WithoutExpansions(named.OrderBy(g => g.Name).Take(take)).ToListAsync(ct);
+            return named.OrderBy(g => g.Name).Take(take);
         }
 
         var ids = (await named.OrderBy(g => g.Name).Select(g => new { g.Id, g.Name }).ToListAsync(ct))
             .Where(g => g.Name.Contains(text, StringComparison.OrdinalIgnoreCase)).Take(take).Select(g => g.Id).ToList();
-        return await WithoutExpansions(db.Games.Where(g => ids.Contains(g.Id)).OrderBy(g => g.Name)).ToListAsync(ct);
+        return db.Games.Where(g => ids.Contains(g.Id)).OrderBy(g => g.Name);
     }
 
     public async Task<IReadOnlyList<GameDto>> GetWithoutExpansionListAsync(IReadOnlyCollection<int> bggIds, CancellationToken ct)
     {
         var ids = bggIds.ToArray();
-        return await WithoutExpansions(db.Games.Where(g => g.BggId != null && ids.Contains(g.BggId.Value))).ToListAsync(ct);
+        return await WithoutExpansionList(db.Games.Where(g => g.BggId != null && ids.Contains(g.BggId.Value))).ToListAsync(ct);
     }
 
     /// <summary>A game as a search answers it: its list of expansions, long for some games, is not read.</summary>
-    private static IQueryable<GameDto> WithoutExpansions(IQueryable<Game> games) =>
+    private static IQueryable<GameDto> WithoutExpansionList(IQueryable<Game> games) =>
         games.Select(g => new GameDto(
             g.Id, g.BggId, g.Name, g.ImageUrl, g.MinPlayers, g.MaxPlayers, g.BestPlayers, g.PlayingTimeMinutes, g.Weight, g.BggRating, null,
             EF.Property<List<string>>(g, "_mechanisms"), g.Description, g.Link, g.AddedBy, g.TutorialLink, EF.Property<List<string>>(g, "_gameTypes"), g.AddOn));
@@ -142,8 +151,8 @@ public sealed class GameRepository(GamesDbContext db) : IGameRepository
         }
     }
 
-    public async Task<IReadOnlyList<Game>> GetNotLoadedAsync(int afterBggId, int take, CancellationToken ct) =>
-        await db.Games.Where(g => g.BggId > afterBggId && g.BggAnsweredAt == null).OrderBy(g => g.BggId).Take(take).ToListAsync(ct);
+    public async Task<IReadOnlyList<int>> GetNotLoadedAsync(int afterBggId, int take, CancellationToken ct) =>
+        await db.Games.Where(g => g.BggId > afterBggId && g.BggAnsweredAt == null).OrderBy(g => g.BggId).Take(take).Select(g => g.BggId!.Value).ToListAsync(ct);
 
     public async Task<IReadOnlyList<Game>> GetByBggIdsAsync(IReadOnlyCollection<int> bggIds, CancellationToken ct) =>
         await db.Games.Where(g => g.BggId != null && bggIds.Contains(g.BggId.Value)).ToListAsync(ct);

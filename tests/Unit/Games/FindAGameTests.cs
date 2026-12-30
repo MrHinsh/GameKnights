@@ -38,6 +38,9 @@ public class FindAGameTests
                 .OrderBy(g => g.Name, StringComparer.Ordinal).Take(take).Select(Read)]);
         }
 
+        public async Task<IReadOnlyList<int?>> GetBggIdsByNameAsync(string text, int take, CancellationToken ct) =>
+            [.. (await SearchByNameAsync(text, take, ct)).Select(g => g.BggId)];
+
         public Task<IReadOnlyList<GameDto>> GetWithoutExpansionListAsync(IReadOnlyCollection<int> bggIds, CancellationToken ct)
         {
             SearchReads++;
@@ -53,8 +56,8 @@ public class FindAGameTests
             return Task.CompletedTask;
         }
 
-        public Task<IReadOnlyList<Game>> GetNotLoadedAsync(int afterBggId, int take, CancellationToken ct) =>
-            Task.FromResult<IReadOnlyList<Game>>([.. All.Where(g => g.BggId > afterBggId && g.BggAnsweredAt is null).OrderBy(g => g.BggId).Take(take)]);
+        public Task<IReadOnlyList<int>> GetNotLoadedAsync(int afterBggId, int take, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyList<int>>([.. All.Where(g => g.BggId > afterBggId && g.BggAnsweredAt is null).OrderBy(g => g.BggId).Take(take).Select(g => g.BggId!.Value)]);
         public Task<IReadOnlyList<Game>> GetByBggIdsAsync(IReadOnlyCollection<int> bggIds, CancellationToken ct) =>
             Task.FromResult<IReadOnlyList<Game>>(All.Where(g => g.BggId is { } id && bggIds.Contains(id)).ToList());
         public Task<IReadOnlyList<Game>> GetNotOnBggAsync(CancellationToken ct) => Task.FromResult<IReadOnlyList<Game>>(All.Where(g => g.BggId is null).ToList());
@@ -126,8 +129,10 @@ public class FindAGameTests
             return this;
         }
 
-        public async Task<IReadOnlyList<GameSearchHit>> SearchAsync(string text, bool clubGamesOnly = false) => (await Find.SearchAsync(text, clubGamesOnly, Ct)).Value!;
-        public async Task<Refusal> RefusedAsync(string text, bool clubGamesOnly = false) => (await Find.SearchAsync(text, clubGamesOnly, Ct)).Refusal!;
+        public async Task<IReadOnlyList<GameSearchHit>> SearchAsync(string text, bool clubGamesOnly = false, bool otherBggGamesOnly = false) =>
+            (await Find.SearchAsync(text, clubGamesOnly, otherBggGamesOnly, Ct)).Value!;
+        public async Task<Refusal> RefusedAsync(string text, bool clubGamesOnly = false, bool otherBggGamesOnly = false) =>
+            (await Find.SearchAsync(text, clubGamesOnly, otherBggGamesOnly, Ct)).Refusal!;
     }
 
     // Two adapters of the remembered searches: the same tests pass with either (FR-016).
@@ -140,9 +145,9 @@ public class FindAGameTests
     {
         var w = new World().Saved(Data(1, "Azul"), Data(2, "Catan")).OnBgg(Data(3, "Azul: Summer Pavilion"));
         var gate = w.Bgg.Hold();
-        var everything = w.Find.SearchAsync("azul", false, Ct);
+        var everything = w.Find.SearchAsync("azul", false, false, Ct);
 
-        var club = await w.Find.SearchAsync("AZUL", true, Ct).WaitAsync(TimeSpan.FromSeconds(10), Ct);
+        var club = await w.Find.SearchAsync("AZUL", true, false, Ct).WaitAsync(TimeSpan.FromSeconds(10), Ct);
 
         Assert.Equal(["Azul"], club.Value!.Select(h => h.Name));
         Assert.False(everything.IsCompleted);
@@ -304,7 +309,7 @@ public class FindAGameTests
         var w = new World();
         w.Bgg.Hold();
         using var leaving = new CancellationTokenSource();
-        var search = w.Find.SearchAsync("azul", false, leaving.Token);
+        var search = w.Find.SearchAsync("azul", false, false, leaving.Token);
 
         await leaving.CancelAsync();
 
@@ -317,9 +322,9 @@ public class FindAGameTests
         var w = new World().OnBgg(Data(1, "Azul"), Data(2, "Azul: Duel"));
         var gate = w.Bgg.Hold();
         using var leaving = new CancellationTokenSource();
-        var left = w.Find.SearchAsync("azul", false, leaving.Token);
-        var stayed = w.Find.SearchAsync("Azul", false, Ct);
-        var other = w.Find.SearchAsync("azul", false, Ct);
+        var left = w.Find.SearchAsync("azul", false, false, leaving.Token);
+        var stayed = w.Find.SearchAsync("Azul", false, false, Ct);
+        var other = w.Find.SearchAsync("azul", false, false, Ct);
 
         await leaving.CancelAsync();
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => left);
@@ -382,6 +387,76 @@ public class FindAGameTests
         w.Bgg.Down = true;
         Assert.Equal("bgg-unavailable", (await w.RefusedAsync("boardgamegeek.com/boardgame/405")).Code);
     }
+
+    [Fact]
+    public async Task BGGs_other_games_alone_are_those_that_follow_the_clubs_in_the_whole_answer()
+    {
+        // Eight of the club's, one not on BGG: two places are left for BGG's others.
+        var w = new World().Saved([.. Enumerable.Range(1, 7).Select(i => Data(i, $"Pandemic {i:D2}"))])
+            .OnBgg([.. Enumerable.Range(1, 15).Select(i => Data(i, $"Pandemic {i:D2}"))]);
+        Assert.True((await w.Find.AddNotOnBggAsync(new OwnGameInput("Pandemic at home", 2, 5, 45), PersonId.New(), Ct)).IsSuccess);
+
+        var others = await w.SearchAsync("pandemic", otherBggGamesOnly: true);
+
+        Assert.Equal([8, 9], others.Select(h => h.BggId!.Value));
+        Assert.All(others, h => Assert.NotNull(h.Game));
+        Assert.Equal([8, 9], Assert.Single(w.Bgg.ManyCalls));
+    }
+
+    [Fact]
+    public async Task BGGs_other_games_and_the_clubs_make_the_whole_answer()
+    {
+        static World Club()
+        {
+            var club = new World().Saved(Data(1, "Azul"), Data(2, "Primary Name")).OnBgg(Data(1, "Azul"), Data(3, "Azul: Duel"));
+            club.Bgg.SearchHits = [new(1, "Azul", 2017), new(2, "5211: Azul", 2019), new(3, "Azul: Duel", 2023)];
+            return club;
+        }
+
+        // Each in a club of its own: a search saves what it finds, which is then one of the club's.
+        var w = Club();
+
+        var club = await w.SearchAsync("azul", clubGamesOnly: true);
+        var others = await w.SearchAsync("azul", otherBggGamesOnly: true);
+
+        Assert.Equal([2, 3], others.Select(h => h.BggId!.Value));
+        Assert.Equal((await Club().SearchAsync("azul")).Select(h => h.Name), club.Concat(others).Select(h => h.Name));
+    }
+
+    [Fact]
+    public async Task A_link_gives_BGGs_other_games_only_when_the_club_does_not_know_the_game()
+    {
+        const string Azul = "https://boardgamegeek.com/boardgame/1/azul", Catan = "https://boardgamegeek.com/boardgame/13/catan";
+        var w = new World().Saved(Data(1, "Azul")).OnBgg(Data(13, "Catan"));
+
+        Assert.Empty(await w.SearchAsync(Azul, otherBggGamesOnly: true));
+        Assert.Equal(0, w.Bgg.Calls);
+        Assert.Equal("Catan", Assert.Single(await w.SearchAsync(Catan, otherBggGamesOnly: true)).Name);
+    }
+
+    [Theory]
+    [InlineData("azul")]
+    [InlineData("a")]
+    [InlineData("https://boardgamegeek.com/boardgame/1/azul")]
+    public async Task Asking_for_the_clubs_games_alone_and_BGGs_others_alone_is_refused_before_anything_is_read(string text)
+    {
+        var w = new World().Saved(Data(1, "Azul"));
+
+        Assert.Equal("invalid-filter", (await w.RefusedAsync(text, clubGamesOnly: true, otherBggGamesOnly: true)).Code);
+
+        Assert.Equal((0, 0), (w.Club.SearchReads, w.Bgg.Calls));
+    }
+
+    [Theory]
+    [InlineData("https://boardgamegeek.com/boardgame/7/azul", 7)]
+    [InlineData("see BoardGameGeek.com/boardgameexpansion/8 please", 8)]
+    [InlineData("https://boardgamegeek.com/boardgameaccessory/9", 9)]
+    [InlineData("https://boardgamegeek.com/boardgamedesigner/7/someone", null)]
+    [InlineData("https://boardgamegeek.com/thread/7", null)]
+    [InlineData("https://boardgamegeek.com/boardgame/99999999999", null)]
+    [InlineData("Azul", null)]
+    [InlineData(null, null)]
+    public void Only_a_link_to_a_game_expansion_or_accessory_holds_a_BGG_id(string? text, int? bggId) => Assert.Equal(bggId, BggLink.FindBggId(text));
 
     [Fact]
     public async Task An_expansion_chosen_by_its_id_is_saved_with_its_mark()

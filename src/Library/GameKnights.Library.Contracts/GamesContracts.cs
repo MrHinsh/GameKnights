@@ -68,9 +68,11 @@ public interface IFindAGame
 {
     /// <summary>
     /// With <paramref name="clubGamesOnly"/>, the club's own saved games, without asking BGG or waiting for it. Without it,
-    /// those and BGG's other matches, refused when BGG does not answer. Expansions and accessories are never listed.
+    /// those and BGG's other matches, refused when BGG does not answer. With <paramref name="otherBggGamesOnly"/>, BGG's other
+    /// games alone: those that would follow the club's games within the 10, and none for a link to a game the club knows.
+    /// Asking for both is refused. Expansions and accessories are never listed.
     /// </summary>
-    Task<Result<IReadOnlyList<GameSearchHit>>> SearchAsync(string query, bool clubGamesOnly, CancellationToken ct);
+    Task<Result<IReadOnlyList<GameSearchHit>>> SearchAsync(string query, bool clubGamesOnly, bool otherBggGamesOnly, CancellationToken ct);
     /// <summary>The club's saved game with this BGG id, loaded from BGG and saved first when the club does not have it.</summary>
     Task<Result<GameDto>> GetOrFetchAsync(int bggId, CancellationToken ct);
     /// <summary>An expansion's name and player maximum: from the club's saved game when it has one, else from BGG (not saved).</summary>

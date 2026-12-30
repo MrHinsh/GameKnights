@@ -1,6 +1,8 @@
 using GameKnights.Games.Reference.Recorded;
 using GameKnights.GameNights.Contracts;
+using GameKnights.Library.Application;
 using GameKnights.Library.Contracts;
+using GameKnights.Library.Data;
 using GameKnights.Membership.Contracts;
 using GameKnights.People.Contracts;
 using GameKnights.Tests.Fakes;
@@ -22,6 +24,37 @@ public sealed class FinderApp : IAsyncLifetime
     public IBrowser Browser { get; private set; } = null!;
     public string BaseUrl { get; private set; } = "";
     public FakeGameReference Bgg { get; } = new();
+    public Waiters Searches { get; } = new();
+
+    /// <summary>The site's remembered searches, counting who is waiting for BoardGameGeek.</summary>
+    public sealed class Waiters : IRememberedBggSearches
+    {
+        private readonly MemoryRememberedBggSearches _held = new();
+        private int _waiting;
+
+        public int Waiting => Volatile.Read(ref _waiting);
+
+        public Task<RememberedSearch> GetOrAskAsync(string key, Func<CancellationToken, Task<RememberedSearch>> ask, CancellationToken ct) =>
+            CountedAsync(_held.GetOrAskAsync(key, ask, ct));
+
+        public Task<IReadOnlyList<GameReferenceData>> GetOrAskDetailsAsync(
+            string key, IReadOnlyCollection<int> bggIds, Func<IReadOnlyCollection<int>, CancellationToken, Task<IReadOnlyList<GameReferenceData>>> ask, CancellationToken ct) =>
+            CountedAsync(_held.GetOrAskDetailsAsync(key, bggIds, ask, ct));
+
+        private async Task<T> CountedAsync<T>(Task<T> answer)
+        {
+            Interlocked.Increment(ref _waiting);
+            try
+            {
+                return await answer;
+            }
+            finally
+            {
+                Interlocked.Decrement(ref _waiting);
+            }
+        }
+    }
+
     public IServiceProvider Services => _factory.Services;
 
     public async ValueTask InitializeAsync()
@@ -35,7 +68,7 @@ public sealed class FinderApp : IAsyncLifetime
             .UseEnvironment("Development")
             .UseSetting("urls", "http://127.0.0.1:0")
             .UseSetting("Database:Sqlite", $"Data Source={_db}")
-            .ConfigureTestServices(s => s.AddSingleton<IGameReference>(Bgg)));
+            .ConfigureTestServices(s => s.AddSingleton<IGameReference>(Bgg).AddSingleton<IRememberedBggSearches>(Searches)));
         _factory.UseKestrel(0);
         _factory.StartServer();
         BaseUrl = _factory.ClientOptions.BaseAddress.ToString().TrimEnd('/');
@@ -82,7 +115,7 @@ public sealed class FindAGameTwoPartTests(FinderApp app) : IClassFixture<FinderA
     }
 
     /// <summary>A game only BGG knows; with <paramref name="inClub"/>, one the club has saved too.</summary>
-    private async Task GameAsync(string name, bool inClub = false)
+    private async Task<int> GameAsync(string name, bool inClub = false)
     {
         var id = Interlocked.Increment(ref _bggId);
         app.Bgg.Games[id] = new GameReferenceData(id, name, null, 2, 4, 3, 45, 2.1m, 7.5m, GameTypes: [inClub ? GameTypes.Family : GameTypes.Party]);
@@ -90,6 +123,8 @@ public sealed class FindAGameTwoPartTests(FinderApp app) : IClassFixture<FinderA
         {
             Assert.True((await UseAsync(sp => sp.GetRequiredService<IFindAGame>().GetOrFetchAsync(id, Ct))).IsSuccess);
         }
+
+        return id;
     }
 
     private static string Word() => "Zeb" + Guid.NewGuid().ToString("N")[..6];
@@ -275,6 +310,97 @@ public sealed class FindAGameTwoPartTests(FinderApp app) : IClassFixture<FinderA
         finally
         {
             bgg.TrySetResult();
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(Hosts))]
+    public async Task A_game_already_listed_keeps_its_row_when_BoardGameGeek_says_it_is_an_expansion(int width, int height, bool byLink)
+    {
+        var word = Word();
+        var expansion = await GameAsync($"{word} 1: More of it", inClub: true);
+        var game = await GameAsync($"{word} 2", inClub: true);
+        var other = await GameAsync($"A {word} only on BGG");
+        var page = await HostGamesAsync(width, height, byLink);
+        app.Bgg.SearchHits = [new(expansion, $"{word} 1: More of it", null, AddOn: true), new(game, $"{word} 2", null), new(other, $"A {word} only on BGG", null)];
+        var bgg = app.Bgg.Hold();
+        try
+        {
+            await SearchAsync(page, word);
+            await Assertions.Expect(Names(page)).ToHaveTextAsync([$"{word} 1: More of it", $"{word} 2"]);
+
+            bgg.SetResult();
+
+            await Assertions.Expect(Names(page)).ToHaveTextAsync([$"{word} 1: More of it", $"{word} 2", $"A {word} only on BGG"]);
+            await SaysAsync(page, "3 of 3 games found.");
+            // It is left out of every later search.
+            await SearchAsync(page, word.ToUpperInvariant());
+            await SaysAsync(page, "2 of 2 games found.");
+            await Assertions.Expect(Names(page)).ToHaveTextAsync([$"A {word} only on BGG", $"{word} 2"]);
+        }
+        finally
+        {
+            bgg.TrySetResult();
+            app.Bgg.SearchHits = null;
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(Hosts))]
+    public async Task Leaving_the_page_stops_waiting_for_BoardGameGeek(int width, int height, bool byLink)
+    {
+        var word = Word();
+        await GameAsync($"{word} of the club", inClub: true);
+        var page = await HostGamesAsync(width, height, byLink);
+        var bgg = app.Bgg.Hold();
+        try
+        {
+            await SearchAsync(page, word);
+            await SaysAsync(page, "1 of 1 game found. Asking BoardGameGeek for more…");
+            await WaitingAsync(1);
+
+            await page.GotoAsync(app.BaseUrl + "/privacy");
+
+            await WaitingAsync(0);
+        }
+        finally
+        {
+            bgg.TrySetResult();
+        }
+    }
+
+    private async Task WaitingAsync(int searches)
+    {
+        for (var i = 0; i < 100 && app.Searches.Waiting != searches; i++)
+        {
+            await Task.Delay(100, Ct);
+        }
+
+        Assert.Equal(searches, app.Searches.Waiting);
+    }
+
+    [Theory]
+    [MemberData(nameof(Hosts))]
+    public async Task A_search_that_fails_in_any_other_way_keeps_the_games_the_count_and_Try_again(int width, int height, bool byLink)
+    {
+        var word = Word();
+        await GameAsync($"{word} of the club", inClub: true);
+        await GameAsync($"A {word} only on BGG");
+        var page = await HostGamesAsync(width, height, byLink);
+        app.Bgg.Breaks = () => new InvalidOperationException("Something else went wrong (test).");
+        try
+        {
+            await SearchAsync(page, word);
+            await Assertions.Expect(Line(page)).ToContainTextAsync("1 of 1 game found. BoardGameGeek didn't answer.");
+            await Assertions.Expect(Names(page)).ToHaveTextAsync([$"{word} of the club"]);
+
+            app.Bgg.Breaks = null;
+            await Line(page).GetByRole(AriaRole.Button, new() { Name = "Try again" }).ClickAsync();
+            await SaysAsync(page, "2 of 2 games found.");
+        }
+        finally
+        {
+            app.Bgg.Breaks = null;
         }
     }
 

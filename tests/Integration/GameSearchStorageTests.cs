@@ -66,15 +66,20 @@ public sealed class GameSearchStorageTests
     [InlineData("100%", "100% Orange")]
     [InlineData("a_b", "a_b")]
     [InlineData(@"\", @"Back\slash")]
+    [InlineData("ticket to ride", "Ticket to Ride")]
+    [InlineData("ra in", "Era in Bloom")]
     public async Task The_clubs_games_are_found_in_any_letter_case_with_wildcards_as_typed(string typed, string found)
     {
         await using var store = await StoreAsync(Saved(1, "Azul"), Saved(2, "AZUL: Duel"), Saved(3, "Azul: Tiles", addOn: true), Saved(4, "Élan"), Saved(5, "élan vital"),
-            Saved(6, "Elan"), Saved(7, "100% Orange"), Saved(8, "1000 Orange"), Saved(9, "a_b"), Saved(10, "axb"), Saved(11, @"Back\slash"));
+            Saved(6, "Elan"), Saved(7, "100% Orange"), Saved(8, "1000 Orange"), Saved(9, "a_b"), Saved(10, "axb"), Saved(11, @"Back\slash"),
+            Saved(12, "Ticket to Ride"), Saved(13, "Ticket Stop to Joyride"), Saved(14, "Brain"), Saved(15, "Era in Bloom"));
         await using var db = store.NewContext();
 
-        var games = await new GameRepository(db).SearchByNameAsync(typed, 10, Ct);
+        var repository = new GameRepository(db);
+        var games = await repository.SearchByNameAsync(typed, 10, Ct);
 
         Assert.Equal(found.Split('|').Order(StringComparer.Ordinal), games.Select(g => g.Name).Order(StringComparer.Ordinal));
+        Assert.Equal(games.Select(g => g.BggId), await repository.GetBggIdsByNameAsync(typed, 10, Ct));
     }
 
     [Fact]
@@ -102,7 +107,7 @@ public sealed class GameSearchStorageTests
 
         foreach (var (text, clubOnly) in new[] { ("azul", false), ("azul", true), ("https://boardgamegeek.com/boardgame/1", false) })
         {
-            Assert.All((await find.SearchAsync(text, clubOnly, Ct)).Value!, h => Assert.Null(h.Game!.Expansions));
+            Assert.All((await find.SearchAsync(text, clubOnly, false, Ct)).Value!, h => Assert.Null(h.Game!.Expansions));
         }
 
         Assert.NotEmpty(sent.All);
@@ -114,6 +119,19 @@ public sealed class GameSearchStorageTests
 
         // Elsewhere a game still has them.
         Assert.Single((await new GameRepository(db).FindByBggIdAsync(1, Ct))!.Expansions);
+    }
+
+    [Fact]
+    public async Task BGGs_other_games_alone_read_only_the_ids_of_the_clubs()
+    {
+        await using var store = await StoreAsync(Saved(1, "Azul"), Saved(2, "Azul: Duel"));
+        var sent = new Commands();
+        await using var db = store.NewContext(sent);
+        var bgg = new FakeGameReference { SearchHits = [new(1, "Azul", 2017), new(2, "Azul: Duel", null)] };
+
+        Assert.Empty((await new FindAGame(new GameRepository(db), bgg, new MemoryRememberedBggSearches(), TimeProvider.System).SearchAsync("azul", false, true, Ct)).Value!);
+
+        Assert.DoesNotContain("Description", Assert.Single(sent.All), StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
@@ -142,8 +160,8 @@ public sealed class GameSearchStorageTests
         await using var db = store.NewContext();
         var games = new GameRepository(db);
 
-        Assert.Equal([1, 4], (await games.GetNotLoadedAsync(0, 2, Ct)).Select(g => g.BggId!.Value));
-        Assert.Equal([5], (await games.GetNotLoadedAsync(4, 2, Ct)).Select(g => g.BggId!.Value));
+        Assert.Equal([1, 4], await games.GetNotLoadedAsync(0, 2, Ct));
+        Assert.Equal([5], await games.GetNotLoadedAsync(4, 2, Ct));
     }
 
     [Fact]
@@ -154,7 +172,7 @@ public sealed class GameSearchStorageTests
         var bgg = new FakeGameReference { SearchHits = [new(1, "Azul", 2017), new(2, "Azul: Tiles", null, AddOn: true), new(3, "Azul: Duel", 2023)] };
         bgg.Games[3] = Data(3, "Azul: Duel");
 
-        var hits = (await new FindAGame(new GameRepository(db), bgg, new MemoryRememberedBggSearches(), TimeProvider.System).SearchAsync("azul", false, Ct)).Value!;
+        var hits = (await new FindAGame(new GameRepository(db), bgg, new MemoryRememberedBggSearches(), TimeProvider.System).SearchAsync("azul", false, false, Ct)).Value!;
 
         Assert.Equal(["Azul", "Azul: Duel"], hits.Select(h => h.Name));
         Assert.True((await db.Games.AsNoTracking().SingleAsync(g => g.BggId == 2, Ct)).AddOn);
@@ -195,7 +213,7 @@ public sealed class GameSearchStorageTests
         var search = Task.Run(async () =>
         {
             await using var db = store.NewContext();
-            return await new FindAGame(new GameRepository(db), bgg, new MemoryRememberedBggSearches(), TimeProvider.System).SearchAsync("azul", false, Ct);
+            return await new FindAGame(new GameRepository(db), bgg, new MemoryRememberedBggSearches(), TimeProvider.System).SearchAsync("azul", false, false, Ct);
         }, Ct);
         var sync = Task.Run(async () =>
         {

@@ -68,7 +68,8 @@ public sealed class GameChoiceTools
         [Description("Optional game types; only games of any of them come back: Strategy, Thematic, Wargames, Family, Party, Abstract, Customizable, ChildrensGames or Unclassified.")] string[]? gameTypes = null,
         [Description("Optional order: wanted (most wanted first), host (by its first owner's name) or name (A to Z); empty lists the club's games by name, then BoardGameGeek's other matches.")] string? sort = null,
         [Description("Optional, false when left out: true answers only from the club's own saved games, at once, without asking BoardGameGeek.")] bool? clubGamesOnly = null,
-        CancellationToken ct = default) => Answer.From(await api.SearchGamesAsync(query, gameTypes, sort, clubGamesOnly ?? false, ct));
+        [Description("Optional, false when left out: true answers only with BoardGameGeek's other games, to add to an answer already had with clubGamesOnly. The count is of those that would follow the club's games within the 10, so few or none does not mean BoardGameGeek has no more; a link to a game the club knows gives none. Not with clubGamesOnly: both together are refused.")] bool? otherBggGamesOnly = null,
+        CancellationToken ct = default) => Answer.From(await api.SearchGamesAsync(query, gameTypes, sort, clubGamesOnly ?? false, otherBggGamesOnly ?? false, ct));
 
     [McpServerTool(Name = "get_my_nominations", ReadOnly = true, Idempotent = true)]
     [Description("The current night's host call: whether it is open, how many games you may nominate, and the games you have nominated to host, by number (which of your games each is, from 1; it stays when another is withdrawn or marked preferred), with player range, expansions, how players learn it, its tutorial link, needsTeach: how many voters said they need a teach for it, never who, and points: its points so far from the ballots with the night's points per rank, shown only to its host.")]

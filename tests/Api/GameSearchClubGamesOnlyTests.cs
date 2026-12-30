@@ -78,7 +78,7 @@ public sealed class GameSearchClubGamesOnlyTests : IAsyncLifetime
             $"games/search?q={Uri.EscapeDataString(text)}{(clubOnly is { } only ? $"&clubGamesOnly={(only ? "true" : "false")}" : "")}{(sort is null ? "" : $"&sort={sort}")}";
         yield return (text, clubOnly, sort) => _app.Member.Get($"/api/{Query(text, clubOnly, sort)}").Ok<IReadOnlyList<GameSearchHitView>>();
         yield return (text, clubOnly, sort) => _app.Anonymous.Get($"/api/n/{_app.ClubLink}/{Query(text, clubOnly, sort)}").Ok<IReadOnlyList<GameSearchHitView>>();
-        yield return (text, clubOnly, sort) => GameChoiceTools.SearchGames(ToolApi.For(_app.Member), text, null, sort, clubOnly, Ct);
+        yield return (text, clubOnly, sort) => GameChoiceTools.SearchGames(ToolApi.For(_app.Member), text, null, sort, clubOnly, ct: Ct);
     }
 
     private async Task RefusedEverywhereAsync(string text, bool clubOnly, HttpStatusCode status, string code, string message)
@@ -139,6 +139,36 @@ public sealed class GameSearchClubGamesOnlyTests : IAsyncLifetime
         {
             Assert.Equal("CATAN", Assert.Single(await search("catan", true, null)).Name);
         }
+    }
+
+    [Fact]
+    public async Task BGGs_other_games_alone_follow_the_clubs_by_every_route_and_asking_for_both_alone_is_refused()
+    {
+        // A search saves what it finds, so each route looks for a game of its own.
+        OnBgg(Data(13, "CATAN"), Data(500001, "A cat"), Data(500002, "A tan"), Data(500003, "Data"));
+        const string Link = "https://boardgamegeek.com/boardgame/13/catan";
+        static string Query(string text, string only) => $"games/search?q={Uri.EscapeDataString(text)}{only}";
+        foreach (var (typed, found, search) in new (string, string, Func<string, Task<IReadOnlyList<GameSearchHitView>>>)[]
+        {
+            ("cat", "A cat", text => _app.Member.Get("/api/" + Query(text, "&otherBggGamesOnly=true")).Ok<IReadOnlyList<GameSearchHitView>>()),
+            ("tan", "A tan", text => _app.Anonymous.Get($"/api/n/{_app.ClubLink}/{Query(text, "&otherBggGamesOnly=true")}").Ok<IReadOnlyList<GameSearchHitView>>()),
+            ("ata", "Data", text => GameChoiceTools.SearchGames(ToolApi.For(_app.Member), text, otherBggGamesOnly: true, ct: Ct)),
+        })
+        {
+            Assert.Equal(found, Assert.Single(await search(typed)).Name);
+            Assert.Empty(await search(Link));
+        }
+
+        var calls = _bgg.Calls;
+        const string Both = "&clubGamesOnly=true&otherBggGamesOnly=true";
+        await _app.Member.Get("/api/" + Query("catan", Both)).Refused(HttpStatusCode.BadRequest, "invalid-filter");
+        await _app.Anonymous.Get($"/api/n/{_app.ClubLink}/{Query("catan", Both)}").Refused(HttpStatusCode.BadRequest, "invalid-filter");
+        var tool = await Assert.ThrowsAnyAsync<Exception>(() => GameChoiceTools.SearchGames(ToolApi.For(_app.Member), "catan", clubGamesOnly: true, otherBggGamesOnly: true, ct: Ct));
+        Assert.Contains("invalid-filter", tool.Message, StringComparison.Ordinal);
+        Assert.Equal(calls, _bgg.Calls);
+
+        _bgg.Down = true;
+        await _app.Member.Get("/api/" + Query("another", "&otherBggGamesOnly=true")).Refused(HttpStatusCode.Conflict, "bgg-unavailable");
     }
 
     [Fact]

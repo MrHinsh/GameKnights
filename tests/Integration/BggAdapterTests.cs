@@ -236,15 +236,15 @@ public class BggAdapterTests
         await using var db = store.NewContext();
         var find = new FindAGame(new GameRepository(db), reference, new MemoryRememberedBggSearches(), TimeProvider.System);
 
-        var first = (await find.SearchAsync("azul", false, Ct)).Value!;
+        var first = (await find.SearchAsync("azul", false, false, Ct)).Value!;
         var azul = Assert.Single(first, h => h.BggId == 230802);
         Assert.Equal(("Azul", 45), (azul.Name, azul.Game!.PlayingTimeMinutes));
         Assert.Equal(2, reference.Calls);
 
-        Assert.Equal(first.Select(h => h.Name), (await find.SearchAsync("AZUL", false, Ct)).Value!.Select(h => h.Name));
-        Assert.Contains("Azul", (await find.SearchAsync("azul", true, Ct)).Value!.Select(h => h.Name));
+        Assert.Equal(first.Select(h => h.Name), (await find.SearchAsync("AZUL", false, false, Ct)).Value!.Select(h => h.Name));
+        Assert.Contains("Azul", (await find.SearchAsync("azul", true, false, Ct)).Value!.Select(h => h.Name));
         Assert.Equal(2, reference.Calls);
-        Assert.Equal("game-not-found", (await find.SearchAsync("https://boardgamegeek.com/boardgame/1", false, Ct)).Refusal!.Code);
+        Assert.Equal("game-not-found", (await find.SearchAsync("https://boardgamegeek.com/boardgame/1", false, false, Ct)).Refusal!.Code);
     }
 
     [Fact]

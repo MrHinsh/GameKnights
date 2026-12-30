@@ -19,8 +19,8 @@ public static class LibraryApi
     {
         var api = app.MapGroup("/api").WithTags("Members").DisableAntiforgery();
 
-        api.MapGet("/games/search", async (string q, string[]? gameTypes, string? sort, bool? clubGamesOnly, IFindAGame find, IClubCollection collection, ICollectionAccess access, ICurrentMember current, CancellationToken ct) =>
-            Http.From(await SearchAsync(find, collection, access, current, q, gameTypes, sort, clubGamesOnly ?? false, ct)));
+        api.MapGet("/games/search", async (string q, string[]? gameTypes, string? sort, bool? clubGamesOnly, bool? otherBggGamesOnly, IFindAGame find, IClubCollection collection, ICollectionAccess access, ICurrentMember current, CancellationToken ct) =>
+            Http.From(await SearchAsync(find, collection, access, current, q, gameTypes, sort, clubGamesOnly ?? false, otherBggGamesOnly ?? false, ct)));
 
         // complexity, owner and mechanism repeat for several values (a game matches any); one value works as before.
         // FR-101-6, FR-312-2: search (as name), pageSize (25 or 50), players and playTime (short, medium or long), all
@@ -65,7 +65,7 @@ public static class LibraryApi
 
     private static ApiResult<T> MembersOnly<T>(string message) => ApiResult<T>.Fail("members-only", message);
 
-    private static async Task<ApiResult<IReadOnlyList<GameSearchHitView>>> SearchAsync(IFindAGame find, IClubCollection collection, ICollectionAccess access, ICurrentMember current, string query, string[]? gameTypes, string? sort, bool clubGamesOnly, CancellationToken ct)
+    private static async Task<ApiResult<IReadOnlyList<GameSearchHitView>>> SearchAsync(IFindAGame find, IClubCollection collection, ICollectionAccess access, ICurrentMember current, string query, string[]? gameTypes, string? sort, bool clubGamesOnly, bool otherBggGamesOnly, CancellationToken ct)
     {
         // Each hit says who owns the game and who wants to play it, so this is for the same people as the collection.
         if (await current.GetPersonIdAsync() is null || await access.CheckAsync(null, ct) is not null)
@@ -73,7 +73,7 @@ public static class LibraryApi
             return MembersOnly<IReadOnlyList<GameSearchHitView>>("Sign in as a club member to nominate games.");
         }
 
-        var hits = await find.SearchAsync(query, clubGamesOnly, ct);
+        var hits = await find.SearchAsync(query, clubGamesOnly, otherBggGamesOnly, ct);
         return hits.IsSuccess
             ? ApiResult<IReadOnlyList<GameSearchHitView>>.Success(GameSearchHitView.Sorted(await ClubInterestView.AddToAsync(collection, GameSearchHitView.OfTypes(hits.Value!.Select(GameSearchHitView.From).ToList(), gameTypes), ct), sort))
             : ApiResult<IReadOnlyList<GameSearchHitView>>.Fail(hits.Refusal!);
