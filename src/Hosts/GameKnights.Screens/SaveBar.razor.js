@@ -10,15 +10,15 @@ let guarded = null;
 export function guard(dotnetRef, bar) {
   unguard();
   // The sentinel may already be the current entry: one left on the history by an earlier visit, clean.
-  // typing: the field typed in and not left yet; checks: answers on their way, fields those for a field; held: what waits for them.
+  // typing: the field typed in and not left yet; checks: answers on their way; held: what waits for them.
   const state = {
     dirty: false, sentinel: isSentinel(history.state), ref: dotnetRef, bar, page: bar.closest('main') ?? document.body,
-    typing: null, checks: 0, fields: 0, held: null, pass: false,
+    typing: null, checks: 0, held: null, pass: false,
   };
 
   // A reload, a typed address or a script's location change (the phone Admin selector): the browser asks first.
   state.unload = e => {
-    if (!state.dirty && !state.fields && !state.typing?.isConnected) return;
+    if (!state.dirty && !state.checks && !state.typing?.isConnected) return;
     e.preventDefault();
     e.returnValue = '';
   };
@@ -34,7 +34,7 @@ export function guard(dotnetRef, bar) {
   state.change = e => {
     if (!onPage(e.target)) return;
     state.typing = null;
-    check(state, true);
+    check(state);
   };
 
   // A field left with no change event of its own (its value was put back, or filled in for the person) is asked about too.
@@ -43,7 +43,7 @@ export function guard(dotnetRef, bar) {
   state.click = e => {
     if (state.pass) return;
     const pressed = e.target instanceof Element ? e.target.closest('button') : null;
-    if (pressed && onPage(pressed)) check(state, false);
+    if (pressed && onPage(pressed)) check(state);
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     const a = e.target instanceof Element ? e.target.closest('a[href]') : null;
     if (!a || (a.target && a.target !== '_self') || a.hasAttribute('download')) return;
@@ -61,8 +61,9 @@ export function guard(dotnetRef, bar) {
   state.pop = e => {
     finishTyping(state);
     if ((state.dirty || state.checks) && state.sentinel) {
-      state.sentinel = false;
       e.stopImmediatePropagation();
+      // The entry goes back on at once, so a second back pressed before the answer stops here too.
+      pushSentinel(state);
       if (state.checks) state.held = { link: null, url: null };
       else state.ref.invokeMethodAsync('Leaving', null);
       return;
@@ -107,13 +108,12 @@ function finishTyping(state) {
 function leaveField(state) {
   if (!state.typing) return;
   state.typing = null;
-  check(state, true);
+  check(state);
 }
 
 // Asks the page whether anything is unsaved, after it has been told of the change itself.
-function check(state, field) {
+function check(state) {
   state.checks++;
-  if (field) state.fields++;
   arm(state);
   setTimeout(async () => {
     let changes = null;
@@ -124,7 +124,6 @@ function check(state, field) {
     }
     if (guarded !== state) return;
     state.checks--;
-    if (field) state.fields--;
     if (changes !== null) setDirty(changes);
     if (!state.checks) release(state, changes !== null);
   });
@@ -138,6 +137,7 @@ function release(state, answered) {
   if (state.dirty) {
     if (answered) state.ref.invokeMethodAsync('Leaving', held.url);
   } else if (!held.url) {
+    // From the extra entry to the page's own, and on from there (pop).
     history.back();
   } else if (held.link.isConnected) {
     state.pass = true;
@@ -167,7 +167,7 @@ export function setDirty(dirty) {
   keepClear(dirty ? state.bar : null);
   if (dirty) arm(state);
   // Clean again (Save or Cancel) leaves the sentinel where it is: a later edit reuses it, and back skips it (pop).
-  else if (!state.fields && !state.typing) window.removeEventListener('beforeunload', state.unload);
+  else if (!state.checks && !state.typing) window.removeEventListener('beforeunload', state.unload);
 }
 
 /// Stay: put the extra entry back so the next back asks again.

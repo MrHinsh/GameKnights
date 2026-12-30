@@ -333,6 +333,80 @@ public class SaveBarJourneyTests(OwnClubApp app) : IClassFixture<OwnClubApp>
         await Assertions.Expect(page).ToHaveURLAsync(new Regex("/organiser/policies$"));
     }
 
+    /// <summary>A reload straight after a button changes something asks the browser's own question too.</summary>
+    [Fact]
+    public async Task Reloading_the_moment_a_button_changes_something_still_asks()
+    {
+        var page = await app.OrganiserAtAsync("/organiser/policies", "/organiser/policies");
+        await GuardedAsync(page);
+        // The browser asks only once the person has used the page.
+        await page.Locator("main h1").First.ClickAsync();
+        var asked = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        page.Dialog += async (_, d) => { asked.TrySetResult(d.Type); await d.DismissAsync(); };
+
+        await page.EvaluateAsync("""
+            () => {
+              document.querySelector("main button[aria-label^='Move down']:not(:disabled)").click();
+              location.reload();
+            }
+            """);
+        Assert.Equal("beforeunload", await asked.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken));
+        await Assertions.Expect(Bar(page)).ToContainTextAsync("unsaved change");
+    }
+
+    /// <summary>A second back, pressed as soon as the first is stopped, is stopped too: the question shows and the change is kept.</summary>
+    [Fact]
+    public async Task A_second_back_pressed_before_the_question_shows_does_not_leave()
+    {
+        var page = await app.OrganiserAtAsync("/organiser/policies", "/organiser/policies");
+        // Listens before the save bar does: the first back is followed by another at once.
+        await page.AddInitScriptAsync("addEventListener('popstate', () => { if (window.backAgain) { window.backAgain = false; setTimeout(() => history.back()); } }, true);");
+        await page.GotoAsync(app.BaseUrl + "/organiser/club");
+        await Assertions.Expect(page.Locator("[data-live=true]")).ToBeAttachedAsync();
+        var was = await page.Locator("#cvenue").InputValueAsync();
+        var dialog = page.GetByRole(AriaRole.Dialog, new() { Name = "Leave without saving?" });
+
+        await page.EvaluateAsync("() => { window.backAgain = true; }");
+        await ChangeAndAsync(page, "#cvenue", was + " (twice)", "back");
+        await Assertions.Expect(dialog).ToBeVisibleAsync();
+        Assert.False(await page.EvaluateAsync<bool>("() => window.backAgain"));
+        await Assertions.Expect(page).ToHaveURLAsync(new Regex("/organiser/club$"));
+        await Assertions.Expect(page.Locator("#cvenue")).ToHaveValueAsync(was + " (twice)");
+
+        // Leave still goes back to the page before.
+        await dialog.GetByRole(AriaRole.Button, new() { Name = "Leave", Exact = true }).ClickAsync();
+        await Assertions.Expect(page).ToHaveURLAsync(new Regex("/organiser/policies$"));
+    }
+
+    /// <summary>Leaving while the save bar's script is still loading leaves nothing behind: the next page works and never asks.</summary>
+    [Fact]
+    public async Task Leaving_while_the_save_bar_starts_leaves_no_question_behind()
+    {
+        var page = await app.OrganiserAtAsync("/organiser/nights", "/organiser/nights");
+        var asked = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var letGo = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        await page.RouteAsync("**/SaveBar.razor*.js*", async route =>
+        {
+            asked.TrySetResult();
+            await letGo.Task;
+            await route.ContinueAsync();
+        });
+        await page.Locator("a[href='/organiser/club']").First.EvaluateAsync("a => a.click()");
+        await asked.Task.WaitAsync(TimeSpan.FromSeconds(15), TestContext.Current.CancellationToken);
+        await page.Locator("a[href='/organiser/nights']").First.EvaluateAsync("a => a.click()");
+        await Assertions.Expect(page).ToHaveURLAsync(new Regex("/organiser/nights$"));
+        await Assertions.Expect(page.Locator(".save-bar")).ToHaveCountAsync(0);
+        letGo.SetResult();
+
+        // The next page with a save bar starts as usual, and an error never shows.
+        await page.Locator("a[href='/organiser/policies']").First.EvaluateAsync("a => a.click()");
+        await GuardedAsync(page);
+        await Assertions.Expect(page.Locator("#blazor-error-ui")).ToBeHiddenAsync();
+        await page.Locator("a[href='/organiser/nights']").First.EvaluateAsync("a => a.click()");
+        await Assertions.Expect(page).ToHaveURLAsync(new Regex("/organiser/nights$"));
+        await Assertions.Expect(page.GetByRole(AriaRole.Dialog)).ToHaveCountAsync(0);
+    }
+
     /// <summary>A reload (or a script's location change, as the phone Admin selector does) asks the browser's own question while there are changes, and not once clean.</summary>
     [Fact]
     public async Task A_reload_with_changes_asks_first_and_not_once_clean()

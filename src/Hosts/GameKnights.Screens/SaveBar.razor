@@ -33,6 +33,8 @@
     private IJSObjectReference? module;
     private DotNetObjectReference<SaveBar>? self;
     private CancellationTokenSource? hide;
+    private bool guarded;
+    private bool disposed;
     private bool dirtySent;
     private string? pending;
     private bool back;
@@ -74,13 +76,22 @@
             if (firstRender)
             {
                 self = DotNetObjectReference.Create(this);
-                // Kept only once the leave check is in place: a change made before that is then told to the browser below, never lost.
                 var loaded = await JS.InvokeAsync<IJSObjectReference>("import", "./_content/GameKnights.Screens/SaveBar.razor.js");
-                await loaded.InvokeVoidAsync("guard", self, bar);
+                if (disposed)
+                {
+                    // The person left while the script loaded: nothing to guard.
+                    await loaded.DisposeAsync();
+                    return;
+                }
+
+                // Kept before the leave check is put in place, so leaving meanwhile takes the check off again.
                 module = loaded;
+                await module.InvokeVoidAsync("guard", self, bar);
+                // A change made before this is told to the browser below, never lost.
+                guarded = true;
             }
 
-            if (module is not null && dirtySent != Changes > 0)
+            if (module is not null && guarded && !disposed && dirtySent != Changes > 0)
             {
                 dirtySent = Changes > 0;
                 await module.InvokeVoidAsync("setDirty", dirtySent);
@@ -196,6 +207,7 @@
 
     public async ValueTask DisposeAsync()
     {
+        disposed = true;
         hide?.Cancel();
         if (module is not null)
         {
