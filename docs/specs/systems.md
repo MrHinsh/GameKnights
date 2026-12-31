@@ -1,5 +1,7 @@
 # Systems
 
+Each system and the folder that holds its code.
+
 - game-nights: src/GameNights/
 - selection: src/Selection/
 - seating: src/Seating/

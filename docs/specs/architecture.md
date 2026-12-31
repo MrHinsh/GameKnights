@@ -233,8 +233,7 @@ All under `src/Hosts/` ([hosts](hosts/README.md)):
   half second, so what other capabilities do about a change is done moments after the answer.
 - **SQLite writers wait their turn:** a busy timeout, short transactions and retries, so the workers and requests
   do not fail each other.
-- **Start-up:** in production the app answers at once and readies the database in the background: migrations, then each
-  capability's upgrade steps, then seeding. Until then the API, `/mcp` and `/hubs` answer 503 with `Retry-After`, screens
+- **Start-up:** in production the app answers at once and readies the database in the background: migrations, then each capability's upgrade steps, then seeding on development and test sites. Until then the API, `/mcp` and `/hubs` answer 503 with `Retry-After`, screens
   show a "Starting up" page, `/health` reports unhealthy and `/alive` stays up.
 - **Upgrade steps:** a capability fills values its older data lacks with an `IUpgradeStep`, each in its own scope, before
   the workers start. A step only fills empty values, so a second run changes nothing. It writes only its own capability's
