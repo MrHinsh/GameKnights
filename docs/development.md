@@ -81,7 +81,7 @@ on the site's existing database, with the testers' links and BGG usernames added
    emails. Import the scenario first, then restart the site (or deploy again) so the people are there to match.
 
 The import is a merge: it only adds what is missing (people, games, series, past nights and their tables,
-nominations and ballots, the file's night) and never changes or removes anything already on the site. People are
+nominations and ballots, every active night in the file) and never changes or removes anything already on the site. People are
 matched by name ignoring case, spacing and accents, so a name the site already holds is never added twice.
 Importing the same file again adds nothing.
 

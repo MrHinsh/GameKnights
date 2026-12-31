@@ -41,10 +41,10 @@ The aim is that every extension point offers at least two working strategies.
    - Players claim seats *(later)*: players pick a seat at a host's table; anyone unclaimed goes to the unseated list.
    - Take turns *(later)*: players pick seats in turn.
    - Optimiser *(later)*: finds the best overall fit.
-6. **Policies** (placement rules in the code): where a person may or should sit, on top of whichever table building strategy runs. Each policy is hard (must not be broken) or soft (a preference). The organiser chooses which apply and their order, and can override any of them on any seat. They are set on one page, at club, series and night level: a series or night inherits the club's until changed, and freezes when a night opens. Tools: `get_policies` and `set_policies` (scope club, series or night).
+6. **Policies** (placement rules in the code): where a person may or should sit, on top of whichever table building strategy runs. Each policy is hard (must not be broken) or soft (a preference). A soft rule prefers a seat (`Prefer`) or is against it (`Avoid`); each counts by the rule's place in the order, for the seat or against it. Neither keeps anyone from a seat. The organiser chooses which apply and their order, and can override any of them on any seat. They are set on one page, at club, series and night level: a series or night inherits the club's until changed, and freezes when a night opens. Tools: `get_policies` and `set_policies` (scope club, series or night).
    - Keep-apart pairs (hard): two people the organiser has listed are not seated at the same table.
-   - Newcomers off heavy games (soft): avoids seating a newcomer at a game at or above the weight limit where it can, unless they ranked it or are on any game and said heavy.
-   - Prefer tables of at least N (soft): prefers tables of at least N players, the host included. Off until the club turns it on.
+   - Newcomers off heavy games (soft): avoids seating a newcomer at a game at or above the weight limit unless they ranked it, or are on any game and said heavy.
+   - Prefer tables of at least N (soft; off by default): prefers tables of at least N people, the host counted once.
    - Fairness *(later)* (soft): people who missed their top choices recently get priority.
    - Sit-with *(later)* (soft): members ask to sit with someone, and organisers see the requests.
    - Mixing *(later)* (soft): prefers people who have rarely played together.

@@ -17,11 +17,11 @@ People want a seat at a game they chose. In the sheet, members ranked their top 
 
 ## How it works
 
-1. The host call closes and voting opens.
+1. Voting opens, which closes the host call.
 2. A member opens the Night page from the club link and registers.
 3. On My picks they press Pick to put a game after the last pick, or in the first empty place when the last place is taken (↑ ↓ ✕ to reorder or clear), and mark other games OK or Not for me; OK and Not for me are remembered for the next night that offers the game.
 4. Each change saves as they go, made on the ballot as it is saved now; when that can't be read or the save fails, the change is taken back and the page says why. A ballot may rank no game at all (some people sign up without picking); it marks each game once, and uses only games still offered. An empty place keeps a later choice in its own place, which is the one it counts as. In place of picks a person can say any game (`anyGame` on the ballot), and how heavy they would like it (`preferredComplexity`).
-5. Voting closes on the club's deadline. The ballots are kept for table building.
+5. Voting closes on the club's phase schedule. The ballots are kept for table building.
 
 ---
 
@@ -51,7 +51,7 @@ From `RankedChoiceSettings`:
 ## Technical
 
 - **Extension point interface:** `IParticipantChoicePolicy` in `GameKnights.Selection.Contracts`. `Validate` checks a ballot.
-- **Phases:** Voting: opens when the host call closes and closes on the club's voting deadline.
+- **Phases:** Voting: opens and closes on the club's phase schedule, and its opening closes the host call.
 - **Messages:** declares "picking opens" (`VotingOpen`) and the three "picking closes soon" reminders (`VotingClosesSoon`, `VotingClosesSoon2`, `VotingClosesSoon3`) for the phase it runs (in Democracy, voting), with their wording, "Vote now" link and rows on My messages (`Messages`). Notifications sends them.
 - **Data:** none of its own. Ballots are Selection's data.
 - **Projects:** `GameKnights.Selection.ParticipantChoice.RankedChoice` (core) and `GameKnights.Selection.ParticipantChoice.RankedChoice.Razor` (`EditPicks`, the "Players choose" area). No `.Mcp` project.

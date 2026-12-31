@@ -68,7 +68,7 @@ The [organisers' guide](organisers.md) takes it from there.
 ## Bringing in your history
 
 **Admin** › **Import** takes a club data file: members (as name-only members), their BGG usernames, games, series,
-past nights with their tables, and the sign-ups for the night the file carries. Check what will be imported, then import. It only adds
+past nights with their tables, and the sign-ups for every active night the file carries. Check what will be imported, then import. It only adds
 what is missing, so importing the same file twice adds nothing.
 
 Members who later sign in are asked which name on the list is theirs, which joins their history to their account.

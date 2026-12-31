@@ -13,7 +13,8 @@ You always have the final say. The app proposes; you decide. Every change you ma
 - **Reset link** if it leaks. The old link, and every browser that remembered it, stop working. Share the new one.
 - **Add a name-only member** for someone who has not opened the link yet.
 - **Merge** a name-only member into their account once they sign in, so their history follows them. A member can
-  also do this themselves the first time they sign in; you see a line on Organise. You can **Undo merge** either way.
+  also do this themselves the first time they sign in; you see a line on Organise. You can undo a merge from
+  **Members**, one name at a time.
 - **Make someone an organiser**, or step down. They need an account. The club always has an organiser, and once it
   has two it keeps at least two.
 - **Mark someone new**, or not new. The app also counts people as new for their first few nights (three by
@@ -121,8 +122,8 @@ confirm. Problems warn you; they never stop you.
 Publishing shows the tables to everyone, and tells people their table. If you reopened offering
 and it is still open, publishing closes it.
 
-Changes after publishing stay a draft until you publish again. Only the people it seats, whose
-table or game changed, or who lost their seat are told.
+Changes after publishing stay a draft until you publish again. After that, only the people it seats, whose
+table or game changed, or who have no seat and haven't been told yet get a message.
 
 **Spare seats**
 
