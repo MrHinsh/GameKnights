@@ -7,8 +7,10 @@ using GameKnights.SharedKernel;
 using GameKnights.SharedKernel.Data;
 using GameKnights.SharedKernel.Events;
 using GameKnights.Workers.Dispatch;
+using Microsoft.AspNetCore.Components.Server;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Microsoft.Playwright;
 
 namespace GameKnights.Tests.E2E;
@@ -25,6 +27,19 @@ public class SavedPicksReachOpenPagesTests(RunningApp app) : IClassFixture<Runni
     private string Sheet => $"/api/nights/{app.CurrentNight.Value}/democracy";
 
     private const string Control = "/api/night-control";
+
+    /// <summary>
+    /// Set before each test, so the app lets go of a page as soon as its connection ends. By default it keeps one for three
+    /// minutes in case it comes back, and a page of the test before went on reading the night: this test then counted its reads.
+    /// </summary>
+    private readonly CircuitOptions _kept = KeepingNoClosedPage(app);
+
+    private static CircuitOptions KeepingNoClosedPage(RunningApp app)
+    {
+        var kept = app.Services.GetRequiredService<IOptions<CircuitOptions>>().Value;
+        kept.DisconnectedCircuitRetentionPeriod = TimeSpan.FromMilliseconds(1);
+        return kept;
+    }
 
     /// <summary>The games My picks lists as the person's own.</summary>
     private static ILocator Mine(IPage page) => page.Locator(".mp-ranks .mp-rank-name");
@@ -156,7 +171,6 @@ public class SavedPicksReachOpenPagesTests(RunningApp app) : IClassFixture<Runni
 
         await ShowAsync(page, name);
         await Assertions.Expect(On(page, name)).ToContainTextAsync(game);
-        // Pages of the tests before this one stay with the server for a while, and read it too.
         Assert.True(app.Answers.Asked(path) > asked);
     }
 
@@ -419,8 +433,6 @@ public class SavedPicksReachOpenPagesTests(RunningApp app) : IClassFixture<Runni
 
         Assert.Equal(night, app.Answers.Asked(Night));
         Assert.True(app.Answers.AskedInAll == all + 1, $"Asked {app.Answers.AskedInAll - all} times; {hostCall} once is right.");
-        // Left, so it reads nothing more: the tests after this one count what is read for their own picks.
-        await page.GotoAsync("about:blank");
     }
 
     /// <summary>The Night page draws Sheet view again whenever it changes itself: the sheet has its own night, and does not read it for that.</summary>
@@ -477,6 +489,11 @@ public class SavedPicksReachOpenPagesTests(RunningApp app) : IClassFixture<Runni
     [InlineData(false)]
     public async Task A_page_that_lost_its_connection_ends_on_the_stored_picks(bool comesBack)
     {
+        if (comesBack)
+        {
+            _kept.DisconnectedCircuitRetentionPeriod = TimeSpan.FromMinutes(1);
+        }
+
         var name = comesBack ? "Back" : "Gone";
         var voter = await ComingAsync(name);
         await DeliveredAsync();
