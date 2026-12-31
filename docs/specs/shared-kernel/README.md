@@ -6,33 +6,59 @@ Code: `src/SharedKernel/` ([README](../../../src/SharedKernel/README.md)).
 
 ## What it owns
 
-The few things every system needs in the same form:
+The few things every system needs in the same form. It references nothing else in the app, and has no screens, API
+operations or MCP tools. [What may reference it](../architecture.md#what-may-reference-what) is in the architecture.
 
-- Ids (person, game, game night).
-- `Result` and refusals: a refusal has a `code` and a plain-language message, and maps to an HTTP status.
-- `ApiResult` and its HTTP mapping, used by both front ends.
-- The current member port: who is making the request.
-- Domain events and the outbox: each system saves its events in the same transaction as its change, and the
-  outbox dispatcher delivers them to other systems' handlers.
-- Turns: a change that must be decided on what is stored now takes a turn (`OutboxDbContextBase.InTurnAsync`), one writer
-  at a time, and is saved whole or not at all.
-- `RequestReads` holds the rows an API request has read, by query and by id, so the same request
-  doesn't read them twice. A read for many ids asks the database only for those not held. Each capability's repositories
-  read their own rows through it. Any save, the start and end of any turn, each time it runs, and `ForgetLoaded`, in any capability, empties it.
-- `HeldRow`: a capability's one settings row, kept once it is read, an added row not yet saved included. While another
-  capability holds the turn, a saved row is read again.
-- The live-updates port, by which changes reach open pages. It sends a message to everyone
-  watching (`PublishAsync`: listeners outside the app and open pages) or to pages inside the app alone
-  (`PublishToPagesAsync`). Listeners outside the app get ranked counts only, because anyone can listen.
-- `IUpgradeStep`: a capability's fill of values older data lacks, run by the host once per start after the
-  database is made and before seeding; it fills only empty values, so running it again changes nothing.
-- `Paging` holds the paging rules every list shares: a page is 25 or 50 rows, pages count from 1, a page past the end
-  gives the last page, and no paging asked for gives the whole list, except where a system's page says otherwise.
-- `IMessagesPeople`: marks a handler whose effect leaves the app (email, push, posts). A restore keeps the backup's
-  pending events for every other handler and records each handler marked so as having handled them.
+### Answers and callers
 
-It references nothing else in the app, and every Contracts project references only it and other capabilities' Contracts. It has no screens, API
-operations or MCP tools.
+- **Ids:** person, game and game night.
+- **`Result` and refusals.** A refusal has a `code` and a plain-language message, and maps to an HTTP status.
+- **`ApiResult`** and its HTTP mapping, used by both front ends.
+- **The current member port:** who is making the request.
+
+### Changes and events
+
+- **Domain events and the outbox.** Each system saves its events in the same transaction as its change, and the outbox
+  dispatcher delivers them to other systems' handlers.
+- **`IAuditableEvent`** is an event that Membership writes to the audit trail, whichever system raises it. It says who
+  made the change, its channel, its action, what it is about and what changed, and its `AuditKind` when it has one of
+  its own.
+- **Merge records.** What one handler changed when a name was merged into an account (`MergeRecord`) is kept through the
+  port `IMergeRecords` in the system's own database context, one kind for each handler, so that the merge can be undone.
+- **Turns.** A change that must be decided on what is stored at that moment takes a turn
+  (`OutboxDbContextBase.InTurnAsync`): one writer at a time, saved whole or not at all.
+- **`IMessagesPeople`** marks a handler whose effect leaves the app (email, push, posts). A restore [treats these
+  handlers differently](../architecture.md#data), so nobody is told twice.
+- **`IUpgradeStep`** is a capability's fill of values its older data lacks. The host runs each once per start, as the
+  [architecture](../architecture.md#data) describes.
+
+### Reading
+
+- **`RequestReads`** holds the rows an API request has read, by query and by id, so the same request doesn't read them
+  twice ([how pages load](../architecture.md#how-pages-load)).
+  - A read for many ids asks the database only for those not held.
+  - All of it is emptied by a save, by the start or end of a turn (each time the turn runs) or by `ForgetLoaded`, in any
+    capability.
+- **`HeldRow`** keeps a capability's one settings row once it is read, an added row not yet saved included. While
+  another capability holds the turn, a saved row is read again.
+
+### Lists
+
+`Paging` holds the rules of the [paging contract](../lexicon.md#screens). The audit trail, past nights, series, the
+nights list, the Collection and the club's want to play share it, with their MCP tools:
+
+- A page is 25 or 50 rows; any other `pageSize` is refused.
+- Pages count from 1, and a page past the end gives the last page.
+- With no paging asked for, the answer is the whole list, except where a system's page says otherwise.
+- Exports are not paged.
+
+### Live updates
+
+The live-updates port carries changes to open pages. It sends a message one of two ways:
+
+- **`PublishAsync`** reaches everyone watching: listeners outside the app and open pages. Listeners outside the app get
+  ranked counts only, because anyone can listen.
+- **`PublishToPagesAsync`** reaches pages inside the app alone.
 
 ## Extension points
 

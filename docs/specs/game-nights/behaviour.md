@@ -69,7 +69,7 @@ the line for signing in. The page has no breadcrumb.
   - With no seat it says an organiser is sorting it out and you'll get a message, until the spare seats open to you.
     Once seated it says "You have a seat now".
   - If your table's game is swapped it names the new game and the old one. If you are moved to another table it says
-    where you were.
+    where you were (`previousSeat`).
   - These messages stay until the night ends, and Home says the same to someone with no table.
 
 ### Withdrawing
@@ -151,13 +151,13 @@ theirs ([People](../people/README.md), Claim my name).
 
 - **It repeats** every 1 to 8 weeks on a weekday, or monthly on a weekday (first to fourth, or last). The Series page
   offers every week, every other week and monthly; any other number of weeks is set through the API or the assistant.
-- **It has** a name, times, a first and optional last night, a venue, and an optional attendee limit. Its nights run
-  on the club's phase schedule.
+- **It has** a name, times, a first and optional last night, a venue, and an optional attendee limit. Every series
+  follows the club's phase schedule; the column that held a series' own stays, unused.
 - **It may have its own selection mode, table building strategy and table limit,** from those the club offers; empty
   means the club's. They are set through the API or `edit_series`. The Series page does not show them, and saving a
   series there keeps them as they are.
 - **[Its next night opens by itself](../rules.md#phases).** A new series whose next host call is already due opens
-  that night at once.
+  that night at once. Until then it reads "Not open yet: offering opens …".
 - **A date can be skipped,** with an optional reason shown beside it, and put back.
 - **Ending a series asks first.** Its open nights after today are cancelled when nobody has signed up or is on the
   waiting list. A night with anyone on either is kept, and an organiser can cancel it. The question lists which nights
@@ -180,12 +180,14 @@ New night (`/organiser/nights/new`) makes a single night outside any series.
 `/organiser/nights` lists the upcoming nights, skipped series dates among them, as a compact list.
 `/organiser/nights?night=<id>` opens it on that night; Organise's "Change the times" link uses it.
 
-- **For one night** it shows the host call, then voting, each open, closed or not open yet, with its counts, which
-  follow sign-ups, picks and phase changes while the page is open.
-- **The organiser can** change this night's times, reopen a closed phase, and move or cancel the night. Phases cannot
-  change [once tables are published](../rules.md#phases).
-- **The times** are when offering and picking open, when picking closes, and tables out by. Only times still to come
-  can change. They must be in that order and before the night; one that isn't is refused, with the reason under it.
+- **For one night** it shows the four steps, offering games, picking games, building tables and tables out, each with
+  its state and when it opens, closes or is due. The first two have their counts, which follow sign-ups, picks and phase
+  changes while the page is open.
+- **The organiser can** change this night's times, reopen a closed phase, and move or cancel the night. Phases and times
+  cannot change once tables are published. Night control asks Seating whether they are before any such change, and
+  refuses it (`tables-published`), because Selection locks its phases only when `TablesPublished` reaches it.
+- **The times** are when offering opens, when picking opens and closes, and tables out by. Only times still to come can
+  change. [Their order](../rules.md#phases) is checked, and one that breaks it is refused, with the reason under it.
 - **Moving or cancelling asks first,** saying how many are coming and that those with an account are told, as they
   chose on Notifications. Afterwards there is a message for the WhatsApp group, with a Copy button.
 - **"On paper"** links to the registrations CSV, the tables CSV and the print view.
@@ -197,7 +199,9 @@ New night (`/organiser/nights/new`) makes a single night outside any series.
   for the next step, and the WhatsApp reminder to copy. When two nights are open at once, the later one is run from
   Night control.
 - **During a phase** Organise offers to close it. It asks first; for voting the "Close picking now?" sheet shows how
-  many have picked and who hasn't, read when the question opens.
+  many have picked and who hasn't, read when the question opens. Once the phase is closed, Organise reads its own view
+  again.
+- **The reminder to copy** (`DashboardScreen`) links to the Night page of its night, and the host call's opens it with hosting open.
 - **Names claimed** come below the card, until dismissed, and say the merge has happened.
 - **Spare seats** are opened, followed and closed here ([Seating](../seating/behaviour.md#spare-seats)).
 
@@ -205,10 +209,17 @@ New night (`/organiser/nights/new`) makes a single night outside any series.
 
 What the schedule is, its starting times and its reminders are in [rules.md](../rules.md#phases).
 
-- **A schedule may name only the phases the selection mode declares.** GameNights keeps no list of phases. Club
-  settings shows a row for each phase of the club's selection mode, from the club defaults answer (`modePhases`).
-- **"Closes soon" reminders.** Club settings, Schedule sets up to three before voting closes, each a number of
-  minutes, hours or days before.
+- **It fits every selection mode,** because its times are for the host call and voting by purpose, and every mode has one
+  phase for each.
+- **The club's** (`ClubPhaseScheduleDto`) has `hostCallOpens`, `votingOpens` and `votingCloses`, each a `DaysBeforeDto`
+  (`days` before the night and a `time`); `tablesOutBy`, a time on the day; and `hostCallReminders` and
+  `votingReminders`, in minutes before the close.
+- **A night's** (`NightPhaseScheduleDto`) has `hostCallOpensAt`, `votingOpensAt`, `votingClosesAt` and `tablesOutBy`, as
+  dates and times, and the same reminders. GameNights works out a new night's from the club's, and `GameNightOpened`
+  carries it to Selection as `phaseSchedule`. An event stored by an older version, with its list of phase times, is
+  still read.
+- **When a night moves,** its times to come move with it.
+- **"Closes soon" reminders.** Club settings, Schedule sets each of voting's as a number of minutes, hours or days before.
 - **A phase left open** because its closing time had already passed is shown as open until an organiser closes it or
   gives it a time, on Nights, the Night page, Home, Organise and Night control.
 - **Tables out by** is shown to members on the Night page and Home.
@@ -217,6 +228,12 @@ What the schedule is, its starting times and its reminders are in [rules.md](../
 
 Who may sign up, who waits and who gets a free place are in [rules.md](../rules.md#taking-part): the attendee limit,
 the waiting list and withdrawing.
+
+### Registering with a ballot
+
+- **A person can register with their ballot in one step** (`ballot`, a `BallotInput`): both are saved, or neither and the
+  reason is given. The Night page, `register_for_night` and `sign_up_for_member` do the same.
+- **Through the club link,** only the person themself can send choices when registering.
 
 ### The Reserves List
 
@@ -239,7 +256,7 @@ the waiting list and withdrawing.
 
 - **Someone who withdraws and signs up again** gets their registration back. What happens to their choices is in
   [Selection](../selection/behaviour.md#withdrawing).
-- **Once tables are out,** withdrawing frees their published seat.
+- **Once tables are out,** withdrawing [frees their published seat](../seating/behaviour.md#withdrawing) at once.
 
 ### Changes that arrive together
 
@@ -253,8 +270,9 @@ Requests that arrive together take turns, each seeing what the one before it sav
 
 ### Undoing a merge
 
-- **The two people's sign-ups and waits go back as they were.** One who joined the waiting list since keeps their
-  place on it.
+- **The name-only member gets their sign-ups and waits back,** one that lost a clash included. The account keeps what it
+  has done since and what came with another name still merged. One who joined the waiting list since keeps their place on
+  it.
 - **It takes no place from anyone given one since,** so the night may stand over its limit, as when a limit is lowered.
 - **A place it leaves free** while the host call or voting is open goes to the first on the waiting list.
 

@@ -11,7 +11,8 @@ It runs [the four steps every night runs](../rules.md#phases):
 2. **Members nominate the games they will bring.** Selection raises `HostNominated` with the nomination, and
    GameNights signs the host up. Someone who isn't coming and [has no place](../rules.md#the-attendee-limit) is
    refused before anything is saved, by every route: Sheet view, the Night page, the API and `nominate_game`.
-3. **The host call closes and voting opens.** Participants rank the games they want and may mark others OK or "Not for
+3. **Voting opens on its schedule, which closes the host call,** or at once when an organiser closes the host call
+   earlier from Organise. Participants rank the games they want and may mark others OK or "Not for
    me".
 4. **Voting closes.** The ballots are kept, and nothing is scored here.
 5. **The organiser builds tables** in Seating and publishes them by the tables out by time.
@@ -109,7 +110,8 @@ Closing it gives focus back to the cell it was opened from, or to your own card 
 - **A host's live games never share a number,** however many nominations arrive together. A withdrawn game holds none.
 - **With no number** a game never replaces another.
 - **When a name is merged into an account,** the account's numbers stay. A game that moves keeps its number if it is
-  free there, else takes the lowest free one, and undoing the merge gives it back.
+  free there, else takes the lowest free one. Undoing the merge gives the name-only member the game back at the number
+  it had if that is free, else at the lowest free one.
 
 ## Hosting
 
@@ -195,7 +197,7 @@ anyone is on the Reserves List.
   anyone else's.
 - **`set_my_picks` keeps an empty place** (an all-zeros id) on any night, Democracy included, as Sheet view does.
 - **An organiser can set anyone's picks at any time,** audited: `PUT /api/game-nights/{id}/ballots/{personId}`, or
-  `sign_up_for_member` with `picks` (ranked games only; it signs the person up if they aren't coming).
+  `sign_up_for_member` with `ballot` (it signs the person up if they aren't coming).
 - **On a cancelled night nobody can:** `night-not-open`.
 
 ### Marks from last time
@@ -264,6 +266,17 @@ OK and Not for me are remembered for each member and game (`RememberedMarks`). O
   picks fill. The stored value stays. A night keeps the phases it opened with; one its mode doesn't name has no
   purpose.
 - **The site does not start** without a registered selection mode.
+- **Each night's times are kept once, with its phases:** when the host call and voting open and close, the tables out by
+  time and the reminders. A night's `phaseSchedule` and each phase's own open and close are the same stored times. They
+  come from `GameNightOpened`, and only Selection changes them, when an organiser does or when the night moves
+  (`GameNightMoved`).
+- **Publishing.** When Seating's `TablesPublished` arrives, Selection
+  [locks the night's phases](../rules.md#phases) (`ClosePhasesWhenTablesPublished`). That lock is how it knows the
+  tables are published.
+- **Tables out by.** The minute worker finds a night whose tables out by time has passed with no tables published, keeps
+  when (`TablesOutByPassedAt`) and publishes `TablesOutByPassed`. Changing the time to one still to come clears it.
+- **Teaching.** Every teaching value saved before stays stored, unused: teaching choices, teach answers, the table teach
+  switch, the choices for the two teaching rules and the club's teach allowance.
 
 ### Messages
 

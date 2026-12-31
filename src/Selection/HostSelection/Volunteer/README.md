@@ -16,9 +16,9 @@ A night needs hosts who bring and run games. At SSBG, anyone who wants to host s
 
 ## How it works
 
-1. The game night opens, and so does the host call.
+1. The host call opens on the club's phase schedule.
 2. A member presses "Host games" on the Night page (signed in, or from the club's link) and nominates a game. That makes them a host.
-3. The host call closes on the club's deadline. After that members can't nominate games.
+3. The host call closes when voting opens. After that members can't nominate games.
 4. An organiser can still add a host after that.
 
 ---
@@ -50,7 +50,7 @@ From `VolunteerSettings`:
 ## Technical
 
 - **Extension point interface:** `IHostSelectionPolicy` in `GameKnights.Selection.Contracts`. `MayHost` refuses people the club doesn't know as members (`members-only`: an account that hasn't joined; name-only members count as members) and, for anyone but an organiser, a closed host call (`host-call-closed`).
-- **Phases:** Host call: opens when the game night opens and closes on the club's host-call deadline.
+- **Phases:** Host call: opens on the club's phase schedule and closes when voting opens.
 - **Messages:** declares "offering opens" (`NominationsOpen`) for the phase it runs (in Democracy, the host call), with its wording, its "Nominate games" link and its row on My messages (`Messages`). Notifications sends it.
 - **Data:** none of its own. Nominations are Selection's data.
 - **Projects:** `GameKnights.Selection.HostSelection.Volunteer` (core) and `GameKnights.Selection.HostSelection.Volunteer.Razor` (`/host-call` and `/n/{link}/nights/{nightId}/host`, which only open the night's page with "Host games" shown). No `.Mcp` project.

@@ -6,7 +6,7 @@ Code: `src/Seating/` ([README](../../../src/Seating/README.md)). Behaviour: [beh
 
 ## What it owns
 
-- Tables, seats, the draft and the published tables, and the organiser's changes by hand. It is the only system that
+- Tables, seats, previous seats, the draft and the published tables, and the organiser's changes by hand. It is the only system that
   writes seats.
 - The history of every build.
 - The table building strategies: By hand, Borda and STV.
@@ -53,8 +53,8 @@ The checked list is `tests/Architecture/ParityTests.cs`. Seating's operations ar
 | Add, drop or change the game of a table | `add_table`, `remove_table`, `swap_table_game` |
 | Seat, move or unseat a person; seat a table's 1st choices | `seat_person`, `seat_first_choices` |
 | Change a table's host and its fewest and most players | `set_table`, `set_table_players` (no screen) |
-| Publish the tables | `publish_tables` |
-| See History and restore a build | `list_tables_builds`, `restore_tables_build` |
+| Publish the tables; the answer gives the people coming who have no seat (`unseated`, on `PublishView`) and who was told (`told`) | `publish_tables` |
+| See History, each build with its `firstChoices` (`TablesBuildView`; empty for an older build), and restore a build | `list_tables_builds`, `restore_tables_build` |
 | Compare drafts by Demand vs seats and Forecast tables | `get_table_analyses` (no screen) |
 | Policies at club, series or night level | `get_policies`, `set_policies` |
 | One night's placement rules | `get_placement_rules`, `set_placement_rules`, `clear_night_placement_rules` |
@@ -88,14 +88,25 @@ The checked list is `tests/Architecture/ParityTests.cs`. Seating's operations ar
 **The Tables page**
 
 - It reads `GET /api/n/{link}/nights/{id}/tables` (`GetNightTablesAsync`, a `NightTablesView`): the night's date,
-  start time and venue, its published tables and the viewer's own table.
+  start time and venue, its published tables, the viewer's own table and the offered games that got no table
+  (`gamesNotRun`, empty until tables are published). The API composes it from GameNights', Selection's and Seating's
+  answers. It reads no ballots or waiting list, and the Night page and My picks don't read the games not run.
+- For `gamesNotRun` it reads the offered games' ids and the published tables' game ids, then the names of the ones left.
 - An id sent as `you` counts only when it is the signed-in person, or the name-only member this browser's cookie
   remembers. Anyone else gets the page without a table of their own.
+- `where_am_i_sitting` gives the caller's own table, `gamesNotRun` and `previousSeat`.
+
+**The previous seat**
+
+- `previousSeat` (a `PreviousSeatDto`: `tableNo`, `gameId`, and `gameName`, which the API adds) is empty when the latest
+  publish didn't change where the person sits. Once tables are published, it reads that person's row for that night.
+- The night's read gives it [when asked](../game-nights/README.md#what-the-queries-give).
 
 **Build tables**
 
 - Only the API's own Build tables screen reads the draft (`IArrangeSeating`), with the voters by game in the same
   answer.
+- In its check, the kind of problem for someone coming with no seat is `Unseated`.
 - History gives each build's number of tables, counted in the database, and not its draft.
 - Each person not seated, each person seated and each person who wants a game has `anyGame`, `no` (the ids of the
   games they marked "Not for me") and `preferredComplexity`: Light, Medium or Heavy, or null where they didn't say.
@@ -107,6 +118,7 @@ The checked list is `tests/Architecture/ParityTests.cs`. Seating's operations ar
 
 **Policies**
 
+- Each rule belongs to one feature: Keep apart, Newcomers or Table size (`PolicyFeature.TableSize`).
 - The policies answer names its series (`seriesName`) or its night (`nightDate`); the answer to a change leaves both
   out.
 - The placement rules and policies answers, and every change that answers with them, give these only when asked:
@@ -129,8 +141,12 @@ The checked list is `tests/Architecture/ParityTests.cs`. Seating's operations ar
 | Table analyses | Demand vs seats, Forecast tables | `src/Seating/Analyses/` |
 
 Each placement rule says whether it needs games' weights, who is new, both or neither (`IPlacementRule.Needs`, a
-`PlacementRuleNeeds`: `Weights`, `Newcomers`, `None`), and Seating reads only that. Each strategy's README gives its
-steps and settings.
+`PlacementRuleNeeds`: `Weights`, `Newcomers`, `None`), and Seating reads only that. What it says of a seat is
+its `PlacementVerdict`: `Allow`, `Block`, `Prefer` or `Avoid`. `Avoid` counts against a seat by as much as `Prefer` counts for
+one; Newcomers off heavy games answers with it, and Build tables' suggestion about a newcomer at a heavy game comes from
+it. Prefer tables of at least N is `PreferTablesOfAtLeast`, with
+one setting, `minimumPlayers`: a whole number of 2 or more, 4 by default, set at the club, a series or a night. Each
+strategy's README gives its steps and settings.
 
 ## Related
 

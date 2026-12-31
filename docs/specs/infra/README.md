@@ -20,30 +20,49 @@ Everything that creates and updates a deployment: one club's Azure resources and
 
 ## Behaviour
 
-- **One command.** `./Setup-Environment.ps1 -Environment <name>` creates or updates; `-WhatIf` shows what would
-  change; `-Validate` fails if anything is wrong. `./Build.ps1 -Target Deploy -Environment <name>` runs setup and
-  then deploys; `-Target Plan` runs it with `-WhatIf`; `-Target Smoke` validates and checks health.
-- **Order:** Key Vault, then keys (any missing are asked for and stored in the vault), then Azure, then Auth0,
-  then app settings, then the first-organiser link.
-- **No SQL server.** The club's database is a SQLite file in the web app's persistent home folder,
-  `/home/data/club.db`.
-- **Secrets stay out of the repository.** Environment files hold public names only. Domains, client ids and keys
-  live in the deployment's Key Vault; setup asks for each one missing or reads it from the git-ignored
-  `private/<name>.secrets.json`. The Azure subscription is never stored.
-- **Sign-in methods:** emailed one-time code, Google and Microsoft on; passwords off. Setup also matches the
+### Commands
+
+| Command | What it does |
+| --- | --- |
+| `./Setup-Environment.ps1 -Environment <name>` | Creates or updates the deployment |
+| The same with `-WhatIf` | Shows what would change |
+| The same with `-Validate` | Fails if anything is wrong |
+| `./Build.ps1 -Target Deploy -Environment <name>` | Runs setup, then deploys |
+| `./Build.ps1 -Target Plan -Environment <name>` | Runs setup with `-WhatIf` |
+| `./Build.ps1 -Target Smoke -Environment <name>` | Validates and checks health |
+
+### Setup
+
+- **Order:** Key Vault, then keys, then Azure, then Auth0, then app settings, then the first-organiser link.
+- **Keys:** any that are missing are read from the git-ignored `private/<name>.secrets.json`, or asked for, and stored
+  in the vault.
+- **Non-interactive runs** (CI) never ask. A missing key is reported and setup carries on.
+- **Sign-in methods:** emailed one-time code, Google and Microsoft are on; passwords are off. Setup also matches the
   sign-in page's colours and logo to the club's theme.
-- **Backups** go to the `backups` blob container through the web app's managed identity; no key or connection
-  string is stored. Without blob settings (local runs, tests) they go to a folder beside the database.
-- **The first-organiser link:** a one-time setup token is made when there is none, kept in the vault, and the link
-  is printed.
+- **The first-organiser link:** a one-time setup token is made when there is none and kept in the vault, and the link is
+  printed.
+
+### What stays private
+
+- **Secrets stay out of the repository.** Environment files hold public names only. Domains, client ids and keys live in
+  the deployment's Key Vault.
+- **The Azure subscription is never stored.**
+
+### The club's data
+
+- **The database** is a SQLite file in the web app's persistent home folder, `/home/data/club.db`.
 - **A deploy loads no club data** and never replaces the site's database.
-- **Non-interactive runs** (CI) never ask; a missing key is reported and setup carries on.
+- **Backups** go to the `backups` blob container through the web app's managed identity; no key or connection string is
+  stored. Without blob settings (local runs, tests) they go to a folder beside the database.
+
+### Builds
+
 - **Versions:** GitVersion gives every commit a version, stamped on every build.
 - **CI:** `.github/workflows/ci.yml`.
 - **Containers** run through WSL Containers, never Docker Desktop.
 
 ## Related
 
-- [Architecture](../architecture.md): Technology.
+- [Architecture](../architecture.md#technology): Technology.
 - Design history: [docs/archive/design.md](../../archive/design.md) (Running a deployment; Technology choices:
   Infrastructure as code, Deploying a club).
