@@ -188,8 +188,8 @@ New night (`/organiser/nights/new`) makes a single night outside any series.
   refuses it (`tables-published`), because Selection locks its phases only when `TablesPublished` reaches it.
 - **The times** are when offering opens, when picking opens and closes, and tables out by. Only times still to come can
   change. [Their order](../rules.md#phases) is checked, and one that breaks it is refused, with the reason under it.
-- **Moving or cancelling asks first,** saying how many are coming and that those with an account are told, as they
-  chose on Notifications. Afterwards there is a message for the WhatsApp group, with a Copy button.
+- **Moving or cancelling asks first,** saying how many are coming and that they are told, as they chose on
+  Notifications. Afterwards there is a message for the WhatsApp group, with a Copy button.
 - **"On paper"** links to the registrations CSV, the tables CSV and the print view.
 - **"Night policies"** opens the policies for that night.
 
