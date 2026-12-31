@@ -23,7 +23,7 @@ public partial interface IClubApi
     Task<ApiResult<bool>> SetMyNightPresentationAsync(NightPresentation nightPresentation, CancellationToken ct = default);
     /// <summary>Give feedback about the app (at most 1000 characters, <c>answer-too-long</c>); the server adds who and when.</summary>
     Task<ApiResult<bool>> GiveAppFeedbackAsync(AppFeedbackRequest request, CancellationToken ct = default);
-    /// <summary>Join the end of a full night's waiting list (<c>night-has-room</c>, <c>already-registered</c>, <c>already-waiting</c>, <c>night-not-open</c>). A page opened by the club <paramref name="link"/> passes it: someone signed in who is not a member needs it.</summary>
+    /// <summary>Join the end of a full night's waiting list (<c>night-has-room</c>, <c>already-registered</c>, <c>already-waiting</c>, <c>night-not-open</c>). A page opened by the club <paramref name="link"/> passes it: using it makes someone signed in a member.</summary>
     Task<ApiResult<bool>> WaitForPlaceAsync(Guid nightId, string? link = null, CancellationToken ct = default);
     /// <summary>System administrators only (<c>not-system-admin</c>): the feedback given, newest first, optionally from one date to another, both included, in the club's local time (<c>dates-invalid</c> when the end is before the start).</summary>
     Task<ApiResult<IReadOnlyList<AppFeedbackDto>>> ListAppFeedbackAsync(DateOnly? from = null, DateOnly? to = null, CancellationToken ct = default);

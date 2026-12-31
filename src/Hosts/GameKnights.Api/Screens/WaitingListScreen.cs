@@ -37,7 +37,7 @@ public sealed class WithdrawFromNightScreen(IRegister register, ISelectionQuerie
 /// </summary>
 public sealed class WaitingListScreen(NightViewer viewer, IRegister register, CurrentMember current, ClubAccess access)
 {
-    /// <param name="link">The club link the page was opened by; someone signed in who is not a member needs the current one.</param>
+    /// <param name="link">The club link the page was opened by: using it makes someone signed in a member.</param>
     public async Task<ApiResult<bool>> WaitAsync(Guid night, string? link, CancellationToken ct)
     {
         if (await viewer.CallerAsync(ct) is not { } me)
